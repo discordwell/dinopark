@@ -1,16 +1,14 @@
 import * as T from 'three'
-import { batch, block, clay, type Vec } from '../assets/kit/forms.ts'
-import { foot, ochre, steel } from '../assets/kit/palette.ts'
+import { batch, block, clay, type Vec } from './forms.ts'
+import { foot, ochre, steel } from './palette.ts'
 
-const lamps: { pos: Vec; color: string; intensity: number }[] = [
-  { pos: [-11.6, 5.8, .4], color: '#def8ff', intensity: 79 },
-  { pos: [-20.8, 7.25, 11.6], color: '#d8f2ff', intensity: 250 },
-  { pos: [-13.7, .63, 7.8], color: '#ffb476', intensity: 16 },
-  { pos: [-16, 6.8, -13.5], color: '#ffad57', intensity: 225 },
-  { pos: [1.8, 6.8, -14.9], color: '#e3f5ff', intensity: 210 },
-]
+export interface Lamp {
+  pos: Vec
+  color: string
+  intensity: number
+}
 
-export function practicals(scene: T.Scene, night: boolean) {
+export function practicals(scene: T.Scene, lamps: readonly Lamp[], night: boolean) {
   const g = new T.Group(), m = clay()
   for (const { pos: [x, y, z], color, intensity } of lamps) {
     const low = y < 1
@@ -40,8 +38,9 @@ export function practicals(scene: T.Scene, night: boolean) {
 }
 
 /** Intersect the mirror rays of the actual lamp positions with rippled wet patches. */
-export function wetGround(material: T.MeshStandardMaterial) {
+export function wetGround(material: T.MeshStandardMaterial, lamps: readonly Lamp[]) {
   material.roughness = .39
+  material.customProgramCacheKey = () => 'wet-ground-' + lamps.length
   material.onBeforeCompile = (shader) => {
     shader.defines = { ...shader.defines, LAMP_COUNT: lamps.length }
     shader.uniforms.lampPos = { value: lamps.map((l) => new T.Vector3(...l.pos)) }
@@ -52,7 +51,7 @@ export function wetGround(material: T.MeshStandardMaterial) {
         '#include <worldpos_vertex>\n wetWorld=(modelMatrix*vec4(transformed,1.)).xyz;',
       )
     shader.fragmentShader =
-      'varying vec3 wetWorld; uniform vec3 lampPos[LAMP_COUNT]; uniform vec3 lampTint[LAMP_COUNT];\n' +
+      'varying vec3 wetWorld; \n#if LAMP_COUNT > 0\nuniform vec3 lampPos[LAMP_COUNT]; uniform vec3 lampTint[LAMP_COUNT];\n#endif\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -66,10 +65,12 @@ export function wetGround(material: T.MeshStandardMaterial) {
       vec3 incoming=normalize(wetWorld-cameraPosition);
       float ripple=sin(p.y*32.+sin(p.x*2.3))*sin(p.x*14.+p.y);
       vec3 ray=reflect(incoming,normalize(vec3(.024*ripple,1.,.047*sin(p.x*21.+p.y*9.))));
+      #if LAMP_COUNT > 0
       for(int j=0;j<LAMP_COUNT;j++){
         float shine=max(0.,dot(ray,normalize(lampPos[j]-wetWorld)));
         outgoingLight+=lampTint[j]*pools*(pow(shine,66.)*.43+pow(shine,700.)*1.3);
       }
+      #endif
       outgoingLight+=vec3(.014,.031,.047)*pools*pow(1.-abs(incoming.y),2.);
       #include <opaque_fragment>`,
       )

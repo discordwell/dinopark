@@ -45,7 +45,7 @@ Use `fixture()`, `block()`, `rod()` and `batch()` for rigid pieces. Fold leaves 
 
 ## Light and budgets
 
-Call `builderDay(scene)` for saturated sun, cool bounce and long caldera shadows. Call `breachNight(scene)` for the storm sky, rain, cold rim and blue-green distance fog. Pass absolute seconds to the returned `update(t)` and release the preset with `dispose()`. The night plate uses ACES filmic exposure 0.83. Set white lamp banks high and a sodium practical low enough to catch the jaw from below. Reflect their positions in wet ground. At 25 m, preserve the jaw edge, belly value break and back bars against the treeline.
+Call `builderDay(scene)` for saturated sun, cool bounce and long caldera shadows. Call `breachNight(scene)` for the storm sky, rain, cold rim and blue-green distance fog. Pass absolute seconds to the returned `update(t)` and release the preset with `dispose()`. The night plate uses ACES filmic exposure 0.83. Set white lamp banks high and a sodium practical low enough to catch the jaw from below. Pass the same lamp positions and colours to the kit’s `practicals()` and `wetGround()` so the lamps and their reflections agree. At 25 m, preserve the jaw edge, belly value break and back bars against the treeline.
 
 | Per asset | Triangle budget | Draw budget |
 | --- | ---: | ---: |

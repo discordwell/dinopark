@@ -1,8 +1,16 @@
 import * as T from 'three'
 import { type Cost, meshCost } from '../assets/kit/cost.ts'
 import { batch, block, clay, part, random, type Vec } from '../assets/kit/forms.ts'
-import { practicals, wetGround } from './practicals.ts'
+import { type Lamp, practicals, wetGround } from '../assets/kit/practicals.ts'
 import type { AssetDef } from '../contract/assets.ts'
+
+const lamps: Lamp[] = [
+  { pos: [-11.6, 5.8, .4], color: '#def8ff', intensity: 79 },
+  { pos: [-20.8, 7.25, 11.6], color: '#d8f2ff', intensity: 250 },
+  { pos: [-13.7, .63, 7.8], color: '#ffb476', intensity: 16 },
+  { pos: [-16, 6.8, -13.5], color: '#ffad57', intensity: 225 },
+  { pos: [1.8, 6.8, -14.9], color: '#e3f5ff', intensity: 210 },
+]
 
 function caldera(scene: T.Scene, breach: boolean) {
   const rng = random(142), ground = new T.Group(), mat = clay()
@@ -135,12 +143,12 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
     scene.add(asset.root)
     return asset
   }
-  practicals(scene, breach)
+  practicals(scene, lamps, breach)
   for (const id of ['ground.park', 'ground.pen']) {
     const ground = place(id, 0, 0)
     if (breach) {
       ground.root.traverse((node) => {
-        if (node instanceof T.Mesh) wetGround(node.material)
+        if (node instanceof T.Mesh) wetGround(node.material, lamps)
       })
     }
   }

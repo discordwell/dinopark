@@ -82,7 +82,8 @@ scene.add(instance.root)
 
 // A 1.8 m person at the asset's front left, so size reads from every stop.
 const [width, height, depth] = size
-const reach = Math.hypot(width, depth) / 2 + 0.6
+const groundAsset = params.asset.startsWith('ground.')
+const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
 const figure = new Mesh(
   new CapsuleGeometry(0.25, FIGURE_HEIGHT - 0.5, 8, 16),
   new MeshStandardMaterial({ color: 0x4f6d8f, roughness: 0.7 }),
@@ -104,7 +105,8 @@ const azimuth = MathUtils.degToRad(stop.azimuth)
 const target = new Vector3()
 if ('eyeHeight' in stop) {
   target.set(0, height / 2, 0)
-  camera.position.set(Math.sin(azimuth) * distance, stop.eyeHeight, Math.cos(azimuth) * distance)
+  const eyeDistance = groundAsset ? Math.min(13.5, distance) : distance
+  camera.position.set(Math.sin(azimuth) * eyeDistance, stop.eyeHeight, Math.cos(azimuth) * eyeDistance)
 } else {
   const elevation = MathUtils.degToRad(stop.elevation)
   target.copy(framed.center)
@@ -137,7 +139,12 @@ const ground = new Mesh(
   new CircleGeometry(Math.max(distance * 4, 30), 64).rotateX(-Math.PI / 2),
   new MeshStandardMaterial({ color: pen ? 0x8c7a52 : 0x9c9c9c, roughness: 1 }),
 )
-ground.position.y = params.asset.startsWith('ground.') ? -.04 : 0
+if (groundAsset) {
+  // At park scale both surfaces fall in the same depth bin. Paint the preview floor first.
+  ground.renderOrder = -1
+  ground.material.depthWrite = false
+  ground.position.y = -.04
+}
 ground.receiveShadow = true
 scene.add(ground)
 if (pen) scene.add(fence(distance * 1.4))
