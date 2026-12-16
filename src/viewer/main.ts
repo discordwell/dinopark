@@ -5,7 +5,9 @@ import {
   CircleGeometry,
   Color,
   Group,
+  InstancedMesh,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Sphere,
@@ -22,7 +24,7 @@ declare global {
     /** Set once a frozen frame (`t` in the address) is on screen. */
     __viewerReady?: boolean
     /** What the page shows, for tools/shots.ts. */
-    __viewer?: { assets: string[]; clips: readonly string[] }
+    __viewer?: { assets: string[]; clips: readonly string[]; lengths: Record<string, number> }
   }
 }
 
@@ -80,7 +82,8 @@ scene.add(instance.root)
 
 // A 1.8 m person at the asset's front left, so size reads from every stop.
 const [width, height, depth] = size
-const reach = Math.hypot(width, depth) / 2 + 0.6
+const groundAsset = params.asset.startsWith('ground.')
+const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
 const figure = new Mesh(
   new CapsuleGeometry(0.25, FIGURE_HEIGHT - 0.5, 8, 16),
   new MeshStandardMaterial({ color: 0x4f6d8f, roughness: 0.7 }),
@@ -90,9 +93,9 @@ figure.castShadow = true
 scene.add(figure)
 
 // Frame the asset and the figure together.
-const framed = new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
+const bounds = new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
   .expandByObject(figure)
-  .getBoundingSphere(new Sphere())
+const framed = bounds.getBoundingSphere(new Sphere())
 const halfFov = MathUtils.degToRad(camera.fov / 2)
 const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect))
 const distance = framed.radius / Math.sin(fitAngle)
@@ -102,14 +105,30 @@ const azimuth = MathUtils.degToRad(stop.azimuth)
 const target = new Vector3()
 if ('eyeHeight' in stop) {
   target.set(0, height / 2, 0)
-  camera.position.set(Math.sin(azimuth) * distance, stop.eyeHeight, Math.cos(azimuth) * distance)
+  const eyeDistance = groundAsset ? Math.min(13.5, distance) : distance
+  camera.position.set(Math.sin(azimuth) * eyeDistance, stop.eyeHeight, Math.cos(azimuth) * eyeDistance)
 } else {
   const elevation = MathUtils.degToRad(stop.elevation)
   target.copy(framed.center)
-  camera.position
-    .set(Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.cos(azimuth))
-    .multiplyScalar(distance)
-    .add(target)
+  const direction = new Vector3(
+    Math.cos(elevation) * Math.sin(azimuth),
+    Math.sin(elevation),
+    Math.cos(elevation) * Math.cos(azimuth),
+  )
+  // Fit the projected corners of the specimen and scale figure, including the perspective depth of each corner.
+  const right = new Vector3(direction.z, 0, -direction.x).normalize()
+  const up = direction.clone().cross(right)
+  let fit = 0
+  for (const x of [bounds.min.x, bounds.max.x]) {
+    for (const y of [bounds.min.y, bounds.max.y]) {
+      for (const z of [bounds.min.z, bounds.max.z]) {
+        const delta = new Vector3(x, y, z).sub(target)
+        const extent = Math.max(Math.abs(delta.dot(up)), Math.abs(delta.dot(right)) / camera.aspect)
+        fit = Math.max(fit, delta.dot(direction) + extent / Math.tan(halfFov))
+      }
+    }
+  }
+  camera.position.copy(target).addScaledVector(direction, fit * 1.09)
 }
 camera.lookAt(target)
 stage.lightArea(framed.center.length() + framed.radius)
@@ -120,11 +139,21 @@ const ground = new Mesh(
   new CircleGeometry(Math.max(distance * 4, 30), 64).rotateX(-Math.PI / 2),
   new MeshStandardMaterial({ color: pen ? 0x8c7a52 : 0x9c9c9c, roughness: 1 }),
 )
+if (groundAsset) {
+  // At park scale both surfaces fall in the same depth bin. Paint the preview floor first.
+  ground.renderOrder = -1
+  ground.material.depthWrite = false
+  ground.position.y = -.04
+}
 ground.receiveShadow = true
 scene.add(ground)
 if (pen) scene.add(fence(distance * 1.4))
 
-window.__viewer = { assets: listAssets().map((def) => def.name), clips: instance.clips }
+window.__viewer = {
+  assets: listAssets().map((def) => def.name),
+  clips: instance.clips,
+  lengths: Object.fromEntries(instance.clips.map((name) => [name, instance.clipLength(name)])),
+}
 
 if (params.t !== undefined) {
   if (clip) instance.setPose(clip, params.t)
@@ -168,12 +197,13 @@ function fence(radius: number): Group {
     group.add(rail)
   }
   const posts = Math.max(12, Math.round((2 * Math.PI * radius) / 2.5))
+  const uprights = new InstancedMesh(new BoxGeometry(.12, 1.2, .12), wood, posts)
+  const transform = new Matrix4()
   for (let i = 0; i < posts; i++) {
-    const post = new Mesh(new BoxGeometry(0.12, 1.2, 0.12), wood)
     const a = (i / posts) * 2 * Math.PI
-    post.position.set(Math.sin(a) * radius, 0.6, Math.cos(a) * radius)
-    group.add(post)
+    uprights.setMatrixAt(i, transform.makeTranslation(Math.sin(a) * radius, .6, Math.cos(a) * radius))
   }
+  group.add(uprights)
   return group
 }
 

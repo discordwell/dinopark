@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
 import type { AssetDef } from '../contract/assets.ts'
-import { canvasTexture, disposeTree } from './kit.ts'
+import { canvasTexture, disposeTree } from './kit/materials.ts'
 
 const SIZE = 0.8
 
@@ -29,6 +29,7 @@ export const demoCrate: AssetDef = {
     return {
       root,
       clips: ['idle'],
+      clipLength: (clip) => clip === 'idle' ? 2 : 0,
       setPose(clip, t) {
         // idle: a hop every second and a sway every two seconds, at rest when t is a whole number of seconds.
         const s = clip === 'idle' ? t : 0

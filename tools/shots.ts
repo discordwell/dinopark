@@ -1,15 +1,12 @@
 // Usage: pnpm shots [asset ...]
 // Saves shots/<asset>/<n>-<angle>.png for the four viewer angles at t=0 and shots/<asset>/<clip>.png
-// at MID_CLIP_T for every clip. With no names it shoots every registered asset.
+// halfway through the clip for every clip. With no names it shoots every registered asset.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { driveBuild, isFlat, root } from './drive.ts'
 
 const ANGLE_NAMES = ['front', 'side', 'back', 'eye']
-/** Clips carry no length yet, so "mid-animation" is a fixed time. */
-const MID_CLIP_T = 0.5
-
-await driveBuild(180, async (page, url) => {
+await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
   const show = async (query: Record<string, string>) => {
     await page.goto(url(`viewer.html?${new URLSearchParams(query)}`))
     await page.waitForFunction(() => window.__viewerReady === true)
@@ -34,13 +31,13 @@ await driveBuild(180, async (page, url) => {
     const dir = join(root, 'shots', asset)
     await rm(dir, { recursive: true, force: true })
     await mkdir(dir, { recursive: true })
-    const { clips } = await show({ asset, t: '0' })
+    const { clips, lengths } = await show({ asset, t: '0' })
     for (const [angle, name] of ANGLE_NAMES.entries()) {
       await show({ asset, angle: String(angle), t: '0' })
       await shoot(join(dir, `${angle}-${name}.png`))
     }
     for (const clip of clips) {
-      await show({ asset, angle: '0', clip, t: String(MID_CLIP_T) })
+      await show({ asset, angle: asset.startsWith('animal.') ? '1' : '0', clip, t: String(lengths[clip]! / 2) })
       await shoot(join(dir, `${clip}.png`))
     }
   }
