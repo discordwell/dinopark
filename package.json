@@ -1,0 +1,25 @@
+{
+  "name": "dinopark",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "shots": "node tools/shots.ts",
+    "play:headless": "node tools/play-headless.ts"
+  },
+  "dependencies": {
+    "three": "~0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/three": "~0.180.0",
+    "playwright": "1.66.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
