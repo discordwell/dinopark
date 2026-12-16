@@ -1,0 +1,224 @@
+IPO gate $600M, 500 runs per builder, base seed 20261216, 764 s
+
+| Builder | Runs | Reach IPO | Valuation at IPO, median (p10-p90) $M | Breach survival | Contain | Payout mean $M | Shapes |
+|---|---|---|---|---|---|---|---|
+| Random | 500 | 0% | none (all parks: 31) | n/a (if breached: 99%) | n/a | 0 | linear 58%, hub 18%, loop 15%, sprawl 8% |
+| Greedy (unspoiled) | 500 | 94% | 834 (661-1096) | 64% | 25% | 346 | linear 38%, hub 31%, loop 27%, sprawl 4% |
+| Twist-aware (max survival) | 500 | 98% | 717 (644-834) | 77% | 36% | 382 | linear 37%, loop 31%, hub 28%, sprawl 4% |
+| Prepared (max payout) | 500 | 99% | 745 (651-911) | 76% | 35% | 402 | linear 34%, loop 33%, hub 29%, sprawl 4% |
+
+| Builder | Survival at skill 0.3 / 0.5 / 0.7 | Finish within 3 reloads | Breach minutes | Exhibits | Stations | Mean fence tier | Risk score | Headline species |
+|---|---|---|---|---|---|---|---|---|
+| Random | n/a | n/a | n/a | 2.5 | 3.8 | 1.60 | 11 | dilophosaurus 34%, velociraptor 22%, stegosaurus 13%, spinosaurus 9%, gallimimus 7%, tyrannosaurus 6%, triceratops 6%, brachiosaurus 3% |
+| Greedy (unspoiled) | 47% / 64% / 79% | 90% | 33.7 | 3.3 | 1.9 | 1.24 | 61 | velociraptor 38%, tyrannosaurus 36%, spinosaurus 19%, dilophosaurus 7% |
+| Twist-aware (max survival) | 61% / 78% / 90% | 95% | 32.8 | 3.3 | 2.1 | 1.26 | 58 | velociraptor 38%, tyrannosaurus 36%, spinosaurus 17%, dilophosaurus 9% |
+| Prepared (max payout) | 60% / 76% / 89% | 95% | 32.9 | 3.3 | 2.1 | 1.27 | 57 | velociraptor 38%, tyrannosaurus 35%, spinosaurus 19%, dilophosaurus 9% |
+
+| Dominance test | Result |
+|---|---|
+| Twist-aware parks that reach the IPO and survive >= 90% (mixed skill) | 0% of 471 maps |
+| Same, for a median-skill player (0.5) | 3% |
+| Twist-aware valuation / greedy valuation, median | 0.89 |
+| Twist-aware survival gain over greedy, mean | 13.4 points |
+| Maps where twist-aware keeps >= 90% of greedy valuation and gains >= 5 points | 18% |
+| Maps where the greedy park is already within 5 points of the twist-aware survival | 39% |
+| Prepared builder: most common headline species, share | 38% |
+| Prepared builder: most common park shape, share | 34% |
+| Prepared payout / greedy payout, median | 1.06 |
+
+{
+ "random": {
+  "n": 500,
+  "ipoShare": 0,
+  "valuationMedian": null,
+  "valuationAllMedian": 30.5,
+  "survival": null,
+  "survivalAll": 0.9922300000000008,
+  "survival30": null,
+  "survival50": null,
+  "survival70": null,
+  "contain": null,
+  "completed": null,
+  "share": null,
+  "payoutMean": 0,
+  "minutes": null,
+  "estMinutes": null,
+  "shapes": {
+   "linear": 292,
+   "loop": 74,
+   "hub": 92,
+   "sprawl": 42
+  },
+  "heads": {
+   "velociraptor": 109,
+   "dilophosaurus": 171,
+   "spinosaurus": 43,
+   "tyrannosaurus": 32,
+   "gallimimus": 33,
+   "stegosaurus": 64,
+   "triceratops": 31,
+   "brachiosaurus": 17
+  },
+  "bboxMedian": 0.31666666666666665,
+  "bboxP10": 0.15,
+  "bboxP90": 0.5366666666666666,
+  "exhibits": 2.48,
+  "stations": 3.78,
+  "meanTier": 1.5983333333333336,
+  "tunnels": 0.122,
+  "closeViews": 1.814,
+  "risk": 11.152,
+  "thrill": 17.815855850000002,
+  "fear": 2.8759733333333353,
+  "loose": null,
+  "packs": null,
+  "cash": 11.711480000000003
+ },
+ "greedy": {
+  "n": 500,
+  "ipoShare": 0.944,
+  "valuationMedian": 834.3882176171875,
+  "valuationAllMedian": 825.0164831482011,
+  "valuationP10": 661.2463446703125,
+  "valuationP90": 1095.61061225,
+  "survival": 0.6360593220338987,
+  "survivalAll": 0.6432999999999999,
+  "survival30": 0.4664618644067795,
+  "survival50": 0.6372033898305085,
+  "survival70": 0.7925847457627117,
+  "contain": 0.25412076271186423,
+  "completed": 0.9048834745762724,
+  "share": 0.44125847457627076,
+  "payoutMean": 345.68231856077455,
+  "minutes": 33.69073199152542,
+  "estMinutes": 25.069491525423736,
+  "shapes": {
+   "hub": 157,
+   "loop": 135,
+   "linear": 190,
+   "sprawl": 18
+  },
+  "heads": {
+   "spinosaurus": 94,
+   "velociraptor": 192,
+   "tyrannosaurus": 179,
+   "dilophosaurus": 35
+  },
+  "bboxMedian": 0.27,
+  "bboxP10": 0.16333333333333333,
+  "bboxP90": 0.45,
+  "exhibits": 3.286,
+  "stations": 1.85,
+  "meanTier": 1.237466666666668,
+  "tunnels": 0.91,
+  "closeViews": 5.098,
+  "risk": 60.844,
+  "thrill": 74.67569733437497,
+  "fear": 6.64585333333334,
+  "loose": 2.930084745762712,
+  "packs": 9.913135593220339,
+  "cash": 14.840200000000003
+ },
+ "twist": {
+  "n": 500,
+  "ipoShare": 0.978,
+  "valuationMedian": 716.9036981874999,
+  "valuationAllMedian": 715.1360925585939,
+  "valuationP10": 643.669826815828,
+  "valuationP90": 834.0526135112813,
+  "survival": 0.7709815950920242,
+  "survivalAll": 0.7731499999999998,
+  "survival30": 0.6143967280163606,
+  "survival50": 0.777055214723925,
+  "survival70": 0.8994683026584864,
+  "contain": 0.3571676891615543,
+  "completed": 0.953895705521474,
+  "share": 0.5400541922290383,
+  "payoutMean": 382.4769802121721,
+  "minutes": 32.78920910020449,
+  "estMinutes": 24.846421267893685,
+  "shapes": {
+   "hub": 141,
+   "linear": 186,
+   "loop": 155,
+   "sprawl": 18
+  },
+  "heads": {
+   "spinosaurus": 87,
+   "velociraptor": 189,
+   "tyrannosaurus": 179,
+   "dilophosaurus": 45
+  },
+  "bboxMedian": 0.27,
+  "bboxP10": 0.16333333333333333,
+  "bboxP90": 0.44,
+  "exhibits": 3.252,
+  "stations": 2.09,
+  "meanTier": 1.263800000000001,
+  "tunnels": 0.896,
+  "closeViews": 4.97,
+  "risk": 57.552,
+  "thrill": 70.65824001937499,
+  "fear": 6.443386666666672,
+  "loose": 2.787321063394683,
+  "packs": 8.770961145194274,
+  "cash": 12.8229
+ },
+ "prepared": {
+  "n": 500,
+  "ipoShare": 0.994,
+  "valuationMedian": 744.6529050000003,
+  "valuationAllMedian": 744.2232984402,
+  "valuationP10": 651.3347189654999,
+  "valuationP90": 911.2540659545899,
+  "survival": 0.761941649899397,
+  "survivalAll": 0.7627400000000005,
+  "survival30": 0.6004426559356146,
+  "survival50": 0.7623541247484907,
+  "survival70": 0.891146881287727,
+  "contain": 0.3510462776659962,
+  "completed": 0.9527867203219329,
+  "share": 0.534511569416498,
+  "payoutMean": 402.07438043430193,
+  "minutes": 32.94045271629784,
+  "estMinutes": 25.062173038229375,
+  "shapes": {
+   "hub": 143,
+   "loop": 167,
+   "linear": 169,
+   "sprawl": 21
+  },
+  "heads": {
+   "spinosaurus": 93,
+   "velociraptor": 188,
+   "tyrannosaurus": 176,
+   "dilophosaurus": 43
+  },
+  "bboxMedian": 0.26666666666666666,
+  "bboxP10": 0.16333333333333333,
+  "bboxP90": 0.44,
+  "exhibits": 3.266,
+  "stations": 2.082,
+  "meanTier": 1.2690000000000003,
+  "tunnels": 0.92,
+  "closeViews": 5.072,
+  "risk": 57.024,
+  "thrill": 72.52007620249994,
+  "fear": 6.478986666666672,
+  "loose": 2.772635814889336,
+  "packs": 8.955734406438632,
+  "cash": 11.681100000000004
+ },
+ "dominance": {
+  "pairs": 471,
+  "twistSurvivalAtLeast90": 0.0021231422505307855,
+  "twistSurvivalAtLeast90Median": 0.03397027600849257,
+  "safeAndRich": 0.18046709129511676,
+  "richAndSafe": 0.3885350318471338,
+  "twistValueRatio": 0.8921410727488019,
+  "survivalGain": 0.13364118895966037,
+  "preparedTopHeadlineShare": 0.3782696177062374,
+  "preparedTopShapeShare": 0.3380281690140845,
+  "preparedPayoutOverGreedy": 1.0627960463082815
+ }
+}

@@ -1,0 +1,38 @@
+Ruleset v0. 500 seeds (0..499) per builder. IPO gate $1000M, contain line $1300M.
+Survival = share of 40 fresh breach plays (8 generated levels x 5 plays) that reach the strongpoint with no death, averaged over the parks that went public.
+
+| Builder | Reaches IPO, first try | After the bridge round | After one restart | Valuation at first IPO check, median (p10-p90) $M | Breach survival | Finish (fewer than 3 deaths) | Breach minutes | Contain offered (won) | Park shapes | Layout families |
+|---|---|---|---|---|---|---|---|---|---|---|
+| random | 0% | 0% | 0% | 0 (0-347) | 38% | 95% | 47.1 | 0% (-) | linear 37%, sprawling 34%, compact 29% | ring 26%, sprawl 25%, line 25%, cluster 23% |
+| greedy | 77% | 91% | 97% | 1202 (813-1551) | 40% | 83% | 41.3 | 46% (57%) | sprawling 72%, linear 17%, compact 11% | sprawl 38%, ring 30%, line 20%, cluster 13% |
+| aware | 93% | 99% | 100% | 1182 (1019-1440) | 83% | 99% | 35.1 | 28% (88%) | sprawling 68%, linear 19%, compact 12% | sprawl 34%, ring 29%, line 22%, cluster 15% |
+| careful | 8% | 34% | 42% | 651 (407-972) | 41% | 82% | 40.8 | 9% (53%) | sprawling 64%, linear 22%, compact 15% | ring 31%, line 27%, sprawl 26%, cluster 16% |
+
+| Builder | Headliner | Fences on the other pens | Pens | Distinct species mixes | Stations (regulation minimum) | Detail hired | Risk acts | Bunker | Guests hurt in ops | Animals shot in ops |
+|---|---|---|---|---|---|---|---|---|---|---|
+| random | raptor 48%, trike 21%, rex 20%, diplo 9%, compy 2% | open 57%, mixed 25%, walled 18% | 2.9 | 122 | 3.2 (2.3) | 1.8 | 2.4 | forward 36%, middle 33%, bolt 30% | 12.8 | 1.64 |
+| greedy | rex 98%, raptor 2% | mixed 54%, open 43%, walled 3% | 5.1 | 121 | 2.1 (1.8) | 0.6 | 7.8 | forward 54%, middle 33%, bolt 13% | 9.0 | 1.04 |
+| aware | rex 97%, raptor 3% | mixed 52%, open 45%, walled 3% | 4.9 | 115 | 2.0 (1.8) | 1.9 | 6.1 | forward 43%, bolt 32%, middle 25% | 9.3 | 1.05 |
+| careful | rex 83%, raptor 17% | open 52%, mixed 45%, walled 3% | 4.6 | 141 | 2.6 (1.5) | 0.7 | 6.5 | forward 62%, middle 31%, bolt 7% | 13.8 | 1.53 |
+
+Dominance tests on the twist-aware builder (its parks that went public):
+
+- A. Safe and public: 44% of its public parks survive 90% or more of breach plays. Best single park: 100%.
+- B. One archetype: the commonest archetype (headliner/fences/shape) is rex/mixed/sprawling at 37% of public parks, mean survival 82%; 16 archetypes in all.
+- C. Pareto collapse: in 4% of seeds one searched candidate was both the most valuable and the most survivable among those with IPO chance 75% or more. Mean Pareto front: 10.7 builds.
+- D. Copied recipe: each of the first 50 public twist-aware builds was copied onto the same 60 fresh islands. The best one builds on 98% of them, goes public on 75%, survives 89% of plays where public, and is public and 90%-safe on 50%. The median copied build goes public on 27%.
+
+Verdict: **dominant build found**. Rule: a dominant build exists if A is 25% or more, or B is 50% or more with 90% survival, or D is 50% or more.
+
+| Twist-aware archetype | Public parks | Mean survival | Median valuation $M |
+|---|---|---|---|
+| rex/mixed/sprawling | 184 | 82% | 1182 |
+| rex/open/sprawling | 135 | 82% | 1206 |
+| rex/open/linear | 46 | 82% | 1200 |
+| rex/mixed/linear | 45 | 84% | 1244 |
+| rex/open/compact | 32 | 85% | 1215 |
+| rex/mixed/compact | 25 | 82% | 1296 |
+| rex/walled/sprawling | 11 | 86% | 1224 |
+| raptor/open/sprawling | 8 | 90% | 1112 |
+
+Wall time 675 s on 8 worker threads.

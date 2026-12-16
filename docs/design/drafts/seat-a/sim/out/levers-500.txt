@@ -1,0 +1,9 @@
+| Lever | Parks | Valuation change, mean | Survival change, mean (points) | Points per 10% of valuation |
+|---|---|---|---|---|
+| lethal on strength 3 in operations | 100 | -1.8% | 0.7 | 4.0 |
+| bolt-hole bunker | 100 | -0.8% | 0.7 | 9.6 |
+| no risky acts | 100 | -23.5% | 19.9 | 8.5 |
+| one more station | 100 | -4.7% | 1.8 | 3.8 |
+| fences up one tier | 95 | -8.4% | 5.6 | 6.7 |
+| views pulled back | 32 | -79.0% | 20.4 | 2.6 |
+| tamer headline | 99 | -23.2% | 9.2 | 4.0 |
