@@ -100,12 +100,13 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
 
 /** Solve against a toe target in asset space, including lateral pelvic tilt and body roll. */
 export function plantLeg(
-  rig: AnimalRig,
+  rig: Pick<AnimalRig, 'bones'>,
   hip: number,
   leg: ReturnType<typeof hindLeg>,
   target: T.Vector3,
   toePitch: number,
   hockPitch: number,
+  kneeDirection = 1,
 ) {
   const pelvis = rig.bones[hip]!
   const thigh = rig.bones[leg.thigh]!, shin = rig.bones[leg.shin]!
@@ -118,7 +119,7 @@ export function plantLeg(
   const a = shin.position.length(), b = ankle.position.length()
   const distance = T.MathUtils.clamp(axis.length(), Math.abs(a - b) + .001, a + b - .001)
   axis.normalize()
-  const pole = new T.Vector3(0, 0, 1)
+  const pole = new T.Vector3(0, 0, kneeDirection)
   pole.addScaledVector(axis, -pole.dot(axis)).normalize()
   const along = (a * a - b * b + distance * distance) / (2 * distance)
   const knee = start.clone().addScaledVector(axis, along).addScaledVector(

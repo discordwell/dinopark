@@ -4,6 +4,7 @@ import { demoCrate } from './demo-crate.ts'
 import { canvasTexture, disposeTree } from './kit/materials.ts'
 
 import { apex } from './animals/apex.ts'
+import { triceratops } from './animals/triceratops.ts'
 import { heavy, light } from './park/fences.ts'
 import { gate } from './park/gate.ts'
 import { deck } from './park/viewing-platform.ts'
@@ -12,7 +13,7 @@ import { almond, banana, fern, palm } from './plants/canopy.ts'
 import { grounds } from './ground/terrain.ts'
 
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
-const registry = new Map<string, AssetDef>([demoCrate, apex, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds].map((def) => [def.name, def]))
+const registry = new Map<string, AssetDef>([demoCrate, apex, triceratops, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds].map((def) => [def.name, def]))
 const placeholders = new WeakSet<AssetInstance>()
 
 export function listAssets(): AssetDef[] {
