@@ -6,3 +6,5 @@ dist/
 .env.*
 !.env.example
 .audit/
+claudepad.md
+oldpad.md
