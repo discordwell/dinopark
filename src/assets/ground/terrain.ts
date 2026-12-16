@@ -1,11 +1,13 @@
 import * as T from 'three'
-import { canvasTexture } from '../../kit.ts'
-import { fixture, part, random } from './forms.ts'
+import { canvasTexture } from '../kit/materials.ts'
+import { fixture, part, random } from '../kit/forms.ts'
+
+import { meadow, paddock } from '../kit/palette.ts'
 
 function surface(inside: boolean) {
   const w = inside ? 1024 : 512, rng = random(inside ? 917 : 721)
   const tex = canvasTexture(w, w, (c) => {
-    c.fillStyle = inside ? '#92ac60' : '#759758'
+    c.fillStyle = inside ? paddock : meadow
     c.fillRect(0, 0, w, w)
     // Soft underpainting first, then grass flecks at grazing distance.
     for (let i = 0; i < 240; i++) {
@@ -45,7 +47,7 @@ function surface(inside: boolean) {
   return tex
 }
 export const grounds = [true, false].map((inside) =>
-  fixture(inside ? 'ground.paddock' : 'ground.reserve', inside ? [40, .01, 32] : [640, .01, 640], (g, m) => {
+  fixture(inside ? 'ground.pen' : 'ground.park', inside ? [40, .01, 32] : [640, .01, 640], (g, m) => {
     m.map = surface(inside)
     const geo = new T.PlaneGeometry(inside ? 40 : 640, inside ? 32 : 640).rotateX(-Math.PI / 2)
     const mesh = part(g, m, geo, '#ffffff', [0, inside ? .012 : -.018, 0])

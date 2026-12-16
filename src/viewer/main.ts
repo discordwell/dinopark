@@ -22,7 +22,7 @@ declare global {
     /** Set once a frozen frame (`t` in the address) is on screen. */
     __viewerReady?: boolean
     /** What the page shows, for tools/shots.ts. */
-    __viewer?: { assets: string[]; clips: readonly string[] }
+    __viewer?: { assets: string[]; clips: readonly string[]; lengths: Record<string, number> }
   }
 }
 
@@ -124,7 +124,9 @@ ground.receiveShadow = true
 scene.add(ground)
 if (pen) scene.add(fence(distance * 1.4))
 
-window.__viewer = { assets: listAssets().map((def) => def.name), clips: instance.clips }
+window.__viewer = { assets: listAssets().map((def) => def.name), clips: instance.clips,
+  lengths: Object.fromEntries(instance.clips.map((name) => [name, instance.clipLength(name)])),
+}
 
 if (params.t !== undefined) {
   if (clip) instance.setPose(clip, params.t)

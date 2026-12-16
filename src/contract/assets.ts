@@ -10,6 +10,8 @@ export interface AssetInstance {
   clips: readonly string[]
   /** Poses the asset at absolute time `t` seconds of `clip`. A pure function of (clip, t) with no internal clock. */
   setPose(clip: string, t: number): void
+  /** Duration in seconds. Static assets and unsupported clips return zero. */
+  clipLength(clip: string): number
   dispose(): void
 }
 

@@ -19,13 +19,15 @@ export function canvasTexture(
 
 /** Frees the GPU resources of every mesh under `root`: geometry, materials and their maps. */
 export function disposeTree(root: Object3D): void {
+  const materials = new Set<Material>(), textures = new Set<Texture>()
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return
     node.geometry.dispose()
-    const materials: Material[] = Array.isArray(node.material) ? node.material : [node.material]
-    for (const material of materials) {
-      if ('map' in material && material.map instanceof Texture) material.map.dispose()
-      material.dispose()
-    }
+    for (const material of Array.isArray(node.material) ? node.material : [node.material]) materials.add(material)
   })
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value instanceof Texture) textures.add(value)
+    material.dispose()
+  }
+  for (const texture of textures) texture.dispose()
 }

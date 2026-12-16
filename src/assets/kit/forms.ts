@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { disposeTree } from '../../kit.ts'
-import type { AssetDef, Size } from '../../../contract/assets.ts'
+import { disposeTree } from './materials.ts'
+import type { AssetDef, Size } from '../../contract/assets.ts'
 
 export type Vec = [number, number, number]
 export const point = (p: Vec) => new T.Vector3(...p)
@@ -81,7 +81,7 @@ export function fixture(name: string, size: Size, build: (g: T.Group, m: T.MeshS
       const root = new T.Group(), material = clay()
       build(root, material)
       batch(root)
-      return { root, clips: [], setPose() {}, dispose: () => disposeTree(root) }
+      return { root, clips: [], clipLength: () => 0, setPose() {}, dispose: () => disposeTree(root) }
     },
   }
 }
