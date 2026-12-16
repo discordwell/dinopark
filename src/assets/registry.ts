@@ -1,0 +1,45 @@
+import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three'
+import type { AssetDef, AssetInstance, Size } from '../contract/assets.ts'
+import { demoCrate } from './demo-crate.ts'
+import { canvasTexture, disposeTree } from './kit.ts'
+
+/** Every asset the game can load, by name. Add a definition to the list to register it. */
+const registry = new Map<string, AssetDef>([demoCrate].map((def) => [def.name, def]))
+const placeholders = new WeakSet<AssetInstance>()
+
+export function listAssets(): AssetDef[] {
+  return [...registry.values()]
+}
+
+/** An instance of the named asset, or a labelled placeholder box of `size` when no asset has that name. */
+export function getAsset(name: string, size: Size): AssetInstance {
+  const def = registry.get(name)
+  if (def) return def.make()
+  const instance = makePlaceholder(name, size)
+  placeholders.add(instance)
+  return instance
+}
+
+export function isPlaceholder(instance: AssetInstance): boolean {
+  return placeholders.has(instance)
+}
+
+function makePlaceholder(name: string, [width, height, depth]: Size): AssetInstance {
+  const label = canvasTexture(256, 256, (ctx) => {
+    ctx.fillStyle = '#d65db1'
+    ctx.fillRect(0, 0, 256, 256)
+    ctx.fillStyle = '#f4e9f1'
+    ctx.fillRect(12, 12, 232, 232)
+    ctx.fillStyle = '#3a1030'
+    ctx.font = 'bold 28px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(name, 128, 128, 220)
+  })
+  const root = new Mesh(
+    new BoxGeometry(width, height, depth).translate(0, height / 2, 0),
+    new MeshStandardMaterial({ map: label, roughness: 0.9 }),
+  )
+  root.name = `placeholder:${name}`
+  return { root, clips: [], setPose() {}, dispose: () => disposeTree(root) }
+}

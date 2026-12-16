@@ -1,0 +1,50 @@
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+
+export const SKY = 0xa9c8e8
+const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
+
+export interface Stage {
+  renderer: WebGLRenderer
+  scene: Scene
+  camera: PerspectiveCamera
+  /** Points the sun's shadows at a ground area of `radius` metres around the origin. */
+  lightArea(radius: number): void
+  render(): void
+}
+
+/** A full-window renderer with the park's daylight: a fixed sun that casts shadows and a sky light. */
+export function createStage(): Stage {
+  const renderer = new WebGLRenderer({ antialias: true })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.shadowMap.enabled = true
+  document.body.append(renderer.domElement)
+
+  const scene = new Scene()
+  scene.background = new Color(SKY)
+  const sun = new DirectionalLight(0xfff2dd, 2.2)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  scene.add(sun, new HemisphereLight(0xdcebff, 0x6b5a3e, 1.2))
+
+  const camera = new PerspectiveCamera(35, 1, 0.05, 2000)
+  const fit = () => {
+    renderer.setSize(window.innerWidth, window.innerHeight)
+    camera.aspect = window.innerWidth / window.innerHeight
+    camera.updateProjectionMatrix()
+  }
+  fit()
+  window.addEventListener('resize', fit)
+
+  const lightArea = (radius: number) => {
+    sun.position.copy(SUN_DIRECTION).multiplyScalar(radius * 3)
+    const shadow = sun.shadow.camera
+    shadow.left = shadow.bottom = -radius
+    shadow.right = shadow.top = radius
+    shadow.near = radius * 0.5
+    shadow.far = radius * 6
+    shadow.updateProjectionMatrix()
+  }
+  lightArea(10)
+
+  return { renderer, scene, camera, lightArea, render: () => renderer.render(scene, camera) }
+}
