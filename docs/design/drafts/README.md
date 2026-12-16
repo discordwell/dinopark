@@ -13,3 +13,5 @@ They are the record. The design the game is built from is [`../01-mechanics.md`]
 | `seat-e` | The plain brief, with no angle. | GPT Astra (Codex) |
 
 The folder names hid the angle and the model from the judges. Their reports are under `judges/`.
+
+Simulation output files over 100 kB were removed from the tree after the first commit. Running a draft's simulation writes them again.
