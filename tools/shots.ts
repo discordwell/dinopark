@@ -6,7 +6,7 @@ import { join, relative } from 'node:path'
 import { driveBuild, isFlat, root } from './drive.ts'
 
 const ANGLE_NAMES = ['front', 'side', 'back', 'eye']
-await driveBuild(180, async (page, url) => {
+await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
   const show = async (query: Record<string, string>) => {
     await page.goto(url(`viewer.html?${new URLSearchParams(query)}`))
     await page.waitForFunction(() => window.__viewerReady === true)
@@ -37,7 +37,7 @@ await driveBuild(180, async (page, url) => {
       await shoot(join(dir, `${angle}-${name}.png`))
     }
     for (const clip of clips) {
-      await show({ asset, angle: '0', clip, t: String(lengths[clip]! / 2) })
+      await show({ asset, angle: asset.startsWith('animal.') ? '1' : '0', clip, t: String(lengths[clip]! / 2) })
       await shoot(join(dir, `${clip}.png`))
     }
   }

@@ -1,8 +1,9 @@
-import { fixture, joint, block } from '../kit/forms.ts'
-import { sign, lamp, beacon } from '../kit/facilities.ts'
-import { steel, iron, mint, cream, foot, ochre } from '../kit/palette.ts'
+import * as T from 'three'
+import { block, fixture, joint, part, rod } from '../kit/forms.ts'
+import { beacon, lamp, sign } from '../kit/facilities.ts'
+import { cream, foot, iron, mint, steel } from '../kit/palette.ts'
 
-export const station = fixture('station.security', [6.8, 3.95, 5], (g, m) => {
+export const station = fixture('station.security', [6.85, 5.01, 5.12], (g, m) => {
   block(g, m, foot, [0, .24, 0], [6.85, .48, 5.12], .11)
   block(g, m, cream, [0, 1.72, 0], [6.28, 3.18, 4.54], .22)
   block(g, m, steel, [0, 3.32, 0], [6.79, .40, 4.94], .12)
@@ -15,7 +16,22 @@ export const station = fixture('station.security', [6.8, 3.95, 5], (g, m) => {
   sign(g, 3.17, .72, [-.81, 2.83, 2.35], 'RANGER', 'SECURITY STATION  /  07')
   sign(g, 3.6, .85, [.0, 2.14, -2.285], 'RANGER', 'SECURITY STATION  /  07', true)
   for (const x of [-2.55, 2.55]) lamp(g, m, [x, 2.91, 2.47], .38)
-  const roofTag = joint(g, 1.88, 3.624, .03)
+  // A pale, tilted microwave dish and its feed arm form the station's plan symbol.
+  rod(g, m, steel, [1.66, 3.60, -.72], [1.66, 4.15, -.72], .17, .13)
+  const dish = joint(g, 1.66, 4.04, -.72)
+  dish.rotation.z = -.38
+  const shell = new T.LatheGeometry([
+    new T.Vector2(.018, 0),
+    new T.Vector2(.53, .066),
+    new T.Vector2(1.04, .30),
+    new T.Vector2(1.06, .37),
+    new T.Vector2(.53, .135),
+    new T.Vector2(.018, .095),
+  ], 18)
+  part(dish, m, shell, cream)
+  rod(dish, m, steel, [-.92, .30, 0], [-.11, .75, 0], .041, .033)
+  block(dish, m, mint, [-.11, .75, 0], [.21, .14, .22], .035)
+  const roofTag = joint(g, 1.88, 3.624, 1.20)
   roofTag.rotation.x = -Math.PI / 2
   sign(roofTag, 1.59, .95, [0, 0, 0], '07', 'RANGER')
   beacon(g, m, [-2.60, 3.65, 1.59])

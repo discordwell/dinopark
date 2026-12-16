@@ -1,9 +1,9 @@
 import * as T from 'three'
 import type { AssetDef } from '../../contract/assets.ts'
 import { batch, block, clay, joint } from '../kit/forms.ts'
-import { finish, sign, lamp, beacon } from '../kit/facilities.ts'
+import { beacon, finish, lamp, sign } from '../kit/facilities.ts'
 import { disposeTree } from '../kit/materials.ts'
-import { steel, iron, mint, cream, foot, ochre } from '../kit/palette.ts'
+import { cream, iron, mint, ochre, steel } from '../kit/palette.ts'
 
 export const gate: AssetDef = {
   name: 'gate.pen',
@@ -39,9 +39,11 @@ export const gate: AssetDef = {
     block(g, m, steel, [0, 5.03, 0], [8, .77, 1.31], .08)
     block(g, m, ochre, [0, 5.48, 0], [8.12, .14, 1.44], .035)
     // Twin chevrons on the lintel show the moving clearance in plan.
-    for (const x of [-1.0, 1.0]) for (const side of [-1, 1]) {
-      const chevron = block(g, m, steel, [x + side * .21, 5.56, 0], [.24, .06, 1.09])
-      chevron.rotation.y = side * .42
+    for (const x of [-1.0, 1.0]) {
+      for (const side of [-1, 1]) {
+        const chevron = block(g, m, steel, [x + side * .21, 5.56, 0], [.24, .06, 1.09])
+        chevron.rotation.y = side * .42
+      }
     }
     sign(g, 4.2, .95, [0, 5.01, .667], 'C A L D E R A', 'RESTRICTED ACCESS  /  07')
     sign(g, 4.2, .95, [0, 5.01, -.667], 'C A L D E R A', 'RESTRICTED ACCESS  /  07', true)

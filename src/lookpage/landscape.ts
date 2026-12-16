@@ -1,33 +1,12 @@
 import * as T from 'three'
-import { batch, block, clay, part, random, type Vec } from '../../assets/style/canopy/forms.ts'
-import type { AssetDef } from '../../contract/assets.ts'
+import { type Cost, meshCost } from '../assets/kit/cost.ts'
+import { batch, block, clay, part, random, type Vec } from '../assets/kit/forms.ts'
+import { practicals, wetGround } from './practicals.ts'
+import type { AssetDef } from '../contract/assets.ts'
 
-export function atmosphere(scene: T.Scene, dusk: boolean) {
-  const sky = new T.ShaderMaterial({
-    side: T.BackSide,
-    depthWrite: false,
-    uniforms: { dusk: { value: dusk ? 1 : 0 } },
-    vertexShader: `varying vec3 vDir;
-    void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader: `uniform float dusk;varying vec3 vDir;
-    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    void main(){vec3 d=normalize(vDir);float y=max(d.y,0.);
-      vec3 horizon=mix(vec3(.77,.91,.84),vec3(.99,.73,.32),dusk);
-      vec3 zenith=mix(vec3(.17,.65,.83),vec3(.25,.33,.36),dusk);
-      vec3 col=mix(horizon,zenith,smoothstep(-.02,.60,y));
-      vec2 p=d.xz/(.16+y)*2.8+vec2(13.,5.);
-      float n=noise(p)*.51+noise(p*2.)*.28+noise(p*4.1)*.14+noise(p*8.2)*.07;
-      float cloud=smoothstep(.43,.68,n)*smoothstep(.01,.12,y);
-      col=mix(col,mix(vec3(.95,.97,.87),vec3(.35,.36,.36),dusk),cloud*mix(.69,.79,dusk));
-      float sun=dot(d,normalize(vec3(-.83,.23,-.51)));col+=vec3(.15,.085,.02)*pow(max(0.,sun),14.)*dusk;
-      gl_FragColor=vec4(col,1.);
-    }`,
-  })
-  const dome = new T.Mesh(new T.SphereGeometry(260, 28, 16), sky)
-  dome.renderOrder = -5
-  scene.add(dome)
+function caldera(scene: T.Scene, breach: boolean) {
   const rng = random(142), ground = new T.Group(), mat = clay()
+  if (breach) mat.color.set('#587a83')
   mat.flatShading = true
   mat.side = T.DoubleSide
   // Eroded caldera wall: concentric irregular shelves, with offset peaks on the rim.
@@ -143,27 +122,57 @@ function waterhole(g: T.Group, m: T.Material) {
   }
 }
 export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach: boolean) {
+  caldera(scene, breach)
   function place(id: string, x: number, z: number, rot = 0) {
     const asset = registry.get(id)!.make()
     asset.root.position.set(x, 0, z)
     asset.root.rotation.y = rot
+    if (breach && !id.startsWith('ground.')) {
+      asset.root.traverse((node) => {
+        if (node instanceof T.Mesh && node.material.vertexColors) node.material.color.set('#a0b8ba')
+      })
+    }
     scene.add(asset.root)
     return asset
   }
-  place('ground.reserve', 0, 0)
-  place('ground.paddock', 0, 0)
+  practicals(scene, breach)
+  for (const id of ['ground.park', 'ground.pen']) {
+    const ground = place(id, 0, 0)
+    if (breach) {
+      ground.root.traverse((node) => {
+        if (node instanceof T.Mesh) wetGround(node.material)
+      })
+    }
+  }
   for (const x of [-16, -8, 0, 8, 16]) {
     place('fence.heavy', x, -16, Math.PI)
-    place(x === 8 ? 'fence.light' : 'fence.heavy', x, 16)
+    place('fence.heavy', x, 16)
   }
   for (const z of [-12, -4, 4, 12]) {
     place('fence.heavy', 20, z, Math.PI / 2)
-    if (z !== 4) place('fence.heavy', -20, z, -Math.PI / 2)
+    if (z !== 4) {
+      const bay = place('fence.heavy', -20, z, -Math.PI / 2)
+      if (breach && z === -4) {
+        bay.root.traverse((node) => {
+          if (!(node instanceof T.Mesh)) return
+          const coords = node.geometry.getAttribute('position')
+          for (let i = 0; i < coords.count; i++) {
+            const x = coords.getX(i), y = coords.getY(i)
+            const bend = T.MathUtils.smoothstep(x, -3.7, 3.9) * Math.max(0, y - .54)
+            coords.setXYZ(i, x + .25 * bend, y - .78 * bend, coords.getZ(i) + .65 * bend)
+          }
+          coords.needsUpdate = true
+          node.geometry.computeVertexNormals()
+          node.geometry.computeBoundingSphere()
+        })
+      }
+    }
   }
-  place('gate.sluice', -20, 4, -Math.PI / 2).setPose(breach ? 'open' : 'closed', 1)
-  place('platform.overlook', 8, 18.25)
-  place('building.security', -24, -3, -Math.PI / 2)
+  place('gate.pen', -20, 4, -Math.PI / 2).setPose(breach ? 'open' : 'closed', 1)
+  place('platform.viewing', 8, 18.25)
+  place('station.security', -24, -3, -Math.PI / 2)
   const landscape = new T.Group(), m = clay(), rng = random(627)
+  if (breach) m.color.set('#889ba1')
   waterhole(landscape, m)
   // Service paving wraps behind the viewing deck and leads through the west gate.
   block(landscape, m, '#c6bb98', [0, .002, 21.1], [51, .032, 4.6])
@@ -171,7 +180,7 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
   block(landscape, m, '#bbab8e', [-20, .025, 4], [9, .028, 5.3])
   for (let i = 0; i < 28; i++) block(landscape, m, '#968e76', [-25 + i * 1.86, .027, 21.1], [.022, .007, 4.56])
   function rock(x: number, z: number, size: number) {
-    const geo = new T.DodecahedronGeometry(1, 0)
+    const geo = new T.IcosahedronGeometry(1, 1)
     geo.scale(size * (1 + .5 * rng()), size * (.58 + .5 * rng()), size).rotateY(rng() * 6.28)
     const rock = part(landscape, m, geo, ['#7b8976', '#94a18a', '#657d73', '#adac8c'][Math.floor(rng() * 4)]!, [
       x,
@@ -184,13 +193,13 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
   // Keep the three sight lines open while framing the habitat with plants of different heights.
   const clusters: Vec[] = [
     [-16, 0, -13.6],
-    [-13, 0, -13],
+    [-15, 0, -14.1],
     [-3, 0, -14.7],
-    [8, 0, -13],
+    [8, 0, -13.9],
     [16, 0, -11],
     [17, 0, -4],
     [16, 0, 10],
-    [-14, 0, 11],
+    [-17.2, 0, 13.9],
     [-8, 0, 13],
     [-14, 0, -4],
     [-9.4, 0, -5.95],
@@ -202,9 +211,11 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
   ]
   const flora = new Map<string, T.Matrix4[]>()
   const seedPlant = (name: string, x: number, z: number, size: number) => {
+    // Keep a four-metre verge on the pursuit route, including the frond overhang.
     const transform = new T.Object3D()
     transform.position.set(x, 0, z)
     transform.rotation.y = rng() * 6.28
+    if (x > -8 && x < 22 && Math.abs(z + 8.8) < 4.1) return
     transform.scale.setScalar(size)
     transform.updateMatrix()
     const list = flora.get(name) ?? []
@@ -212,38 +223,41 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
     flora.set(name, list)
   }
   for (const [i, [x, , z]] of clusters.entries()) {
-    if ([1, 4, 6, 12, 14].includes(i)) seedPlant('flora.sea-almond', x, z, .62 + rng() * .37)
-    if ([0, 3, 7, 12, 13, 15].includes(i)) seedPlant('flora.areca', x, z, .82 + rng() * .34)
+    if ([1, 4, 6, 12, 14].includes(i)) seedPlant('plant.sea-almond', x, z, .62 + rng() * .37)
+    if ([0, 3, 7, 12, 13, 15].includes(i)) seedPlant('plant.areca', x, z, .82 + rng() * .34)
     for (let j = 0; j < 2; j++) {
-      seedPlant('flora.heliconia', x + (rng() - .5) * 2.9, z + (rng() - .5) * 2.9, .53 + rng() * .43)
+      seedPlant('plant.heliconia', x + (rng() - .5) * 2.9, z + (rng() - .5) * 2.9, .53 + rng() * .43)
     }
-    for (let j = 0; j < 6; j++) {
-      seedPlant('flora.rosette', x + (rng() - .5) * 4.7, z + (rng() - .5) * 4.7, .46 + rng() * .56)
+    for (let j = 0; j < 4; j++) {
+      seedPlant('plant.rosette', x + (rng() - .5) * 4.7, z + (rng() - .5) * 4.7, .46 + rng() * .56)
     }
     for (let j = 0; j < 3; j++) rock(x + (rng() - .5) * 3.9, z + (rng() - .5) * 3.9, .30 + rng() * .86)
   }
   // Distant coastal belt. Vary scale, grouping and tree line between mountain layers.
-  for (let i = 0; i < 105; i++) {
+  for (let i = 0; i < 69; i++) {
     const a = rng() * 6.28, r = 34 + rng() * 26, x = Math.cos(a) * r, z = Math.sin(a) * r
     const clearing = x < -25 && z > -21 && z < -5 ? .46 : 1
     seedPlant(
-      i % 5 === 0 ? 'flora.areca' : i % 4 === 0 ? 'flora.heliconia' : 'flora.sea-almond',
+      i % 5 === 0 ? 'plant.areca' : i % 4 === 0 ? 'plant.heliconia' : 'plant.sea-almond',
       x,
       z,
       (.87 + rng() * .79) * clearing,
     )
   }
+  const plants: Record<string, Cost> = {}
   for (const [name, matrices] of flora) {
     const prototype = registry.get(name)!.make()
+    plants[name] = meshCost(prototype.root)
     const cells = new Map<string, T.Matrix4[]>()
     for (const matrix of matrices) {
-      const key = Math.floor(matrix.elements[12]! / 18) + ',' + Math.floor(matrix.elements[14]! / 18)
+      const key = Math.floor(matrix.elements[12]! / 36) + ',' + Math.floor(matrix.elements[14]! / 36)
       const list = cells.get(key) ?? []
       list.push(matrix)
       cells.set(key, list)
     }
     prototype.root.traverse((node) => {
       if (!(node instanceof T.Mesh)) return
+      if (breach) node.material.color.set('#94abb1')
       for (const cell of cells.values()) {
         const mesh = new T.InstancedMesh(node.geometry, node.material, cell.length)
         cell.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
@@ -281,9 +295,10 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
         scale * (.76 + rng()),
         bz + dz * .57,
       )
-      indices.push(k, k + 1, k + 2)
+      vertices.push(bx + dx * .10, scale * .40, bz + dz * .10)
+      indices.push(k, k + 3, k + 2, k + 3, k + 1, k + 2)
       const c = new T.Color(bright ? '#c4b668' : '#658c4e')
-      for (let v = 0; v < 3; v++) c.toArray(colors, colors.length)
+      for (let v = 0; v < 4; v++) c.toArray(colors, colors.length)
     }
   }
   const turf = new T.BufferGeometry()
@@ -296,4 +311,5 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
   turf.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   batch(landscape)
   scene.add(landscape)
+  return plants
 }

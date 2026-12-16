@@ -2,13 +2,20 @@ import * as T from 'three'
 import type { AssetDef } from '../../contract/assets.ts'
 import { animalRig, type Ring, type Weight } from '../kit/animal.ts'
 import { stripedHide } from '../kit/hide.ts'
-import { muzzle } from '../kit/jaws.ts'
-import { tyrantLeg, plantLeg } from '../kit/limbs.ts'
+import { muzzle, tooth } from '../kit/jaws.ts'
+import { hindLeg, type HindLegProfile, plantLeg } from '../kit/limbs.ts'
 import { random } from '../kit/forms.ts'
 import { giltjaw } from '../kit/palette.ts'
 import { disposeTree } from '../kit/materials.ts'
 
-const lengths: Record<string, number> = { idle: 3.8, walk: 1.46, run: .74, attack: 1.25, roar: 2.8, death: 2.2 }
+const lengths = new Map<string, number>([
+  ['idle', 3.8],
+  ['walk', 1.46],
+  ['run', .74],
+  ['attack', 1.25],
+  ['roar', 2.8],
+  ['death', 2.2],
+])
 const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1)
 const tau = Math.PI * 2
 
@@ -79,8 +86,8 @@ export const apex: AssetDef = {
       [4.3, 4.69, 0.53, 0.365],
       [4.68, 4.67, 0.55, 0.36],
       [4.98, 4.62, 0.53, 0.31],
-      [5.15, 4.61, 0.39, 0.27],
-      [5.23, 4.6, 0.025, 0.14],
+      [5.15, 4.56, 0.39, 0.27],
+      [5.23, 4.48, 0.025, 0.14],
     ]
     const mandible: Ring[] = [
       [3.08, 4.34, 0.06, 0.04],
@@ -92,9 +99,8 @@ export const apex: AssetDef = {
       [5.12, 4.25, 0.3, 0.105],
       [5.19, 4.28, 0.002, 0.003],
     ]
-    skull.push([5.255, 4.6, 0.002, 0.002])
-    const gum = (z: number, upper: boolean) =>
-      upper ? 4.397 + 0.018 * Math.sin(z * 5) : 4.335 + 0.014 * Math.cos(z * 3)
+    skull.push([5.255, 4.445, 0.002, 0.002])
+    const gum = (z: number, upper: boolean) => upper ? 4.397 + 0.018 * Math.sin(z * 5) : 4.335 + 0.014 * Math.cos(z * 3)
     function widthAt(rings: Ring[], z: number) {
       const i = Math.max(
           1,
@@ -109,6 +115,21 @@ export const apex: AssetDef = {
 
     muzzle(rig, skull, true, head, gum, { lip: '#bc674f', hide: giltjaw.flank, flesh: '#c6465e' })
     muzzle(rig, mandible, false, jaw, gum, { lip: '#be7355', hide: giltjaw.belly, flesh: '#dc596b' })
+    // A fleshy tongue sits inside the dentary, with a median groove and shallow transverse folds.
+    const tongue = new T.SphereGeometry(1, 24, 12)
+    const tp = tongue.getAttribute('position')
+    for (let i = 0; i < tp.count; i++) {
+      const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i)
+      const groove = .045 * Math.exp(-x * x * 30) * Math.max(0, y)
+      tp.setXYZ(
+        i,
+        x * (.42 - .04 * z),
+        4.38 + .132 * y - groove + .012 * Math.cos(z * 25. + x * x * 4.) * Math.max(0, y),
+        4.27 + .78 * z,
+      )
+    }
+    tongue.computeVertexNormals()
+    add(tongue, '#bd415b', jaw, 1)
     const curtain: Weight = (p) => [jaw, head, smooth((p.y - 4.18) / 0.37)]
     loft(
       [
@@ -126,29 +147,27 @@ export const apex: AssetDef = {
       const x = i * 0.123,
         z = 5.117 - (0.13 * Math.abs(x)) / 0.4,
         l = 0.115 + (0.065 * Math.abs(x)) / 0.4
-      sweep(
+      tooth(
+        rig,
         [
           [x, 4.426, z],
           [x, 4.38, z + 0.002],
           [x * 0.96, 4.426 - l, z - 0.03],
         ],
         [0.063, 0.047, 0.002],
-        '#decfb3',
         head,
         0.94,
-        1,
       )
-      sweep(
+      tooth(
+        rig,
         [
           [x * 0.9, 4.33, z - 0.045],
           [x * 0.9, 4.4, z - 0.051],
           [x * 0.88, 4.454, z - 0.075],
         ],
         [0.047, 0.033, 0.002],
-        '#c2b69c',
         jaw,
         0.94,
-        1,
       )
     }
     const rng = random(713)
@@ -210,7 +229,7 @@ export const apex: AssetDef = {
       )
       oval([s * 0.511, 4.74, 4.91], [0.035, 0.061, 0.122], '#242e29', head, [-0.18, s * 0.22, 0])
       // Temporal muscle and folded rear oral commissure tie the mandible into the neck.
-      oval([s * 0.548, 4.54, 3.42], [0.203, 0.34, 0.37], '#ba614c', head, [-0.31, 0, 0])
+
       const web = new T.BufferGeometry(),
         webPos: number[] = [],
         webUV: number[] = [],
@@ -252,8 +271,8 @@ export const apex: AssetDef = {
         )
       }
       // Pegged nasal scales and pressure pits run back from the nares.
-      for (let j = 0; j < 13; j++) {
-        const z = 3.94 + j * 0.09
+      for (let j = 0; j < 8; j++) {
+        const z = 3.94 + j * 0.147
         const x = 0.605 - 0.112 * Math.sin((j / 12) * Math.PI) - (0.09 * j) / 12
         oval(
           [s * x, 4.5 + 0.026 * Math.cos(j), z],
@@ -271,42 +290,41 @@ export const apex: AssetDef = {
           bottomX = widthAt(mandible, z) * 0.8 * s
         const base = gum(z, true) + 0.04,
           l = (0.138 + 0.158 * Math.sin(((i + 1) / 14) * Math.PI)) * (0.65 + rng() * 0.45)
-        sweep(
+        tooth(
+          rig,
           [
             [x, base, z],
             [x * 1.015, base - l * 0.55, z - 0.01],
             [x * 0.98, base - l, z - 0.06],
           ],
           [0.079, 0.052, 0.003],
-          '#e5d4ac',
           head,
           0.83,
-          1,
         )
-        if (i > 0)
-          sweep(
+        if (i > 0) {
+          tooth(
+            rig,
             [
               [bottomX, 4.326, z + 0.036],
               [bottomX * 0.99, 4.421, z + 0.026],
               [bottomX * 0.97, 4.473, z + 0.004],
             ],
             [0.056, 0.041, 0.002],
-            '#c5bd9e',
             jaw,
             0.9,
-            1,
           )
+        }
       }
       // Short two-fingered forelimbs, carried in front of the keel.
-      oval([s * 0.75, 3.68, 1.48], [0.234, 0.455, 0.33], '#d76e46', chest, [-0.39, 0, s * 0.26])
+
       sweep(
         [
-          [s * 0.62, 3.77, 1.49],
-          [s * 0.89, 3.49, 1.49],
+          [s * 0.67, 3.86, 1.44],
+          [s * 0.94, 3.40, 1.45],
           [s * 0.85, 3.14, 1.72],
           [s * 0.88, 3.11, 2.04],
         ],
-        [0.155, 0.145, 0.095, 0.075],
+        [0.27, 0.19, 0.095, 0.075],
         '#df8c5c',
         chest,
       )
@@ -344,15 +362,39 @@ export const apex: AssetDef = {
       )
     }
 
-    const legs = [-1, 1].map(s => tyrantLeg(rig, hip, s, giltjaw.flank))
+    const legProfile: HindLegProfile = {
+      hipWidth: .74,
+      joints: [[3.64, -.10], [2.04, .63], [.91, -.38], [.22, -.05]],
+      flank: giltjaw.flank,
+      footColor: '#b68b61',
+      footScale: 1,
+      rings: [
+        [4.22, -0.21, 0.055, 0.12],
+        [4.0, -0.21, 0.39, 0.7],
+        [3.73, -0.26, 0.56, 0.94],
+        [3.19, -0.19, 0.55, 0.83],
+        [2.75, 0.11, 0.43, 0.63],
+        [2.33, 0.41, 0.34, 0.49],
+        [2.04, 0.62, 0.31, 0.37],
+        [1.83, 0.48, 0.31, 0.38],
+        [1.56, 0.24, 0.3, 0.42],
+        [1.24, -0.12, 0.205, 0.32],
+        [0.94, -0.38, 0.165, 0.212],
+        [0.82, -0.37, 0.145, 0.16],
+        [0.51, -0.2, 0.135, 0.17],
+        [0.25, -0.055, 0.185, 0.22],
+        [0.17, 0.02, 0.14, 0.15],
+      ],
+    }
+    const legs = [-1, 1].map((s) => hindLeg(rig, hip, s, legProfile))
     const skin = stripedHide(giltjaw.saddle, giltjaw.stripeEdge)
     const wet = new T.MeshStandardMaterial({ vertexColors: true, roughness: .19 })
     const skeleton = rig.bind([skin, wet])
     function setPose(clip: string, seconds: number) {
-      const length = lengths[clip] ?? lengths.idle!
+      const length = lengths.get(clip) ?? lengths.get('idle')!
       const once = clip === 'death' || clip === 'attack'
       const u = once ? T.MathUtils.clamp(seconds / length, 0, 1) : T.MathUtils.euclideanModulo(seconds / length, 1)
-      const phase = tau * u, breath = Math.sin(phase)
+      const phase = tau * (clip === 'death' ? Math.min(u, .5) : u), breath = Math.sin(phase)
       const run = clip === 'run', gait = run || clip === 'walk'
       const lunge = clip === 'attack' ? Math.sin(Math.PI * u) ** 3 : 0
       const roar = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
@@ -361,34 +403,52 @@ export const apex: AssetDef = {
       pelvis.position.set(
         (gait ? .21 * Math.cos(phase) : .11 * Math.cos(phase)) + roll * .28,
         3.65 + (gait ? -.12 + .13 * Math.cos(phase * 2) : .027 * breath) - (run ? .40 : 0) -
-          .35 * lunge - 2.48 * roll,
+          .35 * lunge - 2.32 * roll,
         .99 * lunge,
       )
-      pelvis.rotation.set((run ? .20 : 0) + .104 * lunge - .09 * roar, 0, 1.54 * roll + .028 * Math.cos(phase) * (1 - roll))
+      pelvis.rotation.set(
+        (run ? .20 : 0) + .104 * lunge - .09 * roar,
+        0,
+        1.54 * roll + .028 * Math.cos(phase) * (1 - roll),
+      )
       bones[chest]!.rotation.x = .017 * breath + .07 * lunge - .10 * roar
-      bones[neck]!.rotation.set((run ? .12 : 0) + .21 * lunge - .34 * roar, .05 * breath - .22 * roll, 0)
+      bones[neck]!.rotation.set((run ? .12 : 0) + .21 * lunge - .34 * roar, .05 * breath - .247 * roll, 0)
       bones[head]!.rotation.set(-.09 * lunge - .25 * roar + .04 * roll, .08 * Math.sin(phase + .5), -.05 * breath)
-      bones[jaw]!.rotation.x = -.035 + (run ? .28 : 0) + .93 * roar + .99 * smooth(u / .28) *
-        (1 - smooth((u - .53) / .13)) * Number(clip === 'attack') + .22 * roll
+      bones[jaw]!.rotation.x = -.035 + (run ? .28 : 0) + .93 * roar + .84 * smooth(u / .28) *
+          (1 - smooth((u - .53) / .13)) * Number(clip === 'attack') +
+        .22 * roll
       for (const [i, b] of [tail1, tail2, tail3].entries()) {
-        bones[b]!.rotation.set(-.033 * Math.cos(phase - i * .6) - (i === 0 ? pelvis.rotation.x : 0) -
-          .09 * roar - .046 * lunge, .116 * Math.sin(phase - i * .65) + .14 * roll, 0)
+        bones[b]!.rotation.set(
+          -.033 * Math.cos(phase - i * .6) - (i === 0 ? pelvis.rotation.x : 0) -
+            .09 * roar - .046 * lunge,
+          .116 * Math.sin(phase - i * .65) * (1 - roll) + .092 * roll - .26 * lunge,
+          0,
+        )
       }
       for (const leg of legs) {
-        const step = (u + (leg.s > 0 ? .5 : 0) + (run ? .10 : .30)) % 1
+        const step = (u + (leg.s < 0 ? .5 : 0) + (run ? .065 : .26)) % 1
         const stance = run ? .43 : .62, swing = (step - stance) / (1 - stance)
         const travel = step < stance ? .5 - step / stance : -.5 + smooth(swing)
-        const lift = gait && step > stance ? Math.sin(Math.PI * swing) * (run ? 1.32 : .59) : 0
-        const footZ = gait ? travel * (run ? 3.7 : 1.95) : leg.s * .31
+        const lift = gait && step > stance ? Math.sin(Math.PI * swing) * (run ? 1.65 : .92) : 0
+        const footZ = gait ? travel * (run ? 4.0 : 2.12) : leg.s * .50
         const target = new T.Vector3(
-          leg.s * .79 * (1 - roll) + (leg.s > 0 ? 2.3 : 1.65) * roll,
-          .207 + lift, footZ + leg.s * .93 * roll)
-        plantLeg(rig, hip, leg, target, .34 * lift, .25 * lift - .94 * roll)
+          leg.s * .79 * (1 - roll) + (leg.s > 0 ? 2.64 : 2.2) * roll,
+          .201 + lift,
+          footZ + leg.s * .93 * roll,
+        )
+        plantLeg(rig, hip, leg, target, (run ? .30 : .08) * lift, .25 * lift - .59 * roll)
       }
     }
     setPose('idle', 0)
-    return { root, clips: Object.keys(lengths), clipLength: clip => lengths[clip] ?? 0, setPose,
-      dispose() { skeleton.dispose(); disposeTree(root) },
+    return {
+      root,
+      clips: [...lengths.keys()],
+      clipLength: (clip) => lengths.get(clip) ?? 0,
+      setPose,
+      dispose() {
+        skeleton.dispose()
+        disposeTree(root)
+      },
     }
   },
 }

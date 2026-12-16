@@ -1,5 +1,5 @@
-import { fixture, block, rod } from '../kit/forms.ts'
-import { steel, iron, mint, cream, foot, ochre } from '../kit/palette.ts'
+import { block, fixture, rod } from '../kit/forms.ts'
+import { foot, iron, mint, ochre, steel } from '../kit/palette.ts'
 
 function fence(heavy: boolean) {
   return fixture(heavy ? 'fence.heavy' : 'fence.light', [8, heavy ? 4.72 : 1.55, heavy ? 1.8 : .4], (g, m) => {
