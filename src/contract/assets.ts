@@ -1,7 +1,7 @@
 import type { Object3D } from 'three'
+import type { Size } from './asset-names.ts'
 
-/** Width (x), height (y) and depth (z) in metres. */
-export type Size = [number, number, number]
+export type { Size }
 
 export interface AssetInstance {
   /** Pivot at the origin, on the ground, facing +Z. Units are metres. */

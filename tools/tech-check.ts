@@ -16,14 +16,14 @@ await driveBuild(240, async (page, url) => {
   await mkdir(dir, { recursive: true })
   const open = async (query: string) => {
     await page.goto(url(`tech.html?${query}&headless=1`))
-    await page.waitForFunction(() => window.__dino?.ready === true)
+    await page.waitForFunction(() => window.__tech?.ready === true)
   }
-  const step = (seconds: number) => page.evaluate((s) => window.__dino?.step(s), seconds)
-  const state = () => page.evaluate(() => window.__dino?.state())
+  const step = (seconds: number) => page.evaluate((s) => window.__tech?.step(s), seconds)
+  const state = () => page.evaluate(() => window.__tech?.state())
 
   // Walk north into the corridor's south wall for three seconds.
   await open('mode=walk')
-  await page.evaluate(() => window.__dino?.act({ moveZ: 1 }))
+  await page.evaluate(() => window.__tech?.act({ moveZ: 1 }))
   for (let k = 0; k < 20; k++) await step(0.1)
   const at2 = walkState(await state())
   for (let k = 0; k < 10; k++) await step(0.1)
@@ -36,7 +36,7 @@ await driveBuild(240, async (page, url) => {
   expect(at2.z === at3.z && at2.x === at3.x, `walker still moving between 2 s (${at2.z}) and 3 s (${at3.z})`)
   expect(at3.touched, 'walker against the wall does not report touching it')
   console.log(`walk: stopped at z = ${at3.z.toFixed(4)} against the wall face at z = ${face}`)
-  await page.evaluate(() => window.__dino?.act({ moveZ: 0, yawDelta: 1.2, pitchDelta: -0.05 }))
+  await page.evaluate(() => window.__tech?.act({ moveZ: 0, yawDelta: 1.2, pitchDelta: -0.05 }))
   await step(1 / 30)
   await shoot(page, 'walk.png')
 

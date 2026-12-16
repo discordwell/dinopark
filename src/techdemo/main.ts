@@ -17,7 +17,6 @@ import { buildNavGrid, findPath } from '../core/geom/nav.ts'
 import { raycast, type RayHit } from '../core/geom/ray.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import { forward, lerp, type Vec2 } from '../core/geom/vec2.ts'
-import type { DinoHooks } from '../game/main.ts'
 import { createBuilderPointer, type Hover } from '../game/tech/builderPointer.ts'
 import { bindInput, createInput } from '../game/tech/input.ts'
 import { createLoop, STEP_SECONDS } from '../game/tech/loop.ts'
@@ -26,6 +25,20 @@ import { createFirstPersonRig } from '../gfx/rigs/firstPerson.ts'
 import { BUILD_CELL, BUILD_FOV, BUILD_VIEW, EYE_HEIGHT, NAV_CELL, PITCH_LIMIT, SEEKER_RADIUS, SEEKER_START, START, YARD, YARD_BOUNDS, stepSeeker, stepWalker } from './yard.ts'
 
 const SHOT_RANGE = 60
+
+/** The tech demo's own headless handle, `window.__tech`; the game's is `window.__dino` (src/contract/hooks.ts). */
+export interface TechHooks {
+  ready: boolean
+  state(): unknown
+  act(input: unknown): void
+  step(seconds: number): void
+}
+
+declare global {
+  interface Window {
+    __tech?: TechHooks
+  }
+}
 
 const query = new URLSearchParams(location.search)
 const mode = query.get('mode') ?? 'walk'
@@ -39,10 +52,10 @@ const nav = buildNavGrid(set, YARD_BOUNDS, NAV_CELL, SEEKER_RADIUS)
 stage.scene.add(drawYard(YARD))
 
 const hooks = mode === 'walk' ? walk(stage) : build(stage)
-window.__dino = hooks
+window.__tech = hooks
 hooks.ready = true
 
-function walk(stage: Stage): DinoHooks {
+function walk(stage: Stage): TechHooks {
   const { scene, camera, renderer } = stage
   hint('Click to look with the mouse (or drag). WASD or arrows to walk, Shift to sprint, F or click to fire, E to shake.')
   camera.fov = 70
@@ -103,7 +116,7 @@ function walk(stage: Stage): DinoHooks {
   }
 }
 
-function build(stage: Stage): DinoHooks {
+function build(stage: Stage): TechHooks {
   const { scene, camera, renderer } = stage
   hint('Drag to pan, wheel to zoom, WASD or arrows to pan, Q and E to turn. Click a cell for a path to it from the start.')
   camera.fov = BUILD_FOV
