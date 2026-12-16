@@ -55,7 +55,7 @@ export function animalRig() {
     rings: Ring[],
     binding: Binding,
     color: Parameters<typeof add>[1],
-    options: { leg?: number; square?: number; sides?: number; steps?: number } = {},
+    options: { leg?: number; square?: number; sides?: number; steps?: number; offsetX?: (z: number, y: number) => number } = {},
   ) {
     const sides = options.sides ?? 20,
       n = (rings.length - 1) * (options.steps ?? 2)
@@ -79,7 +79,7 @@ export function animalRig() {
         const pow = (x: number) => Math.sign(x) * Math.abs(x) ** (options.square ?? 1)
         const x = Math.max(0.002, r.x) * pow(Math.cos(angle)),
           y = Math.max(0.002, r.y) * pow(Math.sin(angle))
-        if (options.leg === undefined) pos.push(x, a.y + y, a.x)
+        if (options.leg === undefined) pos.push(x + (options.offsetX?.(a.x, a.y + y) ?? 0), a.y + y, a.x)
         else pos.push(options.leg + x, a.x, a.y + y)
         uv.push((i / sides) * 1.5, (j / n) * (rings.length / 4))
         if (i < sides && j < n) {

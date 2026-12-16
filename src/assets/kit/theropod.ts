@@ -109,7 +109,18 @@ export function placeFoot(bones: T.Bone[], hip: number, leg: Leg, x: number, y: 
 }
 
 /** Paint paired oblique bars in bind space. Fade before the face and tail ornament. */
-export function mantleBars(mat: T.MeshStandardMaterial, hipHeight: number, bar: string, edge: string) {
+export function mantleBars(mat: T.MeshStandardMaterial, hipHeight: number, bar: string, edge: string,
+  pattern: 'bars' | 'ocelli' = 'bars') {
+  mat.customProgramCacheKey = () => pattern
+  const markings = pattern === 'bars'
+    ? 'float bands = cos(29.*p.z + 9.*v + 4.*abs(p.x) + .65*sin(13.*p.z+2.*v));'
+    : `vec2 grid = vec2(5.1*p.z+1.8*v, 6.2*(v+.25*abs(p.x)));
+       grid.x += .47*floor(grid.y) + .10*sin(11.*p.z+13.*v);
+       vec2 cell = floor(grid);
+       vec2 spot = fract(grid)-.5 + .075*cos(cell*5.31+cell.yx);
+       spot.x *= 1.12 + .23*cos(cell.x*4.1-cell.y);
+       spot.y += .06*cos(16.*p.z+7.*v);
+       float bands = 1.-6.5*dot(spot,spot);`
   mat.onBeforeCompile = shader => {
     shader.uniforms.height = { value: hipHeight }
     shader.uniforms.barColor = { value: new T.Color(bar) }
@@ -122,7 +133,7 @@ export function mantleBars(mat: T.MeshStandardMaterial, hipHeight: number, bar: 
         float v = p.y - .31*abs(p.x);
         float coverage = smoothstep(.85,1.08,v+.035*sin(28.*p.z)) *
           smoothstep(-1.13,-.85,p.z) * (1.-smoothstep(.48,.69,p.z));
-        float bands = cos(29.*p.z + 9.*v + 4.*abs(p.x) + .65*sin(13.*p.z+2.*v));
+        ${markings}
         diffuseColor.rgb = mix(diffuseColor.rgb,edgeColor,coverage*smoothstep(.12,.45,bands)*.84);
         diffuseColor.rgb = mix(diffuseColor.rgb,barColor,coverage*smoothstep(.48,.75,bands));
       `)
