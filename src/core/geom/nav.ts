@@ -61,7 +61,7 @@ export function findPath(grid: NavGrid, from: Vec2, to: Vec2): Vec2[] | null {
 }
 
 /** Whether the segment from `p` to `q` stays in walkable cells without cutting a blocked corner. */
-export function walkableLine(grid: NavGrid, p: Vec2, q: Vec2): boolean {
+function walkableLine(grid: NavGrid, p: Vec2, q: Vec2): boolean {
   const { cellSize: s, origin } = grid
   let { i, j } = cellOf(grid, p)
   const end = cellOf(grid, q)
