@@ -16,9 +16,9 @@ export interface HindLegProfile {
   footScale: number
 }
 
-/** Three-toed digitigrade leg. The pelvis, femur, tibia and hock share a continuous muscle envelope. */
-export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile) {
-  const { joint, bones, loft, sweep, oval } = rig
+/** The pelvis, femur, tibia and hock share a continuous muscle envelope down to the toe pivot. */
+export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile, sides = 20, steps = 2) {
+  const { joint, bones, loft } = rig
   const [thighAt, kneeAt, hockAt, toeAt] = profile.joints
   const x = s * profile.hipWidth
   const attach = ([y, z]: [number, number], parent: number) => joint([x, y, z], parent)
@@ -39,10 +39,18 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
     (p) =>
       new T.Color(profile.footColor).lerp(
         new T.Color(profile.flank),
-        smooth((p.y - hockAt[0] - .19) / (thighAt[0] - hockAt[0]) * 1.52),
+        smooth((p.y - hockAt[0] - .19 * profile.footScale) / (thighAt[0] - hockAt[0]) * 1.52),
       ),
-    { leg: x, sides: 20, steps: 2 },
+    { leg: x, sides, steps },
   )
+  return { thigh, shin, ankle, toe, s }
+}
+
+export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile) {
+  const { sweep, oval } = rig
+  const leg = hindLimb(rig, hip, s, profile)
+  const { toe, ankle } = leg
+  const x = s * profile.hipWidth, toeAt = profile.joints[3]
   const footScale = profile.footScale
   const footPoint = (
     p: Vec,
@@ -95,12 +103,12 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
     '#525c50',
     ankle,
   )
-  return { thigh, shin, ankle, toe, s }
+  return leg
 }
 
 /** Solve against a toe target in asset space, including lateral pelvic tilt and body roll. */
 export function plantLeg(
-  rig: AnimalRig,
+  rig: Pick<AnimalRig, 'bones'>,
   hip: number,
   leg: ReturnType<typeof hindLeg>,
   target: T.Vector3,

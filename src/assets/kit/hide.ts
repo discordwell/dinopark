@@ -3,7 +3,7 @@ import { canvasTexture } from './materials.ts'
 import { random } from './forms.ts'
 const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1)
 
-function pebble() {
+export function pebble() {
   const rng = random(4689)
   const map = canvasTexture(256, 256, (ctx) => {
     // A tileable field of irregular scales. The interscale hinge is recessed

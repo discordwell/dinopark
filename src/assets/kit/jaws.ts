@@ -14,10 +14,12 @@ export function muzzle(
   bone: number,
   gum: (z: number, upper: boolean) => number,
   paint: JawPaint,
+  detail: { sections?: number; sides?: number; scale?: number; oralLayer?: number } = {},
 ) {
   const rear = rings[0]![0], length = rings.at(-1)![0] - rear
-  const sections = 32,
-    sides = 24,
+  const scale = detail.scale ?? 1
+  const sections = detail.sections ?? 32,
+    sides = detail.sides ?? 24,
     positions: number[] = [],
     uv: number[] = [],
     outer: number[] = [],
@@ -35,7 +37,7 @@ export function muzzle(
     const u = j / sections,
       a = tracks[0]!.getPoint(u),
       r = tracks[1]!.getPoint(u)
-    const lip = T.MathUtils.lerp(a.y, gum(a.x, upper), smooth(r.x / 0.27))
+    const lip = T.MathUtils.lerp(a.y, gum(a.x, upper), smooth(r.x / (0.27 * scale)))
     for (let i = 0; i <= sides; i++) {
       const angle = (i / sides) * tau,
         cos = Math.cos(angle),
@@ -51,7 +53,7 @@ export function muzzle(
         const flesh = upper
           ? 0.088 * h + 0.018 * h * wave
           : 0.08 * h - 0.036 * Math.exp(-x * x * 150) * h + 0.008 * h * wave
-        y += flesh * smooth(r.x / 0.3)
+        y += flesh * scale * smooth(r.x / (0.3 * scale))
       } else if (upper) {
         // The antorbital hollow catches a narrow shadow ahead of the orbit.
         x *= 1 - 0.112 * Math.exp(-(((a.x - rear) / length - .54) ** 2 / .014 + ((y - a.y) / r.y - .15) ** 2 / .19))
@@ -79,7 +81,7 @@ export function muzzle(
     (p) => {
       const lipColor = new T.Color(paint.lip),
         base = new T.Color(paint.hide)
-      return base.lerp(lipColor, 0.7 * (1 - smooth(Math.abs(p.y - gum(p.z, upper)) / 0.13)))
+      return base.lerp(lipColor, 0.7 * (1 - smooth(Math.abs(p.y - gum(p.z, upper)) / (0.13 * scale))))
     },
     bone,
   )
@@ -91,7 +93,7 @@ export function muzzle(
         0.3 * Math.abs(p.x) + 0.12 * (1 + Math.cos(p.z * 34 + Math.abs(p.x) * 4)),
       ),
     bone,
-    1,
+    detail.oralLayer ?? 1,
   )
 }
 
