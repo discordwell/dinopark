@@ -1,19 +1,27 @@
 # Status
 
-Updated 2026-12-16T20:40Z by the coordinator.
+Updated 2026-12-16T20:50Z by the coordinator.
 
 ## Playable now
 
-Nothing yet. The repo holds the owner's notes, the design frame and the brief for the mechanics drafts.
+No game yet. The toolchain is on `main`: an empty game page, an asset viewer page, a screenshot harness and a headless boot check.
 
 ## How to run
 
-Nothing to run yet. This section gets the commands as soon as a build exists.
+```
+pnpm install
+pnpm build          # typecheck and build to dist/ (works from any subpath)
+pnpm test           # vitest
+pnpm dev            # the game page and viewer.html?asset=demo.crate
+pnpm shots          # photographs every registered asset into shots/
+pnpm play:headless  # boots the built game headless; will grow into a whole run
+```
 
 ## In flight
 
 - **Stage 1, mechanics drafts.** Five blind drafts, each with its own simulation: four on Claude (builder-first, breach-first, twist-resistance-first, smallest-game-first) and one on Codex. They land under `docs/design/drafts/` when all five are in.
-- **Toolchain scaffold.** pnpm, Vite, TypeScript, three.js, vitest and a Playwright screenshot harness, so the asset style stage and the first playable slice can start the moment the mechanics are settled.
+- **Asset style stage.** Three competing looks from GPT Astra (Codex), each a real rendered pen with one large predator, photographed from the builder view and at eye level. A blind panel picks one.
+- **Runtime tech.** Collision, path-finding, the first-person and top-down camera rigs and a fixed-step loop, built ahead of the rules because every rule set needs them.
 
 ## Next
 
