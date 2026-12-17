@@ -19,6 +19,8 @@ export const PLAN_LOOK = {
    * 158 m wide; the site is 720 m across, so the steps run from that near view out to the whole site.
    */
   zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
+  /** Pens are named on the map only while the view is at most this many metres half-height. */
+  penNamesWithin: 70,
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
   /**

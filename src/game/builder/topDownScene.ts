@@ -383,7 +383,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       } else passes.moving?.update()
       drawGlows(commandCenters)
       drawMarks(marks, lines)
-      drawLabels(labels)
+      // A pen's name only close in: from afar the names pile on one another, and the animal and the number on its ground say which pen it is.
+      drawLabels(halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin ? labels.filter((l) => !l.kind.split(' ').includes('pen')) : labels)
     },
     hover() {
       const h = pointer.hover()
