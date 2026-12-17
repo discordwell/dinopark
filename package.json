@@ -13,7 +13,9 @@
     "shots": "node tools/shots.ts",
     "play:headless": "node tools/play-headless.ts",
     "play:node": "node tools/play-node.ts",
-    "tech:check": "node tools/tech-check.ts"
+    "tech:check": "node tools/tech-check.ts",
+    "proof:shapes": "node tools/proof-shapes.ts",
+    "check:clean-clone": "tools/clean-clone-check.sh"
   },
   "dependencies": {
     "three": "~0.180.0"

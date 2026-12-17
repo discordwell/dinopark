@@ -1,0 +1,51 @@
+/**
+ * The exit condition behind `pnpm proof:shapes`: a linear park and a sprawling park, built on the
+ * same seed with the same animals and money, become levels that differ in the numbers the proof's
+ * README tables. If the generator ever flattens the two into one shape, this fails.
+ */
+import { describe, expect, it } from 'vitest'
+import { seedOf } from '../../src/core/ids.ts'
+import { levelNumbers, turnsOf } from './numbers.ts'
+import { LINEAR_SHAPE, SPRAWLING_SHAPE } from './plans.ts'
+import { BEATS, playShape } from './play.ts'
+import type { SiteCell } from '../../src/contract/ids.ts'
+
+describe('a linear and a sprawling park as levels', () => {
+  const seed = seedOf(1)
+  const linear = playShape(LINEAR_SHAPE, seed)
+  const sprawling = playShape(SPRAWLING_SHAPE, seed)
+  const a = levelNumbers(linear.start.level)
+  const b = levelNumbers(sprawling.start.level)
+
+  it('are built from the same animals, fences and money', () => {
+    const pens = (r: typeof linear) => r.built.park.pens.map((p) => `${p.species}:${p.tier}`).sort()
+    expect(pens(sprawling)).toEqual(pens(linear))
+    expect(sprawling.built.park.rounds).toEqual(linear.built.park.rounds)
+    expect(sprawling.built.park.views.length).toBe(linear.built.park.views.length)
+  })
+
+  it('both play through the breach past every photographed beat', () => {
+    for (const run of [linear, sprawling]) {
+      expect(run.final.act).toBe('ending')
+      for (const beat of BEATS) expect(run.beats[beat].act).toBe('breach')
+    }
+  })
+
+  it('differ in route, stations, turns and the ground the route covers', () => {
+    expect(b.tourCells).toBeGreaterThanOrEqual(1.5 * a.tourCells)
+    expect(b.stations).toBeGreaterThan(a.stations)
+    expect(b.turns).toBeGreaterThan(a.turns)
+    expect(b.spanShare).toBeGreaterThanOrEqual(1.5 * a.spanShare)
+    expect(b.groundShare).toBeGreaterThan(a.groundShare)
+    expect(b.farthestRelayCells).toBeGreaterThan(a.farthestRelayCells)
+    expect(b.estimateMinutes).toBeGreaterThan(a.estimateMinutes)
+  })
+})
+
+describe('turnsOf', () => {
+  it('counts changes of direction and ignores standing still', () => {
+    // (0,0) east to (2,0), south to (2,1), stand, south to (2,2), west to (1,2): two turns.
+    const cells = [0, 1, 2, 32, 32, 62, 61] as SiteCell[]
+    expect(turnsOf(cells)).toBe(2)
+  })
+})
