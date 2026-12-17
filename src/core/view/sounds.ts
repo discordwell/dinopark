@@ -51,7 +51,10 @@ function cuesOf(event: GameEvent): SoundCue[] {
     case 'leap':
       return [cue('pack.chitter', null, 0.8)]
     case 'charge':
-      return [cue('animal.charge')]
+      return [cue('animal.charge', ground(event.at))]
+    // A large animal's attack begins, heard where it stands (gameplay lane; look may pick a better sound)
+    case 'windup':
+      return [cue('animal.roar', ground(event.at), event.attack === 'charge' ? 0.8 : 0.5)]
     case 'hit':
       if (event.hit.takenBy === 'player') return [cue('player.die')]
       return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]

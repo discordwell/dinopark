@@ -345,7 +345,14 @@ export type BreachEvent =
   | { readonly kind: 'actorDown'; readonly actor: ActorId }
   | { readonly kind: 'packAlerted'; readonly pack: PackId }
   | { readonly kind: 'leap'; readonly actor: ActorId }
-  | { readonly kind: 'charge'; readonly actor: ActorId }
+  /** A large animal starts its run at you (or a held one at you in its pen), from `at`. */
+  | { readonly kind: 'charge'; readonly actor: ActorId; readonly at: Vec2 }
+  /**
+   * A large animal starts an attack that lands later, from `at` (the look lane's ask of 08:20Z: a stun
+   * death with nothing on screen): the triceratops lowers its head before its charge, the stegosaurus
+   * draws its tail back, the diplodocus lifts a foot.
+   */
+  | { readonly kind: 'windup'; readonly actor: ActorId; readonly at: Vec2; readonly attack: 'charge' | 'swing' | 'stamp' }
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline' }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */

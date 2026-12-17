@@ -414,6 +414,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
         if (t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) {
           return attentionOf(t, a).state === 'warning' && !t.safe ? shadow(t, a, LARGE.wanderSpeed) : wander(t, a, territoryOf(t.level, a))
         }
+        t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'stamp' })
         return { ...a, mode: 'swing', timer: LARGE.stampSeconds, facing: yawTo(a.at, t.player.at) }
       }
       // R55: warned, it shadows you through its ground, but still hurts what blunders into it.
@@ -425,16 +426,21 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (attentionOf(t, a).state !== 'hostile' && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return wander(t, a, territoryOf(t.level, a))
       if (role.kind !== 'large') return a
       if (role.attack === 'tailSwing') {
-        return cells <= LARGE.tailSwingCells + EPSILON ? { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) } : a
+        if (cells > LARGE.tailSwingCells + EPSILON) return a
+        t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'swing' })
+        return { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) }
       }
-      if (role.attack === 'charge') return { ...a, mode: 'alert', timer: LARGE.chargeWindupSeconds, facing: yawTo(a.at, t.player.at) }
-      t.events.push({ kind: 'charge', actor: a.id })
+      if (role.attack === 'charge') {
+        t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'charge' })
+        return { ...a, mode: 'alert', timer: LARGE.chargeWindupSeconds, facing: yawTo(a.at, t.player.at) }
+      }
+      t.events.push({ kind: 'charge', actor: a.id, at: a.at })
       return { ...a, mode: 'charge', timer: 0 }
     }
     case 'alert': {
       // The triceratops lowers its head, then runs one straight line past where you stood.
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
-      t.events.push({ kind: 'charge', actor: a.id })
+      t.events.push({ kind: 'charge', actor: a.id, at: a.at })
       const run = distance(a.at, t.player.at) + LARGE.chargeOvershootMetres
       return { ...a, mode: 'charge', timer: run / speedOf(a.kind), facing: yawTo(a.at, t.player.at) }
     }
@@ -512,6 +518,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   }
   const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell)
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
+  if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
   const moved = { ...walkTo(t, a, t.player.at, speedOf(a.kind)), mode: 'charge' as const }
   if (!reaches(t, moved.at)) return moved
   land(t, a, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')

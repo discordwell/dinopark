@@ -363,6 +363,21 @@ describe('large animals (r70, r71)', () => {
     expect(near.actors[0]?.mode).toBe('rest')
   })
 
+  it.each([
+    ['triceratops', 3, 'charge'],
+    ['stegosaurus', 0.5, 'swing'],
+    ['diplodocus', 0.2, 'stamp'],
+  ] as const)('found by look (08:20Z, a stun death with nothing on screen): the %s says where it is before its blow lands', (species, cellsOff, attack) => {
+    const lvl = withAnimal(species, 'loose')
+    const r = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z - cellsOff * m) }, 15 * TICK_HZ)
+    const firstHit = r.results.findIndex((x) => x.hits.length > 0)
+    expect(firstHit).toBeGreaterThan(0)
+    const before = r.results.slice(0, firstHit).flatMap((x) => x.events)
+    const windup = before.find((e) => e.kind === 'windup')
+    expect(windup).toMatchObject({ kind: 'windup', actor: r.actors[0]?.id, attack })
+    expect(windup && 'at' in windup ? windup.at : null).not.toBeNull()
+  })
+
   it('R50: the diplodocus is a gentle crowd-pleaser: a large pen, from Series A, more awe than the triceratops, the least menace, held by any fence but wire', () => {
     const d = SPECIES.diplodocus
     expect(d.asset).toBe('animal.diplodocus')
