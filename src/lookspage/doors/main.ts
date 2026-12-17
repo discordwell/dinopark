@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { Cut, lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { marks } from '../night/signs.ts'
+import { feedCable } from '../../assets/looks/brochure/power.ts'
 import { views } from './views.ts'
 
 const params = new URLSearchParams(location.search)
@@ -82,7 +83,15 @@ function photograph(index: number) {
       } else {
         const waiting = state === 'unpowered' || state === 'later' || state === 'inlet'
         put('station.security', waiting ? (baseline ? 'empty' : 'unpowered') : state)
-        if (state === 'inlet') face(2.18, close ? 1.12 : 1.34, 2.4, .28)
+        // The level owns this run beyond the slab. The sample turns east.
+        if (!baseline && waiting) {
+          const lead = new Cut(stock)
+          feedCable(lead, [[3.425, .379, 2.46], [3.84, .09, 2.84], [4.81, .09, 3.11], [16, .09, 3.11]])
+          const mesh = lead.finish(false)
+          set.add(mesh)
+          release.push(() => mesh.geometry.dispose())
+        }
+        if (state === 'inlet') face(close ? 2.53 : 2.18, close ? .96 : 1.34, 2.4, .28)
         else if (close && state === 'later') face(1.85, 1.96, 1.92)
         else if (close) face(-1.87, 1.84, 1.97)
         else face(0, 1.84, 2.19)

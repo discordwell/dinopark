@@ -23,7 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
-  | 'empty' | 'staffed'
+  | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic'
   | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
@@ -95,13 +95,14 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
-  { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
+  { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },
   { name: 'tunnel.keeper.hatch', size: [3, 2.5, 3], pivot: 'base', clips: ['open', 'closed'], what: 'Keeper tunnel cage entrance inside a pen; opens only when that pen is loose.' },
   { name: 'tunnel.keeper', size: [8, 3, 3.5], pivot: 'span', clips: [], what: 'Underground keeper tunnel bay: safe ground in the breach; nothing attacks there.' },
   { name: 'building.bunker', size: [16, 6, 16], pivot: 'base', clips: ['closed', 'breached'], what: 'The command bunker seen from outside: placed in the builder, torn open by the headline.' },
   { name: 'bunker.interior', size: [14, 4, 14], pivot: 'base', clips: ['idle', 'breached'], what: 'The bunker room with the forward command console, where the breach starts.' },
   { name: 'bunker.console', size: [3, 1.6, 1.2], pivot: 'base', clips: ['idle', 'dead'], what: 'The command console desk inside the bunker.' },
+  // Breach variant = 64 × relay count (1–6) + live bits, bit 0 at the left. Open forces all white.
   { name: 'building.strongpoint', size: [20, 16, 20], pivot: 'base', clips: ['closed', 'open'], what: 'The strongpoint vault and helipad: the goal of the breach and the ending.' },
 
   // The opening scene's set (R41, R51), in the plan of src/core/data/opening.ts: fronts face out through the door.
