@@ -26,7 +26,9 @@ function tailor(rig: AnimalRig, x: number, sections: Ring[], color: string, bone
 }
 
 function face(rig: AnimalRig, head: number, w: Wardrobe) {
-  const { oval, sweep } = rig
+  const { sweep } = rig
+  const oval: AnimalRig['oval']=(p,size,tint,bone,rotation,layer)=>
+    rig.oval(p,size,tint,bone,rotation,layer,w.role==='guest'?7:10)
   tailor(rig, 0, [[1.77,-.006,.048,.055],[1.747,-.008,.099,.088],[1.69,-.002,.113,.109],
     [1.646,.008,.110,.107],[1.602,.014,.095,.094],[1.548,.032,.067,.071],[1.535,.049,.044,.046]], w.skin, head)
   oval([0,1.641,.115],[.031,.044,.040],w.skin,head,[-.21,0,0])
@@ -120,6 +122,10 @@ export function person(name: AssetName, w: Wardrobe) {
         [.116,1.113,.118],[.165,1.03,.098]],[.012,.017,.020,.017,.014],leather,torso,1.24)
     }
     if (founder || guest) {
+      if (guest && w.crown==='brim') {
+        sweep([[-.134,1.45,.074],[-.061,1.33,.167],[.113,1.10,.127]], [.019,.018,.016],leather,torso)
+        tailor(rig,.119,[[1.147,.126,.048,.031],[1.133,.135,.057,.04],[1.057,.132,.056,.039]],petrol,hip)
+      }
       for (const s of [-1,1]) {
         sweep([[s*.071,1.49,.055],[s*.082,1.459,.111],[s*.058,1.401,.147]], [.029,.038,.005],
           founder ? ivory : w.accent,chest,1.25)
@@ -150,9 +156,16 @@ export function person(name: AssetName, w: Wardrobe) {
           w.trousers,thigh)
       } else tailor(rig,x,[...thighRings,...calf],w.trousers,knee)
       const shoe=guest?'#e8dfc4':founder?'#804e37':'#4d5044'
+      if (guest) {
+        tailor(rig,x,[[.151,-.021,.047,.052],[.117,-.025,.059,.066],[.082,.006,.065,.094],
+          [.055,.040,.070,.117],[.029,.049,.068,.121]],shoe,foot)
+        tailor(rig,x,[[.037,.054,.069,.120],[.026,.051,.071,.126],[.013,.047,.066,.117]],petrol,foot)
+        oval([x,.089,-.062],[.053,.040,.031],w.accent,foot,[0,0,0],0,7)
+      } else {
       tailor(rig,x,[[.237,-.002,.060,.067],[.202,-.003,.066,.067],[.124,.006,.068,.077],
         [.081,.039,.076,.116],[.049,.055,.077,.136],[.023,.055,.075,.139]],shoe,foot)
-      tailor(rig,x,[[.053,.055,.079,.140],[.018,.055,.079,.14],[.006,.055,.071,.133]],guest?petrol:leather,foot)
+      tailor(rig,x,[[.053,.055,.079,.140],[.018,.055,.079,.14],[.006,.055,.071,.133]],leather,foot)
+      }
       if(detail) oval([x,.50,.075],[.064,.083,.035],'#446364',shin)
       const sleeve=w.shirt
       oval([ax*.93,1.415,-.002],[.086,.092,.086],sleeve,arm)
@@ -235,6 +248,11 @@ export function person(name: AssetName, w: Wardrobe) {
           .42*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
           -s*1.08*wait-s*.30*aim,s*(signal*(.92+.29*Math.cos(phase))-.20*working))
         b[wrist]!.rotation.set(-.28*working+.28*aim,0,s*.18*signal*Math.sin(phase))
+        if (panic) {
+          grip.set(s*.158,.494+s*.045,.161+s*.035)
+          reachGrip(b,s,arm,elbow,grip)
+          b[wrist]!.rotation.set(-.39,s*.26,s*.39)
+        }
         if (rifle!==undefined && held) {
           const gun=b[rifle]!
           grip.set(s<0?-.018:.016,s<0?-.063:-.029,s<0?.249:.444)
