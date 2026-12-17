@@ -15,8 +15,12 @@ import { openSaving } from './app/saving.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
-const seed = seedOf(Number(params.get('seed') ?? 1))
 const plain = !headless && params.get('state') === null && params.get('fixture') === null
+// A person's new run gets a site of its own, so "Play again" is not the same map. Scripted pages
+// (`?headless=1`, `?state=`, `?fixture=`) stay on seed 1 unless `?seed=N` says otherwise. The range
+// is the seeds the scripted players and the placement tests cover.
+const PLAYED_SEEDS = 60
+const seed = seedOf(Number(params.get('seed') ?? (plain ? 1 + Math.floor(Math.random() * PLAYED_SEEDS) : 1)))
 
 async function fixture(name: string | null): Promise<GameState | undefined> {
   if (name === null) return undefined
