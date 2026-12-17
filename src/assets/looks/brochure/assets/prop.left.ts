@@ -8,7 +8,7 @@ const tyre = '#071424'
 // The wheels rest on their outer hubs after the fall. The striped sun hood
 // and the pair of crossing tubes are the large shapes seen from the path.
 function pushchair(m: Cut) {
-  m.at(m.night ? [-.48, .38, .288] : [0, 0, 0], m.night ? .385 : 0, () => {
+  m.at(m.night ? [-.581, .38, -.067] : [0, 0, 0], m.night ? -.36 : 0, () => {
     for (const s of [-1, 1]) {
       for (const z of [-.36, .36]) {
         const r = z < 0 ? .176 : .132
@@ -51,8 +51,9 @@ function pushchair(m: Cut) {
 
 function pip(m: Cut) {
   // The crown, blue snout, cream bib and the sawtooth smile of plates.dino.
-  // Roll him onto one cheek. The loose ear of the care tag faces up.
-  m.at(m.night ? [-.36, .31, .051] : [0, 0, .16], m.night ? -.215 : 0, () => {
+  // The cheek and the outside of one foot both touch the ground.
+  m.at(m.night ? [-.338, .308, -.242] : [0, 0, .16], m.night ? -.42 : 0, () => {
+    m.surface = tile.leaflet
     m.lathe(i => i === 0 || i === 7 ? paper : blue,
       [[.012, .13, .11], [.18, .185, .145], [.42, .126, .109]], 8)
     for (const s of [-1, 1]) {
@@ -62,11 +63,9 @@ function pip(m: Cut) {
       m.beam(blue, [s * .111, .351, .018], [s * .213, .24, .16], .109)
     }
     // Cheeks widen behind the muzzle.
-    m.surface = tile.leaflet
     loft(m, [[-.19, .526, .076, .111], [-.058, .564, .211, .217], [.115, .532, .20, .191],
       [.319, .512, .174, .13], [.379, .505, .105, .085]], (j, i) =>
       j < 3 && (i === 3 || i === 4) ? paper : blue, 8)
-    m.surface = tile.leaflet
     for (let i = 0; i < 4; i++) {
       const t = .62 * i - .23
       m.at([0, .556 + .237 * Math.cos(t), -.018 - .224 * Math.sin(t)], 0, () =>
@@ -89,7 +88,7 @@ function pip(m: Cut) {
       m.panel(paper, 0, 0, 0, .133, .078)
       m.label(title, 0, .009, .004, .122, .039, true)
     })
-  }, 1, m.night ? -PI / 2 : 0, m.night ? -.47 : 0)
+  }, 1, m.night ? -1.491 : 0, m.night ? .54 : 0)
   m.shadowShape(c => c.panel(ink, 0, .417, 0, .427, .766))
 }
 
@@ -137,13 +136,23 @@ function camera(m: Cut) {
   // A neck loop coiled beside the case by day, drawn almost straight
   // when it slipped off. Give it a pale woven edge against the tarmac.
   const strap: V[] = m.night
-    ? [[-.418, .139, -.056], [-.512, .024, -.27], [-.257, .024, -.386], [.297, .024, -.31],
-      [.567, .024, -.117], [.624, .024, .08], [.506, .024, .146], [-.019, .135, -.056]]
-    : [[-.201, .139, 0], [-.282, .034, -.087], [-.364, .034, .092], [-.216, .034, .193],
-      [.233, .034, .183], [.335, .034, .028], [.253, .034, -.081], [.201, .139, 0]]
+    ? [[-.407, .139, -.056], [-.512, .002, -.27], [-.257, .002, -.386], [.297, .002, -.31],
+      [.567, .002, -.117], [.624, .002, .08], [.506, .002, .146], [-.028, .135, -.056]]
+    : [[-.186, .139, 0], [-.282, .002, -.087], [-.364, .002, .092], [-.216, .002, .193],
+      [.233, .002, .183], [.335, .002, .028], [.253, .002, -.081], [.186, .139, 0]]
+  // A continuous ribbon. Share the cross-section at every bend so no
+  // slivers of the bench show through the weave in the day close-up.
+  const ribbon = strap.map(([x, y, z], i) => {
+    const a = strap[i - 1] ?? strap[i]!, b = strap[i + 1] ?? strap[i]!
+    const angle = Math.atan2(b[2] - a[2], b[0] - a[0])
+    return (s: number, lift: number): V =>
+      [x - s * .025 * Math.sin(angle), y + lift, z + s * .025 * Math.cos(angle)]
+  })
   for (let i = 1; i < strap.length; i++) {
-    const a = strap[i - 1]!, b = strap[i]!
-    m.beam(m.night ? gold : sea, a, b, .038, .026)
+    const a = ribbon[i - 1]!, b = ribbon[i]!
+    for (const s of [-1, 1])
+      m.quad(sea, a(s, 0), b(s, 0), b(s, .023), a(s, .023))
+    m.quad(gold, a(-1, .023), a(1, .023), b(1, .023), b(-1, .023))
   }
   m.at(m.night ? [-.218, .144, -.015] : [0, .114, 0], 0, () => {
     m.box(tyre, 0, 0, 0, .411, .228, .156)
@@ -180,10 +189,9 @@ function bag(m: Cut) {
         m.label(badge, 0, .242, .005, .363, .343, true)
         m.label(title, 0, .049, .005, .315, .074, true)
         const torn = m.night && s > 0
-        const cord = gold
-        m.beam(cord, [-.123, .442, .016], [-.101, .636, .013], .035)
-        m.beam(cord, [-.101, .636, .013], [.091, .667, .013], .035)
-        m.beam(cord, [.091, .667, .013], torn ? [.273, .569, .016] : [.123, .442, .016], .035)
+        m.beam(gold, [-.123, .442, .016], [-.1, .647, .013], .035)
+        m.beam(gold, [-.113, .634, .013], [.105, .669, .013], .035)
+        m.beam(gold, [.089, .68, .013], torn ? [.273, .569, .016] : [.123, .442, .016], .035)
       }, [1, 1 / Math.cos(pitch), 1], 0, pitch)
     }
     if (m.night) {
@@ -205,7 +213,7 @@ export default define('prop.left', (press, variant) => {
   // Ground the small pale objects in the eye light without a shadow pass.
   if (m.night) {
     const [x, z, w, d] = [
-      [0, 0, .56, .304], [0, .051, .358, .24], [-.188, 0, .376, .226],
+      [0, 0, .56, .304], [-.049, -.025, .28, .147], [-.188, 0, .376, .226],
       [0, 0, .314, .183], [-.218, 0, .249, .116], [.012, .033, .288, .154],
     ][index] as [number, number, number, number]
     m.disc(tyre, x, .002, z, w, d, 10)
