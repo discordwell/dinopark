@@ -50,6 +50,15 @@ export const LOOK = {
   penWalkRadiusCells: 3,
   /** An alpha headline is one larger animal (r61). */
   alphaScale: 1.4,
+  /** Metres between members waiting side by side at a station. */
+  memberSpacing: 1.2,
+  /** Metres from the spawn to the bunker's console, behind the player. */
+  consoleBehind: 3,
+  /** Metres from the door to the radio that gives the roll call, and its height. */
+  radioBeside: 1.5,
+  radioHeight: 1,
+  /** Height of a burning flare's light, metres. */
+  flareLightHeight: 1,
 } as const
 
 // ---------------------------------------------------------------- small builders
@@ -296,10 +305,10 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
   building('building:bunker', 'building.bunker', [level.bunker], { clip: 'breached' })
   out.push(entity('bunker:interior', 'bunker.interior', on(level.spawn.at), { clip: 'breached', facing: facingOfYaw(level.spawn.yaw) }))
   const consoleAt = forward(level.spawn.yaw + Math.PI)
-  out.push(entity('bunker:console', 'bunker.console', on({ x: level.spawn.at.x + consoleAt.x * 3, z: level.spawn.at.z + consoleAt.z * 3 }), { clip: 'dead', facing: facingOfYaw(level.spawn.yaw) }))
+  out.push(entity('bunker:console', 'bunker.console', on({ x: level.spawn.at.x + consoleAt.x * LOOK.consoleBehind, z: level.spawn.at.z + consoleAt.z * LOOK.consoleBehind }), { clip: 'dead', facing: facingOfYaw(level.spawn.yaw) }))
   const doorAt = centreOf(level.door, m)
   out.push(entity('door:debris', 'prop.debris', on(doorAt)))
-  out.push(entity('door:radio', 'prop.radio', v3(doorAt.x + 1.5, 1, doorAt.z)))
+  out.push(entity('door:radio', 'prop.radio', v3(doorAt.x + LOOK.radioBeside, LOOK.radioHeight, doorAt.z)))
 
   for (const s of level.stations) {
     const at = centreOf(s.cell, m)
@@ -492,7 +501,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   for (const w of b.waiting) {
     const c = centreOf(w.station, m)
     w.members.forEach((id, i) => {
-      const spot = { x: c.x + (i - (w.members.length - 1) / 2) * 1.2, z: c.z + assetSpec('station.security').size[2] }
+      const spot = { x: c.x + (i - (w.members.length - 1) / 2) * LOOK.memberSpacing, z: c.z + assetSpec('station.security').size[2] }
       entities.push(entity(`member:${id}`, 'person.detail', on(spot), { clip: 'wait', clipTime: seconds + i }))
     })
   }
@@ -549,7 +558,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
       if (r) entities.push(entity(`${key}:spark`, 'fx.spark', on(centreOf(r.cell, m), assetSpec('relay.box').size[1]), { clip: 'on' }))
     } else if (e.kind === 'charge') {
       const a = b.actors.find((x) => x.id === e.actor)
-      if (a) entities.push(entity(`${key}:dust`, 'fx.dust', on(a.at, 1), { clip: 'charge' }))
+      if (a) entities.push(entity(`${key}:dust`, 'fx.dust', on(a.at, assetSpec('fx.dust').size[1] / 2), { clip: 'charge' }))
     }
   })
 
@@ -558,7 +567,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true))
 
   const lamps: LampView[] = walkLamps(level).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
-  for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, 1), colour: LOOK.flareColour, on: true })
+  for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
 
   const relaysOn = b.relaysOn.filter(Boolean).length
   const doorCentre = centreOf(level.door, m)
@@ -649,7 +658,7 @@ export function penWalkView(park: ParkState, walk: PenWalk, events: readonly Gam
       clipTime: seconds,
     }),
   ]
-  if (walk.sweetSpot.found) entities.push(entity('marker:sweetSpot', 'fx.spark', on(walk.sweetSpot.at, 1), { clip: 'on', clipTime: seconds, tint: 'highlight' }))
+  if (walk.sweetSpot.found) entities.push(entity('marker:sweetSpot', 'fx.spark', on(walk.sweetSpot.at, assetSpec('fx.spark').size[1] / 2), { clip: 'on', clipTime: seconds, tint: 'highlight' }))
   if (walk.defect?.found) entities.push(entity('marker:defect', 'prop.debris', on(walk.defect.at), { tint: 'highlight' }))
   entities.push(...heldEntities(p.walkedMetres, p.stance === 'sprint', null, null, false))
 
