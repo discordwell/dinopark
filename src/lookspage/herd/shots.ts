@@ -5,11 +5,16 @@ import { driveBuild, isFlat, root } from '../../../tools/drive.ts'
 const output = join(root, 'shots/look/herd')
 const docs = join(root, 'docs/art/looks/brochure/herd')
 for (const dir of [output, docs]) await mkdir(dir, { recursive: true })
-const species = ['stegosaurus','gallimimus','triceratops','diplodocus']
+const species = ['stegosaurus', 'gallimimus', 'triceratops', 'diplodocus']
 const views = [
-  ...species.flatMap(s => [s+'-builder','animal.'+s+'-breach']),
-  'triceratops-charge','diplodocus-feeding','set-pair','set-builder',
-  ...species.map(s=>'animal.'+s+'-builder'),'herd-far','set-overview',
+  ...species.flatMap((s) => [s + '-builder', 'animal.' + s + '-breach']),
+  'triceratops-charge',
+  'diplodocus-feeding',
+  'set-pair',
+  'set-builder',
+  ...species.map((s) => 'animal.' + s + '-builder'),
+  'herd-far',
+  'set-overview',
 ]
 const requested = process.argv.slice(2)
 await driveBuild(300, async (page, url) => {
