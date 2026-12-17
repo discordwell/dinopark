@@ -65,12 +65,24 @@ export const VISION = {
  * back at `backRate` a second. At `warnSeconds` the watchers that see you shadow you `shadowMetres`
  * off and hiss; at `breakSeconds` every animal within `breakCells` is hostile for `hostileSeconds`.
  * (R55 had members 6 m back, close at 3 m and any animal within 3 cells: the clock fired once in 348
- * runs, R62.)
+ * runs, R62.) The coordinator's ruling of 2026-12-17 13:15Z on the truce's art: `responders`, the
+ * watchers and the three plant-eaters, turn, shadow and warn when the warning comes (the plant-eaters
+ * never start the clock). A warned pack fans its shadow spots `fanDegrees` apart round you, the middle
+ * one on the line, so a person counts them.
+ * R77 (2026-12-17): at the first break the first leap that would land on you is taken by the member
+ * who has been with you longest, who steps in `stepInMetres` in front of you toward it and dies; every
+ * other leap at you that tick is spent, and the animals the break turned within `breakCells` of the
+ * body, and every one crouched or leaping at you, fall on the member for `fallOnSeconds` before they
+ * come for you.
  */
 export const COMPANION = {
   closeMetres: 2.5,
   stillMetres: 2,
   watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
+  responders: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus', 'stegosaurus', 'triceratops', 'diplodocus'],
+  fanDegrees: 15,
+  stepInMetres: 1,
+  fallOnSeconds: 4,
   warnSeconds: 6,
   breakSeconds: 12,
   backRate: 1,

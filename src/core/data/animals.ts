@@ -43,6 +43,8 @@ export const LARGE = {
   chargeOvershootMetres: 8,
   /** [contract J] Seconds a tail swing takes. */
   swingSeconds: 0.6,
+  /** The diplodocus' stamp alone (the coordinator's ruling of 2026-12-17 13:15Z: a 24 m animal's feet need the time to be seen coming). */
+  stampSeconds: 1.2,
   /** [contract J] A wandering animal picks a new cell of its territory this often. */
   wanderLegSeconds: 12,
 } as const
