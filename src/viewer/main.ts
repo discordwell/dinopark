@@ -154,7 +154,7 @@ function showAsset() {
   const animal = params.asset.startsWith('animal.')
   const centered = assetSpec(params.asset).pivot === 'centre'
   // Show a hit or relay discharge at chest height. Ground-level fog and dust surround their source.
-  const displayY = params.asset==='fx.dust' ? .80 : params.asset==='fx.flare-glow' ? 1.04 :
+  const displayY = params.asset==='fx.dust' ? .80 : params.asset==='fx.flare-glow' ? .04 :
     centered ? 1.28 : eye ? .63 : 0
   if (!fp) instance.root.position.y = displayY
   const miniature = Math.max(...size) < FIGURE_HEIGHT && !night && !fp
