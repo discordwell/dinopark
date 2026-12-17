@@ -5,46 +5,69 @@ import { badge, title } from '../plates.ts'
 import { type } from '../buildings-stock.ts'
 import { equipment, thumb, flesh } from '../opening-stock.ts'
 
-export default define('fp.map',press=>{
-  const sheet=new Group()
-  const m=new Cut(press)
-  m.surface=tile.leaflet
-  m.panel(cream,0,0,-.001,.52,.36)
-  m.panel(ink,0,-.013,0,.485,.311)
-  m.panel(paper,0,.156,0,.516,.047)
-  m.label(title,-.172,.157,.002,.099,.028,true)
-  m.label(badge,-.236,.157,.003,.039,.037,true)
-  let x=-.112
-  for(const word of ['WISH','YOU','WERE','HERE']){
-    type(m,word,x+word.length*.007,.156,.002,word.length*.014,.016,ink)
-    x+=word.length*.014+.009
+export default define('fp.map', (press) => {
+  const sheet = new Group()
+  const m = new Cut(press)
+  m.surface = tile.leaflet
+  m.panel(cream, 0, 0, -0.001, 0.52, 0.36)
+  m.panel(ink, 0, -0.013, 0, 0.485, 0.311)
+  m.panel(paper, 0, 0.156, 0, 0.516, 0.047)
+  m.label(title, -0.172, 0.157, 0.002, 0.099, 0.028, true)
+  m.label(badge, -0.236, 0.157, 0.003, 0.039, 0.037, true)
+  let x = -0.112
+  for (const word of ['WISH', 'YOU', 'WERE', 'HERE']) {
+    type(m, word, x + word.length * 0.007, 0.156, 0.002, word.length * 0.014, 0.016, ink)
+    x += word.length * 0.014 + 0.009
   }
-  m.panel(red,.206,.156,.003,.098,.019)
+  m.panel(red, 0.206, 0.156, 0.003, 0.098, 0.019)
   // The folds die out in the border. No second plane, diagonal or
   // duplicate U at the centre of the live print.
-  for(const s of [-1,1]){
-    m.panel(gold,s*.249,0,.002,.01,.36)
-    m.panel(sea,s*.256,0,.002,.004,.36)
-    m.at([s*.26,0,0],-s*.62,()=>{
-      m.panel(paper,s*.01,0,0,.02,.36)
-      m.panel(red,s*.017,0,.001,.005,.36)
+  for (const s of [-1, 1]) {
+    m.panel(gold, s * 0.249, 0, 0.002, 0.01, 0.36)
+    m.panel(sea, s * 0.256, 0, 0.002, 0.004, 0.36)
+    m.at([s * 0.26, 0, 0], -s * 0.62, () => {
+      m.panel(paper, s * 0.01, 0, 0, 0.02, 0.36)
+      m.panel(red, s * 0.017, 0, 0.001, 0.005, 0.36)
     })
-    for(const y of [-.174,.173])m.tri(cream,[s*.084,y-.007,.004],[s*.089,y+.007,.004],[s*.078,y+.007,.004])
-    for(let i=0;i<3;i++)m.post('#c8825f',s*.263,-.019+i*.029,-.006,.016,.026,.015,6)
-    m.lathe(flesh,[[-.21,.025,.024,s*.249,0],[-.121,.03,.029,s*.25,0],[-.084,.024,.029,s*.255,0],[-.057,.018,.019,s*.253,.01]],7)
-    m.post(red,s*.248,-.188,0,.031,.013,.031,8)
-    m.at([s*.238,-.036,.016],-s*.18,()=>thumb(m,s),1,s*.43)
+    for (const y of [-0.174, 0.173])
+      m.tri(
+        cream,
+        [s * 0.084, y - 0.007, 0.004],
+        [s * 0.089, y + 0.007, 0.004],
+        [s * 0.078, y + 0.007, 0.004],
+      )
+    for (let i = 0; i < 3; i++)
+      m.post('#c8825f', s * 0.263, -0.019 + i * 0.029, -0.006, 0.016, 0.026, 0.015, 6)
+    m.lathe(
+      flesh,
+      [
+        [-0.21, 0.025, 0.024, s * 0.249, 0],
+        [-0.121, 0.03, 0.029, s * 0.25, 0],
+        [-0.084, 0.024, 0.029, s * 0.255, 0],
+        [-0.057, 0.018, 0.019, s * 0.253, 0.01],
+      ],
+      7,
+    )
+    m.post(red, s * 0.248, -0.188, 0, 0.031, 0.013, 0.031, 8)
+    m.at([s * 0.238, -0.036, 0.016], -s * 0.18, () => thumb(m, s), 1, s * 0.43)
   }
   sheet.add(m.finish(false))
-  const page=new Cut(press)
-  page.surface=tile.leaflet
-  page.quad(paper,[-.238,-.164,.001],[.238,-.164,.001],[.238,.138,.001],[-.238,.138,.001],[0,0,1024,1024])
-  const face=page.finish(false)
-  face.name='face'
+  const page = new Cut(press)
+  page.surface = tile.leaflet
+  page.quad(
+    paper,
+    [-0.238, -0.164, 0.001],
+    [0.238, -0.164, 0.001],
+    [0.238, 0.138, 0.001],
+    [-0.238, 0.138, 0.001],
+    [0, 0, 1024, 1024],
+  )
+  const face = page.finish(false)
+  face.name = 'face'
   sheet.add(face)
-  return equipment(sheet,{idle:3},(_clip,t)=>{
-    const up=MathUtils.smoothstep(t,0,.5)
-    sheet.position.set(0,-.38+.26*up,-.46)
-    sheet.rotation.x=-.55+.35*up
+  return equipment(sheet, { idle: 3 }, (_clip, t) => {
+    const up = MathUtils.smoothstep(t, 0, 0.5)
+    sheet.position.set(0, -0.38 + 0.26 * up, -0.46)
+    sheet.rotation.x = -0.55 + 0.35 * up
   })
 })

@@ -9,7 +9,7 @@ for (const dir of [output, docs]) await mkdir(dir, { recursive: true })
 await driveBuild(300, async (page, url) => {
   for (const view of views) {
     if (process.argv.length > 2 && !process.argv.includes(view)) continue
-    await page.goto(url('look-opening.html?view=' + view + ''))
+    await page.goto(url('look-opening.html?view=' + view))
     await page.waitForFunction(() => window.__viewerReady === true)
     const stats = await page.evaluate(() => window.__stats)
     const path = join(output, view + '.png')
