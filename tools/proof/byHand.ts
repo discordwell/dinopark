@@ -175,6 +175,7 @@ export async function playByHand(page: Page, log: HandLog, shot: (what: string) 
   for (let i = 0; i < 6000; i++) {
     const s = await state(page)
     if (s.act !== 'breach') break
+    if (i % 100 === 0) log(`  breach move ${i}: ${s.breach.phase}, relays ${s.breach.relaysOn.filter(Boolean).length} of ${s.level.relays.length}, ${s.breach.rounds} rounds`)
     const move = player.next(s)
     const input = move.act && 'hold' in move.act ? move.act.hold : null
     if (input) {
