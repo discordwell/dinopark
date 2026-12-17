@@ -33,11 +33,14 @@ export function countershade(rings: Ring[], belly: string, flank: string, mantle
   }
 }
 
-export function hideFinishes(grain: number) {
+export function scaleHide(grain: number) {
   const scales = pebble()
-  return [new T.MeshStandardMaterial({ vertexColors: true, roughness: .62,
-    map: scales, bumpMap: scales, bumpScale: grain, roughnessMap: scales }),
-  new T.MeshStandardMaterial({ vertexColors: true, roughness: .27 })]
+  return new T.MeshStandardMaterial({ vertexColors: true, roughness: .62,
+    map: scales, bumpMap: scales, bumpScale: grain, roughnessMap: scales })
+}
+
+export function hideFinishes(grain: number) {
+  return [scaleHide(grain), new T.MeshStandardMaterial({ vertexColors: true, roughness: .27 })]
 }
 
 /** A keeled vane with a convex face, a curved shaft and a coloured outer third. */
@@ -85,11 +88,11 @@ export function runnerLeg(rig: AnimalRig, hip: number, s: number, profile: HindL
     const base = local(.09 * digit, .01, -.06)
     const knuckle = local(.29 * digit, curled ? .44 : -.06, .38)
     const end = local(.49 * digit, curled ? .59 : -.10, tip)
-    rig.sweep([base, knuckle, end], [.16 * scale, .12 * scale, .072 * scale], profile.footColor, leg.toe, 1, 0, tiny ? 3 : 5)
+    rig.sweep([base, knuckle, end], [.16 * scale, .12 * scale, .072 * scale], profile.footColor, leg.toe, 1, 0, tiny ? 3 : 5, tiny ? 1 : 2)
     rig.sweep([end, local(.52 * digit, curled ? .56 : -.10, tip + .14),
       local(.54 * digit, curled ? .06 : -.18, tip + (curled ? .21 : .24))],
     [(curled ? .16 : .09) * scale, (curled ? .12 : .06) * scale, .001 * scale],
-    curled ? '#edd8a8' : '#605552', leg.toe, .76, 0, tiny ? 3 : 5)
+    curled ? '#edd8a8' : '#605552', leg.toe, .76, 0, tiny ? 3 : 5, tiny ? 1 : 2)
   }
   return leg
 }

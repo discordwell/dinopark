@@ -131,9 +131,10 @@ export function animalRig() {
     flatten = 1,
     layer = 0,
     sides = 7,
+    steps = 2,
   ) {
     const path = new T.CatmullRomCurve3(points.map(vec)),
-      count = (points.length - 1) * 2
+      count = (points.length - 1) * steps
     const g = new T.TubeGeometry(path, count, 1, sides, false),
       a = g.getAttribute('position')
     for (let j = 0; j <= count; j++) {
