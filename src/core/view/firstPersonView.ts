@@ -416,7 +416,7 @@ function objectiveOf(act: BreachAct, relaysOn: number): string {
   }
 }
 
-function promptOf(act: BreachAct): Prompt | null {
+export function promptOf(act: BreachAct): Prompt | null {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
   const near = (cell: SiteCell) => {
@@ -655,6 +655,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     relaysTotal: level.relays.length,
     objective: objectiveOf(act, relaysOn),
     prompt: promptOf(act),
+    hold: b.holding ? Math.min(1, b.holding.seconds / ('relay' in b.holding.target ? HOLDS.relaySeconds : HOLDS.containSeconds)) : null,
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.phase !== 'ended',
     map: mapOf(act),
