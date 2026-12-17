@@ -179,11 +179,15 @@ export default define('animal.diplodocus', (press) => {
       trunk.rotation.x = trunk.rotation.x * free + 0.053 * stretch
       trunk.rotation.y *= free
       trunk.position.x *= free
+      // Tuck under the canopy before reaching forward through the last
+      // half metre. Keep the arc length through the turn.
+      const tuck = 4 * eat * free
       const end = crane(
         neck,
         (i) =>
           browse[i]! * (1 - low) +
           feed[i]! * low +
+          tuck * (i < 3 ? 0.31 : i >= 7 ? -0.4 : 0) +
           alert * 0.22 +
           free * 0.042 * Math.sin(phase - 0.29 * i) -
           0.19 * stretch,

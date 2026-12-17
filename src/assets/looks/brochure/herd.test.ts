@@ -139,6 +139,20 @@ it('brings the muzzle to the raised hand over the viewing rail', () => {
   const a = getAsset('animal.diplodocus', assetSpec('animal.diplodocus').size)
   a.root.position.set(-13.44, 0.025, -0.632)
   a.root.rotation.y = -Math.PI / 2
+  const head = a.root.getObjectByName('head') as Mesh
+  const skin = head.geometry.getAttribute('position')
+  const v = new Vector3()
+  // The platform eave starts at x -24.85 and hangs 7.24 m above the ground.
+  let clearance = Infinity
+  for (let j = 0; j < 104; j++) {
+    a.setPose('eat', j / 20)
+    a.root.updateMatrixWorld(true)
+    for (let i = 0; i < skin.count; i++) {
+      v.fromBufferAttribute(skin, i).applyMatrix4(head.matrixWorld)
+      clearance = Math.min(clearance, Math.max(v.x + 24.85, 7.24 - v.y))
+    }
+  }
+  expect(clearance).toBeGreaterThan(0.1)
   a.setPose('eat', 2.6)
   const mouth = a.root.getObjectByName('head')!.localToWorld(new Vector3(0, -0.26, 1.32))
   const guest = getAsset('person.guest', assetSpec('person.guest').size)
