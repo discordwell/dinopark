@@ -66,7 +66,14 @@ export function drill(park: OpenPark, _risk: RiskRecord): { readonly cells: numb
 
 const drillLoss = (cells: number): number => Math.min(FUNDING.drillMaxShare, FUNDING.drillPerCellShare * Math.max(0, cells - FUNDING.drillFreeCells))
 
-const line = (label: string, value: number, unit: BreakdownLine['unit'], factors: BreakdownLine['factors'] = []): BreakdownLine => ({ label, value, unit, factors })
+// Adding 0 turns -0 (a negated zero: no kills, no drill loss) into 0, which JSON keeps; JSON reads -0 back as 0.
+const json0 = (x: number): number => x + 0
+const line = (label: string, value: number, unit: BreakdownLine['unit'], factors: BreakdownLine['factors'] = []): BreakdownLine => ({
+  label,
+  value: json0(value),
+  unit,
+  factors: factors.map((f) => ({ ...f, value: json0(f.value) })),
+})
 
 /**
  * The IPO valuation, with what one more million is worth in it: of rating valuation

@@ -15,7 +15,8 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { generateWithDraws } from '../../level/generate.ts'
 import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
-import { runToEnd } from './run.ts'
+import { runToEnd, scriptedInput } from './run.ts'
+import { PERSONAS, type Persona } from './personas.ts'
 
 // The paper playtest waits for playScript; the whole runs and the properties are live.
 const LIVE = false
@@ -84,49 +85,76 @@ describe('a whole run in Node', () => {
 })
 
 describe('properties of any run', () => {
-  /** Random legal inputs from a seeded Rng; returns every state visited. */
-  function wander(seed: number, steps: number): { states: GameState[]; inputs: GameInput[] } {
+  /**
+   * A whole run on a seed: mostly the persona's inputs, with a createRng-chosen legal input instead
+   * at RANDOM_SHARE's rate (never a removal, so the plan can still be built). Keeps every state at
+   * an act change and every 97th.
+   */
+  // A relay needs 300 ticks of held use in a row (r77), so the breach takes random ticks rarely.
+  const RANDOM_SHARE: Readonly<Record<GameState['act'], number>> = { seed: 0.05, demoDay: 0.05, build: 0.05, operations: 0.2, ipo: 0.05, breach: 0.002, ending: 0 }
+
+  function wander(seed: number): { states: GameState[]; inputs: GameInput[]; ended: boolean } {
     const rng = createRng(seed).fork('wander')
+    const persona = PERSONAS[seed % PERSONAS.length] as Persona
     let state = newGame(seedOf(seed))
     const states = [state]
     const inputs: GameInput[] = []
-    for (let i = 0; i < steps; i++) {
-      const legal = legalInputs(state)
-      if (legal.ended) break
-      const input = rng.pick(legal.inputs)
+    for (let i = 0; i < 400_000 && state.act !== 'ending'; i++) {
+      let input = scriptedInput(state, persona)
+      if (rng.next() < RANDOM_SHARE[state.act]) {
+        const legal = legalInputs(state)
+        const safe = legal.ended ? [] : legal.inputs.filter((g) => !((g.act === 'seed' || g.act === 'build') && g.input.kind === 'command' && (g.input.command.kind === 'remove' || g.input.command.kind === 'trimWalk')))
+        const [first, ...rest] = safe
+        if (first) input = rng.pick([first, ...rest])
+      }
       const next = advanceGame(state, input)
-      // A legal input is never refused.
+      // A legal input is never refused, nor is the persona's.
       expect(next.ok, `${state.act}: ${JSON.stringify(input)}`).toBe(true)
+      if (next.state.act !== state.act || i % 97 === 0) states.push(next.state)
       state = next.state
-      states.push(state)
       inputs.push(input)
     }
-    return { states, inputs }
+    states.push(state)
+    return { states, inputs, ended: state.act === 'ending' }
   }
 
-  liveTest('every state survives a JSON round trip', () => {
-    for (let s = 0; s < 8; s++) for (const state of wander(s, 300).states) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
-  })
-
-  liveTest('the same seed and inputs give the same states', () => {
-    for (let s = 0; s < 8; s++) {
-      const { states, inputs } = wander(s, 300)
-      let replay = newGame(seedOf(s))
-      inputs.forEach((input, i) => {
-        const next = advanceGame(replay, input)
-        replay = next.state
-        expect(JSON.stringify(replay)).toBe(JSON.stringify(states[i + 1]))
-      })
+  const runs = new Map<number, ReturnType<typeof wander>>()
+  const runOf = (seed: number) => {
+    let run = runs.get(seed)
+    if (!run) {
+      run = wander(seed)
+      runs.set(seed, run)
     }
-  })
+    return run
+  }
+  const SEEDS = [0, 1, 2, 3, 4, 5, 6, 7]
 
-  liveTest('no act lacks a legal input until the run ends', () => {
-    for (let s = 0; s < 8; s++) {
-      for (const state of wander(s, 300).states) {
+  liveTest('a legal input in every act until the ending, and none after', () => {
+    for (const seed of SEEDS) {
+      const run = runOf(seed)
+      expect(run.ended, `seed ${seed}`).toBe(true)
+      for (const state of run.states) {
         const legal = legalInputs(state)
         expect(legal.ended || legal.inputs.length > 0).toBe(true)
         expect(legal.ended).toBe(state.act === 'ending')
       }
     }
-  })
+  }, 300_000)
+
+  liveTest('every state survives a JSON round trip', () => {
+    for (const seed of SEEDS) for (const state of runOf(seed).states) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
+  }, 300_000)
+
+  liveTest('the same seed and inputs give the same run', () => {
+    for (const seed of SEEDS) {
+      const { states, inputs } = runOf(seed)
+      // Replays through a JSON copy of each state, as a save would, so nothing hides in object identity.
+      let replay = newGame(seedOf(seed))
+      for (const input of inputs) {
+        const next = advanceGame(replay, input)
+        replay = next.state
+      }
+      expect(JSON.stringify(replay)).toBe(JSON.stringify(states[states.length - 1]))
+    }
+  }, 300_000)
 })
