@@ -7,18 +7,15 @@
  */
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
-import type { EntityView, LampView, LightingPreset } from '../../contract/view.ts'
+import type { EntityView, LightingPreset } from '../../contract/view.ts'
+import { NIGHT_EXPOSURE, NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { breachNight, builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
+import { createLightPool, createNightGrade, type BriefLight } from '../scene/night.ts'
 import { createHud } from './hud.ts'
 
-/** Point lights given to the lamps nearest the eye; a fixed count so shaders never recompile. */
-const LAMP_LIGHTS = 4
-const LAMP_INTENSITY = 90
-const LAMP_RANGE = 45
-const FLARE_INTENSITY = 160
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: 130, consoleDusk: 220, builderDay: 400 }
 
@@ -37,22 +34,22 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const eyeGroup = new T.Group()
   camera.add(eyeGroup)
 
-  const still = createEntityLayer(sceneryGroup, { shareStill: true })
+  // The night grade belongs to the breach; a pen walk by day draws the assets as they are.
+  const night = scenery.key.startsWith('breach:') ? createNightGrade() : null
+  const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
+  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare })
   still.sync(scenery.entities)
   const reach = cullSpheres(sceneryGroup)
-  const moving = createEntityLayer(movingGroup)
+  const moving = createEntityLayer(movingGroup, { prepare })
   const held = createEntityLayer(eyeGroup)
 
   // The stage's own daylight would wash out the night; the preset brings its own lights.
   const stageLights = scene.children.filter((c): c is T.Light => (c as T.Light).isLight === true && c.visible)
   for (const light of stageLights) light.visible = false
-  const before = { fov: camera.fov, background: scene.background }
+  const { renderer } = stage
+  const before = { fov: camera.fov, background: scene.background, toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure }
 
-  const lights = Array.from({ length: LAMP_LIGHTS }, () => {
-    const light = new T.PointLight(0xffffff, 0, LAMP_RANGE, 1.6)
-    root.add(light)
-    return light
-  })
+  const pool = createLightPool(root)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
 
@@ -66,6 +63,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: view.lighting === 'breachNight' ? breachNight(scene) : builderDay(scene) }
+        // The night plate's camera response (docs/art/style-packet.md); the day keeps the stage's.
+        renderer.toneMapping = view.lighting === 'breachNight' ? T.ACESFilmicToneMapping : before.toneMapping
+        renderer.toneMappingExposure = view.lighting === 'breachNight' ? NIGHT_EXPOSURE : before.exposure
       }
       const { camera: eye } = view
       lighting.scene.update(time)
@@ -79,7 +79,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const ago = eye.hitSecondsAgo
       if (ago !== null && (lastHitAgo === null || ago < lastHitAgo)) rig.hit(time - ago)
       lastHitAgo = ago
-      rig.frame({ x: eye.at.x, z: eye.at.z, yaw: eye.yaw, pitch: eye.pitch, eyeHeight: eye.at.y }, eye.walked, time)
+      // A look tool (tools/look/frames.ts) may stand the eye elsewhere to judge the dressing; play never sets it.
+      const probe = (window as unknown as { __fpEye?: { x: number; z: number; y: number; yaw: number; pitch: number } }).__fpEye
+      rig.frame(probe ? { ...probe, eyeHeight: probe.y } : { x: eye.at.x, z: eye.at.z, yaw: eye.yaw, pitch: eye.pitch, eyeHeight: eye.at.y }, eye.walked, time)
 
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
@@ -90,9 +92,15 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
 
-      placeLamps(view.lamps, camera.position, lights)
+      const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
+      const brief: BriefLight[] = view.lamps
+        .filter((l) => l.key.startsWith('flare:'))
+        .map((l) => ({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: NIGHT_LIGHTS.flare.colour, intensity: NIGHT_LIGHTS.flare.intensity, reach: NIGHT_LIGHTS.flare.reach }))
+      const lit = pool.frame(lamps, brief, camera.position)
+      night?.reflect(lit.map((l) => ({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: new T.Color(l.colour) })))
       hud.draw(view, frameSeconds)
       stage.render()
+      publishCost(stage.renderer)
     },
     dispose() {
       hud.dispose()
@@ -103,13 +111,22 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       eyeGroup.removeFromParent()
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()
-      for (const light of lights) light.dispose()
+      pool.dispose()
+      night?.dispose()
       for (const light of stageLights) light.visible = true
+      renderer.toneMapping = before.toneMapping
+      renderer.toneMappingExposure = before.exposure
       camera.fov = before.fov
       camera.updateProjectionMatrix()
       scene.background = before.background
     },
   }
+}
+
+/** The last first-person frame's cost, read by tools/look/frames.ts. */
+function publishCost(renderer: T.WebGLRenderer): void {
+  const { calls, triangles } = renderer.info.render
+  ;(window as unknown as { __fpCost?: unknown }).__fpCost = { calls, triangles }
 }
 
 export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vector3; radius: number }[] {
@@ -128,21 +145,5 @@ export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vec
   return group.children.filter((object) => !lit(object)).map((object) => {
     box.setFromObject(object).getBoundingSphere(sphere)
     return { object, centre: sphere.center.clone(), radius: sphere.radius }
-  })
-}
-
-/** Gives the fixed pool of point lights to the lit lamps nearest the eye. */
-function placeLamps(lamps: readonly LampView[], eye: T.Vector3, lights: readonly T.PointLight[]): void {
-  const lit = lamps
-    .filter((l) => l.on)
-    .map((l) => ({ l, d: (l.at.x - eye.x) ** 2 + (l.at.z - eye.z) ** 2 }))
-    .sort((a, b) => a.d - b.d)
-  lights.forEach((light, i) => {
-    const lamp = lit[i]?.l
-    light.intensity = lamp ? (lamp.key.startsWith('flare:') ? FLARE_INTENSITY : LAMP_INTENSITY) : 0
-    if (lamp) {
-      light.position.set(lamp.at.x, lamp.at.y, lamp.at.z)
-      light.color.setHex(lamp.colour)
-    }
   })
 }

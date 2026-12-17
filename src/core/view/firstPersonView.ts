@@ -23,6 +23,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
+import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { soundsFor } from './sounds.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -239,24 +240,25 @@ interface WalkLamp {
 }
 const lampMemo = new WeakMap<BreachLevel, readonly WalkLamp[]>()
 
-function walkLamps(level: BreachLevel): readonly WalkLamp[] {
+function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   const memo = lampMemo.get(level)
   if (memo) return memo
   const m = level.cellWorldMetres
   const lampTop = assetSpec('prop.lamp').size[1]
+  const layout = pavedLayout(level, park)
   const lamps: WalkLamp[] = []
-  level.grid.forEach((kind, i) => {
-    const cell = i as SiteCell
-    if (kind !== 'path' || (cellX(cell) + cellY(cell)) % LOOK.lampEvery !== 0) return
+  for (const [cell, kind] of layout.kind) {
+    // A lamp beside every walk cell; a service road's every other.
+    if (kind === 'square' || (kind === 'road' && (cellX(cell) + cellY(cell)) % LOOK.lampEvery !== 0)) continue
     let relay: RelayId | null = null
     let best = Infinity
     for (const r of level.relays) {
       const d = chebyshev(cell, r.cell)
       if (d < best) [relay, best] = [r.id, d]
     }
-    const c = centreOf(cell, m)
-    lamps.push({ key: `lamp:${cell}`, at: v3(c.x + LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay, colour: LOOK.lampColour })
-  })
+    const at = lampSpot(layout, cell, m)
+    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour })
+  }
   for (const s of level.stations) {
     const c = centreOf(s.cell, m)
     lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour })
@@ -279,32 +281,15 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
 export function breachScenery(level: BreachLevel, park: ParkState): SceneryView {
   const m = level.cellWorldMetres
   const out: EntityView[] = [siteGround(m)]
-  const walk = new Set(park.walk)
-  const trunks = new Map<SiteCell, Vec2[]>()
   for (const c of level.geometry.colliders) {
     if (c.shape.kind === 'box' && (c.id.startsWith('prop.jeep:') || c.id.startsWith('prop.crate:'))) {
       const { min, max } = c.shape
-      out.push(entity(c.id, c.id.startsWith('prop.jeep:') ? 'prop.jeep' : 'prop.crate', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2)))
+      const jeep = c.id.startsWith('prop.jeep:')
+      // A jeep in the breach is a wreck (the clean carrier is the console's by day).
+      out.push(entity(c.id, jeep ? 'prop.jeep' : 'prop.crate', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2), jeep ? { clip: 'wreck' } : {}))
     }
-    if (c.shape.kind !== 'circle') continue
-    const cell = cellAt(Math.floor(c.shape.center.x / m), Math.floor(c.shape.center.z / m))
-    if (cell !== null && level.grid[cell] === 'forest') trunks.set(cell, [...(trunks.get(cell) ?? []), c.shape.center])
   }
-
-  level.grid.forEach((kind, i) => {
-    const cell = i as SiteCell
-    const at = on(centreOf(cell, m))
-    const terrain = park.terrain[cell]
-    const tile = (asset: AssetName) => out.push(entity(`tile:${cell}`, asset, at, { length: m, scale: m / assetSpec(asset).size[2] }))
-    if (kind === 'path' || kind === 'station' || kind === 'strongpoint' || kind === 'bunker') tile(walk.has(cell) || kind !== 'path' ? 'ground.path' : 'ground.service-road')
-    else if (terrain === 'water') tile('ground.water')
-    else if (kind === 'forest') {
-      tile('ground.forest')
-      out.push(...treesIn(cell, m, level.seed, trunks.get(cell) ?? []))
-    }
-    // A ridge cell stays meadow: the walked world is flat (the player's eye never rises), and a
-    // 6 m ground.ridge tile would bury the player walking over it.
-  })
+  out.push(...dressLevel(level, park))
 
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
@@ -588,7 +573,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   const firing = b.player.cooldown > 0 ? AMMO.fireSeconds - cooldownSeconds : null
   entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true))
 
-  const lamps: LampView[] = walkLamps(level).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
+  const lamps: LampView[] = walkLamps(level, park).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
 
