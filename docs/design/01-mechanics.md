@@ -101,7 +101,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 25. A moment reached after five or more walk cells without a moment is a reveal and is worth 25% more.
 26. The last moment of the walk is the finale and is worth 50% more.
 27. Every stretch of more than 12 walk cells without a moment is a lull and costs 3 thrill.
-28. A moment's fear is the species' menace times its proximity fear times its fence fear, 20% more on a deck, and the park's fear is the mean of its three scariest moments.
+28. A moment's fear is the species' menace times its proximity fear times its fence fear, 20% more on a deck, and the park's fear is the mean of its three scariest moments. *(Amended, R84: the three scariest animals, each at its scariest moment. A second look at the same animal is not a second scare, so a platform and a deck at one tyrannosaur no longer fill two of the three and push the owner's raptors into "too scary".)*
 29. Guests want fear from 4 to 7; each point below 4 costs 10% of appeal, each point above 7 costs 15%, and appeal never falls below 40% of thrill.
 30. Appeal is the park's thrill times that fear fit.
 
@@ -314,7 +314,7 @@ glass tunnel takes neither fence row (rule 22).
 
 ### 3.3 The fear band and appeal
 
-| Park fear (mean of the 3 scariest moments) | Under 4 | 4 to 7 | Over 7 |
+| Park fear (mean of the 3 scariest animals, each at its scariest moment; R84) | Under 4 | 4 to 7 | Over 7 |
 |---|---|---|---|
 | Fear fit | 1 − 0.1 per point under 4 | 1.0 | 1 − 0.15 per point over 7 |
 | What guests say on the ratings panel | "Is that it?" | "I screamed. Again!" | "I want my money back." |

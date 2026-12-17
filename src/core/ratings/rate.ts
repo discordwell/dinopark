@@ -100,8 +100,12 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
   ]
   const thrill = Math.max(0, thrillTerms.reduce((sum, f) => sum + f.value, 0))
 
-  // r28: the mean of the scariest moments.
-  const scariest = [...moments].sort((a, b) => b.fear - a.fear).slice(0, FEAR.scariestCount)
+  // r28 as amended (R84): the mean of the scariest animals, each at its scariest moment, so a second
+  // look at the same animal is not a second scare and the owner's raptors beside a tyrannosaur are.
+  const scariest = [...moments]
+    .sort((a, b) => b.fear - a.fear)
+    .filter((m, i, all) => all.findIndex((n) => n.species === m.species) === i)
+    .slice(0, FEAR.scariestCount)
   const fearTerms = scariest.map((m) => plus(`${SPECIES[m.species].name} ${m.kind} ${m.order + 1}`, m.fear / FEAR.scariestCount, CITE.fear))
   const fear = fearTerms.reduce((sum, f) => sum + f.value, 0)
   const { band, fit: bandFit } = fearFitOf(fear)

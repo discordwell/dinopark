@@ -11,6 +11,7 @@ import { applyCommand, checkCommand, eachCost } from '../park/commands.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { neighbours, penCells } from '../park/footprint.ts'
 import { walkCheck } from '../park/facts.ts'
+import type { Exhibit } from './moments.ts'
 import { rateWith } from './rate.ts'
 import { shownValue } from './shown.ts'
 
@@ -26,6 +27,10 @@ function viewCause(before: Ratings, after: Ratings): ValueCause {
   if (fresh.novelty < 1) return 'seenBefore'
   return fresh.gap === 'inside' || fresh.gap === 'fence' ? 'closer' : 'fartherOff'
 }
+
+/** The pens no moment sees yet, as exhibits at their fence. */
+const unseenExhibits = (park: ParkState, rated: Ratings): Exhibit[] =>
+  park.pens.filter((p) => !rated.moments.some((m) => m.pen === p.id)).map((p) => ({ species: p.species, pen: p.id }))
 
 /** R75: the cheapest platform at `pen`'s fence the builder takes, with its spur and any station a spur out of reach needs; null when none stands. */
 function cheapestPlatformM(park: ParkState, risk: RiskRecord, pen: PenState): number | null {
@@ -66,9 +71,13 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
     case 'placePen': {
       const pen = after.pens.find((p) => !park.pens.some((q) => q.id === p.id))
       if (!pen || next.moments.some((m) => m.pen === pen.id)) return change(next.multiple > before.multiple ? 'scarier' : 'price')
-      // What the same pen would be worth seen from a platform at its fence, the platform paid for.
-      const seen = rateWith(after, afterRisk, { exhibits: [{ species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')
-      return { ...change('outOfSight', seen - before.valuationM), seenCostM: cheapestPlatformM(after, afterRisk, pen) }
+      // What the same pen would add seen from a platform at its fence, the platform paid for, to the
+      // park as it will be seen: the pens nobody sees yet (the demo pen before the walk is laid) are
+      // seen on both sides, so the new animal is not charged with the whole park's running costs (R84).
+      const waiting = unseenExhibits(park, before)
+      const seen = rateWith(after, afterRisk, { exhibits: [...waiting, { species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')
+      const without = waiting.length === 0 ? before.valuationM : rateWith(park, risk, { exhibits: waiting }).valuationM
+      return { ...change('outOfSight', seen - without), seenCostM: cheapestPlatformM(after, afterRisk, pen) }
     }
     case 'setTier': {
       const was = park.pens.find((p) => p.id === command.pen)?.tier ?? command.tier

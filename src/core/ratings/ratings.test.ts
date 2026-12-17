@@ -45,11 +45,11 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
     expect(r.moments.filter((m) => m.finale)).toHaveLength(1)
   })
 
-  test('one lull, thrill 81.0, fear 6.8 in the band, 2,300 guests at $111, multiple 10.5', () => {
+  test('one lull, thrill 81.0, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at $111, multiple 10.5', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.lulls).toHaveLength(1)
     expect(r.thrill).toBeCloseTo(81.0, 0)
-    expect(r.fear).toBeCloseTo(6.8, 1)
+    expect(r.fear).toBeCloseTo(5.6, 1)
     expect(r.fearBand).toBe('right')
     expect(r.guestQuote).toBe('I screamed. Again!')
     expect(r.capacity).toBe(2300)
