@@ -301,8 +301,6 @@ export interface BuilderView {
   readonly route: readonly SiteCell[]
   readonly stops: readonly WalkMarker[]
   readonly regulation: RegulationOverlay | null
-  /** Pens that are hungry, as a line from predator to herbivore. */
-  readonly hungryLinks: readonly { readonly from: PenId; readonly to: PenId }[]
   readonly ratings: RatingsPanel
   /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null

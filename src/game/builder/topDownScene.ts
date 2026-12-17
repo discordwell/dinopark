@@ -5,7 +5,7 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
-import { BufferGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Light } from 'three'
+import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -29,12 +29,6 @@ export interface CellMark {
   readonly opacity: number
 }
 
-export interface MarkLine {
-  readonly from: SiteCell
-  readonly to: SiteCell
-  readonly colour: number | string
-}
-
 /** A short text pinned over a point of the ground (world metres), such as a stop's number. */
 export interface GroundLabel {
   readonly x: number
@@ -44,13 +38,14 @@ export interface GroundLabel {
   readonly kind: string
   /** A colour for the label's edge, such as the species'. */
   readonly colour?: string
+  /** CSS pixels above its point, so a label over an animal does not hide it. */
+  readonly lift?: number
 }
 
 export interface PlanFrame {
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
   readonly marks: readonly CellMark[]
-  readonly lines?: readonly MarkLine[]
   readonly labels?: readonly GroundLabel[]
   /** The small people walking the walk (R38). */
   readonly guests?: readonly GuestView[]
@@ -174,29 +169,17 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return m
   }
   let drawnMarks = ''
-  const drawMarks = (marks: readonly CellMark[], lines: readonly MarkLine[]) => {
-    const signature = JSON.stringify([marks, lines])
+  const drawMarks = (marks: readonly CellMark[]) => {
+    const signature = JSON.stringify(marks)
     if (signature === drawnMarks) return
     drawnMarks = signature
-    for (const child of [...markGroup.children]) {
-      child.removeFromParent()
-      if (child instanceof Line) {
-        child.geometry.dispose()
-        ;(child.material as LineBasicMaterial).dispose()
-      }
-    }
+    for (const child of [...markGroup.children]) child.removeFromParent()
     for (const mark of marks) {
       const mesh = new Mesh(plane, material(mark.colour, mark.opacity))
       const c = cellCentreWorld(mark.cell, M)
       mesh.position.set(c.x, 0.4, c.z)
       mesh.renderOrder = 2
       markGroup.add(mesh)
-    }
-    for (const line of lines) {
-      const a = cellCentreWorld(line.from, M)
-      const b = cellCentreWorld(line.to, M)
-      const geometry = new BufferGeometry().setFromPoints([new Vector3(a.x, 2, a.z), new Vector3(b.x, 2, b.z)])
-      markGroup.add(new Line(geometry, new LineBasicMaterial({ color: new Color(line.colour) })))
     }
   }
 
@@ -227,7 +210,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       if (el.textContent !== label.text) el.textContent = label.text
       const colour = label.colour ?? ''
       if (el.style.borderColor !== colour) el.style.borderColor = colour
-      shown.push({ el, x: at.x, y: at.y, w: el.offsetWidth, h: el.offsetHeight })
+      shown.push({ el, x: at.x, y: at.y - (label.lift ?? 0), w: el.offsetWidth, h: el.offsetHeight })
     })
     // Labels of neighbouring cells would sit on one another: from the top down, push each below any it meets.
     shown.sort((a, b) => a.y - b.y)
@@ -246,10 +229,14 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
   const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, MAX_GUESTS)
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count)
+  /**
+   * One scale for the world: close in, people and animals are life size beside life-size trees; as the
+   * view widens both grow by this one factor, so a guest beside an animal keeps their proportion.
+   */
+  const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
   const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[]): boolean => {
-    // Life size close in; drawn larger as the view widens, so a crowd still reads as people from afar.
-    const k = Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
+    const k = grow()
     const a = guestCrowd.draw(guests, time, k)
     const b = keeperCrowd.draw(keepers, time, k)
     return a || b
@@ -282,12 +269,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     })
   }
 
-  /** How much larger than life an animal is drawn at this zoom: never too small to see, never too big for its pen. */
+  /** How much larger than life an animal is drawn at this zoom: as the people are, and never too big for its pen. */
   const grown = (asset: EntityView['asset'], pen: PenPlan) => {
     const length = Math.max(...assetSpec(asset).size)
-    const metresPerPixel = (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
-    const wanted = (PLAN_LOOK.animalMinPixels * metresPerPixel) / length
-    return Math.max(1, Math.min(wanted, (pen.span * PLAN_LOOK.animalMaxPenShare) / length))
+    return Math.max(1, Math.min(grow(), (pen.span * PLAN_LOOK.animalMaxPenShare) / length))
   }
 
   /** The pens' animals walk their pens; a stunned one lies where it is. */
@@ -347,7 +332,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening }) {
+    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening }) {
       time += seconds
       if (opening) frameOn(opening)
       // The player's own pan or zoom takes the view back from a glide.
@@ -386,7 +371,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
       drawGlows(commandCenters)
-      drawMarks(marks, lines)
+      drawMarks(marks)
       // A pen's name only close in: from afar the names pile on one another, and the animal and the number on its ground say which pen it is.
       drawLabels(halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin ? labels.filter((l) => !l.kind.split(' ').includes('pen')) : labels)
     },

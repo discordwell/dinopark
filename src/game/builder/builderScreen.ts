@@ -22,7 +22,7 @@ import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { glyph } from './glyphs.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay } from './panels.ts'
 import { createPick } from './pick.ts'
-import { createTopDownScene, type CellMark, type MarkLine, type PlanFrame, type TopDownScene } from './topDownScene.ts'
+import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
 const ROUND_NAME = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' } as const
 
@@ -442,7 +442,9 @@ export const mountBuilder: MountBuilder = (host) => {
       if (v.demo) {
         const d = after.thrill - v.demo.thrill
         if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Thrill ${signed(d)}</span>`)
-      } else {
+      } else if (ghostCommand(g)?.kind !== 'placePen') {
+        // A new pen earns nothing until a viewing point sees it, and today's headline rule counts an unseen
+        // apex as the headline (asks/gameplay.md, 2026-12-17): its price shows, a misleading loss does not.
         const d = after.valuationM - v.ratings.valuationM
         if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Value ${moneyDelta(d)}</span>`)
       }
@@ -464,21 +466,11 @@ export const mountBuilder: MountBuilder = (host) => {
     tip.style.transform = `translate(${x}px, ${y}px)`
   }
 
-  const marksOf = (v: BuilderView): { marks: CellMark[]; lines: MarkLine[] } => {
+  const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
     if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
     if (v.ghost) for (const cell of v.ghost.cells) marks.push({ cell, colour: v.ghost.ok ? PLAN_COLOUR.ghostOk : PLAN_COLOUR.ghostBad, opacity: 0.6 })
-    const penCell = new Map(v.pens.map((p) => [p.pen as number, { x: p.x + p.span / 2, z: p.z + p.span / 2 }]))
-    const M = v.site.cellWorldMetres
-    const lines = v.hungryLinks.flatMap((l) => {
-      const from = penCell.get(l.from)
-      const to = penCell.get(l.to)
-      if (!from || !to) return []
-      const a = Math.floor(from.z / M) * v.site.width + Math.floor(from.x / M)
-      const b = Math.floor(to.z / M) * v.site.width + Math.floor(to.x / M)
-      return [{ from: a as SiteCell, to: b as SiteCell, colour: PLAN_COLOUR.hungry }]
-    })
-    return { marks, lines }
+    return marks
   }
 
   /**
@@ -580,17 +572,18 @@ export const mountBuilder: MountBuilder = (host) => {
       }
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
-      const { marks, lines } = marksOf(view)
       const M = view.site.cellWorldMetres
       const labels = [
-        ...view.pens.map((p) => ({ x: p.x + p.span / 2, z: p.z, text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species] })),
+        // A pen's name rides with its animal; a hungry predator says so on its own pen, at every zoom (r15).
+        ...view.pens.map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
+        ...view.pens.filter((p) => p.hungry).map((p) => ({ ...scene!.animalAt(p), text: 'Hungry', kind: 'need', lift: PLAN_LOOK.labelLift })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
       ]
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
       const guests = looped ? walkers(route, M, time) : []
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
     },

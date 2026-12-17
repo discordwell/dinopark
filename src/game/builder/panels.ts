@@ -114,7 +114,7 @@ export const PANEL_CSS = `
 .dp-label.stop{background:var(--gold);color:var(--ink);border:1.5px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-label.stop small{font-weight:600;opacity:.8}
 .dp-label.pen{background:var(--stock);color:var(--ink);border:2px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
-.dp-label.alarm{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
+.dp-label.alarm,.dp-label.need{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
 
 @media (max-width:1100px),(max-height:620px){
   .dp-panel{font-size:12px}

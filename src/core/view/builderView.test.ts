@@ -216,6 +216,23 @@ describe('the builder view', () => {
     }
   })
 
+  // Seen in play: a pen's one tree stood in the pool the look prints across the north of the paddock.
+  test('a tree kept in a pen stands on its dry ground, south of the pool', () => {
+    // Every cell forest, so every pen keeps trees.
+    const wooded: BuildAct = { ...build, park: { ...build.park, terrain: build.park.terrain.map(() => 'forest' as const) } }
+    const v = builderView(wooded, IDLE_UI.cursor, [])
+    let kept = 0
+    for (const pen of wooded.park.pens) {
+      const cells = new Set(penCells(pen).map(String))
+      const z0 = (pen.corner - (pen.corner % SITE.width)) / SITE.width * CELL_WORLD_METRES
+      for (const e of v.entities.filter((e) => /^terrain:\d+:tree:/.test(e.key) && cells.has(e.key.split(':')[1]!))) {
+        kept++
+        expect((e.at.z - z0) / (penSide(pen) * CELL_WORLD_METRES)).toBeGreaterThan(PLAN_LOOK.pondReach)
+      }
+    }
+    expect(kept).toBeGreaterThan(0)
+  })
+
   test('the look\'s dressing never stands on a cell anything is built on, and building on a cell clears it', () => {
     const v = builderView(build, IDLE_UI.cursor, [])
     const trees = v.entities.filter((e) => /^walk:\d+:tree:[a-z]+$/.test(e.key))
@@ -348,11 +365,12 @@ describe('the builder view', () => {
     expect(seed.advance.label).toBe('Present the demo')
   })
 
-  test('r15: a hungry predator is linked to the herbivore pens in range', () => {
+  test('r15: a predator with herbivores in range is hungry on its own pen, and nothing links pens across the park', () => {
     const near: ParkState = { ...build.park, pens: [{ id: penId(0), species: 'velociraptor', corner: cell(2, 2), tier: 1, dve: 0 }, { id: penId(1), species: 'gallimimus', corner: cell(7, 2), tier: 1, dve: 0 }], views: [], stops: [], keeperTunnels: [] }
-    expect(builderView({ ...build, park: near, risk: { acts: [] } }, IDLE_UI.cursor, []).hungryLinks).toEqual([{ from: penId(0), to: penId(1) }])
+    const hungry = (p: ParkState) => builderView({ ...build, park: p, risk: { acts: [] } }, IDLE_UI.cursor, []).pens.filter((x) => x.hungry).map((x) => x.pen)
+    expect(hungry(near)).toEqual([penId(0)])
     const far: ParkState = { ...near, pens: near.pens.map((p) => (p.id === penId(1) ? { ...p, corner: cell(20, 2) } : p)) }
-    expect(builderView({ ...build, park: far, risk: { acts: [] } }, IDLE_UI.cursor, []).hungryLinks).toEqual([])
+    expect(hungry(far)).toEqual([])
   })
 
   test('r18: the walk tool extends along a straight run from the walk\'s end', () => {

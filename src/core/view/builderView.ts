@@ -13,8 +13,7 @@ import type { Gate } from '../../contract/ratings.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
-import { BONUS, MONEY, PEN_FACTS } from '../data/economy.ts'
-import { TOP_DOWN } from '../data/look.ts'
+import { BONUS, MONEY } from '../data/economy.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
 import { RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
@@ -162,6 +161,8 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
 }
 
 const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
+/** One size range for every tree on the plan (PLAN_LOOK.treeScale), from a roll in [0, 1). */
+const treeSize = (roll: number): number => PLAN_LOOK.treeScale[0] + (PLAN_LOOK.treeScale[1] - PLAN_LOOK.treeScale[0]) * roll
 /** A tree's colourway: green in turn, and now and then the look's orange crown (variant 2) as an accent. */
 const treeVariant = (roll: number, i: number): number => (roll < PLAN_LOOK.orangeTreeShare ? 2 : i % 2)
 
@@ -174,7 +175,7 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], cou
   return Array.from({ length: count }, (_, i) => {
     const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
     const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
-    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: PLAN_LOOK.forestTreeScale[0] + (PLAN_LOOK.forestTreeScale[1] - PLAN_LOOK.forestTreeScale[0]) * rng.next(), tint, variant: treeVariant(rng.next(), i) })
+    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: treeSize(rng.next()), tint, variant: treeVariant(rng.next(), i) })
   })
 }
 
@@ -194,8 +195,7 @@ export function surroundTrees(seed: number, tint: EntityView['tint']): EntityVie
       for (let k = 0; k < treesPerCell; k++) {
         const x = (i + 0.1 + 0.8 * rng.next()) * M
         const z = (j + 0.1 + 0.8 * rng.next()) * M
-        const [lo, hi] = PLAN_LOOK.surround.scale
-        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: lo + (hi - lo) * rng.next(), tint, variant: treeVariant(rng.next(), k) }))
+        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: treeSize(rng.next()), tint, variant: treeVariant(rng.next(), k) }))
       }
     }
   }
@@ -279,7 +279,7 @@ function walkDressing(park: ParkState, masks: ReadonlyMap<SiteCell, number>, tin
       const x = c.x + sx * out_ + (sz !== 0 ? across : 0)
       const z = c.z + sz * out_ + (sx !== 0 ? across : 0)
       const palm = rng.next() < d.palmShare
-      const scale = d.treeScale[0] + rng.next() * (d.treeScale[1] - d.treeScale[0])
+      const scale = treeSize(rng.next())
       out.push(entity(`walk:${cell}:tree:${side}`, palm ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: treeVariant(rng.next(), cellX(cell)) }))
       out.push(entity(`walk:${cell}:tree:${side}:foot`, 'plant.rosette', v3(x + 0.87 * scale, 0, z + 0.46 * scale), { scale, tint, variant: Math.floor(rng.next() * 4) }))
     }
@@ -299,7 +299,8 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
   out.push(...surroundTrees(park.mapSeed, tint))
-  const penned = new Set(park.pens.flatMap(penCells))
+  const penOfCell = new Map(park.pens.flatMap((p) => penCells(p).map((c) => [c, p] as const)))
+  const penned = new Set(penOfCell.keys())
   const terrainMask = terrainMasks(park)
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
@@ -311,7 +312,10 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     }
     // A forest is its floor (shade, as the look draws it) and its trees; inside a pen the paddock's ground and one tree.
     if (!penned.has(c)) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z), { tint }))
-    out.push(...forestTrees(park.mapSeed, c, tint, penned.has(c) ? PLAN_LOOK.treesPerPenForestCell : TOP_DOWN.treesPerForestCell))
+    const pen = penOfCell.get(c)
+    const trees = forestTrees(park.mapSeed, c, tint, pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
+    // A pen's tree stands on its dry ground, never in the pool the paddock prints across its north.
+    out.push(...(pen ? trees.filter((e) => e.at.z - cellY(pen.corner) * M > penSide(pen) * M * PLAN_LOOK.pondReach) : trees))
   })
 
   const facts = allPenFacts(park, risk)
@@ -700,20 +704,6 @@ function stopMarkers(park: ParkState, risk: RiskRecord, ratings: RatingsPanel): 
   return out
 }
 
-/** r15: each hungry predator's pen, linked to every herbivore pen in range. */
-function hungryLinks(park: ParkState, risk: RiskRecord): { from: PenId; to: PenId }[] {
-  const facts = allPenFacts(park, risk)
-  const out: { from: PenId; to: PenId }[] = []
-  for (const pred of park.pens) {
-    if (!facts.get(pred.id)?.hungry) continue
-    for (const herb of park.pens) {
-      if (SPECIES[herb.species].builder.diet !== 'herb') continue
-      if (gapBetween(penCells(pred), penCells(herb)) <= PEN_FACTS.hungryRangeCells) out.push({ from: pred.id, to: herb.id })
-    }
-  }
-  return out
-}
-
 function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): { label: string; refusals: readonly Refusal[] } {
   if (round === 'betweenDays') return { label: 'Back to the console', refusals: [] }
   const command: BuilderCommand = round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' }
@@ -764,7 +754,6 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     route: park.walk,
     stops: stopMarkers(park, risk, ratings),
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
-    hungryLinks: hungryLinks(park, risk),
     ratings,
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
