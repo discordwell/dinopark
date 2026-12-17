@@ -4,6 +4,10 @@
  * park. This is the one list of words that give it away: src/core/view/spoilers.test.ts plays whole
  * runs and holds every pre-breach string, every line the advisor can say, the saved-run line and
  * index.html against it.
+ *
+ * The rule for the saved run's screen (src/game/app/continue.ts, src/core/save.ts whereSaved): what
+ * it says of a run saved before the break passes this list and names no member (R37); of a run
+ * saved in the breach it may say anything, since the player has seen it.
  */
 
 /** Words and phrases that belong to the breach only, matched without regard to case. */
