@@ -1,34 +1,50 @@
 # Status
 
-Updated 2026-12-17T05:01Z by the coordinator.
+Updated 2026-12-17T05:23Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `ecd7d9e`**, published 2026-12-17T05:01Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
+**https://dinopark.discordwell.com serves `main` at `b34c4ac`**, published 2026-12-17T05:24Z. `/version.txt` there shows what is live.
 
-What that check does not cover: nobody has yet played this commit with a real mouse, a GPU or a phone. An agent went through what a real browser does differently and fixed what it found, proven with real clicks, keys and touch events in a headless browser: the night now waits for a click and pauses on Esc, each frame is drawn once (it was drawn twice), looking and walking are smooth between the 30 Hz steps, loading and a missing WebGL say so, and a phone gets touch controls for the night half (a stick, drag to look, buttons) and taps in the builder. The real Esc key and how it feels on a real screen could not be run here.
+This build is still the game you played at `11b303a`, with a darker night half, a better breach map and panels that fold. **None of your playtest notes are in it yet.** The first of them (below) follows as soon as it passes its checks.
 
-Known and being worked on:
+## Your playtest: what I took from it and what is being done
 
-- **A reload loses your run.** The page asks before it closes; saving and a Continue button are being built now.
-- **The night half has had its first pass and is live**: darkness with pools of light, an 8 m walk with rails and verges inside its cells, planting, wrecks, relay beacons you can see across the park, the helicopter on the strongpoint's deck (frames in [`docs/proof/shapes/`](docs/proof/shapes/README.md)). A linear and a sprawling park still look too alike at eye level, and the breach map is still crude: both are next for the graphics lane.
-- **The builder's panels cover too much of the park**, the park behind them is washed out, and animals do not show in their pens. A builder lane started on this at 04:52Z.
-- **On a phone the builder's panels cover most of the map**, and portrait is unusable. Landscape, or a laptop, for now.
-- **It is short**: a scripted breach is about eleven minutes against a design of thirty to forty. I refused one way to lengthen it: the tuning had raised each relay to a 90-second hold, which made a breach 60% holding a key. It is 45 seconds now (ruling R28), and the length has to come from the park's size, fetching survivors and detours, measured by play.
-- **The IPO gate is now $355M and the contain line $900M** (ruling R24, from the scripted parks: a careful park goes public on about two seeds in three; a thrill-seeker's park earns Contain on about two in three).
+Your notes of 2026-12-17 and addenda 2 and 3 redirected the project. What I decided from them is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R49). Each ruling says whether it is your words or my reading.
 
-## Playable now
+Being built now, to publish today:
 
-A rough whole game. On the site or with `pnpm dev`: the seed round, demo day, Series A, six days of operations and the IPO, then the breach at night to an ending card. Each screen has one line saying what to do next.
+1. **No body and no hint before the break.** The demo walk, the pen inspections and the test ride are being removed, with every key hint, tip and label that gives the second half away. A test will fail if any text before the break leaks it.
+2. **The seed starts built.** The visitor center and the lab stand when the game opens. Your first click is the first animal and its pen.
+3. **The rota messages go**, until the security detail have faces in the first half.
+4. **Far fewer words**: one instruction at a time, parts appearing as each round introduces them, numbers appearing when you move them.
 
-- `pnpm play:headless` plays that whole run in a real (headless) browser, saves a screenshot of each act, and checks that replaying its inputs in Node ends in the same state. On this machine (no GPU, busy) it took 32 minutes of wall time for 12 minutes of game clock.
-- `pnpm play:node thrillSeeker 1` plays a whole run to an ending in Node in two seconds, with three scripted personas (`careful`, `thrillSeeker`, `twistAware`). `pnpm play:node batch all 1 60 4` plays 60 seeds of each.
-- It is still too short and too safe. The first round of rulings from play ([`docs/design/02-rulings-from-play.md`](docs/design/02-rulings-from-play.md), R17 to R27) is in: a flare now buys 20 seconds and no longer ends a strike, each station gives one flare once, a relay is a 30-second stand, every viewing point holds a relay, meadow is slow at night. A scripted breach went from about 7 to about 9.5 game minutes; the design asks for 30 to 40 for a first-time player. The gameplay lane is tuning toward that with a first-timer profile.
-- Every model is a real asset (68 of 68 on the list), and every batch has had its second pass from Astra. A separate agent scores each batch from photographs: people, props, ground and effects are all at "ship" except three single assets with one fault each; the buildings (lit at night, a 16 m beacon on the strongpoint) scored 7.5 to 9, all twelve at "ship". A polish pass on ground, props and effects is live (the thrown flare and the broken fence now carry at night); A polish pass on people and animals is live too (each person dies their own way, stunned animals read from above); the buildings' polish is live as well (the bunker room now looks like the bunker from outside).
+Started beside it:
 
-Five frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png), [the first strike](docs/play/09-first-strike.png), [the ending card](docs/play/10-ending.png). They are from different commits of tonight, so the art differs between them and from the live build.
+5. **The look test.** The art starts again, all by Astra (`gpt-6.3-astra`, xhigh). Three candidate pairs of looks are being made on one small spot of a park (grass, a path, a pen with a gate, a tyrannosaur, the visitor center, guests): each thing in a bright isometric builder form and in a first-PlayStation horror form that is plainly the same thing. Two are running, the third follows. A blind panel picks. The candidates and the pick will be on a page of the site that the game does not link to; the address will be here.
 
-Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each finished asset (names in `src/contract/asset-names.ts`). The six members of your detail: [`docs/art/people/crew.png`](docs/art/people/crew.png).
+Next, in this order: the opening scene of the break, your seven beats, built straight into the new breach look; the sneaking breach (the truce, the companion rule, slower and blurrier, the map with blue ink); the isometric builder with command centers and the purple glow, the advisor's voice with your three lines word for word, and the T. rex scene; then the frame, the mechanics and the ledger brought into line, with what was overturned marked and kept.
+
+## My readings of your notes that you might want to change
+
+1. **Personal risk without a body (R33, R39).** For now the three risky acts that were walks are choices that resolve at once. Later, personal risk is which command center you occupy (your purple glow): one close to the pens shows what a far one cannot, the game calls it risky, and at the break it is the dome the claw comes through and where you walk out. This is your agent's reading and I adopted it.
+2. **The breach starts unarmed (R45).** You wrote "This is the sneaking part" and "you are slower and your vision is blurrier". I read that as no weapon until a security station.
+3. **What breaks the truce (R43).** Alone and quiet you are mostly ignored. I made loud acts break it where they are heard: a shot, a sprint, a flare, a relay coming on. The animal that broke into the command center hunts as before.
+4. **"Won't take one for the team the second time" (R44).** The first time you set off the warning with a companion and ignore it, a member of the detail takes the hit. From the second time, nobody does.
+5. **The advisor (R36).** Your second and third lines read as one voice, someone from the lab talking to the boss. That character carries the builder's few words. "Underwhelmed?" is said when your first large predator arrives.
+6. **The rota (R37).** Removed now. Later the six of the detail get a face and a name on the station each one staffs.
+7. **The dome.** Your scene has a claw through "the command center dome". The command center is being redrawn with a dome and a tunnel at the back.
+8. **How the builder picture is made** is left to the look candidates (real 3D under a fixed isometric camera, or models rendered to sprites when the page loads). The panel judges the result, not the method.
+
+Earlier decisions that still stand: the mechanics base and what I ruled into it (the detail as lives found at stations, contain or escape earned at the IPO, the bolt-hole and the underwriters' drill, the stunned animal that learned the way out, keeper tunnels, the animal that cannot be killed, no death ends the run); the pure simulation core that lets a script play the whole game; the IPO gate at $355M and the contain line at $900M; a relay held for 45 seconds, not 90 (R28). Retired by your notes: the "canopy" look and its 68 assets (they stay as stand-ins until replaced), the free 3D builder camera, every first-person moment in the first half, the breach as a shooter from its first second.
+
+## What exists and still holds
+
+- The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
+- 408 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. Saving a run so that a reload does not lose it is being built.
+- `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
+- The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
 
 ## How to run
 
@@ -41,48 +57,6 @@ pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
 pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)
 pnpm shots <name>       # photographs an asset into shots/
 ```
-
-## Where the work is
-
-| Stage | State |
-|---|---|
-| 1. Five blind mechanics drafts, each with a simulation | Done. [`docs/design/drafts/`](docs/design/drafts/) |
-| 2. Judges, synthesis, referee | Done. The rules are [`docs/design/01-mechanics.md`](docs/design/01-mechanics.md), 94 numbered rules. The referee checked them against your notes line by line: [`docs/design/owner-ledger.md`](docs/design/owner-ledger.md). The merged simulation that tunes the numbers is still running. |
-| 3. The typed contract | Done. [`docs/dev/architecture.md`](docs/dev/architecture.md) |
-| 4. The headless game | Done. Whole runs play in Node for three personas; 180 runs gave the numbers behind the rulings from play. |
-| 5. A rough build playable from start to end | On `main` since 01:39Z, five hours ten minutes after the start (the target was six). The browser integrator is playing it act by act, with the mouse and keyboard as well, and fixing what stops a player. |
-| 6. Gameplay, graphics, proof lanes | All three running. Gameplay: rulings R17 to R26 merged, first-timer profile and tuning next. Proof: `pnpm proof:shapes`, `pnpm check:clean-clone`, the asset audit ([`docs/proof/assets.md`](docs/proof/assets.md)) and the README are merged. Graphics: started 04:20Z on the night half. |
-| Asset stream | All 68 assets on `main`, each batch with a second pass. Astra is `gpt-6.3-astra` at xhigh from 03:41Z (your instruction); finished assets are not redone for that. Left: one last polish job with the faults that still stand after the reviews. |
-
-## Known open problems
-
-- A careful first-time player cannot reach the IPO gate with the numbers as written: the careful scripted park lists at about $370M against a $600M gate and is sold, every time. Ruling R24 moves the gate so that a careful park passes on about 70% of seeds; the gameplay lane is finding the number.
-- Your line that less than a third of the map is easy to cross at night is not met yet: the generator covers about 30% of public ground with slow ground against a target of 70%. My leaning is to light only the walk and the service roads, so everything else is slow in the dark. I will decide after walking it in the real game.
-- Brief bright things (a burning flare, a muzzle flash, a relay's spark) do not light the ground around them yet. The browser lane has the ask.
-- The breach is about a quarter of its designed length. See above.
-- The paper simulation that was to tune the numbers has run for over three hours without reporting. The real game's scripted players now do that job; I take the simulation's notes as they stand.
-
-## Decisions you might want to change
-
-1. **The mechanics base is seat-a (the builder-first draft).** The three judges each chose a different base (the owner's-rows judge seat-d, the buildable judge seat-a, the bold judge seat-b). All three ranked seat-a's simulation first, and it was first or second under every lens. Its builder makes the order of the guest walk the puzzle: each viewing point is a "moment", and the walk scores novelty, a reveal after a quiet stretch, a finale, and fear as the mean of the three scariest moments, inside a band guests will accept.
-2. **What I ruled into it from the other drafts**, because the base read four of your lines away:
-   - One member of the detail always leaves the bunker with you. The rest of the survivors wait at security stations, the farthest first, and you have to go and get them. A radio roll call says where each one is and which of your risky acts sent them there.
-   - Contain or escape is earned by the valuation at the IPO, not by how the breach went.
-   - A bunker far from the park is comfortable until the IPO, when an underwriters' drill times a response from it.
-   - An animal you stunned in operations has learned the way out, and is loose in the breach whatever fence you bought. Lethal costs money now. Stun costs later.
-   - Keeper tunnels run from the lab to a pen, the entrance is inside the pen, and it opens only when that pen's animal is loose.
-   - The animal that broke into the bunker cannot be killed. It hunts in strikes, and you hear its call before each one.
-   - No number of deaths ends the run. You reload at the last station.
-3. **The art style is "canopy"**: saturated daylight and chunky forms in the builder, night rain under floodlights in the breach. A blind panel split three ways between three looks from Astra; canopy was the only one never ranked last. I also told Astra: no near-black bodies, and not orange-and-black, because your notes from earlier projects object to both. The predator is still a hot red-orange with oxblood stripes. Say so if you want a different animal colour.
-4. **Scale.** The design's grid cell is 50 m on paper, so your 500 m regulation is ten cells. The world you walk is drawn smaller (24 m a cell for now) so that animals read from above and crossing the park takes minutes.
-5. **Both halves run in a pure simulation core with fixed steps.** The browser only draws it. That is what lets a script play the whole game with no browser.
-6. **The Codex (Astra) mechanics draft was last under every lens.** Its simulation could not fail its own dominance test. Astra is doing the art, where its first three looks were all strong.
-7. Draft folders are named `seat-a` to `seat-e` so that judges could not tell the angle or the model. The map is in [`docs/design/drafts/README.md`](docs/design/drafts/README.md).
-
-8. **The park is called "Caldera Reserve"** on the visitor center's sign. Astra chose the name; nothing else uses it yet.
-9. **In first person you are the founder.** I asked for the arms to be dressed as the founder model (cream jacket, coral scarf), so the ending card shows who you have been.
-
-10. **Hosting.** Per your addendum 1, the brief's rule against public hosting is replaced for dinopark.discordwell.com only. I publish only builds that the scripted players finish.
 
 ## Known mistakes
 
