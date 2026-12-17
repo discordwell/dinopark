@@ -167,7 +167,7 @@ describe('R51 tunnel and door: the raptor', () => {
 })
 
 describe('R51 outside and map', () => {
-  const outside = playTunnel(0)
+  const outside: BreachAct = playTunnel(0)
 
   test('the door opens onto the cell outside the command center, facing away from it', () => {
     const here = cellOfWorld(outside.breach.player.at, level.cellWorldMetres)
