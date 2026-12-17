@@ -1,7 +1,8 @@
 // The app shell (unit `shell`): boots the stage and the app, and installs window.__dino.
 // `?headless=1` moves the clock only through window.__dino.step (docs/dev/headless.md).
 // `?seed=N` picks the run's seed. `?fixture=breach|ending` opens a hand-built state (src/testing)
-// for checking the screens before the acts that lead there exist.
+// for checking the screens before the acts that lead there exist. `?state=<file>` opens a GameState
+// saved as JSON beside the page (a dev and proof tool: open any moment of a run without replaying it).
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { isNotImplemented } from '../core/todo.ts'
@@ -47,10 +48,17 @@ async function fixture(name: string | null): Promise<GameState | undefined> {
   throw new Error(`no fixture named ${name}; try breach or ending`)
 }
 
+async function saved(file: string | null): Promise<GameState | undefined> {
+  if (file === null) return undefined
+  const response = await fetch(new URL(file, location.href))
+  if (!response.ok) throw new Error(`cannot load the state ${file}: ${response.status}`)
+  return (await response.json()) as GameState
+}
+
 const status = document.getElementById('status')
 const stage = createStage()
 try {
-  const app = createApp(stage, seed, { headless, start: await fixture(params.get('fixture')) })
+  const app = createApp(stage, seed, { headless, start: (await saved(params.get('state'))) ?? (await fixture(params.get('fixture'))) })
   window.__dino = app.hooks
   status?.remove()
   app.hooks.step(0)

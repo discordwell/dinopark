@@ -89,8 +89,13 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     return [{ key: `team:${a.id}`, x, y, rounds: a.state.team.rounds }]
   })
 
+  const stunned = new Set((park.operations?.events ?? []).filter((e) => e.rounds === 'stun').map((e) => Number(e.pen)))
   const entities: EntityView[] = [
-    ...parkEntities(park, risk, 'dim'),
+    // An animal stunned in operations lies stunned in its pen on the console (the asset's `stunned` clip).
+    ...parkEntities(park, risk, 'dim').map((e) => {
+      const pen = /^pen:(\d+):animal$/.exec(e.key)?.[1]
+      return pen !== undefined && stunned.has(Number(pen)) ? { ...e, clip: 'stunned' as const } : e
+    }),
     ...alarms.filter((a) => a.phase !== 'resolved').map((a) => marker(`alarm:${a.alarm}`, 'marker.incident', a.x, a.y)),
     ...teams.map((t) => marker(t.key, 'marker.team', t.x, t.y)),
   ]
