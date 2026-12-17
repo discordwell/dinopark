@@ -183,6 +183,7 @@ export function plantLeg(
   hockPitch: number,
   kneeDirection = 1,
   kneeLift = 0,
+  kneeOut = 0,
 ) {
   const pelvis = rig.bones[hip]!
   const thigh = rig.bones[leg.thigh]!,
@@ -198,7 +199,7 @@ export function plantLeg(
     b = ankle.position.length()
   const distance = T.MathUtils.clamp(axis.length(), Math.abs(a - b) + 0.001, a + b - 0.001)
   axis.normalize()
-  const pole = new T.Vector3(0, kneeLift, kneeDirection)
+  const pole = new T.Vector3(leg.s * kneeOut, kneeLift, kneeDirection)
   pole.addScaledVector(axis, -pole.dot(axis)).normalize()
   const along = (a * a - b * b + distance * distance) / (2 * distance)
   const knee = start

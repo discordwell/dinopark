@@ -30,8 +30,8 @@ export function carry(node:T.Object3D,clip:string,t:number) {
     case 'aim':
     case 'fire': {
       const recoil=clip==='fire'?leftAction(clip,t)**2:0
-      node.position.set(0,-.179+.012*recoil,-.252+.047*recoil)
-      node.rotation.set(.012+.132*recoil,0,-.025*recoil)
+      node.position.set(0,-.173-.012*recoil,-.59+.19*recoil)
+      node.rotation.set(.012+.320*recoil,0,-.058*recoil)
       break
     }
     case 'reload': {

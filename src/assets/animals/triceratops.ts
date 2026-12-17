@@ -3,6 +3,7 @@ import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import type { AnimalRig, Ring } from '../kit/animal.ts'
 import { hideFinishes } from '../kit/theropod.ts'
+import { plantLeg, stepTarget } from '../kit/limbs.ts'
 import { hoofLeg, stance } from '../kit/quadruped.ts'
 import { stunnedPose, smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
@@ -245,25 +246,49 @@ export const triceratops = specimen(
     const materials = hideFinishes(.016)
     coatPattern(materials[0]!, 2.8, 'shield', '#507c78', '#dbe6b9')
     const tailBones = [tail, tip]
+    const target = new T.Vector3()
+    // A short lead between the two feet in each pair gives the hindquarters
+    // a push-off together. The forefeet reach for the next impact.
+    function charge(b:T.Bone[], u:number) {
+      const a=tau*u, drive=.5-.5*Math.cos(a), sway=Math.sin(a)
+      b[hip]!.position.set(.056*sway,2.40-.064*drive,.36*drive)
+      b[hip]!.rotation.set(.19+.041*drive,.014*sway,.023*sway)
+      b[chest]!.rotation.x=.089+.017*sway
+      b[neck]!.position.copy(bindNeck)
+      b[neck]!.rotation.set(.030+.039*drive,0,.014*sway)
+      b[head]!.rotation.set(.055-.043*drive,-.013*sway,0)
+      b[jaw]!.rotation.x=.012
+      b[tail]!.rotation.set(-.23,-.08*sway,0)
+      b[tip]!.rotation.set(.02+.05*drive,-.15*Math.sin(a-.7),0)
+      for(const leg of legs) {
+        const phase=u+(leg.fore?.635:-.073)+(leg.fore?.108:.091)*leg.s
+        const step=stepTarget(phase,.52,leg.fore?2.14:2.62,leg.fore?.42:.63)
+        target.set(leg.x,.13+step.lift,leg.z+step.z+(leg.fore?.08:0))
+        const push=leg.fore?0:.79*drive
+        plantLeg({bones:b},hip,leg,target,.24*step.lift,push+.37*step.lift,leg.fore?-1:1)
+      }
+    }
     return { materials, pose(bones, clip, u) {
+      if (clip === 'charge') return charge(bones,u)
       const a = tau * u,
         breath = Math.sin(a),
         walk = clip === 'walk',
-        run = clip === 'run' || clip === 'charge'
-      const charge=Number(clip === 'charge'), flight=charge*(.5-.5*Math.cos(a))
+        run = clip === 'run'
       const dead = clip === 'death' ? smooth((u - 0.04) / 0.43) : 0
       const call = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
       const dazed = Number(clip === 'stunned'),
         fallen = dead
       const graze = Number(clip === 'eat'),
         hit = Number(clip === 'attack')
-      const jab = hit * smooth((u - 0.22) / 0.26) * (1 - smooth((u - 0.55) / 0.45))
+      // Wind the shield away, drive down, then rake the horns across the target.
+      const jab = hit * smooth((u - .17) / .28) * (1 - smooth((u - .58) / .42))
+      const hook = hit * smooth((u - .29) / .24) * (1 - smooth((u - .61) / .39))
       const load = hit * Math.sin(Math.PI * Math.min(1, u / 0.34)) ** 2
       const gait = Number(walk || run),
         pulse = (1 - dead) * breath
       bones[hip]!.position.set(
         0.1 * Math.cos(a) * (1 - dead) + 0.23 * dead - .44*dazed,
-        2.8 + .36*flight -
+        2.8 -
           0.14 * gait +
           0.055 * gait * Math.cos(2 * a) +
           0.025 * pulse -
@@ -271,11 +296,11 @@ export const triceratops = specimen(
           1.49 * dead -
           0.67 * dazed -
           0.08 * graze -
-          0.24 * jab,
-        1.01 * jab + .38*flight - 0.2 * load,
+          0.40 * jab,
+        0.60 * jab - 0.2 * load,
       )
       bones[hip]!.rotation.set(
-        0.055 * gait + 0.085 * Number(run) + 0.07 * graze + .11 * jab,
+        0.055 * gait + 0.085 * Number(run) + 0.07 * graze + .16 * jab,
         0.025 * pulse,
         0.026 * Math.cos(a) * (1 - dead) + 1.56 * dead + 0.33 * dazed,
       )
@@ -284,14 +309,14 @@ export const triceratops = specimen(
       bones[neck]!.position.x -= .04*dead
       bones[neck]!.position.y -= .25*dead
       bones[neck]!.rotation.set(
-        -.47 * call + 0.032 * pulse + 0.59 * graze + 0.06 * Number(run) - .10 * charge + 0.39 * load - .30 * jab + 0.12 * dazed - .07*dead,
-        0.1 * pulse + .5 * dazed - 0.11 * dead + 0.61 * jab,
-        -.40 * jab,
+        -.47 * call + 0.032 * pulse + 0.59 * graze + 0.06 * Number(run) + .21 * load + .32 * jab + 0.12 * dazed - .07*dead,
+        0.1 * pulse + .5 * dazed - 0.11 * dead - .44 * load + .76 * hook,
+        -.28 * hook,
       )
       bones[head]!.rotation.set(
-        -.30 * call + 0.024 * pulse + 0.39 * graze + 0.13 * Number(run) - .44 * jab - .04*charge - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
-        0.045 * Math.cos(a) * (1 - dead),
-        -.49 * dazed + .15*dead,
+        -.30 * call + 0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .20 * jab - .13 * hook + 0.19 * dazed + .27*dead,
+        0.045 * Math.cos(a) * (1 - dead) + .41 * hook,
+        -.49 * dazed + .15*dead - .21 * hook,
       )
       bones[jaw]!.rotation.x = .72 * call + 0.025 + graze * (0.07 + 0.063 * Math.cos(3 * a)) + 0.09 * dead
       bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - .386 * dead, 0.14 * pulse - 0.37 * jab, 0)
@@ -306,7 +331,7 @@ export const triceratops = specimen(
         run ? 0.59 : walk ? 0.33 : 0,
         fallen,
         0.54 * jab + 0.37 * dazed + 0.19 * graze,
-        run, dazed, 0, flight,
+        run, dazed,
       )
     } }
   },

@@ -1,5 +1,6 @@
+import { falls } from '../people/falls.ts'
 import { dinnerJacket } from '../people/jacket.ts'
-import { serviceCarbine } from '../people/service-carbine.ts'
+import { muzzleFlash, serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AnimalRig, Ring, Weight } from './animal.ts'
@@ -50,11 +51,12 @@ function face(rig: AnimalRig, head: number, w: Wardrobe, hatBone: number) {
       shell,hatBone,[wide?.13:-.045,0,0])
     if(wide) tailor(rig,0,[[1.747,-.002,.123,.127],[1.726,-.002,.130,.131]],leather,hatBone)
     if (w.crown === 'helmet') {
-      tailor(rig,0,[[1.798,-.012,.065,.075],[1.768,-.012,.128,.132],[1.701,-.008,.143,.148],
+      tailor(rig,0,[[1.828,-.012,.081,.089],[1.797,-.012,.134,.138],[1.701,-.008,.143,.148],
         [1.681,-.012,.138,.142]],petrol,head)
+      tailor(rig,0,[[1.776,-.01,.139,.143],[1.729,-.009,.144,.150]],w.accent,head)
       sweep([[-.114,1.705,.064],[-.069,1.701,.131],[0,1.698,.146],[.077,1.701,.128],[.115,1.706,.065]],
         [.013,.017,.018,.017,.012],ivory,head)
-      sweep([[0,1.718,-.13],[0,1.776,-.088],[0,1.798,0],[0,1.779,.083],[0,1.733,.124]],
+      sweep([[0,1.718,-.13],[0,1.814,-.088],[0,1.828,0],[0,1.814,.083],[0,1.733,.124]],
         [.011,.014,.014,.014,.01],w.accent,head,1.65)
       for (const s of [-1,1]) oval([s*.112,1.666,-.018],[.026,.044,.042],petrol,head)
     }
@@ -144,8 +146,8 @@ export function person(name: AssetName, w: Wardrobe) {
           sweep([[-.222,1.431,-.188],[0,1.45,-.220],[.222,1.431,-.188]],
             [.060,.077,.060],w.accent,chest,1,0,10)
         }
-        if(tall) sweep([[-.134,1.39,-.195],[-.15,1.58,-.205],[-.195,1.89,-.202]],
-          [.014,.012,.009],ivory,chest)
+        if(tall) sweep([[-.134,1.39,-.195],[-.16,1.58,-.23],[-.21,1.918,-.264]],
+          [.026,.020,.017],ivory,chest)
       }
       if(w.crown==='beret') {
         tailor(rig,.186,[[1.12,-.042,.052,.067],[1.067,-.043,.085,.090],
@@ -240,56 +242,89 @@ export function person(name: AssetName, w: Wardrobe) {
 
     })
     const rifle=detail?serviceCarbine(rig,chest):undefined
+    const flash=rifle===undefined?undefined:muzzleFlash(rig,rifle)
     const reachGrip=sleeveReach(), grip=new T.Vector3()
-    const hatPoint=new T.Vector3(), hatTurn=new T.Quaternion()
+    const point=new T.Vector3(), inverse=new T.Quaternion(), orientation=new T.Quaternion()
+    const dropped=new T.Quaternion().setFromEuler(new T.Euler(0,2.16,Math.PI/2))
+    const trunk=[hip,chest], wearer=[hip,chest,head]
+    // Express the resting prop in its moving parent's frame, then release it.
+    function drop(b:T.Bone[],prop:T.Bone,chain:number[],rest:T.Quaternion,t:number) {
+      orientation.identity()
+      for(const parent of chain) {
+        inverse.copy(b[parent]!.quaternion).invert()
+        point.sub(b[parent]!.position).applyQuaternion(inverse)
+        orientation.premultiply(inverse)
+      }
+      prop.position.lerp(point,t)
+      prop.quaternion.slerp(orientation.multiply(rest),t)
+    }
     const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
-    const fall=keeper ? [.20,.56,-1.54] : guest ? [1.57,-.05,.02] :
-        founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
+    const landing=falls[w.role]
+    const angles=new T.Euler(), turn=new T.Quaternion()
+    function settle(bone:T.Bone, rotation: [number,number,number], amount:number, order:T.EulerOrder='XYZ') {
+      turn.setFromEuler(angles.set(...rotation,order))
+      bone.quaternion.slerp(turn,amount)
+    }
     const pose: Pose=(b,clip,u)=>{
-      const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', gait=run||clip==='walk'
+      const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', walk=clip==='walk', gait=run||walk
       const dead=clip==='death'?smooth((u-.05)/.43):0
       const dive=clip==='tackle'?Math.sin(Math.PI*u)**2:0
       const aim=Number(clip==='aim'||clip==='fire'), kick=clip==='fire'?Math.sin(Math.PI*u)**6:0
-      const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=Number(clip==='interact')
+      const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=clip==='interact'?Math.sin(Math.PI*u)**2:0
       const resting=detail && clip==='idle' ? idleTurn : 0
-      const load=gait?Math.cos(phase):.45*Math.cos(phase)+resting
-      const hipY=(gait ? (run?.874:.898)+.012*Math.cos(2*phase) : .884+.004*breath)
-        -(keeper?.502:founder?.616:detail?.636:.62)*dead-.36*wait+.09*dive-.046*aim
-      b[hip]!.position.set(.025*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
-      b[hip]!.rotation.set(fall[0]!*dead+1.27*dive,fall[1]!*dead,fall[2]!*dead-.29*dive)
-      b[chest]!.rotation.set((run?.40:gait?.075:keeper?.08:founder?-.04:.012)+.015*breath+
-        .28*reach-.32*kick+.19*panic, (gait?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive+.34*dead,
-        .027*load-.21*wave+.20*dead)
-      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
-        -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic+.24*reach, .21*dead+.13*aim)
+      const load=walk?-Math.cos(phase):run?Math.cos(phase):.45*Math.cos(phase)+resting
+      const standing=clip==='idle'||!!wave||clip==='interact'||clip==='death'
+      // The soles sit at different heights below the ankle. Rise over the planted
+      // heel, then lower the hip for the longer reach during double support.
+      const ankle=walk||standing ? (guest?.077:.084) : .09
+      const hipY=(walk ? ankle+.809-.022*breath**2 : standing ? ankle+.807+.001*breath :
+        run ? .874+.012*Math.cos(2*phase) : .884+.004*breath)
+        -.36*wait+.09*dive-.046*aim
+      b[hip]!.position.set((walk?.058:.025)*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
+      b[hip]!.rotation.set(1.27*dive,0,-.29*dive)
+      b[chest]!.rotation.set((run?.40:walk?.115:standing?.035:keeper?.08:founder?-.04:.012)+.015*breath+
+        .24*reach-.104*kick+.19*panic, (walk?.09*breath:run?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive,
+        .027*load-.21*wave)
+      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.45*reach+.13*aim-.08*kick,
+        -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic-.27*reach, .13*aim)
+      if (clip==='death') {
+        const pelvis=b[hip]!
+        settle(pelvis,landing.hip,dead)
+        // Keep the outside sole clear as the pelvis rolls through the fall.
+        const arc=dead*Math.PI/2
+        pelvis.position.y=T.MathUtils.lerp(hipY,landing.height,1-Math.cos(arc))+
+          landing.clearance*Math.sin(2*arc)
+        b[chest]!.rotation.set(0,0,0)
+        b[head]!.rotation.set(0,0,0)
+        settle(b[chest]!,landing.chest,dead)
+        settle(b[head]!,landing.head,dead)
+      }
       const held=!!(aim||wait||clip==='idle')
       if(keeper) {
         const hat=b[hatBone]!
         hat.position.set(0,.19,-.006)
         hat.quaternion.identity()
         if(dead>0) {
-          // Express a spot on the ground in head space as the wearer falls.
-          hatPoint.set(-.53,.108,.36)
-          for(const parent of [hip,chest,head]) {
-            hatTurn.copy(b[parent]!.quaternion).invert()
-            hatPoint.sub(b[parent]!.position).applyQuaternion(hatTurn)
-          }
-          hat.position.lerp(hatPoint,dead)
-          hatTurn.copy(b[hip]!.quaternion).multiply(b[chest]!.quaternion).multiply(b[head]!.quaternion)
-          hat.quaternion.slerp(hatTurn.invert().multiply(fallenHat),dead)
+          point.set(1.09,.108,-.25)
+          drop(b,hat,wearer,fallenHat,dead)
         }
       }
+      if(flash!==undefined) b[flash]!.scale.setScalar(kick**6)
       if(rifle!==undefined) {
         const gun=b[rifle]!
         if (aim) {
           gun.position.set(-.13,.328,.064)
-          gun.rotation.set(-.04-.49*kick,.13,-.07)
-        } else if (held) {
+          gun.rotation.set(-.04-.142*kick,.13,-.07)
+        } else if (held || clip==='death') {
           gun.position.set(-.18,.286,.095)
           gun.rotation.set(wait?.39:.88+idleTurn*.41,wait?1.15:.82+idleTurn*.33,.18)
+          if(dead) {
+            point.set(.21,.044,.575)
+            drop(b,gun,trunk,dropped,smooth(dead/.92))
+          }
         } else {
           // Sling along the back frees both hands for the signal and the dive.
-          gun.position.set(.20,.352,-.17+.065*dead)
+          gun.position.set(.20,.352,-.17)
           gun.rotation.set(1.63,-.48,.56)
         }
       }
@@ -297,47 +332,49 @@ export function person(name: AssetName, w: Wardrobe) {
         // Mid-cycle is mid-stance on one side and heel recovery on the other.
         const step=(u+(s>0?.5:0)+(run?.17:.31))%1, stance=run?.43:.62
         const swing=T.MathUtils.clamp((step-stance)/(1-stance),0,1)
-        const lift=gait?Math.sin(Math.PI*swing)*(run?.32:.123):0
+        const lift=gait?Math.sin(Math.PI*swing)*(run?.32:.102):0
         const stride=run?.72:.38
         const z=gait?(step<stance?.5-step/stance:-.5+smooth(swing))*stride
-          +(run?-.41:.128)*Math.sin(Math.PI*swing) : s*(.044+resting*.29)-s*(.23*aim+.30*wait)
-        const dy=hipY-.09-lift
-        const knee=2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
+          +(run?-.41:.112)*Math.sin(Math.PI*swing) : s*(.044+resting*.13)-s*(.23*aim+.30*wait)
+        const dy=hipY-ankle-lift
+        const knee=walk||standing ? Math.max(0,2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.81036,0,1))-.059)
+          : 2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
         const upper=-Math.atan2(z,dy)-knee/2
-        const fold=keeper?(s<0?1.95:.58):guest?(s<0?.60:.12):founder?(s>0?1.1:.29):.26
-        b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(guest?.18+s*.09:keeper?-.55+s*.20:founder?-.32-s*.18:-.27-s*.23)*dead+(.07+s*.32)*dive,
-          0,s*(.025+.22*Math.abs(resting)+.37*aim+.14*wait+.04*dead+.12*dive))
-        b[shin]!.rotation.x=knee*(1-dead)*(1-dive)+fold*dead+.44*dive
-        b[foot]!.rotation.x=-(upper+knee)*(1-dead)*(1-dive)+lift*(run?2.4:1.8)+.12*dead+.32*dive
-        if (dead && founder) b[foot]!.rotation.x-=.40*dead
+        b[thigh]!.rotation.set(upper*(1-dive)+(.07+s*.32)*dive,
+          0,s*(.025+.22*Math.abs(resting)+.37*aim+.14*wait+.12*dive))
+        b[shin]!.rotation.x=knee*(1-dive)+.44*dive
+        b[foot]!.rotation.set(-(upper+knee)*(1-dive)+lift*(run?2.4:1.8)+.32*dive,0,0)
         if (wait && s>0) {
           b[thigh]!.rotation.x=.23
           b[shin]!.rotation.x=1.57
           b[foot]!.rotation.x=-.54
         }
         const signal=s>0?wave:0, working=s<0?reach:0
-        const rest=keeper?-.26:founder?-.14:guest?.09:-.08
-        b[arm]!.rotation.set(rest+(gait?s*Math.cos(phase)*(run?.91:.56):0)-.92*aim-.99*working-
-          .21*signal-1.01*panic-(2.30+s*.24)*dive+(.24+s*.56)*dead-.24*wait-.20*kick,
-          -s*.48*aim,s*(.105-.25*aim+2.48*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
-        b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-.81*working-1.21*wait-
-          .13*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
-          -s*1.08*wait-s*.30*aim,s*(signal*(.74+.26*Math.cos(phase))-.20*working))
-        b[wrist]!.rotation.set(-.28*working+.28*aim,0,s*.18*signal*Math.sin(phase))
+        const rest=walk?.135:standing?.07:keeper?-.26:founder?-.14:guest?.09:-.08
+        const swingArm=walk?s*(.36*breath-.19*load):run?s*Math.cos(phase)*.91:0
+        b[arm]!.rotation.set(rest+swingArm-.92*aim-
+          .21*signal-1.01*panic-(2.30+s*.24)*dive-.24*wait-.20*kick,
+          -s*.48*aim,s*((walk?.071:.105)-.25*aim+2.48*signal+.74*panic+.29*dive+.34*wait))
+        b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-1.21*wait-
+          .13*signal-.36*dive-.68*panic,
+          -s*1.08*wait-s*.30*aim,s*signal*(.74+.26*Math.cos(phase)))
+        b[wrist]!.rotation.set(.28*aim,0,s*.18*signal*Math.sin(phase))
         if (working) {
-          grip.set(s*.17,.285,.421)
+          // Push a waist-high latch down, then draw it back toward the belt.
+          grip.set(s*(.27-.15*reach),-.15+.20*reach-.055*reach*Math.sin(2*phase),
+            .035+.357*reach+.035*reach*breath)
           reachGrip(b,s,arm,elbow,grip)
-          b[wrist]!.rotation.set(-1.21,-.33,.05)
+          b[wrist]!.rotation.set(.04+.54*reach,s*1.32*(1-reach),-.18*reach)
         }
         if (signal) b[wrist]!.rotation.set(.23,-.68,.10+.23*breath)
-        if (dead) {
-          // Ground-side arm folds against the ribs. The free arm settles away from the chest.
-          const restArm=keeper?(s>0?-.62:-1.02):guest?-.08:founder?(s>0?-.67:.08):.04
-          const restElbow=keeper?(s>0?-1.7:-.62):guest?-.08:founder?(s>0?-1.8:-.22):-.27
-          b[arm]!.rotation.x=T.MathUtils.lerp(b[arm]!.rotation.x,restArm,dead)
-          b[arm]!.rotation.z=T.MathUtils.lerp(b[arm]!.rotation.z,s*(keeper?.09:guest?.61:.43),dead)
-          b[elbow]!.rotation.x=T.MathUtils.lerp(b[elbow]!.rotation.x,restElbow,dead)
-          b[elbow]!.rotation.z=s*(guest?1.74:.21)*dead
+        if (clip==='death') {
+          const side=s<0 ? landing.left : landing.right
+          settle(b[thigh]!,side.thigh,dead,'XZY')
+          b[shin]!.rotation.x=T.MathUtils.lerp(knee,side.bend,dead)
+          settle(b[foot]!,side.boot,dead)
+          settle(b[arm]!,side.arm,dead)
+          settle(b[elbow]!,side.elbow,dead)
+          settle(b[wrist]!,side.hand,dead)
         }
         if (panic) {
           grip.set(s*.158,.494+s*.045,.161+s*.035)
@@ -351,7 +388,10 @@ export function person(name: AssetName, w: Wardrobe) {
           reachGrip(b,s,arm,elbow,grip)
           b[wrist]!.rotation.x=-.27
         }
-        b[knuckles]!.rotation.x=-1.68*(1-Math.max(signal,dive,panic,working))
+        const loose=(standing||walk||!!dead) && !signal && !(detail&&held)
+        if(loose&&!dead&&!working) b[wrist]!.rotation.set(.04,s*1.32,0)
+        b[knuckles]!.scale.x=loose?.79:1
+        b[knuckles]!.rotation.x=loose?.42+1.24*working:-1.68*(1-Math.max(signal,dive,panic))
 
       }
     }
@@ -362,6 +402,7 @@ export function person(name: AssetName, w: Wardrobe) {
         shader.uniforms.personalDye={value:new T.Color(w.accent)}
         shader.fragmentShader='uniform vec3 personalDye;\n'+shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+          if(vColor.r>1.) totalEmissiveRadiance+=vColor.rgb;
           totalEmissiveRadiance+=.13*personalDye*(1.-smoothstep(.01,.05,distance(vColor.rgb,personalDye)));`)
       }
     }
