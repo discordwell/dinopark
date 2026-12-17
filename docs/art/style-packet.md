@@ -6,22 +6,24 @@ In plan, the Giltjaw is the first thing to find. Follow its banded spine from th
 
 Keep the park in related greens. Paint the paddock spring green `#92ac60`, the meadow fern `#759758` and the deep pool turquoise `#328e90`. Reserve the strongest hot colour and widest contrasting pattern for the animal. Cream concrete, petrol steel and mint caps connect the buildings. Gold marks moving clearance. Give every body a visible hue through its midtones and shadows.
 
-Five species can share the habitat. Reserve a different colour and a different place on the silhouette for each. The first row is built. The other four reserve space for later batches.
+Follow the marks along the spine in plan. At the breach gate, use the outline as well as colour: the smallest scavenger spans only a few dozen pixels at twenty metres.
 
-| Role | Field colour | Mark visible in plan |
-| --- | --- | --- |
-| Giltjaw apex | Vermilion `#e65236` | Oxblood bars `#893553` edged in apricot across the spine, turquoise brows |
-| Pack runner | Lagoon `#247f88` | Ivory forks at the tail tip separate overlapping backs |
-| Broad-backed grazer | Saffron `#cda647` | One cobalt saddle across the shoulders |
-| Armoured animal | Heather `#906da2` | A broken line of pale lilac plates |
-| Frilled animal | Sage `#839966` | A citron fan at the front of the body |
+| Species | Field colour | Back and flank pattern | Accent visible from above | Silhouette |
+| --- | --- | --- | --- | --- |
+| Giltjaw apex | Vermilion `#e65236` | Wide oxblood bars edged in apricot | Turquoise brows at the front of the barred spine | Heavy barrel, deep jaw and short forearms |
+| Velociraptor | Lagoon `#247f88` | Narrow sea-glass-edged teal bars that turn down the haunch | Two ivory forks at the tail tip | Low feathered runner with a sickle toe and long counterbalancing tail |
+| Dilophosaurus | Dusty rose `#b85e72` | Rose ocelli edged in shell pink across the ribs | Two magenta rails from the twin nasal crests along the neck and spine | Long notched snout, high paired crests and a deep breast |
+| Compsognathus | Violet-blue `#8077ed` over mulberry | Pearl chevrons edged in violet, descending the flank | Pale arrowheads on a narrow spine | One-metre scavenger with a fine tail, short arms and raised little head |
+| Triceratops | Silver sage `#a4c4ae` | Deep eucalyptus scallops with pale margins | Broad citron fan, dark rolled rim and three pale horn tips | Low domed shield over the neck, forward horns and four load-bearing feet |
+| Stegosaurus | Heather `#a36db2` | Wavy damson bands with orchid edges | Alternating rose-lilac plates and an ivory four-spike tail | Arched hip above a tiny low head, tall swept plates |
+| Gallimimus | Saffron `#eda33b` | Ochre tail bars behind a scalloped cobalt shoulder saddle | One cream-edged blue saddle | High S-neck, small bill, muscular thighs and long lower legs |
 
 ## How to build an animal
 
 1. Author in metres, facing +Z, with the root on the ground. Use `animalRig()` and its `joint()` method to place the pelvis, chest, throat, skull, rear jaw hinge and three tail pivots. Draw the side profile before placing details.
-2. Give `loft()` rings through the tail, ribs and throat. Drop the belly below the arms and retain volume through the first third of the tail. Blend neighbouring bone weights along the hull. Supply `hindLeg()` with hip width, joint positions, descending muscle sections, pigments and toe scale. Sink the highest sections into the pelvis. Continue the calf behind the knee and spread three loaded digits on the ground. Sweep each forelimb out of the chest into its wrist.
+2. Use `trunk()` for the tail, pelvis, ribs and throat. Drop the breast below the elbows and tuck the belly toward the pelvis. Give `hindLimb()` a socket spanning the hip, joint positions, calf sections, toe scale and pigment. Use `trunk.arm()` for a shoulder or `hoofLeg()` for a load-bearing foreleg. Call `trunk.build()` after registering every socket: the ribs and limbs then share vertices and normals. The Giltjaw keeps its original loft profile in the same hind-limb builder.
 3. Use `muzzle()` for both jaw profiles. The oral vault and outer hide share a lip contour. Seat each `tooth()` there and weight the folded mouth corners between skull and mandible. Keep the brow low and broad, with an inset eye and a tapered snout.
-4. Paint a pale belly and saturated flank. Pass bar and edge pigments to `stripedHide()`. It samples bind-space coordinates so a stripe wraps from the back onto the moving thigh. A seeded 256² scale field breaks up the grazing highlight. Give tongue, palate and enamel a wetter finish. Call `bind()` to merge surfaces by finish across the skeleton.
+4. Paint a pale belly and saturated flank. Pass field, edge and marking pigments to the species finish. Use `coatPattern()` on the connected skin or `stripedHide()` for the Giltjaw. It samples bind-space coordinates so a stripe wraps from the back onto the moving thigh. A seeded 256² scale field breaks up the grazing highlight. Give tongue, palate and enamel a wetter finish. Call `bind()` to merge surfaces by finish across the skeleton.
 5. Implement `setPose(clip, seconds)` and `clipLength(clip)`. Drive `plantLeg()` with toe targets in asset space. Add the definition to the shared registry. Release skeleton, geometry, materials and textures when the instance leaves the scene.
 
 ## Weight in one frame
@@ -57,4 +59,6 @@ Call `builderDay(scene)` for saturated sun, cool bounce and long caldera shadows
 
 At 960 × 540 the builder submits **187,092 triangles in 76 draws**. The apex costs **19,024 triangles and two draws**. The heavy bay costs 1,376 triangles and the light bay 136. The sea almond costs 1,188, the areca 1,068, the heliconia 1,056 and the rosette 104. Read the full animal and plant inventories and the visible scene pass on `window.__stats`.
 
-Run `pnpm shots:look` for the four views and six studies, or `pnpm shots animal.apex` for the shared turntable. [Frame record](look/)
+Run `pnpm shots animal.apex` for the turntable, builder plan, twenty-metre breach view and clip midpoints. The miniature’s inset keeps the specimen beside the full 1.8 m keeper at one scale. Run `pnpm shots:lineup` for all seven profiles in a common orthographic projection. [Animal plates](animals/) · [Scale lineup](animals/lineup.png)
+
+Run `pnpm shots:look` for the four park views and six Giltjaw studies. [Frame record](look/)
