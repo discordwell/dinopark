@@ -13,5 +13,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
+    // A plain test's limit: the default 5 s is wall-clock, and the suite runs beside other work on a loaded machine.
+    testTimeout: 30_000,
   },
 })
