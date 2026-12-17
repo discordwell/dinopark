@@ -8,8 +8,9 @@
 import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, PlayerState } from '../../../contract/breach.ts'
 import type { PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { FLARE, FODDER, HEADLINE, LARGE, REACH } from '../../data/animals.ts'
-import { SITE, TICK_SECONDS } from '../../data/scale.ts'
+import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH } from '../../data/animals.ts'
+import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
+import { createRng } from '../../rng.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
@@ -113,7 +114,10 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
     case 'alert':
       return a.timer - dt <= EPSILON ? { ...a, mode: 'stalk', timer: 0 } : { ...a, timer: a.timer - dt }
     case 'stalk': {
-      const seen = !t.safe && sees(t, a.at)
+      const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
+      const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
+      // Section 5: a hunting pack comes for you from 6 cells without sight.
+      const seen = !t.safe && (sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON) {
@@ -149,7 +153,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const spec = SPECIES[a.kind as keyof typeof SPECIES]
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
-  if (role.kind === 'flock') return a
+  if (role.kind === 'flock') return stepFlock(t, a)
   if (a.mode === 'home' && heldAt(t, a)) return stepHeld(t, a, home)
 
   // r82: a flare thrown ends an attack; a burning flare near it draws it.
@@ -164,7 +168,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
-      if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return walkTo(t, a, home, LARGE.wanderSpeed)
+      if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return wander(t, a, territoryOf(t.level, a))
       if (role.kind !== 'large') return a
       if (role.attack === 'tailSwing') {
         return cells <= LARGE.tailSwingCells + EPSILON ? { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) } : a
@@ -209,6 +213,30 @@ function stepLarge(t: Tick, a: Actor): Actor {
     default:
       return a
   }
+}
+
+/**
+ * Section 5: a loose large animal wanders its territory at 1.5 m/s. Each leg heads for a cell of it
+ * drawn from the level's seed by actor and leg, so the walk is the same on every run.
+ */
+function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
+  const cells = [...area].filter((c) => !CLOSED.includes(t.level.grid[c] ?? 'blocked'))
+  const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
+  if (cells.length === 0) return walkTo(t, a, home, LARGE.wanderSpeed)
+  const leg = Math.floor(t.input.tick / (LARGE.wanderLegSeconds * TICK_HZ))
+  const pick = cells[createRng(t.level.seed).fork(`wander:${a.id}:${leg}`).int(cells.length)] as SiteCell
+  return walkTo(t, a, cellCentreWorld(pick, t.level.cellWorldMetres), LARGE.wanderSpeed)
+}
+
+/** r71: a loose gallimimus flock is harmless; it wanders its pen and runs from you when you come close. */
+function stepFlock(t: Tick, a: Actor): Actor {
+  const gap = distance(a.at, t.player.at)
+  if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
+    const pen = a.pen === null ? [] : penCells(t.level, a.pen)
+    return { ...wander(t, a, new Set(pen)), mode: 'wander' }
+  }
+  const away = { x: a.at.x + ((a.at.x - t.player.at.x) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres, z: a.at.z + ((a.at.z - t.player.at.z) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres }
+  return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
 }
 
 /** A held animal stays home and attacks anyone who enters its pen (r70). */

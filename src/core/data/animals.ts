@@ -43,6 +43,13 @@ export const LARGE = {
   chargeOvershootMetres: 8,
   /** [contract J] Seconds a tail swing takes. */
   swingSeconds: 0.6,
+  /** [contract J] A wandering animal picks a new cell of its territory this often. */
+  wanderLegSeconds: 12,
+} as const
+
+/** r71, table 3.5: the gallimimus flock. [contract J] It runs when you come this many cells close. */
+export const FLOCK = {
+  fleeCells: 2,
 } as const
 
 /** [contract J] A hit lands when an attacker comes this close to you, world metres. */

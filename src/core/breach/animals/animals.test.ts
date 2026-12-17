@@ -402,3 +402,25 @@ describe('hunting round a fence (r91)', () => {
     expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
   })
 })
+
+describe('wandering (r70, r71)', () => {
+  it('r70, section 5: a loose large animal wanders its territory, the same way every run', () => {
+    const lvl = withAnimal('triceratops', 'loose')
+    const away = at(corridorPoint(6, 10).x, corridorPoint(6, 10).z)
+    const a = run(lvl, { actors: spawnActors(lvl), player: away }, 60 * TICK_HZ)
+    const b = run(lvl, { actors: spawnActors(lvl), player: away }, 60 * TICK_HZ)
+    expect(a.actors).toEqual(b.actors)
+    const territory = new Set(lvl.territories[0]?.cells)
+    const path = a.results.map((r) => r.actors[0]?.at ?? penMiddle)
+    expect(path.some((p) => Math.hypot(p.x - penMiddle.x, p.z - penMiddle.z) > m)).toBe(true)
+    for (const p of path) expect(territory.has(cell(Math.floor(p.x / m), Math.floor(p.z / m)))).toBe(true)
+  })
+
+  it('r71: a gallimimus flock runs from you', () => {
+    const lvl = withAnimal('gallimimus', 'loose')
+    const p = at(penMiddle.x + 0.5 * m, penMiddle.z)
+    const r = run(lvl, { actors: spawnActors(lvl), player: p }, 2 * TICK_HZ)
+    const end = r.actors[0]?.at ?? penMiddle
+    expect(Math.hypot(end.x - p.at.x, end.z - p.at.z)).toBeGreaterThan(Math.hypot(penMiddle.x - p.at.x, penMiddle.z - p.at.z))
+  })
+})
