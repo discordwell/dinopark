@@ -82,7 +82,9 @@ describe("section 9's paper playtest", () => {
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
   // station by the door is dark. The script walks round the pack in the dark, unarmed, as R59 allows.
-  it('the call at walked 9; the strike at 12 caught in the open, Dana takes it; the strike at 15 ends at the dark station', () => {
+  // R72: the relays' compies scatter from the script's shots and holds and never come, so the strike
+  // at 12 no longer finds it fighting in the open: it loses the script and nobody dies.
+  it('the call at walked 9; the strike at 12 loses you; the strike at 15 ends at the dark station', () => {
     const { level, result } = sectionNine()
     expect(result.stepsDone).toBe(11)
     const events = result.events
@@ -93,14 +95,14 @@ describe("section 9's paper playtest", () => {
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
     expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
     expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
-      { kind: 'strikeEnd', why: 'member' },
+      { kind: 'strikeEnd', why: 'lostSight' },
       { kind: 'strikeEnd', why: 'station' },
     ])
     const b = result.act.breach
-    expect(b.hits.map((h) => [h.cause.kind, h.takenBy, h.died])).toEqual([['headline', memberId(2), true]])
+    expect(b.hits).toEqual([])
     expect(b.reloads).toBe(0)
-    // R52, R60: the claw took Okafor; Lindqvist and Dana waited at the west station, and Dana died for you.
-    expect(b.withYou).toEqual([memberId(5)])
+    // R52, R60: the claw took Okafor; Lindqvist and Dana waited at the west station and are with you.
+    expect(b.withYou).toEqual([memberId(2), memberId(5)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])

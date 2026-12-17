@@ -121,6 +121,18 @@ export const HUNTER_SIGHT = {
   tetherMetres: 2,
 } as const
 
+/**
+ * R72 (2026-12-17): the small ones never hunt you for noise. "even the tiny ones that would normally
+ * ignore you": compies and gallimimus are never made hostile by a shot, a sprint, a flare or a relay.
+ * Every small one within a loud act's reach that is not already hostile scatters from it: it runs
+ * straight away from where the act was for `scatterSeconds`, then goes back to its food. They turn on
+ * you only when the truce breaks through the companion (R55, R62).
+ */
+export const SMALL = {
+  kinds: ['compy', 'gallimimus'],
+  scatterSeconds: 4,
+} as const
+
 /** r82, R17 [contract J for the burn and lure range] */
 export const FLARE = {
   burnSeconds: 15,

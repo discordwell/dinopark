@@ -186,8 +186,10 @@ describe('R19: a relay is a stand, not a switch', () => {
     // A wall hides you from the relay's pack.
     const relay = corridorPoint(12, 10)
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: relay.x - 2.5 * m, z: 0 }, max: { x: relay.x - 2.5 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
-    const pack = level.packs[0]
-    if (!pack) throw new Error('fixture changed')
+    const compies = level.packs[0]
+    if (!compies) throw new Error('fixture changed')
+    // R72: the small ones never wake for a relay, so the relay's packs here are velociraptors.
+    const pack = { ...compies, species: 'velociraptor' as const }
     const withOther = (x: number): BreachLevel => ({
       ...level,
       packs: [pack, { ...pack, id: 1 as typeof pack.id, cell: cell(x, 10), behaviour: 'hunting' }],
@@ -222,8 +224,9 @@ describe('R19: a relay is a stand, not a switch', () => {
   })
 
   it('advanceBreach wakes the relay\'s packs, through their warning, on the first tick of a hold', () => {
-    const b = startBreach(park, risk, level)
-    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
+    const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+    const b = startBreach(park, risk, raptors)
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: raptors, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
     const next = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
     if (!next.ok || next.state.act !== 'breach') throw new Error('refused')
     // R61: they warn first.

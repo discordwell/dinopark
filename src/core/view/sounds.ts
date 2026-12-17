@@ -80,6 +80,9 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return []
     case 'noise':
       return []
+    // R72: the small ones running from a loud act, heard where each one stood (gameplay lane; look may pick a better sound)
+    case 'scatter':
+      return [cue('pack.chitter', ground(event.at), 0.3)]
     case 'reloaded':
       return [cue('rifle.reload')]
     case 'saved':
