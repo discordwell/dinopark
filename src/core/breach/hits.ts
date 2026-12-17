@@ -10,6 +10,8 @@ import { DETAIL_BREACH, RELOAD } from '../data/breach.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { spawnActors } from './animals/spawn.ts'
+import { IGNORING } from './animals/step.ts'
+import { gather } from './party.ts'
 
 /** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
 export function resolveHits(state: BreachState, level: BreachLevel, hits: AnimalTickResult['hits']): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
@@ -19,7 +21,10 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const hitThisTick = new Set<MemberId>()
   for (const landing of hits) {
     // r84: the member who has been with you longest takes it; R23: the next one if they took one this tick.
-    const member = next.withYou.find((m) => !hitThisTick.has(m))
+    // R44: "your squad won't take one for the team the second time": from the companion clock's second
+    // break on, nobody takes a hit from an animal it made hostile.
+    const spurned = landing.by !== 'headline' && next.attention[landing.by]?.by === 'companion' && next.companion.breaks >= 2
+    const member = spurned ? undefined : next.withYou.find((m) => !hitThisTick.has(m))
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
       const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
@@ -67,10 +72,13 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     const home = new Map(spawnActors(level).map((a) => [a.id, a]))
     actors = actors.map((a) => (a.mode !== 'dead' && distance(a.at, centre) / m <= RELOAD.homeCells ? (home.get(a.id) ?? a) : a))
   }
+  // R43: an animal sent home has forgotten you.
+  const attention = snapshot.attention.map((x, id) => (actors[id] !== snapshot.actors[id] ? IGNORING : x))
   return {
     ...state,
     ...snapshot,
     actors,
+    attention,
     // The strike list runs on through a reload: rewound to the save, a lone player out of flares met
     // the same strike at the same place on every retry and could never finish.
     headline: { ...snapshot.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null, strikeIndex: state.headline.strikeIndex },
@@ -79,6 +87,11 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     waiting: snapshot.waiting.map((w) => ({ ...w, members: w.members.filter(alive) })),
     reloads: state.reloads + 1,
     holding: null,
+    // R55: the party is with you where you come back; the clock starts again (its breaks stand).
+    ...gather(snapshot.withYou.filter(alive), snapshot.player, state.trail),
+    companion: { ...state.companion, seconds: 0, stage: 'quiet' },
+    // R56: the notes are what you know; the map comes back down.
+    map: state.map === null ? null : { ...state.map, raisedSeconds: 0, circle: null },
     // R30: a restart at the door gives you the door's grace again.
     doorSince: station === 'door' ? state.tick : null,
   }

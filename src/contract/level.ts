@@ -80,6 +80,8 @@ export interface LevelRelay {
   readonly pen: PenId
   /** `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). */
   readonly kind: 'exhibit' | 'moment'
+  /** R57: the walk and service road cells whose lamps this relay powers: each such cell goes to the relay nearest it. They light when `relaysOn[id]`. */
+  readonly lamps: readonly SiteCell[]
 }
 
 export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }
@@ -153,13 +155,15 @@ export interface BreachLevel {
   /**
    * R51: where the opening's fixed plan (src/core/data/opening.ts) stands. Its door is the middle of
    * the edge between the command center's cell (`bunker`'s door cell) and `door`, and `outward` is the
-   * yaw looking out through it. The pair stands on `pairCell`, a few cells out on ground the door faces.
+   * yaw looking out through it. The pair's bite lands at `OPENING_PLAN.bite` (`openingPoint` turns it
+   * into world metres), 15 m out in `pairCell`, the cell outside the door. Draw the pair from
+   * `OpeningState.pair`, not from `pairCell`'s centre.
    */
   readonly opening: {
     readonly door: Vec2
     readonly outward: number
     readonly pairCell: SiteCell
-    /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one. */
-    readonly pair: { readonly large: SpeciesId; readonly small: PackSpecies }
+    /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one (a gallimimus: a compy was a speck at any distance the fog allows). */
+    readonly pair: { readonly large: SpeciesId; readonly small: SpeciesId | PackSpecies }
   }
 }

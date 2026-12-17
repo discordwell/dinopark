@@ -222,6 +222,39 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
       const deaths = next.state.act === 'breach' ? (next.state.breach.opening?.deaths ?? 0) : 0
       if (deaths > state.breach.opening.deaths) tally('openingDeath')
     }
+    // R54: each animal or pack the truce breaks for, by the act that broke it (a pack counts once).
+    if (state.act === 'breach' && next.state.act === 'breach') {
+      const was = state.breach.attention
+      const broke = new Map<string, string>()
+      next.state.breach.attention.forEach((a, id) => {
+        const actor = next.state.act === 'breach' ? next.state.breach.actors[id] : undefined
+        if (a.state === 'hostile' && was[id]?.state !== 'hostile' && actor) broke.set(actor.pack === null ? `a${id}` : `p${actor.pack}`, a.by ?? '?')
+      })
+      for (const by of broke.values()) tally(`truceBreak:${by}`)
+    }
+    // R55: the companion clock's warnings and breaks, and the hits from animals a break made hostile.
+    if (state.act === 'breach' && next.state.act === 'breach') {
+      const was = state.breach.companion
+      const now = next.state.breach.companion
+      if (now.stage === 'warning' && was.stage !== 'warning') tally('companionWarning')
+      if (now.breaks > was.breaks) tally('companionBreak')
+    }
+    if (state.act === 'breach') {
+      for (const event of next.events) {
+        if (event.kind !== 'hit' || event.by === 'headline' || state.breach.attention[event.by]?.by !== 'companion') continue
+        tally(event.hit.takenBy === 'player' ? 'companionPlayerDeath' : event.hit.died ? 'companionMemberDeath' : 'companionMemberHit')
+      }
+    }
+    // R42, R56: time with the map up, the circle shown, and the notes in blue ink.
+    if (state.act === 'breach' && next.state.act === 'breach') {
+      const was = state.breach.map
+      const now = next.state.breach.map
+      if (now !== null && now.raisedSeconds > 0) tally('mapUpTick')
+      if (now?.circle && !was?.circle) tally('mapCircle')
+      for (const note of (now?.notes ?? []).slice(was?.notes.length ?? 0)) tally(`mapNote:${note.kind}`)
+    }
+    // R53: time in the breach proper before the first station's rifle.
+    if (state.act === 'breach' && state.breach.opening === null && !state.breach.armed) tally('unarmedTick')
     if (state.act === 'breach' && next.state.act === 'breach') {
       if (next.state.breach.player.underground !== null && state.breach.player.underground === null) tally('underground')
       // R17: a flare thrown in a strike draws the headline for 20 seconds.
