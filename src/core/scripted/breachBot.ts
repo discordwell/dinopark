@@ -4,13 +4,13 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { refugeDark } from '../breach/power.ts'
+import { refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { REACH, SMALL, TRUCE } from '../data/animals.ts'
+import { HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, type BreachProfile } from '../data/bot.ts'
@@ -299,6 +299,16 @@ function clearLine(nav: NavGrid, a: Vec2, b: Vec2): boolean {
 // ---------------------------------------------------------------- the bot
 
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+
+/** Close enough to hold use at the relay: well inside the use range, or in the rules' own reach of it (R87: the box in front). */
+function atBox(level: BreachLevel, b: BreachState, cell: SiteCell, box: Vec2): boolean {
+  return distance(b.player.at, box) <= PLAYER.useRangeMetres * BOT.useRangeShare || relayInReach(level, b)?.cell === cell
+}
+
+/** R87: hold use facing the box, which must be in front of you to be in reach. */
+function holdUse(b: BreachState, box: Vec2): FirstPersonInput {
+  return { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, box)) }
+}
 
 function turn(from: number, to: number): number {
   const t = 2 * Math.PI
@@ -639,10 +649,11 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
   const crowd = walkOffClock(level, b, crowded, p.companionShare)
   if (crowd) return crowd
   const at = cellCentreWorld(cell, level.cellWorldMetres)
-  // R54: the relay's packs wake when its hold starts: open fire on them from range first.
+  // Section 9's beat 4: armed, the script chooses to fight the relay's pack from range before it holds
+  // use (R87 leaves that choice to an armed player; the bots no longer make it).
   const guard = why === 'relay' && b.rounds > 0 ? guardOf(level, b, cell) : null
   if (guard) return shoot(act, guard, skill)
-  if (why === 'relay' && distance(b.player.at, at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
+  if (why === 'relay' && atBox(level, b, cell, at)) return holdUse(b, at)
   const striking = b.headline.phase === 'striking' && b.player.inside === null
   return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking, p)
 }
@@ -733,6 +744,16 @@ export function nextBreachStep(
     if (charge) return out(sidestep(level, b, charge))
   }
 
+  // R87: a relay that has come on calls its packs to it. Every profile leaves on the horn and gets out
+  // of their sight: into a refuge near by (and waits there), or away from the relay.
+  const search = searchedNear(b)
+  if (search !== null) {
+    if (b.player.inside !== null) return out(IDLE_INPUT)
+    const refuge = nearestRefuge(level, b, stations, p, false)
+    if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
+    return out(backOff(level, b, search))
+  }
+
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
   // A first-timer learns this by dying (R27).
   if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b) > b.rounds * p.hitShare) {
@@ -756,9 +777,13 @@ export function nextBreachStep(
   if (crowd) return { ...out(crowd), mind: { ...next, crowded: true } }
 
   // R59: a player who sneaks steps back out of a hunter's sight when it looks up and hisses, unless
-  // that hunter guards the relay it has come to take and it carries the rifle to do it.
+  // it carries the rifle and that hunter guards the relay it has come to take, or sees it at that
+  // relay (R87: armed, standing to fight there is its choice; found in round five: thrill-seeker seed
+  // 1's skilled player backed off a pack watching relay (15,14) from the next cell, came back when
+  // the warning ran down, and did so for 100 minutes).
   const warner = sneaking ? warnedBy(b) : null
-  if (warner && !(goal.why === 'relay' && b.rounds > 0 && packCell(level, warner) === goal.cell)) return out(backOff(level, b, warner.at))
+  const atRelay = goal.why === 'relay' && b.rounds > 0 && warner !== null && (packCell(level, warner) === goal.cell || distance(b.player.at, goal.at) <= BOT.standAtRelayMetres)
+  if (warner && !atRelay) return out(backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
@@ -778,12 +803,9 @@ export function nextBreachStep(
     if (refuge) return out(b.player.inside === refuge.cell ? IDLE_INPUT : walkTo(level, b, refuge, true, p))
   }
 
-  // R54: a relay's packs wake when it comes on, so the noise there is forced: open fire on them
-  // from range, on your terms, rather than hold use among them. A first-timer learns this by dying
-  // (R62: until then it walks in among small ones that ignore it, and stops to look at them).
-  const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
-  if (guard) return out(shoot(act, guard, skill, p))
-  if (goal.why === 'relay' && distance(b.player.at, goal.at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return out({ ...IDLE_INPUT, use: true })
+  // R87: the hold is quiet, so it holds use at the relay (before R87 it opened fire on the relay's
+  // packs from range first, since the hold's first tick woke them).
+  if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65).
   return out(walkTo(level, b, goal, false, p, ...sneakRound(goal)))
 }
@@ -819,6 +841,15 @@ function gawkAt(level: BreachLevel, b: BreachState, gawked: readonly PackId[]): 
   for (const a of b.actors) {
     if (a.pack === null || a.mode !== 'feeding' || huntsBySight(a.kind) || !(COMPANION.watchers as readonly string[]).includes(a.kind) || gawked.includes(a.pack)) continue
     if (distance(a.at, b.player.at) <= BOT.gawkMetres && lineOfSight(colliders, a.at, b.player.at)) return a.pack
+  }
+  return null
+}
+
+/** R87: the relay a pack searches, while it searches within its lit sight of you, if any. */
+function searchedNear(b: BreachState): Vec2 | null {
+  for (const a of b.actors) {
+    if (a.mode !== 'search' || a.searchAt === undefined) continue
+    if (distance(a.searchAt, b.player.at) <= HUNTER_SIGHT.litMetres + RELAY_SEARCH.circleMetres) return a.searchAt
   }
   return null
 }

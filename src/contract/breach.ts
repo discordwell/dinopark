@@ -71,6 +71,8 @@ export interface PlayerState {
 export type ActorMode =
   | 'feeding' | 'alert' | 'stalk' | 'crouch' | 'leap' | 'dead'
   | 'wander' | 'charge' | 'swing' | 'rest' | 'home' | 'flee' | 'lured'
+  /** R87: come to a relay that has come on and search its platform (`searchAt`); `timer` is the seconds left. */
+  | 'search'
 
 export interface Actor {
   readonly id: ActorId
@@ -85,6 +87,8 @@ export interface Actor {
   readonly pack: PackId | null
   readonly pen: PenId | null
   readonly cause: Cause | null
+  /** R87: in mode `search`, the relay it searches round. */
+  readonly searchAt?: Vec2
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'

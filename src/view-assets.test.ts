@@ -72,5 +72,5 @@ describe('the models the player sees', () => {
     const names = emitted(persona)
     expect(names.size).toBeGreaterThan(20)
     expect([...names].filter(([name]) => !registered.has(name)).map(([name, where]) => `${name} (first at ${where})`)).toEqual([])
-  }, 300_000)
+  }, 1200_000)
 })

@@ -8,7 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, FallOn, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, SMALL, TRUCE } from '../../data/animals.ts'
+import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, HOLDS } from '../../data/breach.ts'
@@ -43,6 +43,8 @@ interface Tick {
   readonly heard: ReadonlySet<ActorId>
   /** R72: the small ones that scatter this tick, and from which loud act. */
   readonly scatter: ReadonlyMap<ActorId, Noise>
+  /** R87: the hunters a relay that came on this tick calls to it, and where it stands. */
+  readonly search: ReadonlyMap<ActorId, Vec2>
   /** R77: the packs whose leap has landed on you this tick (one pounce, one life), and where a member stepped in this tick. */
   readonly pounced: Set<PackId>
   steppedIn: Vec2 | null
@@ -54,7 +56,7 @@ export const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: nul
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
   const safe = player.underground !== null || player.inside !== null
-  const { attention, heard, scatter } = attend(level, input)
+  const { attention, heard, scatter, search } = attend(level, input)
   const t: Tick = {
     level,
     input,
@@ -68,6 +70,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     attention,
     heard,
     scatter,
+    search,
     pounced: new Set(),
     steppedIn: null,
   }
@@ -154,9 +157,10 @@ const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || 
  * tyrannosaurus) warns and turns hostile `TRUCE.wakeWarnSeconds` later, unless one that hears it is
  * already awake, which it keeps hostile; a pack you shoot turns at once. R55: a warning lasts only
  * while the companion clock is past its first mark, and holds every animal that sees you; its break
- * makes every animal within its radius hostile, the small ones too.
+ * makes every animal within its radius hostile, the small ones too. R87: a relay's hold is quiet; the
+ * relay coming on calls its packs to it (`search`), warning, to the noise and not to you.
  */
-function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorAttention[]; heard: Set<ActorId>; scatter: Map<ActorId, Noise> } {
+function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorAttention[]; heard: Set<ActorId>; scatter: Map<ActorId, Noise>; search: Map<ActorId, Vec2> } {
   const clocks = sightClocks(level, input)
   const attention: ActorAttention[] = input.actors.map((a) => {
     const noticed = clocks.get(groupOf(a)) ?? 0
@@ -174,10 +178,13 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       return turnsIn > EPSILON ? { ...was, seconds: turnsIn, noticed } : { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
     }
     if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON) return { state: 'warning', seconds: 0, by: 'sight', noticed }
+    // R87: searching a relay that came on, it stays warned, by the relay, until it finds you or gives up.
+    if (a.mode === 'search') return { state: 'warning', seconds: 0, by: 'relay', noticed }
     return { ...IGNORING, noticed }
   })
   const heard = new Set<ActorId>()
   const scatter = new Map<ActorId, Noise>()
+  const search = new Map<ActorId, Vec2>()
   const m = level.cellWorldMetres
   const hears = (a: Actor, at: Vec2, cells: number): boolean => a.mode !== 'dead' && distance(a.at, at) / m <= cells + EPSILON
   const turn = (a: Actor, seconds: number, by: ActorAttention['by']): void => {
@@ -197,7 +204,22 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     const awake = [...new Set(hearers.map(groupOf))].filter((key) => inGroup(key).some((a) => attention[a.id]?.state !== 'ignoring'))
     // Those already awake hear it: the hostile stay hostile and come again.
     for (const key of awake) for (const a of inGroup(key)) if (attention[a.id]?.state === 'hostile') turn(a, seconds, noise.kind)
-    // The pack you hit comes at once.
+    if (noise.kind === 'relay') {
+      // R87: the relay has come on. Every pack feeding at it, and the nearest other group that hears it
+      // when none is awake (R73), comes to the relay, warning; the hostile stay hostile.
+      const at = cellOfWorld(noise.at, m)
+      const packs = hearers.filter((a) => a.pack !== null && level.packs.find((p) => p.id === a.pack)?.cell === at).map(groupOf)
+      const nearest = awake.length > 0 ? [] : [...hearers].filter((a) => a.pack !== null).sort((x, y) => distance(x.at, noise.at) - distance(y.at, noise.at) || x.id - y.id).slice(0, 1).map(groupOf)
+      for (const key of new Set([...packs, ...nearest])) {
+        const group = inGroup(key)
+        if (group.some((a) => attention[a.id]?.state === 'hostile')) continue
+        for (const a of group) {
+          attention[a.id] = { state: 'warning', seconds: 0, by: 'relay', noticed: attention[a.id]?.noticed ?? 0 }
+          search.set(a.id, noise.at)
+        }
+      }
+      continue
+    }    // The pack you hit comes at once.
     const shot = noise.kind === 'shot' ? hearers.find((a) => a.id === input.shotHit) : undefined
     if (shot !== undefined) {
       for (const a of inGroup(groupOf(shot))) turn(a, seconds, noise.kind)
@@ -240,7 +262,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
     }
   }
-  return { attention: input.actors.map((a) => warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING)), heard, scatter }
+  return { attention: input.actors.map((a) => warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING)), heard, scatter, search }
 }
 
 /**
@@ -341,7 +363,7 @@ function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
   for (const a of t.input.actors) {
     // R81: only a pack that has turned (its warning shown) comes, so its chitter means they are coming.
-    if (a.pack === null || a.mode !== 'feeding' || fallingOnNow(t, a) || attentionOf(t, a).state !== 'hostile') continue
+    if (a.pack === null || (a.mode !== 'feeding' && a.mode !== 'search') || fallingOnNow(t, a) || attentionOf(t, a).state !== 'hostile') continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
     if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || noticesYou(t, a)) out.add(a.pack)
   }
@@ -355,6 +377,21 @@ function noticesYou(t: Tick, a: Actor): boolean {
   if (pack?.behaviour === 'hunting' && cells <= FODDER.huntCells + EPSILON) return true
   const range = t.input.shotFrom !== null ? FODDER.noticeCellsAfterShot : t.player.stance === 'crouch' ? FODDER.noticeCellsCrouched : FODDER.noticeCells
   return cells <= range + EPSILON && sees(t, a.at)
+}
+
+/** R87: an actor done with a relay's search, without the relay it searched. */
+function unsearched(a: Actor): Actor {
+  const { searchAt, ...rest } = a
+  return searchAt === undefined ? a : rest
+}
+
+/** R87: one tick of a search: round the relay `RELAY_SEARCH.circleMetres` out, a pack spread round it. */
+function searchRound(t: Tick, a: Actor, relay: Vec2): Actor {
+  const pack = t.level.packs.find((p) => p.id === a.pack)
+  const share = pack === undefined ? 0 : indexInPack(t.level, a) / pack.count
+  const turn = ((t.input.tick as number) / TICK_HZ) * ((RELAY_SEARCH.turnDegreesPerSecond * Math.PI) / 180) + share * 2 * Math.PI
+  const spot = { x: relay.x + Math.sin(turn) * RELAY_SEARCH.circleMetres, z: relay.z + Math.cos(turn) * RELAY_SEARCH.circleMetres }
+  return walkTo(t, a, spot, speedOf(a.kind))
 }
 
 /** R72: a small one runs straight away from the loud act it heard, for `SMALL.scatterSeconds`. */
@@ -374,7 +411,22 @@ function stepFodder(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
+  const relay = t.search.get(a.id)
+  if (relay !== undefined) {
+    const timer = RELAY_SEARCH.seconds + (RELAY_SEARCH.travelSlack * distance(a.at, relay)) / speedOf(a.kind)
+    return { ...a, mode: 'search', timer, searchAt: relay, facing: yawTo(a.at, relay) }
+  }
   switch (a.mode) {
+    case 'search': {
+      // R87: come to the relay and search round it; found you (its own sight, R59), it stops and
+      // watches you; turned, it comes; its time up, it goes back to its food.
+      if (a.pack !== null && alerted.includes(a.pack)) return { ...unsearched(a), mode: 'alert', timer: FODDER.alertSeconds, facing: yawTo(a.at, t.player.at) }
+      const att = attentionOf(t, a)
+      if (att.state === 'hostile') return { ...unsearched(a), mode: 'stalk', timer: 0 }
+      if (a.timer - dt <= EPSILON || a.searchAt === undefined) return { ...unsearched(a), mode: 'feeding', timer: 0 }
+      if (att.by === 'sight') return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
+      return { ...searchRound(t, a, a.searchAt), timer: a.timer - dt }
+    }
     case 'flee':
       // R72: scattering, until its time is up or the companion turns it on you.
       if (attentionOf(t, a).state === 'hostile') return { ...a, mode: 'stalk', timer: 0 }

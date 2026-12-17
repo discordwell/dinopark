@@ -99,36 +99,38 @@ function flightDeck(m: Cut) {
   })
 }
 
-function vault(m: Cut, open: boolean) {
+function vault(m: Cut, open: boolean, variant: number) {
   const { concrete, steel, slate } = m.night ? night : day
   for (const s of [-1, 1]) {
     m.at([s * 5.92, 0, 5.32], 0, () => {
       course(m, concrete, 0.24, 5.57, 6.84, 7.7, 0.9)
       course(m, steel, 0.24, 1.09, 7.19, 8.01, 0.92)
       m.box(ink, 0, 2.46, 3.91, 3.43, 1.57, 0.19)
-      for (let j = 0; j < 6; j++) m.box(steel, 0, 1.91 + 0.22 * j, 4.03, 3.18, 0.086, 0.21)
+      for (let j = 0; j < 6; j++) {
+        if (m.night) m.panel(steel, 0, 1.91 + .22 * j, 4.135, 3.18, .086)
+        else m.box(steel, 0, 1.91 + 0.22 * j, 4.03, 3.18, 0.086, 0.21)
+      }
       m.box(steel, 0, 4.39, 3.91, 2.03, 0.63, 0.22)
       light(m, [0, 4.26, 4.06], 1.52, 0.19)
       for (const x of [-2.12, 2.12]) m.beam(slate, [x, 0.38, 4.31], [x, 5.44, 3.67], 0.44, 0.51)
     })
     m.box(ink, s * 2.63, 2.57, 8.63, 0.69, 4.95, 1.57)
     m.box(steel, s * 2.67, 2.57, 9.49, 0.39, 4.95, 0.41)
-    light(m, [s * 2.68, 2.53, 9.72], 0.159, 3.84, !m.night && !open)
+    if (!m.night || open) light(m, [s * 2.68, 2.53, 9.72], 0.159, 3.84, !open)
     if (!open) {
       m.box(slate, s * 1.17, 2.43, 8.27, 2.34, 4.48, 0.76)
       m.box(sea, s * 1.17, 2.42, 8.7, 2.01, 4.03, 0.14)
       for (let i = 0; i < 3; i++) m.box(steel, s * 1.18, 1.14 + 1.23 * i, 8.83, 2.08, 0.91, 0.19)
-      m.label(stripe, s * 1.18, 2.36, 8.95, 2.05, 0.32)
-      if (m.night) light(m, [s * .24, 2.36, 9.06], .36, .22, true)
-      for (const y of [1.21, 3.63]) m.box(ink, s * 0.61, y, 9.01, 1.21, 0.25, 0.18)
+      if (!m.night) {
+        m.label(stripe, s * 1.18, 2.36, 8.95, 2.05, 0.32)
+        for (const y of [1.21, 3.63]) m.box(ink, s * 0.61, y, 9.01, 1.21, 0.25, 0.18)
+      } else m.panel(ink, s * .058, 2.37, 8.95, .116, 4.15)
     }
   }
-  if (open) {
-    if (m.night) {
-      m.surface = tile.lit
-      for (const s of [-1, 1]) m.at([s * 1.88, .27, 7.68], 0, () => m.panel(paper, 0, 0, 0, .15, 3.07), 1, 0, -PI / 2)
-      m.surface = tile.enamel
-    }
+  if (m.night) {
+    interlock(m, open, variant)
+    if (open) stair(m)
+  } else if (open) {
     for (let i = 0; i < 10; i++) {
       const h = 0.23 + 0.2 * i
       m.box(steel, 0, h / 2 + 0.16, 5.92 - i * 0.42, 4.97, h, 0.43)
@@ -160,7 +162,7 @@ function vault(m: Cut, open: boolean) {
   for (const s of [-1, 1]) m.label(stripe, s * 2.71, 5.22, 9.76, 1.07, 0.48)
 }
 
-export default define('building.strongpoint', (press) =>
+export default define('building.strongpoint', (press, variant) =>
   switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
     const { concrete, steel, slate } = m.night ? night : day
@@ -182,7 +184,7 @@ export default define('building.strongpoint', (press) =>
       })
       for (const x of [-6.1, 6.1]) m.box(steel, x, 6.52, s * 8.61, 0.83, 1.31, 1.12)
     }
-    vault(m, open)
+    vault(m, open, variant)
     flightDeck(m)
     m.shadowShape((a) => {
       course(a, ink, 0, 7.99, 19.94, 19.94, 2.94)
@@ -207,8 +209,81 @@ export default define('building.strongpoint', (press) =>
       [0, 8.38, -9.36, 8],
       [-3, 8.38, -9.36, 7],
     ]
-    for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, 3.4])
+    for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, clip === 'open' ? 3.4 : .74])
     if (clip === 'open') lights.push([0, 4.37, 7.82, 6], [0, 3.33, 2.36, 7])
     return lights
   },
 )
+
+// The original two lights were painted across the seam of the door. Put the
+// relays on the fixed frame, in level order, so they stay put when it opens.
+function interlock(m: Cut, open: boolean, variant: number) {
+  const n = variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
+  const black = '#090e11'
+  const y = open ? 4.19 : 1.66
+  m.surface = tile.leaflet
+  for (const s of [-1, 1]) {
+    // Polished rams disappear into the lintel. The two shoes are bolted
+    // through the beam, clear of its diagonal caution stripes.
+    const x = s * 2.09
+    if (!open) {
+      m.box(ink, x, 3.82, 9.32, .46, 1.64, .44)
+      m.box(cream, x, 2.49, 9.33, .15, 1.33, .16)
+      m.panel(paper, x, 3.11, 9.555, .46, .14)
+    }
+    m.box(black, s * 2.46, 2.93, 9.66, .36, 3.41, .15)
+    m.panel(night.steel, s * 2.46, 3, 9.75, .091, 3.06)
+    m.box(night.steel, x, y, 9.55, .5, .93, .54)
+    for (const t of [-1, 1]) m.panel(black, x, y + .35 * t, 9.84, .11, .11)
+  }
+  m.box(black, 0, y, 9.61, 5.29, .64, .34)
+  for (const t of [-1, 1]) m.panel(cream, 0, y + t * .291, 9.79, 5.24, .038)
+  m.surface = tile.enamelRed
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const x = s * (.5 + .47 * j)
+      m.quad(paper, [x, y - .22, 9.8], [x + s * .25, y - .22, 9.8],
+        [x + s * .01, y + .22, 9.8], [x - s * .24, y + .22, 9.8])
+    }
+    for (const dy of [-.111, .11])
+      m.at([s * .122, y + dy, 9.81], 0, () => m.panel(open ? paper : red, 0, 0, 0, .37, .107), 1, -s * .67)
+  }
+  // One cold or hot lens per circuit. The black webs survive the sight blur.
+  const w = .64 * n + .14
+  m.surface = tile.leaflet
+  m.box(night.steel, 2.63 + w / 2, 1.8, 9.66, w, 1.28, .49)
+  m.panel(black, 2.63 + w / 2, 1.8, 9.923, w - .06, 1.2)
+  for (let i = 0; i < n; i++) {
+    const on = open || !!(variant & (1 << i))
+    const x = 3.02 + .64 * i
+    m.surface = on ? tile.lit : tile.stop
+    m.at([x, 2.08, 9.95], 0, () => m.disc(on ? paper : red, 0, 0, 0, .235, .235, 8), 1, 0, PI / 2)
+    m.surface = tile.enamelRed
+    m.quad(paper, [x - .18, 1.46, 9.95], [x + .012, 1.46, 9.95], [x + .121, 1.75, 9.95], [x - .074, 1.75, 9.95])
+    m.tri(paper, [x - .102, 1.235, 9.95], [x + .178, 1.553, 9.95], [x - .047, 1.553, 9.95])
+  }
+  m.surface = tile.enamel
+}
+
+function stair(m: Cut) {
+  for (const s of [-1, 1]) {
+    m.surface = tile.lit
+    m.at([s * 1.88, .27, 8.35], 0, () => m.panel(paper, 0, 0, 0, .15, 2.85), 1, 0, -PI / 2)
+    m.beam(paper, [s * 1.88, 1.24, 7.08], [s * 1.88, 4.4, 2.08], .079)
+    m.surface = tile.enamel
+    m.box(ink, s * 1.88, .76, 7.08, .1, 1, .1)
+    m.box(night.steel, s * 2.26, 2.88, 4.98, .21, 5.36, 6.06)
+  }
+  // Continuous flight to a lit upper landing. Each tread shares an edge
+  // with its riser. Leave the characteristic sawtooth dark between nosings.
+  for (let i = 0; i < 16; i++) {
+    const y = .26 + .2 * (i + 1), z = 7.01 - .31 * i
+    m.surface = tile.enamel
+    m.panel(ink, 0, y - .1, z, 4.41, .2)
+    m.quad(night.concrete, [-2.2, y, z], [2.2, y, z], [2.2, y, z - .31], [-2.2, y, z - .31])
+    m.surface = tile.lit
+    m.panel(paper, 0, y - .031, z + .011, 3.48, .062)
+  }
+  m.panel(paper, 0, 4.45, 2.06, 3.68, 1.99)
+  m.surface = tile.enamel
+}

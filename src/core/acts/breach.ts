@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
-import { refugeDark } from '../breach/power.ts'
+import { refugeDark, relayInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
@@ -94,13 +94,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, player, rounds, flares, nextId }
 
-  // ---- R19: the relay you hold use at; the tick you start on it, its packs wake
+  // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
   const relay = input.use ? relayInReach(level, b) : null
-  const holdingNow = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
-  const relayStarted = relay !== null && relay.id !== holdingNow ? relay.cell : null
+  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= HOLDS.relaySeconds ? relay.cell : null
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, flareThrown, relayStarted)
+  const noises = loudActs(level, player, shotFrom, flareThrown, comesOn)
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -205,7 +204,7 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
 
 /**
  * R54: a shot (where you fire from), a sprint's footfalls (where you are), a flare (where it lands)
- * and a relay's hold starting (at the relay). Each carries as far as the truce table says. R63: a
+ * and (R87) a relay coming on (at the relay). Each carries as far as the truce table says. R63: a
  * station's door is quiet.
  */
 function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, relay: SiteCell | null): Noise[] {
@@ -284,12 +283,15 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
 }
 
 /** The relay still off within use range of where you stand, or null. */
-function relayInReach(level: BreachLevel, b: BreachState): LevelRelay | null {
-  return level.relays.find((r) => !b.relaysOn[r.id] && distance(b.player.at, cellCentreWorld(r.cell, level.cellWorldMetres)) <= PLAYER.useRangeMetres) ?? null
-}
-
-/** r77, R19: holding use at a relay adds to its progress, which stays when you let go; 30 seconds turn it on. */
-function holdRelay(b: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
+/**
+ * r77, R19: holding use at a relay adds to its progress; `HOLDS.relaySeconds` turn it on. R87: what
+ * nobody holds runs down at `HOLDS.relayFadePerSecond`.
+ */
+function holdRelay(given: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
+  const fade = HOLDS.relayFadePerSecond * TICK_SECONDS
+  const b = given.relayProgress.some((s, id) => s > 0 && id !== relay?.id && !given.relaysOn[id])
+    ? { ...given, relayProgress: given.relayProgress.map((s, id) => (id === relay?.id || given.relaysOn[id] ? s : Math.max(0, s - fade))) }
+    : given
   const holdingRelay = b.holding !== null && 'relay' in b.holding.target
   if (!relay) return holdingRelay ? { ...b, holding: null } : b
   const seconds = (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS

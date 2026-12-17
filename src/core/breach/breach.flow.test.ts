@@ -244,12 +244,16 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(done.events).toContainEqual({ kind: 'doorOpen' })
   })
 
-  it('R19: letting go of use keeps the relay\'s progress', () => {
+  it('R19, R87: letting go of use keeps the relay\'s progress, running down slowly', () => {
     const there = toRelay(startAct())
     const half = breachOf(play(there, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ).state)
     const let_go = breachOf(play(half, () => IDLE_INPUT, () => false, 1).state)
     expect(let_go.breach.holding).toBeNull()
-    const rest = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ)
+    expect(let_go.breach.relayProgress[0]).toBeCloseTo(HOLDS.relaySeconds / 2 - HOLDS.relayFadePerSecond / TICK_HZ, 9)
+    // The one tick let go costs a fifth of a tick to hold again, so one more tick of holding.
+    const short = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ)
+    expect(breachOf(short.state).breach.relaysOn).toEqual([false])
+    const rest = play(breachOf(short.state), () => hold, () => false, 1)
     expect(breachOf(rest.state).breach.relaysOn).toEqual([true])
   })
 

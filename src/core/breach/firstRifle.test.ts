@@ -10,6 +10,7 @@ import { generateBreachLevel } from '../../level/generate.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { stationState } from './power.ts'
 
 const lit = corridorLevel()
 const m = lit.cellWorldMetres
@@ -39,6 +40,18 @@ describe('R60: dark stations', () => {
     const { breach, events } = enter(lit)
     expect(events.map((e) => e.kind)).toEqual(['refilled', 'memberJoined', 'saved'])
     expect([breach.armed, breach.rounds > 0, breach.flares, breach.withYou.length]).toEqual([true, true, 1, 1])
+  })
+})
+
+describe('R88: a station is empty, waiting for power, or staffed', () => {
+  test('the three states, from the level and the relays on', () => {
+    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4) }] }
+    const station = lit.stations[0]!.cell
+    expect(stationState(waiting, [false], station)).toBe('waitingForPower')
+    expect(stationState(waiting, [true], station)).toBe('staffed')
+    expect(stationState(lit, [false], station)).toBe('staffed')
+    expect(stationState({ ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], dark: true })) }, [true], station)).toBe('empty')
+    expect(stationState(waiting, [true], cell(4, 4))).toBe('empty')
   })
 })
 

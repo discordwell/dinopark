@@ -6,7 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
-import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { arrivalPieces, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
@@ -157,17 +157,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     const tile = (key: string, asset: EntityView['asset'], x: number, y: number, z: number, more: Partial<EntityView>): EntityView => ({ key, asset, at: { x, y, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more })
     const out = vergeTiles(site.width, site.height, gate).map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
     if (hall) {
-      const { approachWidth, approachY, hallDepthPerScale, roadCells, lampOffset, signOffset } = PLAN_LOOK.verge
+      const { approachWidth, approachY, hallDepthPerScale } = PLAN_LOOK.verge
       const gap = M - hallDepthPerScale * hall.scale
       out.push(tile('verge:approach', 'ground.path', hall.at.x, approachY, D - gap / 2, { length: approachWidth, scale: gap / M, variant: 0 }))
-      // The way in: the road through the opening and on into the country, lamps either side, the park's sign at the gate.
-      for (let k = 0; k < roadCells; k++) {
-        const z = D + (k + 0.5) * M
-        out.push(tile(`verge:road:${k}`, 'ground.path', hall.at.x, approachY, z, { length: approachWidth, scale: 1, variant: 0 }))
-        if (k === 0) continue
-        for (const side of [-1, 1]) out.push(tile(`verge:lamp:${k}:${side}`, 'prop.lamp', hall.at.x + side * (approachWidth / 2 + lampOffset), 0, z, { facing: side > 0 ? -Math.PI / 2 : Math.PI / 2 }))
-      }
-      out.push(tile('verge:sign', 'prop.sign.exhibit', hall.at.x + approachWidth / 2 + signOffset, 0, D + 1.5 * M, { facing: 0 }))
+      // The way in (art/arrival, brochure.md "The way in"): the gate, the forecourt, the shuttle and the road beyond the opening.
+      out.push(...arrivalPieces(hall.at.x, D, 'builder'))
     }
     verge = { gate, entities: out }
     return out
