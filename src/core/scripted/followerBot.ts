@@ -153,7 +153,7 @@ function walkTowardPlan(state: SeedAct | BuildAct, plan: readonly SiteCell[], up
 }
 
 /** The legal corner for a pen of `species` nearest the visitor center, keeping a free ring for the walk. */
-function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCell | null {
+export function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCell | null {
   const park = state.park
   const gate = gateCells(park)
   const open = walkable(park)
