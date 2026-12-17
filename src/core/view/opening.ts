@@ -12,7 +12,7 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { GRAB_AT, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
+import { GRAB_AT, mapInReach, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -467,8 +467,9 @@ export function openingLine(act: BreachAct, controls: Controls): string {
       return words.door
     case 'outside':
       return ''
-    // The proof lane's first night (F5): the words showed while the map lay out of reach, and the first E did nothing. Only once it is in reach.
+    // The proof lane's first night (F5) and round four: the words showed while the map lay out of reach, and E did nothing.
+    // Only where use would take it (the rules' own test); until then the map's own light draws the eye.
     case 'map':
-      return distance(b.player.at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres ? words.map : ''
+      return mapInReach(level, b.player.at) ? words.map : ''
   }
 }
