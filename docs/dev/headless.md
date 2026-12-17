@@ -39,7 +39,7 @@ The player runs in Node and sees the page's state: each move reads `state().game
 
 `yawDelta` and `pitchDelta` in a hold are presses, like `fire`: the session adds them on the first tick of the next `step` only. So a move turns and walks in one call.
 
-The run fails (non-zero exit) on a page error, a console error, a refused input, a flat screenshot, or no ending within 20,000 moves or two hours of game clock. It saves `shots/play/NN-<what>.png` at 960x540: the first screen, each act change, the regulation overlay (pressed with R once two stations stand, r36 and R10), the test ride, the roll call at the bunker door (r66, R5), the headline's first strike, and the ending card (r94). It writes the transcript, every `act` and `step` call in order, to `shots/play/transcript.json`.
+The run fails (non-zero exit) on a page error, a console error, a refused input, a flat screenshot, or no ending within 20,000 moves or two hours of game clock. It saves `shots/play/NN-<what>.png` at 960x540: the first screen, each act change, the regulation overlay (pressed with R once two stations stand, r36 and R10), the map in hand at the end of the opening scene (R41, R51), the headline's first strike, and the ending card (r94). It writes the transcript, every `act` and `step` call in order, to `shots/play/transcript.json`.
 
 **Determinism.** After the run, the transcript is replayed in Node through the shell's own session and loop (`src/game/app/session.ts`, `src/game/tech/loop.ts`, both free of the DOM), and the browser's final `GameState` must equal Node's as JSON. `jsonDiff` in `tools/proof/run.ts` names the first path that differs.
 
