@@ -21,3 +21,15 @@ Each pass covers the five views in order. I opened the finished PNGs at their re
 | Lineup | All six uniforms now agree on which side the badge goes. The mint headset and broad plum shoulders separate cleanly, but the warm ground eats the edges of Lindqvist's ears and cap. | Try a cooler, deeper blue behind all six. |
 | In place by day | The tab points to the roof. The corner of the frame is still heavy where the stroke meets the crop. | Inset the whole keyline. Test the longest name across several card widths. |
 | In place at night | The aerial is distinct. The plaster looks punched through in the 3× blowup. The mark just touches the wrist. | Try a lighter pad and move the mark up clear of both the hand and the claw. |
+
+## Third impressions
+
+| View | Decision after reopening the five photographs |
+|---|---|
+| [Day](day.png) | The eyes have light under both brims. Okafor has a broad smile, Reyes a quieter one. In the small row I see gold sweep, red peak, mint ear pads, blue lamp helmet, plum band and cream cuff. The tiny binoculars read as two dark barrels at best. The high cap and ginger jaw do the work at that size. |
+| [Night](night.png) | The same brows, hats and head turns stay in place across each column. The plaster sits clear of the face. The crossed prints are darker, with the cancellation visible first and the eyes still there above it. No damage was drawn on the person. |
+| [Lineup](lineup.png) | The blue ground separates the cream cap, both ears and Dana's headset. The radio, shield and name strip agree on sides. The drawn curls and whiskers exaggerate the small steps in the models so they remain visible in the tiny prints. The colours and relative shoulder widths carry across. |
+| [In place by day](in-place-day.png) | The corners are smooth. The wing stripes repeat the three bars on the roof and the pointer falls just off its corner. All six names fit the clear space at 240, 264 and 320 px wide. |
+| [In place at night](in-place-night.png) | Okafor is clear of the claw, the player's wrist and the center of the console. The bandage loses its tiny holes at this size. The light pad, white strip and alarm ring survive. Making it bigger would cover more of the uniform and the jaw. |
+
+The [proof page](../../../../../src/lookspage/faces/main.ts) photographs the actual six builder variants together in one orthographic exposure and crops six adjacent pictures. Dana and Abara are at 1.28 s of their idle clip to face the same way as the drawings. The others are at 0 s. The station and opening use the existing [station photograph](../buildings/station.security-builder.png) and [grab at 1.612 s](../opening/scene-grab.png). I chose Okafor in both mocks because he is variant zero in the grab. The assignment, hit timing and mounting positions are illustrative. These files leave the game and models alone.

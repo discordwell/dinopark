@@ -27,7 +27,7 @@ function lineup() {
   const stride = w + 36
   const width = stride * ROSTER.length
   renderer.setSize(width, h, false)
-  renderer.setClearColor(0xffda94)
+  renderer.setClearColor(0x64b7d0)
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(0, width / scale, h / scale, 0, 1, 8)
   camera.position.z = 4
@@ -73,7 +73,7 @@ async function breach() {
   guard.src = 'data:image/svg+xml,' + encodeURIComponent(detail.Okafor.hit)
   await Promise.all([scene.decode(), guard.decode()])
   ctx.drawImage(scene, 0, 0, 320, 180)
-  ctx.drawImage(guard, 7, 133, 40, 40)
+  ctx.drawImage(guard, 7, 70, 40, 40)
 }
 
 switch (view) {

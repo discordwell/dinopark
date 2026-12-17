@@ -9,9 +9,9 @@ const output = join(root, 'shots/look/faces')
 const docs = join(root, 'docs/art/looks/brochure/faces')
 for (const dir of [output, docs]) await mkdir(dir, { recursive: true })
 
-const sizes = detail.map((prints, i) => {
-  const name = ROSTER[i]!
-  if (Reflect.get(detail, name) !== prints) throw Error('Roster mismatch at ' + name)
+const sizes = ROSTER.map((name, i) => {
+  const prints = detail[i]
+  if (!prints || detail[name] !== prints) throw Error('Roster mismatch at ' + name)
   return { name, ...Object.fromEntries(Object.entries(prints).map(([state, art]) => {
     const bytes = Buffer.byteLength(art)
     if (bytes > 3500) throw Error(`${name} ${state} is ${bytes} bytes`)
@@ -39,6 +39,24 @@ await driveBuild(180, async (page, url) => {
     const path = join(output, view + '.png')
     const png = await page.screenshot({ path })
     if (await isFlat(page, png)) throw Error('Blank sheet for ' + view)
+    if (view === 'in-place-day') {
+      await page.locator('aside').evaluate((card, names) => {
+        const label = card.querySelector('strong')!
+        const shield = card.querySelector('svg svg')!
+        const rule = card.querySelector('rect')!
+        for (const width of [240, 264, 320]) {
+          card.style.width = width + 'px'
+          const crest = shield.getBoundingClientRect()
+          const field = label.getBoundingClientRect()
+          if (rule.getBoundingClientRect().width !== width - 3 || crest.x + crest.width / 2 !== field.x + field.width / 2)
+            throw Error('Misaligned card at ' + width)
+          for (const name of names) {
+            label.textContent = name
+            if (label.scrollWidth > label.clientWidth) throw Error('Clipped ' + name)
+          }
+        }
+      }, ROSTER)
+    }
     await copyFile(path, join(docs, view + '.png'))
     console.log(view)
   }

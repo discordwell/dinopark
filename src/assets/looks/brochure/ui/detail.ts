@@ -68,9 +68,9 @@ function reyes() {
     path(skin, 'M35 45 39 25 72 27 74 47Q74 59 62 69Q58 73 51 68L37 57C25 58 22 37 35 45Z', 2) +
     path(shade, 'M35 46 38 28H72L73 35 45 38Q34 54 54 70L37 56C28 57 23 39 35 46M55 45 63 53 55 55Z') +
     path('#fcae73', 'M42 50 51 50 48 55 44 54ZM65 49 73 46 70 54H66ZM53 64H61L56 66Z') +
-    eyes('M39 45Q46 40 53 45Q47 51 39 45M62 43Q68 38 72 43Q67 49 62 43', 46, 45, 66, 43) +
-    line(hair, 2.4, 'M39 40Q45 36 52 39M62 38Q67 34 71 37') +
-    path(hair, 'M37 43Q46 41 53 45L40 46ZM61 43Q67 39 73 41L72 43Z') +
+    path(hair, 'M37 42Q45 40 53 45L40 46ZM61 43Q67 38 73 40L72 43Z') +
+    eyes('M40 45Q46 39 53 45Q47 51 40 45M62 43Q68 37 72 43Q67 49 62 43', 46, 45, 67, 43) +
+    line(hair, 2.4, 'M39 39Q45 36 52 39M62 37Q67 34 71 36') +
     line(lip, 2, 'M30 48Q33 47 33 51M58 46 62 52 58 53M46 56Q53 64 65 56') +
     path(red, 'M26 38 28 21Q30 9 51 8Q69 7 74 22L75 30Z', 2.3) +
     path('#ff8652', 'M34 27Q33 10 56 11Q44 14 43 25Z') +
@@ -110,7 +110,7 @@ function marsh() {
     path(skin, 'M36 28 74 26 76 47Q73 58 61 61L46 57 38 48Q28 49 31 39Z') +
     path('#bf6147', 'M32 30H73L74 35 45 36 40 49 34 45ZM55 42 65 50 56 52Z') +
     eyes('M41 45Q47 38 54 45Q47 50 41 45M62 43Q68 36 74 43Q67 48 62 43', 47, 44, 68, 42) +
-    line(hair, 3.6, 'M39 40 45 38 53 39M63 37 70 35 74 37') +
+    line(hair, 3.4, 'M39 38 45 37 53 39M63 37 70 35 74 35') +
     path(pen, 'M45 55H72Q60 72 45 55') +
     path(cream, 'M50 56H69Q60 64 50 56') +
     path('#ded3bb', 'M37 58Q43 50 55 49L60 52 64 49Q73 48 77 56L70 57 60 54Q51 60 37 58M43 62 55 68 46 66ZM64 65 72 60 68 66Z') +
@@ -176,8 +176,9 @@ function grey(hex: string) {
 }
 
 const aid = dot(signal, 81, 81, 17, 2, '#000') +
-  line('#fff', 12, 'M74 88 88 74') + path('#222', 'M75 81 81 75 87 81 81 87Z') +
-  line('#444', 2, 'M74 88h.1M88 74h.1')
+  path('#fff', 'M68 86 86 68Q88 66 94 74L94 76 76 94Q74 96 68 88Z') +
+  path('#888', 'M75 81 81 75 87 81 81 87Z') +
+  line('#333', 2, 'M72 86h.1M76 90h.1M86 72h.1M90 76h.1')
 const strike = path(signal, 'M9 49 15 40 88 89 83 97ZM14 88 84 37 90 45 21 96Z')
 
 function portrait(bust: string, left = false, cool = false) {
@@ -201,16 +202,19 @@ const roster = {
   Lindqvist: portrait(lindqvist()),
 }
 
-export const detail = Object.assign(Object.values(roster), roster)
+// Indexed and named lookups share the same six sets of strings.
+export const detail: Readonly<typeof roster & Record<string, ReturnType<typeof portrait>>> = {
+  ...roster, ...Object.fromEntries(Object.values(roster).entries()),
+}
 
 // Keep the shield and portrait round as the name field grows. The root
 // uses the host's CSS pixels, with the centre of the field at 50% + 50.
 export const stationFrame =
   '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="116" aria-hidden="true" stroke-linejoin="round">' +
-  `<rect width="100%" height="116" rx="12" fill="${cream}"/>` +
+  `<rect x="1.5" y="1.5" width="calc(100% - 3px)" height="113" rx="10" fill="${cream}"/>` +
   path(sea, 'M2 12Q2 2 12 2H88L44 114H12Q2 114 2 104Z', 2) +
   path(gold, 'M16 2H22L2 53V38ZM72 2H79L37 114H30Z') +
-  `<rect width="100%" height="116" rx="12" fill="none" stroke="${navy}" stroke-width="5"/>` +
+  `<rect x="1.5" y="1.5" width="calc(100% - 3px)" height="113" rx="10" fill="none" stroke="${navy}" stroke-width="3"/>` +
   '<svg x="50%" y="17" width="100" height="42">' +
   path(navy, 'M0 10H100L97 14H3ZM7 22H93L90 26H10Z') +
   path(gold, 'M3 16H97L94 20H6Z') +

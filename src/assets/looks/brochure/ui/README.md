@@ -59,3 +59,32 @@ The registry picks up the default definition in [bunker.console.ts](../assets/bu
 The durations are 3 s for `idle` and 1 s for `dead`, preserving the original contract with the caller. The existing `CLIP_LIGHTS` entry powers the screens' spill at local `[0, 1.3, 0.5, 2]` during `idle`. The screen traces, switch lamps and front strip switch off together. The map above belongs to the dome.
 
 Run `pnpm shots:look:ui` for all seven frames or append a view name. Open `look-ui.html?view=in-place`, `advisor`, `icons`, `cards`, `emblem`, `bunker.console-builder` or `bunker.console-breach` as the view parameter. Append `&clip=dead` to either console URL to check the unpowered desk. The page renders once. The script builds and opens one browser page, checks display sizes, and writes the photographs to `shots/look/ui/` and `docs/art/looks/brochure/ui/`.
+
+## Station staff
+
+[Day](../../../../../docs/art/looks/brochure/faces/day.png) · [Night](../../../../../docs/art/looks/brochure/faces/night.png) · [Model comparisons](../../../../../docs/art/looks/brochure/faces/lineup.png) · [Three passes](../../../../../docs/art/looks/brochure/faces/review.md)
+
+Import `detail` and `stationFrame` from [detail.ts](detail.ts). The number is the zero-based roster position used for the `person.detail` variant. The case-sensitive name returns the same object, so `detail[0] === detail.Okafor`. Keep that key with the member when assignments change. The game supplies the station assignment, visible name and accessible labels. There are no words, fonts, IDs, links or images in the SVGs.
+
+The current [pre-breach test](../../../../core/view/spoilers.test.ts) checks every view string for roster names under R37. When introducing the names in the live game, allow the assigned member's name in the staff field and keep the check on unrelated copy. The art proofs use [the roster](../../../../core/data/risk.ts) directly and leave the live views unchanged.
+
+- **Builder and console** — Use `detail[i]!.day` at 40 × 40 beside the name, 96 × 96 in the open station card. Inline the SVG, set it to block, and give it the full width of a square slot. Keep the existing circular edge.
+- **[Open station](../../../../../docs/art/looks/brochure/faces/in-place-day.png)** — Put `stationFrame` in a relatively positioned box 116 px high. Its width follows the box. The proof uses 264 px and checks 240, 264 and 320. Overlay the 96 px print at (10, 10). Center the name between 110 px from the left and 10 px from the right, at top 62 px with 32 px line height. The shield stays centered above the name. The frame uses CSS pixel coordinates and percentages so stretching the name field leaves the face and crest intact. The pointer belongs to the [mock layout](../../../../lookspage/faces/proof.css) so the game can dock either side of a station.
+- **[Breach](../../../../../docs/art/looks/brochure/faces/in-place-night.png)** — Use `.night` for the plain print, `.hit` on impact and `.lost` for a confirmed loss. Replace the whole SVG on a state change. The proof stamps Okafor's `.hit` at (7, 70) in a 320 × 180 frame at 40 × 40 before nearest-neighbour enlargement. No filters, extra rings or status text are needed.
+
+The advisor's sunburst holds the staff together. Okafor gets the cooler stock to separate his gold beret from the rays. The three jacket widths, shirt, straps, hair and skin follow [the six models](../assets/person.detail.ts). Dana and Abara turn towards the left to show the headset boom and the curve of the band. The badge stays on the same pocket. The framing stops above the equipment belt.
+
+The night press keeps the exact lines and expressions. It uses the breach shader's luminance weights, dark rays and sixteen greys. I reserved the shader's signal red for the roster marks so a plain Reyes never looks hurt. A red rim and a plaster beside the shoulder signal an injury while leaving the print bright. For a loss, the print dims and two strips of red cross out the lower half of the photograph. The eyes and hat remain visible so the player can still identify the person.
+
+UTF-8 bytes per complete SVG, counted once per impression. The 24 portraits total 68,198 bytes. The separate frame costs 875 bytes.
+
+| Index | Member | Day | Night | Hit | Lost |
+|---:|---|---:|---:|---:|---:|
+| 0 | Okafor | 2,835 | 2,718 | 3,010 | 2,851 |
+| 1 | Reyes | 2,581 | 2,479 | 2,771 | 2,612 |
+| 2 | Dana | 2,939 | 2,819 | 3,111 | 2,952 |
+| 3 | Marsh | 2,917 | 2,794 | 3,086 | 2,927 |
+| 4 | Abara | 2,768 | 2,663 | 2,955 | 2,796 |
+| 5 | Lindqvist | 2,885 | 2,768 | 3,060 | 2,901 |
+
+Run `pnpm shots:look:faces` for all five photographs or append view names. Open `look-faces.html?view=day`, replacing `day` with `night`, `lineup`, `in-place-day` or `in-place-night`. The night rows run from plain to hit to lost. The script checks the name aliases, bytes, print dimensions, frame fit and breach resolution. It uses one page at 960 × 540 and saves both `shots/look/faces/` and `docs/art/looks/brochure/faces/`.
