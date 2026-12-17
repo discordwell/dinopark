@@ -1,7 +1,7 @@
 import { Mesh, MeshBasicMaterial, Plane, PlaneGeometry, Raycaster, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three'
 import { cellCenter, cellOf, type Cell, type SquareGrid } from '../../core/geom/grid.ts'
 import { sub, type Vec2 } from '../../core/geom/vec2.ts'
-import { applyTopDown, moveTarget, panView, rotateView, zoomView, type TopDownLimits, type TopDownView } from '../../gfx/rigs/topDown.ts'
+import { applyTopDown, clampView, moveTarget, panView, rotateView, zoomView, type TopDownLimits, type TopDownView } from '../../gfx/rigs/topDown.ts'
 
 /** The canvas's place on the page in CSS pixels, as `getBoundingClientRect` gives it. */
 export type CanvasRect = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>
@@ -31,6 +31,8 @@ export interface BuilderPointer {
   view(): TopDownView
   /** The ground point and cell under the pointer, if the pointer is over the park. */
   hover(): Hover | null
+  /** Looks at `target` from close in. */
+  focus(target: Vec2): void
   /** Removes the listeners and the highlight. */
   dispose(): void
 }
@@ -178,6 +180,9 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
     },
     view: () => view,
     hover: () => hovered,
+    focus(target) {
+      show(clampView({ ...view, target, distance: Math.min(view.distance, limits.minDistance * 4) }, limits))
+    },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)

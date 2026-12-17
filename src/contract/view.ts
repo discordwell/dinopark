@@ -157,6 +157,12 @@ export interface SceneryView {
 
 // ---------------------------------------------------------------- the builder
 
+/** One line of the advisor (R36), keyed so a screen can tell a new line from the same one. */
+export interface AdvisorLine {
+  readonly key: string
+  readonly text: string
+}
+
 /** The builder screen's own state: which tool is in hand and where the pointer is. Not game state. */
 export type BuilderTool =
   | { readonly tool: 'inspect' }
@@ -188,6 +194,8 @@ export interface GhostView {
   /** One sentence per refusal, from `describeRefusal`. */
   readonly why: readonly string[]
   readonly refusals: readonly Refusal[]
+  /** What placing it would do: the park's valuation, thrill and fear after it (the demo's thrill in the seed round). Null when refused. */
+  readonly after?: { readonly valuationM: number; readonly thrill: number; readonly fear: number } | null
 }
 
 export interface PaletteEntry {
@@ -196,8 +204,14 @@ export interface PaletteEntry {
   readonly costM: number
   readonly affordable: boolean
   readonly allowed: boolean
+  /** Why it is not allowed now, in a few words ("From Series A", "Already placed"); null when allowed. */
+  readonly why: string | null
+  /** Which group of the palette it belongs to. */
+  readonly group: 'buildings' | 'pens' | 'fences' | 'walk' | 'security' | 'tools'
   /** R2: the risky acts carry a warning in the game. */
   readonly warning: string | null
+  /** R35: the round has introduced it, so the palette shows it; a part not yet introduced is not shown at all. */
+  readonly shown: boolean
 }
 
 export interface RatingsPanel {
@@ -217,6 +231,20 @@ export interface RatingsPanel {
   readonly gate: GateReport
 }
 
+/** A pen as the plan draws it: where its square lies in world metres, its fence tier and its animal's entity. */
+export interface PenPlan {
+  readonly pen: PenId
+  readonly species: SpeciesId
+  /** The low corner of the pen's square and its side, in world metres. */
+  readonly x: number
+  readonly z: number
+  readonly span: number
+  readonly tier: FenceTier
+  readonly hungry: boolean
+  /** The key of the pen's animal among the entities. */
+  readonly animal: string
+}
+
 export interface WalkMarker {
   readonly view: ViewId
   readonly cell: SiteCell
@@ -232,6 +260,8 @@ export interface BuilderView {
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[]; readonly cellWorldMetres: number }
   /** Everything placed, as 3D entities for the top-down rig. */
   readonly entities: readonly EntityView[]
+  /** Every pen's square, tier and animal, for the plan's floors, fence lines and labels. */
+  readonly pens: readonly PenPlan[]
   readonly cashM: number
   readonly palette: readonly PaletteEntry[]
   readonly ghost: GhostView | null
@@ -242,11 +272,17 @@ export interface BuilderView {
   /** Pens that are hungry, as a line from predator to herbivore. */
   readonly hungryLinks: readonly { readonly from: PenId; readonly to: PenId }[]
   readonly ratings: RatingsPanel
+  /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
+  readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
   /** Why the main button (present the demo, open the park) is refused, if it is. */
   readonly advance: { readonly label: string; readonly refusals: readonly string[] }
   readonly riskScore: number
   /** The detail roster with who is free to name in a risky act (r44). */
   readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly named: boolean }[]
+  /** R35, R36: the one instruction on screen, in the advisor's voice. */
+  readonly advice: AdvisorLine
+  /** How many different pens the guest walk passes, once it is whole (the advisor's cue for the owner's `expect` line). */
+  readonly pensOnWalk: number
   readonly lighting: LightingPreset
   readonly sounds: readonly SoundCue[]
 }
@@ -270,6 +306,7 @@ export interface ConsoleView {
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[] }
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
+  readonly pens: readonly PenPlan[]
   readonly day: number
   readonly lastDay: number
   /** 0 to 1 through the day; null between days. */
@@ -288,6 +325,8 @@ export interface ConsoleView {
   readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly taken: boolean }
   /** The bolt-hole and drill note the console shows (r40, r57). */
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
+  /** R35, R36: the one instruction on screen, in the advisor's voice. */
+  readonly advice: AdvisorLine
   readonly sounds: readonly SoundCue[]
 }
 
