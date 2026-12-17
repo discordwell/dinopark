@@ -19,10 +19,11 @@ interface Tone {
   /** Where the pitch ends, for a sweep; the same as `hz` for a flat tone. */
   readonly toHz: number
   readonly seconds: number
-  readonly wave: OscillatorType
+  /** `noise`: white noise through a band at `hz` sweeping to `toHz` (a hiss), in place of a tone. */
+  readonly wave: OscillatorType | 'noise'
 }
 
-const tone = (hz: number, seconds: number, wave: OscillatorType = 'sine', toHz = hz): Tone => ({ hz, toHz, seconds, wave })
+const tone = (hz: number, seconds: number, wave: Tone['wave'] = 'sine', toHz = hz): Tone => ({ hz, toHz, seconds, wave })
 
 /** A placeholder tone for every sound, until recorded sounds exist. */
 const TONES: Readonly<Record<SoundName, Tone>> = {
@@ -51,6 +52,10 @@ const TONES: Readonly<Record<SoundName, Tone>> = {
   'animal.hurt': tone(500, 0.2, 'sawtooth', 300),
   'animal.die': tone(300, 0.5, 'sawtooth', 80),
   'animal.charge': tone(60, 0.6, 'sawtooth', 90),
+  // R55, R59: the warning the owner wrote, a hiss: breath through the teeth, rising then cut.
+  'animal.hiss': tone(3200, 0.7, 'noise', 5200),
+  // R50: a footfall of something very large, felt more than heard.
+  'animal.step': tone(48, 0.35, 'sine', 30),
   'pack.chitter': tone(1800, 0.2, 'square', 2400),
   'member.shout': tone(350, 0.3, 'sawtooth', 280),
   'member.die': tone(260, 0.6, 'sawtooth', 90),
@@ -86,6 +91,15 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
 export function createSoundPlayer(): SoundPlayer {
   let context: AudioContext | null = null
   const lastStarted = new Map<SoundName, number>()
+  let noise: AudioBuffer | null = null
+  /** One second of white noise, made once, for every hiss. */
+  const noiseOf = (ctx: AudioContext): AudioBuffer => {
+    if (noise) return noise
+    noise = new AudioBuffer({ length: ctx.sampleRate, sampleRate: ctx.sampleRate })
+    const data = noise.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    return noise
+  }
   const wake = (): void => {
     if (navigator.userActivation && !navigator.userActivation.isActive) return
     context ??= new AudioContext()
@@ -99,14 +113,27 @@ export function createSoundPlayer(): SoundPlayer {
     lastStarted.set(cue.sound, now)
     const { hz, toHz, seconds, wave } = TONES[cue.sound]
     const { gain, pan } = placeCue(cue, listener)
-    const oscillator = new OscillatorNode(ctx, { type: wave, frequency: hz })
-    oscillator.frequency.linearRampToValueAtTime(toHz, now + seconds)
     const envelope = new GainNode(ctx, { gain: 0 })
-    envelope.gain.linearRampToValueAtTime(gain * MASTER_VOLUME, now + 0.01)
+    envelope.connect(new StereoPannerNode(ctx, { pan })).connect(ctx.destination)
+    let source: AudioScheduledSourceNode
+    if (wave === 'noise') {
+      // A hiss swells for most of its length and is cut off, unlike a tone's quick attack and fade.
+      const band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: hz, Q: 1.4 })
+      band.frequency.linearRampToValueAtTime(toHz, now + seconds)
+      const noise = new AudioBufferSourceNode(ctx, { buffer: noiseOf(ctx) })
+      noise.connect(band).connect(envelope)
+      envelope.gain.linearRampToValueAtTime(gain * MASTER_VOLUME, now + seconds * 0.7)
+      source = noise
+    } else {
+      const oscillator = new OscillatorNode(ctx, { type: wave, frequency: hz })
+      oscillator.frequency.linearRampToValueAtTime(toHz, now + seconds)
+      oscillator.connect(envelope)
+      envelope.gain.linearRampToValueAtTime(gain * MASTER_VOLUME, now + 0.01)
+      source = oscillator
+    }
     envelope.gain.linearRampToValueAtTime(0, now + seconds)
-    oscillator.connect(envelope).connect(new StereoPannerNode(ctx, { pan })).connect(ctx.destination)
-    oscillator.start(now)
-    oscillator.stop(now + seconds)
+    source.start(now)
+    source.stop(now + seconds)
   }
 
   return {

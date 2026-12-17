@@ -57,7 +57,7 @@ export type SoundName =
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
   | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
   | 'step.walk' | 'step.sprint'
-  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'pack.chitter'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'pack.chitter'
   | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
@@ -175,8 +175,25 @@ export interface FirstPersonView {
   readonly rain: boolean
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
+  /**
+   * Sounds the view keeps time for itself (R55, R59: a warned animal's hiss, again and again while it
+   * shadows you), each keyed per occurrence and listed for a short while, so the shell plays each key
+   * once however many frames list it or however many ticks a slow frame spans.
+   */
+  readonly moments: readonly OpeningMoment[]
+  /**
+   * R54, R55, R59: the eyes of the animals that look at you, as points in the dark: `look` while a
+   * hunter's sight clock runs (it has looked up from its food), `marked` once it warns or comes for
+   * you. An animal that ignores you shows none. The animal is the meter.
+   */
+  readonly glints: readonly Glint[]
   /** R41, R51: the opening scene while it plays; null otherwise. */
   readonly opening: OpeningView | null
+}
+
+export interface Glint {
+  readonly at: Vec3
+  readonly kind: 'look' | 'marked'
 }
 
 /**

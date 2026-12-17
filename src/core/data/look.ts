@@ -88,10 +88,13 @@ export const FAR_LIGHTS = {
    * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
    */
   kinds: {
-    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0 },
-    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0 },
-    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1 },
-    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1 },
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false },
+    // R54, R59: an animal's eyes on you (FirstPersonView.glints): one frame pixel each at any distance, and they do not fade near the eye as a lamp's point gives way to its lamp.
+    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true },
+    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
@@ -170,9 +173,10 @@ export const DRESSING = {
   vergeScale: [0.6, 1.05],
   /** A palm on each open verge of a walk cell, so the walk is an avenue whose turns hide what is ahead. */
   vergePalms: 1,
-  palmScale: [0.85, 1.15],
+  // art/ingame: trees at the look's own size (one scale for trees, docs/art/looks/brochure.md).
+  palmScale: [1, 1],
   /** Canopy trees stand on the level's trunks (its colliders); the understorey fills between. */
-  treeScale: [1.0, 1.45],
+  treeScale: [1, 1],
   forestUnderstorey: 7,
   understoreyScale: [0.6, 1.1],
   rosetteScale: [0.5, 0.95],
@@ -210,6 +214,15 @@ export const MAP_FACE = {
   /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
   picture: [976, 602],
   margin: 12,
+  /** R42: the paper shows the park as built, this many site cells round it, not the whole site's field. */
+  fitCells: 1.5,
+  /**
+   * A blue-ink note is this many site cells across on the paper, and no fewer than `noteMin` pixels;
+   * its strokes are `noteLine` pixels of the face, about two pixels of the night's print as the map is held.
+   */
+  noteCells: 1.1,
+  noteMin: 8,
+  noteLine: 6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   paper: '#f4e9c8',
@@ -239,4 +252,47 @@ export const HELD_DEPTH = { share: 0.02 } as const
  * R59, R61: how a warned hunter shows it, with no meter: it stops feeding and watches you, and the
  * large one bares its teeth (its roar clip, played once) for this long from the moment it warns.
  */
-export const WARNING = { roarSeconds: 1.2 } as const
+export const WARNING = {
+  roarSeconds: 1.2,
+  /** R55, R59: a warned animal hisses every this many seconds while it shadows you, each at its own moment. */
+  hissEverySeconds: 2.4,
+  /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
+  hissStagger: 0.53,
+  /** Seconds a keyed sound stays listed in the view, so a slow frame still plays it (FirstPersonView.moments). */
+  momentWindow: 0.5,
+  /** When animals turn on you together, each one's call follows the one before by this many seconds. */
+  callStagger: 0.09,
+  /** Calls of one turn heard at most: the nearest ones. */
+  callsAtMost: 6,
+  /** A shadowing animal this close to the spot it keeps from you stands and watches (the rules' own step, animals/step.ts shadow). */
+  standMetres: 0.5,
+} as const
+
+/**
+ * R50: footfalls heard from an animal walking near you (FirstPersonView.moments): one every this many
+ * seconds of its walk, out to this many metres, at this volume before distance. The diplodocus is the
+ * one thing in the night not hunting you, and the ground says where it is.
+ */
+export const FOOTFALLS = {
+  'animal.diplodocus': { everySeconds: 0.6, metres: 45, volume: 1 },
+} as const
+
+/**
+ * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
+ * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
+ * centre, and half the gap between them. Measured from the look's heads (the head mesh's box in each
+ * clip, src/assets/looks/brochure/runners.ts and animal.apex.ts). An eye shows only while the animal
+ * faces you within `facingDegrees`.
+ */
+export const EYES = {
+  facingDegrees: 70,
+  /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
+  nearPixels: 2,
+  nearMetres: 12,
+  assets: {
+    'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05 },
+    'animal.velociraptor': { watch: [1.33, 0.95], moving: [1.19, 1.03], half: 0.24 },
+    'animal.dilophosaurus': { watch: [2.18, 1.85], moving: [1.93, 1.97], half: 0.28 },
+    'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75 },
+  },
+} as const
