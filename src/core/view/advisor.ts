@@ -13,7 +13,7 @@ import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { walkCheck } from '../park/facts.ts'
 import { aimM, bestMove, moveSpecies, nextAnimal, plannedValueM, type Move } from '../ratings/advice.ts'
-import { ratePark } from '../ratings/rate.ts'
+import { ipoValueM } from '../ratings/funding.ts'
 
 const line = (key: string, text: string): AdvisorLine => ({ key, text })
 
@@ -93,7 +93,8 @@ export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusal
   // A pen nobody sees earns nothing: the walk has to come by it first.
   const unseen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id))
   if (unseen) return stepFor({ code: 'missing', what: 'view' }, park)
-  if (ratePark(park, risk).valuationM >= aimM()) return line('open', STEP_LINES.open)
+  // The bridge round keeps the week's incidents, kills and drill: the IPO number is what the bell would say, not the rating.
+  if (ipoValueM(park, risk) >= aimM()) return line('open', STEP_LINES.open)
   const move = bestMove(park, risk, round)
   if (move) return moveLine(park, move.move)
   const wish = nextAnimal(park, risk, round, 0, false)

@@ -296,6 +296,7 @@ function reportFirstHalf(all: readonly FirstHalf[]): void {
       .sort((a, b) => Math.abs(b.perRun) - Math.abs(a.perRun))
     console.log(`moved value most (sum a run, over ${runs.length}): ${ranked.slice(0, 6).map((m) => `${m.label} ${m.perRun >= 0 ? '+' : ''}${money(m.perRun)} (${m.n}x)`).join('; ')}`)
     for (const r of runs.filter((x) => x.stuck !== null)) console.log(`STUCK seed ${r.seed}: ${r.stuck}`)
+    for (const r of runs.filter((x) => x.bells.some((b) => b.outcome !== "public"))) console.log(`MISSED seed ${r.seed}: ${r.bells.map((b) => `${money(b.valueM)} ${b.outcome}`).join(', ')}`)
   }
 }
 
