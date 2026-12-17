@@ -60,3 +60,11 @@ export function printedFace(b: Masonry, w: number, h: number, pos: [number, numb
   })
   return part(b.g, mat, new T.PlaneGeometry(w, h), '#ffffff', pos)
 }
+
+/** Raised map-table enamel, outlined in plan in metres with the nose toward +Z. */
+export function mapPlate(b: Masonry, outline: readonly (readonly [number, number])[], y: number,
+  thickness: number, scale: number, color: string) {
+  const shape = new T.Shape(outline.map(([x,z]) => new T.Vector2(x*scale, -z*scale)))
+  const geo = new T.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }).rotateX(-Math.PI/2)
+  return part(b.g,b.m,geo,color,[0,y,0])
+}

@@ -125,7 +125,7 @@ export const ASSETS = [
   { name: 'fx.stun', size: [2, 2, 2], pivot: 'centre', clips: ['fire'], what: 'Stun-round burst on the console map.' },
 
   // Markers drawn in the builder and on the console.
-  { name: 'marker.team', size: [3, 3, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
+  { name: 'marker.team', size: [3, 0.7, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
   { name: 'marker.incident', size: [6, 6, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
   { name: 'marker.relay', size: [2, 8, 2], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
 
