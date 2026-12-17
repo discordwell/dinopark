@@ -1,0 +1,22 @@
+import { define } from '../definition.ts'
+import { effect, flecks, kite } from '../fx-stock.ts'
+import { Cut, arc, gold, paper, tau, tile } from '../ink.ts'
+
+export default define('fx.spark', (press) => {
+  const m = new Cut(press)
+  m.surface = tile.pin
+  kite(m, paper, gold)
+  // A little crown over the reset switch. The star points fan out at
+  // different speeds and turn down as the spark loses its heat.
+  const sparks = flecks(m, 11, (part, i, u) => {
+    const [x, z] = arc(i, 11)
+    const height = 0.34 + 0.109 * (i % 4)
+    const t = 0.26 + u * 0.74
+    const r = (0.46 - 0.087 * (i % 3)) * Math.sqrt(t)
+    const w = (0.032 - 0.005 * (i % 3)) * (1 - u * u)
+    part.position.set(x * r, height * t - 0.61 * u * u, z * r - 0.046)
+    part.rotation.set(0.79 - height * 0.68 + 2.19 * u, i * tau / 11, 0, 'YXZ')
+    part.scale.set(w, w * (3.5 - u), w)
+  })
+  return effect([sparks.mesh], 'on', 0.61, sparks.pose)
+})
