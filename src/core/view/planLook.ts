@@ -41,6 +41,10 @@ export const FENCE_LOOK: Readonly<Record<FenceTier, { readonly colour: string; r
 
 /** The plan's ground and marks. */
 export const PLAN_COLOUR = {
+  /** Meadow fern (#759758 in the style packet, lifted to read the same under the plan's sun), and the patches mottling it. */
+  meadow: '#86a85c',
+  meadowLight: '#a9c46e',
+  meadowDark: '#6a8e4e',
   /** Paddock spring green: the floor inside a pen. */
   paddock: '#92ac60',
   /** Beyond the site's edge. */

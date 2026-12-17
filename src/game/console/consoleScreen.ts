@@ -9,7 +9,8 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY, memberId, viewId } from '../../core/ids.ts'
-import { createPanel, createTopDownScene, esc, money, mountOverlay, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
+import { createPanel, esc, money, mountOverlay } from '../builder/panels.ts'
+import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
 import type { MountConsole } from '../screens.ts'
 
 /** Section 6's toggle, its prices read from the tables (r50, r52). */

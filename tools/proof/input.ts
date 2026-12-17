@@ -11,7 +11,6 @@ import type { GameState } from '../../src/contract/game.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
 import type { ScreenView } from '../../src/contract/view.ts'
 import type { ParkState } from '../../src/contract/park.ts'
-import { FENCES } from '../../src/core/data/parts.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 
@@ -181,9 +180,19 @@ export async function button(page: Page, text: string, within = 'body'): Promise
  * goes instead and the returned command says so.
  */
 export async function pickTool(page: Page, command: BuilderCommand): Promise<BuilderCommand | null> {
-  const label = paletteLabel(command)
-  if (label === null) return null
-  await page.locator('.dp-left button', { hasText: label }).first().click()
+  const key = paletteKey(command)
+  if (key === null) return null
+  // The palette is a drawer on a small window and shows one group at a time: open both as a person would.
+  if (await page.locator('.dp-left.folded').count()) {
+    await page.locator('.dp-left button[data-fold="left"]').click()
+    await step(page, 0)
+  }
+  const tile = page.locator(`.dp-left button[data-key="${key}"]`)
+  if ((await tile.count()) === 0) {
+    await page.locator(`.dp-left button[data-group="${GROUP_OF[key.split(':')[0]!]}"]`).click()
+    await step(page, 0)
+  }
+  await tile.first().click()
   await step(page, 0)
   if (command.kind === 'inspect') {
     await page.locator('.dp-left select[data-action="cover"]').selectOption(String(command.cover))
@@ -202,32 +211,26 @@ export async function pickTool(page: Page, command: BuilderCommand): Promise<Bui
   return command
 }
 
-const SPECIES_LABEL: Record<string, string> = {
-  gallimimus: 'Gallimimus pen',
-  stegosaurus: 'Stegosaurus pen',
-  triceratops: 'Triceratops pen',
-  dilophosaurus: 'Dilophosaurus pen',
-  velociraptor: 'Velociraptor pen',
-  tyrannosaurus: 'Tyrannosaurus pen',
-}
-const BUILDING_LABEL: Record<string, string> = { visitorCenter: 'Visitor center', lab: 'Research lab', bunker: 'Command bunker', strongpoint: 'Strongpoint' }
+/** The palette group each tile kind sits in (src/game/builder/builderScreen.ts, PaletteEntry.group). */
+const GROUP_OF: Record<string, string> = { building: 'buildings', pen: 'pens', tier: 'fences', walk: 'walk', view: 'walk', glass: 'walk', station: 'security', tunnel: 'security', inspectPen: 'tools', remove: 'tools' }
 
-function paletteLabel(command: BuilderCommand): string | null {
+/** The palette tile's data-key for a command (entryKey in src/game/builder/builderScreen.ts). */
+function paletteKey(command: BuilderCommand): string | null {
   switch (command.kind) {
     case 'placeBuilding':
-      return BUILDING_LABEL[command.building] ?? null
+      return `building:${command.building}`
     case 'placePen':
-      return SPECIES_LABEL[command.species] ?? null
+      return `pen:${command.species}`
     case 'placeView':
-      return command.view === 'platform' ? 'Viewing platform' : 'Feeding deck'
+      return `view:${command.view}`
     case 'placeStation':
-      return 'Security station'
+      return 'station'
     case 'extendWalk':
-      return 'Guest walk'
+      return 'walk'
     case 'setTier':
-      return `${FENCES[command.tier].name} fence`
+      return `tier:${command.tier}`
     case 'inspect':
-      return 'Inspect a pen'
+      return 'inspectPen'
     default:
       return null
   }

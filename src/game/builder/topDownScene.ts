@@ -4,7 +4,7 @@
  * the plan's own marks (pen floors, fence lines by tier, the site's edge), the animals ambling in
  * their pens, flat cell marks (the ghost, the regulation, alarms) and labels pinned to the ground.
  */
-import { BufferGeometry, Color, DirectionalLight, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type Light } from 'three'
+import { BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type Light } from 'three'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { EntityView, PenPlan } from '../../contract/view.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
@@ -87,6 +87,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const fog = stage.scene.fog
   stage.scene.fog = null
 
+  // From hundreds of metres up, the walking camera's 5 cm near plane leaves no depth precision for
+  // tiles a centimetre apart; the plan's camera is never nearer than tens of metres.
+  const clip = { near: stage.camera.near, far: stage.camera.far }
+  stage.camera.near = 12
+  stage.camera.far = 8000
+  stage.camera.updateProjectionMatrix()
+
   const rig = siteRig(W, D)
   const pointer = createBuilderPointer({
     canvas: stage.renderer.domElement,
@@ -114,6 +121,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   surround.position.set(W / 2, -0.3, D / 2)
   surround.receiveShadow = true
   root.add(surround)
+  root.add(meadow(W, D, own))
   const kerb = matte(PLAN_COLOUR.siteEdge)
   const edge = 3
   for (const [x, z, w, d] of [
@@ -231,25 +239,39 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       labelLayer.append(el)
       labelEls.push(el)
     }
+    const shown: { el: HTMLDivElement; x: number; y: number; w: number; h: number }[] = []
     labelEls.forEach((el, i) => {
       const label = labels[i]
       const at = label ? toScreen(label.x, label.z) : null
       el.hidden = !label || !at
       if (!label || !at) return
-      el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`
       const className = `dp-label ${label.kind}`
       if (el.className !== className) el.className = className
       if (el.textContent !== label.text) el.textContent = label.text
       const colour = label.colour ?? ''
       if (el.style.borderColor !== colour) el.style.borderColor = colour
+      shown.push({ el, x: at.x, y: at.y, w: el.offsetWidth, h: el.offsetHeight })
     })
+    // Labels of neighbouring cells would sit on one another: from the top down, push each below any it meets.
+    shown.sort((a, b) => a.y - b.y)
+    const placed: typeof shown = []
+    for (const label of shown) {
+      for (let tries = 0; tries < 8; tries++) {
+        const hit = placed.find((p) => Math.abs(p.x - label.x) < (p.w + label.w) / 2 + 2 && Math.abs(p.y - label.y) < (p.h + label.h) / 2 + 1)
+        if (!hit) break
+        label.y = hit.y + (hit.h + label.h) / 2 + 1
+      }
+      placed.push(label)
+      label.el.style.transform = `translate(${label.x}px, ${label.y}px) translate(-50%, -50%)`
+    }
   }
 
   /** The pens' animals walk their pens; a stunned one lies where it is. */
   let time = 0
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
-    return entities.map((e) => {
+    // The plan draws its own meadow (meadow() below) where the walking world's tile would be.
+    return entities.filter((e) => e.asset !== 'ground.park').map((e) => {
       const pen = byKey.get(e.key)
       if (!pen || e.clip === 'stunned') return e
       const pose = roam(pen, time)
@@ -278,6 +300,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       layer.dispose()
       lights.dispose()
       for (const light of stageLights) light.visible = true
+      Object.assign(stage.camera, clip)
+      stage.camera.updateProjectionMatrix()
       if (stage.scene.fog === null) stage.scene.fog = fog
       root.removeFromParent()
       for (const g of penGeometries) g.dispose()
@@ -287,73 +311,44 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 }
 
-/** Escapes text for innerHTML. */
-export const esc = (text: string): string =>
-  text.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch)
-
-/** Money in millions as the panels print it. */
-export const money = (m: number): string => `$${m.toFixed(1)}M`
-
-/** One shared stylesheet for the builder's and the console's plain panels. */
-export const PANEL_CSS = `
-.dp-panel{position:absolute;pointer-events:auto;background:rgba(18,26,24,.86);color:#e8efe9;font:13px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:4px;overflow:auto;box-sizing:border-box}
-.dp-panel h3{margin:4px 0;font-size:13px;color:#ffd23f}
-.dp-panel button{font:inherit;margin:2px 0;padding:3px 6px;background:#2d3b37;color:#e8efe9;border:1px solid #50615b;border-radius:3px;cursor:pointer;text-align:left}
-.dp-panel button:disabled{opacity:.4;cursor:default}
-.dp-panel button.on{background:#ffd23f;color:#14201c}
-.dp-panel button.poor{color:#f19a8b}
-.dp-panel .warn{color:#ffb070}
-.dp-panel .bad{color:#ff8a7a}
-.dp-panel .ok{color:#9be29b}
-.dp-panel .dim{color:#9aa9a3}
-.dp-panel table{border-collapse:collapse;width:100%}
-.dp-panel td{padding:1px 4px;vertical-align:top}
-.dp-panel td.n{text-align:right;white-space:nowrap}
-.dp-top{top:8px;left:270px;right:320px;display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap}
-.dp-left{top:8px;left:8px;width:250px;max-height:calc(100vh - 56px)}
-.dp-right{top:8px;right:8px;width:300px;max-height:calc(100vh - 56px)}
-.dp-bottom{bottom:48px;left:50%;transform:translateX(-50%);max-width:60vw}
-.dp-left button,.dp-right button{display:block;width:100%}
-.dp-bar{height:6px;background:#2d3b37;border-radius:3px;overflow:hidden;width:160px}
-.dp-bar>div{height:100%;background:#ffd23f}
-.dp-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.dp-label{position:absolute;left:0;top:0;background:#ffd23f;color:#14201c;font:bold 12px system-ui,sans-serif;padding:1px 5px;border-radius:9px;white-space:nowrap;border:2px solid transparent}
-`
-
-/** Adds a panel to the overlay; `html` is set only when it changes, so buttons survive redraws. */
-export function createPanel(overlay: HTMLElement, className: string, onAction: (action: string, data: DOMStringMap, el: HTMLElement) => void) {
-  const el = document.createElement('div')
-  el.className = `dp-panel ${className}`
-  overlay.append(el)
-  el.addEventListener('click', (e) => {
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')
-    if (target && el.contains(target) && !(target instanceof HTMLSelectElement)) onAction(target.dataset.action ?? '', target.dataset, target)
-  })
-  el.addEventListener('change', (e) => {
-    const target = e.target as HTMLElement
-    if (target instanceof HTMLSelectElement && target.dataset.action) onAction(target.dataset.action, { ...target.dataset, value: target.value }, target)
-  })
-  let html = ''
-  return {
-    el,
-    set(next: string) {
-      if (next === html) return
-      html = next
-      el.innerHTML = next
-    },
-    dispose: () => el.remove(),
+/** Smooth value noise in [0, 1] over the plane, for the meadow's mottling. */
+function mottle(x: number, z: number): number {
+  const hash = (i: number, j: number) => {
+    let h = Math.imul(i * 374761393 + j * 668265263, 1274126177)
+    h ^= h >>> 13
+    return ((Math.imul(h, 1274126177) >>> 0) % 1000) / 1000
   }
+  const octave = (scale: number) => {
+    const fx = x / scale
+    const fz = z / scale
+    const i = Math.floor(fx)
+    const j = Math.floor(fz)
+    const u = (fx - i) ** 2 * (3 - 2 * (fx - i))
+    const v = (fz - j) ** 2 * (3 - 2 * (fz - j))
+    const a = hash(i, j) + (hash(i + 1, j) - hash(i, j)) * u
+    const b = hash(i, j + 1) + (hash(i + 1, j + 1) - hash(i, j + 1)) * u
+    return a + (b - a) * v
+  }
+  return octave(90) * 0.6 + octave(31) * 0.3 + octave(11) * 0.1
 }
 
-/** Takes the overlay's pointer events off the canvas while a screen is up; panels take them back. */
-export function mountOverlay(overlay: HTMLElement) {
-  const style = document.createElement('style')
-  style.textContent = PANEL_CSS
-  overlay.append(style)
-  const before = overlay.style.pointerEvents
-  overlay.style.pointerEvents = 'none'
-  return () => {
-    style.remove()
-    overlay.style.pointerEvents = before
+/** The site's meadow in fern green, mottled lighter and darker, over the whole site. */
+function meadow(W: number, D: number, own: <T extends { dispose(): void }>(thing: T) => T): Mesh {
+  const geometry = own(new PlaneGeometry(W, D, Math.round(W / 6), Math.round(D / 6)).rotateX(-Math.PI / 2))
+  const position = geometry.getAttribute('position')
+  const light = new Color(PLAN_COLOUR.meadowLight)
+  const dark = new Color(PLAN_COLOUR.meadowDark)
+  const base = new Color(PLAN_COLOUR.meadow)
+  const colour = new Color()
+  const colours: number[] = []
+  for (let i = 0; i < position.count; i++) {
+    const n = mottle(position.getX(i) + W / 2, position.getZ(i) + D / 2)
+    colour.copy(base).lerp(n > 0.5 ? light : dark, Math.min(1, Math.abs(n - 0.5) * 3))
+    colours.push(colour.r, colour.g, colour.b)
   }
+  geometry.setAttribute('color', new Float32BufferAttribute(colours, 3))
+  const mesh = new Mesh(geometry, own(new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })))
+  mesh.position.set(W / 2, 0, D / 2)
+  mesh.receiveShadow = true
+  return mesh
 }

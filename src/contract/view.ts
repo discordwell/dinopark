@@ -170,6 +170,8 @@ export interface GhostView {
   /** One sentence per refusal, from `describeRefusal`. */
   readonly why: readonly string[]
   readonly refusals: readonly Refusal[]
+  /** What placing it would do: the park's valuation, thrill and fear after it (the demo's thrill in the seed round). Null when refused. */
+  readonly after?: { readonly valuationM: number; readonly thrill: number; readonly fear: number } | null
 }
 
 export interface PaletteEntry {
@@ -178,6 +180,10 @@ export interface PaletteEntry {
   readonly costM: number
   readonly affordable: boolean
   readonly allowed: boolean
+  /** Why it is not allowed now, in a few words ("From Series A", "Already placed"); null when allowed. */
+  readonly why: string | null
+  /** Which group of the palette it belongs to. */
+  readonly group: 'buildings' | 'pens' | 'fences' | 'walk' | 'security' | 'tools'
   /** R2: the risky acts carry a warning in the game. */
   readonly warning: string | null
 }
@@ -240,6 +246,8 @@ export interface BuilderView {
   /** Pens that are hungry, as a line from predator to herbivore. */
   readonly hungryLinks: readonly { readonly from: PenId; readonly to: PenId }[]
   readonly ratings: RatingsPanel
+  /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
+  readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
   /** Why the main button (present the demo, open the park) is refused, if it is. */
   readonly advance: { readonly label: string; readonly refusals: readonly string[] }
   readonly riskScore: number

@@ -18,11 +18,11 @@ import { RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
-import { checkCommand, describeRefusal } from '../park/commands.ts'
+import { applyCommand, checkCommand, describeRefusal } from '../park/commands.ts'
 import { allPenFacts, gapBetween, riskScore, serviceRoads, walkCheck } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
-import { gateReport } from '../ratings/funding.ts'
+import { demoDay, gateReport } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { PLAN_LOOK } from './planLook.ts'
 import { soundsFor } from './sounds.ts'
@@ -257,21 +257,28 @@ const partCost = (kind: keyof typeof PARTS): number => {
 export const penPrice = (species: SpeciesId, errand: MemberId | null): number =>
   pricePerSide(SPECIES[species].builder.side) + SPECIES[species].builder.priceM + (errand === null ? MONEY.deliveryM : 0)
 
+/** Why a palette entry is shut in this round, in a few words. */
+const LATER_ONLY = 'From Series A'
+
 function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): PaletteEntry[] {
   const cash = cashOf(park)
   const seed = round === 'seed'
-  const entry = (tool: BuilderTool, label: string, costM: number, allowed: boolean, warning: string | null = null): PaletteEntry => ({
+  const entry = (tool: BuilderTool, group: PaletteEntry['group'], label: string, costM: number, why: string | null, warning: string | null = null): PaletteEntry => ({
     tool,
+    group,
     label,
     costM,
     affordable: costM <= cash,
-    allowed,
+    allowed: why === null,
+    why,
     warning,
   })
+  const later = seed ? LATER_ONLY : null
   const out: PaletteEntry[] = []
   for (const building of [...SEED_BUILDINGS, ...LATER_BUILDINGS]) {
     const placed = park[building] !== null
-    out.push(entry({ tool: 'building', building }, PARTS[BUILDING_PART[building]].name, partCost(BUILDING_PART[building]), !placed && SEED_BUILDINGS.includes(building) === seed))
+    const why = placed ? 'Already placed' : SEED_BUILDINGS.includes(building) === seed ? null : seed ? LATER_ONLY : 'Seed round only'
+    out.push(entry({ tool: 'building', building }, 'buildings', PARTS[BUILDING_PART[building]].name, partCost(BUILDING_PART[building]), why))
   }
   const held = cursor.tool
   for (const species of SPECIES_IDS) {
@@ -280,25 +287,28 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
     out.push(
       entry(
         { tool: 'pen', species, errand },
+        'pens',
         `${spec.name} pen (${spec.builder.side}x${spec.builder.side})`,
         penPrice(species, errand),
-        !seed || spec.builder.starter,
+        !seed || spec.builder.starter ? null : 'Not a starter: from Series A',
         errand === null ? null : riskWarning(park, 'errand', errand),
       ),
     )
   }
   for (const tier of [1, 2, 3] as const satisfies readonly FenceTier[]) {
-    out.push(entry({ tool: 'tier', tier }, `${FENCES[tier].name} fence (per fence cell)`, FENCES[tier].costPerFenceCellM, !seed))
+    out.push(entry({ tool: 'tier', tier }, 'fences', `${FENCES[tier].name} fence (per fence cell)`, FENCES[tier].costPerFenceCellM, null))
   }
-  out.push(entry({ tool: 'walk' }, `${PARTS.path.name} (per cell)`, partCost('path'), true))
-  out.push(entry({ tool: 'view', kind: 'platform' }, PARTS.platform.name, partCost('platform'), true))
-  out.push(entry({ tool: 'view', kind: 'deck' }, PARTS.deck.name, partCost('deck'), !seed))
-  out.push(entry({ tool: 'glass' }, `${PARTS.glass.name} (per cell)`, partCost('glass'), !seed))
-  out.push(entry({ tool: 'station' }, PARTS.station.name, partCost('station'), !seed))
-  out.push(entry({ tool: 'tunnel' }, `${PARTS.keeperTunnel.name} (per cell)`, partCost('keeperTunnel'), !seed))
-  out.push(entry({ tool: 'remove' }, 'Remove', 0, true))
+  out.push(entry({ tool: 'walk' }, 'walk', `${PARTS.path.name} (per cell)`, partCost('path'), later))
+  // The seed round takes one viewing point, on the demo pen.
+  const view = seed && park.views.length > 0 ? 'The demo has its viewing point' : null
+  out.push(entry({ tool: 'view', kind: 'platform' }, 'walk', PARTS.platform.name, partCost('platform'), view))
+  out.push(entry({ tool: 'view', kind: 'deck' }, 'walk', PARTS.deck.name, partCost('deck'), view))
+  out.push(entry({ tool: 'glass' }, 'walk', `${PARTS.glass.name} (per cell)`, partCost('glass'), later))
+  out.push(entry({ tool: 'station' }, 'security', PARTS.station.name, partCost('station'), later))
+  out.push(entry({ tool: 'tunnel' }, 'security', `${PARTS.keeperTunnel.name} (per cell)`, partCost('keeperTunnel'), later))
+  out.push(entry({ tool: 'remove' }, 'tools', 'Remove', 0, null))
   const cover = held.tool === 'inspectPen' ? held.cover : freeMember(park, risk)
-  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'Inspect a pen', 0, !seed, riskWarning(park, 'inspect', cover)))
+  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'tools', 'Inspect a pen', 0, later, riskWarning(park, 'inspect', cover)))
   return out
 }
 
@@ -399,11 +409,20 @@ export type BuilderGhost = GhostView & { readonly command: BuilderCommand }
 export const ghostCommand = (ghost: GhostView | null): BuilderCommand | null =>
   ghost !== null && 'command' in ghost ? (ghost as BuilderGhost).command : null
 
+/** The park's valuation, thrill and fear after `command`; in the seed round the demo's thrill stands for thrill. */
+function forecast(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): GhostView['after'] {
+  const applied = applyCommand(park, risk, command, round)
+  if (!('park' in applied)) return null
+  const r = ratePark(applied.park, applied.risk)
+  const thrill = round === 'seed' ? demoDay(applied.park, applied.risk).demoThrill : r.thrill
+  return { valuationM: r.valuationM, thrill, fear: r.fear }
+}
+
 function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): BuilderGhost | null {
   const at = commandAt(park, cursor)
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command }
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round) }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,
@@ -412,6 +431,7 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
     why: check.refusals.map(describeRefusal),
     refusals: check.refusals,
     command: at.command,
+    after: null,
   }
 }
 
@@ -486,6 +506,11 @@ function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): Builde
   }
 }
 
+function demoOf(park: ParkState, risk: RiskRecord): BuilderView['demo'] {
+  const demo = demoDay(park, risk)
+  return { thrill: demo.demoThrill, needed: demo.gate, raiseM: gateReport(park, risk, 'seriesA').valuationM }
+}
+
 const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 'ipo', bridge: 'ipo', betweenDays: 'ipo' }
 
 export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
@@ -510,6 +535,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
     hungryLinks: hungryLinks(park, risk),
     ratings,
+    demo: round === 'seed' ? demoOf(park, risk) : null,
     advance: advanceOf(park, risk, round),
     riskScore: riskScore(risk),
     detail: park.detail.map((m) => ({ member: m.id, name: m.name, named: named.has(m.id) })),
