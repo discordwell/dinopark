@@ -10,8 +10,7 @@ export function advanceDemoDay(act: DemoDayAct, _input: { readonly kind: 'contin
     const park: ParkState = { ...act.park, rounds: [...act.park.rounds, { kind: 'seriesA', amountM: result.seriesAM, demoThrill: result.demoThrill }] }
     return { ok: true, state: startBuildAct(act.seed, park, act.risk, 'seriesA'), events: [{ kind: 'actChanged', from: 'demoDay', to: 'build' }] }
   }
-  // r7: below the gate you rebuild the demo. The demo walk was taken (r5: once). DemoDayAct does not
-  // carry the seed act's attempt count, so the rebuild counts from one.
-  const seed: SeedAct = { version: 1, act: 'seed', seed: act.seed, park: act.park, risk: act.risk, walk: null, demoWalked: true, demoAttempts: 1 }
+  // r7: below the gate you rebuild the demo.
+  const seed: SeedAct = { version: 1, act: 'seed', seed: act.seed, park: act.park, risk: act.risk }
   return { ok: true, state: seed, events: [{ kind: 'actChanged', from: 'demoDay', to: 'seed' }] }
 }

@@ -25,7 +25,7 @@ export interface Session {
   /** A console command for the next operations tick; several go one per tick, in order. */
   console(command: ConsoleCommand): void
   setUi(ui: Partial<ScreenUi>): void
-  /** One 30 Hz tick: the held input (and its presses) to a pen walk or the breach, or the next command to operations. */
+  /** One 30 Hz tick: the held input (and its presses) to the breach, or the next command to operations. */
   tick(): void
   takeEvents(): GameEvent[]
 }
@@ -53,21 +53,14 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
   const tick = (): void => {
     const fp = firstPersonOf(input.take())
     switch (game.act) {
-      case 'seed':
-        if (game.walk) run({ act: 'seed', input: { kind: 'walk', input: fp } })
-        return
-      case 'build':
-        if (game.walk) run({ act: 'build', input: { kind: 'walk', input: fp } })
-        return
       case 'operations':
-        // During the test ride the day runs on walk ticks, and a console command (answering a siren
-        // that paused the ride) takes its tick: the day stops for a loose alarm, so it must be answerable.
-        if (game.walk && commands.length === 0) run({ act: 'operations', input: { kind: 'walk', input: fp } })
-        else run({ act: 'operations', input: { kind: 'tick', input: { command: commands.shift() ?? null } } })
+        run({ act: 'operations', input: { kind: 'tick', input: { command: commands.shift() ?? null } } })
         return
       case 'breach':
         run({ act: 'breach', input: fp })
         return
+      case 'seed':
+      case 'build':
       case 'demoDay':
       case 'ipo':
       case 'ending':
@@ -95,16 +88,9 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
         input.act(dino.input)
         return null
       }
-      if (dino.act === 'seed' || dino.act === 'build' || dino.act === 'operations') {
-        const inner = dino.input
-        if (inner.kind === 'walk') {
-          input.act(inner.input)
-          return null
-        }
-        if (inner.kind === 'tick') {
-          if (inner.input.command) commands.push(inner.input.command)
-          return null
-        }
+      if (dino.act === 'operations') {
+        if (dino.input.input.command) commands.push(dino.input.input.command)
+        return null
       }
       return run(dino)
     },

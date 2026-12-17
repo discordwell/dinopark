@@ -7,17 +7,20 @@ import type { FenceTier, SpeciesId } from './park.ts'
 
 export type BuildingKind = 'visitorCenter' | 'lab' | 'bunker' | 'strongpoint'
 
+/** R34: the game places the visitor center and the lab; the player places these two (r39, r41). */
+export type PlacedBuilding = 'bunker' | 'strongpoint'
+
 /** Something placed that `remove` can name. */
 export type PlacedRef =
   | { readonly kind: 'pen'; readonly pen: PenId }
   | { readonly kind: 'view'; readonly view: ViewId }
   | { readonly kind: 'station'; readonly cell: SiteCell }
   | { readonly kind: 'tunnel'; readonly pen: PenId }
-  | { readonly kind: 'building'; readonly building: 'bunker' | 'strongpoint' }
+  | { readonly kind: 'building'; readonly building: PlacedBuilding }
 
 export type BuilderCommand =
-  /** r4, r39, r41. The visitor center and the lab only in the seed act. */
-  | { readonly kind: 'placeBuilding'; readonly building: BuildingKind; readonly corner: SiteCell }
+  /** r39, r41 */
+  | { readonly kind: 'placeBuilding'; readonly building: PlacedBuilding; readonly corner: SiteCell }
   /** r9 to r11. `errand` names the member who escorts the delivery, waiving the fee (a risky act). */
   | { readonly kind: 'placePen'; readonly species: SpeciesId; readonly corner: SiteCell; readonly errand: MemberId | null }
   /** r12 */
@@ -37,9 +40,7 @@ export type BuilderCommand =
   /** r16 */
   | { readonly kind: 'placeTunnel'; readonly pen: PenId }
   | { readonly kind: 'remove'; readonly target: PlacedRef }
-  /** r5: the seed act's one walk into the demo pen. Starts a pen walk. */
-  | { readonly kind: 'demoWalk' }
-  /** r42, r44: an inspection, a risky act; `cover` is the member it names. Starts a pen walk. */
+  /** r42, R33: an inspection, a risky act that resolves at once; `cover` is the member it involves. */
   | { readonly kind: 'inspect'; readonly pen: PenId; readonly cover: MemberId }
   /** r7: show the demo moment to investors. */
   | { readonly kind: 'presentDemo' }
@@ -78,14 +79,13 @@ export type Refusal =
   | { readonly code: 'strongpointTooFarFromWalk'; readonly cells: number; readonly max: number }
   | { readonly code: 'unknownPen'; readonly pen: PenId }
   | { readonly code: 'unknownView'; readonly view: ViewId }
-  | { readonly code: 'alreadyPlaced'; readonly building: BuildingKind }
+  | { readonly code: 'alreadyPlaced'; readonly building: PlacedBuilding }
   | { readonly code: 'noSuchMember'; readonly member: MemberId }
   | { readonly code: 'notStarter'; readonly species: SpeciesId }
   | { readonly code: 'demoPenTaken' }
-  | { readonly code: 'demoWalkTaken' }
   | { readonly code: 'alreadyInspected'; readonly pen: PenId }
   | { readonly code: 'trimTooLong'; readonly count: number; readonly length: number }
-  | { readonly code: 'missing'; readonly what: BuildingKind | 'demoPen' | 'demoMoment' | 'demoWalk' | 'walk' | 'view' }
+  | { readonly code: 'missing'; readonly what: PlacedBuilding | 'demoPen' | 'demoMoment' | 'walk' | 'view' }
   /** r36: these walk cells are more than 10 cells from a station along walk and roads. */
   | { readonly code: 'regulation'; readonly uncovered: readonly SiteCell[] }
 

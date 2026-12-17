@@ -9,7 +9,6 @@ import type { Seed, SiteCell } from '../../src/contract/ids.ts'
 import { advanceGame, newGame } from '../../src/core/game.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, memberId } from '../../src/core/ids.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
-import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { nextBreachInput } from '../../src/core/scripted/breachBot.ts'
 import { nextBuilderInput } from '../../src/core/scripted/builderBot.ts'
 import type { PersonaPlan } from '../../src/core/scripted/personas.ts'
@@ -57,7 +56,6 @@ function inputFor(state: GameState, player: PersonaPlan): GameInput | null {
       return { act: 'demoDay', input: { kind: 'continue' } }
     case 'operations': {
       const command = ordersToCommand(state, player.orders)
-      if (command === null && state.walk !== null) return { act: 'operations', input: { kind: 'walk', input: penWalkAutopilot(state.walk) } }
       return { act: 'operations', input: { kind: 'tick', input: { command } } }
     }
     case 'ipo':

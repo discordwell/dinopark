@@ -122,11 +122,12 @@ const dome = standIn('opening.dome', (root) => {
   // Torn: the patch is gone, shards of the shell hang in round the hole, rubble lies under it.
   const torn = new T.Group()
   root.add(torn)
-  const shard = matte(0x8a8c84, { side: T.DoubleSide })
-  for (let i = 0; i < 7; i++) {
-    const angle = (i / 7) * Math.PI * 2
-    const s = box(torn, shard, [0.9 + (i % 3) * 0.35, 0.08, 0.7 + (i % 2) * 0.4], [TEAR.x + Math.cos(angle) * TEAR_RADIUS * 0.95, TEAR.y + Math.sin(angle) * TEAR_RADIUS * 0.8, TEAR.z + 0.55])
-    s.rotation.set(0.9 + (i % 3) * 0.3, angle, 0.5 * Math.sin(i * 2.1))
+  // Small, dark and bent in at the rim, so the hole's edge reads ragged rather than as boards in the air.
+  const shard = matte(0x4a4c48, { side: T.DoubleSide })
+  for (let i = 0; i < 9; i++) {
+    const angle = (i / 9) * Math.PI * 2 + 0.3
+    const s = box(torn, shard, [0.35 + (i % 3) * 0.15, 0.06, 0.3 + (i % 2) * 0.2], [TEAR.x + Math.cos(angle) * TEAR_RADIUS * 0.85, TEAR.y + Math.sin(angle) * TEAR_RADIUS * 0.75, TEAR.z + 0.25])
+    s.rotation.set(1.3 + (i % 3) * 0.2, angle, 0.4 * Math.sin(i * 2.1))
   }
   const rubble = matte(0x5d605c)
   for (let i = 0; i < 9; i++) box(torn, rubble, [0.3 + (i % 3) * 0.2, 0.2 + (i % 2) * 0.15, 0.35 + (i % 4) * 0.1], [Math.sin(i * 2.4) * 1.6, 0.15, TEAR.z + 1.2 + Math.cos(i * 1.7) * 0.7]).rotation.y = i

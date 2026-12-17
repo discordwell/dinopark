@@ -25,16 +25,17 @@ export const SET = {
   tunnelMiddle: OPENING_PLAN.tunnel.lengthMetres / 2,
   domeCentre: OPENING_PLAN.tunnel.lengthMetres + OPENING_PLAN.domeRadiusMetres,
   /** The console stands across the axis ahead of where you stand at the cut, its front to you, low enough to see the tear over it. */
-  console: { u: 0, v: OPENING_PLAN.spawn.v + 2.7 },
+  console: { u: 0, v: OPENING_PLAN.spawn.v + 3.4 },
   /**
-   * Where the member in the room is drawn when the rules put them outside the cut's view: at the
-   * console's right end, in sight (asked of the gameplay lane on 2026-12-17; a no-op once the rules
-   * place them within `inViewRadians` of straight ahead).
+   * Where the member in the room is drawn when the rules put them outside the cut's view: between
+   * you and the console, a little to the right, so the claw takes him in front of its lit screens
+   * (asked of the gameplay lane on 2026-12-17; a no-op once the rules place them within
+   * `inViewRadians` of straight ahead).
    */
-  memberStage: { u: 1.9, v: OPENING_PLAN.spawn.v + 3 },
+  memberStage: { u: 0.8, v: OPENING_PLAN.spawn.v + 1.9 },
   inViewRadians: 0.6,
-  /** Height of the tear in the dome above the console, and of the claw's grip when it has the member. */
-  tearHeight: 2.6,
+  /** Height of the claw's grip at the tear in the dome above the console, and when it closes on the member. */
+  tearHeight: 3.3,
   gripHeight: 1.45,
   /** The member hangs this far below the claw's grip. */
   hangBelow: 1.25,
@@ -183,12 +184,16 @@ function reachOf(level: BreachLevel, claw: Vec2): number {
   return clamp01(distance(claw, hole) / Math.max(1e-6, distance(member, hole)))
 }
 
-/** The claw's grip as drawn: as far from the tear toward the drawn member as the rules' claw is toward theirs, high at the tear and low at the man. */
+/**
+ * The claw's grip as drawn: as far from the tear toward the drawn member as the rules' claw is toward
+ * theirs, high at the tear and low at the man. It stays high until it is close, so the man it carries
+ * off clears the console.
+ */
 function gripOf(level: BreachLevel, claw: Vec2): Vec3 {
   const reach = reachOf(level, claw)
   const hole = openingPoint(level, OPENING_PLAN.hole)
   const member = openingPoint(level, memberPlan())
-  return on(add(hole, scale(sub(member, hole), reach)), lerp(SET.tearHeight, SET.gripHeight, reach))
+  return on(add(hole, scale(sub(member, hole), reach)), lerp(SET.tearHeight, SET.gripHeight, reach ** 3))
 }
 
 /** Seconds into the pair's scene: the `outside` beat's own clock, carried on through `map`. */
@@ -377,7 +382,7 @@ type Controls = 'keys' | 'touch'
 
 const WORDS: Readonly<Record<Controls, Readonly<Record<'run' | 'door' | 'map', string>>>> = {
   keys: { run: 'hold Shift and W to run', door: 'Hold E to shut the door.', map: 'Press E to pick up the map.' },
-  touch: { run: 'push the stick all the way to run', door: 'Hold Use to shut the door.', map: 'Tap Use to pick up the map.' },
+  touch: { run: 'push the stick under your left thumb all the way to run', door: 'Hold Use to shut the door.', map: 'Tap Use to pick up the map.' },
 }
 
 /** Where the tunnel's mouth is from where you look, in words. */

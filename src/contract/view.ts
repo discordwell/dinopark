@@ -7,7 +7,7 @@
  * World positions are metres: x east, y up, z south.
  */
 import type { AssetName, ClipName } from './asset-names.ts'
-import type { BuildingKind, Refusal, RegulationOverlay } from './builder.ts'
+import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, SpeciesId, Terrain } from './park.ts'
 import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
@@ -66,7 +66,7 @@ export interface SoundCue {
   readonly volume: number
 }
 
-// ---------------------------------------------------------------- first person: breach and pen walks
+// ---------------------------------------------------------------- first person: the breach
 
 export interface CameraView {
   readonly at: Vec3
@@ -125,11 +125,11 @@ export interface HudView {
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
-  /** The breach map, drawn while the player holds the map key; null in a pen walk. */
+  /** The breach map, drawn while the player holds the map key. */
   readonly map: MapView | null
   /** Lines of the radio roll call while it is on screen (R5). */
   readonly rollCall: readonly string[] | null
-  /** A full-screen caption: "Saved", "Reloading at the north station", the R2 warning on a pen walk. */
+  /** A full-screen caption: "Saved", "Reloading at the north station". */
   readonly caption: string | null
   readonly reloads: number
 }
@@ -157,7 +157,6 @@ export interface OpeningView {
 }
 
 export interface FirstPersonView {
-  readonly mode: 'breach' | 'penWalk'
   readonly camera: CameraView
   /** Things that move or change: animals, members, relays, gates, flares, effects, the hands. */
   readonly entities: readonly EntityView[]
@@ -191,7 +190,7 @@ export interface AdvisorLine {
 /** The builder screen's own state: which tool is in hand and where the pointer is. Not game state. */
 export type BuilderTool =
   | { readonly tool: 'inspect' }
-  | { readonly tool: 'building'; readonly building: BuildingKind }
+  | { readonly tool: 'building'; readonly building: PlacedBuilding }
   | { readonly tool: 'pen'; readonly species: SpeciesId; readonly errand: MemberId | null }
   | { readonly tool: 'tier'; readonly tier: FenceTier }
   | { readonly tool: 'walk' }
@@ -302,8 +301,11 @@ export interface BuilderView {
   /** Why the main button (present the demo, open the park) is refused, if it is. */
   readonly advance: { readonly label: string; readonly refusals: readonly string[] }
   readonly riskScore: number
-  /** The detail roster with who is free to name in a risky act (r44). */
-  readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly named: boolean }[]
+  /**
+   * R37: the member the game sends on an errand (the first not yet named in a risky act), never
+   * shown by name before the break; null when there is none.
+   */
+  readonly escort: MemberId | null
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
   /** How many different pens the guest walk passes, once it is whole (the advisor's cue for the owner's `expect` line). */
@@ -346,8 +348,11 @@ export interface ConsoleView {
   readonly canRebuild: boolean
   readonly canStartDay: boolean
   readonly canRingBell: boolean
-  /** r43, r44: the decks it can take, the warning, and the spotter it names. */
-  readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly taken: boolean }
+  /**
+   * r43, r44, R33: the decks it can take, the warning, and the spotter the game sends (never shown
+   * by name before the break, R37); `status` says when it is booked or done, null before.
+   */
+  readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly spotter: MemberId | null; readonly taken: boolean; readonly status: string | null }
   /** The bolt-hole and drill note the console shows (r40, r57). */
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */

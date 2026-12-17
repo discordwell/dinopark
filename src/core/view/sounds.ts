@@ -18,12 +18,8 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return [cue('ui.cash')]
     case 'removed':
       return [cue('ui.click')]
-    case 'walkStarted':
-      return [cue('door.open')]
-    case 'walkFound':
+    case 'inspected':
       return [cue('ui.click')]
-    case 'walkEnded':
-      return [cue('door.open')]
     case 'riskTaken':
       return [cue('ui.refuse', null, 0.6)]
     // operations

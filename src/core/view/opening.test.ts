@@ -151,7 +151,7 @@ describe('R51 a death in the opening', () => {
     const caught = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0)!
     expect(caught.view.opening!.caught).toBeGreaterThan(0.9)
     expect(caught.line).toMatch(/^The tunnel is behind you: hold Shift and W to run\.$/)
-    expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/push the stick all the way to run/)
+    expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/push the stick under your left thumb all the way to run/)
     const later = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0 && s.view.opening!.caught === 0)
     expect(later).toBeDefined()
   })

@@ -41,7 +41,7 @@ function walkCells(corners: readonly XY[]): XY[] {
 const errandOf = (plan: ParkPlan, pen: number): number | null =>
   plan.risk.find((a) => a.kind === 'errand' && a.pen === pen)?.member ?? null
 
-/** The seed act: the visitor center, the lab, the first pen (the demo pen) and its first platform. */
+/** The seed act: the first pen (the demo pen) and its first platform; the game placed the visitor center and the lab (R34). */
 export function seedSteps(plan: ParkPlan = THRILL_SEEKER): PlanStep[] {
   const pen = plan.pens[0]
   const view = plan.views.findIndex((v) => v.kind === 'platform' && v.pen === 0)
@@ -49,8 +49,6 @@ export function seedSteps(plan: ParkPlan = THRILL_SEEKER): PlanStep[] {
   if (!pen || !platform) throw new Error(`${plan.name}: no demo pen with a platform`)
   const errand = errandOf(plan, 0)
   return [
-    () => ({ kind: 'placeBuilding', building: 'visitorCenter', corner: at(plan.visitorCenter) }),
-    () => ({ kind: 'placeBuilding', building: 'lab', corner: at(plan.lab) }),
     () => ({ kind: 'placePen', species: pen.species, corner: at(pen.corner), errand: errand === null ? null : memberId(errand) }),
     ...(pen.tier === 1 ? [] : [(ids: PlanIds) => ({ kind: 'setTier', pen: ids.pen(0), tier: pen.tier }) as const]),
     (ids) => ({ kind: 'placeView', view: 'platform', pen: ids.pen(0), cell: at(platform.cells[0] as XY) }),

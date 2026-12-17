@@ -9,11 +9,10 @@ import type { Advance, GameEvent, GameInput, GameState } from '../../contract/ga
 import type { Seed } from '../../contract/ids.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
-import { PEN_WALK } from '../../core/data/risk.ts'
 import { newGame } from '../../core/game.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
-import { breachScenery, penWalkScenery } from '../../core/view/firstPersonView.ts'
+import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
@@ -56,11 +55,9 @@ function attempt<T>(build: () => T, missing: string[]): T | null {
   }
 }
 
-/** Remount when this changes: another screen, another act, another pen walk. */
+/** Remount when this changes: another screen or another act. */
 function mountKey(game: GameState, ui: ScreenUi): string {
-  const screen = screenOf(game, ui)
-  const walk = 'walk' in game && game.walk ? `:${game.walk.purpose}:${game.walk.pen}` : ''
-  return `${screen}:${game.act}${walk}`
+  return `${screenOf(game, ui)}:${game.act}`
 }
 
 /** A screen for views of `kind`; the key changes with the screen, so a view of another kind never reaches it. */
@@ -84,7 +81,6 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
     case 'firstPerson': {
       const scenery = attempt(() => {
         if (game.act === 'breach') return breachScenery(game.level, game.park)
-        if ((game.act === 'seed' || game.act === 'build' || game.act === 'operations') && game.walk) return penWalkScenery(game.park, game.walk)
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)
@@ -130,15 +126,14 @@ function placeholder(host: ScreenHost, game: () => GameState, screen: ScreenView
   }
 }
 
-/** The player the first-person camera follows, in the breach or a pen walk. */
+/** The player the first-person camera follows: only the breach has one (R31). */
 function playerOf(game: GameState): PlayerState | null {
-  if (game.act === 'breach') return game.breach.player
-  return 'walk' in game && game.walk ? game.walk.player : null
+  return game.act === 'breach' ? game.breach.player : null
 }
 
 /** A move between two ticks longer than this is a jump (a reload at a station), drawn at once. */
 const JUMP_METRES = 2
-const PITCH_LIMIT = Math.min(PLAYER.pitchLimit, PEN_WALK.maxPitch)
+const PITCH_LIMIT = PLAYER.pitchLimit
 
 /**
  * A display draws more often than the 30 Hz tick. The eye goes `alpha` of the way from the player

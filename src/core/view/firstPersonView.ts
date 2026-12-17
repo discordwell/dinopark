@@ -1,6 +1,6 @@
 /**
- * Unit `fp-view`. The first-person view models: the breach and the first half's pen walks. The
- * still scenery is built once per level; the frame view carries what moves.
+ * Unit `fp-view`. The first-person view model of the breach, the only first person in the game
+ * (R31). The still scenery is built once per level; the frame view carries what moves.
  *
  * Every rule number comes from the data tables. The numbers in `LOOK` are presentation only (how
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
@@ -8,7 +8,7 @@
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
-import type { BreachAct, GameEvent, PenWalk } from '../../contract/game.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState } from '../../contract/park.ts'
@@ -16,7 +16,6 @@ import type { EntityView, FirstPersonView, HudView, LampView, MapGround, MapMark
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
-import { DEMO_WALK_WARNING, PEN_WALK, RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
@@ -46,10 +45,6 @@ export const LOOK = {
   lampColour: 0xffd7a0,
   stationLampColour: 0x9fd8ff,
   flareColour: 0xff3b2a,
-  /** Seconds the pen walk's warning stays on screen. */
-  warningSeconds: 6,
-  /** Cells around a walked pen that its scenery shows. */
-  penWalkRadiusCells: 3,
   /** An alpha headline is one larger animal (r61). */
   alphaScale: 1.4,
   /** Metres between members waiting side by side at a station. */
@@ -99,7 +94,7 @@ function clipOf(asset: AssetName, ...wanted: ClipName[]): ClipName | null {
   return wanted.find((c) => offered.includes(c)) ?? null
 }
 
-// ---------------------------------------------------------------- pens, shared by the breach and the pen walk
+// ---------------------------------------------------------------- pens
 
 type Edge = 'north' | 'south' | 'west' | 'east'
 /** Entity facing that turns a span's front outward through each edge. */
@@ -669,116 +664,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
 
   return {
-    mode: 'breach',
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: hitSecondsAgo(b) },
     entities,
     lamps,
     lighting: 'breachNight',
     rain: true,
     hud,
-    sounds: sounds(events),
-    opening: null,
-  }
-}
-
-// ---------------------------------------------------------------- the pen walk
-
-const walkedPen = (park: ParkState, walk: PenWalk): PenState => {
-  const pen = park.pens.find((p) => p.id === walk.pen)
-  if (!pen) throw new Error(`pen walk into pen ${walk.pen}, which the park does not have`)
-  return pen
-}
-
-/** The pen and its surroundings in daylight, for the demo walk, an inspection or the test ride. */
-export function penWalkScenery(park: ParkState, walk: PenWalk): SceneryView {
-  const m = CELL_WORLD_METRES
-  const pen = walkedPen(park, walk)
-  const cells = penCells(pen)
-  const near = (c: SiteCell) => cells.some((p) => chebyshev(p, c) <= LOOK.penWalkRadiusCells)
-  const out: EntityView[] = [siteGround(m)]
-  const walkCells = new Set(park.walk)
-  const inPen = new Set(cells)
-  park.terrain.forEach((terrain, i) => {
-    const cell = i as SiteCell
-    if (!near(cell) || inPen.has(cell)) return
-    const at = on(centreOf(cell, m))
-    const tile = (asset: AssetName) => out.push(entity(`tile:${cell}`, asset, at, { length: m, scale: m / assetSpec(asset).size[2] }))
-    if (walkCells.has(cell)) tile('ground.path')
-    else if (terrain === 'water') tile('ground.water')
-    else if (terrain === 'forest') {
-      tile('ground.forest')
-      out.push(...treesIn(cell, m, park.mapSeed, []))
-    }
-  })
-  for (const c of cells) if (park.terrain[c] === 'forest') out.push(...treesIn(c, m, park.mapSeed, []))
-  const gate = cellAt(Math.floor(walk.gate.x / m), Math.floor(walk.gate.z / m))
-  const gateInPen = gate !== null && inPen.has(gate) ? gate : gateCell(pen, null, park.walk)
-  out.push(...penEntities(pen, gateInPen, 'held', m))
-  out.push(...viewEntities(park, m, near))
-  return { key: `penWalk:${walk.pen}:${walk.purpose}`, entities: out, bounds: boundsOf(out, m) }
-}
-
-function walkWarning(walk: PenWalk): string {
-  if (walk.purpose === 'demo') return DEMO_WALK_WARNING // r5
-  // r44 names the member; the pen walk does not carry the name, so the sentence drops it.
-  return (walk.purpose === 'inspect' ? RISK.inspect : RISK.testRide).warning.replace('{member} ', '')
-}
-
-/** The warning caption (r5, r44), the animal, the markers found, the prompt at the gate. */
-export function penWalkView(park: ParkState, walk: PenWalk, events: readonly GameEvent[]): FirstPersonView {
-  const pen = walkedPen(park, walk)
-  const asset = SPECIES[pen.species].asset
-  const seconds = walk.tick / TICK_HZ
-  const p = walk.player
-  const entities: EntityView[] = [
-    entity(`animal:${pen.id}`, asset, on(walk.animal.at), {
-      facing: facingOfYaw(walk.animal.facing),
-      clip: walk.animal.moving ? clipOf(asset, 'walk') : clipOf(asset, 'eat', 'idle'),
-      clipTime: seconds,
-    }),
-  ]
-  if (walk.sweetSpot.found) entities.push(entity('marker:sweetSpot', 'fx.spark', on(walk.sweetSpot.at, assetSpec('fx.spark').size[1] / 2), { clip: 'on', clipTime: seconds, tint: 'highlight' }))
-  if (walk.defect?.found) entities.push(entity('marker:defect', 'prop.debris', on(walk.defect.at), { tint: 'highlight' }))
-  entities.push(...heldEntities(p.walkedMetres, p.stance === 'sprint', null, null, false))
-
-  const atGate = Math.hypot(walk.gate.x - p.at.x, walk.gate.z - p.at.z) <= PLAYER.useRangeMetres
-  const species = SPECIES[pen.species].name
-  const objective = walk.purpose === 'testRide'
-    ? `Ride out the feeding on the ${species} deck until the day ends.`
-    : walk.sweetSpot.found
-      ? 'Back to the gate and hold use to leave.'
-      : `Find the best view of the ${species}.`
-  const prompt: Prompt | null = walk.purpose !== 'testRide' && walk.sweetSpot.found && atGate ? { text: 'Hold use to leave the pen', key: 'interact', options: [] } : null
-  const found = events.find((e) => e.kind === 'walkFound')
-  const caption = seconds < LOOK.warningSeconds
-    ? walkWarning(walk)
-    : found?.kind === 'walkFound'
-      ? found.what === 'sweetSpot' ? 'The sweet spot: its moments are worth more from here.' : 'A defect in the fence, found and fixed.'
-      : null
-
-  return {
-    mode: 'penWalk',
-    camera: { at: v3(p.at.x, PEN_WALK.eyeHeight, p.at.z), yaw: p.yaw, pitch: p.pitch, fovDegrees: LOOK.fovDegrees, walked: p.walkedMetres, hitSecondsAgo: null },
-    entities,
-    lamps: [],
-    lighting: 'builderDay',
-    rain: false,
-    hud: {
-      rounds: 0,
-      roundsMax: 0,
-      flares: 0,
-      detail: [],
-      relaysOn: 0,
-      relaysTotal: 0,
-      objective,
-      prompt,
-      headlineNear: false,
-      crosshair: false,
-      map: null,
-      rollCall: null,
-      caption,
-      reloads: 0,
-    },
     sounds: sounds(events),
     opening: null,
   }

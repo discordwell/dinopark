@@ -68,12 +68,23 @@ const opening = (s: GameState): OpeningState | null => (s.act === 'breach' ? s.b
 /** Advances the page's clock by `seconds` in ticks, as its frame loop would, drawing once. */
 const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => window.__dino!.step(s), seconds)
 
-/** Turns the view by `radians` (positive turns left) with real mouse moves under the held pointer. */
+const yawOf = (l: Look): number => (l.game.act === 'breach' ? l.game.breach.player.yaw : 0)
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+
+/**
+ * Turns the view by `radians` (positive turns left) with real mouse moves under the held pointer,
+ * then steps one tick and fails unless the player's yaw turned that far.
+ */
 let mouseX = 480
 async function turn(page: Page, radians: number): Promise<void> {
+  const before = yawOf(await look(page))
   const pixels = Math.round(-radians / RADIANS_PER_PIXEL)
   mouseX += pixels
   await page.mouse.move(mouseX, 270, { steps: 12 })
+  await step(page, STEP)
+  const l = await look(page)
+  const turned = wrap(yawOf(l) - before)
+  if (Math.abs(wrap(turned - radians)) > 0.15) fail(`a mouse move of ${pixels} px turned the view ${turned.toFixed(2)} rad, not ${radians.toFixed(2)} (${where(l)})`)
 }
 
 /** Where the player is in the scene, for a failure's message. */
@@ -82,7 +93,7 @@ function where(l: Look): string {
   const { breach: b, level } = l.game
   const o = b.opening
   const p = planPoint(level, b.player.at)
-  return `beat ${o?.beat ?? b.phase}, ${o ? `${o.sinceCut.toFixed(1)} s after the cut, ${o.deaths} deaths, ` : ''}at u ${p.u.toFixed(1)} v ${p.v.toFixed(1)}, ${b.player.stance}, mouse ${l.locked ? 'held' : 'free'}`
+  return `beat ${o?.beat ?? b.phase}, ${o ? `${o.sinceCut.toFixed(1)} s after the cut, ${o.deaths} deaths, ` : ''}at u ${p.u.toFixed(1)} v ${p.v.toFixed(1)}, yaw ${b.player.yaw.toFixed(2)}, ${b.player.stance}, mouse ${l.locked ? 'held' : 'free'}`
 }
 
 /** Steps until `done`, failing if `seconds` of game time pass first: the player would be stuck. */
@@ -107,13 +118,14 @@ async function frame(page: Page, file: string, what: string, l: Look): Promise<v
 /** Opens the page on the IPO card with its clock stubbed, and clicks the card's button: the cut. */
 async function cut(page: Page, url: (file: string) => string): Promise<Look> {
   await page.goto(url(`index.html?seed=${seedArg}&state=opening/ipo.json`))
-  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  // Polled on a timer: the default polls on requestAnimationFrame, which is stubbed here.
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
   await page.evaluate(() => window.__dino!.step(0))
   const button = page.locator('.card button.primary')
   log(`  the card says "${(await page.locator('.card h1').textContent()) ?? ''}" and its button "${(await button.textContent()) ?? ''}"`)
   mouseX = 480
   await page.mouse.move(mouseX, 270)
-  await button.click()
+  await button.click({ timeout: 60_000 })
   await step(page, STEP)
   const l = await look(page)
   if (opening(l.game)?.beat !== 'dome') fail(`the button did not cut to the dome (act ${l.game.act})`)
@@ -146,8 +158,8 @@ await driveBuild(3600, async (page, url) => {
   await frame(page, '02-claw', 'the claw tears in above the console and has the member', l)
 
   await until(page, 'the grab', (x) => (opening(x.game)?.sinceCut ?? 0) >= GRAB_AT + 0.1, 2, STEP)
-  // The tunnel is behind: turn round, then run for it.
-  await turn(page, Math.PI)
+  // The tunnel is behind: turn round, then run for it. Turns go right first so the mouse stays at x >= 0.
+  await turn(page, -Math.PI)
   await page.keyboard.down('ShiftLeft')
   await page.keyboard.down('KeyW')
   l = await until(page, 'running into the tunnel', (x) => opening(x.game)?.beat === 'tunnel' && opening(x.game)!.raptor !== null, 6)
@@ -160,7 +172,6 @@ await driveBuild(3600, async (page, url) => {
     return o?.raptor != null && planPoint((x.game as BreachAct).level, o.raptor.at).v < OPENING_PLAN.tunnel.lengthMetres - 2
   }, 4)
   await turn(page, Math.PI)
-  await step(page, STEP)
   l = await look(page)
   const gap = Math.hypot(l.game.act === 'breach' && l.game.breach.opening?.raptor ? l.game.breach.opening.raptor.at.x - act().breach.player.at.x : 0, l.game.act === 'breach' && l.game.breach.opening?.raptor ? l.game.breach.opening.raptor.at.z - act().breach.player.at.z : 0)
   await frame(page, '04-raptor', `looking back: the raptor in the tunnel ${gap.toFixed(1)} m behind`, l)

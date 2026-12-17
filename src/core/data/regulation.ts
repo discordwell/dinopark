@@ -20,4 +20,10 @@ export const PLACEMENT = {
    * stegosaurus pen). "Touch" is sharing a side.
    */
   penKeepsClearOf: ['visitorCenter', 'lab', 'strongpoint'],
+  /**
+   * R34: the game stands the visitor center on the south edge before the seed act, at the corner
+   * nearest this column whose two columns and the lab's two beside it to the east run dry up to the
+   * river's lowest row, so the first pen has room straight north of the gate.
+   */
+  seedGateColumn: 10,
 } as const

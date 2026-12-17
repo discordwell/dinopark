@@ -15,7 +15,7 @@ import { advanceGame, newGame } from './core/game.ts'
 import { seedOf } from './core/ids.ts'
 import { PERSONAS } from './core/scripted/personas.ts'
 import { scriptedInput } from './core/scripted/run.ts'
-import { breachScenery, penWalkScenery } from './core/view/firstPersonView.ts'
+import { breachScenery } from './core/view/firstPersonView.ts'
 import { IDLE_UI, viewOf } from './core/view/screen.ts'
 
 const registered = new Set<string>(listAssets().map((def) => def.name))
@@ -57,7 +57,6 @@ function emitted(persona: (typeof PERSONAS)[number]): Map<string, string> {
       for (const ui of state.act !== lastAct ? uis(state) : [IDLE_UI]) assetsIn(viewOf(state, ui, next.events), where, out)
     }
     if (state.act !== lastAct && state.act === 'breach') assetsIn(breachScenery(state.level, state.park), `${where} scenery`, out)
-    if ((state.act === 'seed' || state.act === 'build' || state.act === 'operations') && state.walk && i % 20 === 0) assetsIn(penWalkScenery(state.park, state.walk), `${where} pen walk`, out)
     lastAct = state.act
   }
   assetsIn(viewOf(state, IDLE_UI, []), `${persona} ending`, out)

@@ -60,7 +60,7 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
         }
       }
       first = false
-      if (view.mode === 'breach' && alarms.length > 0) {
+      if (alarms.length > 0) {
         const nearest = alarms.reduce((a, b) => (a.distanceToSquared(eye) <= b.distanceToSquared(eye) ? a : b))
         const a = NIGHT_LIGHTS.alarm
         const pulse = 0.5 + 0.5 * Math.cos(time * a.hz * 2 * Math.PI)
