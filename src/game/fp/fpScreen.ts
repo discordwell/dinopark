@@ -17,7 +17,7 @@ import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, type NightAir } from '../scene/night.ts'
 import { createMarks, tagged } from '../scene/marks.ts'
-import { createKerb } from '../scene/kerb.ts'
+import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
@@ -78,6 +78,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     night.apply(cables, 'cable')
     sceneryGroup.add(cables)
   }
+  // R57: the cat's eyes along the paving's edges, found once.
+  const reflectors = night ? reflectorPoints(scenery.entities) : []
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
@@ -167,7 +169,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds })
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(eyePoints(view.glints), time)
       }

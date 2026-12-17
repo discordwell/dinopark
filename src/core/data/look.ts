@@ -170,6 +170,14 @@ export const CLOSED_CENTER = { shelter: [0, 2.9, 7.8, 0.47] } as const
 export const KERB = { height: 0.24, width: 0.4, inset: 0.04, colour: 0xf2efe6, step: 0.5 } as const
 
 /**
+ * R57: cat's eyes along the paving's edges (src/game/scene/kerb.ts reflectorPoints, drawn in marks.ts):
+ * one every `every` metres, `inset` metres inside the edge, `height` above the ground; each returns the
+ * eye's light as one frame pixel, full `value` out to `full` metres and gone by `reach`, so the walk
+ * reads thirty metres ahead with no lamp lit.
+ */
+export const REFLECTORS = { every: 3, inset: 0.3, height: 0.08, full: 12, reach: 32, value: 0.7 } as const
+
+/**
  * R79: a relay's lead (src/game/scene/cable.ts), from the box's shoe (`shoe`, in the box's own frame,
  * +Z toward the lamp) to the first lamp it powers, stopping `short` metres from the lamp's foot: a
  * black run `width` by `height` metres, with pale collars `collar` metres long every `every` metres.

@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { FAR_LIGHTS, HAND_LAMP, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
+import { FAR_LIGHTS, HAND_LAMP, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
 import type { NightPrint } from './print.ts'
 
 /** A light that carries its kind. */
@@ -28,6 +28,13 @@ export interface HandLamp {
   readonly phase: number
 }
 
+/** R57: a cat's eye at the paving's edge (kerb.ts reflectorPoints). */
+export interface Reflector {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}
+
 /** R87: a relay held part way (FirstPersonView.holds), at the top of its box. */
 export interface Hold {
   readonly x: number
@@ -38,7 +45,7 @@ export interface Hold {
 
 export interface Marks {
   /** Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and the hand-lamps behind shutters. */
-  set(lights: readonly Tagged[], camera: T.Camera, seconds: number, more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[] }): void
+  set(lights: readonly Tagged[], camera: T.Camera, seconds: number, more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[] }): void
   dispose(): void
 }
 
@@ -109,14 +116,16 @@ export function createMarks(print: NightPrint): Marks {
   const red = P.signal
   const warm = HAND_LAMP.tint
   return {
-    set(lights, camera, seconds, { handLamps = [], holds = [] } = {}) {
+    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [] } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
-      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold])[] = [
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | typeof REFLECTOR])[] = [
         ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...handLamps.map((l) => [l.x + handLampOffset(seconds, l.phase), l.y, l.z, l] as const),
         ...holds.map((h) => [h.x, h.y, h.z, h] as const),
+        // Only the cat's eyes within the eye light's return; the rest are not looked at.
+        ...reflectors.filter((r) => Math.abs(r.x - camera.position.x) < REFLECTORS.reach && Math.abs(r.z - camera.position.z) < REFLECTORS.reach).map((r) => [r.x, r.y, r.z, REFLECTOR] as const),
       ]
       for (const [x, y, z, kind] of all) {
         view.set(x, y, z).applyMatrix4(camera.matrixWorldInverse)
@@ -131,15 +140,17 @@ export function createMarks(print: NightPrint): Marks {
         const draw =
           typeof kind === 'string'
             ? (strike: Strike) => signalPrint(kind, range, seconds, strike)
-            : 'share' in kind
-              ? (strike: Strike) => holdPrint(range, seconds, kind.share, strike)
-              : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
+            : 'reflector' in kind
+              ? (strike: Strike) => reflectorPrint(range, strike)
+              : 'share' in kind
+                ? (strike: Strike) => holdPrint(range, seconds, kind.share, strike)
+                : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
         draw((dx, dy, width, height, value, isRed) => {
           if (value <= 0) return
           grow(n + 6)
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
-          const c = isRed ? red : typeof kind === 'string' ? white : warm
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
           for (const i of [0, 1, 3, 0, 3, 2]) {
             position[n * 3] = (2 * (left + (i % 2) * width)) / w - 1
             position[n * 3 + 1] = (2 * (bottom + (i >> 1) * height)) / h - 1
@@ -207,4 +218,14 @@ export function holdPrint(metres: number, seconds: number, share: number, strike
     const value = k + 1 <= filled ? 1 : k < filled && blink ? 1 : R.pipUnlit
     strike(0, k * gap, size, size, value, false)
   }
+}
+
+const REFLECTOR = { reflector: true } as const
+
+/** R57: a cat's eye returning the eye's light: one frame pixel (two across within `full`), full to REFLECTORS.full metres, gone by its reach. */
+export function reflectorPrint(metres: number, strike: Strike): void {
+  const R = REFLECTORS
+  if (metres >= R.reach) return
+  const t = Math.min(1, Math.max(0, (R.reach - metres) / (R.reach - R.full)))
+  strike(0, 0, metres <= R.full ? 2 : 1, 1, R.value * t * t * (3 - 2 * t), false)
 }
