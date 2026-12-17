@@ -31,6 +31,13 @@ export const RISK: Readonly<Record<RiskActKind, { readonly points: number }>> = 
 /** r3 and section 9: six named members in roster order; the first uninjured one is the companion (r62). */
 export const ROSTER: readonly string[] = ['Okafor', 'Reyes', 'Dana', 'Marsh', 'Abara', 'Lindqvist']
 
+/**
+ * R37: each security station is staffed by one member of the detail, in the order the stations were
+ * built, from `firstMember` on (the one before stays beside you in the command center), round again
+ * when there are more stations than members. The station's member is who goes with its team.
+ */
+export const STATION_STAFF = { firstMember: 1 } as const
+
 /** r17, r42 */
 export const DEFECTS = {
   chance: 0.35,

@@ -29,6 +29,7 @@ import { valueChange } from '../ratings/valueChange.ts'
 import { createRng } from '../rng.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import { builderAdvice, introduced, pensOnWalk } from './advisor.ts'
+import { allStationStaff } from './staff.ts'
 import { soundsFor } from './sounds.ts'
 
 const M = CELL_WORLD_METRES
@@ -147,6 +148,14 @@ function fill(asset: AssetName, cells: number): number {
 }
 
 /** Each pen as the plan draws it. */
+/** R50: the deck where guests feed `pen`'s animal by hand (PLAN_LOOK.handFed), its middle in world metres. */
+function feedingAt(park: ParkState, pen: ParkState['pens'][number]): PenPlan['feeding'] {
+  if (!(PLAN_LOOK.handFed.species as readonly string[]).includes(pen.species)) return null
+  const deck = park.views.find((v) => v.pen === pen.id && v.kind === 'deck')
+  const cell = deck?.cells[0]
+  return cell === undefined ? null : { x: (cellX(cell) + 0.5) * M, z: (cellY(cell) + 0.5) * M }
+}
+
 export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
   const facts = allPenFacts(park, risk)
   return park.pens.map((pen) => ({
@@ -160,6 +169,7 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     watched: facts.get(pen.id)?.watched ?? false,
     defectFound: (facts.get(pen.id)?.watched ?? false) && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
     animal: `pen:${pen.id}:animal`,
+    feeding: feedingAt(park, pen),
   }))
 }
 
@@ -187,7 +197,7 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], cou
  * site's edge and thinning outwards, so the far zoom's ground is not an empty plane. Seeded by the
  * map, so the same park has the same woods.
  */
-export function surroundTrees(seed: number, tint: EntityView['tint']): EntityView[] {
+export function surroundTrees(seed: number, tint: EntityView['tint'], gate: number | null = null): EntityView[] {
   const rng = createRng(seed).fork('builder-surround')
   const { depthCells, chance, treesPerCell } = PLAN_LOOK.surround
   const out: EntityView[] = []
@@ -195,6 +205,8 @@ export function surroundTrees(seed: number, tint: EntityView['tint']): EntityVie
     for (let i = -depthCells; i < SITE.width + depthCells; i++) {
       const out_ = Math.max(-i, i - SITE.width + 1, -j, j - SITE.height + 1)
       if (out_ <= 0 || rng.next() > chance[out_ - 1]!) continue
+      // The way in through the verge's opening south of the visitor center stays clear.
+      if (gate !== null && j >= SITE.height && (i === gate || i === gate + 1)) continue
       for (let k = 0; k < treesPerCell; k++) {
         const x = (i + 0.1 + 0.8 * rng.next()) * M
         const z = (j + 0.1 + 0.8 * rng.next()) * M
@@ -301,7 +313,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   const height = SITE.height * M
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
-  out.push(...surroundTrees(park.mapSeed, tint))
+  out.push(...surroundTrees(park.mapSeed, tint, park.visitorCenter === null ? null : cellX(park.visitorCenter)))
   const penOfCell = new Map(park.pens.flatMap((p) => penCells(p).map((c) => [c, p] as const)))
   const penned = new Set(penOfCell.keys())
   const terrainMask = terrainMasks(park)
@@ -754,6 +766,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     opening: openingGround(park),
     plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
     commandCenters: commandCenters(park),
+    staff: allStationStaff(park),
     cashM: cashOf(park),
     palette: palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),

@@ -94,6 +94,7 @@ function legs(press: Press, spec: Animal) {
     foot = hide(press)
   const bird = !spec.front
   const column = spec.height > 3
+  if (!bird && press.night) upper.surface = lower.surface = tile.joint
   upper.lathe(
     (i, j) => (j === 0 && i > 1 && i < 6 ? spec.sock : spec.skin),
     [

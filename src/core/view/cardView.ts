@@ -69,6 +69,7 @@ function endingCard({ card, park }: EndingAct): CardView {
   ]
   return {
     card: 'ending',
+    ending: card.ending,
     title: card.ending === 'contain' ? 'Contained' : 'Escaped',
     lines,
     deaths: deathLines(card, park),

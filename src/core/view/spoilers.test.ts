@@ -1,6 +1,6 @@
 /**
  * R31, R32, R37: before the breach the player has no body, nothing says a first-person game exists,
- * and no member of the detail is named. Plays whole scripted runs of every persona to the breach and
+ * and no member of the detail is named but on their station's card and in a small breakout's lines. Plays whole scripted runs of every persona to the breach and
  * holds every string the view models, the help line and the saved-run line give on the way (with
  * each builder tool in hand over a spread of cells, and the rebuild between days), and the text of
  * index.html, against src/core/view/spoilers.ts and the roster.
@@ -26,10 +26,26 @@ const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`)
 /** Fields that name an asset, a clip, a sound or a draw key: identifiers, never shown as text. */
 const NOT_TEXT = new Set(['key', 'asset', 'clip', 'sound', 'terrain', 'tint', 'lighting'])
 
-function stringsIn(value: unknown, out: Set<string>): void {
-  if (typeof value === 'string') out.add(value)
+/** A member as the view shows them (StaffView): their name may show in it and beside it, nowhere else. */
+const staffName = (value: unknown): string | null => {
+  if (value === null || typeof value !== 'object') return null
+  const v = value as { member?: unknown; name?: unknown; staff?: unknown }
+  if (typeof v.member === 'number' && typeof v.name === 'string') return v.name
+  return v.staff === undefined ? null : staffName(v.staff)
+}
+
+/**
+ * Every string in a view. R37: a member's name may show only in a StaffView and the object that
+ * carries one (a station's card, a small breakout's team and log line); there it is blanked, so any
+ * other name, or the name anywhere else, still counts.
+ */
+function stringsIn(value: unknown, out: Set<string>, member: string | null = null): void {
+  if (typeof value === 'string') out.add(member === null ? value : value.split(member).join('(member)'))
   else if (Array.isArray(value)) for (const v of value) stringsIn(v, out)
-  else if (value !== null && typeof value === 'object') for (const [k, v] of Object.entries(value)) if (!NOT_TEXT.has(k)) stringsIn(v, out)
+  else if (value !== null && typeof value === 'object') {
+    const own = staffName(value)
+    for (const [k, v] of Object.entries(value)) if (!NOT_TEXT.has(k)) stringsIn(v, out, own)
+  }
 }
 
 /** Cells a tool is held over: a grid across the site, so ghosts land on pens, the walk, water and open ground. */

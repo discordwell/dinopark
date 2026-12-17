@@ -5,6 +5,7 @@
  */
 import type { DecodedSave, LiveGame, SaveRefusal } from '../../core/save.ts'
 import { whereSaved } from '../../core/save.ts'
+import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 
 const REFUSED: Readonly<Record<SaveRefusal, string>> = {
   unreadable: 'The save was damaged.',
@@ -51,7 +52,14 @@ export function firstScreen(found: DecodedSave, now: number, discard: () => void
         button.onclick = press
         row.append(button)
       }
-      panel.replaceChildren(element('h1', '', title), list, row)
+      // Astra's emblem at 96 px beside the title (ui/emblem.ts).
+      const mark = element('span', 'emblem')
+      mark.innerHTML = emblem[96]
+      mark.style.cssText = 'display:block;flex:none;width:96px;height:96px'
+      const head = element('div', 'titled')
+      head.style.cssText = 'display:flex;align-items:center;gap:14px'
+      head.append(mark, element('h1', '', title))
+      panel.replaceChildren(head, list, row)
       row.querySelector<HTMLButtonElement>('.primary')?.focus({ preventScroll: true })
     }
 

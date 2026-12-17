@@ -12,7 +12,9 @@ export default define('fence.wire', (press) => {
     if (down) {
       const end: V = [x - s * 2.39, s < 0 ? 0.18 : 0.66, 0.055]
       const bend: V = [x - s * 0.55, s < 0 ? 0.63 : 1.06, 0.01]
+      if (m.night) m.surface = tile.wire
       m.beam(paper, [x, 0.37, -0.04], bend, 0.153)
+      m.surface = tile.enamel
       m.beam(paper, bend, end, 0.139)
       m.box(gold, ...end, 0.23, 0.18, 0.18)
     } else {

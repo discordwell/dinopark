@@ -7,7 +7,7 @@ import { describe, expect } from 'vitest'
 import type { Advance, GameEvent, GameState, OperationsAct, OperationsInput } from '../../contract/game.ts'
 import type { ConsoleCommand, StandingOrders } from '../../contract/operations.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { OpenPark } from '../../contract/park.ts'
+import type { OpenPark, ParkState } from '../../contract/park.ts'
 import { FUNDING } from '../data/economy.ts'
 import { HURT, OPERATIONS, SMALL_BREACH, STUN } from '../data/operations.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
@@ -20,7 +20,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceOperations, legalOperationsInputs, startOperations } from '../acts/operations.ts'
 import { breachPoints } from './chance.ts'
 import { ordersToCommand } from './orders.ts'
-import { hurtChance, incidentView, nearStrongpoint, stunMember, teamRoute } from './response.ts'
+import { hurtChance, incidentView, nearStrongpoint, stationMember, stunMember, teamRoute } from './response.ts'
 import { rollDay, TICKS_PER_DAY } from './schedule.ts'
 
 const LIVE = true
@@ -279,11 +279,24 @@ describe('guests hurt and members (r50, r51, r55)', () => {
     expect(incidentView(thrill, penId(2))).toBe(viewId(4))
   })
 
-  test('r55: a strength-3 stun takes the first uninjured member after the first', () => {
-    expect(stunMember(thrill, penId(2), 'stun', [])).toBe(memberId(1))
-    expect(stunMember(thrill, penId(2), 'stun', [memberId(1)])).toBe(memberId(2))
-    expect(stunMember(thrill, penId(2), 'lethal', [])).toBeNull()
-    expect(stunMember(thrill, penId(0), 'stun', [])).toBeNull()
+  test('r55, R37: a strength-3 stun takes the sending station\'s member, or the first free one after the first', () => {
+    const [first, second] = thrill.stations as [SiteCell, SiteCell]
+    // Each station is staffed in build order from the second member on; the first stays beside you.
+    expect(stationMember(thrill, first)).toBe(memberId(1))
+    expect(stationMember(thrill, second)).toBe(memberId(2))
+    expect(stationMember(thrill, cell(0, 0))).toBeNull()
+    expect(stunMember(thrill, penId(2), 'stun', [], first)).toBe(memberId(1))
+    expect(stunMember(thrill, penId(2), 'stun', [], second)).toBe(memberId(2))
+    // Injured or already out: the first free member after the first.
+    expect(stunMember(thrill, penId(2), 'stun', [memberId(2)], second)).toBe(memberId(1))
+    expect(stunMember(thrill, penId(2), 'stun', [memberId(1)], first)).toBe(memberId(2))
+    expect(stunMember(thrill, penId(2), 'lethal', [], first)).toBeNull()
+    expect(stunMember(thrill, penId(0), 'stun', [], first)).toBeNull()
+  })
+
+  test('R37: six members staff the stations round again from the second', () => {
+    const many: ParkState = { ...thrill, stations: Array.from({ length: 7 }, (_, i) => cell(i, 0)) }
+    expect(many.stations.map((s) => stationMember(many, s))).toEqual([1, 2, 3, 4, 5, 1, 2].map(memberId))
   })
 
   test('r50, r55: across many seeds, long paths hurt guests and strength-3 stuns injure about 30%', () => {

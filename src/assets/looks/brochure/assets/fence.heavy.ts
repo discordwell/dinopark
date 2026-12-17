@@ -11,7 +11,9 @@ export default define('fence.heavy', (press, variant) => {
   m.box(m.night ? ink : blue, 0, 4.17, 0, 8, 0.34, 1.53)
   m.box(paper, 0, 4.37, 0, 8, 0.12, 1.32)
   for (const x of [-3.63, 3.63]) {
+    if (m.night) m.surface = tile.fence
     m.box(paper, x, 2.35, 0, 0.74, 4.7, 1.35)
+    m.surface = tile.enamel
     m.box(sea, x, 0.71, 0, 0.74, 1.42, 1.8)
     m.box(gold, x, 4.33, 0, 0.74, 0.26, 1.79)
     m.box(sea, x, 4.59, 0, 0.74, 0.26, 1.64)

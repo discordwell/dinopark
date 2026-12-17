@@ -5,11 +5,15 @@ export default define('fence.electric', (press) => {
   const post = press.night ? ink : paper
   const rail = press.night ? ink : '#378c86'
   for (const x of [-3.84, 3.84]) {
+    if (m.night) m.surface = tile.fence
     m.box(post, x, 1.96, 0, 0.32, 3.92, 0.5)
+    m.surface = tile.enamel
     m.box(sea, x, 0.47, 0, 0.32, 0.94, 0.86)
     m.box(gold, x, 3.61, 0, 0.32, 0.29, 0.65)
     m.box(red, x, 3.89, 0, 0.32, 0.22, 0.64)
+    if (m.night) m.surface = tile.fence
     m.beam(rail, [x, 0.21, 0.91], [x, 2.43, 0.18], 0.18)
+    m.surface = tile.enamel
   }
   m.box(rail, 0, 0.35, 0, 7.68, 0.7, 0.45)
   m.box(post, 0, 0.76, 0, 7.68, 0.16, 0.5)
@@ -30,7 +34,7 @@ export default define('fence.electric', (press) => {
   })
   const root = m.finish()
   const lamp = new Cut(press)
-  lamp.surface = tile.lit
+  lamp.surface = press.night ? tile.stop : tile.lit
   lamp.panel(lemon, -3.52, 2.99, 0.4, 0.43, 0.4)
   const indicator = lamp.finish(false)
   root.add(indicator)
@@ -38,4 +42,4 @@ export default define('fence.electric', (press) => {
   return instance(root, { on: 1, dead: 1 }, (clip) => {
     indicator.visible = clip === 'on'
   })
-}, clip => clip === 'on' ? [[-3.52, 2.99, 0.4, 0.18]] : [])
+}, clip => clip === 'on' ? [[-3.52, 2.99, 0.4, -0.18, 'fence']] : [])

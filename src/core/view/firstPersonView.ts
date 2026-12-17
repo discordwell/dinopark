@@ -14,8 +14,8 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { EYES, MAP_FACE, WARNING } from '../data/look.ts'
-import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
+import { EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
+import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -370,61 +370,70 @@ const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge'
 
 const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset)
 
-/** Seconds since this warning began, when the rules' clocks tell it (by sight or by its relay). */
-function warnedFor(att: ActorAttention): number | null {
+/**
+ * Seconds since this warning began, from the rules' clocks: its sight clock past the warning mark,
+ * the countdown of the loud act that woke it, or the companion clock past its warning (which all of a companion warning
+ * share, so a pack rises together).
+ */
+function warnedFor(att: ActorAttention, companion: number): number | null {
   if (att.state !== 'warning') return null
   if (att.by === 'sight') return Math.max(0, att.noticed - HUNTER_SIGHT.warnSeconds)
   // R73: any loud act wakes its nearest pack through the same warning a relay's did (R61).
   if (att.by === 'shot' || att.by === 'sprint' || att.by === 'flare' || att.by === 'relay') return Math.max(0, TRUCE.wakeWarnSeconds - att.seconds)
+  if (att.by === 'companion') return Math.max(0, companion - COMPANION.warnSeconds)
   return null
 }
+
+/** Modes that are an attack under way or the end: they play their own clip, warned or not. */
+const ATTACKS: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'charge', 'swing', 'dead'])
 
 /** Modes in which a warned animal stands its ground: it stops what it was doing and watches you. */
 const STANDS: ReadonlySet<ActorMode> = new Set(['feeding', 'rest', 'alert'])
 
-/**
- * Where a warned animal keeps from you: `COMPANION.shadowMetres` off on the line to you, and one
- * warned by its own sight or its relay no farther than `HUNTER_SIGHT.tetherMetres` from where its pack
- * feeds. A mirror of the rules' `shadow` (src/core/breach/animals/step.ts); asked of gameplay to
- * export on 2026-12-17 (asks/gameplay.md 11:50Z), so the view cannot disagree with it.
- */
-function shadowSpot(level: BreachLevel, a: Actor, att: ActorAttention, player: Vec2): Vec2 {
-  const gap = Math.hypot(a.at.x - player.x, a.at.z - player.z)
-  const k = gap <= 1e-9 ? 0 : COMPANION.shadowMetres / gap
-  const spot = { x: player.x + (a.at.x - player.x) * k, z: player.z + (a.at.z - player.z) * k }
-  const pack = att.by === 'sight' || att.by === 'relay' ? level.packs.find((p) => p.id === a.pack) : undefined
-  if (!pack) return spot
-  const home = centreOf(pack.cell, level.cellWorldMetres)
-  const off = Math.hypot(spot.x - home.x, spot.z - home.z)
-  if (off <= HUNTER_SIGHT.tetherMetres) return spot
-  return { x: home.x + ((spot.x - home.x) * HUNTER_SIGHT.tetherMetres) / off, z: home.z + ((spot.z - home.z) * HUNTER_SIGHT.tetherMetres) / off }
-}
-
-function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: Vec2): EntityView {
+function actorEntity(a: Actor, seconds: number, attention: ActorAttention | undefined, player: Vec2, companion: number): EntityView {
   const asset = actorAsset(a)
   let clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
   let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
-  const warning = attention?.state === 'warning' && a.mode !== 'dead'
+  const warning = attention?.state === 'warning' && !ATTACKS.has(a.mode)
   // R59: a hunter whose sight clock runs has looked up from its food: head up, watching you, before it warns.
   const looking = attention?.state === 'ignoring' && attention.noticed > 0 && a.mode === 'feeding'
-  // R55, R59, R61: a warned animal walks only while it closes on the spot it keeps from you (shadowing
-  // you, at your pace); there it stands and watches you. The large one bares its teeth as it warns. No meter says so.
-  const still = warning && (STANDS.has(a.mode) || Math.hypot(...diff(shadowSpot(level, a, attention, player), a.at)) <= WARNING.standMetres)
-  if (still || looking) {
-    const since = attention && warnedFor(attention)
-    const roar = clipOf(asset, 'roar')
-    if (roar && since !== undefined && since !== null && since < WARNING.roarSeconds) {
-      clip = roar
-      clipTime = since
-    } else clip = clipOf(asset, 'idle')
-  } else if (warning) clip = clipOf(asset, 'walk') ?? clip
-  // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you.
-  const facing = warning || looking ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
+  const warn = clipOf(asset, 'warn')
+  if (warning && warn) {
+    // R55, R59, R61: a warned animal shows its warning (art/truce) the whole time it warns, standing or
+    // shadowing you, from the moment it began; its feet plant when it stops (src/game/render/entities.ts). No meter says so.
+    clip = warn
+    clipTime = warnedFor(attention, companion) ?? seconds + a.id * 0.37
+  } else if (looking || (warning && STANDS.has(a.mode))) clip = clipOf(asset, 'idle')
+  // R50: the gentle one's stamp lands as its swing ends: its attack is played across the swing.
+  if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.swingSeconds)
+  // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you. One feeding
+  // with its sight clock at rest keeps the heading it settled to its food with (the rules' own).
+  const toYou = facingToward({ x: player.x - a.at.x, z: player.z - a.at.z })
+  const facing = warning || looking ? toYou : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
+
+/** R50: an animal of a gentle species (the diplodocus). */
+const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
+
+/**
+ * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
+ * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
+ */
+function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  const out: OpeningMoment[] = []
+  for (const e of entities) {
+    const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
+    if (!steps || e.clip !== 'walk' || !e.key.startsWith('actor:')) continue
+    if (Math.hypot(e.at.x - player.x, e.at.z - player.z) > steps.metres) continue
+    const k = Math.floor(seconds / steps.everySeconds)
+    if (seconds - k * steps.everySeconds < WARNING.momentWindow) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
+  }
+  return out
+}
 
 /** Clips in which an animal's head is carried as it moves; in any other it stands, head up. */
 const MOVING_CLIPS: ReadonlySet<ClipName> = new Set(['walk', 'run', 'charge', 'leap', 'attack'])
@@ -434,16 +443,30 @@ const MOVING_CLIPS: ReadonlySet<ClipName> = new Set(['walk', 'run', 'charge', 'l
  * pale while a hunter's sight clock runs, red once it warns or comes for you. Feeding with its head
  * down, ignoring you, it shows none.
  */
+interface EyeAnchors {
+  readonly watch?: readonly [number, number]
+  readonly moving?: readonly [number, number]
+  readonly half?: number
+  readonly warn: readonly [number, number, number, number]
+  readonly settleSeconds?: number
+}
+
 function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2): Glint[] {
-  const eyes = (EYES.assets as Readonly<Record<string, { watch: readonly [number, number]; moving: readonly [number, number]; half: number }>>)[e.asset]
+  const eyes = (EYES.assets as Readonly<Record<string, EyeAnchors>>)[e.asset]
   if (!eyes || e.clip === 'eat' || e.clip === 'death') return []
   const to = { x: player.x - e.at.x, z: player.z - e.at.z }
   const front = { x: Math.sin(e.facing), z: Math.cos(e.facing) }
   const gap = Math.hypot(to.x, to.z)
   if (gap > 1e-6 && (front.x * to.x + front.z * to.z) / gap < Math.cos((EYES.facingDegrees * Math.PI) / 180)) return []
-  const [up, ahead] = e.clip !== null && MOVING_CLIPS.has(e.clip) ? eyes.moving : eyes.watch
+  const anchor = ((): readonly [number, number, number, number] | null => {
+    if (e.clip === 'warn') return e.clipTime >= (eyes.settleSeconds ?? 0) ? eyes.warn : null
+    const head = e.clip !== null && MOVING_CLIPS.has(e.clip) ? eyes.moving : eyes.watch
+    return head && eyes.half !== undefined ? [0, head[0], head[1], eyes.half] : null
+  })()
+  if (!anchor) return []
+  const [across, up, ahead, half] = anchor
   return [-1, 1].map((side) => {
-    const x = side * eyes.half * e.scale
+    const x = (across + side * half) * e.scale
     const z = ahead * e.scale
     return { kind, at: v3(e.at.x + x * Math.cos(e.facing) + z * Math.sin(e.facing), e.at.y + up * e.scale, e.at.z - x * Math.sin(e.facing) + z * Math.cos(e.facing)) }
   })
@@ -673,7 +696,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const glints: Glint[] = []
   for (const a of b.actors) {
-    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player.at)
+    const e = actorEntity(a, seconds, b.attention[a.id], b.player.at, b.companion.seconds)
     entities.push(e)
     const kind = a.mode === 'dead' ? null : eyeKind(b.attention[a.id])
     if (kind) glints.push(...eyesOf(e, kind, b.player.at))
@@ -718,6 +741,22 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }))
   }
 
+  // R77: the member who stepped in front of you at the first break, once r84 has shown them falling
+  // in front of you, lies where they fell, the animals on them, for the rest of the breach.
+  const fallOn = b.companion.fallOn
+  if (fallOn) {
+    const begun = b.tick - Math.round((COMPANION.fallOnSeconds - fallOn.seconds) * TICK_HZ)
+    const fell = [...b.hits].reverse().find((h) => h.takenBy !== 'player' && (fallOn.seconds <= 0 || h.tick <= begun))
+    if (fell && fell.takenBy !== 'player' && !entities.some((e) => e.key === `member:${fell.takenBy}`)) {
+      entities.push(entity(`member:${fell.takenBy}`, 'person.detail', on(fallOn.at), {
+        facing: facingToward({ x: fallOn.at.x - b.player.at.x, z: fallOn.at.z - b.player.at.z }),
+        clip: 'death',
+        clipTime: (b.tick - fell.tick) / TICK_HZ,
+        variant: fell.takenBy,
+      }))
+    }
+  }
+
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
     const at = on(centreOf(r.cell, m))
@@ -732,9 +771,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
   const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
-  if (b.ending?.kind === 'escape') {
-    // On the strongpoint's flight deck, not inside its walls.
-    entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), { clip: 'takeoff', clipTime: 0 }))
+  // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
+  // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
+  if (b.ending?.kind === 'escape' || allOn) {
+    entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
   }
 
   const glowHeight = assetSpec('fx.flare-glow').size[1] / 2
@@ -824,7 +864,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: true,
     hud,
     sounds: sounds(events),
-    moments: truceMoments(b),
+    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
   }

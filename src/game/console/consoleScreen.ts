@@ -10,7 +10,8 @@ import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
-import { createPanel, esc, money, mountOverlay } from '../builder/panels.ts'
+import { createPanel, esc, money, mountOverlay, namedLine } from '../builder/panels.ts'
+import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
 import type { MountConsole } from '../screens.ts'
 
@@ -100,7 +101,7 @@ export const mountConsole: MountConsole = (host) => {
 
   const topHtml = (v: ConsoleView) =>
     [
-      `<div class="row"><span class="round">${v.dayProgress !== null ? `Day ${v.day} of ${v.lastDay}` : v.day === 0 ? 'Opening week' : `Day ${v.day} of ${v.lastDay} done`}</span>`,
+      `<div class="row"><span class="emblem" aria-hidden="true">${emblem[24]}</span><span class="round">${v.dayProgress !== null ? `Day ${v.day} of ${v.lastDay}` : v.day === 0 ? 'Opening week' : `Day ${v.day} of ${v.lastDay} done`}</span>`,
       v.dayProgress === null ? '' : `<div class="dp-bar"><div style="width:${(v.dayProgress * 100).toFixed(1)}%"></div></div>`,
       ...(v.dayProgress === null ? [] : SPEEDS.map((s) => `<button data-action="speed" data-speed="${s}" class="${v.speed === s ? 'on' : ''}">${SPEED_LABEL[s]}</button>`)),
       `<span class="fig">Value <b>${money(v.valuationM)}</b><span class="dim"> / ${money(v.gate.targetM)}</span></span>`,
@@ -121,7 +122,14 @@ export const mountConsole: MountConsole = (host) => {
         const options = a.options
           .map(
             (o, i) =>
-              `<button data-action="dispatch" data-alarm="${a.alarm}" data-station="${o.station}" class="${i === 0 ? 'go' : ''}" title="Station ${at(o.station)}, ${o.pathCells} cells">Send team ${i + 1}: ${o.seconds.toFixed(0)}s, ${pct(o.hurtChance[chosen])} hurt</button>`,
+              // R37: the team is named by who staffs its station, face first; the chance is the guests' (r50).
+              namedLine(
+                o.staff,
+                `Send ${o.staff ? esc(o.staff.name) : `team ${i + 1}`}: ${o.seconds.toFixed(0)}s, ${pct(o.hurtChance[chosen])} guests hurt`,
+                'button',
+                `data-action="dispatch" data-alarm="${a.alarm}" data-station="${o.station}" title="${o.pathCells} cells from the station at ${at(o.station)}"`,
+                i === 0 ? 'go' : '',
+              ),
           )
           .join('')
         return head + `<div class="pair">${toggle}</div>` + (options || '<div class="bad">No station can reach it.</div>')
@@ -149,7 +157,7 @@ export const mountConsole: MountConsole = (host) => {
       '<h3>Underwriters\' drill</h3>',
       `<div>${v.drill.cells} cells from the command center to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
       v.drill.boltHole ? '<div class="warn">The command center is a bolt hole.</div>' : '',
-      v.log.length ? '<h3>Log</h3>' + v.log.map((l) => `<div>${esc(l)}</div>`).join('') : '',
+      v.log.length ? '<h3>Log</h3>' + v.log.map((l) => namedLine(l.staff, esc(l.text))).join('') : '',
       '</div>',
     ].join('')
   }

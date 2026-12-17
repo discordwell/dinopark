@@ -7,6 +7,9 @@ import { getAsset, isPlaceholder } from '../../assets/registry.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { poseShadow } from '../../assets/looks/brochure/motion.ts'
+import { WARNING } from '../../core/data/look.ts'
+import { TICK_HZ } from '../../core/data/scale.ts'
 import { createInstancedScenery, INSTANCED, type InstancedScenery } from './instanced.ts'
 
 export interface EntityLayer {
@@ -61,6 +64,8 @@ interface Entry {
   readonly laid: boolean
   /** A one-shot's clip and how far it has played. */
   shot?: { readonly clip: string; age: number }
+  /** A warned animal's feet (art/truce): its travel along its own +Z since the warning began, where it last stood, and the warning's second it last moved. */
+  stride?: { metres: number; x: number; z: number; movedAt: number }
 }
 
 export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', instanced: drawnInstanced = INSTANCED, patchMetres, packs = {}, oneShots }: EntityLayerOptions = {}): EntityLayer {
@@ -144,7 +149,11 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           // A view may ask for a clip an asset lacks (a stunned clip on an older model): idle, or no pose.
           const { clips } = entry.instance
           const clip = clips.includes(e.clip) ? e.clip : clips.includes('idle') ? 'idle' : null
-          if (clip) entry.instance.setPose(clip, e.clipTime)
+          if (clip === 'warn') shadowFeet(entry, e)
+          else {
+            entry.stride = undefined
+            if (clip) entry.instance.setPose(clip, e.clipTime)
+          }
           if (clip && oneShots?.(e)) entry.shot ??= { clip, age: e.clipTime }
         }
       }
@@ -195,6 +204,26 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
 }
 
 /** A placeholder box for an effect (a flare's glow, dust) would hide the scene; draw it faint until the effect exists. */
+/**
+ * R55: a warned animal shadowing you steps only as far as it really travels, and when it stops its
+ * lifted foot comes down in WARNING.footDownSeconds and stays planted while it breathes on
+ * (docs/art/looks/brochure.md, Feet). Positions change once a tick, so it counts as stopped only a
+ * tick after its last move.
+ */
+function shadowFeet(entry: Entry, e: EntityView): void {
+  const s = (entry.stride ??= { metres: 0, x: e.at.x, z: e.at.z, movedAt: -Infinity })
+  const dx = e.at.x - s.x
+  const dz = e.at.z - s.z
+  if (dx * dx + dz * dz > 1e-8) {
+    s.metres += (dx * Math.sin(e.facing) + dz * Math.cos(e.facing)) / e.scale
+    s.x = e.at.x
+    s.z = e.at.z
+    s.movedAt = e.clipTime
+  }
+  const stopped = e.clipTime - s.movedAt - 1 / TICK_HZ
+  poseShadow(entry.instance, e.clipTime, s.metres, stopped <= 0 ? 1 : 1 - stopped / WARNING.footDownSeconds)
+}
+
 function seeThrough(e: EntityView, instance: AssetInstance): AssetInstance {
   if (assetSpec(e.asset).pivot !== 'centre' || !isPlaceholder(instance)) return instance
   instance.root.traverse((node) => {

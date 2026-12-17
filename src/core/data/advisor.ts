@@ -66,7 +66,9 @@ export const ASK_ANIMAL_LINES: Readonly<Record<SpeciesId, string>> = {
  * stations (`spareStations` once one stands, for a walk that grows) and `walkM` of walk, and a
  * platform for each pen. It prices a new exhibit with `exhibitWalkM` of walk to reach it, or
  * `rerouteWalkM` once the walk is laid: a pen added to a finished walk re-routes part of it (the
- * sprawling follower, seed 20, spent $12.6M on its bridge round's re-route).
+ * sprawling follower, seed 20, spent $12.6M on its bridge round's re-route). Three stations, not
+ * two, since a pen's delivery is free (R39): the sprawling follower on seed 4 took the triceratops it
+ * was offered and could not then afford the third station its walk needed, and stood stuck.
  */
 export const ADVISOR_PLAN = { aimShare: 1.2, stations: 3, spareStations: 1, walkM: 8, exhibitWalkM: 4, rerouteWalkM: 12 } as const
 

@@ -31,8 +31,8 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
   if (!lights.length) return []
   root.updateWorldMatrix(true, false)
   const p = new Vector3()
-  return lights.map(([x, y, z, power]) => {
+  return lights.map(([x, y, z, power, kind]) => {
     p.set(x, y, z).applyMatrix4(root.matrixWorld)
-    return [p.x, p.y, p.z, power]
+    return kind ? [p.x, p.y, p.z, power, kind] : [p.x, p.y, p.z, power]
   })
 }
