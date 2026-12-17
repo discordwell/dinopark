@@ -5,6 +5,13 @@ export const feedingDeck = structure('platform.deck', b => {
   const compile=b.m.onBeforeCompile.bind(b.m)
   b.m.onBeforeCompile=(shader,renderer)=>{
     compile(shader,renderer)
+    const vary='varying float workLens;\n'
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <color_vertex>', `
+      #include <color_vertex>
+      workLens=step(.99,color.r)*step(.99,color.b)*(1.-step(.01,color.g));
+      vColor=mix(vColor,vec3(.94,.88,.75),workLens);`)
+    shader.fragmentShader=vary+shader.fragmentShader.replace('diffuseColor.rgb*=mix(.89,1.035,grain);',
+      'diffuseColor.rgb*=mix(1.,mix(.89,1.035,grain),1.-smoothstep(4.15,4.25,castPosition.y));')
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
       if(castPosition.y>3.225 && castPosition.y<3.281 && abs(castPosition.z-.48)<2.37){
@@ -13,7 +20,19 @@ export const feedingDeck = structure('platform.deck', b => {
         diffuseColor.rgb*=.96+.045*grain;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.53,.42,.28),wear*.42);
         roughnessFactor-=wear*.23;
-      }`)
+        if(abs(castPosition.x)<5.14 && abs(castPosition.z-1.67)<.32) {
+          float chevron=abs(fract(castPosition.x*.72+abs(castPosition.z-1.67)*1.6)-.5);
+          diffuseColor.rgb=mix(vec3(.038,.153,.145),vec3(.62,.72,.61),1.-smoothstep(.075,.10,chevron));
+        }
+      }`).replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        vec2 offset=vec2(abs(castPosition.x)-4.74,castPosition.z-.59);
+        float pool=exp(-.52*offset.x*offset.x-.85*offset.y*offset.y);
+        float hit=smoothstep(2.6,3.18,castPosition.y);
+        #ifndef USE_ENVMAP
+          pool*=.20;
+        #endif
+        totalEmissiveRadiance+=workLens*vec3(11.,7.8,4.8)+pool*hit*vec3(.71,.44,.22);`)
   }
   const floor=3.28
   // The pier heads spread out under the rim. Keep the open braced undercroft in silhouette.
@@ -35,12 +54,12 @@ export const feedingDeck = structure('platform.deck', b => {
   }
   function railing(a:Vec,c:Vec){
     const length=Math.hypot(c[0]-a[0],c[2]-a[2]), bays=Math.ceil(length/1.48)
-    for(let i=0;i<=bays;i++){
+    for(let i=0;i<bays;i++){
       const t=i/bays, x=a[0]+(c[0]-a[0])*t,z=a[2]+(c[2]-a[2])*t
       b.box(steel,[x,3.79,z],[.095,1.04,.095])
     }
     for(const [h,r,col] of [[.23,.030,mint],[.62,.031,mint],[1.04,.067,cream]] as const){
-      b.bar(col,[a[0],floor+h,a[2]],[c[0],floor+h,c[2]],r,r,h>.9?8:5)
+      b.bar(col,[a[0],floor+h,a[2]],[c[0],floor+h,c[2]],r,r,h>.9?10:4)
     }
   }
   const perimeter:Vec[]=[[-3.65,floor,-1.75],[-5.3,floor,-1.75],[-5.83,floor,-1.22],[-5.83,floor,2.12],
@@ -62,7 +81,7 @@ export const feedingDeck = structure('platform.deck', b => {
   for(let i=0;i<17;i++){
     const x=-1.86+i*.274,h=floor*(17-i)/18
     b.box(cream,[x,h-.068,-2.40],[.30,.136,1.15])
-    b.box('#b69b65',[x+.116,h+.003,-2.40],[.042,.01,1.13])
+    b.box('#b6bdae',[x+.116,h+.003,-2.40],[.042,.01,1.13])
   }
 
   // Counterweighted feed cradle at the rail. Paired sheaves stand above the crowd's sightline.
@@ -78,7 +97,7 @@ export const feedingDeck = structure('platform.deck', b => {
   tunnelSection(b,[[2.24,3.99],[2.35,3.51],[2.78,3.47],[3,3.97],
     [2.94,4.00],[2.74,3.56],[2.40,3.59],[2.30,4.01]],3.09,4.81,'#719694')
   for(const x of [3.09,4.73]){
-    tunnelSection(b,[[2.24,3.99],[2.35,3.51],[2.78,3.47],[3,3.97]],x,x+.08,ochre)
+    tunnelSection(b,[[2.24,3.99],[2.35,3.51],[2.78,3.47],[3,3.97]],x,x+.08,sea)
   }
   for(let i=0;i<7;i++){
     const x=3.27+i*.207
@@ -88,6 +107,14 @@ export const feedingDeck = structure('platform.deck', b => {
   b.lit('#ffcf7d',[3.95,3.00,2.877],[1.18,.071,.024])
   // A rail-mounted enamel plate faces the people standing on the deck.
   b.box(steel,[-1.7,4.0,2.58],[1.55,.48,.12])
-  sign(b.g,1.49,.42,[-1.7,4.0,2.50],'FEEDING RAIL','STAND BEHIND THE BRASS LINE',true)
-  b.box(ochre,[0,3.284,2.08],[10.27,.008,.053])
+  sign(b.g,1.49,.42,[-1.7,4.0,2.50],'FEEDING RAIL','STAND BEHIND THE WHITE LINE',true, '#8bd3bd')
+  for (const x of [-5.63,5.63]) {
+    const head=x-Math.sign(x)*.30
+    b.box(steel,[x,4.30,.89],[.13,1.05,.15])
+    b.box(steel,[x-Math.sign(x)*.14,4.83,.89],[.41,.12,.18])
+    b.box(iron,[head,4.85,.89],[.95,.13,.48])
+    b.box('#ff00ff',[head,4.69,.89],[.82,.19,.39])
+    b.box(iron,[head,4.69,.89],[.058,.21,.405])
+  }
+  b.box(cream,[0,3.284,2.08],[10.27,.008,.13])
 })
