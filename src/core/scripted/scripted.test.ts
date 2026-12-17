@@ -19,6 +19,8 @@ import { runToEnd } from './run.ts'
 
 const LIVE = false
 const test = pending('scripted', LIVE)
+// The property tests need only the acts, which are live; the personas above wait for the scripted players.
+const liveTest = pending('scripted', true)
 
 describe("section 9's paper playtest", () => {
   test('ten minutes of the thrill-seeker\'s breach play as written', () => {
@@ -102,11 +104,11 @@ describe('properties of any run', () => {
     return { states, inputs }
   }
 
-  test('every state survives a JSON round trip', () => {
+  liveTest('every state survives a JSON round trip', () => {
     for (let s = 0; s < 8; s++) for (const state of wander(s, 300).states) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
   })
 
-  test('the same seed and inputs give the same states', () => {
+  liveTest('the same seed and inputs give the same states', () => {
     for (let s = 0; s < 8; s++) {
       const { states, inputs } = wander(s, 300)
       let replay = newGame(seedOf(s))
@@ -118,7 +120,7 @@ describe('properties of any run', () => {
     }
   })
 
-  test('no act lacks a legal input until the run ends', () => {
+  liveTest('no act lacks a legal input until the run ends', () => {
     for (let s = 0; s < 8; s++) {
       for (const state of wander(s, 300).states) {
         const legal = legalInputs(state)

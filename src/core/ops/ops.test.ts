@@ -25,7 +25,7 @@ import { rollDay, TICKS_PER_DAY } from './schedule.ts'
 const LIVE = true
 const test = pending('ops', LIVE)
 /** The bell calls unit `ratings` (ipoValuation, gateReport): switch on when that unit lands. ipo.test.ts covers the bell with stand-ins. */
-const LIVE_WITH_RATINGS = false
+const LIVE_WITH_RATINGS = true
 const testWithRatings = pending('ops', LIVE_WITH_RATINGS)
 
 const thrill = buildPark(PLANS.THRILL_SEEKER)
