@@ -12,12 +12,13 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { refugeDark } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
-import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
@@ -127,6 +128,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     headline: b.headline,
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
+    unarmed: !b.armed,
     doorGrace,
     lit,
     companion: clock.signal,
@@ -135,9 +137,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
+  // R81: an animal near you that begins to warn knocks the map down.
+  let warnedNear = false
   animals.attention.forEach((now, id) => {
     const actor = animals.actors[id]
-    if (actor !== undefined && now.state !== (b.attention[id]?.state ?? 'ignoring')) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    const was = b.attention[id]?.state ?? 'ignoring'
+    if (actor !== undefined && now.state !== was) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    if (actor !== undefined && now.state === 'warning' && was === 'ignoring' && distance(actor.at, b.player.at) <= MAP.warningLowersMetres) warnedNear = true
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
   if (animals.fallOn !== null) b = { ...b, companion: { ...b.companion, fallOn: animals.fallOn } }
@@ -155,7 +161,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
     const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
     const back = { ...restored, phase, headline, tick: b.tick }
-    events.push({ kind: 'reloaded', at: back.save.at })
+    events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     return { ok: true, state: { ...act, breach: back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
@@ -171,7 +177,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
-  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies) }
+  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -245,8 +251,9 @@ function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
 }
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
-  // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker.
-  if (level.stations.some((s) => s.cell === station && s.dark)) {
+  // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker; so is a
+  // command center you did not sit in (R39), and a staffed station before its relay's power (R74).
+  if (refugeDark(level, b.relaysOn, station)) {
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }

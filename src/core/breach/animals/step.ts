@@ -168,10 +168,10 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       return hostile && hostile.seconds >= HUNTER_SIGHT.hostileForSeconds ? hostile : { state: 'hostile', seconds: HUNTER_SIGHT.hostileForSeconds, by: hostile?.by ?? 'sight', noticed }
     }
     if (hostile) return hostile
-    // R61, R73: woken by a loud act, it warns, then turns.
-    if (was.state === 'warning' && isNoise(was.by)) {
+    // R61, R73, R81: a warning that turns (a loud act's, or any cause's before its first hostility) counts down, then turns.
+    if (was.state === 'warning' && was.seconds > EPSILON) {
       const turnsIn = was.seconds - TICK_SECONDS
-      return turnsIn > EPSILON ? { ...was, seconds: turnsIn, noticed } : { state: 'hostile', seconds: TRUCE.noise[was.by].seconds, by: was.by, noticed }
+      return turnsIn > EPSILON ? { ...was, seconds: turnsIn, noticed } : { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
     }
     if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON) return { state: 'warning', seconds: 0, by: 'sight', noticed }
     return { ...IGNORING, noticed }
@@ -214,6 +214,22 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     const near = new Set(alive.filter((a) => hears(a, signal.at, COMPANION.breakCells) && !gentle(a)).map(groupOf))
     for (const a of alive) if (near.has(groupOf(a))) turn(a, COMPANION.hostileSeconds, 'companion')
   }
+  // R81: a large animal you come up to on its ground, or into a held one's pen, warns, then turns;
+  // leave before it turns and it lets you go.
+  const hidden = input.player.inside !== null || input.player.underground !== null
+  const playerCell = cellOfWorld(input.player.at, m)
+  for (const a of alive) {
+    if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
+    const was = attention[a.id] ?? IGNORING
+    const near = !hidden && playerCell !== null && onItsGround(level, a, input.player.at, playerCell)
+    if (!near) {
+      if (was.state === 'warning' && was.by === 'ground') attention[a.id] = { ...IGNORING, noticed: was.noticed }
+      continue
+    }
+    if (was.state === 'hostile' || was.by === 'ground') continue
+    const shown = was.state === 'warning' ? (input.attention[a.id]?.warned ?? 0) : 0
+    attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
+  }
   if (signal?.stage === 'warning') {
     const colliders = levelColliders(level)
     const reach = sightMetres(input.player, input.lit)
@@ -224,7 +240,36 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
     }
   }
-  return { attention, heard, scatter }
+  return { attention: input.actors.map((a) => warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING)), heard, scatter }
+}
+
+/**
+ * R81: nothing turns hostile without having shown its warning for `TRUCE.warnBeforeAttackSeconds`: one
+ * that would turn sooner (a shot pack, the companion's break on an animal that had not seen the warning)
+ * warns for the time left, then turns. And the warning shown is counted, from its first tick.
+ */
+function warnFirst(was: ActorAttention, now: ActorAttention): ActorAttention {
+  const shown = was.state === 'ignoring' ? 0 : (was.warned ?? 0)
+  if (now.state === 'hostile' && was.state !== 'hostile' && shown < TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) {
+    return { state: 'warning', seconds: TRUCE.warnBeforeAttackSeconds - shown, by: now.by, noticed: now.noticed, warned: shown + TICK_SECONDS }
+  }
+  if (now.state === 'ignoring') return now.warned === undefined ? now : { ...now, warned: 0 }
+  return { ...now, warned: shown + (now.state === 'warning' ? TICK_SECONDS : 0) }
+}
+
+/** R81: how long a cause keeps an animal hostile once it has turned. */
+function hostileFor(by: ActorAttention['by']): number {
+  if (by === 'sight') return HUNTER_SIGHT.hostileForSeconds
+  if (by === 'companion') return COMPANION.hostileSeconds
+  if (by === 'ground') return TRUCE.groundHostileSeconds
+  if (by !== null && isNoise(by)) return TRUCE.noise[by].seconds
+  return 0
+}
+
+/** R54, R81: you are on a large animal's ground: within `TRUCE.blunderMetres` of it in its territory, or in a held one's pen. */
+function onItsGround(level: BreachLevel, a: Actor, at: Vec2, cell: SiteCell): boolean {
+  if (heldAt(level, a)) return a.pen !== null && penCells(level, a.pen).includes(cell)
+  return territoryOf(level, a).has(cell) && distance(a.at, at) <= TRUCE.blunderMetres + EPSILON
 }
 
 /**
@@ -295,9 +340,10 @@ function lure(t: Tick, at: Vec2): Flare | null {
 function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
   for (const a of t.input.actors) {
-    if (a.pack === null || a.mode !== 'feeding') continue
+    // R81: only a pack that has turned (its warning shown) comes, so its chitter means they are coming.
+    if (a.pack === null || a.mode !== 'feeding' || fallingOnNow(t, a) || attentionOf(t, a).state !== 'hostile') continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
-    if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || (attentionOf(t, a).state === 'hostile' && noticesYou(t, a))) out.add(a.pack)
+    if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || noticesYou(t, a)) out.add(a.pack)
   }
   return [...out].sort((x, y) => x - y)
 }
@@ -407,34 +453,43 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
-      // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it.
-      // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you as the rest
-      // do, and still stamps on what comes under it, over `LARGE.stampSeconds`.
+      const att = attentionOf(t, a)
+      // R81: you on its ground, it stands and faces you, warning, until you go or it turns.
+      if (att.state === 'warning' && att.by === 'ground' && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
+      // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it,
+      // and (R81) only once its warning is done. The coordinator's ruling of 2026-12-17 13:15Z: warned
+      // by the companion, it shadows you as the rest do; its stamp takes `LARGE.stampSeconds`.
       if (role.kind === 'gentle') {
-        if (t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) {
-          return attentionOf(t, a).state === 'warning' && !t.safe ? shadow(t, a, LARGE.wanderSpeed) : wander(t, a, territoryOf(t.level, a))
+        if (att.state !== 'hostile' || t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) {
+          return att.state === 'warning' && !t.safe ? shadow(t, a, LARGE.wanderSpeed) : wander(t, a, territoryOf(t.level, a))
         }
+        t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'stamp' })
         return { ...a, mode: 'swing', timer: LARGE.stampSeconds, facing: yawTo(a.at, t.player.at) }
       }
-      // R55: warned, it shadows you through its ground, but still hurts what blunders into it.
-      if (attentionOf(t, a).state === 'warning' && !t.safe && inTerritory && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return shadow(t, a, LARGE.wanderSpeed)
+      // R55: warned, it shadows you through its ground.
+      if (att.state === 'warning' && !t.safe && inTerritory) return shadow(t, a, LARGE.wanderSpeed)
       // R59: a large hunter whose sight clock runs stops and faces you.
-      if (attentionOf(t, a).state === 'ignoring' && attentionOf(t, a).noticed > EPSILON && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
+      if (att.state === 'ignoring' && att.noticed > EPSILON && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
       if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return wander(t, a, territoryOf(t.level, a))
-      // R54: unless hostile, it lets you pass, but not blunder into it.
-      if (attentionOf(t, a).state !== 'hostile' && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return wander(t, a, territoryOf(t.level, a))
+      // R54, R81: it attacks only once hostile, which comes only after its warning.
+      if (att.state !== 'hostile') return wander(t, a, territoryOf(t.level, a))
       if (role.kind !== 'large') return a
       if (role.attack === 'tailSwing') {
-        return cells <= LARGE.tailSwingCells + EPSILON ? { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) } : a
+        if (cells > LARGE.tailSwingCells + EPSILON) return a
+        t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'swing' })
+        return { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) }
       }
-      if (role.attack === 'charge') return { ...a, mode: 'alert', timer: LARGE.chargeWindupSeconds, facing: yawTo(a.at, t.player.at) }
-      t.events.push({ kind: 'charge', actor: a.id })
+      if (role.attack === 'charge') {
+        t.events.push({ kind: 'windup', actor: a.id, at: a.at, attack: 'charge' })
+        return { ...a, mode: 'alert', timer: LARGE.chargeWindupSeconds, facing: yawTo(a.at, t.player.at) }
+      }
+      t.events.push({ kind: 'charge', actor: a.id, at: a.at })
       return { ...a, mode: 'charge', timer: 0 }
     }
     case 'alert': {
       // The triceratops lowers its head, then runs one straight line past where you stood.
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
-      t.events.push({ kind: 'charge', actor: a.id })
+      t.events.push({ kind: 'charge', actor: a.id, at: a.at })
       const run = distance(a.at, t.player.at) + LARGE.chargeOvershootMetres
       return { ...a, mode: 'charge', timer: run / speedOf(a.kind), facing: yawTo(a.at, t.player.at) }
     }
@@ -512,6 +567,9 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   }
   const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell)
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
+  // R81: in its pen, it warns first, facing you, and charges once hostile.
+  if (attentionOf(t, a).state !== 'hostile') return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
+  if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
   const moved = { ...walkTo(t, a, t.player.at, speedOf(a.kind)), mode: 'charge' as const }
   if (!reaches(t, moved.at)) return moved
   land(t, a, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
@@ -536,10 +594,16 @@ function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
 
 // ---------------------------------------------------------------- actors
 
+/** R77: this animal is eating the member who stepped in (a shot at it ends that). */
+function fallingOnNow(t: Tick, a: Actor): boolean {
+  const fall = t.input.stepIn?.fallOn
+  return fall !== null && fall !== undefined && fall.seconds > EPSILON && fall.actors.includes(a.id) && a.id !== t.input.shotHit
+}
+
 function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
   const fall = t.input.stepIn?.fallOn
-  if (fall && fall.seconds > EPSILON && fall.actors.includes(a.id) && a.id !== t.input.shotHit) return fallingOn(t, a, fall.at)
+  if (fall && fallingOnNow(t, a)) return fallingOn(t, a, fall.at)
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
@@ -569,10 +633,10 @@ function land(t: Tick, a: Actor, large: boolean): boolean {
     const gap = distance(a.at, t.player.at)
     const toward = gap <= EPSILON ? t.player.at : { x: t.player.at.x + ((a.at.x - t.player.at.x) / gap) * COMPANION.stepInMetres, z: t.player.at.z + ((a.at.z - t.player.at.z) / gap) * COMPANION.stepInMetres }
     t.steppedIn = toward
-    t.hits.push({ by: a.id, cause, large, stepIn: toward })
+    t.hits.push({ by: a.id, at: a.at, cause, large, stepIn: toward })
     return true
   }
-  t.hits.push({ by: a.id, cause, large })
+  t.hits.push({ by: a.id, at: a.at, cause, large })
   return true
 }
 
@@ -583,8 +647,9 @@ function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   if (h.phase === 'contain') return stepContain(t, h)
   const target = newestFlare(t)?.at ?? penCentre(t.level, t.level.headline.pen)
   const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
-  // r89: only walking above ground outside stations counts.
-  const walkedCells = h.walkedCells + (t.safe ? 0 : t.input.walkedCells)
+  // r89: only walking above ground outside stations counts; R74 (a reading): and only once you have
+  // the rifle: the walk to the first rifle is the sneaking, under the truce.
+  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true ? 0 : t.input.walkedCells)
   const due = strikeDistance(t.level, h.strikeIndex)
   let phase = h.phase
   if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {
@@ -627,7 +692,7 @@ function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
     ? { ...h, ...walkPoint(t, h.at, p.at, speed), unseenFor }
     : { ...h, at: ahead(t, h.at, h.facing, speed), unseenFor }
   if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON) return moved
-  t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   // r84, r91: a member stops it, or you die and reload the save, which restores the headline too.
   return endStrike(t, moved, 'member')
 }
@@ -647,7 +712,7 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
   const moved = { ...h, ...walkPoint(t, h.at, t.player.at, speed) }
   if (!reaches(t, moved.at)) return moved
-  t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   return { ...moved, at: home }
 }
 

@@ -99,6 +99,18 @@ export const TRUCE = {
   wakeWarnSeconds: 4,
   /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
   blunderMetres: 6,
+  /**
+   * R81 (2026-12-17): nothing kills you without having warned you. Every animal shows its warning (the
+   * pose, the hiss, the eyes) for at least this many seconds before it turns hostile, whatever turned
+   * it: its sight, a loud act, a shot, the companion's break, or you on its ground. Only the dome-breaker
+   * (the headline's strike, heard coming by its call) is exempt.
+   */
+  warnBeforeAttackSeconds: 3,
+  /**
+   * R81: a large animal you blunder up to (within `blunderMetres` on its ground, or into a held one's
+   * pen) warns first; still there when the warning is done, it is hostile this long and attacks.
+   */
+  groundHostileSeconds: 10,
 } as const
 
 /**

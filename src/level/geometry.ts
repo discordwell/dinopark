@@ -180,11 +180,14 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     }
   }
 
-  // r74: buildings block, all but the door cell, which is walled with a doorway toward its door.
+  // r74: buildings block, all but the door cell, which is walled with a doorway toward its door. R39:
+  // the command centers you did not sit in are buildings as the one you did.
   const doors = buildingDoors(park)
-  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
-    const door = doors[kind]
-    const cells = buildingCells(kind, park[kind])
+  const buildings = [
+    ...(['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const).map((kind) => ({ kind: kind as string, door: doors[kind], cells: buildingCells(kind, park[kind]) })),
+    ...park.otherCenters.map((corner) => ({ kind: `center:${corner}`, door: buildingDoor(park, 'bunker', corner), cells: buildingCells('bunker', corner) })),
+  ]
+  for (const { kind, door, cells } of buildings) {
     const own = new Set(cells)
     for (const c of cells) {
       if (c !== door.inside) {
@@ -260,6 +263,10 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   const safeZones: LevelGeometry['safeZones'][number][] = []
   for (const s of park.stations) safeZones.push({ kind: 'station', cell: s, bounds: cellBounds(s) })
   safeZones.push({ kind: 'strongpoint', cell: doors.strongpoint.inside, bounds: cellBounds(doors.strongpoint.inside) })
+  for (const corner of park.otherCenters) {
+    const inside = buildingDoor(park, 'bunker', corner).inside
+    safeZones.push({ kind: 'center', cell: inside, bounds: cellBounds(inside) })
+  }
   for (const t of park.keeperTunnels) for (const c of t.cells) safeZones.push({ kind: 'underground', cell: c, bounds: cellBounds(c) })
 
   return { bounds, colliders, navCellSize: LEVEL.navCellSize, agentRadius: LEVEL.agentRadius, safeZones, groundSpeed: groundSpeedOf(park, grid) }
@@ -284,7 +291,8 @@ export function groundSpeedOf(park: Pick<ParkState, 'views' | 'stations'>, grid:
 export function spawnOf(door: Door, cellWorldMetres: number): BreachLevel['spawn'] {
   const at = cellCentreWorld(door.inside, cellWorldMetres)
   const out = cellCentreWorld(door.outside, cellWorldMetres)
-  return { at, yaw: Math.atan2(-(out.x - at.x), -(out.z - at.z)) }
+  // `+ 0` turns atan2's -0 (a door straight north) into 0, which a save keeps.
+  return { at, yaw: Math.atan2(-(out.x - at.x), -(out.z - at.z)) + 0 }
 }
 
 // ---------------------------------------------------------------- indexes

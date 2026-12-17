@@ -120,13 +120,13 @@ export type NoiseKind = 'shot' | 'sprint' | 'flare' | 'relay'
 /** One actor's attention, by actor id in `BreachSnapshot.attention`. A pack's animals share theirs. */
 export interface ActorAttention {
   readonly state: AttentionState
-  /** Seconds of `hostile` left; for a relay's warning (R61, `by: 'relay'`), seconds until it turns hostile; 0 otherwise. */
+  /** Seconds of `hostile` left; for a warning that will turn (a loud act's, R61, or R81's before any hostility), seconds until it turns hostile; 0 otherwise. */
   readonly seconds: number
   /**
    * What made it warning or hostile: a loud act (a relay's own packs warn first, R61), its own sight
-   * of you (R59) or the companion rule (R55); null while ignoring.
+   * of you (R59), the companion rule (R55), or you on a large animal's ground (R81); null while ignoring.
    */
-  readonly by: NoiseKind | 'sight' | 'companion' | null
+  readonly by: NoiseKind | 'sight' | 'companion' | 'ground' | null
   /**
    * R59: the hunter's sight clock, seconds: it runs while the animal (any of its pack) sees you and
    * runs back when it does not. `warning` from `HUNTER_SIGHT.warnSeconds`, `hostile` at `HUNTER_SIGHT.hostileSeconds`
@@ -134,6 +134,12 @@ export interface ActorAttention {
    * Always 0 for what does not hunt by sight (compies, gallimimus, plant-eaters).
    */
   readonly noticed: number
+  /**
+   * R81: seconds it has shown its warning since it last ignored you (0 or absent while ignoring); it
+   * turns hostile only past `TRUCE.warnBeforeAttackSeconds`. Its first tick of warning is the warn
+   * clip's start (asked by look, 2026-12-17 13:40Z).
+   */
+  readonly warned?: number
 }
 
 /** R54: a loud act this tick: where, and how far it carries (site cells, straight line, through walls). */
@@ -276,6 +282,8 @@ export interface MapState {
   readonly circle: { readonly at: Vec2; readonly radiusMetres: number } | null
   /** The blue ink, oldest first. */
   readonly notes: readonly MapNote[]
+  /** R81: a warning near you knocked it down; it stays down until you let go of the key. Absent otherwise. */
+  readonly knocked?: true
 }
 
 /**
@@ -328,6 +336,8 @@ export interface CompanionClock {
 /** R77: the animals that fall on the member who stepped in, where they lie, for `seconds` more. */
 export interface FallOn {
   readonly at: Vec2
+  /** Who stepped in and lies there (asked by look): set when the hit resolves, in the same tick. */
+  readonly member?: MemberId
   readonly seconds: number
   readonly actors: readonly ActorId[]
 }
@@ -345,8 +355,16 @@ export type BreachEvent =
   | { readonly kind: 'actorDown'; readonly actor: ActorId }
   | { readonly kind: 'packAlerted'; readonly pack: PackId }
   | { readonly kind: 'leap'; readonly actor: ActorId }
-  | { readonly kind: 'charge'; readonly actor: ActorId }
-  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline' }
+  /** A large animal starts its run at you (or a held one at you in its pen), from `at`. */
+  | { readonly kind: 'charge'; readonly actor: ActorId; readonly at: Vec2 }
+  /**
+   * A large animal starts an attack that lands later, from `at` (the look lane's ask of 08:20Z: a stun
+   * death with nothing on screen): the triceratops lowers its head before its charge, the stegosaurus
+   * draws its tail back, the diplodocus lifts a foot.
+   */
+  | { readonly kind: 'windup'; readonly actor: ActorId; readonly at: Vec2; readonly attack: 'charge' | 'swing' | 'stamp' }
+  /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2 }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
   | { readonly kind: 'clawTear'; readonly at: Vec2 }
@@ -364,7 +382,8 @@ export type BreachEvent =
   | { readonly kind: 'scatter'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2; readonly noise: NoiseKind }
   /** R62: a member you left waiting at a station's door. */
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
-  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door' }
+  /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
+  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
@@ -401,6 +420,8 @@ export interface AnimalTickInput {
   readonly activeFlares: readonly Flare[]
   /** Cells the player walked this tick above ground outside stations, for the strike distance. */
   readonly walkedCells: number
+  /** R74: true until the player has the rifle: the walk to the first rifle does not bring a strike nearer. Absent: armed. */
+  readonly unarmed?: boolean
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
@@ -417,7 +438,7 @@ export interface AnimalTickResult {
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
-  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly cause: Cause; readonly large: boolean; readonly stepIn?: Vec2 }[]
+  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean; readonly stepIn?: Vec2 }[]
   readonly events: readonly BreachEvent[]
   /** R77: the fall-on, begun or one tick on; null when there is none. */
   readonly fallOn: FallOn | null

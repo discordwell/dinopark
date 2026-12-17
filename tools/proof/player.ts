@@ -27,6 +27,7 @@ import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import type { Persona } from '../../src/core/scripted/personas.ts'
 import { THRILL_SEEKER, type ParkPlan } from '../../src/testing/parks.ts'
 import { idsOf, seedSteps, seriesASteps } from './plan.ts'
+import { refugeDark } from '../../src/core/breach/power.ts'
 
 /** One move: an input through `act`, then `step` seconds of clock (either may be absent). */
 export interface Move {
@@ -236,8 +237,10 @@ function breachBot(start: BreachAct): BreachBot {
         }
       }
       // R53, R60: no rifle until the first staffed station (the radio names it): make for the nearest one.
+      // R74: one with no power yet gives nothing; with none lit, the tour's first goals are the relays
+      // that power them (edited by the gameplay lane with the proof lane's go-ahead, 2026-12-17 14:48Z).
       if (!b.armed) {
-        const station = level.stations.filter((st) => !st.dark).map((st) => st.cell).sort((x, y) => distance(me, centre(x)) - distance(me, centre(y)))[0]
+        const station = level.stations.filter((st) => !refugeDark(level, b.relaysOn, st.cell)).map((st) => st.cell).sort((x, y) => distance(me, centre(x)) - distance(me, centre(y)))[0]
         if (station !== undefined) return steer(2000 + station, centre(station), 'to the rifle', false)
       }
       const i = goalIndex(state)

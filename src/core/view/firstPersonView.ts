@@ -20,6 +20,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
+import { refugeDark } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -276,7 +277,8 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   for (const s of level.stations) {
     if (s.dark) continue
     const c = centreOf(s.cell, m)
-    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour, station: s.cell })
+    // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
+    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell })
   }
   lampMemo.set(level, lamps)
   return lamps
@@ -366,6 +368,12 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
+  // R39: the command centers you did not sit in stand closed and dark, their front toward their door (a refuge that saves).
+  for (const c of level.closedCenters ?? []) {
+    const centre = cellsCentre(buildingCells('bunker', c.corner), m)
+    const door = centreOf(c.door, m)
+    building(`building:closed:${c.corner}`, 'building.bunker', buildingCells('bunker', c.corner), { clip: 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) })
+  }
 
   // The station itself is drawn each frame, staffed or empty (breachView, R79).
   for (const s of level.stations) {
@@ -734,12 +742,12 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
 }
 
 /**
- * R79: a staffed station has someone in it with a rifle to give: it is not dark and a member waits
- * there. Asked of gameplay as a fact of the rules; until then the view reads it from the roster.
+ * R79: a staffed station has someone in it with a rifle to give: it has power (not dark, R74's relay
+ * on) and a member waits there (gameplay lane's rule, 2026-12-17).
  */
 export function stationStaffed(level: BreachLevel, b: BreachState, cell: SiteCell): boolean {
-  const station = level.stations.find((s) => s.cell === cell)
-  return station !== undefined && !station.dark && (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
+  // R74: a station waiting for a relay's power is dark until it is on (refugeDark).
+  return !refugeDark(level, b.relaysOn, cell) && (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */

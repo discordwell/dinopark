@@ -84,7 +84,7 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     // In the open you never break its sight, so when the 20 seconds are up the hunt resumes.
     const after = run(level, { player: p, headline: lured.headline }, 30 * TICK_HZ)
     expect(after.events.find((e) => e.kind === 'strikeEnd')).toEqual({ kind: 'strikeEnd', why: 'member' })
-    expect(after.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(after.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 
   it('out of its sight for 5 seconds when the 20 seconds are up, the strike ends then, not before', () => {
@@ -293,7 +293,7 @@ describe('R22: what a reload restores', () => {
 
 describe('R23: one hit, one member', () => {
   const two = { ...corridorBreachState(level), withYou: [memberId(0), memberId(2)] }
-  const landing = { by: 'headline' as const, cause: { kind: 'scatter' as const }, large: false }
+  const landing = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'scatter' as const }, large: false }
 
   it('a member takes at most one hit in a tick; the second goes to another member with you', () => {
     const r = resolveHits(two, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])
