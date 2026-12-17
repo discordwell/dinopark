@@ -1,33 +1,38 @@
 import { groundTile, slab, surface } from '../kit/ground.ts'
 
-// Fallen lanceolate leaves curl around a pale midrib; the root bark catches light on its upper lip.
-export const forest = groundTile('ground.forest', () => slab('ground.forest',surface(`
-  float humus=soil(p*.27)*.53+soil(p*1.6)*.34+soil(p*22.)*.13;
-  vec3 loam=mix(vec3(.051,.032,.018),vec3(.21,.155,.079),humus);
-  float moss=smoothstep(.51,.81,soil(p*.45)*.72+soil(p*3.)*.28);
-  loam=mix(loam,vec3(.121,.174,.060),moss*.77);
-  vec2 bend=vec2(p.x*.48+.32*p.y,p.y*.43);
-  float rootField=bend.x+.76*sin(bend.y*1.8+bend.x*.32)+.36*sin(bend.y*3.8+bend.x*.9)+.37*soil(bend*.81);
-  float root=abs(fract(rootField*.57)-.5);
-  float girth=.016+.033*soil(bend*.49);
-  float fork=abs(fract(rootField*.57+.15+.16*sin(bend.y*1.7+bend.x))-.5);
-  loam=mix(loam,vec3(.234,.150,.083),ink(fork,girth*.47)*smoothstep(.33,.72,soil(bend*.64)));
-  loam=mix(loam,vec3(.065,.041,.026),ink(root,girth*1.6)*.78);
-  loam=mix(loam,vec3(.235,.143,.078)*(.67+.49*soil(p*11.)),ink(root,girth));
-  loam+=vec3(.059,.040,.021)*ink(root-girth*.62,girth*.18);
-  for(int layer=0;layer<2;layer++){
-    vec2 scatter=p*(layer==0?2.4:3.8)+float(layer)*4.73;
-    vec2 id=floor(scatter);
-    float rnd=seed(id+float(layer)), turn=rnd*6.283;
-    vec2 v=fract(scatter)-.5-(vec2(seed(id+8.1),seed(id+3.7))-.5)*.19;
-    v=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*v;
-    float taper=max(0.,1.-pow(abs(v.x)/(.28+rnd*.11),1.55));
-    float vein=v.y-.047*sin(v.x*6.3);
-    float leaf=ink(abs(vein),taper*(.078+.044*rnd))*step(.001,taper);
-    vec3 skin=mix(vec3(.143,.079,.043),vec3(.43,.267,.111),rnd)
-            *(.73+.30*smoothstep(-.02,.02,vein));
-    skin+=vec3(.076,.062,.026)*ink(abs(vein),.014);
-    loam=mix(loam,skin,leaf*(.4+.57*soil(p*.53)));
-  }
-  diffuseColor.rgb=loam;
-`, .89)))
+// A buried buttress surfaces in a patch of duff, divides, and tapers back under it.
+// Limit each root to its own patch so that there are no severed ends at scatter boundaries.
+export const forest = groundTile('ground.forest', () => slab('ground.forest', surface(`
+  float damp=soil(p*.34);
+  float crumb=soil(p*8.7);
+  vec3 duff=mix(vec3(.021,.032,.031),vec3(.087,.070,.049),damp*.62+crumb*.38);
+  float moss=smoothstep(.52,.84,soil(p*.66)*.70+crumb*.30);
+  duff=mix(duff,vec3(.054,.107,.070),moss);
+  vec2 grove=mat2(.8,.6,-.6,.8)*p/6.7;
+  vec2 id=floor(grove);
+  float turn=seed(id)*6.283;
+  vec2 v=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*(fract(grove)-.5)*6.7;
+  float t=clamp((v.x+2.25)/4.65,0.,1.);
+  float bend=.46*sin(t*5.+turn)+.21*sin(t*10.-turn)+.074*sin(t*22.);
+  float girth=(.15+.16*seed(id+.8))*(1.-t)*smoothstep(0.,.17,t);
+  float trunk=v.y-bend;
+  float fork=trunk-max(0.,t-.36)*1.86-max(0.,t-.56)*1.05;
+  float spur=trunk+max(0.,t-.53)*2.12;
+  float wood=max(ink(abs(trunk),girth), max(ink(abs(fork),girth*.58),ink(abs(spur),girth*.39)));
+  float exposed=smoothstep(.008,.035,girth)*smoothstep(.14,.42,seed(id+2.3));
+  vec3 bark=mix(vec3(.070,.053,.039),vec3(.211,.143,.088),crumb*.55+.45*smoothstep(-girth,girth+.001,trunk));
+  duff=mix(duff,bark,wood*exposed);
+  // Rotate both the scatter lattice and each curled leaf; leave most patches bare.
+  vec2 litter=mat2(.93,.37,-.37,.93)*p*2.7;
+  vec2 address=floor(litter);
+  float pick=seed(address);
+  float spin=pick*35.;
+  vec2 leaf=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*
+    (fract(litter)-.5-(vec2(seed(address+.67),seed(address+9.1))-.5)*.42);
+  float blade=max(0.,1.-abs(leaf.x)/.25);
+  float fold=leaf.y-.037*sin(leaf.x*12.);
+  float leafMask=ink(abs(fold),blade*.105)*smoothstep(.02,.15,blade)*smoothstep(.46,.75,pick);
+  leafMask*=1.-smoothstep(.17,.55,max(fwidth(litter.x),fwidth(litter.y)));
+  vec3 fallen=mix(vec3(.095,.074,.049),vec3(.264,.168,.078),pick*.6+.4*smoothstep(-.02,.02,fold));
+  diffuseColor.rgb=mix(duff,fallen,leafMask);
+`, .95)))
