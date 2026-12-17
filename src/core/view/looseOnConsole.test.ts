@@ -1,0 +1,66 @@
+/**
+ * R70: a small breakout is seen. The console puts a loose animal outside its pen, where the team
+ * meets it, and the siren's line says who is at risk: guests at a viewing point, a keeper on a stun.
+ */
+import { describe, expect, it } from 'vitest'
+import type { OperationsAct } from '../../contract/game.ts'
+import type { OpenPark } from '../../contract/park.ts'
+import { LOOSE_RISK } from '../data/advisor.ts'
+import { STUN } from '../data/operations.ts'
+import { SPECIES } from '../data/species.ts'
+import { alarmId, cellX, cellY, seedOf, tickOf } from '../ids.ts'
+import { penCells } from '../park/footprint.ts'
+import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { startOperations } from '../acts/operations.ts'
+import { atRisk } from '../ops/response.ts'
+import { consoleAdvice } from './advisor.ts'
+import { consoleView } from './consoleView.ts'
+
+const thrill = buildPark(PLANS.THRILL_SEEKER)
+const risk = riskOf(PLANS.THRILL_SEEKER)
+const opening: OpenPark = { ...thrill, operations: null, ipo: null }
+
+/** Day one running with the pen's animal loose and no team sent yet. */
+function looseAt(pen: OpenPark['pens'][number], park: OpenPark = opening): OperationsAct {
+  const act = startOperations(seedOf(1), opening, risk, 1)
+  return {
+    ...act,
+    park,
+    ops: { ...act.ops, day: 1, phase: { phase: 'day', tickInDay: tickOf(30) }, alarms: [{ id: alarmId(0), pen: pen.id, day: 1, startedTick: tickOf(30), state: { phase: 'loose' } }] },
+  }
+}
+
+describe('R70: a small breakout is seen', () => {
+  it('the console says the animal is outside its pen, never inside it', () => {
+    for (const pen of thrill.pens) {
+      const alarm = consoleView(looseAt(pen), []).alarms[0]
+      expect(alarm).toBeDefined()
+      if (!alarm) continue
+      const inside = penCells(pen).some((c) => alarm.x >= cellX(c) && alarm.x < cellX(c) + 1 && alarm.y >= cellY(c) && alarm.y < cellY(c) + 1)
+      expect(inside, `${pen.species} drawn loose inside its pen`).toBe(false)
+    }
+  })
+
+  it('the siren says who is at risk: guests at the place facing it, a keeper when a stun takes one', () => {
+    let guests = 0
+    let keeper = 0
+    // The thrill seeker's stations are near every pen (r50: no harm within 3 cells); with its one
+    // station on the far side of the site, a team comes too late for guests at some pens.
+    const far: OpenPark = { ...opening, stations: [...opening.stations].sort((a, b) => b - a).slice(0, 1) }
+    for (const [park, pen] of [...thrill.pens.map((p) => [opening, p] as const), ...thrill.pens.map((p) => [far, p] as const)]) {
+      const act = looseAt(pen, park)
+      const said = consoleAdvice(act).text
+      const who = atRisk(act.park, pen.id)
+      expect(who.member !== null).toBe(SPECIES[pen.species].breach.strength >= STUN.injuryStrength)
+      expect(said).not.toMatch(/\{|\}/)
+      if (who.guests !== null) guests++
+      if (who.member !== null) keeper++
+      expect(said.includes('keeper')).toBe(who.member !== null)
+      expect(said.includes('Guests')).toBe(who.guests !== null)
+      if (who.guests === null && who.member === null) expect(said).toContain(LOOSE_RISK.nobody)
+      expect(consoleView(act, []).alarms[0]?.atRisk).toEqual(who)
+    }
+    expect(guests).toBeGreaterThan(0)
+    expect(keeper).toBeGreaterThan(0)
+  })
+})

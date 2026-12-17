@@ -9,7 +9,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { DayReport } from '../../contract/operations.ts'
 import type { OpenPark, RiskRecord, ViewKind } from '../../contract/park.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { DAY_LINES } from '../data/advisor.ts'
+import { DAY_LINES, VIEW_PLACES } from '../data/advisor.ts'
 import { FUNDING } from '../data/economy.ts'
 import { DAY_REPORT, OPERATIONS } from '../data/operations.ts'
 import { FENCES } from '../data/parts.ts'
@@ -19,7 +19,7 @@ import { ratePark } from '../ratings/rate.ts'
 import { breachPoints } from './chance.ts'
 import { breachRoll } from './schedule.ts'
 
-const PLACE: Readonly<Record<ViewKind, string>> = { platform: 'platform', deck: 'feeding deck', glass: 'glass tunnel' }
+const PLACE: Readonly<Record<ViewKind, string>> = VIEW_PLACES
 
 const fill = (line: string, words: Readonly<Record<string, string>>): string => line.replace(/\{(\w+)\}/g, (_, k: string) => words[k] ?? '')
 

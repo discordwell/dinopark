@@ -5,6 +5,7 @@ import type { ParkState } from '../../contract/park.ts'
 import type { CardView } from '../../contract/view.ts'
 import { FUNDING } from '../data/economy.ts'
 import { SPECIES } from '../data/species.ts'
+import { missWhy } from '../ratings/funding.ts'
 
 export function cardView(act: DemoDayAct | IpoAct | EndingAct): CardView {
   switch (act.act) {
@@ -29,8 +30,10 @@ function demoDayCard({ result }: DemoDayAct): CardView {
 }
 
 /** r58, r59: the valuation against the gate; on a miss, the board's two largest gaps in dollars (one click away on the card). */
-function ipoCard({ valuation, report, outcome }: IpoAct): CardView {
-  const lines = [`Valued at ${money(valuation.totalM)}. The IPO needed ${money(report.targetM)}.`]
+function ipoCard({ park, risk, valuation, report, outcome }: IpoAct): CardView {
+  // R69: a miss says why in the park's own terms.
+  const why = report.reached ? null : missWhy(park, risk, report.targetM)
+  const lines = [`Valued at ${money(valuation.totalM)}. The IPO needed ${money(report.targetM)}.`, ...(why === null ? [] : [why])]
   const gaps = report.reached ? [] : report.gaps.map((gap) => `${gap.sentence} (worth ${money(gap.worthM)})`)
   switch (outcome) {
     case 'public':
