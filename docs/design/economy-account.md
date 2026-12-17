@@ -132,5 +132,4 @@ fences, clears the gate by $33M at the median and still misses it on 2 seeds of 
 the advisor says now reaches the gate on 59 of 60 follower runs at the first bell and the 60th
 at the second; the stations cost 4% of the follower's park, not most of it. What a first-time
 person still cannot see is listed in this lane's report (the value falling as each animal is
-placed before anyone can see it, the deck line said twice for the same pen, the near-miss line
-on half the quiet days).
+placed before anyone can see it, and the same deck line said twice for one pen).
