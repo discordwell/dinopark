@@ -66,6 +66,11 @@ interface Params {
   bg: 'pen' | 'plain' | 'studio'
 }
 
+function parkFixture(asset: string) {
+  return facilities.some(def => def.name === asset) || asset.startsWith('marker.') ||
+    (asset.startsWith('prop.') && !['prop.carcass', 'prop.flare', 'prop.radio'].includes(asset))
+}
+
 function parseParams(query: URLSearchParams): Params {
   const stop = STOPS[Number(query.get('angle') ?? 0)]
   if (!stop) throw new Error(`angle must be 0 to ${STOPS.length - 1}`)
@@ -74,7 +79,7 @@ function parseParams(query: URLSearchParams): Params {
   if (t !== undefined && !(t >= 0)) throw new Error(`t must be a time in seconds, got ${tText}`)
   const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
   const fp = isAssetName(asset) && assetSpec(asset).pivot === 'eye' && query.get('fp') === '1'
-  const studio = fp || asset.startsWith('animal.') || facilities.some((def) => def.name === asset)
+  const studio = fp || asset.startsWith('animal.') || parkFixture(asset)
   const bg = query.get('bg') ?? (studio ? 'studio' : 'pen')
   if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
   return { asset, stop, clip: query.get('clip'), t, bg }
@@ -106,7 +111,7 @@ function showAsset() {
   const fp = eye && query.get('fp') === '1'
   // The buildings batch keeps its own staging: framed by its declared size, its glass casting shadows,
   // and its own night camera, ground, flood light and studio fog.
-  const facility = facilities.some((def) => def.name === params.asset)
+  const facility = parkFixture(params.asset)
   const instance = getAsset(params.asset, size)
   if (params.clip !== null && !instance.clips.includes(params.clip)) {
     throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)
@@ -114,6 +119,7 @@ function showAsset() {
   let clip = params.clip ?? instance.clips[0]
   instance.root.traverse((node) => {
     node.castShadow = facility || (!params.asset.startsWith('fx.') && !(node instanceof Mesh && node.material.transparent))
+    if (params.asset === 'prop.lamp' && node instanceof Mesh && node.material.transparent) node.castShadow = false
     node.receiveShadow = true
   })
   const cost = meshCost(instance.root)
@@ -206,7 +212,7 @@ function showAsset() {
     const azimuth = MathUtils.degToRad(stop.azimuth)
     if (night && facility) {
       target.set(0, height * .43, 0)
-      const bearing = .48, range = query.get('range') === '30' ? 30 : 20
+      const bearing = .48, range = query.get('range') === '60' ? 60 : query.get('range') === '30' ? 30 : 20
       camera.position.set(Math.sin(bearing) * range, 1.7, Math.cos(bearing) * range + depth * .5)
       if (params.asset === 'building.bunker' && clip === 'breached') camera.position.z *= -1
       camera.fov = MathUtils.clamp(

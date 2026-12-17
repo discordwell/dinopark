@@ -102,7 +102,7 @@ export const ASSETS = [
 
   // Relays and lights in the breach.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
-  { name: 'prop.lamp', size: [0.5, 7, 0.5], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
+  { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
   { name: 'prop.sign.regulation', size: [2, 2.4, 0.2], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },

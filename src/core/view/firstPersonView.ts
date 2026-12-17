@@ -325,8 +325,6 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
     out.push(entity(`hatch:lab:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.labDoor, m)), { clip }))
   }
 
-  for (const lamp of walkLamps(level)) out.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z)))
-
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: out, bounds: boundsOf(out, m) }
 }
 
@@ -569,6 +567,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true))
 
   const lamps: LampView[] = walkLamps(level).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
+  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
 
   const relaysOn = b.relaysOn.filter(Boolean).length
