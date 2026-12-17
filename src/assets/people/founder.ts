@@ -1,6 +1,8 @@
 import { person } from '../kit/people.ts'
 
+import { founderCloth, founderCoral, founderSkin } from './jacket.ts'
+
 export const founder=person('person.founder',{
-  role:'founder',shirt:'#d3c6a0',trousers:'#485968',accent:'#dc6757',
-  skin:'#a57155',hair:'#959087',crown:'swept',width:.93,
+  role:'founder',shirt:founderCloth,trousers:'#485968',accent:founderCoral,
+  skin:founderSkin,hair:'#959087',crown:'swept',width:.93,
 })

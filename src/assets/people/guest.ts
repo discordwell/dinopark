@@ -5,8 +5,8 @@ const shirts = [
   ['#399b9b','#fae180','#745565','#986045'],
   ['#7583ba','#fff1c2','#507653','#e0a77c'],
 ] as const
-const guests=shirts.map(([shirt,accent,trousers,skin])=>person('person.guest',{
-  role:'guest', shirt, accent, trousers, skin, hair:'#563e32', crown:'cap', width:.91,
+const guests=shirts.map(([shirt,accent,trousers,skin],i)=>person('person.guest',{
+  role:'guest', shirt, accent, trousers, skin, hair:'#563e32', crown:(['cap','brim','swept'] as const)[i]!, width:[.91,1.02,.87][i], stature:[1,.97,1.03][i],
 }))
 export const guest=guests[0]!
 export function makeGuest(index:number) {
