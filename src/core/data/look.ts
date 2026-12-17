@@ -5,6 +5,13 @@
  * tone mapping, the light pool, the wet ground).
  */
 
+/**
+ * The breach's fog, thinner than the look plate's 0.026: that plate frames one pen at 30 m, while
+ * the walked park is 720 m across and the player must see a straight walk run on, or turn, 60 to
+ * 90 m ahead. Halos and beacons read the density from the scene, so they thin with it.
+ */
+export const NIGHT_FOG_DENSITY = 0.018
+
 /** The night plate's camera response: the assets were judged under ACES filmic at this exposure (docs/art/style-packet.md). */
 export const NIGHT_EXPOSURE = 0.83
 
