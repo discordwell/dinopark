@@ -34,7 +34,7 @@ export const glassTunnel = structure('tunnel.glass', (b) => {
   b.box(foot, [0, .14, 0], [8, .28, 5])
   b.box('#bca781', [0, .30, 0], [8, .09, 4.48])
   for (const s of [-1, 1]) {
-    b.box(steel, [0, .50, s * 2.39], [8, .57, .22])
+    b.box('#679a99', [0, .50, s * 2.39], [8, .57, .22])
     b.box(mint, [0, .72, s * 2.38], [8, .12, .23])
     b.bar(cream, [-4, 1.25, s * 2.12], [4, 1.25, s * 2.12], .06)
     b.box(ochre, [0, .35, s * 1.83], [8, .014, .06])
@@ -43,6 +43,7 @@ export const glassTunnel = structure('tunnel.glass', (b) => {
       b.box(steel, [x, .83, s * 2.27], [.37, .19, .22])
       b.lit('#ffe2a2', [x, .84, s * 2.27], [.28, .11, .25])
       halo(b, [x, .85, s * 2.27], '#ffda92', .94, .57)
+      spill(b, [x, .68, s * 2.51], '#ffd893', 1.16, .90, .36, 'wall')
       spill(b, [x, .355, s * 1.78], '#ffd489', 1.68, 1.74, .48)
     }
   }
