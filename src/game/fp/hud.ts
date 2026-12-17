@@ -5,7 +5,7 @@
  * the world says. Each element is small and separate, built from the view model's facts:
  *
  * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
- * - the detail, a mark each, only when something happens to one of them, then it fades;
+ * - the detail, each by their face as the night prints it (Astra's art/faces: plain, hit, lost), only when something happens to one of them, then it fades;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the frame's edge;
  * - the strongpoint's choice, two buttons;
@@ -17,6 +17,7 @@
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { BREACH_HUD } from '../../core/data/look.ts'
+import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
@@ -28,12 +29,9 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
 .fp-hud .fade.shown{transition:none;opacity:1}
 .fp-hud .members{position:absolute;top:16px;left:16px;display:flex;gap:6px}
-.fp-hud .members i{display:block;width:9px;height:9px;box-sizing:border-box;border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
-.fp-hud .members .withYou{background:var(--copy)}
-.fp-hud .members .waiting{background:none}
-.fp-hud .members .injured{background:linear-gradient(135deg,var(--copy) 50%,transparent 50%)}
-.fp-hud .members .culled{border-color:var(--dim);background:none}
-.fp-hud .members .dead{border-color:var(--red);background:var(--red)}
+.fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
+.fp-hud .members i svg{display:block;width:100%;height:100%}
+.fp-hud .members .waiting,.fp-hud .members .culled{opacity:.45}
 .fp-hud .members .changed{outline:1px solid var(--copy);outline-offset:2px}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
@@ -103,7 +101,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.cross, hud.crosshair)
 
       shown(el.members, now.members)
-      set(el.members, hud.detail.map((d) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}"></i>`).join(''))
+      set(el.members, hud.detail.map((d) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faceOf(d)}</i>`).join(''))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
@@ -181,4 +179,11 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed }
     },
   }
+}
+
+/** A member's face as the night prints it: hurt with the aid mark, struck through when lost, plain otherwise (src/assets/looks/brochure/ui/detail.ts). */
+function faceOf(d: HudView['detail'][number]): string {
+  const face = detail[d.name] ?? detail[d.member]
+  if (!face) return ''
+  return d.state === 'injured' ? face.hit : d.state === 'dead' ? face.lost : face.night
 }
