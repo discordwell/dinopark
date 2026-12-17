@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T11:50Z by the coordinator.
+Updated 2026-12-17T12:06Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `c8386c8`**, published 2026-12-17T11:50Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `9c7a8ba`**, published 2026-12-17T12:06Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
@@ -40,7 +40,7 @@ Updated 2026-12-17T11:50Z by the coordinator.
 
 ## Your playtest: what is still to come
 
-What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R74). Each ruling says whether it is your words or my reading.
+What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R76). Each ruling says whether it is your words or my reading.
 
 | What | Where it is |
 |---|---|
@@ -72,13 +72,16 @@ What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`
 17. **Doing what the game asks never ruins the park (R67).** Following the advisor reaches the first bell at two thirds of the gate or more; the regulation's stations cost money, not most of the park's value.
 18. **Every operations day ends with something that happened (R68)**: one line and one number that moved, tied to a place on the map.
 19. **A second try at the opening is easier (R71).** The first try is your scene as written. After a catch you restart turned toward the tunnel, and each further catch gives the raptor's drop another second. Nobody should fail it more than a few times.
+20. **The small ones never hunt you for noise (R72).** You wrote that the tiny ones "would normally ignore you". Today a sprint or a relay wakes compies that kill a careless player; that goes. They scatter from noise and turn on you only when the companion breaks the truce.
+21. **One act wakes one pack (R73), and no park arms you at the door (R74).** A careless first-timer should die one to three times a run, never grind for an hour.
+22. **How long the first half is, and who decides (R75).** Following the advisor now wins in 12 clicks, which fixed the ruin and made the half too short and too small a park for the night. So: the advisor leads you to your first opening day, with a park worth about two thirds of what the IPO needs; then it steps back, and the value bar, the price in your hand and each day's result carry you. Closing the gap is your own choice of danger, over two or three rounds: 35 to 50 minutes, five pens or more. Say if you want the half shorter or longer.
 
 Earlier decisions that still stand: the mechanics base and what I ruled into it (the detail as lives found at stations, contain or escape earned at the IPO, the bolt-hole and the underwriters' drill, the stunned animal that learned the way out, keeper tunnels, the animal that cannot be killed, no death ends the run); the pure simulation core that lets a script play the whole game; the IPO gate at $355M and the contain line at $900M; a relay held for 45 seconds, not 90 (R28). Retired by your notes: the "canopy" look and its 68 assets (they stay as stand-ins until replaced), the free 3D builder camera, every first-person moment in the first half, the breach as a shooter from its first second.
 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 818 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 820 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.

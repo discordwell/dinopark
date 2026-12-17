@@ -3,6 +3,9 @@ import {
   define,
   Cut,
   PI,
+  blue,
+  mint,
+  cream,
   arc,
   ink,
   sea,
@@ -18,22 +21,22 @@ import {
   stripe,
 } from '../kit.ts'
 
-const concrete = '#d2d4bd',
-  steel = '#738b89',
-  slate = '#3b5860'
+const day = { concrete: paper, steel: blue, slate: mint }
+const night = { concrete: '#d2d4bd', steel: '#738b89', slate: '#3b5860' }
 export const STRONGPOINT_DECK_HEIGHT = 8.01
 
 function flightDeck(m: Cut) {
-  course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
+  const { concrete, steel, slate } = m.night ? night : day
+  course(m, m.night ? ink : gold, 6.72, 0.64, 19.7, 19.7, 3.21)
   course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
   course(m, slate, 7.74, 0.25, 19.8, 19.8, 3.26)
   const y = STRONGPOINT_DECK_HEIGHT
   m.at([0, y, 0], 0, () => {
     m.disc(gold, 0, -0.013, 0, 6.61, 6.61, 40)
-    m.disc(sea, 0, -0.006, 0, 6.02, 6.02, 40)
+    m.disc(m.night ? sea : blue, 0, -0.006, 0, 6.02, 6.02, 40)
     for (const s of [-1, 1]) m.box(paper, s * 1.78, -0.01, 0, 1.13, 0.02, 6.72)
     m.box(paper, 0, -0.01, 0, 2.43, 0.02, 1.19)
-    for (let i = 0; i < 24; i++) {
+    if (m.night) for (let i = 0; i < 24; i++) {
       const [x, z] = arc(i, 24)
       if (i === 15) continue
       m.at([x * 7.19, 0, z * 7.19], (i * PI) / 12, () => {
@@ -59,7 +62,7 @@ function flightDeck(m: Cut) {
     course(m, steel, 12.53, 0.24, 4.18, 4.18, 0.43)
     for (let i = 0; i < 4; i++)
       m.at([0, 0, 0], (i * PI) / 2, () => {
-        m.beam(slate, [1, 12.74, 1], [0.21, 15.3, 0.21], 0.18)
+        if (m.night) m.beam(slate, [1, 12.74, 1], [0.21, 15.3, 0.21], 0.18)
         m.surface = m.night ? tile.cap : tile.enamel
         m.panel(m.night ? '#a1c1bd' : '#57cace', 0, 11.46, 2.02, 3.1, 1.11)
         m.surface = tile.enamel
@@ -68,6 +71,17 @@ function flightDeck(m: Cut) {
     m.box(ink, 0, 9.11, 1.78, 1.72, 2.2, 0.16)
     m.panel(sea, 0, 9.11, 1.88, 1.45, 2.08)
     light(m, [0, 10.11, 1.94], 1.61, 0.087)
+    if (!m.night) {
+      // Windsock at the cab, clear of the empty pad.
+      m.post(sea, 0, 14.19, 0, 0.13, 3.08, 0.11, 6)
+      m.at([0, 15.32, 0], 0.12, () => {
+        m.lathe((_, j) => j % 2 ? paper : red, [
+          [0, 0.65, 0.65], [0.91, 0.57, 0.57], [1.71, 0.49, 0.49],
+          [2.51, 0.39, 0.39], [3.29, 0.31, 0.31], [4.04, 0.26, 0.26],
+        ], 8, false)
+      }, 1, -1.82)
+      return
+    }
     m.post(ink, 0, 15.11, 0, 0.59, 0.32)
     m.surface = tile.stop
     m.post(red, 0, 15.62, 0, 0.38, 0.71, 0.24)
@@ -76,6 +90,7 @@ function flightDeck(m: Cut) {
 }
 
 function vault(m: Cut, open: boolean) {
+  const { concrete, steel, slate } = m.night ? night : day
   for (const s of [-1, 1]) {
     m.at([s * 5.92, 0, 5.32], 0, () => {
       course(m, concrete, 0.24, 5.57, 6.84, 7.7, 0.9)
@@ -113,7 +128,7 @@ function vault(m: Cut, open: boolean) {
   m.box(slate, 0, 5.27, 8.61, 6.58, 1.47, 1.84)
   m.box(ink, 0, 5.24, 9.56, 6.97, 1.17, 0.36)
   m.surface = tile.cap
-  lettering(m, 'VAULT', 0, 5.24, 9.77, 3.98, 0.74)
+  lettering(m, m.night ? 'VAULT' : 'STAFF', 0, 5.24, 9.77, 3.98, 0.74)
   m.surface = tile.enamel
   for (const s of [-1, 1]) m.label(stripe, s * 2.71, 5.22, 9.76, 1.07, 0.48)
 }
@@ -121,10 +136,11 @@ function vault(m: Cut, open: boolean) {
 export default define('building.strongpoint', (press) =>
   switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
+    const { concrete, steel, slate } = m.night ? night : day
     course(m, steel, 0, 0.26, 19.98, 19.98, 2.61)
     m.at([0, 0, -3.72], 0, () => course(m, concrete, 0.24, 5.71, 18.47, 11.37, 1.34))
     course(m, slate, 5.82, 0.28, 19.1, 18.99, 2.49)
-    course(m, ink, 6.1, 0.63, 17, 17, 2.49)
+    course(m, m.night ? ink : cream, 6.1, 0.63, 17, 17, 2.49)
     for (const s of [-1, 1]) {
       m.at([0, 0, 0], (s * PI) / 2, () => {
         for (const x of [-6.72, -3.2, 0, 3.2, 6.72]) {

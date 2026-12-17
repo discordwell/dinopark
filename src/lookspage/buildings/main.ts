@@ -150,7 +150,7 @@ function picture(look: Look) {
           : ''
     const root = place(name, x + (station && !night ? 1.44 : 0), z, 0, angle, scale, clip)
     if (night) lamps.push(...worldLights(root))
-    if (name === 'building.strongpoint' && (flying || group)) {
+    if (name === 'building.strongpoint' && flying) {
       const asset = make('vehicle.helicopter')
       asset.root.position.set(x, pad * scale, z)
       asset.root.scale.setScalar(scale)
