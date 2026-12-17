@@ -295,7 +295,7 @@ function lure(t: Tick, at: Vec2): Flare | null {
 function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
   for (const a of t.input.actors) {
-    if (a.pack === null || a.mode !== 'feeding') continue
+    if (a.pack === null || a.mode !== 'feeding' || fallingOnNow(t, a)) continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
     if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || (attentionOf(t, a).state === 'hostile' && noticesYou(t, a))) out.add(a.pack)
   }
@@ -543,10 +543,16 @@ function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
 
 // ---------------------------------------------------------------- actors
 
+/** R77: this animal is eating the member who stepped in (a shot at it ends that). */
+function fallingOnNow(t: Tick, a: Actor): boolean {
+  const fall = t.input.stepIn?.fallOn
+  return fall !== null && fall !== undefined && fall.seconds > EPSILON && fall.actors.includes(a.id) && a.id !== t.input.shotHit
+}
+
 function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
   const fall = t.input.stepIn?.fallOn
-  if (fall && fall.seconds > EPSILON && fall.actors.includes(a.id) && a.id !== t.input.shotHit) return fallingOn(t, a, fall.at)
+  if (fall && fallingOnNow(t, a)) return fallingOn(t, a, fall.at)
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1

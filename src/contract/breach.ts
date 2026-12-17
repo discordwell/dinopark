@@ -328,6 +328,8 @@ export interface CompanionClock {
 /** R77: the animals that fall on the member who stepped in, where they lie, for `seconds` more. */
 export interface FallOn {
   readonly at: Vec2
+  /** Who stepped in and lies there (asked by look): set when the hit resolves, in the same tick. */
+  readonly member?: MemberId
   readonly seconds: number
   readonly actors: readonly ActorId[]
 }

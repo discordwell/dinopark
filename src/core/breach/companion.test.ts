@@ -173,7 +173,18 @@ describe('R77: the first break is lived through', () => {
     // The compies still alive are on the body, not on you.
     const fall = after.act.breach.companion.fallOn
     expect(fall?.at).toBeDefined()
+    // Asked by look: the fall-on names who lies there, and the animals eating raise no alarm (R81:
+    // the packs' chitter belongs to a pack that has turned).
+    expect(fall?.member).toBe(memberId(0))
     for (const { x } of compies(after.act)) if (x.mode !== 'dead' && fall) expect(distance(x.at, fall.at)).toBeLessThan(3)
+  })
+
+  test('the animals on the body raise no alarm while they eat (asked by look; R81: the chitter is a turning pack\'s)', () => {
+    let a = play(twoWithYou(), COMPANION.breakSeconds + 0.1).act
+    for (let i = 0; i < 10 * TICK_HZ && !(a.breach.companion.fallOn ?? null); i++) a = play(a, 1 / TICK_HZ).act
+    expect(a.breach.companion.fallOn?.actors.length).toBeGreaterThan(0)
+    const eating = play(a, COMPANION.fallOnSeconds - 0.2)
+    expect(eating.events.filter((e) => e.kind === 'packAlerted')).toEqual([])
   })
 
   test('when the moment is over they come for you, and nobody steps in again', () => {

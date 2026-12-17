@@ -31,7 +31,8 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
       if (landing.by !== 'headline') events.push({ kind: 'steppedIn', member, at: landing.stepIn, by: landing.by })
       events.push({ kind: 'hit', hit, by: landing.by })
       hitThisTick.add(member)
-      next = { ...next, hits: [...next.hits, hit], withYou: next.withYou.filter((m) => m !== member), dead: [...next.dead, member] }
+      const fallOn = next.companion.fallOn ? { ...next.companion.fallOn, member } : next.companion.fallOn
+      next = { ...next, hits: [...next.hits, hit], withYou: next.withYou.filter((m) => m !== member), dead: [...next.dead, member], companion: { ...next.companion, fallOn } }
       continue
     }
     if (member === undefined) {
