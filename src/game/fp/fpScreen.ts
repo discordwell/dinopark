@@ -8,7 +8,7 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset } from '../../contract/view.ts'
-import { NIGHT_EXPOSURE, NIGHT_LIGHTS } from '../../core/data/look.ts'
+import { MOVING_REACH, NIGHT_EXPOSURE, NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { breachNight, builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -50,7 +50,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const before = { fov: camera.fov, background: scene.background, toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure }
 
   const pool = createLightPool(root)
-  publishCost(renderer)
+  publishCost(renderer, root)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
 
@@ -92,6 +92,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
+      if (night) hideFarMoving(movingGroup, camera.position)
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
       const brief: BriefLight[] = view.lamps
@@ -122,9 +123,35 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
 }
 
+/**
+ * Moving things the fog has swallowed are hidden, by how far each still shows at night: a dead lamp
+ * or a relay box goes with the fog, a lit lamp's glow and the beacons carry farther.
+ */
+function hideFarMoving(group: T.Object3D, eye: T.Vector3): void {
+  for (const object of group.children) {
+    const reach = MOVING_REACH[object.name as keyof typeof MOVING_REACH]
+    if (reach === undefined) continue
+    const metres = typeof reach === 'number' ? reach : object.userData.clip === 'on' ? reach.on : reach.dead
+    const dx = object.position.x - eye.x
+    const dz = object.position.z - eye.z
+    object.visible = dx * dx + dz * dz < metres * metres
+  }
+}
+
 /** The last frame's cost as renderer.info counted it (the shell renders after the screen draws), read by tools/look/frames.ts. */
-function publishCost(renderer: T.WebGLRenderer): void {
-  ;(window as unknown as { __fpCost?: unknown }).__fpCost = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles })
+function publishCost(renderer: T.WebGLRenderer, world: T.Object3D): void {
+  ;(window as unknown as { __fpCost?: unknown }).__fpCost = () => {
+    // Shown meshes by the asset that owns them, so a frame's draws can be traced to what made them.
+    const meshes: Record<string, number> = {}
+    world.traverseVisible((o) => {
+      if (!(o as T.Mesh).isMesh) return
+      let owner: T.Object3D | null = o
+      while (owner && !/^[a-z]+\.|^patch:|@/.test(owner.name)) owner = owner.parent
+      const name = owner ? owner.name.replace(/@.*/, '').replace(/^patch:.*/, 'patch') : 'other'
+      meshes[name] = (meshes[name] ?? 0) + 1
+    })
+    return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes }
+  }
 }
 
 export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vector3; radius: number }[] {

@@ -43,6 +43,17 @@ export const WET_GROUND = {
   'ground.water': { dry: 0.6, puddle: 0.5, rough: 0.2 },
 } as const
 
+/**
+ * Metres within which a moving thing is drawn at night, by asset (a clip-dependent reach for lamps:
+ * a lit lamp's glow carries through the fog, a dead one is gone with it). Unlisted assets always draw.
+ */
+export const MOVING_REACH = {
+  'prop.lamp': { on: 220, dead: 70 },
+  'relay.box': 90,
+  'station.ammo': 60,
+  'fence.electric': 130,
+} as const
+
 /** The night grade on scenery, as the look plate multiplies its placed assets and its plants. */
 export const NIGHT_TINT = { scenery: 0xa0b8ba, plants: 0x94abb1 } as const
 

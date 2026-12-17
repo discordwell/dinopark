@@ -109,7 +109,7 @@ function wetten(material: T.MeshStandardMaterial, { dry, puddle, rough }: { read
       .replace(
         '#include <roughnessmap_fragment>',
         `vec2 wetP = wetAt.xz;
-        float wetPools = smoothstep(-.4,.62,sin(wetP.x*.92+sin(wetP.y*.7))+cos(wetP.y*1.53-wetP.x*.8)*.48+sin(wetP.x*3.3+wetP.y*1.8)*.18);
+        float wetPools = smoothstep(-.2,.9,sin(wetP.x*.31+sin(wetP.y*.23))+cos(wetP.y*.51-wetP.x*.27)*.48);
         diffuseColor.rgb *= mix(${dry.toFixed(3)}, ${puddle.toFixed(3)}, wetPools);
         #include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, WET_ROUGH, wetPools * .6);`,

@@ -7,6 +7,7 @@ import type { BreachAct, PenWalk } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
+import { FLARE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { DEMO_WALK_WARNING, PEN_WALK, RISK } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
@@ -143,9 +144,18 @@ describe('the breach world', () => {
     expect(v.lamps.find((l) => l.key === 'flare:4')?.on).toBe(true)
   })
 
-  test('the hands and the rifle are eye assets, drawn with the camera', () => {
-    const held = breachView(act, []).entities.filter((e) => assetSpec(e.asset).pivot === 'eye').map((e) => e.asset)
-    expect(held.sort()).toEqual(['fp.hands', 'fp.rifle'])
+  test('the hands and the rifle are eye assets, drawn with the camera; a carried flare rides in the left hand', () => {
+    const held = (b: BreachAct) => breachView(b, []).entities.filter((e) => assetSpec(e.asset).pivot === 'eye').map((e) => e.asset).sort()
+    expect(held(withBreach({ flares: 0 }))).toEqual(['fp.hands', 'fp.rifle'])
+    expect(held(withBreach({ flares: 1 }))).toEqual(['fp.flare', 'fp.hands', 'fp.rifle'])
+  })
+
+  test('a flare just thrown plays the throw on the hands and the flare, then the hands go back to the walk', () => {
+    const thrown = (burnt: number) => breachView(withBreach({ flares: 0, activeFlares: [{ id: flareId(4), at: at(9, 10), secondsLeft: FLARE.burnSeconds - burnt }] }), [])
+    expect(keyed(thrown(0.25), 'held:hands')).toMatchObject({ clip: 'throw', clipTime: 0.25 })
+    expect(keyed(thrown(0.25), 'held:flare')).toMatchObject({ clip: 'throw', clipTime: 0.25 })
+    expect(keyed(thrown(5), 'held:hands')?.clip).toBe('walk')
+    expect(keyed(thrown(5), 'held:flare')).toBeUndefined()
   })
 
   test('r69: held pens stand fenced by tier with a closed gate; loose pens leave broken bays and an open gate', () => {
