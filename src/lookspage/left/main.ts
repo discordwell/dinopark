@@ -90,9 +90,9 @@ function frame(index: number, col: number) {
       }
     } else switch (name) {
       case 'station': face(close ? .12 : 0, 1.91, 2.19); break
-      case 'shuttle': face(1.32, 1.58, d === 10 ? 1 : close ? 4.1 : 3.14, Math.PI / 2 - (close ? 0 : .38)); break
-      case 'welcome': face(close ? -.3 : 0, close ? 1.56 : 1.77, .69, .08); break
-      case 'balloons': face(-.28, close ? 2.95 : 2.17, .26); break
+      case 'shuttle': face(1.32, close ? .54 : 1.58, d === 10 ? 1 : close ? 4.1 : 3.14, Math.PI / 2 - (close ? 0 : .38)); break
+      case 'welcome': face(close ? -.32 : 0, close ? 2.42 : 1.77, .71, .08); break
+      case 'balloons': face(-.28, close ? 2.87 : 2.17, close ? .38 : .26); break
       case 'parcel': face(.18, close ? 2.07 : 1.31, .45); break
       case 'exhibit': face(close ? -.35 : 0, close ? 1.45 : 1.12, .24, .13); break
       case 'bench': face(0, .54, .21, .18); break

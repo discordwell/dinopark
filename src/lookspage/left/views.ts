@@ -2,8 +2,8 @@ import type { AssetName } from '../../contract/asset-names.ts'
 
 // Builder study width and focus height. Night ranges are on the ground.
 export const rows = [
-  ['pushchair', 'prop.left', 0, 2.65, .55],
-  ['pip', 'prop.left', 1, 2.1, .39],
+  ['pushchair', 'prop.left', 0, 3.35, .65],
+  ['pip', 'prop.left', 1, 2.25, .39],
   ['drinks', 'prop.left', 2, 1.87, .17],
   ['hat', 'prop.left', 3, 1.65, .09],
   ['camera', 'prop.left', 4, 1.65, .13],
