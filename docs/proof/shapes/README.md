@@ -1,0 +1,104 @@
+# A linear park and a sprawling park as levels
+
+Made by `pnpm proof:shapes 1` (tools/proof-shapes.ts). Both parks are built on seed 1 by the scripted builder from tools/shapes/plans.ts, then played with scripted inputs from the seed act through demo day, Series A, six days of operations and the IPO into the breach and on to the ending (the careful first-timer's standing orders and the breach bot of src/core/scripted). Each frame below is the built game (`dist/`, software WebGL in headless Chromium) opened at the saved state of that moment with `?state=`.
+
+Both parks hold the same animals behind the same fences (a stegosaurus behind wire, a dilophosaurus behind the electric fence, a triceratops behind wire), five viewing platforms (two, two and one), the same errand and the same seed act, so both raised the same money: $28M seed, $102.5M seriesA, $20M bridge (linear) and $28M seed, $102.5M seriesA, $20M bridge (sprawling). The linear park is section 4's linear park from docs/design/01-mechanics.md: one walk up from the gate and back with every exhibit beside it. The sprawling park spreads the same three pens to the north, the far south-west and the far east, joined by one loop round the map with a spoke to each platform and three stations.
+
+## What differs, read from the generated level
+
+| | Linear | Sprawling |
+|---|---|---|
+| Tour, walking distance in cells (section 4, step 9) | 29 | 58 |
+| Tour, cells stepped through | 29 | 58 |
+| Turns along the tour | 10 | 19 |
+| Relays | 5 | 5 |
+| Stations | 2 | 3 |
+| Fodder packs | 4 | 4 |
+| Distinct cells the tour crosses | 28 | 49 |
+| Tour bounding box, cells | 15 x 6 | 25 x 9 |
+| Share of the site inside that box | 15% | 38% |
+| Share of the site on the tour or beside it | 12% | 20% |
+| Farthest relay from the bunker door, cells | 10 | 14.3 |
+| Public cells (walk, viewing points) | 27 | 56 |
+| Public cells on the tour or beside it (R20) | 23 (85%) | 38 (68%) |
+| Generator estimate, minutes | 26.3 | 39.7 |
+| The scripted breach, game clock | 7.7 min, escape | 9.5 min, escape |
+| Beat `door` reached at | 10 s | 12 s |
+| Beat `firstRelay` reached at | 114 s | 32 s |
+| Beat `midRoute` reached at | 278 s | 248 s |
+| Beat `strongpoint` reached at | 442 s | 559 s |
+
+The numbers come from `levelNumbers` in tools/shapes/numbers.ts; tools/shapes/shapes.test.ts fails if the two levels stop differing in them.
+
+## Read by eye
+
+Read on 2026-12-17 at the commit that last changed this sentence. The builder frames, the level plate and the breach map tell the two parks apart at a glance: a short corridor with every relay within a few cells of the bunker, against a loop round the whole map with relays and stations at its far corners. The four eye-level frames do not: in both parks they show a wide lit paved band across a flat, fogged meadow under rain, where the pens and their fences do not show from the walk and nothing shows a corner, a branch or how far the route runs. Shown only frames 05 to 08, a person could not say which park is which. That part went to the graphics lane (asks/graphics.md), and the map's overlapping labels to the browser lane.
+
+## The two sets side by side
+
+| | Linear | Sprawling |
+|---|---|---|
+| The park in the builder as built, as the player sees it | ![linear 01-builder](linear/01-builder.png) | ![sprawling 01-builder](sprawling/01-builder.png) |
+| The same, zoomed out with the wheel and the panels hidden for this frame | ![linear 02-builder-clear](linear/02-builder-clear.png) | ![sprawling 02-builder-clear](sprawling/02-builder-clear.png) |
+| The generated level from above (drawn by this tool from the level data) | ![linear 03-level](linear/03-level.png) | ![sprawling 03-level](sprawling/03-level.png) |
+| The breach map (hold M), stepping out of the bunker | ![linear 04-map](linear/04-map.png) | ![sprawling 04-map](sprawling/04-map.png) |
+| Stepping out of the bunker | ![linear 05-door](linear/05-door.png) | ![sprawling 05-door](sprawling/05-door.png) |
+| Walking up to the first relay, four seconds out | ![linear 06-first-relay](linear/06-first-relay.png) | ![sprawling 06-first-relay](sprawling/06-first-relay.png) |
+| Mid-route (three seconds past the relay that turns on half of them), looking along the way ahead | ![linear 07-mid-route](linear/07-mid-route.png) | ![sprawling 07-mid-route](sprawling/07-mid-route.png) |
+| The approach to the strongpoint, two cells out, the camera turned to face it | ![linear 08-strongpoint](linear/08-strongpoint.png) | ![sprawling 08-strongpoint](sprawling/08-strongpoint.png) |
+
+## The levels in characters
+
+Pens by species letter (S stegosaurus, D dilophosaurus, C triceratops; lower case when loose), `#` walk, `:` service road, `+` tour cells off the walk, digits the relays in tour order, `$` station, `K` bunker, `X` strongpoint, `L` lab, `V` visitor center.
+
+Linear:
+
+```
+    012345678901234567890123456789
+  0 ..............................
+  1 .....................~~~~~~.~~
+  2 ~~...~~~........~~~~~~....~~~.
+  3 .~~~~~.~~...~~~~~.............
+  4 ........~~~~~.................
+  5 ..............................
+  6 ..............................
+  7 ..........ssss................
+  8 ...fff....ssss........^^^^^...
+  9 ..fffff...ssss................
+ 10 ..fffff.+5ssss$....K..........
+ 11 ..fffff.$####4########........
+ 12 ...fff..+.##ddd2cccc+1:LL.....
+ 13 ........###.ddd#cccc...LLf....
+ 14 ........#...ddd3cccc....fff...
+ 15 .......X#......fcccc...fffff..
+ 16 ........#^^^^^^.........fff...
+ 17 ........#................f....
+ 18 ........VV....................
+ 19 ........VV....................
+```
+
+Sprawling:
+
+```
+    012345678901234567890123456789
+  0 ..............................
+  1 .....................~~~~~~.~~
+  2 ~~...~~~........~~~~~~....~~~.
+  3 .~~~~~.~~...~~~~~.............
+  4 ........~~~~~.................
+  5 ..............................
+  6 .....................LL.......
+  7 ..........ssss.......LL.......
+  8 ...fff....ssss.......:^^^^^...
+  9 ..fffff..+ssss1++K...:...cccc.
+ 10 ..fffff++2ssss#++:++$:++5cccc.
+ 11 ..fff####################cccc.
+ 12 ...ff#+.....fffff.......#cccc.
+ 13 ...3##+.....ffffff......#f....
+ 14 ..ddd#$.......fff.......#ff...
+ 15 ..ddd4.........f.......f#fff..
+ 16 ..ddd#..^^^^^^^.....$...#ff...
+ 17 .....####################::X..
+ 18 ..............VV..............
+ 19 ..............VV..............
+```
