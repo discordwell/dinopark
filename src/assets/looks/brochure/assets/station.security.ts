@@ -55,7 +55,7 @@ export default define('station.security', (press) => {
     const m = new Cut(press)
     nightShift(m, false, true)
     const start = m.vertexCount
-    handLamp(m)
+    m.at([0, 1.99, 0], 0, () => handLamp(m))
     const unpowered = m.finish(false)
     // Keep the lamp behind the grille in the room's one draw. Seek from
     // the original vertices, including after restoring a save or a shift.
@@ -65,7 +65,7 @@ export default define('station.security', (press) => {
       if (clip !== 'unpowered') return
       const phase = 2 * PI * (t - .5) / 5
       const x = .85 - 1.04 * Math.cos(phase)
-      const y = 1.99 + .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7)
+      const y = .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7)
       for (let i = start; i < p.count; i++) {
         const j = (i - start) * 3
         p.setXY(i, x + original[j]!, y + original[j + 1]!)
@@ -377,9 +377,9 @@ function serviceInlet(m: Cut) {
     m.panel('#b0baae', 0, .91, .11, .66, .68)
     m.at([0, .841, .124], 0, () => highVoltage(m), 1.36)
     m.panel(paper, 0, 1.33, .121, .73, .075)
-    m.at([0, 1.49, .024], 0, () => pilot(m, false))
+    m.at([0, 1.49, -.008], 0, () => pilot(m, false))
     m.surface = tile.leaflet
-    m.box(medium, 0, 1.632, .024, .45, .04, .33)
+    m.box(medium, 0, 1.632, -.008, .45, .04, .33)
     m.box(ink, 0, .478, .04, .181, .13, .18)
     feedCable(m, [[0, .457, .04], [0, .379, .15], [1.265, .379, .15]])
   })
