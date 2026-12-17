@@ -28,6 +28,32 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 * **Stamp.** The breach diplodocus takes **elapsed** `attack` seconds, 0–0.6 inclusive. At this checkout `actorEntity` passes `abs(a.timer)` and swing counts down. Supply `0.6 * (1 - remaining / duration)` for this animal alone. Show 0.6 on the contact tick even when the rules change mode. Keep stegosaurus on its countdown. I recommend 1.2 s for the diplodocus alone (36 ticks). A roughly 1.8 m fall from rest needs about 0.6 s under gravity. [Current](brochure/truce/stamp.png) and [longer](brochure/truce/slow.png) use the same asset.
 * **Opening.** Keep the existing R71 collision, restart facing and stage lamps. The sill is solid through 2.05 m and the opening is overhead. White ribs and the shared pool across the threshold are part of the two meshes and stock shader. They cost no additional light slot.
 
+### Finding the way at night
+
+[Review and complete prints](brochure/night/review.md) · [Turn](brochure/night/turn-after.png) · [Range card](brochure/night/lights-after.png) · [Mark recipes](../../../src/assets/looks/brochure/signals.ts) · [Proof renderer](../../../src/lookspage/night/signs.ts)
+
+Read across in **320 × 180 pixels**. Sizes are width × height per mark, distances horizontal from the lens. Count and gaps carry the meaning in a single frame. The only inks are white and signal red. The brightest white belongs to the way out. The broken red arch belongs to the place the player has already escaped. The empty room has no distant invitation.
+
+| Source and height in metres | At 120 m | At 40 m | At 10 m | Rhythm and reason |
+|---|---|---|---|---|
+| Walk, 6.07 | white 1×1 | white 2×2 | one caged white diffuser, banner below | Steady. Follow the single dots. No point or spill when dead. |
+| Fence, 2.99 electric, 4.51 broken, 5.78 gate | red 3×1 per beacon | red 5×2 per beacon | red porcelain switch lamp, broken post cap or gate pair | Breathe together from 56 to 100% every π/2 seconds. Repeated dashes warn of a boundary. |
+| Dead relay, 9.76 | two red 2×2 one above the other | two red 3×3 | two red lenses, narrow cap, dark breaker and handle down | Upper snaps between 100 and 35% every 0.625 s. Lower stays on to keep the bearing. |
+| Live relay, 9.76 | white 7×2 above 2×2 | white 11×3 above 3×3 | broad white crossbar, handle up, lit circuit | Steady. A crossbar closes the switch. |
+| Staffed station, 2.04 | two white 3×2 panes | two white 5×3 panes | two windows, cap and shoulders, light on the threshold | Steady with a one-pixel gap. This is the lowest pair. |
+| Empty station, 2.47 | black | black | short dim white 3×1 over the open door, slatted shutters | Steady, inside 18 m only. A nearby refuge. |
+| Command dome, 5.86 | split red arch 10×5 | split red arch 13×7 | ripped ribs, red arch and split-arch fastener plates | Steady. A break in the crown marks the way back. |
+| Visitor hall, 8.21 | white 5×1 wings around a raised red 3×3 | white 9×2 wings around red 4×4 | pale round caps either side of the red marquee | Steady. The widest fixed mark recalls the two ticket wings. |
+| Strongpoint, 15.63 | 9×2 white over 5×1, 20 rows of beam | same foot, 35 rows of beam | white lens, striped windsock, pad H over the lock, white stairs when open | Sweep in six seconds. The fixed foot gives a bearing at any phase. Only this mark has unlimited range. |
+
+**Look lane, points.** On the renderer side read the optional fifth field of `Light`, now `[x, y, z, signedPower, Signal?]`. The kit exports `Signal`, `rhythms` and `signalPrint(kind, groundMetres, seconds, strike)`. Each call to `strike(right, up, width, height, value, red)` describes a rectangle centred at an integer offset from the projected lens. Use the proof renderer in `print.over`, additive after sight blur, snapped to frame pixels, with the existing white, signal red, Bayer matrix and 31 levels. Use the camera clock for all marks. Ordinary marks fade in over 11–22 m and retain 64% at 120 m. Test the whole mark at the lens against scene depth with the existing 1.6 m pull. Test the beam per pixel so the upper light remains visible above an intervening roof. Keep the 34 m geometry and fog cutoff. No halos. Keep glints, flares and brief effects separate.
+
+**Look lane, sources.** Replace the sign-of-power fallback and the hard-coded relay point. Untagged fixtures cast local light only. Collect tags from both still and moving entities **before** geometry culling, lamp-slot selection or distance filtering, including broken bays and the post-opening `building.bunker`. Use one source per lamp from the posed `prop.lamp`. Do not also submit `LampView` points. Keep the fifth field through `night.ts` span expansion, which currently copies only four fields. Preserve existing owners for near spill, including the nearest broken alarm and the dead mast blink. Give the powered mast its white spill once. Keep the lower red lens visible even while the upper lens and the blink spill dim. The fence’s breathing applies to its far mark. Near the eye the existing glass takes over. Set the flight beacon from the strongpoint fixture at local **[−6.56, 15.63, −6.56]**, transformed with its building, throughout both clips, even beyond 120 m. Keep the real aircraft at Y 8.01 only with all relays restored.
+
+**Look and gameplay, shifts.** Move the station shell from fixed scenery to a keyed entity that can change clips. Supply `staffed` while the station has a waiting person and a rifle to give. Use `empty` otherwise, including after pickup and on a restored save without staff. Missing state defaults to empty. Re-evaluate its lights whenever the clip changes. The capped silhouette stands inside at local [.56, .29, 1.06]. Suppress the duplicate waiting actor outside, then show the actual roster member on joining. Suppress the dedicated station post and bright external ammo cabinet at empty sites. Both shells leave the doorway at [−1.87, .29, 1.86] clear. Keep saving in both and mark entry by sound. Draw the plan rings from the roster at the start of the night.
+
+**Look and level, circuit.** Match the yaw and origin of `relay.box` and `marker.relay`. Local +Z faces the approach. Run a 14 cm black lead from local [1.2, .085, .32] around the nearest platform upright to the actual first lamp in `level.relays[i].lamps`, with short pale collars at the bends and along the run. Keep the line on the ground, follow the paved run and respect its orientation. The [relay plate](brochure/night/relay-after.png) uses an eastbound walk. Leave space on the handle side to see past the post and down that walk from within 3 m. Set both clips and the assigned lamps on the same tick. Preserve the reset flash. Do not lock the view during the hold. Sound and game rules must make the noisy hold, warning and opportunity to let go real.
+
 ### Warning eyes
 
 Approximate centres and half separation in the actor's local metres, before scene scale. The extra X offset matters on the stegosaurus, which turns its body sideways inside the rig. For a precise moving glint, follow the posed `tile.pin` vertices on `head` or `skull` as in [the pose tests](../../../src/assets/looks/brochure/truce.test.ts). In particular the diplodocus brings the eyes down from about 3.43 m and across from the left during the first 0.85 s. Delay a fixed anchor until it settles.
@@ -86,7 +112,7 @@ Pass physical buffer dimensions and time in seconds. Use `lamps: []` to clear ev
 
 ### Fixtures
 
-A lit breach instance carries `root.userData.lights`, an array of [x, y, z, power] tuples in its own frame, in metres with +Z front and negative power for red. Read it again after posing. Dark states have no active spill. For an unlit asset use `?? []`. No Three light objects are added. Visible paint such as a catchlight, a reflective warning, a tracer or a glint does not by itself cast light.
+A lit breach instance carries `root.userData.lights`, an array of `[x, y, z, power, Signal?]` tuples in its own frame, in metres with +Z front and negative power for red. Read it again after posing. Dark states have no active spill. For an unlit asset use `?? []`. No Three light objects are added. Visible paint such as a catchlight, a reflective warning, a tracer or a glint does not by itself cast light.
 
 ```ts
 asset.setPose(clip, seconds)
@@ -103,13 +129,15 @@ const lamps = worldLights(placement, local)
 A third argument to `define` supplies that resolver. `withLights` adapts a legacy definition such as the screen desk using exactly the same wrapper. A `light` panel draws luminous paint, so also declare the spill in the resolver. `walkLamp`, `relayLens`, `eventPower`, `muzzleLight` and `resetSeconds` share the view's diffuser, beacon and brief event settings.
 
 ```ts
-const lamp = withLights(existing, clip => clip === 'dead' ? [] : [[...walkLamp]])
+const lamp = withLights(existing, clip => clip === 'dead' ? [] : [[...walkLamp, 'walk']])
 const flash = withLights(flashDef, (_, seconds) => muzzleLight(seconds))
 ```
 
-The game reserves slots for brief events, then takes the nearest remaining lamps in plan distance. Give each source one owner. The opening view already supplies the stage lamps, the view schedules the walk and station posts, and `brief.ts` handles flicker, muzzle, relay reset, beacon blink and the nearest broken bay. Skip corresponding duplicates. Cache still fixtures until pose or placement changes. Repeat fixtures for every stretched bay. Refresh the helicopter even within a clip. Far points are separate visibility cues beyond the fog, controlled by the game. Core must remain renderer-independent, so the kit reads event timing and placement constants from core. Small pilot lights get little spill to preserve the dark and the relay uses the same magnitude in both colours.
+The game reserves slots for brief events, then takes the nearest remaining lamps in plan distance. Give each source one owner. The opening view already supplies the stage lamps, the view schedules the walk and station posts, and `brief.ts` handles flicker, muzzle, relay reset, beacon blink and the nearest broken bay. Skip corresponding duplicates. Cache still fixtures until pose or placement changes. Repeat fixtures for every stretched bay. Refresh the helicopter even within a clip. Use the [night bearings](#finding-the-way-at-night) for far points. Core must remain renderer-independent, so the kit reads event timing and placement constants from core. Small pilot lights get little spill to preserve the dark and the relay uses the same magnitude in both colours.
 
 ### Night controls
+
+The [print marks](#finding-the-way-at-night) use the same clock as the glass. Close detail uses the existing stock, without a new texture. On the large animals `tile.flank` and `tile.joint` follow the posed mesh in local coordinates. The rib folds and compression lines fade over 2–4 m. The fasteners, lamp bands and stencils on `tile.fence`, `tile.rail`, `tile.wire`, `tile.lantern`, `tile.cladding`, `tile.dome` and `tile.lab` fade over 2.6–5 m. This keeps the broad close marks from flickering on distant posts. `tile.alarm` drives the upper red pane on the dead relay.
 
 `illumination.ts` owns `nightDefaults`. `src/core/data/look.ts` supplies optional overrides in `NIGHT_PRINT.lighting` via `night.ts`. `setLights` patches only the fields supplied, including within each group. For a second camera reset with `{ ...nightDefaults, print: true, lamps: [] }`, then set its own time and size. Use positive reach, nonzero direction and increasing fade distances.
 
@@ -179,7 +207,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 ### Buildings, props and actors
 
 * On the map fill 86% of the footprint. Give the hall and lab two cells per side, other buildings one. Security takes another 0.8 scale and a 1.44 m X shift to leave room for the jeep. Use contract metres on foot. Keep the domed `building.bunker` and its ripped roof on the same pivot, with the rear facing −Z. Change closed to breached at the tear. The lab's two roof eggs also appear on the trolley.
-* Put `station.ammo` on the 0.29 m security floor indoors. Switch it between open and closed. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together, dead red or on white. Their lens heights differ. The high one is at 9.76 m.
+* Keep the separate `station.ammo` cabinet beside a staffed station, clear of the doorway. The staffed rack and empty bench are already in the room. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together. Only the high lens at 9.76 m shows red when dead. The box stays dark until thrown.
 * At night put the helicopter's skids and the eye's floor on the strongpoint pad at Y 8.01. Drive the vault closed/open separately from aircraft idle/takeoff. At takeoff, the child named `tail light` and its spill move together. Scale the eye height only by moving the floor beneath it.
 * Benches, crates, debris, radio, carcass and road flare use ordinary base placement. Leave room for the tray at the feeding site. Mount the radio beside the ruined door. The ground flare uses burn. Pose each `prop.lamp` on/dead. Place posts 1.4 m beyond the walk if using the game spacing.
 * `person.guest` uses outfit modulo four. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death and the breach diplodocus stamp use elapsed time.
@@ -210,7 +238,7 @@ export default define('prop.lamp', press => {
   light(m, [0, walkLamp[1], 0], 0.8, 0.87)
   const bulb = m.finish(false)
   return instance(bulb, { dead: 1, on: 1 }, clip => { bulb.visible = clip === 'on' })
-}, clip => clip === 'dead' ? [] : [[...walkLamp]])
+}, clip => clip === 'dead' ? [] : [[...walkLamp, 'walk']])
 ```
 
 Build once, then pose by absolute time. Restore all changed transforms and visibility on every seek. Use the same silhouette in both forms and branch on `press.night` for wear, damage and legibility. Verify the asset through the registry in both looks, including seeking backwards and the most expensive visible pose.
@@ -343,9 +371,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `animal.stegosaurus` | 1956 | 1938 | 7/7 | 1028 |
 | `animal.triceratops` | 1878 | 1843 | 7/7 | 952 |
 | `animal.velociraptor` | 2236 | 2201 | 7/7 | 936 |
-| `building.bunker` | 2586 | 2094 | 1/1 | 72 |
+| `building.bunker` | 2586 | 2090 | 1/1 | 72 |
 | `building.lab` | 2958 | 2975 | 1/1 | 192 |
-| `building.strongpoint` | 2856 | 2836 | 1/1 | 60 |
+| `building.strongpoint` | 2856 | 2654 | 1/1 | 60 |
 | `building.visitor-center` | 5724 | 6030 | 1/1 | 166 |
 | `fence.broken` | 252 | 255 | 1/1 | 10 |
 | `fence.electric` | 261 | 261 | 2/2 | 14 |
@@ -374,7 +402,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `ground.verge` | 82 | 82 | 1/1 | 0 |
 | `ground.water` | 278 | 190 | 1/1 | 0 |
 | `marker.incident` | 336 | 342 | 1/1 | 0 |
-| `marker.relay` | 702 | 594 | 2/2 | 18 |
+| `marker.relay` | 702 | 590 | 2/2 | 18 |
 | `marker.team` | 112 | 115 | 1/1 | 0 |
 | `opening.claw` | 1671 | 1671 | 7/7 | 84 |
 | `opening.dome` | 4063 | 3815 | 1/1 | 124 |
@@ -400,9 +428,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
 | `prop.sign.exhibit` | 218 | 228 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
-| `relay.box` | 336 | 336 | 2/2 | 14 |
+| `relay.box` | 336 | 280 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
-| `station.security` | 1234 | 1096 | 1/1 | 24 |
+| `station.security` | 1234 | 860 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
 | `tunnel.keeper` | 726 | 696 | 1/1 | 12 |
 | `tunnel.keeper.hatch` | 1096 | 1096 | 3/3 | 18 |
@@ -411,6 +439,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws.
 
 ## Photographs
+
+[The night turn and measured close-ups](brochure/night/review.md) use `look-night.html`. The arrow keys step between exposures or through time and B recalls the matched control.
 
 Run `pnpm shots:look:<batch>` with each of `brochure`, `buildings`, `fx`, `herd`, `opening`, `pack`, `pens` and `world` in sequence. Use `look-<batch>.html?view=<name>` to inspect a plate. Left and right step the pose. Effects step 20 ms and accept `zoom=start` or `zoom=site`. The world sheet includes closer crops for props that occupy less than a pixel at the starting zoom. A proof may isolate a source or reduce power for a close-up, such as 48% station light inside the locker shot or just the seven stage lamps in the opening. These choices belong to the photograph. Use asset fixtures for the game.
 

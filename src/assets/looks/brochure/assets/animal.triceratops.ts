@@ -138,6 +138,7 @@ export default define('animal.triceratops', (press) => {
     tail = hide(press),
     neck = hide(press),
     head = hide(press)
+  if (press.night) trunk.surface = tile.flank
   loft(
     trunk,
     [

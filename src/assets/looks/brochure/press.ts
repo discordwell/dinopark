@@ -3,9 +3,10 @@ import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
+import type { Signal } from './signals.ts'
 import { paddock, plates, wear } from './plates.ts'
 
-export type Light = [...V, number] // negative power selects a red safety lamp
+export type Light = [...V, number, Signal?] // negative power selects a red safety lamp
 
 export interface Lighting extends LightControls {
   /** World-space sun direction, pointing towards the light. */
@@ -191,8 +192,23 @@ function printShop(night: boolean) {
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
           float dirt=texture2D(patina,face/${print.wear.every}.).r;
           bool flush=kind==${tile.flushed};
-          bool animal=kind==4||kind==${tile.display}||flush;
+          bool fold=kind==${tile.flank}||kind==${tile.joint};
+          bool animal=kind==4||kind==${tile.display}||flush||fold;
           if(animal)dirt=.58+.25*texture2D(scales,(local.zy+local.x*vec2(.63,.37))/2.8).r;
+          if(fold && distanceToEye<4.) {
+            // A dark valley followed by a taut pale lip. Wrap across the
+            // rotating joint, run down and back across the ribs. Coordinates
+            // are those of the cut, so the folds travel with an instanced leg.
+            float wave=local.z+.32*local.x;
+            float rib=local.z+.29*local.y+.13*sin(2.8*local.y+local.z)+.09*abs(local.x);
+            float joint=local.y+.08*cos(3.2*wave)+.05*local.x;
+            float u=kind==${tile.flank}?rib*1.48:joint*3.13;
+            float line=fract(u+.06*sin(3.2*u));
+            float ridge=smoothstep(.09,.13,line)*(1.-smoothstep(.14,.28,line));
+            float valley=1.-smoothstep(.04,.11,line);
+            float ends=.78+.22*cos(3.*(kind==${tile.flank}?local.y:wave)+floor(u));
+            dirt*=1.+(.46*ridge-.6*valley)*ends*(1.-smoothstep(2.,4.,distanceToEye));
+          }
           if(kind==10)dirt=.9;
           float stock=luma(base)*(${print.wear.base}+${print.wear.dirt}*dirt);
 
@@ -215,6 +231,48 @@ function printShop(night: boolean) {
             float z=kind==${tile.tunnelFloor} ? local.z+20. : local.z;
             vec2 d=vec2(local.x*.83,(z-8.)*.35);
             light+=2.1*exp(-dot(d,d));
+          }
+          bool wall=kind==${tile.cladding}||kind==${tile.lab}||kind==${tile.dome};
+          bool rail=kind==${tile.rail}, wire=kind==${tile.wire};
+          if(kind==${tile.fence}||kind==${tile.lantern}||wall||rail||wire) {
+            // Galvanised clamps at hand height. Keep the fittings larger than
+            // two print pixels at 2 m and fade them before they can alias.
+            float y=local.y-(rail?1.32:wire?.94:1.64);
+            float x=local.x+.37*local.z;
+            bool lampPost=kind==${tile.lantern};
+            float along=abs(local.x)>abs(local.z)?local.z:local.x;
+            if(kind==${tile.lab}) along=abs(local.x)>14.?local.z+1.9:abs(local.x)-8.92;
+            float u=wall?mod(along+.6,1.2)-.6:lampPost?x:mod(x+.23,.46)-.23;
+            float plate=wall?.39:lampPost?.26:.22;
+            float coat=stock;
+            if(abs(y)<plate) {
+              coat=.14;
+              if(abs(y)<plate-.031) coat=wall?.48:.75;
+              if(wall) {
+                if(abs(u)<.026) coat=.068;
+                if(abs(y+.17)<.027) coat=.16;
+                // A flask on the nursery panels and the torn arch at command.
+                if(kind==${tile.lab}) {
+                  if(abs(u)<.243 && y>-.165 && y<.25) coat=.094;
+                  if((abs(u)<.052 && y>.03 && y<.176) || (abs(u)<.082 && abs(y-.164)<.021)
+                     || (y>-.107 && y<.049 && abs(u)<.088-y*.77)) coat=.87;
+                  if(y>-.077 && y<-.023 && abs(u)<.056-y*.71) coat=.12;
+                }
+                if(kind==${tile.dome}) {
+                  if(abs(y)<.159) coat=.08;
+                  if(abs(u)>.04 && abs(u)<.26 && (abs(u)>.186 || y>.064) && abs(y)<.127) coat=.93;
+                }
+              } else if(lampPost) {
+                if(abs(y)<.11 || abs(y-.174)<.029) coat=.09;
+                if(abs(u)<.018 && abs(y)<.085) coat=.87;
+              } else if(abs(y)<.094) coat=fract((u+.7*y)*4.7)<.52?.09:.86;
+              vec2 bolt=vec2(abs(u)-(wall?.095:lampPost?.043:.1),abs(y)-plate+.079);
+              if(length(bolt)<.04) coat=.06;
+              if(length(bolt+vec2(0.,.006))<.026) coat=.97;
+            }
+            float amount=1.-smoothstep(2.6,5.,distanceToEye);
+            stock=mix(stock,coat,amount);
+            light+=amount*.13;
           }
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;
@@ -241,6 +299,7 @@ function printShop(night: boolean) {
           // The last few steps of RGB555 otherwise lose the whole animal.
           // Apply the same fog and the same 34 m cut after this key.
           if(animal||kind==10) paint*=1.+(flush?4.5:2.4)*smoothstep(.30,1.,fog);
+          if(kind==${tile.alarm})paint=signal*(mod(time,1.25)<.625?1.:.35);
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.
@@ -284,7 +343,7 @@ function printShop(night: boolean) {
     if (state.lamps)
       lamps.forEach((lamp, i) => {
         const entry = state.lamps![i]
-        if (entry) lamp.set(...entry)
+        if (entry) lamp.set(entry[0], entry[1], entry[2], entry[3])
         else lamp.set(0, 0, 0, 0)
       })
   }

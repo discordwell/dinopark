@@ -21,7 +21,9 @@ export default define('gate.pen', (press, variant) => {
   const structure = press.night ? ink : sea
   for (const x of [-3.36, 3.36]) {
     m.box(structure, x, 2.7, 0, 1.26, 5.4, 1.26)
+    if (m.night) m.surface = tile.fence
     m.box(cream, x, 3.27, 0, 1.18, 3.91, 1.39)
+    m.surface = tile.enamel
     m.box(structure, x, 0.62, 0, 1.39, 1.24, 1.64)
     m.box(gold, x, 4.94, 0, 1.4, 0.35, 1.57)
     m.box(structure, x, 5.36, 0, 1.4, 0.51, 1.63)
@@ -63,7 +65,7 @@ export default define('gate.pen', (press, variant) => {
     }
   })
 }, () => [
-  [-3.36, 5.78, 0.87, -6],
-  [3.36, 5.78, 0.87, -6],
+  [-3.36, 5.78, 0.87, -6, 'fence'],
+  [3.36, 5.78, 0.87, -6, 'fence'],
   [1.89, 5.32, 1.89, 4.27],
 ])

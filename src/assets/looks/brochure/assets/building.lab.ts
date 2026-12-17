@@ -79,7 +79,9 @@ function egg(m: Cut, scale: number, open = false) {
 function wing(m: Cut, s: number) {
   const broken = s === 1 && m.night
   m.at([s * 8.92, 0, -1.9], 0, () => {
+    if (m.night) m.surface = tile.lab
     course(m, paper, 0, 4.16, 11.15, 13.97, 2.1)
+    m.surface = tile.enamel
     course(m, sea, 0.16, 0.53, 11.38, 14.23, 2.1)
     course(m, gold, 0.69, 0.16, 11.43, 14.28, 2.1)
     course(m, mint, 3.48, 0.44, 11.47, 14.32, 2.1)
