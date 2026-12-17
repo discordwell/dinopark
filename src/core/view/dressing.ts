@@ -184,6 +184,7 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
     if (cell !== null) trunks.set(cell, [...(trunks.get(cell) ?? []), c.shape.center])
   }
   const water = (cell: SiteCell | null) => cell !== null && park.terrain[cell] === 'water'
+  const danger = new Set(level.territories.flatMap((t) => t.cells))
   const plant = (key: string, asset: AssetName, x: number, z: number, rng: Rng, [lo, hi]: readonly [number, number]) =>
     out.push(entity(key, asset, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: lo + (hi - lo) * rng.next() }))
 
@@ -289,6 +290,11 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
         plant(`pen:${cell}:${k}`, pick(rng, UNDERSTOREY), p.x, p.z, rng, DRESSING.understoreyScale)
       }
       return
+    }
+    if (kind === 'open' && danger.has(cell) && rng.next() < DRESSING.wreckageChance) {
+      // Where a loose large animal hunts (r70) the park is torn up: something it threw lies here.
+      const p = spotIn(rng, cell, m, 0.15)
+      out.push(entity(`wreck:${cell}`, rng.next() < 0.6 ? 'prop.debris' : 'prop.crate', v3(p.x, 0, p.z), { facing: rng.next() * 2 * Math.PI }))
     }
     if (kind === 'open') {
       for (let k = 0; k < DRESSING.meadowPlants; k++) {

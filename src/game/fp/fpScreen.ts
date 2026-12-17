@@ -8,7 +8,7 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset } from '../../contract/view.ts'
-import { MOVING_REACH, NIGHT_EXPOSURE } from '../../core/data/look.ts'
+import { MOVING_REACH, NIGHT_EXPOSURE, NIGHT_FOG_DENSITY } from '../../core/data/look.ts'
 import { breachNight, builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -18,7 +18,7 @@ import { createLightPool, createNightGrade } from '../scene/night.ts'
 import { createHud } from './hud.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
-const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: 130, consoleDusk: 220, builderDay: 400 }
+const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: 160, consoleDusk: 220, builderDay: 400 }
 
 export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const { stage, overlay } = host
@@ -69,6 +69,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         // The night plate's camera response (docs/art/style-packet.md); the day keeps the stage's.
         renderer.toneMapping = view.lighting === 'breachNight' ? T.ACESFilmicToneMapping : before.toneMapping
         renderer.toneMappingExposure = view.lighting === 'breachNight' ? NIGHT_EXPOSURE : before.exposure
+        if (view.lighting === 'breachNight' && scene.fog instanceof T.FogExp2) scene.fog.density = NIGHT_FOG_DENSITY
       }
       const { camera: eye } = view
       lighting.scene.update(time)

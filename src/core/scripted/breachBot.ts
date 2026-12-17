@@ -494,9 +494,9 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
  * and mind give the same input (aim error and misses are drawn from the level's seed and the
  * tick). `skill` (0.3 to 0.7) sets aim and caution: a careful player refills sooner.
  * `atStrongpoint` is the choice it makes there when contain is offered (r92). The `skilled`
- * profile needs no memory, so `FRESH_MIND` on every tick plays it exactly.
+ * profile remembers only which tunnel end it went down at.
  */
-export function nextBreachInput(
+export function nextBreachStep(
   act: BreachAct,
   skill: number,
   atStrongpoint: 'contain' | 'escape' = 'escape',
@@ -573,4 +573,9 @@ export function nextBreachInput(
 
   if (goal.why === 'relay' && distance(b.player.at, goal.at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return out({ ...IDLE_INPUT, use: true })
   return out(walkTo(level, b, goal, false, p))
+}
+
+/** One tick of the skilled profile with nothing remembered: exact for a park without keeper tunnels. */
+export function nextBreachInput(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape'): FirstPersonInput {
+  return nextBreachStep(act, skill, atStrongpoint).input
 }

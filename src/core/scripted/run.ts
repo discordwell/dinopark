@@ -9,7 +9,7 @@ import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { penWalkAutopilot } from '../park/penWalk.ts'
 import { ordersToCommand } from '../ops/orders.ts'
-import { FRESH_MIND, nextBreachInput, type BotMind } from './breachBot.ts'
+import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './breachBot.ts'
 import type { BreachProfile } from '../data/bot.ts'
 import { nextBuilderInput } from './builderBot.ts'
 import { PERSONA_PLANS, type Persona } from './personas.ts'
@@ -82,7 +82,7 @@ export function personaInput(state: GameState, persona: Persona): GameInput | nu
     case 'ipo':
       return { act: 'ipo', input: { kind: 'continue' } }
     case 'breach':
-      return { act: 'breach', input: nextBreachInput(state, plan.skill, plan.atStrongpoint).input }
+      return { act: 'breach', input: nextBreachInput(state, plan.skill, plan.atStrongpoint) }
     case 'ending':
       return null
   }
@@ -194,7 +194,7 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     let own: GameInput | null
     if (state.act === 'breach') {
       const plan = PERSONA_PLANS[options.persona]
-      const step = nextBreachInput(state, plan.skill, plan.atStrongpoint, profile, mind)
+      const step = nextBreachStep(state, plan.skill, plan.atStrongpoint, profile, mind)
       mind = step.mind
       own = { act: 'breach', input: step.input }
     } else {
