@@ -10,7 +10,7 @@ import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate } from '../../contract/ratings.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { MONEY, PEN_FACTS } from '../data/economy.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
@@ -24,6 +24,7 @@ import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/fo
 import { regulationOverlay } from '../park/regulation.ts'
 import { gateReport } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
+import { PLAN_LOOK } from './planLook.ts'
 import { soundsFor } from './sounds.ts'
 
 const M = CELL_WORLD_METRES
@@ -89,8 +90,38 @@ function penEntities(pen: ParkState['pens'][number], gate: SiteCell, tint: Entit
     const facing = cellX(gate) === cellX(inside) ? 0 : Math.PI / 2
     out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing, clip: 'closed', tint }))
   }
-  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint }))
+  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint, scale: PLAN_LOOK.animalScale }))
   return out
+}
+
+/** A thing standing on `cells` cells across, drawn to fill PLAN_LOOK.buildingFill of them from above. */
+function fill(asset: AssetName, cells: number): number {
+  const [w, , d] = assetSpec(asset).size
+  return Math.max(1, (cells * M * PLAN_LOOK.buildingFill) / Math.max(w, d))
+}
+
+/** A cheap, stable hash of a cell and a slot to a number in [0, 1): where a tree stands needs no seed. */
+function scatter(cell: number, slot: number): number {
+  let h = Math.imul(cell + 1, 0x9e3779b1) ^ Math.imul(slot + 7, 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35)
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+
+const TREES = ['plant.sea-almond', 'plant.areca', 'plant.heliconia'] as const satisfies readonly AssetName[]
+
+/** Each pen as the plan draws it. */
+export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
+  const facts = allPenFacts(park, risk)
+  return park.pens.map((pen) => ({
+    pen: pen.id,
+    species: pen.species,
+    x: cellX(pen.corner) * M,
+    z: cellY(pen.corner) * M,
+    span: penSide(pen) * M,
+    tier: pen.tier,
+    hungry: facts.get(pen.id)?.hungry ?? false,
+    animal: `pen:${pen.id}:animal`,
+  }))
 }
 
 /**
@@ -102,12 +133,18 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   const out: EntityView[] = []
   const width = SITE.width * M
   const height = SITE.height * M
-  out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { scale: Math.max(width, height) / assetSpec('ground.park').size[0], tint }))
+  // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
+  out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
     out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
+    if (t !== 'forest') return
+    for (let k = 0; k < PLAN_LOOK.treesPerForestCell; k++) {
+      const at = v3(w.x + (scatter(c, k * 3) - 0.5) * M * 0.8, 0, w.z + (scatter(c, k * 3 + 1) - 0.5) * M * 0.8)
+      out.push(entity(`tree:${c}:${k}`, TREES[(c + k) % TREES.length]!, at, { facing: scatter(c, k * 3 + 2) * 2 * Math.PI, scale: PLAN_LOOK.treeScale, tint }))
+    }
   })
 
   const facts = allPenFacts(park, risk)
@@ -139,19 +176,23 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
       continue
     }
     const at = centreOf(view.cells)
-    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', at, { facing: target ? facingToward(at, target) : 0, tint }))
+    const asset = view.kind === 'deck' ? 'platform.deck' : 'platform.viewing'
+    out.push(entity(`view:${view.id}`, asset, at, { facing: target ? facingToward(at, target) : 0, tint, scale: fill(asset, 1) }))
   }
 
   for (const s of park.stations) {
     const w = cellCentreWorld(s, M)
-    out.push(entity(`station:${s}`, 'station.security', v3(w.x, 0, w.z), { tint }))
-    out.push(entity(`jeep:${s}`, 'prop.jeep', v3(w.x - .28 * M, 0, w.z), { tint }))
+    const scale = fill('station.security', 1)
+    out.push(entity(`station:${s}`, 'station.security', v3(w.x + 0.06 * M, 0, w.z), { tint, scale: scale * 0.8 }))
+    out.push(entity(`jeep:${s}`, 'prop.jeep', v3(w.x - .34 * M, 0, w.z), { tint, scale: scale * 0.8 }))
   }
 
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     const corner = park[kind]
     if (corner === null) continue
-    out.push(entity(`building:${kind}`, buildingAsset(kind), centreOf(buildingCells(kind, corner)), { clip: BUILDING_CLIP[kind], tint }))
+    const footprint = PARTS[BUILDING_PART[kind]].footprint ?? { w: 1, h: 1 }
+    const asset = buildingAsset(kind)
+    out.push(entity(`building:${kind}`, asset, centreOf(buildingCells(kind, corner)), { clip: BUILDING_CLIP[kind], tint, scale: fill(asset, Math.min(footprint.w, footprint.h)) }))
   }
 
   for (const tunnel of park.keeperTunnels) {
@@ -460,6 +501,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     round,
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain, cellWorldMetres: M },
     entities: parkEntities(park, risk),
+    pens: penPlans(park, risk),
     cashM: cashOf(park),
     palette: palette(park, risk, round, cursor),
     ghost: ghostOf(park, risk, round, cursor),

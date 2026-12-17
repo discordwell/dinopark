@@ -6,13 +6,20 @@
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry } from '../../contract/view.ts'
-import { cellAt, memberId } from '../../core/ids.ts'
+import { SPECIES } from '../../core/data/species.ts'
+import { cellAt, cellCentreWorld, memberId } from '../../core/ids.ts'
+import { SPECIES_COLOUR } from '../../core/view/planLook.ts'
 import { ghostCommand } from '../../core/view/builderView.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { createPanel, createTopDownScene, esc, money, mountOverlay, type CellMark, type MarkLine, type TopDownScene } from './topDownScene.ts'
 
 const COLOUR = { ok: 0x4caf50, bad: 0xe53935, covered: 0x3f8f5a, uncovered: 0xff5a36, stop: 0xffd23f, hungry: 0xff3b3b } as const
+
+const centre = (cell: SiteCell, M: number) => {
+  const c = cellCentreWorld(cell, M)
+  return { x: c.x, z: c.z }
+}
 
 const FEAR_BAND = { tooTame: 'too tame', right: 'just right', tooScary: 'too scary' } as const
 
@@ -249,8 +256,12 @@ export const mountBuilder: MountBuilder = (host) => {
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewHover = cursor.hover
       const { marks, lines } = marksOf(view)
-      const labels = view.stops.map((s) => ({ cell: s.cell, text: `${s.order + 1}` }))
-      scene.frame(frameSeconds, view.entities, marks, lines, labels)
+      const M = view.site.cellWorldMetres
+      const labels = [
+        ...view.pens.map((p) => ({ x: p.x + p.span / 2, z: p.z, text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species] })),
+        ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
+      ]
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels })
       top.set(topHtml(view))
       left.set(leftHtml(view))
       right.set(rightHtml(view))

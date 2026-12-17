@@ -8,11 +8,11 @@
 import { describe, expect, vi } from 'vitest'
 import type { BuildAct, OperationsAct } from '../../contract/game.ts'
 import type { ParkState } from '../../contract/park.ts'
-import { isAssetName } from '../../contract/asset-names.ts'
+import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import { MONEY } from '../data/economy.ts'
 import { FENCES } from '../data/parts.ts'
 import { ROSTER } from '../data/risk.ts'
-import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { alarmId, memberId, penId, seedOf, tickOf } from '../ids.ts'
 import { cashOf, penSide } from '../park/footprint.ts'
@@ -79,6 +79,29 @@ describe('the builder view', () => {
     expect(v.cashM).toBeCloseTo(cashOf(park), 5)
     expect(v.route).toEqual(park.walk)
     expect(v.stops).toHaveLength(park.stops.length)
+  })
+
+  // Played by hand: the meadow was drawn 720 m square on a 720 by 480 m site, so the south edge the help
+  // line names lay 120 m inside the green, and the bottom of the green gave no ghost.
+  test('the meadow covers exactly the site, no more', () => {
+    const ground = builderView(build, IDLE_UI.cursor, []).entities.find((e) => e.key === 'ground')
+    const d = assetSpec('ground.park').size[2]
+    // The entity layer stretches a tile to `length` along x and by `scale` along z.
+    expect(ground?.length).toBeCloseTo(SITE.width * CELL_WORLD_METRES, 5)
+    expect((ground?.scale ?? 0) * d).toBeCloseTo(SITE.height * CELL_WORLD_METRES, 5)
+    expect(ground?.at.x).toBeCloseTo((SITE.width * CELL_WORLD_METRES) / 2, 5)
+    expect(ground?.at.z).toBeCloseTo((SITE.height * CELL_WORLD_METRES) / 2, 5)
+  })
+
+  test('each pen is on the plan with its square, tier and the key of its animal', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    expect(v.pens).toHaveLength(park.pens.length)
+    for (const plan of v.pens) {
+      const pen = park.pens.find((p) => p.id === plan.pen)!
+      expect(plan.span).toBe(penSide(pen) * CELL_WORLD_METRES)
+      expect(plan.tier).toBe(pen.tier)
+      expect(v.entities.some((e) => e.key === plan.animal)).toBe(true)
+    }
   })
 
   test('the regulation overlay shows when asked, quoting the owner\'s sentence', () => {

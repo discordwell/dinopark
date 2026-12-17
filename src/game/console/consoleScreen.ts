@@ -158,11 +158,10 @@ export const mountConsole: MountConsole = (host) => {
     draw(view, frameSeconds) {
       last = view
       scene ??= createTopDownScene(host, { width: view.site.width, height: view.site.height, cellWorldMetres: CELL_WORLD_METRES })
-      const labels = view.alarms.flatMap((a) => {
-        const cell = a.phase === 'resolved' ? null : cellAt(Math.floor(a.x), Math.floor(a.y))
-        return cell === null ? [] : [{ cell, text: `${SPECIES[a.species].name} loose` }]
-      })
-      scene.frame(frameSeconds, view.entities, marksOf(view), [], labels)
+      const labels = view.alarms.flatMap((a) =>
+        a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
+      )
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels })
       top.set(topHtml(view))
       left.set(leftHtml(view))
       right.set(rightHtml(view))

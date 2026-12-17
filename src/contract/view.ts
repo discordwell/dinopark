@@ -199,6 +199,20 @@ export interface RatingsPanel {
   readonly gate: GateReport
 }
 
+/** A pen as the plan draws it: where its square lies in world metres, its fence tier and its animal's entity. */
+export interface PenPlan {
+  readonly pen: PenId
+  readonly species: SpeciesId
+  /** The low corner of the pen's square and its side, in world metres. */
+  readonly x: number
+  readonly z: number
+  readonly span: number
+  readonly tier: FenceTier
+  readonly hungry: boolean
+  /** The key of the pen's animal among the entities. */
+  readonly animal: string
+}
+
 export interface WalkMarker {
   readonly view: ViewId
   readonly cell: SiteCell
@@ -214,6 +228,8 @@ export interface BuilderView {
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[]; readonly cellWorldMetres: number }
   /** Everything placed, as 3D entities for the top-down rig. */
   readonly entities: readonly EntityView[]
+  /** Every pen's square, tier and animal, for the plan's floors, fence lines and labels. */
+  readonly pens: readonly PenPlan[]
   readonly cashM: number
   readonly palette: readonly PaletteEntry[]
   readonly ghost: GhostView | null
@@ -252,6 +268,7 @@ export interface ConsoleView {
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[] }
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
+  readonly pens: readonly PenPlan[]
   readonly day: number
   readonly lastDay: number
   /** 0 to 1 through the day; null between days. */
