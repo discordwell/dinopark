@@ -72,7 +72,8 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
   const wasWhole = walkCheck(park).ok
   const isWhole = walkCheck(after).ok
   if (wasWhole && !isWhole) return change('walkBroken')
-  if (!wasWhole && isWhole && next.moments.length > 0) return change('walkDone')
+  // A walk finished the long way round can cost more than the moments it opens: then say why.
+  if (!wasWhole && isWhole && next.moments.length > 0) return change(deltaM < 0 && next.lulls.length > 0 ? 'longWalk' : 'walkDone')
   switch (command.kind) {
     case 'placePen': {
       const pen = after.pens.find((p) => !park.pens.some((q) => q.id === p.id))
