@@ -332,10 +332,22 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
   test('r73, R7: a keeper tunnel\'s hatch is the pen cell nearest the lab, open only while its pen is empty', () => {
     const tunnel = { pen: penId(2), cells: [cell(21, 11), cell(20, 11), cell(20, 12), cell(20, 13)] }
     const open = generateWithDraws({ ...thrillPark, keeperTunnels: [tunnel] }, thrillRisk, seed, section9)
-    expect(open.tunnels).toEqual([{ pen: penId(2), labDoor: cell(21, 11), hatch: cell(20, 12), lengthCells: 4, open: true }])
+    expect(open.tunnels).toEqual([{ pen: penId(2), labDoor: cell(21, 11), hatch: cell(20, 13), lengthCells: 4, open: true }])
     expect(open.geometry.safeZones.filter((z) => z.kind === 'underground')).toHaveLength(4)
     const held = generateBreachLevel({ ...withTier(linear, 0, 3), keeperTunnels: [{ pen: penId(0), cells: [cell(19, 11)] }] }, linearRisk, seed)
     expect(held.tunnels[0]?.open).toBe(false)
+  })
+
+  // Found by play: the hatch sat on the T. rex glass's last cell, the cell of its exhibit relay, and
+  // holding use there took you underground, so that relay could never be turned on.
+  test('r73: a hatch is never a glass cell, so no relay shares a cell with a hatch', () => {
+    const tunnel = { pen: penId(2), cells: [cell(21, 11), cell(20, 11), cell(20, 12), cell(20, 13)] }
+    const open = generateWithDraws({ ...thrillPark, keeperTunnels: [tunnel] }, thrillRisk, seed, section9)
+    const glass = new Set(thrillPark.views.filter((v) => v.kind === 'glass').flatMap((v) => v.cells))
+    for (const t of open.tunnels) {
+      expect(glass.has(t.hatch)).toBe(false)
+      expect(open.relays.map((r) => r.cell)).not.toContain(t.hatch)
+    }
   })
 
   test('r74, R21: water and buildings block, but the bunker cell; at night the walk is firm, meadow and pens 70%, forest 50%', () => {
