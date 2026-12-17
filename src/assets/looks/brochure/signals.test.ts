@@ -1,0 +1,59 @@
+import { expect, it } from 'vitest'
+import { assetLights, getAsset } from '../../registry.ts'
+import { assetSpec } from '../../../contract/asset-names.ts'
+import { worldLights } from './lights.ts'
+import { rhythms, signalPrint, type Signal } from './signals.ts'
+
+const signals = Object.keys(rhythms) as Signal[]
+function print(kind: Signal, metres: number, time = 0) {
+  const strokes: number[][] = []
+  signalPrint(kind, metres, time, (x, y, width, height, value, red) => {
+    if (value > 0) strokes.push([x, y, width, height, value, Number(red)])
+  })
+  return strokes
+}
+
+it('keeps the nine silhouettes distinct at both ranges and through the dim half of a blink', () => {
+  for (const d of [40, 120]) for (const t of [0, .84, 1.5]) {
+    const shapes = signals.map(k => print(k, d, t).map(row => row.slice(0, 4)))
+    expect(new Set(shapes.map(shape => JSON.stringify(shape))).size).toBe(9)
+    expect(print('fault', d, t)).toHaveLength(2)
+    expect(print('shelter', d, t)).toEqual([])
+  }
+  for (const k of signals) {
+    expect(print(k, 121).length > 0).toBe(k === 'rescue')
+    expect(print(k, 10).length > 0).toBe(k === 'rescue' || k === 'shelter')
+  }
+  const east = print('rescue', 870, 1.5), west = print('rescue', 870, 4.5)
+  expect(east.length).toBeGreaterThan(19)
+  expect(east.slice(-2)).toEqual(west.slice(-2))
+  expect(east.at(-3)![0]).toBeGreaterThan(0)
+  expect(west.at(-3)![0]).toBeLessThan(0)
+})
+
+it('preserves the one bearing through yaw and seeks and never advertises local spill', () => {
+  const cases = [
+    ['prop.lamp', 'on', 'walk'], ['prop.lamp', 'dead', undefined],
+    ['station.security', 'empty', 'shelter'], ['station.security', 'staffed', 'staffed'],
+    ['building.bunker', 'breached', 'command'], ['building.visitor-center', '', 'visitor'],
+    ['building.strongpoint', 'closed', 'rescue'], ['building.strongpoint', 'open', 'rescue'],
+    ['marker.relay', 'on', 'live'], ['marker.relay', 'dead', 'fault'],
+    ['fence.electric', 'on', 'fence'], ['fence.electric', 'dead', undefined],
+    ['fence.broken', '', 'fence'], ['relay.box', 'on', undefined], ['platform.viewing', '', undefined],
+  ] as const
+  for (const [name, clip, expected] of cases) {
+    const a = getAsset(name, assetSpec(name).size, 0, 'breach')
+    a.root.rotation.y = Math.PI / 2
+    for (const previous of a.clips.length ? a.clips : ['']) {
+      if (previous) a.setPose(previous, 2)
+      if (clip) a.setPose(clip, 0)
+      expect(a.root.userData.lights).toEqual(assetLights(name, clip || null))
+      const tags = worldLights(a.root).map(l => l[4]).filter(Boolean)
+      expect(tags, name).toEqual(expected ? [expected] : [])
+    }
+    a.dispose()
+  }
+  expect(assetLights('station.security')).toEqual(assetLights('station.security', 'empty'))
+  expect(assetLights('relay.box', 'dead')).toEqual([])
+  expect(assetLights('gate.pen', 'open').filter(l => l[4] === 'fence')).toHaveLength(2)
+})
