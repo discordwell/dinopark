@@ -2,7 +2,7 @@ import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { batchPack, tile } from './index.ts'
+import { batchPack, poseShadow, tile } from './index.ts'
 
 const make = (name: AssetName) => getAsset(name, assetSpec(name).size, 0, 'breach')
 
@@ -107,3 +107,29 @@ it('rears onto two fixed hind feet, then stamps on the final tick and holds', ()
   expect(sample(0.3)[2]!.y).toBeGreaterThan(1.65)
   a.dispose()
 })
+
+for (const name of ['animal.compy', 'animal.velociraptor', 'animal.dilophosaurus', 'animal.apex',
+  'animal.gallimimus', 'animal.stegosaurus', 'animal.triceratops', 'animal.diplodocus'] as const) {
+  it('plants the foot while shadowing and settles without dropping the display on ' + name, () => {
+    const a = make(name)
+    const limbs: InstancedMesh[] = []
+    a.root.traverse(n => { if (n instanceof InstancedMesh) limbs.push(n) })
+    const feet = limbs[2]!
+    const head = (a.root.getObjectByName('head') ?? a.root.getObjectByName('skull')) as Mesh
+    function sample(z: number, lift: number, t: number) {
+      a.root.position.z = z
+      poseShadow(a, t, z, lift)
+      a.root.updateMatrixWorld(true)
+      const matrix = new Matrix4()
+      feet.getMatrixAt(0, matrix)
+      return new Vector3().setFromMatrixPosition(matrix.premultiply(feet.matrixWorld))
+    }
+    const planted = sample(0.04, 1, 1.1)
+    expect(sample(0.18, 1, 1.2).distanceTo(planted)).toBeLessThan(1e-5)
+    expect(sample(0.18, 0, 1.4).distanceTo(planted)).toBeLessThan(1e-5)
+    const watching = eye(head)
+    a.setPose('warn', 1.4)
+    expect(eye(head)).toEqual(watching)
+    a.dispose()
+  })
+}

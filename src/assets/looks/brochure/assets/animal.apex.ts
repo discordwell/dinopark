@@ -4,7 +4,8 @@ import {
   cream,
   gold,
   ink,
-  instance,
+  animalRig,
+  shadowStep,
   lemon,
   orange,
   paper,
@@ -293,7 +294,7 @@ function tyrant(press: Press) {
   rig.scale.x = 0.93
   rig.add(...root.children)
   root.add(rig)
-  const model = instance(root, lengths, (clip, t) => {
+  const model = animalRig(root, lengths, (clip, t, shadow) => {
     const fall = clip === 'death' ? Math.min(1, Math.max(0, t / 2)) : 0
     rig.rotation.z = fall * PI * 0.5
     rig.position.y = fall * 1.46
@@ -332,10 +333,11 @@ function tyrant(press: Press) {
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
       const { forward, lift } = step(phase / tau + (s > 0 ? 0.34 : 0.84), 0.5)
-      const reach = walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44
-      const height = walk ? 0.37 * lift : 0
+      const foot = shadow && shadowStep(shadow, 2.58, s > 0 ? 0.5 : 0)
+      const reach = foot?.reach ?? (walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44)
+      const raise = foot?.lift ?? (walk ? lift : 0)
       hip.position.set(s * 0.87, 3.26 + heave, 0)
-      knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - height, walk ? 0.14 * lift : 0, 0.72, -0.78)
+      knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - 0.37 * raise, 0.14 * raise, 0.72, -0.78)
     })
   })
   model.setPose('idle', 0)

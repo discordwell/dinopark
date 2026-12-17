@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { Cut, arc, cream, gold, ink, instance, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
+import { Cut, arc, cream, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { refresh } from './batches.ts'
-import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay } from './motion.ts'
+import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay, animalRig, shadowStep } from './motion.ts'
 
 export function hide(press: Press, low = false) {
   const m = new Cut(press)
@@ -228,7 +228,7 @@ export function animal(press: Press, spec: Animal) {
     !leg ? [] : sides.map((sign) => ({ leg, sign, front: axle === 1 })),
   )
   const bird = !spec.front
-  const model = instance(root, lengths, (clip, time) => {
+  const model = animalRig(root, lengths, (clip, time, shadow) => {
     const running = clip === 'run' || clip === 'charge',
       moving = running || clip === 'walk'
     const duration = lengths[clip] ?? 4
@@ -306,6 +306,14 @@ export function animal(press: Press, spec: Animal) {
         sole + (moving ? lift * height * (running ? 0.26 : 0.127) : 0),
         leg.z + reach + (front ? 1 : -1) * height * fall * 0.24,
       )
+      if (shadow) {
+        const foot = shadowStep(shadow, walk * 1.5, (sign > 0 ? 0.5 : 0) + offset)
+        // The stegosaurus shuffles sideways behind the raised tail.
+        // Project travel into stance space so its planted feet don't drift.
+        ankle.x -= Math.sin(stance.rotation.y) * foot.reach
+        ankle.z += Math.cos(stance.rotation.y) * foot.reach
+        ankle.y += foot.lift * height * 0.127
+      }
       if (stamping && front) {
         // Fold the wrists on ascent and reach forward as the shoulders
         // descend. The hind soles keep their original contact points.

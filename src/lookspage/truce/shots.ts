@@ -15,10 +15,14 @@ await driveBuild(600, async (page, url) => {
     await page.goto(url('look-truce.html?view=' + view))
     await page.waitForFunction(() => window.__viewerReady)
     for (const m of distances) {
-      const shots = view === 'stamp' || view === 'slow' ? (view === 'slow' ? slowTimes : stampTimes).map(t => ({ clip: 'attack', t })) : [
-        { clip: 'eat', t: view === 'compy' ? 0.35 : view === 'velociraptor' ? 1.14 : 2.6 },
-        { clip: 'idle', t: 1.14 }, { clip: 'warn', t: 1.14 },
-      ]
+      const shots = view === 'closing'
+        ? ['original', 'warn'].flatMap(clip => [0, 0.12, 0.26, 2 / 7, 0.34, 0.42].map(t => ({ clip, t })))
+        : view === 'stamp' || view === 'slow'
+          ? (view === 'slow' ? slowTimes : stampTimes).map(t => ({ clip: 'attack', t }))
+          : [
+              { clip: 'eat', t: view === 'compy' ? 0.35 : view === 'velociraptor' ? 1.14 : 2.6 },
+              { clip: 'idle', t: 1.14 }, { clip: 'warn', t: 1.14 },
+            ]
       for (const pose of shots) {
         const data = await page.evaluate(({ m, clip, t }) => window.truceShot(m, clip, t), { m, ...pose })
         const path = join(dir, view + '-' + files.length + '.png')

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { type Cut, PI, tile, type Press, type V } from './ink.ts'
+import type { AssetInstance } from '../../../contract/assets.ts'
+import { instance, type Cut, PI, tile, type Press, type V } from './ink.ts'
 import { refresh } from './batches.ts'
 
 export const sides = [-1, 1]
@@ -41,6 +42,31 @@ export function step(phase: number, stance: number) {
   const swing = clamp((u - stance) / (1 - stance))
   const lift = Math.sin(PI * swing) ** 2
   return { forward: u < stance ? 1 - (2 * u) / stance : -Math.cos(PI * swing), lift, swing }
+}
+
+// The warning has two independent clocks. The hiss continues while
+// stopped. Feet only take another step if the root actually travels.
+interface Stride { metres: number; lift: number }
+type Pose = (clip: string, seconds: number, stride?: Stride) => void
+const poses = new WeakMap<AssetInstance, Pose>()
+
+export function animalRig(root: T.Group, lengths: Record<string, number>, pose: Pose) {
+  const rig = instance(root, lengths, pose)
+  poses.set(rig, pose)
+  return rig
+}
+
+/** Signed travel along +Z since warning began. At a stop hold metres
+ * fixed and ease lift to zero, so the raised foot settles in place. */
+export function poseShadow(asset: AssetInstance, seconds: number, metres: number, lift = 1) {
+  const pose = poses.get(asset)
+  if (pose) pose('warn', seconds, { metres, lift: clamp(lift) })
+  else asset.setPose('warn', seconds)
+}
+
+export function shadowStep(stride: Stride, length: number, offset: number, contact = 0.6) {
+  const foot = step(stride.metres / length + offset, contact)
+  return { reach: length * contact * 0.5 * foot.forward, lift: foot.lift * stride.lift }
 }
 
 export function twins(press: Press, parent: T.Object3D, plates: Cut[]) {

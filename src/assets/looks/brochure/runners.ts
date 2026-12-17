@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { Cut, gold, ink, instance, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { clamp, ease, sides, step, twins, knee, warningDisplay } from './motion.ts'
+import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
+import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep } from './motion.ts'
 
 export const dark = '#231e37'
 
@@ -413,7 +413,7 @@ export function runner(press: Press, d: Runner) {
     death: 0.84,
   }
   lengths.warn = d.tiny ? 1.2 : d.sickle ? 1.8 : 2.4
-  const model = instance(root, lengths, (clip, t) => {
+  const model = animalRig(root, lengths, (clip, t, shadow) => {
     const warn = clip === 'warn'
     display(warn)
     const period = lengths[clip] ?? 1,
@@ -523,6 +523,13 @@ export function runner(press: Press, d: Runner) {
     flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
+      if (shadow) {
+        const stepLength = (2 * walkReach * d.scale[2]) / walkContact
+        const foot = shadowStep(shadow, stepLength, s === 1 ? 0.5 : 0, walkContact)
+        hip.position.set(s * 0.183, y, z)
+        knee(hip, knot, ankle, 0.47, 0.413, foot.reach / d.scale[2], y - 0.2 - 0.17 * foot.lift, 0.19 * foot.lift)
+        return
+      }
       const stance = running ? 0.309 : walkContact
       const { forward, lift, swing: travel } = step(u + (s === 1 ? 0.5 : 0), stance)
       const stride = (running ? 0.494 : walkReach) * forward
