@@ -16,6 +16,7 @@
     "shots:look:herd": "node src/lookspage/herd/shots.ts",
     "shots:look:opening": "node src/lookspage/opening/shots.ts",
     "shots:look:world": "node src/lookspage/world/shots.ts",
+    "shots:look:fx": "node src/lookspage/fx/shots.ts",
     "shots:lineup": "node tools/shots.ts --lineup",
     "shots": "node tools/shots.ts",
     "play:headless": "node tools/play-headless.ts",
