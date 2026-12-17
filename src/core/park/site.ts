@@ -41,7 +41,7 @@ export function generateTerrain(mapSeed: number): Terrain[] {
     const length = between(rng, TERRAIN.ridgeMinCells, TERRAIN.ridgeMaxCells)
     const across = rng.next() < 0.5
     const x0 = between(rng, 0, SITE.width - (across ? length : 1))
-    const y0 = between(rng, TERRAIN.riverMinRow, SITE.height - (across ? 1 : length))
+    const y0 = between(rng, riverMax + 1, SITE.height - (across ? 1 : length))
     for (let k = 0; k < length; k++) set(across ? x0 + k : x0, across ? y0 : y0 + k, 'ridge')
   }
 
@@ -49,7 +49,7 @@ export function generateTerrain(mapSeed: number): Terrain[] {
     const rng = root.fork(`forest:${r}`)
     const radius = TERRAIN.forestMinRadius + rng.next() * (TERRAIN.forestMaxRadius - TERRAIN.forestMinRadius)
     const cx = between(rng, 0, SITE.width - 1)
-    const cy = between(rng, TERRAIN.riverMinRow, SITE.height - 1)
+    const cy = between(rng, riverMax + 1, SITE.height - 1)
     const reach = Math.ceil(radius)
     for (let dy = -reach; dy <= reach; dy++) {
       for (let dx = -reach; dx <= reach; dx++) {

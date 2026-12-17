@@ -13,7 +13,7 @@ import { RISK } from '../data/risk.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
-import { gapBetween, inspectedPens, occupancy, walkCheck } from './facts.ts'
+import { errandPens, gapBetween, inspectedPens, occupancy, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide, straightCells } from './footprint.ts'
 import { regulationOverlay } from './regulation.ts'
 
@@ -360,7 +360,7 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
     }
 
     case 'remove': {
-      const refund = removal(park, command.target)
+      const refund = removal(park, risk, command.target, round)
       if ('refusal' in refund) return refuse(refund.refusal ?? { code: 'notNow', command: 'remove', round })
       return { refusals: [], costM: -refund.priceM * refundShare(round), riskPoints: 0 }
     }
@@ -392,15 +392,20 @@ function trimRefund(park: ParkState, count: number, round: BuildRound): number {
   return dropped.size * cellCost('path') * refundShare(round)
 }
 
-/** What removing `target` takes away and the full price of it, or why it cannot be removed. */
-function removal(park: ParkState, target: PlacedRef): { readonly priceM: number } | { readonly refusal: Refusal | null } {
+/**
+ * What removing `target` takes away and the full price of it, or why it cannot be removed. The
+ * delivery fee is spent once the animal arrives, except in the seed round, where everything is
+ * returned so a failed demo day can always be rebuilt.
+ */
+function removal(park: ParkState, risk: RiskRecord, target: PlacedRef, round: BuildRound): { readonly priceM: number } | { readonly refusal: Refusal | null } {
   switch (target.kind) {
     case 'pen': {
       const pen = findPen(park, target.pen)
       if (!pen) return { refusal: { code: 'unknownPen', pen: target.pen } }
       const views = park.views.filter((v) => v.pen === pen.id).reduce((sum, v) => sum + viewPrice(v), 0)
       const tunnel = park.keeperTunnels.find((t) => t.pen === pen.id)
-      return { priceM: penPrice(pen.species, pen.tier) + views + (tunnel ? tunnel.cells.length * cellCost('keeperTunnel') : 0) }
+      const delivery = round === 'seed' && !errandPens(risk).has(pen.id) ? MONEY.deliveryM : 0
+      return { priceM: penPrice(pen.species, pen.tier) + delivery + views + (tunnel ? tunnel.cells.length * cellCost('keeperTunnel') : 0) }
     }
     case 'view': {
       const view = park.views.find((v) => v.id === target.view)

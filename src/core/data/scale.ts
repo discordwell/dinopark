@@ -13,7 +13,7 @@ export const SITE = {
 
 /**
  * Rule 2: what the map seed draws on the site. One river runs west to east through the northern
- * rows, two ridges and four forest patches stand anywhere dry, and the southern rows stay free of
+ * rows, two ridges and four forest patches stand south of it, and the southern rows stay free of
  * water so the visitor center always fits on the south edge (r4). [J]
  */
 export const TERRAIN = {
