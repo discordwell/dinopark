@@ -1,10 +1,9 @@
-import { Group } from 'three'
-import { define } from '../definition.ts'
 import {
+  define,
   Cut,
   PI,
   arc,
-  instance,
+  switchPose,
   type V,
   paper,
   cream,
@@ -16,10 +15,14 @@ import {
   gold,
   red,
   tile,
-} from '../ink.ts'
-import { rose, rim } from '../opening-stock.ts'
-import { light, type } from '../buildings-stock.ts'
-import { title, badge, stripe } from '../plates.ts'
+  rose,
+  rim,
+  light,
+  lettering,
+  title,
+  badge,
+  stripe,
+} from '../kit.ts'
 
 const black = '#071d27'
 function shell(m: Cut, broken: boolean) {
@@ -130,12 +133,12 @@ function exit(m: Cut) {
     m.surface = tile.enamelRed
     m.panel(red, 0, 0, 0, 3.52, 0.55)
     m.surface = tile.lit
-    type(m, 'E', -0.55, 0, 0.014, 0.435, 0.417)
+    lettering(m, 'E', -0.55, 0, 0.014, 0.435, 0.417)
     for (const s of [-1, 1]) {
       m.at([-0.16, 0, 0.015], 0, () => m.panel(paper, 0, 0, 0, 0.48, 0.077), 1, s * 0.973)
       for (let i = -1; i < 2; i++) m.panel(paper, s * 1.23, i * 0.123, 0.013, 0.56, 0.047)
     }
-    type(m, 'IT', 0.394, 0, 0.014, 0.78, 0.417)
+    lettering(m, 'IT', 0.394, 0, 0.014, 0.78, 0.417)
     m.surface = tile.enamel
   })
   light(m, [0, 2.916, 6.42], 2.43, 0.078, false, 0.33)
@@ -283,20 +286,13 @@ function torn(m: Cut) {
 }
 
 export default define('opening.dome', (press) => {
-  const root = new Group()
-  for (const breached of [false, true]) {
+  return switchPose('idle', 'breached', (breached) => {
     const m = new Cut(press)
     shell(m, breached)
     exit(m)
     wings(m, breached)
     if (breached) torn(m)
     else chart(m)
-    const room = m.finish()
-    room.visible = !breached
-    root.add(room)
-  }
-  return instance(root, { idle: 1, breached: 1 }, (clip) => {
-    root.children[0]!.visible = clip !== 'breached'
-    root.children[1]!.visible = clip === 'breached'
+    return m
   })
 })

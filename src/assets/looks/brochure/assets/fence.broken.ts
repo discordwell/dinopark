@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, cream, gold, ink, instance, paper, red, sea, tile, type V } from '../ink.ts'
-import { footprint, warning } from '../plates.ts'
+import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning } from '../kit.ts'
 
 export default define('fence.broken', (press) => {
   const m = new Cut(press)

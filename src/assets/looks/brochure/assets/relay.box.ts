@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
-import { stripe } from '../plates.ts'
+import { define, Cut, gold, ink, switchPose, paper, red, sea, tile, stripe } from '../kit.ts'
 
 export default define('relay.box', (press) => {
   const m = new Cut(press)
@@ -46,20 +44,12 @@ export default define('relay.box', (press) => {
   const root = m.finish()
   // One all-round fresnel lens. The dead relay shows red, the reset one
   // shows white and the knife switch seats in the upper detent.
-  const states = [false, true].map((on) => {
+  return switchPose('dead', 'on', (on) => {
     const a = new Cut(press)
     a.box(red, 0.25, on ? 1.4 : 1.09, 0.401, 0.47, 0.15, 0.096)
     for (let i = -2; i <= 2; i++) a.panel('#a5292c', 0.25 + i * 0.073, on ? 1.4 : 1.09, 0.45, 0.028, 0.104)
     a.surface = on ? tile.lit : tile.stop
     a.post(on ? paper : red, 0, 2.07, -0.075, 0.255, 0.26, 0.205)
-    const state = a.finish(false)
-    root.add(state)
-    return state
-  })
-  const box = instance(root, { dead: 1, on: 1 }, (clip) => {
-    states[0]!.visible = clip !== 'on'
-    states[1]!.visible = clip === 'on'
-  })
-  box.setPose('dead', 0)
-  return box
+    return a
+  }, { root, cast: false })
 })

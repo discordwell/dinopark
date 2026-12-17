@@ -1,8 +1,23 @@
-import { define } from '../definition.ts'
-import { Cut, type V, PI, cream, gold, ink, instance, paper, random, sea, tile } from '../ink.ts'
-import { arrow, cracks, stripe, title } from '../plates.ts'
-import { flat } from '../world-stock.ts'
-import { type } from '../buildings-stock.ts'
+import {
+  define,
+  Cut,
+  type V,
+  PI,
+  cream,
+  gold,
+  ink,
+  instance,
+  paper,
+  random,
+  sea,
+  tile,
+  arrow,
+  cracks,
+  stripe,
+  title,
+  flat,
+  lettering,
+} from '../kit.ts'
 
 export default define('tunnel.keeper', (press, variant) => {
   const m = new Cut(press)
@@ -56,7 +71,7 @@ export default define('tunnel.keeper', (press, variant) => {
     }
     m.at([0, 1.537, s * 1.712], s === 1 ? PI : 0, () => {
       m.box(ink, 0, 0, 0, 1.786, 0.476, 0.049)
-      type(m, 'KEEPER', -0.228, 0, 0.036, 0.995, 0.208)
+      lettering(m, 'KEEPER', -0.228, 0, 0.036, 0.995, 0.208)
       m.label(arrow, 0.581, 0, 0.041, s === 1 ? -0.459 : 0.459, 0.281)
     })
     flat(m, gold, 0, 0.008, s * 1.123, 8, 0.107)

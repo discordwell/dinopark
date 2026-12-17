@@ -1,7 +1,25 @@
-import { define } from '../definition.ts'
-import { Cut, PI, ink, sea, glass, paper, cream, gold, red, brick, tile, instance } from '../ink.ts'
-import { planks, rail, spill, light, cap, type } from '../buildings-stock.ts'
-import { stripe } from '../plates.ts'
+import {
+  define,
+  Cut,
+  PI,
+  ink,
+  sea,
+  glass,
+  paper,
+  cream,
+  gold,
+  red,
+  brick,
+  tile,
+  instance,
+  planks,
+  rail,
+  spill,
+  light,
+  cap,
+  lettering,
+  stripe,
+} from '../kit.ts'
 
 function derrick(m: Cut) {
   m.box(ink, -3.89, 3.24, 0.81, 0.98, 1.23, 1.06)
@@ -66,12 +84,12 @@ export default define('platform.deck', (press) => {
     m.at([0, 0, 0], s === 1 ? 0 : PI, () => {
       if (s < 0) {
         m.box(ink, 2.68, 2.51, 2.75, 4.91, 0.59, 0.14)
-        type(m, 'FEED', 2.68, 2.5, 2.84, 2.29, 0.39)
+        lettering(m, 'FEED', 2.68, 2.5, 2.84, 2.29, 0.39)
         return
       }
       m.box(ink, -2.68, 2.51, 2.75, 4.91, 0.59, 0.14)
       m.surface = tile.leaflet
-      type(m, 'FEED', -2.68, 2.5, 2.84, 2.29, 0.39)
+      lettering(m, 'FEED', -2.68, 2.5, 2.84, 2.29, 0.39)
       m.surface = tile.enamel
       for (const d of [-1, 1]) {
         m.label(stripe, -2.68 + d * 1.79, 2.53, 2.84, 1.18, 0.37)

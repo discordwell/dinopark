@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
-import { type V } from './ink.ts'
+import { tile, type V } from './ink.ts'
 import { paddock, plates, wear } from './plates.ts'
 
 export type Light = [...V, number] // negative power selects a red safety lamp
@@ -84,7 +84,9 @@ function printShop(night: boolean) {
             vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
             world=cameraPosition+ray*mat3(viewMatrix)*38.;
           }
-          if(gl_Position.w>.5 && paint.w!=2. && paint.w!=3. && paint.w!=14.) {
+          // The water and bank stay at grade over the full meadow at grazing angles.
+          if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
+          else if(gl_Position.w>.5 && paint.w!=2. && paint.w!=3. && paint.w!=14.) {
             vec2 grid=viewport*2.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -196,6 +198,19 @@ function printShop(night: boolean) {
             if(power>0.)light+=pulse*lit;
             else bounce+=col*pulse*lit;
             // Pools of water break the long vertical reflection of each fixture.
+            // Follow the far bank beyond the wet walk reflection, broken by wavelets.
+            if(kind==${tile.water} && r<32. && dot(delta.xz,eye.xz)>0.) {
+              vec2 dir=eye.xz/max(length(eye.xz),.001);
+              float across=dot(delta.xz,vec2(-dir.y,dir.x));
+              float range=dot(delta.xz,dir);
+              float miss=delta.y+range*eye.y/max(length(eye.xz),.001);
+              float crest=sin(world.z*21.+world.x*2.+time*2.)+
+                          .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
+              float column=abs(across+.34*crest)/(.12+.042*range);
+              float band=abs(miss+crest*1.8)/(1.1+.18*range);
+              float sparkle=smoothstep(-.22,.82,crest);
+              shine+=col*(.145*abs(power)*sparkle)*exp(-column*column-band*band);
+            }
             if(wet>.01 && r<14.) {
               vec3 h=normalize(normalize(delta)-eye);
               shine+=col*wet*pow(max(h.y,0.),63.)*abs(power)*.41/(1.+.025*r*r);

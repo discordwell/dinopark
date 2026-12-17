@@ -3,7 +3,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
-import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
+import { batchPack } from '../../assets/looks/brochure/index.ts'
 
 const params = new URLSearchParams(location.search),
   view = params.get('view') ?? 'set-pair'
@@ -383,7 +383,7 @@ function picture(look: Look) {
       ({ asset }) => !night || bounds.setFromObject(asset.root).distanceToPoint(observer.position) < 34,
     ),
   )
-  const small = compyPack(pack)
+  const small = batchPack(pack)
   const moving = [small.root, ...actors.map((a) => a.root)]
   scene.add(scenery.root, ...moving)
   const shadows = night ? undefined : shadowPass([scenery.root])

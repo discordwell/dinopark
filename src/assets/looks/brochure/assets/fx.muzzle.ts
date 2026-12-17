@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { effect } from '../fx-stock.ts'
-import { Cut, arc, gold, paper, red, tile, type V } from '../ink.ts'
+import { define, effect, Cut, arc, gold, paper, red, tile, type V } from '../kit.ts'
 
 export default define('fx.muzzle', (press) => {
   const m = new Cut(press)

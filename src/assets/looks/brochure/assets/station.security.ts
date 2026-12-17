@@ -1,6 +1,22 @@
-import { define } from '../definition.ts'
-import { Cut, type V, PI, ink, sea, glass, blue, paper, gold, red, tile, instance } from '../ink.ts'
-import { course, light, type, spill } from '../buildings-stock.ts'
+import {
+  define,
+  Cut,
+  type V,
+  PI,
+  ink,
+  sea,
+  glass,
+  blue,
+  paper,
+  gold,
+  red,
+  tile,
+  instance,
+  course,
+  light,
+  lettering,
+  spill,
+} from '../kit.ts'
 
 function shield(m: Cut, size: number) {
   m.at(
@@ -92,7 +108,7 @@ export default define('station.security', (press) => {
   course(m, sea, 3.38, 0.17, 6.77, 5.02, 0.38)
   m.box(ink, 0, 2.934, 2.395, 5.38, 0.73, 0.29)
   m.surface = tile.cap
-  type(m, 'SECURITY', 0, 2.93, 2.554, 4.77, 0.473)
+  lettering(m, 'SECURITY', 0, 2.93, 2.554, 4.77, 0.473)
   m.surface = tile.enamel
   light(m, [-1.87, 2.55, 2.41], 1.04, 0.081)
   // Shallow sloping enamel roof tips the large badge up towards the map camera.

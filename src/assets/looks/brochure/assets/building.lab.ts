@@ -1,5 +1,5 @@
-import { define } from '../definition.ts'
 import {
+  define,
   Cut,
   type V,
   PI,
@@ -14,9 +14,15 @@ import {
   red,
   tile,
   instance,
-} from '../ink.ts'
-import { course, light, type, spill, pennant } from '../buildings-stock.ts'
-import { banner, cracks, stripe } from '../plates.ts'
+  course,
+  light,
+  lettering,
+  spill,
+  pennant,
+  banner,
+  cracks,
+  stripe,
+} from '../kit.ts'
 
 // Twin, egg-shaped skylights over the nursery galleries. One of the smaller
 // incubators below has been pushed right through the glass onto the walk.
@@ -176,7 +182,7 @@ export default define('building.lab', (press) => {
         m.box(glass, s * 1.17, 1.91, 8.31, 2.28, 3.51, 0.11)
         m.label(stripe, s * 1.17, 1.31, 8.38, 2.22, 0.29)
       }
-      type(m, 'KEEPER', 0, 4.61, 8.11, 4.3, 0.65)
+      lettering(m, 'KEEPER', 0, 4.61, 8.11, 4.3, 0.65)
       light(m, [0, 3.87, 8.34], 2.3, 0.13)
     })
   })
@@ -210,8 +216,8 @@ export default define('building.lab', (press) => {
   m.surface = tile.enamelRed
   m.panel(red, 0, 6.26, 7.24, 6.51, 3.13)
   m.surface = tile.leaflet
-  type(m, 'LAB', 0, 6.26, 7.26, 5.81, 2.28)
-  type(m, 'HATCHERY', 0, 4.11, 9.68, 6.49, 0.65)
+  lettering(m, 'LAB', 0, 6.26, 7.26, 5.81, 2.28)
+  lettering(m, 'HATCHERY', 0, 4.11, 9.68, 6.49, 0.65)
   m.surface = tile.enamel
   if (m.night) {
     m.at([5.96, 0.08, 8.61], 0.26, () => {

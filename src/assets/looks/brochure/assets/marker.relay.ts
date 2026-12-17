@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, arc, blue, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
+import { define, Cut, arc, blue, gold, ink, switchPose, paper, red, sea, tile } from '../kit.ts'
 
 export default define('marker.relay', (press) => {
   const m = new Cut(press)
@@ -70,7 +69,7 @@ export default define('marker.relay', (press) => {
     c.box(ink, 0, 9.65, 0, 1.73, 1.8, 1.73)
   })
   const root = m.finish()
-  const lenses = [false, true].map((on) => {
+  return switchPose('dead', 'on', (on) => {
     const glass = new Cut(press)
     glass.surface = m.night ? tile.leaflet : tile.enamel
     glass.lathe(
@@ -102,14 +101,6 @@ export default define('marker.relay', (press) => {
         glass.tri(paper, [-0.21, -0.09, 0.74], [-0.07, -0.07, 0.76], [0.04, 0.14, 0.73])
       })
     }
-    const lens = glass.finish(false)
-    root.add(lens)
-    return lens
-  })
-  const model = instance(root, { dead: 1, on: 1 }, (clip) => {
-    lenses[0]!.visible = clip !== 'on'
-    lenses[1]!.visible = clip === 'on'
-  })
-  model.setPose('dead', 0)
-  return model
+    return glass
+  }, { root, cast: false })
 })

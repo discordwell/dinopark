@@ -1,7 +1,21 @@
-import { define } from '../definition.ts'
-import { Cut, PI, arc, ink, sea, glass, paper, gold, red, tile } from '../ink.ts'
-import { course, light, type, states } from '../buildings-stock.ts'
-import { stripe } from '../plates.ts'
+import {
+  define,
+  Cut,
+  PI,
+  arc,
+  ink,
+  sea,
+  glass,
+  paper,
+  gold,
+  red,
+  tile,
+  course,
+  light,
+  lettering,
+  switchPose,
+  stripe,
+} from '../kit.ts'
 
 const concrete = '#d2d4bd',
   steel = '#738b89',
@@ -98,13 +112,13 @@ function vault(m: Cut, open: boolean) {
   m.box(slate, 0, 5.27, 8.61, 6.58, 1.47, 1.84)
   m.box(ink, 0, 5.24, 9.56, 6.97, 1.17, 0.36)
   m.surface = tile.cap
-  type(m, 'VAULT', 0, 5.24, 9.77, 3.98, 0.74)
+  lettering(m, 'VAULT', 0, 5.24, 9.77, 3.98, 0.74)
   m.surface = tile.enamel
   for (const s of [-1, 1]) m.label(stripe, s * 2.71, 5.22, 9.76, 1.07, 0.48)
 }
 
 export default define('building.strongpoint', (press) =>
-  states('open', (open) => {
+  switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
     course(m, steel, 0, 0.26, 19.98, 19.98, 2.61)
     m.at([0, 0, -3.72], 0, () => course(m, concrete, 0.24, 5.71, 18.47, 11.37, 1.34))
@@ -132,5 +146,5 @@ export default define('building.strongpoint', (press) =>
       a.post(ink, -6.56, 14.27, -6.56, 0.93, 3.39, 0.33, 6)
     })
     return m
-  }),
+  }, { seconds: 3.2 }),
 )

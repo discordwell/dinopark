@@ -71,3 +71,66 @@ export function typeset(m: Cut, lines: string[], x: number, y: number, z: number
     }
   }
 }
+
+// Stroke masters for the metal lettering on lintels. Coordinates in pairs, baseline 0, cap 8.
+// Keeping the letters in the cut lets the same sign lose power or hang askew without a new atlas.
+const strokes: Record<string, string> = {
+  A: '00284860 1353',
+  B: '08005061635404 5465675808',
+  C: '681807011060',
+  D: '00084867614000',
+  E: '68080060 0454',
+  F: '000868 0454',
+  G: '67581807011050616434',
+  H: '0008 0464 6068',
+  I: '1858 3830 1050',
+  K: '0008 680460',
+  L: '080060',
+  M: '0008346860',
+  N: '00086068',
+  O: '105061675818070110',
+  P: '00085867645303',
+  R: '00085867655404 3460',
+  S: '68180705145463615000',
+  T: '0868 3830',
+  U: '080110506168',
+  V: '083068',
+  W: '0810345068',
+  Y: '083468 3430',
+}
+export function lettering(
+  m: Cut,
+  text: string,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  col = paper,
+) {
+  const step = w / text.length
+  m.at(
+    [x - w / 2 + step / 2, y, z],
+    0,
+    () => {
+      for (let i = 0; i < text.length; i++) {
+        for (const path of strokes[text[i]!]!.split(' ')) {
+          for (let j = 2; j < path.length; j += 2) {
+            const u = i * 10 + Number(path[j - 2]) - 3,
+              v = Number(path[j - 1]) - 4
+            const dx = Number(path[j]) - 3 + i * 10 - u,
+              dy = Number(path[j + 1]) - 4 - v
+            m.at(
+              [u + dx / 2, v + dy / 2, 0],
+              0,
+              () => m.panel(col, 0, 0, 0, Math.hypot(dx, dy) + 1.38, 1.88),
+              1,
+              Math.atan2(dy, dx),
+            )
+          }
+        }
+      }
+    },
+    [step / 10, h / 10, 1],
+  )
+}

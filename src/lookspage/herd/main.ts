@@ -3,7 +3,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
-import { flock } from '../../assets/looks/brochure/herd-stock.ts'
+import { batchPack } from '../../assets/looks/brochure/index.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { TOP_DOWN } from '../../core/data/look.ts'
 import { createIsoCamera, applyIso } from '../../gfx/rigs/iso.ts'
@@ -418,7 +418,7 @@ function picture(look: Look) {
     ),
   )
   const crowd = batchCopies(guests.map(({ asset }) => ({ key: 'person.guest', asset })))
-  const birds = flock(runners.map((s) => s.asset))
+  const birds = batchPack(runners.map((s) => s.asset))
   scene.add(scenery.root, crowd.root, birds.root)
   const fixed = night ? undefined : shadowPass([scenery.root])
   const moving = night ? undefined : shadowPass([crowd.root, birds.root, ...cast.map((s) => s.asset.root)])

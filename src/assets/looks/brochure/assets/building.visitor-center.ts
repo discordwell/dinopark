@@ -14,9 +14,15 @@ import {
   sea,
   tile,
   type Press,
-} from '../ink.ts'
-import { define } from '../definition.ts'
-import { badge, footprint, banner, cracks, reserve, title, welcome } from '../plates.ts'
+  define,
+  badge,
+  footprint,
+  banner,
+  cracks,
+  reserve,
+  title,
+  welcome,
+} from '../kit.ts'
 
 function wing(m: Cut, side: number) {
   const width = 9

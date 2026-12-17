@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { cream, Cut, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
+import { define, cream, Cut, gold, ink, instance, paper, red, sea, tile } from '../kit.ts'
 
 // Open at children's eye level, with a scalloped knee rail. The walk is -Z.
 export default define('fence.light', (press, variant) => {

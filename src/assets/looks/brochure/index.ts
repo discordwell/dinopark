@@ -9,4 +9,5 @@ export const brochure = Object.values(
 )
 export { lookStock, type Light } from './press.ts'
 export { shadowPass } from './shadows.ts'
-export { batchCopies } from './batches.ts'
+export * from './kit.ts'
+export { batchCopies, batchPack } from './batches.ts'

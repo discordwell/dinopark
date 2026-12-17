@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { effect, flecks, kite } from '../fx-stock.ts'
-import { Cut, arc, gold, ink, paper, tau, tile } from '../ink.ts'
+import { define, effect, flecks, kite, Cut, arc, gold, ink, paper, tau, tile } from '../kit.ts'
 
 export default define('fx.spark', (press) => {
   const m = new Cut(press)

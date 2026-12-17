@@ -1,10 +1,25 @@
+import {
+  define,
+  Cut,
+  ink,
+  tile,
+  gold,
+  red,
+  paper,
+  sea,
+  blue,
+  instance,
+  PI,
+  cream,
+  arc,
+  stripe,
+  light,
+  lettering,
+  rose,
+  rim,
+} from '../kit.ts'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { define } from '../definition.ts'
-import { Cut, ink, tile, gold, red, paper, sea, blue, instance, PI, cream, arc } from '../ink.ts'
-import { stripe } from '../plates.ts'
-import { light, type } from '../buildings-stock.ts'
-import { rose, rim } from '../opening-stock.ts'
 
 const steel = '#9aa9a0',
   dark = '#172227'
@@ -57,7 +72,7 @@ function panel(m: Cut) {
       dogs(m)
       m.box(ink, 0, 2.249, 0.101, 1.43, 0.394, 0.059)
       m.surface = tile.leaflet
-      type(m, 'STAFF', 0, 2.251, 0.137, 1.23, 0.238, cream)
+      lettering(m, 'STAFF', 0, 2.251, 0.137, 1.23, 0.238, cream)
       m.surface = tile.enamel
       m.label(stripe, 0, 0.24, 0.107, 2.05, 0.193, true)
       for (let i = 0; i < 3; i++) m.box(ink, 0, 0.538 + i * 0.102, 0.089, 1.37, 0.045, 0.043)

@@ -1,8 +1,6 @@
+import { define, Cut, paper, ink, gold, red, arc, tile, PI, equipment, flareGrip } from '../kit.ts'
 import { Group, MathUtils } from 'three'
 import { fpLengths, releaseTime, throwHand } from '../../../firstperson/pose.ts'
-import { define } from '../definition.ts'
-import { Cut, paper, ink, gold, red, arc, tile, PI } from '../ink.ts'
-import { equipment, flareGrip } from '../opening-stock.ts'
 
 export default define('fp.flare', (press) => {
   const tube = new Group(),

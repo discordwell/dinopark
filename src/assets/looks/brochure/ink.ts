@@ -42,6 +42,9 @@ export const tile = {
   skin: 13,
   paddock: 14,
   leaflet: 15,
+  sky: 16,
+  water: 17,
+  bank: 18,
 }
 export interface Press {
   night: boolean
@@ -140,26 +143,8 @@ export class Cut {
     caps = true,
   ) {
     const loops = rings.map(([y, rx, rz, x = 0, z = 0]) =>
-      Array.from({ length: count }, (_, i): V => {
-        const [s, c] = arc(i, count)
-        return [x + rx * s, y, z + rz * c]
-      }),
-    )
-    const pigment = (i: number, j: number) => (typeof color === 'string' ? color : color(i, j))
-    for (let j = 1; j < loops.length; j++) {
-      const a = loops[j - 1]!,
-        b = loops[j]!
-      for (let i = 0; i < count; i++) {
-        const n = (i + 1) % count
-        this.quad(pigment(i, j - 1), a[i]!, a[n]!, b[n]!, b[i]!)
-      }
-    }
-    if (caps)
-      for (const j of [0, rings.length - 1]) {
-        const r = loops[j]!
-        for (let i = 1; i < count - 1; i++)
-          this.tri(pigment(i, Math.max(0, j - 1)), r[0]!, r[j ? i : i + 1]!, r[j ? i + 1 : i]!)
-      }
+      ring(count, (s, c) => [x + rx * s, y, z + rz * c]))
+    joinRings(this, loops, (j, i) => typeof color === 'string' ? color : color(i, j), false, caps)
   }
   post(col: string, x: number, y: number, z: number, r: number, h: number, top = r, n = 8) {
     this.lathe(
@@ -233,4 +218,41 @@ export function instance(
       for (const geo of geometries) geo.dispose()
     },
   }
+}
+
+export function ring(count: number, point: (s: number, c: number, i: number) => V) {
+  return Array.from({ length: count }, (_, i) => point(...arc(i, count), i))
+}
+
+// Keep the same quad diagonals for both axes. Reverse winding on the Z sections.
+function joinRings(m: Cut, rings: V[][], paint: (row: number, sector: number) => string, alongZ: boolean, caps: boolean) {
+  const n = rings[0]!.length
+  for (let j = 1; j < rings.length; j++) {
+    const a = rings[j - 1]!, b = rings[j]!
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n
+      if (alongZ) m.quad(paint(j - 1, i), a[i]!, b[i]!, b[k]!, a[k]!)
+      else m.quad(paint(j - 1, i), a[i]!, a[k]!, b[k]!, b[i]!)
+    }
+  }
+  if (!caps) return
+  for (const j of [0, rings.length - 1]) {
+    const r = rings[j]!, reverse = Boolean(j) === alongZ
+    for (let i = 1; i < n - 1; i++)
+      m.tri(paint(Math.max(0, j - 1), i), r[0]!, r[reverse ? i + 1 : i]!, r[reverse ? i : i + 1]!)
+  }
+}
+
+// A cross section along Z, listed from the far end towards the viewer. The
+// centre can wander in both axes, e.g. from the radius to the metacarpals.
+export type Section = [z: number, y: number, w: number, h: number, x?: number]
+export function loft(
+  m: Cut,
+  sections: Section[],
+  color: string | ((row: number, sector: number) => string),
+  count = 8,
+) {
+  const rings = sections.map(([z, y, w, h, x = 0]) =>
+    ring(count, (s, c) => [x + w * s, y + h * c, z]))
+  joinRings(m, rings, (j, i) => typeof color === 'string' ? color : color(j, i), true, true)
 }

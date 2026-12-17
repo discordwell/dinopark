@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, arc, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
-import { banner } from '../plates.ts'
+import { define, Cut, arc, gold, ink, instance, paper, red, sea, tile, banner } from '../kit.ts'
 
 export default define('prop.lamp', (press) => {
   const m = new Cut(press)

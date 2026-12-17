@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
-import { title } from '../plates.ts'
+import { define, Cut, gold, ink, instance, paper, red, sea, tile, title } from '../kit.ts'
 
 export default define('prop.radio', (press) => {
   const m = new Cut(press)

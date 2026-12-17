@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, PI, red, tile } from '../ink.ts'
+import { define, Cut, gold, ink, instance, paper, PI, red, tile } from '../kit.ts'
 
 export default define('prop.flare', (press) => {
   const m = new Cut(press)

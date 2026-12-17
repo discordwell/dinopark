@@ -1,7 +1,5 @@
+import { define, Cut, PI, ink, sea, glass, blue, paper, gold, red, tile, instance, type V, badge } from '../kit.ts'
 import { Group } from 'three'
-import { define } from '../definition.ts'
-import { Cut, PI, ink, sea, glass, blue, paper, gold, red, tile, instance, type V } from '../ink.ts'
-import { badge } from '../plates.ts'
 
 const steel = '#789293',
   slate = '#495f65'

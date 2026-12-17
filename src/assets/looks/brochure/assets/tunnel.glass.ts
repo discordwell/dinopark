@@ -1,6 +1,20 @@
-import { define } from '../definition.ts'
-import { Cut, blue, cream, glass, gold, ink, instance, mint, paper, red, sea, tile, type V } from '../ink.ts'
-import { footprint } from '../plates.ts'
+import {
+  define,
+  Cut,
+  blue,
+  cream,
+  glass,
+  gold,
+  ink,
+  instance,
+  mint,
+  paper,
+  red,
+  sea,
+  tile,
+  type V,
+  footprint,
+} from '../kit.ts'
 
 // Follow one faceted bent pane all the way over the walk. Keep the sight
 // lines open by painting the reflections, gaskets and edges of the glass.

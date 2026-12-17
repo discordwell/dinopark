@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, PI, red, sea, tile } from '../ink.ts'
-import { arrow, stripe } from '../plates.ts'
+import { define, Cut, gold, ink, instance, paper, PI, red, sea, tile, arrow, stripe } from '../kit.ts'
 
 export default define('tunnel.keeper.hatch', (press) => {
   const m = new Cut(press)

@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { effect, flecks, kite } from '../fx-stock.ts'
-import { Cut, arc, cream, paper, tau, tile } from '../ink.ts'
+import { define, effect, flecks, kite, Cut, arc, cream, paper, tau, tile } from '../kit.ts'
 
 export default define('fx.dust', (press) => {
   const m = new Cut(press)

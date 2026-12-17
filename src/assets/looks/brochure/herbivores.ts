@@ -1,43 +1,14 @@
 import * as T from 'three'
-import type { AssetInstance } from '../../../contract/assets.ts'
-import { Cut, arc, cream, gold, ink, instance, paper, PI, tau, tile, type Press, type V } from './ink.ts'
+import { Cut, arc, cream, gold, ink, instance, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
+import { refresh } from './batches.ts'
+import { clamp, ease, sides, step, solveJoint, restOnFloor } from './motion.ts'
 
-export const sides = [-1, 1]
 export function hide(press: Press, low = false) {
   const m = new Cut(press)
   // The apex hide falls almost to black below 2.45 m. Use the press's worn
   // monochrome separation for parts that have to read in the player's light.
   m.surface = low && press.night ? tile.enamel : tile.hide
   return m
-}
-
-type Ring = [z: number, y: number, rx: number, ry: number, x?: number]
-export function barrel(
-  m: Cut,
-  rings: Ring[],
-  color: string | ((strip: number, sector: number) => string),
-  n = 10,
-) {
-  const paint = (j: number, i: number) => (typeof color === 'string' ? color : color(j, i))
-  const loops = rings.map(([z, y, w, h, x = 0]) =>
-    Array.from({ length: n }, (_, i): V => {
-      const [s, c] = arc(i, n)
-      return [x + w * s, y + h * c, z]
-    }),
-  )
-  for (let j = 1; j < loops.length; j++) {
-    const a = loops[j - 1]!,
-      b = loops[j]!
-    for (let i = 0; i < n; i++) {
-      const k = (i + 1) % n
-      m.quad(paint(j - 1, i), a[i]!, b[i]!, b[k]!, a[k]!)
-    }
-  }
-  for (const j of [0, loops.length - 1]) {
-    const a = loops[j]!
-    for (let i = 1; i < n - 1; i++)
-      m.tri(paint(j ? j - 1 : 0, i), a[0]!, a[j ? i + 1 : i]!, a[j ? i : i + 1]!)
-  }
 }
 
 // A dark orbital patch with a high, off-centre pupil. Only the small catchlight
@@ -153,7 +124,7 @@ function legs(press: Press, spec: Animal) {
     )
     for (let i = -1; i <= 1; i++) {
       const z = 2.7 - Math.abs(i) * 0.55
-      barrel(
+      loft(
         foot,
         [
           [0.28, 0.15, 0.29, 0.14],
@@ -202,12 +173,6 @@ function legs(press: Press, spec: Animal) {
   return [upper, lower, foot].map(
     (cut) => new T.InstancedMesh(cut.finish().geometry, press.stock, bird ? 2 : 4),
   )
-}
-
-const clamp = (n: number) => Math.min(1, Math.max(0, n))
-function ease(t: number) {
-  const p = clamp(t)
-  return p * p * (3 - 2 * p)
 }
 
 export function animal(press: Press, spec: Animal) {
@@ -314,8 +279,7 @@ export function animal(press: Press, spec: Animal) {
       const offset = front ? (running ? 0.55 : 0.72) : 0
       const stride = (cycle + (sign > 0 ? 0.5 : 0) + offset) % 1
       const contact = running ? (bird ? 0.32 : 0.39) : 0.62
-      const swing = clamp((stride - contact) / (1 - contact))
-      const lift = Math.sin(PI * swing) ** 2
+      const { swing, lift } = step(stride, contact)
       // Constant speed in stance, easing through the airborne return.
       const travel = duration * (running ? speed : press.night ? 1.5 : 2.2)
       const reach = moving
@@ -338,13 +302,7 @@ export function animal(press: Press, spec: Animal) {
       const span = height - sole
       const a = span * (bird ? 0.68 : 0.536),
         b = span * (bird ? 0.63 : 0.506)
-      const d = hip.distanceTo(ankle)
-      const along = (a * a - b * b + d * d) / (2 * d)
-      const out = Math.sqrt(Math.max(0, a * a - along * along))
-      direction.subVectors(ankle, hip).normalize()
-      bend.set(0, 0, front ? -1 : 1)
-      bend.addScaledVector(direction, -bend.dot(direction)).normalize()
-      joint.copy(hip).addScaledVector(direction, along).addScaledVector(bend, out)
+      solveJoint(joint, hip, ankle, a, b, bend.set(0, 0, front ? -1 : 1), direction)
       function link(index: number, from: T.Vector3, to: T.Vector3) {
         direction.subVectors(to, from)
         size.set(w, direction.length(), w)
@@ -357,81 +315,9 @@ export function animal(press: Press, spec: Animal) {
       ankle.sub(direction.set(0, sole, 0).applyQuaternion(rotation))
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
-    for (const mesh of parts) {
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.boundingBox = null
-      mesh.computeBoundingSphere()
-    }
-    // Contact changes from the soles to the shoulder as the animal rolls.
-    if (fall) {
-      stance.updateMatrix()
-      stance.matrixWorld.copy(stance.matrix)
-      for (const child of stance.children) child.updateMatrixWorld(true)
-      let bottom = Infinity
-      stance.traverse((node) => {
-        if (!(node instanceof T.Mesh)) return
-        const p = node.geometry.getAttribute('position')
-        for (let i = 0; i < (node instanceof T.InstancedMesh ? node.count : 1); i++) {
-          if (node instanceof T.InstancedMesh) {
-            node.getMatrixAt(i, matrix)
-            matrix.premultiply(node.matrixWorld)
-          } else matrix.copy(node.matrixWorld)
-          for (let j = 0; j < p.count; j++)
-            bottom = Math.min(bottom, direction.fromBufferAttribute(p, j).applyMatrix4(matrix).y)
-        }
-      })
-      stance.position.y = -bottom
-    }
+    parts.forEach(refresh)
+    if (fall) restOnFloor(stance)
   })
   model.setPose('idle', 0)
   return model
-}
-
-// batchCopies handles ordinary meshes. Here each source leg is itself
-// instanced. Flatten both levels into one matrix array per joint type.
-// Pass detached gallimimus copies of one look and keep them through disposal.
-// Each part must be rigid. A diplodocus has its own bending neck and tail.
-export function flock(animals: AssetInstance[]) {
-  const root = new T.Group()
-  const rows: T.Mesh[][] = []
-  for (const a of animals) {
-    let part = 0
-    a.root.traverseVisible((n) => {
-      if (n instanceof T.Mesh) (rows[part++] ??= []).push(n)
-    })
-  }
-  const matrix = new T.Matrix4()
-  const groups = rows.map((row) => {
-    const first = row[0]!
-    const count = first instanceof T.InstancedMesh ? first.count : 1
-    const mesh = new T.InstancedMesh(first.geometry, first.material, row.length * count)
-    mesh.name = first.name
-    root.add(mesh)
-    return { row, mesh }
-  })
-  function update() {
-    for (const a of animals) a.root.updateMatrixWorld(true)
-    for (const { row, mesh } of groups) {
-      let slot = 0
-      for (const n of row) {
-        if (n instanceof T.InstancedMesh) {
-          for (let i = 0; i < n.count; i++) {
-            n.getMatrixAt(i, matrix)
-            mesh.setMatrixAt(slot++, matrix.premultiply(n.matrixWorld))
-          }
-        } else mesh.setMatrixAt(slot++, n.matrixWorld)
-      }
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.boundingBox = null
-      mesh.computeBoundingSphere()
-    }
-  }
-  update()
-  return {
-    root,
-    update,
-    dispose() {
-      for (const { mesh } of groups) mesh.dispose()
-    },
-  }
 }

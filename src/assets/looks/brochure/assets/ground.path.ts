@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, cream, ink, instance, paper, PI, tile } from '../ink.ts'
-import { arrow, banner } from '../plates.ts'
+import { define, Cut, cream, ink, instance, paper, PI, tile, arrow, banner } from '../kit.ts'
 
 function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold: number) {
   m.at(

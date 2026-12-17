@@ -1,7 +1,20 @@
-import { define } from '../definition.ts'
-import { Cut, brick, cream, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
-import { numberPlate } from '../number.ts'
-import { banner, stripe, warning } from '../plates.ts'
+import {
+  define,
+  Cut,
+  brick,
+  cream,
+  gold,
+  ink,
+  instance,
+  paper,
+  red,
+  sea,
+  tile,
+  numberPlate,
+  banner,
+  stripe,
+  warning,
+} from '../kit.ts'
 
 export default define('gate.pen', (press, variant) => {
   const m = new Cut(press)
