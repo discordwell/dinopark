@@ -419,7 +419,8 @@ function sees(t: Tick, from: Vec2): boolean {
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */
 function yawTo(a: Vec2, b: Vec2): number {
   const d = sub(b, a)
-  return d.x === 0 && d.z === 0 ? 0 : Math.atan2(-d.x, -d.z)
+  // `+ 0` turns atan2's -0 (due north, d.x === 0) into 0: JSON writes -0 as 0, and state must round-trip.
+  return d.x === 0 && d.z === 0 ? 0 : Math.atan2(-d.x, -d.z) + 0
 }
 
 function ahead(t: Tick, at: Vec2, facing: number, speed: number): Vec2 {

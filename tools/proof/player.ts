@@ -199,6 +199,10 @@ function breachBot(start: BreachAct): BreachBot {
         visited = new Set([...visited].filter((i) => goals[i]?.kind === 'station' && b.save.at === (goals[i] as { cell: SiteCell }).cell))
       }
       if (b.phase === 'atStrongpoint') return hold({ ...IDLE_INPUT, choose: 'escape' }, TICK, 'escape')
+      // A large animal swinging or charging close by: a flare ends its attack (r82). Without it a
+      // stegosaurus beside the path swings on every pass, and every reload walks into it again.
+      const attacking = b.actors.some((a) => (a.mode === 'swing' || a.mode === 'charge') && distance(me, a.at) < 1.5 * level.cellWorldMetres)
+      if (attacking && b.flares > 0) return hold({ ...IDLE_INPUT, flare: true }, TICK, 'flare')
       // Fodder coming for us: run for a station close by, or face the nearest and fire.
       const threats = b.actors
         .filter((a) => a.rounds > 0 && ['alert', 'stalk', 'crouch', 'leap'].includes(a.mode))
