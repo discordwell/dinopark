@@ -50,9 +50,9 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
       await studio(asset.startsWith('animal.') ? 1 : 0, clip, lengths[clip]! / 2)
       await shoot(join(dir, `${clip}.png`))
     }
-    if (asset.startsWith('animal.')) {
+    {
       for (const angle of [4, 5]) {
-        await show({ asset, angle: String(angle), t: '0' })
+        await show({ asset, angle: String(angle), t: '0', ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}) })
         await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
       }
     }

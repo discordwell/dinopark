@@ -8,6 +8,7 @@ import {
   BoxGeometry,
   ACESFilmicToneMapping,
   PerspectiveCamera,
+  PointLight,
   Light,
   DirectionalLight,
   CircleGeometry,
@@ -70,7 +71,9 @@ function parseParams(query: URLSearchParams): Params {
   const tText = query.get('t')
   const t = tText === null ? undefined : Number(tText)
   if (t !== undefined && !(t >= 0)) throw new Error(`t must be a time in seconds, got ${tText}`)
-  const bg = query.get('bg') ?? (query.get('asset')?.startsWith('animal.') ? 'studio' : 'pen')
+  const assetFamily = query.get('asset')?.split('.')[0] ?? ''
+  const studio = ['animal', 'building', 'bunker', 'vehicle', 'tunnel', 'relay', 'station'].includes(assetFamily)
+  const bg = query.get('bg') ?? (studio ? 'studio' : 'pen')
   if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
   const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
   return { asset, stop, clip: query.get('clip'), t, bg }
@@ -151,7 +154,13 @@ function showAsset() {
     if (turntable === STOPS[1] && clip === 'death') stop = { azimuth: 74, elevation: 16 }
     if (turntable === STOPS[1] && clip === 'walk') stop = { azimuth: 103, elevation: 11 }
     const azimuth = MathUtils.degToRad(stop.azimuth)
-    if (night) {
+    if (night && !animal) {
+      target.set(0, height * .43, 0)
+      const bearing = .48
+      camera.position.set(Math.sin(bearing)*20,1.7,Math.cos(bearing)*20 + depth*.5)
+      camera.fov = MathUtils.clamp(MathUtils.radToDeg(2*Math.atan(Math.max(width/camera.aspect,height,depth*.45)*.62/20)),28,80)
+      camera.updateProjectionMatrix()
+    } else if (night) {
       target.set(0, height * 0.49, 0)
       instance.root.position.set(-18, 0.043, 4.55)
       figure.position.add(instance.root.position)
@@ -163,7 +172,7 @@ function showAsset() {
       target.copy(bounds.getCenter(new Vector3()))
       applyTopDown(camera, {
         target: { x: target.x, z: target.z },
-        distance: Math.max(depth * 1.35, height * 2.7),
+        distance: animal ? Math.max(depth * 1.35, height * 2.7) : Math.max(width * 2.15, depth * 1.65, height * 3.4),
         turns: 1,
       })
       camera.position.y += target.y
@@ -225,17 +234,22 @@ function showAsset() {
   let lighting: ReturnType<typeof builderDay> | undefined
   if (top || night) {
     scene.remove(ground)
-    if (night) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
+    if (night && animal) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
     else for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
     lighting = night ? breachNight(scene) : builderDay(scene)
     if (night) {
+      if (!animal) {
+        const flood = new PointLight('#d2f4ff', 170, 40)
+        flood.position.set(-width*.35, 6.5, depth*.5+6)
+        scene.add(flood)
+      }
       stage.renderer.toneMapping = ACESFilmicToneMapping
       stage.renderer.toneMappingExposure = 0.83
     }
   } else if (params.bg === 'studio') {
     lighting = builderDay(scene)
     lighting.sky.visible = false
-    scene.fog = new Fog('#d4d9c4', 19, 55)
+    scene.fog = new Fog('#d4d9c4', animal ? 19 : distance * 1.3, animal ? 55 : distance * 3.5)
     scene.background = new Color('#d4d9c4')
     ground.material.color.set('#b3bb9f')
     // Match the look study's light, with a tight shadow frustum for small feet.
