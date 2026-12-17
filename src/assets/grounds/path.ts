@@ -1,22 +1,37 @@
 import { groundTile, slab, surface } from '../kit/ground.ts'
 
-// Buff aggregate laid in sweeping courses. A sea-glass double course carries flush brass cat's eyes.
+// Square precast panels. Each four-way marker is set in its own dark gasket and
+// porcelain bezel. The halo is on the paving, where it remains visible at grazing angles.
 export const path = groundTile('ground.path', () => slab('ground.path', surface(`
-  float sweep=p.y+.34*p.x+1.5*sin(p.x*.17)+.55*sin(p.x*.37+.6);
-  float row=floor(sweep/.64);
-  vec2 masonry=vec2(p.x/1.24+.5*mod(row,2.)+.16*seed(vec2(row,7.)), sweep/.64);
-  vec2 edge=(.5-abs(fract(masonry)-.5))*vec2(1.24,.64);
-  float slabEdge=min(edge.x,edge.y);
-  float joint=ink(slabEdge,.014);
-  float tint=seed(floor(masonry));
-  float grit=soil(p*32.);
-  vec3 stone=mix(vec3(.48,.335,.18),vec3(.77,.65,.43),.24+.53*tint+.2*soil(p*.44));
-  float course=abs(mod(sweep+3.2,6.4)-3.2);
-  float stripe=ink(abs(course-.19),.060);
-  stone=mix(stone,vec3(.095,.34,.285),stripe*.88);
-  float brass=ink(course,.10)*ink(abs(fract(p.x/2.48+.5)-.5)*2.48,.27);
-  diffuseColor.rgb=mix(stone,vec3(.31,.235,.147),joint*.7)*(.89+.18*grit);
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.63,.27),brass);
-`, .64, '', `
-  totalEmissiveRadiance += brass*vec3(2.4,1.35,.38)+vec3(.12,.075,.035)*(1.-joint);
+  vec2 panel=floor(p/1.5);
+  vec2 inset=(.5-abs(fract(p/1.5)-.5))*1.5;
+  float edge=min(inset.x,inset.y);
+  float grit=soil(p*26.);
+  vec3 cream=mix(vec3(.54,.495,.365),vec3(.79,.735,.584),seed(panel)*.65+.22*soil(p*.51));
+  cream*=.94+.11*grit;
+  cream+=.036*ink(abs(edge-.040),.014);
+  cream=mix(cream,vec3(.21,.235,.201),ink(edge,.020)*.66);
+  vec2 lamp=mod(p+3.,6.)-3.;
+  float rim=length(lamp);
+  cream=mix(cream,vec3(.077,.14,.133),ink(rim,.37));
+  cream=mix(cream,vec3(.54,.634,.55),ink(rim,.304));
+  cream=mix(cream,vec3(.15,.204,.181),ink(rim,.247));
+  // Trace the short prism above its gasket. Its vertical glass is visible to
+  // an approaching guest even when the upper face projects to less than a pixel.
+  vec3 sight=normalize(cameraPosition-groundWorld);
+  vec2 offset=.09*sight.xz/max(.060,sight.y);
+  vec2 upper=mod(p+offset+3.,6.)-3.;
+  vec2 base=upper-offset;
+  float climb=clamp(-dot(base,offset)/max(.00001,dot(offset,offset)),0.,1.);
+  float glass=ink(length(base+climb*offset),.253);
+  float lens=ink(abs(upper.x)+abs(upper.y),.274);
+  cream=mix(cream,vec3(.68,.49,.22),glass);
+  diffuseColor.rgb=mix(cream,vec3(1.,.91,.68),lens);
+`, .67, '', `
+  float spill=exp(-2.25*rim*rim);
+  vec3 pool=vec3(.44,.24,.08);
+  #ifdef USE_ENVMAP
+    pool=vec3(1.72,.80,.21);
+  #endif
+  totalEmissiveRadiance+=vec3(8.,4.8,1.9)*lens+vec3(5.8,2.1,.37)*glass+pool*spill;
 `)))
