@@ -3,8 +3,8 @@ import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import type { Ring } from '../kit/animal.ts'
 import { muzzle } from '../kit/jaws.ts'
-import { stepTarget, type HindLegProfile } from '../kit/limbs.ts'
-import { specimen, vertebrae } from '../kit/specimen.ts'
+import { runnerStep, type HindLegProfile } from '../kit/limbs.ts'
+import { stunnedPose, specimen, vertebrae } from '../kit/specimen.ts'
 import { countershade, ease, placeFoot, pulse, runnerLeg, scaleHide, tau } from '../kit/theropod.ts'
 
 const mulberry = '#a95588', cornflower = '#8077ed', buff = '#f5aac4'
@@ -80,6 +80,7 @@ export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
     body.build()
     const material = scaleHide(.0018)
     coatPattern(material, .303, 'chevrons', '#eae4ff', '#623a99')
+    const tailBones = [tail, mid, tip]
     return { materials: [material], pose(b, clip, u) {
       const p = tau * u, run = Number(clip === 'run'), idle = Number(clip === 'idle')
       const feed = Number(clip === 'eat'), dead = clip === 'death' ? ease((u - .025) / .43) : 0
@@ -92,17 +93,17 @@ export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
       const sway = Math.sin(p) * (idle + run)
       b[hip]!.position.set((.006*idle+.035*(walk-run))*Math.cos(p) + .015 * dead,
         .303 - .045 * bite + .004 * sway - (.044 + .013 * Math.cos(2 * p)) * run
-        + .175 * hop - .066 * recoil - .067 * feed - .195 * dead - .121 * dazed - .021 * walk, .069 * bite + .128 * hop - .014 * tug)
-      b[hip]!.rotation.set(.23 * run + .28 * hop + .18 * recoil + .41 * feed,
+        + .175 * hop - .066 * recoil - .067 * feed - .195 * dead - .121 * dazed - .021 * walk, .115 * bite + .128 * hop - .014 * tug)
+      b[hip]!.rotation.set(.31*bite + .23 * run + .28 * hop + .18 * recoil + .41 * feed,
         -.085 * tug, .041 * sway + 1.51 * dead + .2*dazed)
       b[chest]!.rotation.x = .022 * sway + .10 * feed - .05 * tug
-      b[neck]!.rotation.set(.43 * bite + .22 * run + .19 * hop - .4*dazed + .515 * feed - .34 * tug + .027 * peck,
+      b[neck]!.rotation.set(.13 * bite + .22 * run + .19 * hop - .4*dazed + .515 * feed - .34 * tug + .027 * peck,
         .18 * Math.sin(2 * p) * idle + .30 * tug - .20 * dead, 0)
       b[head]!.rotation.set(-.09 * run - .17 * hop - .23 * feed + .15 * tug,
         .24*wobble + .14 * Math.sin(p - .45) * idle + .17 * tug - .12 * dead,
         .13 * sway - .20 * tug)
-      b[jaw]!.rotation.x = .018 + .92 * bite + .20 * run + .79 * hop + (.095 - .04 * Math.cos(2 * p)) * feed - .065 * peck + .26 * dead
-      for (const [i, id] of [tail, mid, tip].entries()) {
+      b[jaw]!.rotation.x = .018 + .44 * bite + .20 * run + .79 * hop + (.095 - .04 * Math.cos(2 * p)) * feed - .065 * peck + .26 * dead
+      for (const [i, id] of tailBones.entries()) {
         b[id]!.rotation.set((i === 0 ? -b[hip]!.rotation.x * .37 : 0) + .10 * hop + .045 * sway + .063 * feed,
           .135 * Math.sin(p - i * .57) * (idle + run) + .075 * dead - .08 * tug, 0)
       }
@@ -110,13 +111,14 @@ export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
         b[arm]!.rotation.set(-.62 + .38 * run + s * .18 * sway - .74 * hop - .53 * feed,
           0, s * (.16 + .33 * hop + .23 * dead) + (s < 0 ? .78 * dead : 0))
       }
+      if (clip === 'stunned') stunnedPose(b,hip,chest,neck,head,jaw,tailBones,u,.16,1.11,-.38)
       for (const leg of legs) {
-        const s = leg.s, step = stepTarget(u + (s < 0 ? .5 : 0) + (run ? .54 : .24), run ? .40 : .62, run ? .31 : .23, run ? .185 : .083)
+        const s = leg.s, step = runnerStep(u,s,Boolean(run), run ? .40 : .62, run ? .31 : .23, run ? .185 : .083)
         placeFoot(b, hip, leg, s * (.052 + .018 * feed) * (1 - dead) + (.172 + s * .034) * dead,
           .014 + (run+walk) * step.lift + (.235 + s * .025) * hop ,
-          s * .029 * (1-run-walk) + (run+walk) * step.z - .054*dazed + (.078 + s * .075) * hop + s * .046 * feed + s * .085 * dead,
+          s * .029 * (1-run-walk) + (run+walk) * step.z + .045*dazed + (.22 + s * .047) * hop + s * .046 * feed + s * .085 * dead,
           .72 * run * step.lift + .48 * hop - .08 * dead,
-          3.0 * (run+walk) * step.lift - .73*dazed + .76 * hop - .69 * dead)
+          3.0 * (run+walk) * step.lift - .73*dazed - .76 * hop - .69 * dead)
       }
     } }
   })
