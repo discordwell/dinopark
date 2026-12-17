@@ -131,7 +131,7 @@ export const ASSETS = [
   { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },
   { name: 'prop.parasol', size: [4.4, 3.4, 4.4], pivot: 'base', clips: [], what: 'Picnic table and stools under a striped sunshade.' },
   { name: 'prop.ices', size: [5, 5.4, 3.6], pivot: 'base', clips: [], what: 'Ice cream kiosk with a striped awning and a double scoop on its roof.' },
-  { name: 'prop.bin', size: [1.3, 1.3, 1.3], pivot: 'base', clips: [], what: 'Square litter bin with a slot on both sides.' },
+  { name: 'prop.bin', size: [2.4, 1.3, 1.3], pivot: 'base', clips: [], what: 'Paired litter bins with a gold lid and a white lid.' },
   { name: 'prop.sign.pip', size: [3, 4, 0.8], pivot: 'base', clips: [], what: 'Pip signpost pointing along the walk.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },

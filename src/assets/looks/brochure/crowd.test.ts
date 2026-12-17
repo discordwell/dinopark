@@ -89,7 +89,7 @@ it('dresses a return walk once, missing the gate, deck, door, seats and fallen b
   const day = walkPieces('a', path, 'builder', clear, seats)
   const night = walkPieces('a', path, 'breach', clear, seats)
   expect(day).toEqual(walkPieces('a', path, 'builder', clear, seats))
-  expect(day.map(e => ({ ...e, clip: null, clipTime: 0 }))).toEqual(night)
+  expect(day.map(e => ({ ...e, scale: 1, clip: null, clipTime: 0 }))).toEqual(night)
   expect(new Set(day.map(e => e.asset))).toEqual(new Set(props))
   expect(new Set(day.map(e => e.key)).size).toBe(day.length)
   const party = seats.concat(leftPieces('a', path, 'breach', 0, clear))

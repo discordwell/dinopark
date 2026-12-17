@@ -8,10 +8,21 @@ const stops = [
 ] as const
 const gaps = [11, 14, 9, 8, 13, 10, 16]
 
+// Keep the larger builder footprint free on foot too. A single disc
+// including roof and fringe fits in the 8 m strip beside a public walk.
+function planSize(asset: EntityView['asset']) {
+  switch (asset) {
+    case 'prop.ices': case 'prop.parasol': return 1.24
+    case 'prop.bin': return 1.33
+    case 'prop.flags': case 'prop.flowerbed': case 'prop.sign.pip': return 1.45
+    default: return 1
+  }
+}
+
 /** Disc enclosing the complete footprint even during flutter. */
 export function walkRadius(asset: EntityView['asset']) {
   const [w, , d] = assetSpec(asset).size
-  return Math.hypot(w, d) / 2
+  return Math.hypot(w, d) * planSize(asset) / 2
 }
 
 function distance(a: Vec3, b: Vec3) {
@@ -58,7 +69,7 @@ export function walkPieces(
         const flying = look === 'builder' && asset === 'prop.flags'
         out.push({
           key: 'walk:' + key + ':' + out.length, asset, at, facing: Math.atan2(-s * dz, s * dx),
-          variant: 0, tint: 'none', length: null, scale: 1,
+          variant: 0, tint: 'none', length: null, scale: look === 'builder' ? planSize(asset) : 1,
           clip: flying ? 'flutter' : null, clipTime: flying ? (n % 5) * .4 : 0,
         })
         occupied.push({ at, radius })

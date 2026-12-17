@@ -34,7 +34,7 @@ export default define('person.guest', (press, variant) => {
   for (const s of [-1, 1]) m.box(shirt, s * .26, 1.127, 0, .196, .28, .293)
   m.surface = tile.enamel
   m.post(skin, 0, 1.46, .004, .195, .41, .213, 6)
-  m.box(hair, 0, 1.552, -.11, .359, .294, .182)
+  m.box(hair, 0, 1.552, -.118, .359, .294, .198)
   for (const s of [-1, 1]) {
     m.panel(ink, s * .072, 1.51, .18, .043, .052)
     m.panel(paper, s * .299, 1.041, .148, .11, .045)
@@ -49,13 +49,14 @@ export default define('person.guest', (press, variant) => {
     m.panel(paper, 0, 1.623, .249, .47, .033)
   } else {
     // Peaked cap, broad straw sun hat (the one on the bench), bucket hat.
-    const w = v === 2 ? .365 : v === 3 ? .33 : .259
+    const w = v === 2 ? .365 : v === 3 ? .346 : .29
+    const sectors = v === 0 ? 6 : 8
     m.surface = v === 2 ? tile.enamel : tile.skin
     const crown = v === 2 ? trim : shirt
-    m.lathe(crown, [[1.628, w, .249, 0, v ? 0 : .012],
-      [1.717, .253, .227], [1.865, v === 3 ? .244 : .163, .17]], 8)
+    m.lathe(crown, [[1.628, w, v ? .249 : .161, 0, v ? 0 : .1],
+      [1.717, .253, .227], [1.865, v === 3 ? .244 : .163, .17]], sectors)
     m.surface = tile.enamel
-    m.lathe(v === 2 ? ink : paper, [[1.718, .26, .235], [1.772, .254, .228]], 8, false)
+    m.lathe(v === 2 ? ink : paper, [[1.718, .26, .235], [1.772, .254, .228]], sectors, false)
     if (v === 2) m.label(badge, 0, 1.75, .237, .121, .114)
   }
   if (v === 0 || v === 2) {

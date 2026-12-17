@@ -12,8 +12,10 @@ export default define('prop.sign.pip', press => {
       m.surface = tile.leaflet
       m.box(a ? red : gold, -.275, 0, .197, 2.31, .555, .14)
       m.tri(a ? red : gold, [.88, -.28, .21], [.88, .28, .21], [1.48, 0, .21])
-      m.label(arrow, .25, 0, .273, 1.18, .5, true)
-      m.panel(paper, -.935, 0, .275, .52, .102)
+      for (const z of [.118, .273]) {
+        m.label(arrow, .25, 0, z, 1.18, .5, true)
+        m.panel(paper, -.935, 0, z, .52, .102)
+      }
     }, 1, m.night && !a ? -.255 : 0)
   }
   m.shadowShape(a => {

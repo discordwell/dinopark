@@ -351,7 +351,7 @@ export function paddock(night: boolean) {
         }
       }
       c.translate(383, 381)
-      c.rotate(-Math.PI / 4)
+      c.rotate(-.46)
       // Two dry swipes of the keeper's brush. Walk three small tracks
       // out towards the sand, clear of the two printed digits.
       c.fillStyle = paper
