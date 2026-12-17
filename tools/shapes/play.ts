@@ -42,6 +42,7 @@ export function shapePlayer(park: ParkPlan): PersonaPlan {
     riskyMembers: park.risk.map((a) => memberId(a.member)),
     skill: 0.5,
     atStrongpoint: 'escape',
+    keeperTunnels: [],
   }
 }
 
@@ -62,7 +63,7 @@ function inputFor(state: GameState, player: PersonaPlan): GameInput | null {
     case 'ipo':
       return { act: 'ipo', input: { kind: 'continue' } }
     case 'breach':
-      return { act: 'breach', input: nextBreachInput(state, player.skill, player.atStrongpoint) }
+      return { act: 'breach', input: nextBreachInput(state, player.skill, player.atStrongpoint).input }
     case 'ending':
       return null
   }

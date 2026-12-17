@@ -51,6 +51,8 @@ The scripted player is faster and calmer than a person, so its minutes are a low
 
 No counter may stay at zero over a batch: one scripted park builds a keeper tunnel, and its player uses it.
 
+**R28. A relay is held for 45 seconds, and minutes are not bought with holds (amends R19, R27).** Tuning to R27's band, the gameplay lane set the relay hold to 90 seconds: that put the skilled scripted breach at 15.2 minutes, of which 9.1 were spent holding the use key and 4.3 walking. A level that is six tenths holding a key is not the level the owner's notes describe. The hold is 45 seconds: long enough for the packs it wakes to arrive and force you off it once or twice. R27's bands for deaths, causes, coverage and unused counters stand. Its minute bands no longer justify a longer hold or any other wait: the scripted first-timer is only two to four minutes slower than the skilled profile because it walks the same best route, which no person does in the dark. The breach's length is to come from the park's size, from fetching survivors, from strikes that force detours and from slow ground, and it is measured by a person-shaped playtest through the real page and by people. With the hold at 45 seconds, 30 seeds of each park: skilled 10.6 to 10.8 game minutes, first-timer 12.5 to 13.0, every breach ends.
+
 ## Not changed
 
 - No number of deaths ends the run (R12).

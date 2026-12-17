@@ -79,10 +79,11 @@ export const RELOAD = {
 /** r77, r93, R19 */
 export const HOLDS = {
   /**
-   * R19: a relay is a stand, progress kept when you let go. R19 said 30 seconds; R27's tuning set 90,
-   * which puts the skilled scripted profile's median breach at 15.2 minutes on all three parks.
+   * R19, R28: a relay is a stand, progress kept when you let go. R19 said 30 seconds; the lane's tuning set 90,
+   * which made six tenths of a breach holding a key. R28 (coordinator, 2026-12-17) sets 45: long enough
+   * for the woken packs to arrive and force you off it once or twice, not long enough to be the level.
    */
-  relaySeconds: 90,
+  relaySeconds: 45,
   /** R19: starting a relay wakes its packs and brings any hunting pack within this many cells of it. */
   relayWakeHuntingCells: 6,
   containSeconds: 10,
