@@ -6,7 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
-import { arrivalPieces, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { arrivals, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
@@ -17,12 +17,12 @@ import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
-import { createCrowd } from './crowd.ts'
+import { createCrowd, type Walker } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
-import { vergeTiles } from '../../assets/looks/brochure/terrain.ts'
 import { hides } from './sightline.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
+import { hallOf, wayIn } from './wayIn.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
@@ -41,6 +41,8 @@ export interface GroundLabel {
   readonly colour?: string
   /** CSS pixels above its point, so a label over an animal does not hide it. */
   readonly lift?: number
+  /** Metres above the ground its point is, so a building's name sits over its roof at every zoom. */
+  readonly y?: number
 }
 
 export interface PlanFrame {
@@ -58,6 +60,10 @@ export interface PlanFrame {
   readonly commandCenters?: readonly CommandCenterView[]
   /** The ground to frame: the view opens on it, and widens to it as it grows while the player has not moved the view. */
   readonly opening?: GroundBox
+  /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
+  readonly wayIn?: boolean
+  /** The park is open: guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
+  readonly arriving?: boolean
 }
 
 export interface TopDownScene {
@@ -145,26 +151,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const surround = new Mesh(flat(W * 12, D * 12), ink(PLAN_COLOUR.surround))
   surround.position.set(W / 2, -0.3, D / 2)
   root.add(surround)
-  // The site's edge (art/ingame, brochure.md "Outside ring"): a hedge and gravel verge round the
-  // surveyed site, open where the visitor center stands on the south edge, and a paved approach from
-  // the opening to the hall. Drawn only; made again when the hall moves.
-  let verge: { gate: number; entities: EntityView[] } | null = null
+  // The site's edge and the way in (wayIn.ts), drawn only: made again when the hall moves.
+  let verge: { hall: string; entities: EntityView[] } | null = null
   const vergeOf = (entities: readonly EntityView[]): readonly EntityView[] => {
-    const hall = entities.find((e) => e.key === 'building:visitorCenter')
-    // The western column of the two-cell hall, whose middle is on the line between its columns.
-    const gate = hall ? Math.round(hall.at.x / M) - 1 : -1
-    if (verge?.gate === gate) return verge.entities
-    const tile = (key: string, asset: EntityView['asset'], x: number, y: number, z: number, more: Partial<EntityView>): EntityView => ({ key, asset, at: { x, y, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more })
-    const out = vergeTiles(site.width, site.height, gate).map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
-    if (hall) {
-      const { approachWidth, approachY, hallDepthPerScale } = PLAN_LOOK.verge
-      const gap = M - hallDepthPerScale * hall.scale
-      out.push(tile('verge:approach', 'ground.path', hall.at.x, approachY, D - gap / 2, { length: approachWidth, scale: gap / M, variant: 0 }))
-      // The way in (art/arrival, brochure.md "The way in"): the gate, the forecourt, the shuttle and the road beyond the opening.
-      out.push(...arrivalPieces(hall.at.x, D, 'builder'))
-    }
-    verge = { gate, entities: out }
-    return out
+    const hall = hallOf(entities)
+    const key = hall ? `${hall.at.x},${hall.at.z},${hall.scale}` : ''
+    if (verge?.hall !== key) verge = { hall: key, entities: wayIn(site, hall) }
+    return verge.entities
   }
 
   const markGroup = new Group()
@@ -199,9 +192,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   labelLayer.className = 'dp-labels'
   host.overlay.prepend(labelLayer)
   const labelEls: HTMLDivElement[] = []
-  const toScreen = (x: number, z: number) => {
+  const toScreen = (x: number, z: number, y = 0) => {
     const rect = stage.renderer.domElement.getBoundingClientRect()
-    const at = isoScreenAt(camera, rect.width, rect.height, x, z)
+    const at = isoScreenAt(camera, rect.width, rect.height, x, z, y)
     if (at.x < 0 || at.y < 0 || at.x > rect.width || at.y > rect.height) return null
     return { x: rect.left + at.x, y: rect.top + at.y }
   }
@@ -214,7 +207,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     const shown: { el: HTMLDivElement; x: number; y: number; w: number; h: number }[] = []
     labelEls.forEach((el, i) => {
       const label = labels[i]
-      const at = label ? toScreen(label.x, label.z) : null
+      const at = label ? toScreen(label.x, label.z, label.y) : null
       el.hidden = !label || !at
       if (!label || !at) return
       const className = `dp-label ${label.kind}`
@@ -241,17 +234,20 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
   const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, MAX_GUESTS)
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count)
+  // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
+  const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
   /**
    * One scale for the world: close in, people and animals are life size beside life-size trees; as the
    * view widens both grow by this one factor, so a guest beside an animal keeps their proportion.
    */
   const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
-  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[]): boolean => {
+  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[]): boolean => {
     const k = grow()
     const a = guestCrowd.draw(guests, time, k)
     const b = keeperCrowd.draw(keepers, time, k)
-    return a || b
+    const c = arrivalCrowd.draw(arriving, time, 1)
+    return a || b || c
   }
 
   // R39, the owner: "a purple glow to show which command center you're occupying". A mark from the game
@@ -382,8 +378,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
   let framed: { key: string; view: IsoView } | null = null
-  const frameOn = (ground: GroundBox) => {
-    const key = JSON.stringify(ground)
+  const frameOn = (ground: GroundBox, hall: EntityView | null) => {
+    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
     if (framed?.key === key) return
     const now = pointer.view()
     const untouched = framed === null || (now.step === framed.view.step && now.target.x === framed.view.target.x && now.target.z === framed.view.target.z)
@@ -392,7 +388,16 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       return
     }
     const rect = stage.renderer.domElement.getBoundingClientRect()
-    const fit = fitIso(ground, rect.width / Math.max(1, rect.height), PLAN_LOOK.openingRoom)
+    const aspect = rect.width / Math.max(1, rect.height)
+    if (hall) {
+      // The first frame: the way in, the hall and the lab together, wider only on a narrow window.
+      const { right, step, halfWide } = PLAN_LOOK.firstFrame
+      const wide = PLAN_LOOK.zoomSteps.findIndex((h) => h * aspect >= halfWide)
+      pointer.show({ target: { x: hall.at.x + right, z: D }, step: Math.max(step, wide < 0 ? PLAN_LOOK.zoomSteps.length - 1 : wide) })
+      framed = { key, view: pointer.view() }
+      return
+    }
+    const fit = fitIso(ground, aspect, PLAN_LOOK.openingRoom)
     // Never closer in than it was: a park that grows widens the view.
     const step = framed === null ? fit.step : Math.max(fit.step, now.step)
     pointer.show({ target: fit.target, step })
@@ -400,9 +405,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening }) {
+    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, wayIn: firstFrame = false, arriving = false }) {
       time += seconds
-      if (opening) frameOn(opening)
+      const hall = hallOf(entities)
+      if (opening) frameOn(opening, firstFrame ? hall : null)
       // The player's own pan or zoom takes the view back from a glide.
       const now = pointer.view()
       if (gliding?.shown && (now.step !== gliding.shown.step || now.target.x !== gliding.shown.target.x || now.target.z !== gliding.shown.target.z)) gliding = null
@@ -427,7 +433,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       layer.sync([...near, ...vergeOf(entities)])
       woods.sync(far)
       movers.sync(moving)
-      const crowdChanged = drawPeople(guests, keepers)
+      const crowdChanged = drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
       const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
@@ -479,6 +485,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       movers.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()
+      arrivalCrowd.dispose()
       for (const light of stageLights) light.visible = true
       stage.useCamera(null)
       stage.scene.background = background

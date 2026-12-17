@@ -90,7 +90,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
       }
       const grow = map.circle ? Math.min(1, Math.max(0, (map.raisedSeconds - MAP.circleAfterSeconds) / F.circleGrowSeconds)) : 0
-      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2), map.circle.radius.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2)])
+      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2)])
       if (key === shown) return
       shown = key
       ctx.fillStyle = F.paper
@@ -107,11 +107,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         const c = map.circle
         const r = F.circleShare * H * (0.35 + 0.65 * grow)
         const [px0, py0] = at(c.x, c.y)
-        // How many canvas pixels the circle's radius spans on the whole map, across and down.
-        const [ex, ey] = at(c.x + c.radius, c.y)
-        const [sx, sy] = at(c.x, c.y + c.radius)
-        const spread = (Math.hypot(ex - px0, ey - py0) + Math.hypot(sx - px0, sy - py0)) / 2
-        const near = r / Math.max(1e-6, spread)
+        const near = circleZoom(at, c, r)
         const cx = Math.min(W - r - 2, Math.max(r + 2, px0))
         const cy = Math.min(H - r - 2, Math.max(r + 2, py0))
         ctx.save()
@@ -133,12 +129,23 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         const f = forward(map.facing)
         const [ax, ay] = at(c.x + f.x, c.y + f.z)
         const along = Math.max(1e-6, Math.hypot(ax - px0, ay - py0))
-        you(ctx, cx, cy, (ax - px0) / along, (ay - py0) / along, Math.max(4, r * 0.1))
+        you(ctx, cx, cy, (ax - px0) / along, (ay - py0) / along, r * F.arrowShare)
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
         ctx.stroke()
+        // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
+        // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
+        for (const stop of map.route) {
+          const [sx, sy] = at(stop.x, stop.y)
+          const dx = (sx - px0) * near
+          const dy = (sy - py0) * near
+          const d = Math.hypot(dx, dy)
+          const covered = Math.hypot(sx - cx, sy - cy) <= r
+          if (d <= r || !covered) continue
+          rimMark(ctx, stop.kind, cx + (dx / d) * r, cy + (dy / d) * r, ink * F.rimShare, F.noteLine)
+        }
       }
       texture.needsUpdate = true
     },
@@ -147,6 +154,19 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       material.dispose()
     },
   }
+}
+
+/**
+ * R56, the second stranger's night: how many times larger the circle draws the map round you, so that
+ * `MAP_FACE.circleCells` across and down fill its radius `r`; one zoom every time it opens, whatever the
+ * rules' closing circle says. `at` puts a site cell on the face's canvas.
+ */
+export function circleZoom(at: (x: number, y: number) => readonly [number, number], you: { readonly x: number; readonly y: number }, r: number): number {
+  const [px, py] = at(you.x, you.y)
+  const [ex, ey] = at(you.x + MAP_FACE.circleCells, you.y)
+  const [sx, sy] = at(you.x, you.y + MAP_FACE.circleCells)
+  const spread = (Math.hypot(ex - px, ey - py) + Math.hypot(sx - px, sy - py)) / 2
+  return r / Math.max(1e-6, spread)
 }
 
 /**
@@ -197,23 +217,69 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
 }
 
 /**
- * R79: the man's plan, drawn on the map before you pick it up, in the same blue ink and with no word:
- * a double ring round the strongpoint, where you are going, and a ring round each staffed station.
+ * R79, R88: the man's plan, drawn on the map before you pick it up, in the same blue ink and with no
+ * word: his route. A blot at the relay to throw first, a line from it to the station it wakes, a ring
+ * round that station, and the line on to a double ring round the strongpoint, where you are going.
+ * Each line stops at the marks it joins, so the rings stay whole.
  */
 function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
   ctx.strokeStyle = F.blue
+  ctx.fillStyle = F.blue
   ctx.lineWidth = line
-  for (const m of map.markers) {
-    if (m.kind !== 'strongpoint' && !(m.kind === 'station' && m.staffed)) continue
-    const [x, y] = at(m.x, m.y)
-    const rings = m.kind === 'strongpoint' ? [F.goalRing, F.goalRing + F.ringGap] : [F.stationRing]
-    ctx.beginPath()
+  ctx.lineCap = 'round'
+  const reach = (kind: MapView['route'][number]['kind']) => s * (kind === 'relay' ? F.relayMark : kind === 'station' ? F.stationRing : F.goalRing + F.ringGap)
+  const stops = map.route.map((stop) => ({ kind: stop.kind, at: at(stop.x, stop.y) }))
+  ctx.beginPath()
+  stops.forEach((stop, i) => {
+    const [x, y] = stop.at
+    if (stop.kind === 'relay') {
+      ctx.moveTo(x + reach('relay'), y)
+      ctx.arc(x, y, reach('relay'), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+    }
+    const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
     for (const r of rings) {
       ctx.moveTo(x + s * r, y)
       ctx.arc(x, y, s * r, 0, Math.PI * 2)
     }
-    ctx.stroke()
+    const next = stops[i + 1]
+    if (!next) return
+    const [nx, ny] = next.at
+    const d = Math.hypot(nx - x, ny - y)
+    const from = reach(stop.kind)
+    const to = reach(next.kind)
+    if (d <= from + to) return
+    const ux = (nx - x) / d
+    const uy = (ny - y) / d
+    ctx.moveTo(x + ux * from, y + uy * from)
+    ctx.lineTo(nx - ux * to, ny - uy * to)
+  })
+  ctx.stroke()
+}
+
+/** A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads over the line. */
+function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['kind'], x: number, y: number, s: number, line: number): void {
+  const rings = kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : kind === 'station' ? [F.stationRing] : []
+  const outer = s * (rings.at(-1) ?? F.relayMark)
+  ctx.fillStyle = F.paper
+  ctx.beginPath()
+  ctx.arc(x, y, outer + line, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = F.blue
+  ctx.fillStyle = F.blue
+  ctx.lineWidth = line
+  ctx.beginPath()
+  if (kind === 'relay') {
+    ctx.arc(x, y, s * F.relayMark, 0, Math.PI * 2)
+    ctx.fill()
+    return
   }
+  for (const r of rings) {
+    ctx.moveTo(x + s * r, y)
+    ctx.arc(x, y, s * r, 0, Math.PI * 2)
+  }
+  ctx.stroke()
 }
 
 /** One note in blue ink, `s` across, its strokes `line` wide: bold enough to survive the night's print of the map in your hands. */
@@ -263,15 +329,23 @@ function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: nu
   ctx.stroke()
 }
 
-/** You, at the circle's centre: a red point toward (dx, dy), the way you face on the map. */
-function you(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, s: number): void {
+/**
+ * You, at the circle's centre: a red arrowhead `length` pixels from its notched tail to its tip
+ * toward (dx, dy), the way you face on the map, outlined so it reads at the night's print (F11).
+ */
+function you(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, length: number): void {
+  const s = length / 2
+  const px = -dy
+  const py = dx
   ctx.fillStyle = F.red
   ctx.strokeStyle = F.line
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = Math.max(2, length * 0.08)
+  ctx.lineJoin = 'round'
   ctx.beginPath()
-  ctx.moveTo(x + dx * s * 1.6, y + dy * s * 1.6)
-  ctx.lineTo(x - dy * s * 0.8 - dx * s * 0.6, y + dx * s * 0.8 - dy * s * 0.6)
-  ctx.lineTo(x + dy * s * 0.8 - dx * s * 0.6, y - dx * s * 0.8 - dy * s * 0.6)
+  ctx.moveTo(x + dx * s, y + dy * s)
+  ctx.lineTo(x - dx * s + px * s * 0.75, y - dy * s + py * s * 0.75)
+  ctx.lineTo(x - dx * s * 0.45, y - dy * s * 0.45)
+  ctx.lineTo(x - dx * s - px * s * 0.75, y - dy * s - py * s * 0.75)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()

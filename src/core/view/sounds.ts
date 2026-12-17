@@ -1,7 +1,8 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import type { GameEvent } from '../../contract/game.ts'
-import type { ActorId, PackId, SiteCell } from '../../contract/ids.ts'
+import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
+import { RELAY_LOOK, WARNING } from '../data/look.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -18,6 +19,8 @@ export interface BreachHearing {
   readonly actorAt: (id: ActorId) => Vec2 | null
   readonly packAt: (pack: PackId) => Vec2 | null
   readonly armed: boolean
+  /** R87: where a relay's box stands, so its horn is heard from there. */
+  readonly relayAt?: (id: RelayId) => Vec2 | null
 }
 
 /** The cues one event starts; most start one, some none. */
@@ -89,7 +92,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes. While it shadows
     // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
     case 'attention':
-      if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), 0.6)]
+      if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), WARNING.hissVolume)]
       if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 0.6)]
       return []
     case 'noise':
@@ -105,14 +108,16 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // says whether you wake armed, gameplay lane 2026-12-17).
     case 'reloaded':
       return !event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')]
+    // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
-      return [cue('station.save', atCell(event.at))]
+      return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     case 'refilled':
       return [cue('station.refill')]
     case 'holdProgress':
       return []
+    // R87: a relay is loud when it comes on: Astra's horn on its box, the loudest sound in the night, heard from the box.
     case 'relayOn':
-      return [cue('relay.on')]
+      return [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)]
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':
