@@ -41,7 +41,7 @@ function pageEngine(page: Page): Engine {
   }
 }
 
-await driveBuild(1500, async (page, url) => {
+await driveBuild(2700, async (page, url) => {
   await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   let shot = 0
