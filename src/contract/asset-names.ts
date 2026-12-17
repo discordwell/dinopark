@@ -25,7 +25,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic'
-  | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn'
+  | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
 
 export interface AssetSpec {
   readonly name: string
@@ -113,7 +113,7 @@ export const ASSETS = [
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   { name: 'prop.flare', size: [0.05, 0.05, 0.3], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
-  { name: 'prop.jeep', size: [2, 2, 4.5], pivot: 'base', clips: [], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
+  { name: 'prop.jeep', size: [2.70, 2.10, 4.5], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
 
   // Effects.
   { name: 'fx.muzzle', size: [0.4, 0.4, 0.6], pivot: 'centre', clips: ['fire'], what: 'Muzzle flash of the rifle and the detail.' },
