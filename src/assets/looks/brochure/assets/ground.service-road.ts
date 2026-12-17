@@ -1,0 +1,31 @@
+import { define } from '../definition.ts'
+import { Cut, gold, instance, paper, tile } from '../ink.ts'
+import { flat } from '../world-stock.ts'
+
+export default define('ground.service-road',(press)=>{
+  const m = new Cut(press)
+  // The builder uses a square apron. On foot the renderer stretches Z
+  // along the road. Keep the paving in world space and signs out of the strip.
+  if(m.night) m.surface=tile.walk
+  flat(m,'#c4bd9d',0,0,0,24,24)
+  m.surface=tile.enamel
+  for(let j=-2;j<=2;j++){
+    flat(m,'#9c9c81',0,.002,j*4.8,24,.054)
+    flat(m,'#949e8a',j*4.8,.003,0,.042,24)
+  }
+  for(const s of [-1,1]){
+    flat(m,'#758a7f',s*10,.005,0,1.42,24)
+    flat(m,paper,s*9.2,.007,0,.29,24)
+    for(let j=-3;j<3;j++) flat(m,gold,s*10,.009,j*4+1,1.1,2.3)
+    // Twin tyre tracks terminate in a fishtail at night.
+    for(const x of [2.06,5.76]){
+      flat(m,m.night?'#363837':'#b5ae91',s*x,.006,0,.62,24)
+      if(m.night){
+        const a=s*x
+        m.quad('#252721',[a-.41,.01,4],[a+.41,.01,4],[a+1.67,.01,-3],[a+1.08,.01,-3])
+        m.tri('#252721',[a+1.08,.01,-3],[a+1.67,.01,-3],[a+1.84,.01,-6])
+      }
+    }
+  }
+  return instance(m.finish(false))
+})
