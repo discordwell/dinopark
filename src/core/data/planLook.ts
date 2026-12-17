@@ -58,13 +58,18 @@ export const PLAN_LOOK = {
   /** The kit's own day ink takes the sun as a direction toward the light (brochure.md, "Builder"). */
   kitSun: [-0.49, 0.55, 0.71],
   /**
-   * One scale for the world: every tree on the plan is drawn at these sizes of the kit's (a sea almond
-   * 7 to 9.5 m tall), beside a triceratops 3.9 m tall and a guest 1.7 m tall, so that close in a
-   * person, a tree and an animal in one frame agree. Woods read as woods by their number, not their size.
+   * One scale for the world: every tree on the plan is drawn at the kit's own size (art/ingame: a sea
+   * almond 6.6 to 7.5 m tall, drawn for scale 1), beside a triceratops 3.9 m tall and a guest 1.7 m
+   * tall, so that close in a person, a tree and an animal in one frame agree. Woods read as woods by
+   * their number, not their size. The seeded draw stays, so each tree keeps its place.
    */
-  treeScale: [0.95, 1.25],
-  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, and trees in a clump (canopy trees only: undergrowth would not show from here). */
-  surround: { depthCells: 3, chance: [0.5, 0.28, 0.12], treesPerCell: 3 },
+  treeScale: [1, 1],
+  /**
+   * The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, and
+   * trees in a clump (canopy trees only: undergrowth would not show from here). The first ring is the
+   * verge's hedge and gravel (art/ingame), so it holds none, and nothing stands before its opening.
+   */
+  surround: { depthCells: 4, chance: [0, 0.5, 0.28, 0.12], treesPerCell: 3 },
   /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
   orangeTreeShare: 0.14,
   /** Trees on a forest cell outside a pen. */
@@ -95,8 +100,12 @@ export const PLAN_LOOK = {
    * square's side wide at `edgeAlpha`, its inside at `fillAlpha`, just under the glow.
    */
   watch: { edge: 0.025, edgeAlpha: 0.75, fillAlpha: 0.09, y: 0.19 },
-  /** The site's kerb, metres wide, round the outside of the site. */
-  siteEdgeMetres: 7,
+  /**
+   * The site's verge (art/ingame, brochure.md "Outside ring"): the paved approach from the verge's
+   * opening to the visitor center, `approachWidth` metres wide and as deep as a cell less the hall's
+   * depth (`hallDepthPerScale` metres at its scale), just above the meadow.
+   */
+  verge: { approachWidth: 22, hallDepthPerScale: 15, approachY: 0.025 },
   /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
   ghostBadOpacity: 0.9,
   ghostOkOpacity: 0.6,
@@ -154,12 +163,11 @@ export const PLAN_COLOUR = {
    * (first-timer, 2026-12-17: "the grass is the same green on both sides of a thin tan line").
    */
   meadow: '#addb5b',
-  surround: '#86ad5a',
+  // art/ingame: the field beyond the verge, so the outer tile disappears into it.
+  surround: '#58965c',
   /** A pen's floor: sand, and the next pens take the next ink, so neighbouring pens tell apart from above. */
   paddock: '#eedd89',
   paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],
-  /** The site's kerb: the look's paving. */
-  siteEdge: '#ffe2ad',
   /** Selection is the look's gold, a refusal its red. */
   ghostOk: '#ffb928',
   ghostBad: '#ed4034',

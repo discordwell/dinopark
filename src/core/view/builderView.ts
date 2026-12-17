@@ -197,7 +197,7 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], cou
  * site's edge and thinning outwards, so the far zoom's ground is not an empty plane. Seeded by the
  * map, so the same park has the same woods.
  */
-export function surroundTrees(seed: number, tint: EntityView['tint']): EntityView[] {
+export function surroundTrees(seed: number, tint: EntityView['tint'], gate: number | null = null): EntityView[] {
   const rng = createRng(seed).fork('builder-surround')
   const { depthCells, chance, treesPerCell } = PLAN_LOOK.surround
   const out: EntityView[] = []
@@ -205,6 +205,8 @@ export function surroundTrees(seed: number, tint: EntityView['tint']): EntityVie
     for (let i = -depthCells; i < SITE.width + depthCells; i++) {
       const out_ = Math.max(-i, i - SITE.width + 1, -j, j - SITE.height + 1)
       if (out_ <= 0 || rng.next() > chance[out_ - 1]!) continue
+      // The way in through the verge's opening south of the visitor center stays clear.
+      if (gate !== null && j >= SITE.height && (i === gate || i === gate + 1)) continue
       for (let k = 0; k < treesPerCell; k++) {
         const x = (i + 0.1 + 0.8 * rng.next()) * M
         const z = (j + 0.1 + 0.8 * rng.next()) * M
@@ -311,7 +313,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   const height = SITE.height * M
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
-  out.push(...surroundTrees(park.mapSeed, tint))
+  out.push(...surroundTrees(park.mapSeed, tint, park.visitorCenter === null ? null : cellX(park.visitorCenter)))
   const penOfCell = new Map(park.pens.flatMap((p) => penCells(p).map((c) => [c, p] as const)))
   const penned = new Set(penOfCell.keys())
   const terrainMask = terrainMasks(park)

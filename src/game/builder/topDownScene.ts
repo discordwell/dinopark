@@ -19,6 +19,7 @@ import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
+import { vergeTiles } from '../../assets/looks/brochure/terrain.ts'
 import { hides } from './sightline.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
@@ -144,17 +145,23 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const surround = new Mesh(flat(W * 12, D * 12), ink(PLAN_COLOUR.surround))
   surround.position.set(W / 2, -0.3, D / 2)
   root.add(surround)
-  const kerb = ink(PLAN_COLOUR.siteEdge)
-  const edge = PLAN_LOOK.siteEdgeMetres
-  for (const [x, z, w, d] of [
-    [W / 2, -edge / 2, W + 2 * edge, edge],
-    [W / 2, D + edge / 2, W + 2 * edge, edge],
-    [-edge / 2, D / 2, edge, D],
-    [W + edge / 2, D / 2, edge, D],
-  ] as const) {
-    const strip = new Mesh(flat(w, d), kerb)
-    strip.position.set(x, 0.05, z)
-    root.add(strip)
+  // The site's edge (art/ingame, brochure.md "Outside ring"): a hedge and gravel verge round the
+  // surveyed site, open where the visitor center stands on the south edge, and a paved approach from
+  // the opening to the hall. Drawn only; made again when the hall moves.
+  let verge: { gate: number; entities: EntityView[] } | null = null
+  const vergeOf = (entities: readonly EntityView[]): readonly EntityView[] => {
+    const hall = entities.find((e) => e.key === 'building:visitorCenter')
+    // The western column of the two-cell hall, whose middle is on the line between its columns.
+    const gate = hall ? Math.round(hall.at.x / M) - 1 : -1
+    if (verge?.gate === gate) return verge.entities
+    const tile = (key: string, asset: EntityView['asset'], x: number, y: number, z: number, more: Partial<EntityView>): EntityView => ({ key, asset, at: { x, y, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more })
+    const out = vergeTiles(site.width, site.height, gate).map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
+    if (hall) {
+      const gap = M - PLAN_LOOK.verge.hallDepthPerScale * hall.scale
+      out.push(tile('verge:approach', 'ground.path', hall.at.x, PLAN_LOOK.verge.approachY, D - gap / 2, { length: PLAN_LOOK.verge.approachWidth, scale: gap / M, variant: 0 }))
+    }
+    verge = { gate, entities: out }
+    return out
   }
 
   const markGroup = new Group()
@@ -380,7 +387,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const { still, moving } = splitStill(shown)
       const far = still.filter((e) => e.key.startsWith('surround:'))
       const near = far.length > 0 ? still.filter((e) => !e.key.startsWith('surround:')) : still
-      layer.sync(near)
+      layer.sync([...near, ...vergeOf(entities)])
       woods.sync(far)
       movers.sync(moving)
       const crowdChanged = drawPeople(guests, keepers)
