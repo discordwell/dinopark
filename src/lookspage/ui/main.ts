@@ -66,6 +66,7 @@ function prints() {
         .dp-tile .ic{width:28px;height:28px}
         .dp-advisor .face{border:none;width:48px;height:48px}
         .dp-top,.dp-advisor{left:55%}
+        .dp-advisor{width:max-content}
         .dp-left{width:260px}
         .dp-tile{gap:4px}
         .dp-tile .nm{font-size:13px}

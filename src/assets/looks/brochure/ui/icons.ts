@@ -1,5 +1,6 @@
+import type { BuildingKind } from '../../../../contract/builder.ts'
 import type { BuilderTool } from '../../../../contract/view.ts'
-import { brick, cream, dot, glass, gold, lemon, line, mint, navy, orange, path, red, sea, svg, teal } from './print.ts'
+import { brick, cream, dot, glass, gold, line, mint, navy, orange, path, red, sea, svg, teal } from './print.ts'
 
 const icon = (...layers: string[]) => svg(32, 32, layers.join(''), 'ic')
 const cut = (color: string, d: string) => path(color, d, 1.9)
@@ -172,8 +173,9 @@ export const icons = {
   ),
 }
 
-/** Drop-in for the game's glyph(tool). The two fixed buildings are also available by id. */
-export function glyph(tool: BuilderTool | { tool: 'pen'; species: 'diplodocus' }) {
+/** Also accept the two fixed buildings and the long-neck ahead of its palette entry. */
+type Subject = BuilderTool | { tool: 'building'; building: BuildingKind } | { tool: 'pen'; species: 'diplodocus'; errand?: null }
+export function glyph(tool: Subject) {
   switch (tool.tool) {
     case 'building': return icons[tool.building]
     case 'tier': return icons[tool.tier]

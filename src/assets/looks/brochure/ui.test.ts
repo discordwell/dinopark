@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { lookStock, shadowPass } from './index.ts'
+import { tile } from './ink.ts'
 import { advisor } from './ui/advisor.ts'
 import { cards } from './ui/cards.ts'
 import { emblem } from './ui/emblem.ts'
@@ -20,6 +21,7 @@ it('supplies standalone, repeatable prints without words or dependencies', () =>
   expect(glyph({ tool: 'pen', species: 'diplodocus' })).toBe(icons.diplodocus)
   expect(glyph({ tool: 'view', kind: 'deck' })).toBe(icons.deck)
   expect(glyph({ tool: 'building', building: 'bunker' })).toBe(icons.bunker)
+  expect(glyph({ tool: 'building', building: 'visitorCenter' })).toBe(icons.visitorCenter)
   expect(glyph({ tool: 'tier', tier: 2 })).toBe(icons[2])
 })
 
@@ -29,13 +31,18 @@ for (const look of ['builder', 'breach'] as const) {
     const asset = getAsset(name, assetSpec(name).size, 0, look)
     function cost(clip: string) {
       asset.setPose(clip, 0)
-      let draws = 0, triangles = 0
+      let draws = 0, triangles = 0, lit = false
       asset.root.traverseVisible((o) => {
         if (!(o instanceof Mesh)) return
         expect(o.material).toBe(lookStock(look).stock)
+        const paint = o.geometry.getAttribute('paint')
+        for (let i = 0; i < paint.count; i++) {
+          if (paint.getW(i) === tile.lit || paint.getW(i) === tile.stop) lit = true
+        }
         draws++
         triangles += o.geometry.getAttribute('position').count / 3
       })
+      expect(lit).toBe(clip === 'idle')
       return { draws, triangles }
     }
     const live = cost('idle')

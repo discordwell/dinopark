@@ -25,3 +25,11 @@ I opened each full frame after each run. The PNGs here are the final impressions
 | In place | Both long names and the prices now fit. The one-line reaction has wrapped to leave its last word alone. Let the bubble take its natural width. |
 | Console, builder | Recessed feet clear all three keyboards. Key banks have a clean border of ink and the switch caps stand apart. Keep. |
 | Console, breach | At the real eye height the scope closes and the four short bars end before the shoulder. The strip no longer competes with the wall map. Keep. |
+
+## Final check
+
+I reopened all seven stills at native size. The checks on the proof page measured the CSS sizes in the browser. The [faces](advisor.png) stay aligned, the [palette](icons.png) holds on paper and mowing stripes, and the [seal](emblem.png) stays legible in the three ink combinations. The lower palm clears the tail rotor in the [cards](cards.png). The [builder frame](in-place.png) now holds the whole apex line on one line beside the dry face. No first-hour artwork uses a night image or adds copy.
+
+I also compared the [day desk](bunker.console-builder.png) and [opening at 0.32 s](bunker.console-breach.png) with the same two views using `&clip=dead`. The three displays, switch lamps, strip and light spill disappear. The dome keeps its own wall chart. The position of the crew member, camera and chart is unchanged between the two night checks.
+
+The remaining limit is the tiny runner. At 28 px the eye is about two pixels across. Enlarging the head further would shorten the legs that distinguish it from the long-neck. I kept the running silhouette.

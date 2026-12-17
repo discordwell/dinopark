@@ -5,7 +5,7 @@ const palm =
   path(navy, 'M8 140Q27 110 19 61Q31 100 21 140Z') +
   path(sea, 'M21 65Q-8 61-13 87L-1 78 1 72 2 77ZM20 64Q2 42-13 53L-4 60 4 57 2 60ZM19 65Q37 46 54 65L39 62 36 59 35 63Z') +
   path(navy, 'M20 62Q5 37-4 41L3 51 9 51 8 55ZM20 64Q23 42 44 43L35 49 31 48 31 53ZM19 63Q45 61 44 86L37 77 37 72 34 75ZM21 63Q4 69 9 92L14 84 13 79 16 80Z')
-const grove = palm + '<g transform="translate(220 10) scale(-.72 .83)">' + palm + '</g>'
+const farPalm = '<g transform="translate(220 10) scale(-.72 .83)">' + palm + '</g>'
 const shore =
   path(navy, 'M0 114 17 119 23 113 29 121 41 117 38 123 83 134 144 132 185 120 179 113 194 117 199 107 205 114 216 104V136H0Z') +
   path(sea, 'M0 120 28 130 24 121 53 136H0ZM166 136 206 120 200 131 216 122V136Z')
@@ -19,7 +19,8 @@ function panel(sky: string, art: string, quiet = false) {
     path(sea, 'M0 64 36 72 58 82 86 77 145 87 178 66 199 63 216 57V106H0Z') +
     path(quiet ? '#769da1' : teal, 'M0 94H216V136H0Z') +
     path(quiet ? '#badbd3' : cream, 'M4 104 64 101 61 104ZM138 99H208L170 102ZM150 110H195L179 113H152ZM20 114H99L46 118Z') +
-    grove + art + shore)
+    (quiet ? '<g transform="translate(-6 22) scale(.82 .93)">' + palm + '</g>' : palm) +
+    farPalm + art + shore)
 }
 const glints = path(cream, 'M39 25 41 33 48 35 41 37 39 45 37 37 30 35 37 33ZM174 66 176 73 184 75 176 77 174 84 172 77 165 75 172 73Z')
 const foot = path(navy, 'M-10-2Q-10 3-4 6L-5 14H5L4 6Q10 3 10-2L17-11 7-9 0-19-5-9-17-11Z')
