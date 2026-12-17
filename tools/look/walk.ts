@@ -61,6 +61,16 @@ await driveBuild(3600, async (page, url) => {
       await shot(move)
       continue
     }
+    // fire shoots once and photographs the shot as it plays: a tick, then 0.1 s and 0.3 s on.
+    if (move === 'fire') {
+      await page.evaluate(() => window.__dino!.act({ hold: { fire: true } }))
+      for (const [s, label] of [[1 / 30, 'fire'], [0.1, 'fire+0.1'], [0.2, 'fire+0.3']] as const) {
+        await page.evaluate((x) => window.__dino!.step(x), s)
+        clock += s
+        await shot(label)
+      }
+      continue
+    }
     const wait = /^t([\d.]+)$/.exec(move)
     if (wait) {
       for (let left = Number(wait[1]); left > 1e-6; left -= TICK) await page.evaluate((s) => window.__dino!.step(s), Math.min(TICK, left))
