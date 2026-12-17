@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { BuildAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
-import { MONEY } from '../data/economy.ts'
+import { FUNDING, MONEY } from '../data/economy.ts'
 import { PARTS } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { penId, seedOf, viewId } from '../ids.ts'
@@ -17,7 +17,7 @@ import { walkCheck } from '../park/facts.ts'
 import { cashOf } from '../park/footprint.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { builderAdvice } from '../view/advisor.ts'
-import { gateReport, ipoValuation } from './funding.ts'
+import { gateReport, ipoValuation, missWhy } from './funding.ts'
 import { ratePark } from './rate.ts'
 
 const careful = buildPark(PLANS.CAREFUL)
@@ -65,6 +65,29 @@ describe('R69: the valuation is never below zero', () => {
     const incident = { day: 1, pen: penId(0), team: careful.stations[0] as SiteCell, rounds: 'lethal' as const, pathCells: 9, incident: view, injured: null }
     const park = { ...careful, operations: { events: Array.from({ length: 12 }, () => incident), testRideDay: null, bridgeRounds: 0 as const } }
     expect(ipoValuation(park, carefulRisk).totalM).toBe(0)
+  })
+})
+
+describe('R69: a miss says why in the park\'s own terms', () => {
+  const opened = { ...careful, operations: { events: [], testRideDay: null, bridgeRounds: 0 as const } }
+  const incident = { day: 1, pen: penId(0), team: careful.stations[0] as SiteCell, rounds: 'lethal' as const, pathCells: 9, incident: careful.views[0]?.id ?? viewId(0), injured: null }
+
+  it('a park that makes no money says so, in guests and the ticket', () => {
+    const why = missWhy({ ...opened, walk: [] }, carefulRisk, FUNDING.ipoGateM)
+    expect(why).toMatch(/^The park loses \$\d+M a year: 0 guests a day at \$\d+/)
+  })
+
+  it('a park the week cost the IPO says what the week took', () => {
+    const r = ratePark(opened, carefulRisk)
+    expect(r.valuationM).toBeGreaterThan(FUNDING.ipoGateM * 0.9)
+    const park = { ...opened, operations: { ...opened.operations, events: [incident, incident] } }
+    expect(missWhy(park, carefulRisk, r.valuationM - 1)).toMatch(/until this week/)
+  })
+
+  it('otherwise it says what the park clears, what investors pay for it, and how far short it is', () => {
+    const why = missWhy(opened, carefulRisk, 2000)
+    expect(why).toMatch(/^The park clears \$\d+M a year from \d+ guests a day, and investors pay [\d.]+ times that.*It needed \$\d+(\.\d+B|M) more\.$/)
+    expect(missWhy(opened, carefulRisk, 1)).toBeNull()
   })
 })
 
