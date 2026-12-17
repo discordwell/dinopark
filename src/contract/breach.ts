@@ -243,6 +243,19 @@ export interface OpeningState {
   readonly deaths: number
 }
 
+/** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */
+export interface PlayerDeath {
+  readonly by: ActorId | 'headline'
+  readonly at: Vec2
+  readonly tick: Tick
+}
+
+/** R91: the animal of a second death the same way (a pack as one), fed and uninterested in you until the tick. */
+export interface FedAnimals {
+  readonly by: readonly (ActorId | 'headline')[]
+  readonly untilTick: Tick
+}
+
 export interface BreachState extends BreachSnapshot {
   readonly save: { readonly at: SiteCell | 'door'; readonly snapshot: BreachSnapshot }
   readonly hits: readonly Hit[]
@@ -260,6 +273,10 @@ export interface BreachState extends BreachSnapshot {
   readonly doorSince?: Tick | null
   /** R80: the tick of the last restart after a death; for `WAKE` seconds after it your input is ignored and nothing comes for you. Absent before any. */
   readonly wokeAt?: Tick
+  /** R91: each death of the player, by what and where the player stood; it runs on through reloads. Absent before any. */
+  readonly deaths?: readonly PlayerDeath[]
+  /** R91: animals fed by a second death the same way, uninterested in you until `untilTick`. Absent before any. */
+  readonly fed?: readonly FedAnimals[]
   /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
   readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
@@ -392,6 +409,10 @@ export type BreachEvent =
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
+  /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
+  | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
+  /** R91: the second death the same way: what did it is fed and lets you be for `seconds`. */
+  | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
@@ -434,6 +455,8 @@ export interface AnimalTickInput {
   readonly unarmed?: boolean
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
+  /** R91: animals fed by a second death the same way (`headline` the T. rex): they ignore you and do not strike. Absent: none. */
+  readonly fed?: ReadonlySet<ActorId | 'headline'>
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
   /** R55: the companion clock past a mark this tick, or null. */

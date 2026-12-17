@@ -124,6 +124,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       // R90: a locked door tried: the refusal's low clunk where you stand, until the sound lane gives
       // the door its own (asked of sound, 2026-12-17).
       return [cue('ui.refuse')]
+    case 'pairLooks':
+      // R89 (gameplay): the large one looks at you; no cue for it yet (asked of sound).
+      return []
+    case 'fed':
+      // R91 (gameplay): what killed you twice lets you be; no cue for it yet (asked of sound).
+      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     case 'headlineCall':

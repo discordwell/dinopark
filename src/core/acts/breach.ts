@@ -12,14 +12,14 @@ import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
-import { playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { doorOpen, refugeDark, relayInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
-import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS, WAKE } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, MAP, PLAYER, SECOND_DEATH, SHOT_RADIUS, WAKE } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
@@ -132,6 +132,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...b, ...walked, companion: clock.clock }
 
   // ---- the animals and the headline (unit breach-animals)
+  const fed = fedAt(b)
   const animals = stepAnimals(level, {
     tick: b.tick,
     player,
@@ -146,6 +147,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells,
     unarmed: !b.armed,
     doorGrace: doorGrace || waking,
+    ...(fed.size > 0 ? { fed } : {}),
     lit,
     companion: clock.signal,
     // R77: at the first break, until a member has stepped in, the first leap at you is theirs.
@@ -178,6 +180,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
     const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick }
     events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
+    const newlyFed = (back.fed ?? []).find((f) => !(hit.state.fed ?? []).includes(f))
+    if (newlyFed !== undefined) events.push({ kind: 'fed', by: newlyFed.by, seconds: SECOND_DEATH.fedSeconds })
     return { ok: true, state: { ...act, breach: back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
