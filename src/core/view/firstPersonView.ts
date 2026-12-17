@@ -512,7 +512,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
     const c = centreOf(w.station, m)
     w.members.forEach((id, i) => {
       const spot = { x: c.x + (i - (w.members.length - 1) / 2) * LOOK.memberSpacing, z: c.z + assetSpec('station.security').size[2] }
-      entities.push(entity(`member:${id}`, 'person.detail', on(spot), { clip: 'wait', clipTime: seconds + i }))
+      entities.push(entity(`member:${id}`, 'person.detail', on(spot), { clip: 'wait', clipTime: seconds + i, variant: id }))
     })
   }
   // r84: the member who took the last hit appears in front of you, stops it, and may fall.
@@ -524,6 +524,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
       facing: facingOfYaw(b.player.yaw + Math.PI),
       clip: hit.died ? 'death' : large ? 'tackle' : 'fire',
       clipTime: ago,
+      variant: hit.takenBy,
     }))
   }
 
