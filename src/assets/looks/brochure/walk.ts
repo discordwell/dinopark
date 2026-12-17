@@ -49,11 +49,12 @@ export function walkPieces(
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (length * length)))
     return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t) >= margin
   })
+  const start = Math.abs(Math.trunc(first))
   let next = 8, remaining = segments.reduce((n, s) => n + s.length, 0)
   for (const { a, b, length } of segments) {
     const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length
     while (next <= length && remaining - next >= 6) {
-      const n = Math.abs(Math.trunc(first)) + out.length
+      const n = start + out.length
       const asset = stops[n % stops.length]!
       const radius = walkRadius(asset)
       const side = n % 2 ? -1 : 1
@@ -67,8 +68,11 @@ export function walkPieces(
         if (!offWalk(at, 4 + radius) || !clear(at, radius) ||
             occupied.some(p => distance(at, p.at) < p.radius + radius + .5)) continue
         const flying = look === 'builder' && asset === 'prop.flags'
+        // The scenery cache keys by membership alone. An edit that moves
+        // a piece or flips it across the walk must also replace its matrix.
+        const facing = Math.atan2(-s * dz, s * dx)
         out.push({
-          key: 'walk:' + key + ':' + out.length, asset, at, facing: Math.atan2(-s * dz, s * dx),
+          key: ['walk', key, n, asset, at.x, at.y, at.z, facing].join(':'), asset, at, facing,
           variant: 0, tint: 'none', length: null, scale: look === 'builder' ? planSize(asset) : 1,
           clip: flying ? 'flutter' : null, clipTime: flying ? (n % 5) * .4 : 0,
         })

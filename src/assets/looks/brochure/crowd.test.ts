@@ -102,3 +102,29 @@ it('dresses a return walk once, missing the gate, deck, door, seats and fallen b
   expect(walkPieces('a', path, 'builder', () => false, seats)).toEqual([])
   expect(walkPieces('a', [], 'builder', clear, seats)).toEqual([])
 })
+
+it('invalidates only the moved walk instances when a new doorway flips a bed across the path', () => {
+  const path = [{ x: 0, y: .02, z: 0 }, { x: 0, y: .02, z: 80 }]
+  const before = walkPieces('east', path, 'builder', () => true, [])
+  const after = walkPieces('east', path, 'builder', p => p.x < 0 || p.z > 14, [])
+  expect(after[0]!.at.x).toBe(-before[0]!.at.x)
+  expect(after[0]!.key).not.toBe(before[0]!.key)
+  expect(after.slice(1)).toEqual(before.slice(1))
+})
+
+it('keeps the full moving cost of 122 guest copies within the old opaque and stencil counts', () => {
+  const key = 'person.guest'
+  const copies = Array.from({ length: 122 }, (_, i) => ({ key,
+    asset: getAsset(key, assetSpec(key).size, i % guestOutfits, 'builder') }))
+  const crowd = batchCopies(copies)
+  let triangles = 0
+  crowd.root.traverse(o => {
+    if (o instanceof InstancedMesh) triangles += o.count * o.geometry.getAttribute('position').count / 3
+  })
+  expect(triangles).toBeLessThanOrEqual(31828)
+  const shadow = shadowPass([crowd.root])
+  expect(shadow.mesh.geometry.getAttribute('position').count / 3).toBe(3904)
+  shadow.dispose()
+  crowd.dispose()
+  for (const { asset } of copies) asset.dispose()
+})
