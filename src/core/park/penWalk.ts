@@ -6,10 +6,10 @@
  */
 import type { FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BuilderEvent, PenWalk } from '../../contract/game.ts'
-import type { PenId, Seed, SiteCell, ViewId } from '../../contract/ids.ts'
+import type { MemberId, PenId, Seed, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import { PLAYER } from '../data/breach.ts'
-import { PEN_WALK } from '../data/risk.ts'
+import { DEMO_WALK_WARNING, PEN_WALK, RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
@@ -177,4 +177,18 @@ export function penWalkAutopilot(walk: PenWalk): FirstPersonInput {
     flare: false,
     choose: null,
   }
+}
+
+/**
+ * r44, R2: what the game says before a risky act, naming the member it involves where the
+ * warning's text has a place for one. The texts are data/risk.ts's, as written.
+ */
+export function riskWarning(park: ParkState, kind: keyof typeof RISK, member: MemberId): string {
+  const name = park.detail.find((m) => m.id === member)?.name ?? ''
+  return RISK[kind].warning.replace('{member}', name)
+}
+
+/** r5, r44: the warning shown while a pen walk starts: the demo walk's, or the inspection's and the test ride's. */
+export function penWalkWarning(walk: Pick<PenWalk, 'purpose'>): string {
+  return walk.purpose === 'demo' ? DEMO_WALK_WARNING : RISK[walk.purpose === 'inspect' ? 'inspect' : 'testRide'].warning
 }
