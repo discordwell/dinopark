@@ -1,4 +1,5 @@
-import { type V, type Cut, PI } from './ink.ts'
+import { Group } from 'three'
+import { type V, type Cut, PI, instance } from './ink.ts'
 
 export function flat(m: Cut, color: string, x: number, y: number, z: number, w: number, d: number) {
   const a = w / 2, b = d / 2
@@ -43,4 +44,15 @@ export function fill(m: Cut, edge: V[], color: string) {
   const a = edge[0]!, b = edge.at(-1)!
   if (a[2] === -12) m.tri(color,center,a,[0,a[1],-12])
   if (b[0] === 12) m.tri(color,center,[12,b[1],0],b)
+}
+
+// Both poses must be usable on frame zero. Only submit the selected shell.
+export function switchPose(first: string, second: string, build: (changed: boolean) => Cut) {
+  const root = new Group(), a = build(false).finish(), b = build(true).finish()
+  root.add(a,b)
+  b.visible = false
+  return instance(root,{[first]:1,[second]:1},clip=>{
+    a.visible = clip!==second
+    b.visible = !a.visible
+  })
 }
