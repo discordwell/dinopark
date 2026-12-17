@@ -7,12 +7,11 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { DayReport } from '../../contract/operations.ts'
-import type { OpenPark, RiskRecord, ViewKind } from '../../contract/park.ts'
+import type { FenceTier, OpenPark, RiskRecord, ViewKind } from '../../contract/park.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { DAY_LINES, VIEW_PLACES } from '../data/advisor.ts'
 import { FUNDING } from '../data/economy.ts'
 import { DAY_REPORT, OPERATIONS } from '../data/operations.ts'
-import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { penFacts } from '../park/facts.ts'
 import { ratePark } from '../ratings/rate.ts'
@@ -22,6 +21,9 @@ import { breachRoll } from './schedule.ts'
 const PLACE: Readonly<Record<ViewKind, string>> = VIEW_PLACES
 
 const fill = (line: string, words: Readonly<Record<string, string>>): string => line.replace(/\{(\w+)\}/g, (_, k: string) => words[k] ?? '')
+
+/** R68's near-miss line for a pen behind a fence of `tier`, its animal named as `species`. */
+export const nearMissLine = (species: string, tier: FenceTier): string => fill(DAY_LINES.nearMiss[tier], { species })
 
 const speciesOf = (park: OpenPark, pen: number): string => {
   const p = park.pens.find((x) => x.id === pen)
@@ -69,7 +71,7 @@ export function dayReport(seed: Seed, park: OpenPark, risk: RiskRecord, day: num
     return {
       day,
       kind: 'nearMiss',
-      line: fill(DAY_LINES.nearMiss, { species: SPECIES[near.pen.species].name.toLowerCase(), fence: FENCES[near.pen.tier].name.toLowerCase() }),
+      line: nearMissLine(SPECIES[near.pen.species].name.toLowerCase(), near.pen.tier),
       cell: penFacts(park, risk, near.pen).gate,
       moved: { label: 'breach chance a day', value: near.points, unit: 'percent' },
     }

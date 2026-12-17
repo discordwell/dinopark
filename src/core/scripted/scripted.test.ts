@@ -132,7 +132,8 @@ describe('R27: the breach profiles', () => {
     const firstTimer = runOnFrom(before, { ...options, profile: 'firstTimer' })
     expect(skilled.ended && firstTimer.ended).toBe(true)
     expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
-  }, 60_000)
+    // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
+  }, 180_000)
 
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
     // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the

@@ -53,9 +53,18 @@ export type DecodedSave =
   | { readonly ok: true; readonly game: LiveGame; readonly savedAt: number }
   | { readonly ok: false; readonly reason: SaveRefusal }
 
+/**
+ * JSON writes -0 as 0, and a state is saved to be loaded strictly equal (a level's yaw facing straight
+ * down an axis is -0): -0 is written as this one-key object and read back as -0.
+ */
+const NEGATIVE_ZERO = '-0'
+const keepNegativeZero = (_key: string, value: unknown): unknown => (Object.is(value, -0) ? { [NEGATIVE_ZERO]: true } : value)
+const restoreNegativeZero = (_key: string, value: unknown): unknown =>
+  value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && (value as Record<string, unknown>)[NEGATIVE_ZERO] === true ? -0 : value
+
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
-  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state: game })
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state: game }, keepNegativeZero)
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -69,7 +78,7 @@ const refused = (reason: SaveRefusal): DecodedSave => ({ ok: false, reason })
 export function decodeSave(text: string): DecodedSave {
   let file: unknown
   try {
-    file = JSON.parse(text)
+    file = JSON.parse(text, restoreNegativeZero)
   } catch {
     return refused('unreadable')
   }
@@ -89,6 +98,8 @@ export function decodeSave(text: string): DecodedSave {
   return { ok: true, game, savedAt: file.savedAt }
 }
 
+const ROUND_NAMES = { seriesA: 'Series A', bridge: 'The bridge round' } as const
+
 const money = (m: number): string => (Math.abs(m) >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${Math.round(m)}M`)
 
 /** Where a saved run stands, for the first screen: the act, the day, and the valuation or the relays on. */
@@ -99,7 +110,7 @@ export function whereSaved(game: LiveGame): string {
     case 'demoDay':
       return game.result.passed ? `Demo day: Series A raised, ${money(game.result.seriesAM)}.` : 'Demo day: the demo fell short.'
     case 'build':
-      return `${game.round === 'seriesA' ? 'Series A' : 'The bridge round'}, building the park. Valued at ${money(ratePark(game.park, game.risk).valuationM)}.`
+      return `${ROUND_NAMES[game.round]}, building the park. Valued at ${money(ratePark(game.park, game.risk).valuationM)}.`
     case 'operations': {
       const { day, lastDay, phase } = game.ops
       const when = phase.phase === 'day' ? `day ${day} of ${lastDay} under way` : day === 0 ? 'before day 1' : `day ${day} of ${lastDay} done`

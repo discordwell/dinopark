@@ -23,6 +23,9 @@ import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 const stand = vi.hoisted(() => ({ totalM: 700, checked: [] as string[] }))
 
 vi.mock('../ratings/funding.ts', () => ({
+  seriesBDue: () => false,
+  seriesBFor: () => 0,
+  seriesBToSpend: () => false,
   ipoValuation: (): IpoValuation => ({
     ratingM: stand.totalM,
     incidentsM: 0,

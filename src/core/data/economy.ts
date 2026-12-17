@@ -102,6 +102,13 @@ export const FUNDING = {
   containLineM: 930,
   bridgeRoundM: 20,
   bridgeDays: 3,
+  /**
+   * R75: Series B, the first half's third round. After day `afterDay` of the first six the board pays
+   * `profitYears` times what the park earns a year as it stands (r33), so a better park gets more
+   * ("If your build is great you get more so it's a virtuous cycle"), and the player builds once
+   * more before days `afterDay + 1` to six and the bell.
+   */
+  seriesB: { afterDay: 3, profitYears: 1 },
   incidentValuationShare: 0.1,
   killValuationShare: 0.02,
   killAnimalPriceShare: 0.5,

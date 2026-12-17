@@ -2,7 +2,7 @@
  * Unit `ratings`. Funding (r7, r40, r51, r52, r57 to r60): demo day, the gates and their two
  * largest gaps, the drill, the IPO valuation.
  */
-import type { DemoDayResult } from '../../contract/game.ts'
+import type { DemoDayResult, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState, RiskRecord } from '../../contract/park.ts'
 import type { BreakdownLine, Gate, GapToGate, GateReport, IpoValuation } from '../../contract/ratings.ts'
@@ -25,6 +25,20 @@ export function demoDay(park: ParkState, risk: RiskRecord): DemoDayResult {
   const demoThrill = demoMoment(park, risk)?.thrill ?? 0
   const passed = demoThrill >= MONEY.demoGateThrill
   return { demoThrill, gate: MONEY.demoGateThrill, passed, seriesAM: passed ? seriesAFor(demoThrill) : 0 }
+}
+
+/** R75: what Series B pays after the opening days: `profitYears` of what the park earns a year, never less than nothing. */
+export const seriesBFor = (park: ParkState, risk: RiskRecord): number => Math.max(0, FUNDING.seriesB.profitYears * ratePark(park, risk).profitM)
+
+/** R75: day `FUNDING.seriesB.afterDay` of the first six has just ended and the round is not paid yet. */
+export function seriesBDue(act: OperationsAct): boolean {
+  const { ops, park } = act
+  return ops.phase.phase === 'betweenDays' && ops.day === FUNDING.seriesB.afterDay && (park.operations?.bridgeRounds ?? 0) === 0 && !park.rounds.some((r) => r.kind === 'seriesB')
+}
+
+/** R75: Series B was paid at the end of today and the next day has not started: the money is the player's to rebuild with. */
+export function seriesBToSpend(act: OperationsAct): boolean {
+  return act.ops.phase.phase === 'betweenDays' && act.ops.day === FUNDING.seriesB.afterDay && act.park.rounds.some((r) => r.kind === 'seriesB')
 }
 
 /** r40: a bunker at least PLACEMENT.boltHoleCells in a straight line from every pen. */
