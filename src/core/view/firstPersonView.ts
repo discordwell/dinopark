@@ -53,6 +53,8 @@ export const LOOK = {
   alphaScale: 1.4,
   /** Metres between members waiting side by side at a station. */
   memberSpacing: 1.2,
+  /** A member of the party nearer you than this is at your shoulder, out of the frame: not drawn over the eye. */
+  memberClearMetres: 0.9,
   /** The hands' interact pose while they hold the map up (the opening's, src/core/view/opening.ts). */
   mapHandsTime: 0.6,
   /** A member with you stands still once this close to the trail point they walk to (R55). */
@@ -871,6 +873,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R55: the members with you walk your trail behind you by themselves, walking while their next trail point is ahead of them.
   for (const p of b.party) {
     if (p.member === stepping) continue
+    // Played from the IPO card (round six): the members who join you stand where you stand until your trail
+    // leads them off, and drawn there they filled the frame with the inside of their bodies. One at your
+    // shoulder is not drawn until they are a body's width away.
+    if (Math.hypot(p.at.x - b.player.at.x, p.at.z - b.player.at.z) < LOOK.memberClearMetres) continue
     const next = b.trail.find((t) => t.seq === p.next)
     const walking = next !== undefined && Math.hypot(next.at.x - p.at.x, next.at.z - p.at.z) > LOOK.partyStillMetres
     entities.push(entity(`member:${p.member}`, 'person.detail', on(p.at), { facing: facingOfYaw(p.facing), clip: walking ? 'walk' : 'idle', clipTime: seconds + p.member * 0.41, variant: p.member }))

@@ -269,6 +269,11 @@ describe('the truce on screen', () => {
     expect(keyed(walking, `member:${member}`)).toMatchObject({ asset: 'person.detail', clip: 'walk', at: { x: at(8, 10).x, z: at(8, 10).z } })
     const still = breachView(withBreach({ withYou: [member], party: [{ member, at: at(10, 10), facing: 0, next: 5 }], trail }), [])
     expect(keyed(still, `member:${member}`)?.clip).toBe('idle')
+    // Regression (round six, played from the IPO card): three members who had just joined stood exactly where
+    // you stood, and their bodies drawn round the eye filled the frame with dark shapes.
+    const here = act.breach.player.at
+    const joined = breachView(withBreach({ withYou: [member], party: [{ member, at: here, facing: 0, next: 5 }], trail }), [])
+    expect(keyed(joined, `member:${member}`)).toBeUndefined()
   })
 
   test('R54, R59: an animal that has noticed you (warning) faces you; one that ignores you faces where the rules point it', () => {
