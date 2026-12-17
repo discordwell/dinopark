@@ -98,7 +98,7 @@ export class JoinedTile extends T.Mesh {
   }
   private refresh() {
     const weights = this.morphTargetInfluences!
-    for (let i=0; i<weights.length; i++) {
+    for (let i=0; i<Math.min(steps.length, weights.length); i++) {
       const [dx,dz] = steps[i]!
       const occupied = this.cells?.has(this.key(dx,dz))
       // A shared corner reaches the crest only when all four cells around it are ridge.
@@ -115,6 +115,7 @@ export class JoinedTile extends T.Mesh {
     }
     this.cells = undefined
   }
+  protected placed() {}
   override updateMatrixWorld(force?: boolean) {
     super.updateMatrixWorld(force)
     if (!this.parent) return
@@ -129,6 +130,7 @@ export class JoinedTile extends T.Mesh {
     layers.set(this.parent,cells)
     this.cells=cells
     cells.set(this.key(),this)
+    this.placed()
     this.refresh()
     this.refreshNeighbours()
   }

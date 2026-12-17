@@ -119,6 +119,7 @@ function showAsset() {
   const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
   const figure = keeper()
   figure.position.set(-reach * Math.SQRT1_2, 0, reach * Math.SQRT1_2)
+  if (params.asset === 'ground.ridge') figure.position.set(-1.2, height, 1.2)
   scene.add(figure)
   if (clip) instance.setPose(clip, params.t ?? 0)
   instance.root.updateMatrixWorld(true)
