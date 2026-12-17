@@ -53,7 +53,7 @@ export function corridorLevel(): BreachLevel {
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
     strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
-    stations: [{ cell: station, waiting: [memberId(2)] }],
+    stations: [{ cell: station, waiting: [memberId(2)], dark: false }],
     detail: {
       injured: [memberId(1)],
       culled: [memberId(3), memberId(4), memberId(5)],

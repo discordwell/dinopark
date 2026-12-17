@@ -40,6 +40,7 @@ function base(lvl: BreachLevel, over: Partial<AnimalTickInput>): AnimalTickInput
     activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
+    lit: false,
     companion: null,
     ...over,
   }
@@ -100,7 +101,7 @@ describe('R54: loud acts', () => {
     expect(statesOf(walked.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
-  test('the tick makes the noises: a shot, a sprint, a flare, a relay, a station door', () => {
+  test('the tick makes the noises: a shot, a sprint, a flare, a relay; R63: a station door is quiet', () => {
     const b: BreachState = { ...corridorBreachState(level), player: at(9, 10, { yaw: -Math.PI / 2 }) }
     const act = (over: Partial<BreachState>): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: { ...b, ...over } })
     const kinds = (a: BreachAct, input = IDLE_INPUT): string[] => {
@@ -114,9 +115,12 @@ describe('R54: loud acts', () => {
     expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1, sprint: true })).toEqual(['sprint'])
     expect(kinds(act({}), { ...IDLE_INPUT, flare: true })).toEqual(['flare'])
     expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual(['relay'])
-    // Walking east from the station's doorstep into it.
+    // R63: walking east from the station's doorstep into it makes no noise (a station door once woke packs 34 m off).
     const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
-    expect(kinds(act({ player: { ...player, at: doorstep, yaw: -Math.PI / 2 } }), { ...IDLE_INPUT, moveZ: 1 })).toEqual(['door'])
+    const going = act({ player: { ...player, at: doorstep, yaw: -Math.PI / 2 } })
+    const next = advanceBreach(going, { ...IDLE_INPUT, moveZ: 1 })
+    expect(next.ok && next.state.act === 'breach' && next.state.breach.player.inside).toBe(cell(10, 10))
+    expect(kinds(going, { ...IDLE_INPUT, moveZ: 1 })).toEqual([])
   })
 
   test('with no new cause, hostility runs out and the pack goes back to feeding', () => {

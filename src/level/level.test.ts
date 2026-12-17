@@ -212,7 +212,9 @@ describe("section 9's level", () => {
     expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
     expect(inOrder.map((r) => r.kind)).toEqual(['moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
     // R30: relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([3, 0, 0, 0, 4, 4])
+    // R60: the dilophosaurus pack feeds on the walk to the first rifle, at (9,11), not at its relay.
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([2, 0, 0, 0, 4, 4])
+    expect(l.packs.filter((p) => p.cell === cell(9, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
     expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
     expect(l.packs).toHaveLength(11)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
@@ -307,7 +309,8 @@ describe('the detail (r62 to r66, R4, R5)', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     expect(l.detail.culled).toEqual([memberId(0), memberId(3)])
     // Abara and Lindqvist live, and Marsh (the second act's member) is dead, so the second act sends Abara to the next station.
-    expect(l.detail.scattered[1]).toEqual({ member: memberId(4), station: cell(14, 10), act: riskActIndex(1) })
+    // R60: the station by the door (14,10) is dark, so the next is the west station again.
+    expect(l.detail.scattered[1]).toEqual({ member: memberId(4), station: cell(9, 8), act: riskActIndex(1) })
   })
 
   test('R52: you leave alone; every survivor waits at a station, those the risky acts did not send at the nearest first', () => {
@@ -394,8 +397,9 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
         const door = cellCentre(level, level.door)
         const far = (c: SiteCell): boolean => Math.hypot(cellCentre(level, c).x - door.x, cellCentre(level, c).z - door.z) / level.cellWorldMetres > DOOR.clearCells
         for (const p of level.packs) expect(far(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBe(true)
-        // Every pack still waits at a relay.
-        for (const p of level.packs) expect(level.relays.map((r) => r.cell), name).toContain(p.cell)
+        // Every pack still waits at a relay, but R60's one hunter pack on the way to the first rifle.
+        const atRelay = level.packs.filter((p) => level.relays.some((r) => r.cell === p.cell))
+        expect(level.packs.length - atRelay.length, name).toBeLessThanOrEqual(1)
       }
     })
   })
@@ -451,5 +455,42 @@ describe('R57: the lamps a relay powers', () => {
     expect(lit.map((x) => x.c).sort((a, b) => a - b)).toEqual(paved)
     const cheb = (a: SiteCell, b: SiteCell) => Math.max(Math.abs(cellX(a) - cellX(b)), Math.abs(cellY(a) - cellY(b)))
     for (const { c, r } of lit) for (const other of level.relays) expect(cheb(c, r.cell)).toBeLessThanOrEqual(cheb(c, other.cell))
+  })
+})
+
+// R60 (2026-12-17): the first rifle is not at the door.
+describe('R60: the first rifle is not at the door', () => {
+  test('the station by the door is a dark refuge; the detail waits beyond it', () => {
+    const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
+    const byDoor = l.stations.find((s) => s.cell === cell(14, 10))
+    const west = l.stations.find((s) => s.cell === cell(9, 8))
+    expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: true })
+    expect(west?.dark).toBe(false)
+    expect(west?.waiting.length).toBeGreaterThan(0)
+    expect(l.rollCall.join(' ')).not.toContain('(14, 10)')
+  })
+
+  test('with every station near the door, the farthest is staffed', () => {
+    // The careful park has one station, two cells from the door.
+    const careful = buildPark(PLANS.CAREFUL)
+    const l = generateBreachLevel(careful, riskOf(PLANS.CAREFUL), seed)
+    expect(l.stations).toHaveLength(1)
+    expect(l.stations[0]?.dark).toBe(false)
+  })
+
+  test('one loose hunter pack feeds on the walk to the first rifle, clear of the door', () => {
+    each((name, park, risk) => {
+      for (const s of seeds) {
+        const l = generateBreachLevel(park, risk, s)
+        const off = l.packs.filter((p) => !l.relays.some((r) => r.cell === p.cell))
+        expect(off.length, name).toBeLessThanOrEqual(1)
+        for (const p of off) {
+          expect(['velociraptor', 'dilophosaurus'], name).toContain(p.species)
+          expect(['path', 'glass', 'gate'], `${name}: ${cellX(p.cell)},${cellY(p.cell)}`).toContain(l.grid[p.cell])
+          const d = Math.hypot(cellX(p.cell) - cellX(l.door), cellY(p.cell) - cellY(l.door))
+          expect(d, name).toBeGreaterThan(DOOR.clearCells)
+        }
+      }
+    })
   })
 })
