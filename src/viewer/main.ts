@@ -70,9 +70,10 @@ function parseParams(query: URLSearchParams): Params {
   const tText = query.get('t')
   const t = tText === null ? undefined : Number(tText)
   if (t !== undefined && !(t >= 0)) throw new Error(`t must be a time in seconds, got ${tText}`)
-  const bg = query.get('bg') ?? (query.get('asset')?.startsWith('animal.') ? 'studio' : 'pen')
-  if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
   const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
+  const fp = isAssetName(asset) && assetSpec(asset).pivot === 'eye' && query.get('fp') === '1'
+  const bg = query.get('bg') ?? (fp || asset.startsWith('animal.') ? 'studio' : 'pen')
+  if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
   return { asset, stop, clip: query.get('clip'), t, bg }
 }
 
@@ -106,19 +107,33 @@ function showAsset() {
   }
   let clip = params.clip ?? instance.clips[0]
   instance.root.traverse((node) => {
-    node.castShadow = true
+    node.castShadow = !params.asset.startsWith('fx.') && !(node instanceof Mesh && node.material.transparent)
     node.receiveShadow = true
   })
+  const cost = meshCost(instance.root)
   const equipment = new Group()
-  scene.add(equipment)
+  if(fp) scene.add(camera)
+  const mount = fp ? camera : scene
+  mount.add(equipment)
   equipment.add(instance.root)
   const companions = fp ? (['fp.hands','fp.rifle','fp.flare'] as const)
     .filter(name=>name!==params.asset && listAssets().some(def=>def.name===name))
     .map(name=>({name,instance:getAsset(name,assetSpec(name).size)})) : []
   for(const other of companions) equipment.add(other.instance.root)
+  const carbine = fp && (params.asset === 'fp.rifle' ? instance : companions.find(o=>o.name==='fp.rifle')?.instance)
+  const emitter = carbine && carbine.root.getObjectByName('muzzle')
+  const flash = emitter && getAsset('fx.muzzle',assetSpec('fx.muzzle').size)
+  if(emitter && flash) {
+    emitter.add(flash.root)
+    flash.root.scale.setScalar(.58)
+  }
   function pose(seconds:number) {
     if(!clip) return
     instance.setPose(clip,seconds)
+    if(flash) {
+      flash.root.visible=clip==='fire'
+      if(flash.root.visible) flash.setPose('fire',seconds/instance.clipLength('fire')*flash.clipLength('fire'))
+    }
     for(const other of companions) {
       const flare = params.asset === 'fp.flare' || clip === 'throw'
       other.instance.root.visible = other.name === 'fp.hands' ||
@@ -138,8 +153,10 @@ function showAsset() {
   instance.root.updateMatrixWorld(true)
   const animal = params.asset.startsWith('animal.')
   const centered = assetSpec(params.asset).pivot === 'centre'
-  if (centered) instance.root.position.y = height / 2 + .025
-  if (eye && !fp) instance.root.position.y = .63
+  // Show a hit or relay discharge at chest height. Ground-level fog and dust surround their source.
+  const displayY = params.asset==='fx.dust' ? .80 : params.asset==='fx.flare-glow' ? 1.04 :
+    centered ? 1.28 : eye ? .63 : 0
+  if (!fp) instance.root.position.y = displayY
   const miniature = Math.max(...size) < FIGURE_HEIGHT && !night && !fp
 
   const target = new Vector3()
@@ -150,8 +167,6 @@ function showAsset() {
       camera.updateProjectionMatrix()
       camera.position.set(-6.8,1.67,6.9)
       camera.lookAt(-18,1.70,3.5)
-      equipment.position.copy(camera.position)
-      equipment.quaternion.copy(camera.quaternion)
       return 20
     }
     camera.fov = defaultFov
@@ -183,9 +198,10 @@ function showAsset() {
     if (turntable === STOPS[1] && clip === 'walk') stop = { azimuth: 103, elevation: 11 }
     const azimuth = MathUtils.degToRad(stop.azimuth)
     if (night) {
-      target.set(0, height * 0.49, 0)
-      instance.root.position.set(-18, (centered ? height / 2 : eye ? .63 : 0) + 0.043, 4.55)
+      target.set(0, centered ? 0 : height * .49, 0)
+      instance.root.position.set(-18, displayY + .043, 4.55)
       figure.position.add(instance.root.position)
+      figure.position.y = .043
       target.add(instance.root.position)
       camera.position.set(target.x + Math.sin(azimuth) * 20, 1.7, target.z + Math.cos(azimuth) * 20)
       camera.fov = 28
@@ -313,7 +329,7 @@ function showAsset() {
   window.__viewer = {
     assets: listAssets().map((def) => def.name),
     clips: instance.clips,
-    cost: meshCost(instance.root),
+    cost,
     lengths: Object.fromEntries(instance.clips.map((name) => [name, instance.clipLength(name)])),
   }
 
@@ -333,10 +349,11 @@ function showAsset() {
       window.__viewerReady = true
     })
   } else {
-    const controls = new OrbitControls(camera, stage.renderer.domElement)
-    controls.enabled = !fp
-    controls.target.copy(target)
-    controls.maxPolarAngle = Math.PI / 2 - 0.05
+    const controls = fp ? undefined : new OrbitControls(camera, stage.renderer.domElement)
+    if (controls) {
+      controls.target.copy(target)
+      controls.maxPolarAngle = Math.PI / 2 - .05
+    }
     let clipStart = performance.now()
     const panel = document.createElement('div')
     panel.className = 'panel'
@@ -354,7 +371,7 @@ function showAsset() {
     document.body.append(panel)
     stage.renderer.setAnimationLoop((now) => {
       pose((now - clipStart) / 1000)
-      if (!fp) controls.update()
+      controls?.update()
       lighting?.update(now / 1000)
       render()
     })
