@@ -123,6 +123,12 @@ export const FAR_LIGHTS = {
 export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
 
 /**
+ * art/doors: a command center you did not sit in (R39) is `closed` until you come to its door, and
+ * `open` while you stand within `openMetres` of its doorway or inside it.
+ */
+export const SPARE_CENTER = { openMetres: 4 } as const
+
+/**
  * art/doors: a pen's gate at night is drawn as variant `nightVariant + penNumber` (numbered posts, open
  * with tracks leading out, shut with a locking seam), the builder's day gate as `penNumber`.
  */

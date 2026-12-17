@@ -8,10 +8,10 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, PEN_GATE, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
-import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellAt, cellCentreWorld, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
@@ -518,6 +518,23 @@ describe('dark stations', () => {
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
+  })
+
+  // Found playing the second stranger's careful park: inside a command center you did not sit in, the
+  // eye saw the open night through its shut walls and walked into them.
+  test('R39, art/doors: a spare command center is shut until you are at its door, and open while you are at it or inside', () => {
+    const corner = cellAt(12, 2)!
+    const door = cellAt(12, 3)!
+    const lvl = { ...level, closedCenters: [{ corner, door }] }
+    const m = lvl.cellWorldMetres
+    const doorCentre = cellCentreWorld(door, m)
+    const gap = { x: doorCentre.x, z: doorCentre.z + m / 2 }
+    const clip = (at: { x: number; z: number }, inside: BreachAct['breach']['player']['inside'] = null) =>
+      keyed(breachView(withBreach({ player: { ...act.breach.player, at, inside } }, lvl), []), `building:closed:${corner}`)?.clip
+    expect(clip({ x: gap.x, z: gap.z + 30 })).toBe('closed')
+    expect(clip({ x: gap.x, z: gap.z + SPARE_CENTER.openMetres - 0.5 })).toBe('open')
+    expect(clip(cellCentreWorld(corner, m), corner)).toBe('open')
+    expect(breachScenery(lvl, park).entities.some((e) => e.key === `building:closed:${corner}`)).toBe(false)
   })
 
   // R90 and art/doors: the strongpoint's door shows a lamp per relay it waits for, white once that relay is on.

@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, PEN_GATE, RELAY_LOOK, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -384,12 +384,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
-  // R39: the command centers you did not sit in stand closed and dark, their front toward their door (a refuge that saves).
-  for (const c of level.closedCenters ?? []) {
-    const centre = cellsCentre(buildingCells('bunker', c.corner), m)
-    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
-    building(`building:closed:${c.corner}`, 'building.bunker', buildingCells('bunker', c.corner), { clip: 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) })
-  }
+  // R39: the command centers you did not sit in are drawn each frame (breachView), as their door opens.
 
   // The station itself is drawn each frame, staffed or empty (breachView, R79).
   for (const s of level.stations) {
@@ -930,6 +925,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     if (FENCES[pen.tier].asset !== 'fence.electric' || penHold(level, pen) === 'loose') continue
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
     entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
+  }
+  // R39, art/doors: a command center you did not sit in stands shut and dark, its front toward its
+  // door (a refuge that saves); its doors slide open while you are at them or inside, so the dark room
+  // you walked into is a room round you (a stranger's park: inside one, the eye saw the open night
+  // through its walls and walked into them).
+  for (const c of level.closedCenters ?? []) {
+    const cells = buildingCells('bunker', c.corner)
+    const centre = cellsCentre(cells, m)
+    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
+    const doorCell = centreOf(c.door, m)
+    const gap = { x: (doorCell.x + door.x) / 2, z: (doorCell.z + door.z) / 2 }
+    const inside = b.player.inside !== null && cells.includes(b.player.inside)
+    const atDoor = Math.hypot(b.player.at.x - gap.x, b.player.at.z - gap.z) <= SPARE_CENTER.openMetres
+    entities.push(entity(`building:closed:${c.corner}`, 'building.bunker', on(centre), { clip: inside || atDoor ? 'open' : 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) }))
   }
   // R90 (gameplay): the door opens when the relays the way out needs are on; a lamp for each of them,
   // red to white, and its bar, facing its doorway.
