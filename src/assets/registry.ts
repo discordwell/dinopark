@@ -17,9 +17,13 @@ import { deck } from './park/viewing-platform.ts'
 import { station } from './park/security-station.ts'
 import { almond, banana, fern, palm } from './plants/canopy.ts'
 import { grounds } from './ground/terrain.ts'
-
+import { assets as peopleAssets } from './people/index.ts'
+import { assets as fxAssets } from './fx/index.ts'
+import { assets as buildingsAssets } from './buildings/index.ts'
+import { assets as propsAssets } from './props/index.ts'
+import { assets as firstpersonAssets } from './firstperson/index.ts'
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
-const registry = new Map<AssetName, AssetDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds].map((def) => [def.name, def]))
+const registry = new Map<AssetName, AssetDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets].map((def) => [def.name, def]))
 const placeholders = new WeakSet<AssetInstance>()
 
 export function listAssets(): AssetDef[] {
