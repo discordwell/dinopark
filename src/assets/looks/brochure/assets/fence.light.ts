@@ -4,16 +4,17 @@ import { define, cream, Cut, type V, gold, ink, instance, paper, red, sea, tile 
 export default define('fence.light', (press, variant) => {
   const m = new Cut(press)
   if (m.night && variant === 2) return flattened(m)
-  for (const x of [-3.86, 0, 3.86]) {
+  const end = m.night ? 3.86 : 3.79
+  for (const x of [-end, 0, end]) {
     if (m.night) m.surface = tile.rail
-    m.box(sea, x, 0.71, 0, 0.21, 1.42, 0.22)
+    m.box(sea, x, 0.71, 0, m.night ? .21 : .396, 1.42, m.night ? .22 : .37)
     m.surface = tile.enamel
     m.box(ink, x, 0.14, 0, 0.28, 0.28, 0.39)
-    m.box(gold, x, 1.45, 0, 0.28, 0.2, 0.32)
+    m.box(gold, x, 1.45, 0, m.night ? .28 : .42, .2, m.night ? .32 : .4)
   }
-  m.box(paper, 0, 1.31, 0, 8, 0.13, 0.21)
+  m.box(paper, 0, m.night ? 1.31 : 1.09, 0, 8, m.night ? .13 : .18, m.night ? .21 : .35)
   if (m.night) m.surface = tile.rail
-  m.box(red, 0, 1.43, 0, 8, 0.13, 0.25)
+  m.box(red, 0, m.night ? 1.43 : 1.335, 0, 8, m.night ? .13 : .355, m.night ? .25 : .392)
   m.surface = tile.enamel
   for (const s of [-1, 1]) {
     const y = m.night && s < 0 ? 0.11 : 0.51

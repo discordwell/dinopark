@@ -285,7 +285,7 @@ export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) 
   )
 }
 
-// Paint the pool, sand and the rim of the inset number once. Flush decals
+// Paint the pool, sand and the keeper’s track once. Flush decals
 // separated by fractions of a millimetre would fight at map distance.
 export function paddock(night: boolean) {
   return texture(
@@ -352,10 +352,19 @@ export function paddock(night: boolean) {
       }
       c.translate(383, 381)
       c.rotate(-Math.PI / 4)
-      c.scale(0.74, 0.96)
-      mark(c, 0, 0, 73, '#609639')
-      mark(c, 0, 0, 69, gold)
-      mark(c, 0, 0, 62, paper)
+      // Two dry swipes of the keeper's brush. Walk three small tracks
+      // out towards the sand, clear of the two printed digits.
+      c.fillStyle = paper
+      c.fill(new Path2D('M-38 49 L40 45 L34 54 L-42 57 Z'))
+      c.fillStyle = '#138068'
+      c.fill(new Path2D('M-39 46 L41 42 L35 50 L-41 53 Z'))
+      for (let i = 0; i < 3; i++) {
+        c.save()
+        c.translate(-50 - i * 13 + (i % 2) * 16, 26 - i * 32)
+        c.rotate(i % 2 ? -.13 : -.56)
+        c.fill(new Path2D('M-4 11 Q-3 4 -9 1 L-12 -8 L-4 -3 L0 -15 L4 -3 L12 -8 L9 1 Q3 4 4 11 Z'))
+        c.restore()
+      }
     },
     night,
   )

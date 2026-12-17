@@ -148,13 +148,19 @@ function printShop(night: boolean) {
         if(kind==14) {
           base=texture2D(pen,printUV).rgb;
           vec2 offset=vec2(printUV.x,1.-printUV.y)*512.-vec2(383.,381.);
-          vec2 id=vec2(offset.x-offset.y,offset.x+offset.y)*.7071/vec2(66.,85.);
+          vec2 id=vec2(offset.x-offset.y,offset.x+offset.y)*.7071/vec2(74.,89.);
           float lod=clamp(log2(67.*length(fwidth(id))),0.,2.);
           if(all(lessThan(abs(id),vec2(.5)))) {
             float digit=floor(255.*(id.x<0.?ink.r:ink.g)+.5);
             vec2 start=vec2(525.+53.*mod(digit,5.),807.+99.*floor(digit/5.));
             vec2 coords=start+vec2(2.,5.)+vec2(49.,89.)*vec2(fract(id.x*2.),id.y+.5);
-            base=textureLod(sheet,vec2(coords.x,1024.-coords.y)/1024.,lod).rgb;
+            // Reuse the gate lettering as a stencil directly on grass.
+            // A slightly offset paper undercoat separates the dark numerals.
+            vec2 uv=vec2(coords.x,1024.-coords.y)/1024.;
+            float under=textureLod(sheet,uv+vec2(-1.,5.)/1024.,lod).r;
+            float paint=textureLod(sheet,uv,lod).r;
+            base=mix(base,vec3(1.,.97,.81),1.-smoothstep(.08,.96,under));
+            base=mix(base,vec3(.04,.23,.26),1.-smoothstep(.08,.96,paint));
           }
         }
         if(kind==2) {
