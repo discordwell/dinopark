@@ -51,6 +51,8 @@ export const LOOK = {
   memberSpacing: 1.2,
   /** The hands' interact pose while they hold the map up (the opening's, src/core/view/opening.ts). */
   mapHandsTime: 0.6,
+  /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
+  mapLift: 0.1,
   /** A member with you stands still once this close to the trail point they walk to (R55). */
   partyStillMetres: 0.3,
   /** Metres from the spawn to the bunker's console, behind the player. */
@@ -658,7 +660,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
   if (raised !== null) {
     // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
-    entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, 0, 0), { clip: 'idle', clipTime: raised }))
+    entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, LOOK.mapLift, 0), { clip: 'idle', clipTime: raised }))
   } else entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }))
 
   // The ammunition locker beside each station stands open while you are in its reach.
