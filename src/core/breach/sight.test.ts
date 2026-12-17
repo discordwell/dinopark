@@ -15,7 +15,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing
 import { cell } from '../../testing/parks.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING, stepAnimals } from './animals/step.ts'
-import { litAt } from './light.ts'
+import { litAt } from './sight.ts'
 
 const corridor = corridorLevel()
 const m = corridor.cellWorldMetres

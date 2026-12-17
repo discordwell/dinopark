@@ -231,6 +231,13 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
         if (a.state === 'hostile' && was[id]?.state !== 'hostile' && actor) broke.set(actor.pack === null ? `a${id}` : `p${actor.pack}`, a.by ?? '?')
       })
       for (const by of broke.values()) tally(`truceBreak:${by}`)
+      // R59: each hunter or pack that looks up and hisses at you by its own sight.
+      const warned = new Set<string>()
+      next.state.breach.attention.forEach((a, id) => {
+        const actor = next.state.act === 'breach' ? next.state.breach.actors[id] : undefined
+        if (a.state === 'warning' && a.by === 'sight' && was[id]?.state !== 'warning' && actor) warned.add(actor.pack === null ? `a${id}` : `p${actor.pack}`)
+      })
+      for (let i = 0; i < warned.size; i++) tally('sightWarning')
     }
     // R55: the companion clock's warnings and breaks, and the hits from animals a break made hostile.
     if (state.act === 'breach' && next.state.act === 'breach') {
@@ -241,6 +248,12 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     }
     if (state.act === 'breach') {
       for (const event of next.events) {
+        // Deaths by what struck and what turned it on you (R59: sight, the loud acts, the companion clock).
+        if (event.kind === 'hit' && event.hit.died) {
+          const who = event.hit.takenBy === 'player' ? 'player' : 'member'
+          const by = event.by === 'headline' ? 'headline' : `${state.breach.actors[event.by]?.kind ?? '?'}:${state.breach.attention[event.by]?.by ?? 'none'}`
+          tally(`death:${who}:${by}`)
+        }
         if (event.kind !== 'hit' || event.by === 'headline' || state.breach.attention[event.by]?.by !== 'companion') continue
         tally(event.hit.takenBy === 'player' ? 'companionPlayerDeath' : event.hit.died ? 'companionMemberDeath' : 'companionMemberHit')
       }
@@ -256,7 +269,11 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     // R53: time in the breach proper before the first station's rifle.
     if (state.act === 'breach' && state.breach.opening === null && !state.breach.armed) tally('unarmedTick')
     if (state.act === 'breach' && next.state.act === 'breach') {
-      if (next.state.breach.player.underground !== null && state.breach.player.underground === null) tally('underground')
+      // R65: each trip down a keeper tunnel, and whether it ran from a strike or went round a hunter's ground.
+      if (next.state.breach.player.underground !== null && state.breach.player.underground === null) {
+        tally('underground')
+        tally(state.breach.headline.phase === 'striking' ? 'underground:strike' : 'underground:quiet')
+      }
       // R17: a flare thrown in a strike draws the headline for 20 seconds.
       if (next.state.breach.headline.lure !== null && state.breach.headline.lure === null) tally('strikeLured')
       if (next.state.breach.flaredStations.length > state.breach.flaredStations.length) tally('stationFlare')

@@ -31,6 +31,8 @@ interface Summary {
   readonly breachMinutes: number
   readonly relaysOn: number
   readonly relays: number
+  /** R65: open keeper tunnels in the level. */
+  readonly tunnels: number
   readonly coverage: { readonly publicCells: number; readonly touredPublicCells: number } | null
   readonly memberDeaths: number
   readonly playerDeaths: number
@@ -67,6 +69,7 @@ function summarise(persona: Persona, profile: BreachProfile, seed: number, befor
     // r89: the strongpoint opens only with every relay on, so a finished breach restored them all.
     relaysOn: final.act === 'breach' ? final.breach.relaysOn.filter(Boolean).length : final.act === 'ending' ? (level?.relays.length ?? 0) : 0,
     relays: level?.relays.length ?? 0,
+    tunnels: level?.tunnels.filter((t) => t.open).length ?? 0,
     coverage: level ? { publicCells: level.coverage.publicCells, touredPublicCells: level.coverage.touredPublicCells } : null,
     memberDeaths: deaths.filter((h) => h.takenBy !== 'player').length,
     playerDeaths: deaths.filter((h) => h.takenBy === 'player').length,
@@ -128,16 +131,20 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   console.log(`breach minutes: median ${f1(median(minutes))}, p10 ${f1(quantile(minutes, 0.1))}, p90 ${f1(quantile(minutes, 0.9))} (min ${f1(Math.min(...minutes))}, max ${f1(Math.max(...minutes))})`)
   console.log(`opening (R51): deaths a run ${per((r) => r.counts.openingDeath ?? 0)}; seconds from the cut to the map: median ${f1(median(breached.map((r) => (r.counts.openingTick ?? 0) / TICK_HZ)))}, max ${f1(Math.max(...breached.map((r) => (r.counts.openingTick ?? 0) / TICK_HZ)))}`)
   const unarmed = breached.map((r) => (r.counts.unarmedTick ?? 0) / Math.max(1, r.breachMinutes * 60 * TICK_HZ - (r.counts.openingTick ?? 0)))
-  console.log(`unarmed (R53): share of the breach proper before the first station's rifle: median ${pct(median(unarmed), 1)}, p90 ${pct(quantile(unarmed, 0.9), 1)}`)
+  const unarmedSeconds = breached.map((r) => (r.counts.unarmedTick ?? 0) / TICK_HZ)
+  console.log(`unarmed (R53, R60): share of the breach proper before the first station's rifle: median ${pct(median(unarmed), 1)}, p90 ${pct(quantile(unarmed, 0.9), 1)}; seconds: median ${f1(median(unarmedSeconds))}, p10 ${f1(quantile(unarmedSeconds, 0.1))}, p90 ${f1(quantile(unarmedSeconds, 0.9))}, max ${f1(Math.max(...unarmedSeconds))}`)
+  console.log(`sight (R59): hunters or packs that noticed you (warning) ${counts('sightWarning')} (${f1(counts('sightWarning') / Math.max(1, breached.length))} a run), that turned on you by sight ${counts('truceBreak:sight')} (${f1(counts('truceBreak:sight') / Math.max(1, breached.length))} a run)`)
+  const deathKeys = [...new Set(breached.flatMap((r) => Object.keys(r.counts).filter((k) => k.startsWith('death:'))))].sort()
+  console.log(`deaths by what struck and what turned it: ${JSON.stringify(Object.fromEntries(deathKeys.map((k) => [k.slice('death:'.length), counts(k)])))}`)
   const breaks = Object.fromEntries(['sight', 'shot', 'sprint', 'flare', 'relay', 'companion'].map((k) => [k, counts(`truceBreak:${k}`)]))
   const noteKinds = ['brokenIn', 'fenceDown', 'relayDead', 'relayRestored', 'body', 'wreck']
   console.log(`map (R42, R56): up ${per((r) => (r.counts.mapUpTick ?? 0) / TICK_HZ)} seconds a run, the circle shown ${per((r) => r.counts.mapCircle ?? 0)} times a run; notes ${per((r) => noteKinds.reduce((n, k) => n + (r.counts[`mapNote:${k}`] ?? 0), 0))} a run, by ${JSON.stringify(Object.fromEntries(noteKinds.map((k) => [k, counts(`mapNote:${k}`)])))}`)
-  console.log(`companion (R55): warnings ${counts('companionWarning')}, breaks ${counts('companionBreak')}, member deaths ${counts('companionMemberDeath')} (hits survived ${counts('companionMemberHit')}), player deaths ${counts('companionPlayerDeath')}, over ${breached.length} runs`)
+  console.log(`companion (R55, R62): warnings ${counts('companionWarning')} (runs with one or more: ${breached.filter((r) => (r.counts.companionWarning ?? 0) > 0).length}), breaks ${counts('companionBreak')}, member deaths ${counts('companionMemberDeath')} (hits survived ${counts('companionMemberHit')}), player deaths ${counts('companionPlayerDeath')}, over ${breached.length} runs`)
   console.log(`truce (R54): broken ${f1(Object.values(breaks).reduce((a, b) => a + b, 0) / Math.max(1, breached.length))} times a run (a pack or animal each), by ${JSON.stringify(breaks)}`)
   console.log(`player deaths a run: ${per((r) => r.playerDeaths)}; member deaths a run: ${per((r) => r.memberDeaths)}`)
   console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
   console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
-  console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs; median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
+  console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips (R65) ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs (from a strike ${counts('underground:strike')}, round a hunter's ground or on the way ${counts('underground:quiet')}; parks with a tunnel ${breached.filter((r) => r.tunnels > 0).length}); median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
   console.log(`public cells on or beside the tour: median ${pct(median(shares), 1)}, lowest ${pct(Math.min(...shares), 1)}, under 70% on ${shares.filter((s) => s < 0.7).length} levels`)
   for (const r of breached.filter((x) => !x.ended)) console.log(`NOT ENDED seed ${r.seed} in ${r.finalAct}: ${r.tail.join(' / ')}`)
 }

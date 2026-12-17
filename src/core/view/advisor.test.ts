@@ -25,8 +25,9 @@ describe('the advisor', () => {
     expect(ARRIVAL_LINES.tyrannosaurus).toBe(OWNER_LINES.underwhelmed)
   })
 
-  it('R50: the line naming a diplodocus stays off until the park has one', () => {
-    expect(expectLineOn()).toBe(false)
+  // R50 (gameplay, 2026-12-17): the diplodocus is in the species table now, so the line is on.
+  it('R50: the line naming a diplodocus is on once the species exists', () => {
+    expect(expectLineOn()).toBe(true)
   })
 
   it('R36: every line of its own is short, at most about fifteen words', () => {

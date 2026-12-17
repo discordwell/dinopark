@@ -382,7 +382,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Step 5: territories of loose large animals other than the headline (r70).
   const territories = animals
-    .filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large')
+    .filter((a) => a.state === 'loose' && (SPECIES[a.species].breach.role.kind === 'large' || SPECIES[a.species].breach.role.kind === 'gentle'))
     .map((a) => {
       const pen = ctx.pens.find((p) => p.id === a.pen) as PenState
       const own = penCells(pen)

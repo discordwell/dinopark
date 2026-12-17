@@ -5,13 +5,12 @@
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { PackId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { REACH, TRUCE } from '../data/animals.ts'
-import { huntsBySight } from '../breach/animals/step.ts'
-import { litAt } from '../breach/light.ts'
+import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, type BreachProfile } from '../data/bot.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
@@ -63,7 +62,8 @@ function largeAnimalCells(level: BreachLevel, b: BreachState): SiteCell[] {
   for (const a of b.actors) {
     if (a.pack !== null || a.mode === 'dead' || a.mode === 'lured' || !(a.kind in SPECIES)) continue
     if (level.animals.some((x) => x.pen === a.pen && x.state !== 'loose')) continue
-    if (SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind !== 'large') continue
+    const kind = SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind
+    if (kind !== 'large' && kind !== 'gentle') continue
     if (distance(a.at, b.player.at) > BOT.largeAvoidCells * m) continue
     const c = cellOfWorld(a.at, m)
     if (c === null) continue
@@ -341,9 +341,13 @@ export interface BotMind {
   readonly emptySince: number
   /** It has fired at the threat it now faces. */
   readonly fought: boolean
+  /** R62: the packs of small ones it has stopped to look at. */
+  readonly gawked: readonly PackId[]
+  /** R62: small ones have hissed at it and a member (the companion clock's first mark): it stops gawking. */
+  readonly hissed: boolean
 }
 
-export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false }
+export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false }
 
 const ticksOf = (seconds: number): number => Math.round(seconds * TICK_HZ)
 
@@ -634,11 +638,16 @@ export function nextBreachStep(
   const relaysOn = b.relaysOn.filter(Boolean).length
   const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
   const fightOver = mind.fought && !threat
-  const pauseUntil = Math.max(mind.pauseUntil, arrived ? tick + ticksOf(p.waypointPauseSeconds) : -1, fightOver ? tick + ticksOf(p.fightPauseSeconds) : -1)
+  // R62: a first-timer stops to look at small ones feeding near by, until they hiss at it.
+  const hissed = mind.hissed || b.companion.stage === 'warning'
+  const gawk = p.gawkSeconds > 0 && !hissed && !threat && b.opening === null ? gawkAt(level, b, mind.gawked) : null
+  const gawked = gawk === null ? mind.gawked : [...mind.gawked, gawk]
+  const paused = hissed && !mind.hissed ? -1 : mind.pauseUntil
+  const pauseUntil = Math.max(paused, arrived ? tick + ticksOf(p.waypointPauseSeconds) : -1, fightOver ? tick + ticksOf(p.fightPauseSeconds) : -1, gawk !== null ? tick + ticksOf(p.gawkSeconds) : -1)
   const threatSince = threat ? (mind.threatSince >= 0 ? mind.threatSince : tick) : -1
   const downAt = b.player.underground === null ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
   const emptySince = b.rounds > 0 ? -1 : mind.emptySince >= 0 ? mind.emptySince : tick
-  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought }
+  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed }
   const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
   // R27: a first-timer answers a threat only some time after it first sees it.
   const reacting = threat && tick - threatSince >= ticksOf(p.reactionSeconds)
@@ -699,7 +708,7 @@ export function nextBreachStep(
   if (b.phase === 'contain' || goal === null) return out(contain(act, p))
 
   // R55: a member close by with the clock running past half its first mark: step away from them.
-  const crowding = b.companion.seconds >= COMPANION.warnSeconds * BOT.companionShare ? nearestMember(b) : null
+  const crowding = b.companion.seconds >= COMPANION.warnSeconds * p.companionShare ? nearestMember(b) : null
   if (crowding) return out({ ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(crowding, b.player.at)) })
 
   // R59: a player who sneaks steps back out of a hunter's sight when it looks up and hisses, unless
@@ -726,8 +735,9 @@ export function nextBreachStep(
   }
 
   // R54: a relay's packs wake when it comes on, so the noise there is forced: open fire on them
-  // from range, on your terms, rather than hold use among them.
-  const guard = goal.why === 'relay' && b.rounds > 0 ? guardOf(level, b, goal.cell) : null
+  // from range, on your terms, rather than hold use among them. A first-timer learns this by dying
+  // (R62: until then it walks in among small ones that ignore it, and stops to look at them).
+  const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
   if (guard) return out(shoot(act, guard, skill, p))
   if (goal.why === 'relay' && distance(b.player.at, goal.at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return out({ ...IDLE_INPUT, use: true })
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65).
@@ -756,6 +766,17 @@ function hunterCells(level: BreachLevel, b: BreachState): SiteCell[] {
     }
   }
   return [...out].sort((p, q) => p - q)
+}
+
+/** R62: a pack of small ones feeding in plain view within `BOT.gawkMetres` that it has not looked at yet, if any. */
+function gawkAt(level: BreachLevel, b: BreachState, gawked: readonly PackId[]): PackId | null {
+  if (b.player.inside !== null || b.player.underground !== null) return null
+  const colliders = levelColliders(level)
+  for (const a of b.actors) {
+    if (a.pack === null || a.mode !== 'feeding' || huntsBySight(a.kind) || !(COMPANION.watchers as readonly string[]).includes(a.kind) || gawked.includes(a.pack)) continue
+    if (distance(a.at, b.player.at) <= BOT.gawkMetres && lineOfSight(colliders, a.at, b.player.at)) return a.pack
+  }
+  return null
 }
 
 /** R59: the nearest animal warning you by its own sight, if any. */

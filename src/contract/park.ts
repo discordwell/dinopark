@@ -9,7 +9,7 @@ import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 
 // ---------------------------------------------------------------- catalog keys
 
-export type SpeciesId = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'dilophosaurus' | 'velociraptor' | 'tyrannosaurus'
+export type SpeciesId = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus' | 'dilophosaurus' | 'velociraptor' | 'tyrannosaurus'
 /** What a pack of fodder is made of. The lab's compys are never exhibited. */
 export type PackSpecies = 'compy' | 'dilophosaurus' | 'velociraptor'
 export type Terrain = 'open' | 'forest' | 'ridge' | 'water'
