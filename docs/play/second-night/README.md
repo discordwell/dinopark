@@ -105,7 +105,7 @@ After writing everything above I read `docs/play/first-night/README.md`, the rul
 | 23 | Watched an animal, died 0.6 s later | better | About 5 s of hiss first; but I never saw the animal. |
 | 24 | The restart costs everything and says nothing | same | The same dark field each time, no word (my 14). |
 
-In sum: 6 gone, 7 better, 7 the same (one of them only good), 1 worse and 4 not met.
+In sum: 5 gone, 7 better, 7 the same (one of them only good), 1 worse and 4 not met.
 
 ### The rulings
 
