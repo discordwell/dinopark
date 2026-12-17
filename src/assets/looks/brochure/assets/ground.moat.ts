@@ -13,7 +13,9 @@ export default define('ground.moat', (press) => {
   band(-1.23, 0.28, -1.4, 0.27, cream)
   band(-1.4, 0.27, -1.54, 0.09, ink)
   band(-1.54, 0.09, -1.84, 0.055, '#0a434f')
+  m.surface = tile.moat
   band(-1.84, 0.055, -3.1, 0.055, water)
+  m.surface = tile.enamel
   band(-3.1, 0.055, -3.31, 0.09, glass)
   band(-3.31, 0.09, -3.56, 0.22, sea)
   for (let j = 0; j < 8; j++) {

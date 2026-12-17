@@ -1,57 +1,69 @@
-import { define, Cut, instance, mint, paper, random, contour, fill, tile } from '../kit.ts'
+import { Cut, define, fill, instance, PI, tile, type V } from '../kit.ts'
 
-// Low bits match ground.path (N=1, E=2, S=4, W=8). Higher bits vary the current.
+// The red channel is distance down the beach. One field across the whole
+// reach lets both the waterline and the highlights move without extra layers.
+const bed = '#ff0000'
+const reach = 9.8
+const shelf = 4.6
+const turns = [3, 6, 12, 9]
+type Section = (inset: number) => V[]
+
 export default define('ground.water', (press, variant) => {
-  const m = new Cut(press),
-    r = random(7184 + (variant >>> 4))
-  const night = m.night
-  const water = night ? tile.water : tile.enamel, bank = night ? tile.bank : tile.enamel
-  contour(m, variant & 15, (section, side) => {
-    const edge = section(0, 0),
-      foam = section(0.7, 0),
-      shallows = section(1.02, 0),
-      deep = section(2.52, 0)
-    m.surface = water
-    fill(m, deep, night ? '#09161d' : '#0dabbd')
-    for (let j = 1; j < edge.length; j++) {
-      m.surface = bank
-      m.quad(
-        night ? '#806e54' : (side + j) % 3 ? '#ffdd87' : '#ecc170',
-        edge[j - 1]!,
-        edge[j]!,
-        foam[j]!,
-        foam[j - 1]!,
-      )
-      m.quad(night ? '#93a5a0' : '#fff6c4', foam[j - 1]!, foam[j]!, shallows[j]!, shallows[j - 1]!)
-      m.surface = water
-      m.quad(night ? '#243639' : '#40d4ce', shallows[j - 1]!, shallows[j]!, deep[j]!, deep[j - 1]!)
+  const m = new Cut(press)
+  const mask = variant & 15
+  const phase = (variant >>> 4) * 1.67
+  const beach = (section: Section) => {
+    const sand = section(0), lip = section(1.1), pool = section(shelf)
+    for (let j = 1; j < sand.length; j++) {
+      m.surface = tile.bank
+      m.wash('#000000', '#3d0000', sand[j - 1]!, sand[j]!, lip[j]!, lip[j - 1]!)
+      m.surface = tile.water
+      m.wash('#3d0000', bed, lip[j - 1]!, lip[j]!, pool[j]!, pool[j - 1]!)
     }
-    if (!night && edge.length > 3) {
-      const [x, , z] = foam[1]!
-      for (const a of side % 2 ? [0] : [0, 1]) {
-        const u = x + a * 1.03,
-          v = z + a * 0.68,
-          s = a ? 0.48 : 0.83
-        m.disc('#6b935b', u + 0.09, 0.002, v - 0.12, s, s * 0.75, 6)
-        m.disc('#d99b57', u, 0.004, v, s, s * 0.76, 6)
-        m.disc('#ffecaa', u - 0.09, 0.007, v + 0.1, s * 0.84, s * 0.52, 6)
+    return pool
+  }
+  // Sweep a whole bend around the inside corner. Both ends meet a
+  // straight bank on its tangent. Keep the centre vertex on each seam.
+  const turn = turns.indexOf(mask)
+  if (turn >= 0) {
+    m.at([0, 0, 0], -turn * PI / 2, () => {
+      const curve = (side: number, d: number) => Array.from({ length: 14 }, (_, i): V => {
+        const t = i * PI / 26
+        const r = 12 + side * (reach - d) + Math.sin(2 * t) ** 2 *
+          (side < 0 ? 1.5 : 1.34 * Math.sin(5 * t + phase + turn))
+        return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
+      })
+      const middle = curve(0, 0)
+      for (const side of [-1, 1]) {
+        const e = beach(d => curve(side, d))
+        for (let j = 1; j < e.length; j++)
+          m.quad(bed, e[j - 1]!, e[j]!, middle[j]!, middle[j - 1]!)
       }
+    })
+  } else {
+    // Each quadrant runs from north to east. Taper the mouth of a
+    // spring into a half ellipse. Leave small sandy spurs at forks.
+    const radius = (i: number) => reach + 1.61 * Math.sin(phase + (i % 4) * 1.57 + 1)
+    for (let i = 0; i < 4; i++) {
+      const n = mask & (1 << i), e = mask & (1 << ((i + 1) % 4))
+      m.at([0, 0, 0], -i * PI / 2, () => {
+        const pool = beach(d => Array.from({ length: 7 }, (_, j): V => {
+          const u = j / 6, t = u * PI / 2
+          if (n && e) {
+            const r = 12 - reach + d
+            return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
+          }
+          if (n || e) {
+            const a = n ? 1 - u : u
+            const b = reach - d + (radius(n ? i + 1 : i) - reach) * (1 - a * a * (3 - 2 * a))
+              + .52 * Math.sin(PI * a) ** 2 * Math.cos(phase + i)
+            return n ? [b, 0, -12 * a] : [12 * a, 0, -b]
+          }
+          return [(radius(i + 1) - d) * Math.sin(t), 0, -(radius(i) - d) * Math.cos(t)]
+        }))
+        fill(m, pool, bed)
+      })
     }
-  })
-  // Thread short runs of pale foam between longer strokes of current.
-  for (let j = 0; j < (night ? 37 : 27); j++) {
-    const z = (r() - 0.5) * 15
-    const x = (r() - 0.5) * (variant & 15 ? 14 : 14 - 0.85 * Math.abs(z))
-    const w = 0.31 + r() * 1.98,
-      d = 0.083 + r() * 0.2
-    const col = night ? '#263c41' : j % 3 ? (j % 2 ? '#17b7c4' : '#34cdda') : j % 4 ? mint : paper
-    m.quad(
-      col,
-      [x - w, 0.009, z],
-      [x + w * 0.75, 0.009, z + d],
-      [x + w, 0.009, z],
-      [x - w * 0.43, 0.009, z - d],
-    )
   }
   return instance(m.finish(false))
 })

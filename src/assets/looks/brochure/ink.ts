@@ -62,6 +62,7 @@ export const tile = {
   dome: 33,
   rail: 34,
   wire: 35,
+  moat: 36,
 }
 export interface Press {
   night: boolean
@@ -108,6 +109,16 @@ export class Cut {
     this.point(a, n, 0, 0)
     this.point(b, n, 0, 0)
     this.point(c, n, 0, 0)
+  }
+  // Blend from edge AB to DC. Keep a single print and shared edge values.
+  wash(from: string, to: string, a: V, b: V, c: V, d: V) {
+    const first = parseInt(from.slice(1), 16), last = parseInt(to.slice(1), 16)
+    this.point(a, first, 0, 0)
+    this.point(b, first, 0, 0)
+    this.point(c, last, 0, 0)
+    this.point(a, first, 0, 0)
+    this.point(c, last, 0, 0)
+    this.point(d, last, 0, 0)
   }
   quad(color: string, a: V, b: V, c: V, d: V, rect?: Rect) {
     const n = parseInt(color.slice(1), 16)

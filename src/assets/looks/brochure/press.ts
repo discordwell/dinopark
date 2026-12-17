@@ -93,7 +93,16 @@ function printShop(night: boolean) {
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         // Walked scenes can lay paths and paddocks at the same grade as the meadow.
-        if(paint.w==2.) gl_Position.z+=.000002*gl_Position.w;
+        if(paint.w==2.) {
+          #ifdef NIGHT
+            gl_Position.z+=.000002*gl_Position.w;
+          #else
+            // The plan spans kilometres in depth. A centimetre between the
+            // lawn and a fan of smaller tiles can vanish at raster precision.
+            // Recess only the lawn in view depth, leaving screen XY alone.
+            gl_Position.z-=.19*projectionMatrix[2][2];
+          #endif
+        }
         st=uv;printUV=uv;
         #ifdef NIGHT
           if(paint.w==16.) {
@@ -117,6 +126,9 @@ function printShop(night: boolean) {
       varying vec2 st, printUV;
       uniform sampler2D sheet,lawn,paving,pen;
       uniform vec3 sun;
+      #ifndef NIGHT
+      uniform float time;
+      #endif
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
@@ -170,6 +182,31 @@ function printShop(night: boolean) {
             // the day map omits the hedge. Local coordinates survive stretching.
             float margin=320.-max(abs(local.x),abs(local.z));
             base=mix(vec3(.22,.57,.35),base,smoothstep(1.8,6.,margin));
+          #endif
+        }
+        if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
+          // Long crests across the view, broken up along their length.
+          vec2 p=vec2(world.x-world.z,world.x+world.z);
+          float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time));
+          float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
+          float flash=smoothstep(1.26,1.58,wave);
+          bool channel=kind==${tile.moat};
+          float depth=channel?1.:base.r+.024*wave;
+          #ifdef NIGHT
+            if(!channel) {
+              base=mix(vec3(.48,.43,.32),vec3(.085),smoothstep(.18,.26,depth));
+              base+=.26*(1.-smoothstep(.0,.052,abs(depth-.21)));
+              base*=1.-.63*smoothstep(.25,.93,depth);
+            }
+            base+=.32*flash*smoothstep(.25,.5,depth);
+          #else
+            if(!channel) {
+              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.24,1.,depth));
+              vec3 sand=mix(vec3(.93,.72,.35),vec3(1.,.89,.57),smoothstep(.0,.19,depth));
+              base=mix(sand,pool,smoothstep(.18,.25,depth));
+              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.024,.079,abs(depth-.23)));
+            }
+            base+=smoothstep(.24,.49,depth)*(.038*wave+.57*flash)*vec3(1.,.64,.51);
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
