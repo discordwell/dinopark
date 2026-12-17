@@ -24,9 +24,10 @@ function stamp(art: string, size = 96) {
 function lineup() {
   const renderer = new T.WebGLRenderer({ antialias: true })
   const w = 156, h = 192, scale = 270
-  const width = w * ROSTER.length
+  const stride = w + 36
+  const width = stride * ROSTER.length
   renderer.setSize(width, h, false)
-  renderer.setClearColor(0x94ebe3)
+  renderer.setClearColor(0xffda94)
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(0, width / scale, h / scale, 0, 1, 8)
   camera.position.z = 4
@@ -35,7 +36,7 @@ function lineup() {
     const guard = model.make(i, 'builder')
     const left = i === 2 || i === 4
     guard.setPose('idle', left ? 1.28 : 0)
-    guard.root.position.set((i + .5) * w / scale, -1.08, 0)
+    guard.root.position.set((i + .5) * stride / scale, -1.10, 0)
     scene.add(guard.root)
   })
   renderer.render(scene, camera)
@@ -43,7 +44,7 @@ function lineup() {
     `<section><div>${stamp(detail[i]!.day)}${name}</div><canvas width="${w}" height="${h}"></canvas></section>`,
   ).join('')
   page.querySelectorAll('canvas').forEach((crop, i) =>
-    crop.getContext('2d')!.drawImage(renderer.domElement, w * i, 0, w, h, 0, 0, w, h),
+    crop.getContext('2d')!.drawImage(renderer.domElement, stride * i + 18, 0, w, h, 0, 0, w, h),
   )
   renderer.dispose()
 }
@@ -72,7 +73,7 @@ async function breach() {
   guard.src = 'data:image/svg+xml,' + encodeURIComponent(detail.Okafor.hit)
   await Promise.all([scene.decode(), guard.decode()])
   ctx.drawImage(scene, 0, 0, 320, 180)
-  ctx.drawImage(guard, 7, 7, 40, 40)
+  ctx.drawImage(guard, 7, 133, 40, 40)
 }
 
 switch (view) {

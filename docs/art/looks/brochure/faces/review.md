@@ -11,3 +11,13 @@ Each pass covers the five views in order. I opened the finished PNGs at their re
 | Lineup | The model strip puts a neighbouring sleeve in Reyes's picture. Mint stock swallows Dana's earpieces. The models wear the gold badge on the viewer's left, the drawings only sometimes do. Marsh has a radio too. | Separate the models, change the stock, put each badge over the correct pocket, restore Marsh's radio. |
 | In place by day | The roof and shield are a close match. The left edge of the printed stripe puts a square corner on the rounded card. The card floats a little way off the station. | Round the outside cleanly, anchor the card to the selected roof. |
 | In place at night | The rim and white cross read at once. The radio vanishes, and the aerial and the claw share the same greys. | Separate the radio from the rays, move the mark out of the sweep and check the plaster at native resolution. |
+
+## Second impressions
+
+| View | What changed | Next cut |
+|---|---|---|
+| Day | Circle clear, two eyepieces, distinct faces. The half lids took the glints out of Reyes's eyes. He looks sly. Marsh has brows again, but the outside ends droop. | Open the near eye under the cap and lift the ends of the grey brows. |
+| Night | With the lower crossing the hair, eyes and hats stay visible. The smile disappears. The six small X marks read as a line of cancellations. The white plaster has a very dark square pad. | Keep the X. Lighten the pad and give the plaster short ends with holes. |
+| Lineup | All six uniforms now agree on which side the badge goes. The mint headset and broad plum shoulders separate cleanly, but the warm ground eats the edges of Lindqvist's ears and cap. | Try a cooler, deeper blue behind all six. |
+| In place by day | The tab points to the roof. The corner of the frame is still heavy where the stroke meets the crop. | Inset the whole keyline. Test the longest name across several card widths. |
+| In place at night | The aerial is distinct. The plaster looks punched through in the 3× blowup. The mark just touches the wrist. | Try a lighter pad and move the mark up clear of both the hand and the claw. |

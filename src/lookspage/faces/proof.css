@@ -18,3 +18,5 @@ main svg { display: block; width: 100% }
 .in-place-day aside .face { position: absolute; left: 10px; top: 10px }
 .in-place-day strong { position: absolute; left: 110px; right: 10px; top: 62px; text-align: center; font: 850 22px/32px system-ui, sans-serif }
 .in-place-night canvas { width: 100%; image-rendering: pixelated }
+.in-place-day aside::before { content: ''; position: absolute; right: 100%; top: 70px; border: 12px solid transparent; border-right: 18px solid #123849 }
+.in-place-day aside::after { content: ''; position: absolute; right: calc(100% - 4px); top: 73px; border: 9px solid transparent; border-right: 15px solid #136372 }
