@@ -51,3 +51,31 @@ The advisor's line on every screen (5 to 12 words each, about 20 lines in all), 
 ## What hints the second half exists
 
 No text did. The strongpoint's helicopter and navy block (finding 4), "The insurers insist", and the word "bunker" for a domed building hint at a disaster, not at a body or a camera. The dome on the command center is the first thing the cut shows from inside, which is good continuity, not a hint.
+
+## The second play (step 5), on trunk at `c8386c8`
+
+Played the same day, 11:44 to 12:41, the same way (real events from a screenshot alone; `tools/proof/hand.ts`), on trunk at `c8386c8` (lane/proof2 merged with it at `8234f1b`, built and served by `vite preview`). A plain page picks a site of its own, so this was a different map from the first play. This time I did exactly what the advisor said, line by line. Frames are in `second/`.
+
+| Stage | Wall time | Then (first play) |
+| --- | --- | --- |
+| Seed round to the Funded card | about 6 min, no wrong click | 3.5 min, one missed click |
+| Series A, the four things the advisor asked first (tyrannosaurus, diplodocus, command center, walk) | 11:53 to 12:41 and not open: 48 min, 40 of them on the walk | 21.7 min to open, 17 on the walk |
+
+I stopped at 12:41 with the park not open, value $37.2M of $355M, and the advisor saying "The walk misses a viewing point. Reroute it, or change the order." Operations, the IPO and the opening were not reached by hand this time. The scripted players and `play:headless --input` reach them (see the scripts table in the README).
+
+What changed for a first-timer:
+
+- **Better: the ghost says why before the click.** `second/02-pen-first-try.jpg`. Red cells and "Off the site", "On water", "Touches a building", "Must join the walk" show on hover. The first pen and the command center went down at the first click. (First play: findings 2 and 5.)
+- **Better: the advisor walks you through the walk one step at a time.** "Guests need a walk. Out of the visitor center, past every pen, back." then "The walk has to come back to the visitor center", then, once closed, "Now a viewing point on the walk, at the tyrannosaurus fence." Clicking back onto the walk where the ghost says "Free" closes the loop (`second/06-first-loop.jpg`), and the guests appear at once. The first loop took 8 minutes, against 17.
+- **Better: the advisor now sends you to the animals.** Series A opened with "A tyrannosaurus next. Investors pay for the big one." and then the diplodocus (first play: finding 14). The tyrannosaur's arrival has its line, "Underwhelmed? That's apex predators for you." (finding 16, first half).
+- **Better: Numbers names the next best thing.** `second/09-numbers.jpg`: "Would add most: Guests want more to see: a triceratops pen on the walk. +$96.6M".
+- **Same: the camera stays at the tyrannosaur close-up** after its line (finding 16, second half), and **the top bar's button still jumps** from about (640, 64) to (806, 35) when the cost line fades (finding 3).
+- **Same: the value only falls while you do what the advisor asks.** `second/03-trex-ghost-value.jpg`, `second/04-diplodocus-value-falls.jpg`. "Investors pay for the big one", and the tyrannosaur's ghost says "Value -$28.0M". After the advisor's four steps the value had gone from $100M to $37.2M against $355M, with nothing on screen saying the animals pay back once guests can see them. (Finding 10; R66, R67.)
+- **New: the walk's end is not drawn.** `second/05-no-walk-end.jpg`. "Click in line with the walk's end" with no walk on the map; every cell beside the lab said "Must join the walk", and the one start that worked was behind the red visitor building, found by hovering.
+- **New: following the advisor's lines builds a loop that misses the pens it asks about next.** The loop it led me to went round pen 01 only. "Now a viewing point on the walk, at the tyrannosaurus fence": the platform I put on the walk between pens 01 and 03 went to pen 01 (`second/07-platform-faces-pen-01.jpg`), the advisor repeated the same line, and every cell against pen 03's fence said "Must be on the walk". Nothing said the walk passed one cell short of the fence. A pen shows no name on hover or click, and the seed animal and the tyrannosaur are both orange theropods, so I could not tell which pen was the tyrannosaur's.
+- **New: the site's own shape blocks the loop.** On this site the river runs one cell from pen 03's top corner and a ridge lies against its other side, so a walk round pens 03 and 04 cannot come back west except past pen 01. Rebuilding it took 26 undos (each refunds half) and about 20 minutes.
+- **New: the glass tunnel does nothing when clicked.** `second/08-glass-tunnel-silent.jpg`. "Click a pen in line with the walk": a click on pen 03 in line with the walk's end did nothing and said nothing.
+- **New: "Undo last walk cell" leaves a viewing platform standing alone** off the walk when the cell under it is undone.
+- **Unclear: the closed loop with both platforms on it still "misses a viewing point"** (`second/10-misses-a-viewing-point.jpg`), and swapping the two stops in Numbers did not change the line. Pen 04, the diplodocus the advisor asked for, is off the walk; if that is the reason, the line does not say so. The disabled "Open the park" gives no reason on hover.
+
+The new frames are JPEG, as the hand driver now saves them.
