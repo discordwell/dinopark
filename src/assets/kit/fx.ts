@@ -37,28 +37,6 @@ export function rigidAsset(name: AssetName, lengths: Record<string,number>, scul
   }}
 }
 
-/** Opacity approaches zero at the silhouette and builds through the thick middle of the volume. */
-export function vapor(color:string, density:number, additive=false) {
-  return new T.ShaderMaterial({
-    uniforms:{pigment:{value:new T.Color(color)},density:{value:density}},
-    transparent:true, depthWrite:false, blending:additive?T.AdditiveBlending:T.NormalBlending,
-    vertexShader:`varying vec3 n; varying vec3 eye;
-      void main(){vec4 p=vec4(position,1.);vec3 norm=normal;
-        #ifdef USE_INSTANCING
-          p=instanceMatrix*p;
-          norm=mat3(instanceMatrix)*(norm/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),
-            dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));
-        #endif
-        vec4 v=modelViewMatrix*p;n=normalMatrix*norm;eye=-v.xyz;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:`uniform vec3 pigment; uniform float density;varying vec3 n;varying vec3 eye;
-      void main(){vec3 N=normalize(n);float depth=max(0.,dot(N,normalize(eye)));
-        gl_FragColor=vec4(pigment*(.80+.20*N.y),density*pow(depth,1.8));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  })
-}
-
 /** Faceted hot solids retain a modulated edge under ACES. Vertex colour carries
  * the gradient through each piece, including the HDR emission. */
 export function incandescent(intensity: number) {
