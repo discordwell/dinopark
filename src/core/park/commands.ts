@@ -124,7 +124,8 @@ function groundRefusals(park: ParkState, cells: readonly SiteCell[], allowWalk: 
     if (hit.length > 0) out.push({ code: 'occupied', cells: hit, by })
   }
   if (!allowWalk) {
-    const walk = new Set(park.walk)
+    // The seed act's viewing point stands off the walk until the walk reaches it; it counts as walk.
+    const walk = new Set([...park.walk, ...park.views.flatMap((v) => v.cells)])
     const hit = cells.filter((c) => walk.has(c))
     if (hit.length > 0) out.push({ code: 'occupied', cells: hit, by: 'walk' })
   }
