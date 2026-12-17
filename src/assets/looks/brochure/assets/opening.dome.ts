@@ -1,0 +1,302 @@
+import { Group } from 'three'
+import { define } from '../definition.ts'
+import {
+  Cut,
+  PI,
+  arc,
+  instance,
+  type V,
+  paper,
+  cream,
+  mint,
+  blue,
+  sea,
+  glass,
+  ink,
+  gold,
+  red,
+  tile,
+} from '../ink.ts'
+import { rose, rim } from '../opening-stock.ts'
+import { light, type } from '../buildings-stock.ts'
+import { title, badge, stripe } from '../plates.ts'
+
+const black = '#071d27'
+function shell(m: Cut, broken: boolean) {
+  // The door and the tear are opposite, between meridians. The lower
+  // courses are nearly vertical so the tunnel can butt against the seal.
+  const profile = [
+    [8, 0],
+    [8, 0.39],
+    [7.95, 0.58],
+    [7.89, 1.87],
+    [7.67, 2.05],
+    [7.49, 2.81],
+    [7.35, 3.15],
+    [6.61, 4.53],
+    [5.13, 6.14],
+    [3.01, 7.41],
+    [1.2, 7.91],
+  ] as const
+  const colors = [sea, gold, cream, sea, ink, red, glass, '#11a0b7', blue, mint]
+  function point(i: number, j: number, offset = 0): V {
+    const [r, y] = profile[j]!,
+      [s, c] = arc(i, 32)
+    return [s * (r + offset), y, c * (r + offset)]
+  }
+  for (let i = 0; i < 32; i++) {
+    const cut = broken && i >= 14 && i < 18
+    const mouth = i === 0 || i === 31
+    for (let j = 0; j < 10; j++) {
+      if ((mouth && j < 6) || (cut && j >= 2 && j < 8)) continue
+      m.quad(colors[j]!, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
+      if (j >= 6 && !m.night) {
+        m.quad(
+          glass,
+          point(i - 0.034, j, 0.023),
+          point(i + 0.034, j, 0.023),
+          point(i + 0.034, j + 1, 0.023),
+          point(i - 0.034, j + 1, 0.023),
+        )
+      }
+      if (i % 4 === 2 || (j >= 6 && i % 4 === 0)) {
+        m.surface = tile.leaflet
+        m.quad(
+          paper,
+          point(i - 0.07, j, 0.07),
+          point(i + 0.07, j, 0.07),
+          point(i + 0.07, j + 1, 0.07),
+          point(i - 0.07, j + 1, 0.07),
+        )
+        if (j >= 2) m.beam(m.night ? paper : cream, point(i, j, -0.12), point(i, j + 1, -0.12), 0.135)
+        m.surface = tile.enamel
+      }
+    }
+    if (!mouth && !cut) m.beam(sea, point(i, 5, -0.12), point(i + 1, 5, -0.12), 0.19)
+    if (!m.night && i % 4 === 1) {
+      m.tri(paper, point(i + 0.21, 7, 0.035), point(i + 0.58, 7, 0.035), point(i + 1.04, 8, 0.05))
+    }
+  }
+  m.post(gold, 0, 7.88, 0, 1.52, 0.185, 1.32, 16)
+  m.post(red, 0, 8.02, 0, 1.23, 0.13, 1.08, 16)
+  for (const s of [-1, 1])
+    m.at([0, s > 0 ? 8.095 : 7.78, 0], 0, () => rose(m, [0, 0, 0], 1.02), 1, 0, (-s * PI) / 2)
+  m.disc(ink, 0, 0.036, 0, 8, 8, 32)
+  m.disc('#66989f', 0, 0.041, 0, 7.48, 7.48, 32)
+  m.at(
+    [0, 0.049, 1.91],
+    0,
+    () => {
+      rim(m, 2.62, 0.078, 0.004, gold, 32)
+      rim(m, 2.46, 0.04, 0.004, paper, 32)
+      rose(m, [0, 0, 0.01], 2.19)
+    },
+    1,
+    0,
+    -PI / 2,
+  )
+  m.shadowShape((c) =>
+    c.lathe(
+      ink,
+      [
+        [0, 8, 8],
+        [3.2, 7.39, 7.39],
+        [6.3, 5, 5],
+        [8, 0.72, 0.72],
+      ],
+      16,
+    ),
+  )
+}
+
+function exit(m: Cut) {
+  for (const s of [-1, 1]) {
+    m.box(sea, s * 1.51, 1.58, 7.44, 0.59, 3.16, 1.14)
+    m.box(ink, s * 1.33, 1.52, 7.1, 0.28, 3.04, 0.67)
+    m.box(paper, s * 1.57, 1.54, 6.87, 0.24, 3.08, 0.28)
+    light(m, [s * 1.24, 1.6, 6.735], 0.086, 2.53)
+    m.box(gold, s * 1.57, 0.36, 6.72, 0.35, 0.72, 0.14)
+    for (let i = 0; i < 3; i++)
+      m.at([s * (2.02 + i * 0.39), 1.57, 6.64 - i * 0.17], PI, () => {
+        m.surface = tile.leaflet
+        for (const k of [-1, 1]) m.beam(paper, [s * 0.105, 0, 0], [-s * 0.125, k * 0.33, 0], 0.098)
+        m.surface = tile.enamel
+      })
+    m.at([s * 0.76, 0.057, 4.45], 0, () => m.panel(cream, 0, 0, 0, 0.1, 7.14), 1, 0, -PI / 2)
+  }
+  m.box(ink, 0, 3.28, 7.08, 3.72, 0.7, 1.83)
+  m.box(cream, 0, 3.67, 6.98, 3.76, 0.09, 1.23)
+  m.at([0, 3.32, 6.136], PI, () => {
+    m.surface = tile.enamelRed
+    m.panel(red, 0, 0, 0, 3.52, 0.55)
+    m.surface = tile.lit
+    type(m, 'E', -0.55, 0, 0.014, 0.435, 0.417)
+    for (const s of [-1, 1]) {
+      m.at([-0.16, 0, 0.015], 0, () => m.panel(paper, 0, 0, 0, 0.48, 0.077), 1, s * 0.973)
+      for (let i = -1; i < 2; i++) m.panel(paper, s * 1.23, i * 0.123, 0.013, 0.56, 0.047)
+    }
+    type(m, 'IT', 0.394, 0, 0.014, 0.78, 0.417)
+    m.surface = tile.enamel
+  })
+  light(m, [0, 2.916, 6.42], 2.43, 0.078, false, 0.33)
+  m.at([0, 2.21, 7.996], 0, () => m.label(title, 0, 1.107, 0.015, 3.41, 0.54))
+}
+
+// The renderer supplies bunker.console at Z -6.9. A chart repeater over
+// its three low screens is in the breakaway part of the pressure shell.
+function chart(m: Cut) {
+  m.at([0, 2.29, -7.03], 0, () => {
+    m.box(ink, 0, 0, 0, 3.47, 1.33, 0.25)
+    m.surface = tile.leaflet
+    m.panel(sea, 0, 0, 0.131, 3.34, 1.225)
+    m.panel(black, 0, 0, 0.138, 3.25, 1.14)
+    m.panel(mint, 0, 0.52, 0.145, 3.25, 0.036)
+    // A plan in the same 2:1 diamonds as the park above.
+    const map = (x: number, y: number, z: number): V => [(x - y) * 0.141 + 0.033, (x + y) * 0.074 - 0.081, z]
+    function lot(x: number, y: number, w: number, d: number, c: string, z = 0.154) {
+      m.quad(c, map(x, y, z), map(x + w, y, z), map(x + w, y + d, z), map(x, y + d, z))
+    }
+    m.surface = tile.lit
+    for (const [x, y, w, h] of [
+      [-5, -1, 3, 2],
+      [1, -4, 2, 3],
+      [1, 1, 3, 2],
+      [-3, 2, 2, 2],
+      [-1.5, -3, 1, 2],
+    ] as const) {
+      lot(x, y, w, h, '#28605f')
+      lot(x + 0.16, y + 0.16, w - 0.32, h - 0.32, '#18353b', 0.157)
+      lot(x + 0.42, y + 0.4, 0.56, 0.56, mint, 0.16)
+    }
+    for (const [x, y, w, h] of [
+      [-5, 1.27, 5.17, 0.19],
+      [-4, -0.5, 0.18, 2],
+      [0, -4.49, 0.2, 8.71],
+      [0, -0.36, 4.48, 0.21],
+      [0, 3.26, 4.48, 0.19],
+      [4.31, -0.36, 0.18, 3.74],
+      [-2, -3.56, 2, 0.22],
+    ] as const)
+      lot(x, y, w, h, '#446c63', 0.17)
+    lot(-0.5, -4.82, 1.11, 0.78, paper, 0.18)
+    m.surface = tile.leaflet
+    for (let i = 0; i < 5; i++) m.panel(mint, 1.29, -0.082 * i + 0.022, 0.161, 0.33 - i * 0.043, 0.036)
+    m.label(badge, -1.29, 0.171, 0.16, 0.478, 0.455, true)
+    m.label(title, -1.29, -0.177, 0.16, 0.56, 0.149, true)
+    lightRow(m, 1.305, 0.365, 0.173, 4, false)
+    m.surface = tile.enamel
+  })
+}
+function lightRow(m: Cut, x: number, y: number, z: number, n: number, alarm: boolean) {
+  const prev = m.surface
+  m.surface = alarm ? tile.stop : tile.lit
+  for (let k = 0; k < n; k++) m.panel(k % 3 ? paper : gold, x + (k - (n - 1) / 2) * 0.104, y, z, 0.059, 0.047)
+  m.surface = prev
+}
+
+function wings(m: Cut, broken: boolean) {
+  for (const s of [-1, 1]) {
+    m.at([s * 2.29, 0, -6.43], -s * 0.51, () => {
+      m.box(sea, 0, 0.8, 0, 1.44, 1.5, 0.64)
+      m.box(ink, 0, 1.4, 0.17, 1.28, 1.82, 0.47)
+      m.surface = tile.leaflet
+      m.panel(glass, 0, 1.61, 0.41, 1.17, 1.22)
+      m.panel(ink, 0, 1.71, 0.42, 1.04, 0.73)
+      for (let i = -2; i <= 2; i++) {
+        m.panel(sea, i * 0.187, 1.7, 0.43, 0.105, 0.46)
+        m.panel(mint, i * 0.187, 1.7 + 0.126 * Math.cos(i * 4), 0.44, 0.136, 0.077)
+      }
+      m.label(stripe, 0, 0.42, 0.41, 1.14, 0.16)
+      lightRow(m, 0, 2.157, 0.428, 9, broken && s < 0)
+      m.box(cream, 0, 0.935, 0.47, 1.42, 0.168, 0.74)
+      m.surface = tile.enamel
+      for (let i = -2; i <= 2; i++) m.box(i === -2 ? red : ink, i * 0.237, 1.04, 0.616, 0.13, 0.067, 0.13)
+      m.panel(ink, 0, 1.19, 0.42, 0.988, 0.151)
+      lightRow(m, 0, 1.191, 0.44, 7, false)
+      m.box(ink, 0, 2.37, 0.214, 0.59, 0.084, 0.31)
+      light(m, [0, 2.48, 0.216], 0.421, 0.123, broken, 0.22)
+    })
+  }
+}
+
+function torn(m: Cut) {
+  // Bent ribs with the bright raw edge showing. Leave the middle empty
+  // through the full height of the grip's return arc.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const y = 1.12 + i * 0.708,
+        x = s * (3.06 - i * 0.099)
+      const a: V = [x, y, -7.24 + i * 0.27],
+        b: V = [x - 0.14 * s, y + 0.83, -6.99 + i * 0.26]
+      const tip: V = [
+        x * (0.55 + 0.28 * Math.cos(4 * i + s)),
+        y + 0.13 + Math.sin(3 * i + s) * 0.46,
+        -6.51 + i * 0.25 + 0.38 * Math.sin(3 * i),
+      ]
+      const crease: V = [x * 0.8, y + 0.65, -6.31 + i * 0.3]
+      m.surface = tile.leaflet
+      m.tri(i % 2 ? sea : glass, a, b, crease)
+      m.tri(i % 2 ? mint : ink, a, crease, tip)
+      m.tri(paper, [tip[0] + s * 0.16, tip[1] + 0.09, tip[2]], crease, tip)
+      m.surface = tile.enamel
+    }
+    // Twisted sill and teeth of the torn-away chart surround, visible
+    // even from the level eye, beneath the remaining overhead ribs.
+    m.surface = tile.leaflet
+    const end: V = [s * 1.74, 2.82 + s * 0.29, -6.94]
+    m.beam(cream, [s * 2.94, 3.18, -6.58], end, 0.128)
+    m.tri(blue, end, [s * 2.18, 3.31, -6.62], [s * 1.42, 2.39 + s * 0.15, -6.77])
+    m.tri(mint, end, [s * 1.21, 3.18, -6.47], [s * 1.35, 2.91, -6.66])
+    m.tri(cream, [s * 1.56, 1.59, -6.71], [s * 0.51, 1.62, -6.71], [s * 1.27, 1.85, -6.43])
+    m.beam(sea, end, [s * 1.28, 2.37 + s * 0.28, -6.58], 0.113)
+    m.beam(ink, end, [s * 1.63, 1.85, -6.72], 0.051)
+    m.surface = tile.enamel
+    const kink: V = [s * 2.12, 2.98 + s * 0.28, -5.99]
+    m.beam(cream, [s * 2.37, 4.52, -6.09], kink, 0.153)
+    m.beam(ink, kink, [s * 1.24, 3.42 + s * 0.46, -5.58], 0.165)
+    for (let j = 0; j < 2; j++) {
+      const x = kink[0] - s * 0.21 * j,
+        y = kink[1] - 0.39 * j
+      m.beam(black, kink, [x, y - 0.68, -5.73], 0.058)
+      m.beam(black, [x, y - 0.68, -5.73], [x - s * 0.23, y - 1.11, -5.81], 0.059)
+    }
+    for (let i = 0; i < 5; i++) {
+      m.at(
+        [s * (i * 0.42 + 0.15), 0.095, -5.81 + Math.sin(i * 2.38) * 0.43],
+        i * 3.73,
+        () => m.box(i % 2 ? glass : cream, 0, 0, 0, 0.37, 0.061, 0.23),
+        1,
+        0.27,
+      )
+    }
+  }
+  m.at(
+    [-1.42, 1.56, -6.52],
+    0.48,
+    () => {
+      m.box(ink, 0, 0, 0, 0.73, 0.79, 0.184)
+      m.label(badge, 0, 0, 0.094, 0.57, 0.55, true)
+    },
+    1,
+    0.43,
+  )
+}
+
+export default define('opening.dome', (press) => {
+  const root = new Group()
+  for (const breached of [false, true]) {
+    const m = new Cut(press)
+    shell(m, breached)
+    exit(m)
+    wings(m, breached)
+    if (breached) torn(m)
+    else chart(m)
+    const room = m.finish()
+    room.visible = !breached
+    root.add(room)
+  }
+  return instance(root, { idle: 1, breached: 1 }, (clip) => {
+    root.children[0]!.visible = clip !== 'breached'
+    root.children[1]!.visible = clip === 'breached'
+  })
+})
