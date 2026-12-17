@@ -256,7 +256,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
     const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
     if (sign.textContent !== say) sign.textContent = say
-    const line = helpLine(game, ui)
+    const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
     sound?.play(soundsOf(view, events), listenerOf(view))
     stage.render()
