@@ -401,3 +401,9 @@ export const EYES = {
     'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75, warn: [0, 4.58, 3.48, 0.92] },
   },
 } as const
+
+/**
+ * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
+ * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
+ */
+export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const

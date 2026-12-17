@@ -22,6 +22,7 @@ import { createCables } from '../scene/cable.ts'
 import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
+import { arrivalScenery } from '../scene/arrival.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
@@ -51,22 +52,24 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // the assets as they are.
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
+  // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
+  const stillViews = breach ? [...scenery.entities, ...arrivalScenery(scenery.entities)] : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
-  const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
+  const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts), the eyes on you points of their own.
   const marks = printer ? createMarks(printer) : null
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   const eyes = printer ? createFarPoints(printer.viewport, printer.depth, 'over') : null
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
-  const stillMarks = printer ? scenery.entities.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
+  const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
   const movingMarks = createMovingLights((asset) => !asset.startsWith('animal.') && !asset.startsWith('person.') && !asset.startsWith('fp.') && !asset.startsWith('fx.'))
   if (points && printer) printer.over.add(points.object)
   if (eyes && printer) printer.over.add(eyes.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
-  still.sync(scenery.entities)
+  still.sync(stillViews)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
