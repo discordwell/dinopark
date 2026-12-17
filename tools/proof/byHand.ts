@@ -1,0 +1,145 @@
+/**
+ * Unit `proof`. The run a person plays first, with real mouse and keyboard events (input.ts): the
+ * seed by clicks, the demo walk by keys and mouse, Series A's pens, walk, views, stations and
+ * buildings by clicks, the console by its buttons, the cards by Enter, and the breach by keys and
+ * mouse following the proof player's route. Commands no palette click makes yet (setTier,
+ * orderStops, placeGlass, inspect) go through window.__dino and are logged, so the gap shows.
+ */
+import type { Page } from 'playwright'
+import type { BuilderCommand } from '../../src/contract/builder.ts'
+import type { GameState } from '../../src/contract/game.ts'
+import { PEN_WALK } from '../../src/core/data/risk.ts'
+import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
+import { THRILL_SEEKER } from '../../src/testing/parks.ts'
+import { aim, button, clickCells, distance, keyboard, pickTool, state, step, turn, view, wrapAngle, yawTo } from './input.ts'
+import { idsOf, seedSteps, seriesASteps } from './plan.ts'
+import { proofPlayer } from './player.ts'
+
+export interface HandLog {
+  (line: string): void
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** Places one command by palette and map clicks; false when the palette has no entry for it. */
+async function place(page: Page, command: BuilderCommand, log: HandLog): Promise<void> {
+  const before = await state(page)
+  if (await pickTool(page, command)) {
+    const cells = clickCells(command)
+    for (const [i, cell] of cells.entries()) {
+      const at = await aim(page, cell)
+      if (i === cells.length - 1 && command.kind !== 'extendWalk' && !same(at.command, command)) {
+        throw new Error(`the ghost under the pointer would send ${JSON.stringify(at.command)}, not ${JSON.stringify(command)}`)
+      }
+      await page.mouse.click(at.x, at.y)
+      await step(page, 0)
+      await step(page, 0)
+    }
+    await page.keyboard.press('Escape')
+    const after = await state(page)
+    if (same(after, before)) throw new Error(`clicking ${command.kind} changed nothing`)
+    if ('park' in after && 'park' in before && command.kind === 'extendWalk' && after.park.walk.length !== before.park.walk.length + command.cells.length) {
+      throw new Error(`the walk clicks laid ${after.park.walk.length - before.park.walk.length} cells, the plan ${command.cells.length}`)
+    }
+    log(`  clicked ${command.kind}`)
+    return
+  }
+  const act = before.act === 'seed' ? 'seed' : 'build'
+  const result = await page.evaluate((i) => window.__dino!.act(i), { act, input: { kind: 'command', command } } as const)
+  if (!result?.ok) throw new Error(`${command.kind} refused: ${JSON.stringify(result)}`)
+  log(`  by command (no click path): ${command.kind}`)
+}
+
+/** A pen walk with W, E and the mouse: to the sweet spot, back to the gate, hold E there. */
+async function penWalk(page: Page, log: HandLog): Promise<void> {
+  const keys = keyboard(page)
+  await page.mouse.click(480, 300)
+  for (let i = 0; i < 400; i++) {
+    const s = await state(page)
+    const walk = 'walk' in s ? s.walk : null
+    if (!walk) break
+    const goal = walk.sweetSpot.found ? walk.gate : walk.sweetSpot.at
+    const p = walk.player
+    const off = wrapAngle(yawTo(p.at, goal) - p.yaw)
+    if (Math.abs(off) > 0.08) await turn(page, off)
+    const far = distance(p.at, goal) > PEN_WALK.findRadius / 2
+    await keys.set(far ? ['KeyW'] : walk.sweetSpot.found ? ['KeyE'] : [])
+    await step(page, far ? 0.5 : 0.2)
+  }
+  await keys.set([])
+  log('  walked the pen by keys and mouse')
+}
+
+export async function playByHand(page: Page, log: HandLog, shot: (what: string) => Promise<void>): Promise<GameState> {
+  const plan = THRILL_SEEKER
+  // The seed act.
+  for (const s of seedSteps(plan)) await place(page, s(idsOf((await state(page) as Extract<GameState, { act: 'seed' }>).park, plan)), log)
+  await shot('hand-seed')
+  await button(page, 'Walk into the demo pen')
+  await penWalk(page, log)
+  await button(page, 'Present the demo')
+  await page.keyboard.press('Enter')
+  await step(page, 0)
+  if ((await state(page)).act !== 'build') throw new Error('Enter on the demo day card did not start Series A')
+  // Series A.
+  for (const s of seriesASteps(plan)) {
+    const st = await state(page)
+    if (st.act !== 'build') throw new Error(`left the build act early: ${st.act}`)
+    const command = s(idsOf(st.park, plan))
+    await place(page, command, log)
+    // An inspection is a pen walk; walk it by hand too.
+    if ((await state(page) as { walk?: unknown }).walk) await penWalk(page, log)
+  }
+  await shot('hand-build')
+  await button(page, 'Open the park')
+  if ((await state(page)).act !== 'operations') throw new Error('Open the park did not open it')
+  // The console, by its buttons.
+  let dispatched = 0
+  for (let i = 0; i < 2000; i++) {
+    const s = await state(page)
+    if (s.act !== 'operations') break
+    const v = await view(page)
+    if (v.screen !== 'console') throw new Error(`the console is not up: ${v.screen}`)
+    if (s.ops.alarms.some((a) => a.state.phase === 'loose')) {
+      await button(page, 'Dispatch from')
+      if (dispatched++ === 0) await shot('hand-dispatch')
+      continue
+    }
+    if (s.ops.phase.phase === 'betweenDays') {
+      await button(page, s.ops.day < s.ops.lastDay ? 'Start day' : 'Ring the IPO bell')
+      continue
+    }
+    await step(page, 1)
+  }
+  log(`  dispatched ${dispatched} teams by the console's buttons`)
+  if ((await state(page)).act !== 'ipo') throw new Error('the bell did not lead to the IPO card')
+  await page.keyboard.press('Enter')
+  await step(page, 0)
+  // The breach, by keys and mouse along the proof player's route.
+  const player = proofPlayer(plan)
+  const keys = keyboard(page)
+  let fired = 0
+  await page.mouse.click(480, 300)
+  for (let i = 0; i < 6000; i++) {
+    const s = await state(page)
+    if (s.act !== 'breach') break
+    const move = player.next(s)
+    const input = move.act && 'hold' in move.act ? move.act.hold : null
+    if (input) {
+      if (input.yawDelta) await turn(page, input.yawDelta)
+      const codes = [input.moveZ && input.moveZ > 0 ? 'KeyW' : '', input.sprint ? 'ShiftLeft' : '', input.use ? 'KeyE' : ''].filter(Boolean)
+      await keys.set(codes)
+      if (input.fire) {
+        await page.mouse.down()
+        await page.mouse.up()
+        fired++
+      }
+      if (input.choose === 'escape') await keys.press('Digit2')
+      if (input.choose === 'contain') await keys.press('Digit1')
+    }
+    await step(page, move.step ?? 0)
+  }
+  await keys.set([])
+  log(`  breach by keys and mouse, ${fired} shots fired by click`)
+  return state(page)
+}

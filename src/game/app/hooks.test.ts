@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, GameInput, GameState } from '../../contract/game.ts'
 import { alarmId, seedOf } from '../../core/ids.ts'
-import { IDLE_UI } from '../../core/view/screen.ts'
+import { IDLE_UI, screenOf } from '../../core/view/screen.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { createSession } from './hooks.ts'
+import { createSession } from './session.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const level = corridorLevel()
@@ -100,5 +100,25 @@ describe('the session behind window.__dino', () => {
     expect(result).toMatchObject({ ok: false, refusal: { code: 'ended' } })
     expect(session.game).toBe(breach)
     expect(session.events).toEqual([])
+  })
+
+  // Found by playing seed 1 (2026-12-17): a siren during the test ride paused the day, the ride only
+  // took walk ticks and showed first person, so the alarm could never be answered and the day never ended.
+  it('section 6, r43: a siren during the test ride shows the console, and its dispatch takes a tick', () => {
+    const loose = { id: alarmId(0), pen: 0, day: 3, startedTick: 0, state: { phase: 'loose' } }
+    const ops = { day: 3, lastDay: 6, phase: { phase: 'day', tickInDay: 10 }, speed: 1, alarms: [loose], schedule: [], consoleBreaches: 1, replacing: [], testRide: null }
+    const walk = { purpose: 'testRide', pen: 0 }
+    const riding = { ...breach, act: 'operations', walk, ops } as unknown as GameState
+    expect(screenOf(riding, IDLE_UI)).toBe('console')
+    expect(screenOf({ ...riding, ops: { ...ops, alarms: [] } } as unknown as GameState, IDLE_UI)).toBe('firstPerson')
+    const { session, inputs } = recording(riding)
+    const command = { kind: 'dispatch', alarm: alarmId(0), station: cell(14, 10), rounds: 'stun' } as const
+    session.act({ act: 'operations', input: { kind: 'tick', input: { command } } })
+    session.tick()
+    session.tick()
+    expect(inputs).toEqual([
+      { act: 'operations', input: { kind: 'tick', input: { command } } },
+      { act: 'operations', input: { kind: 'walk', input: IDLE_INPUT } },
+    ])
   })
 })
