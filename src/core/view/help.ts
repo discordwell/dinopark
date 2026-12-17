@@ -6,29 +6,31 @@
  */
 import type { GameState } from '../../contract/game.ts'
 import type { ScreenUi } from '../../contract/view.ts'
-import { HOLDS } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { BREACH_HUD } from '../data/look.ts'
+import { promptOf } from './firstPersonView.ts'
 import { openingLine } from './opening.ts'
 
 /** What the player plays the first-person half with: keys and the mouse, or the touch controls (src/game/tech/touch.ts). */
 export type Controls = 'keys' | 'touch'
 
-/** The first-person lines' words for each kind of controls. */
-const WORDS: Readonly<Record<Controls, Readonly<Record<'use' | 'map' | 'shoot' | 'flare' | 'choose' | 'escape', string>>>> = {
+/**
+ * The first-person half's words for each kind of controls, set in the look's type over the night
+ * (src/game/fp/hud.ts). R35 and the owner's "There's way too much text": one short instruction, only
+ * where the player would otherwise be stuck, gone when acted on.
+ */
+const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'map' | 'contain', string>>>> = {
   keys: {
-    use: 'hold E',
-    map: 'hold M for the map',
-    shoot: 'click to shoot, F throws a flare',
-    flare: 'Throw a flare (F)',
-    choose: 'Press 1 to go back and contain the park, or 2 to escape by helicopter.',
-    escape: 'Press 2 to escape by helicopter.',
+    move: 'W A S D to walk, the mouse to look',
+    use: 'Hold E',
+    map: 'Hold M for the map',
+    contain: 'Throw a flare (F) into its pen, then hold E at the gate',
   },
   touch: {
-    use: 'hold Use',
-    map: 'hold Map for the map',
-    shoot: 'Fire shoots, Flare throws a flare',
-    flare: 'Throw a flare (Flare)',
-    choose: 'Tap Contain to go back and contain the park, or Escape to leave by helicopter.',
-    escape: 'Tap Escape to leave by helicopter.',
+    move: 'The left thumb walks, a drag on the right looks',
+    use: 'Hold Use',
+    map: 'Hold Map for the map',
+    contain: 'Throw a flare into its pen, then hold Use at the gate',
   },
 }
 
@@ -46,19 +48,25 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
       return ''
     case 'breach': {
       const b = state.breach
+      // A player who has walked, or has been here before a reload, knows how.
+      const walked = b.player.walkedMetres >= BREACH_HUD.moveHintMetres || b.reloads > 0
       switch (b.phase) {
         case 'bunker':
           return openingLine(state, controls)
         case 'crossing':
-          return b.relaysOn.every(Boolean)
-            ? `Every relay is on: get to the strongpoint (${words.map}).`
-            : `Find a relay (${words.map}), stand at it and ${words.use} for ${HOLDS.relaySeconds} seconds; ${words.shoot}, walk into a station to refill and save.`
+          // A relay is found by its light and the lamps say when it comes on; the words only say how to work it.
+          if (b.holding) return ''
+          if (promptOf(state)?.key === 'interact') return words.use
+          if (!walked) return words.move
+          if (!b.relaysOn.some(Boolean) && b.tick / TICK_HZ >= BREACH_HUD.mapHintSeconds) return words.map
+          return ''
         case 'atStrongpoint':
-          return state.level.ending.containOffered ? words.choose : words.escape
+          // The two buttons on the HUD say it.
+          return ''
         case 'contain':
-          return `${words.flare} into the headline's pen, then ${words.use} at its gate for ${HOLDS.containSeconds} seconds.`
+          return b.holding ? '' : words.contain
         case 'ended':
-          return 'The breach is over.'
+          return ''
       }
       return ''
     }

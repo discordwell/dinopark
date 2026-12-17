@@ -19,6 +19,7 @@ describe('helpLine', () => {
   it('r1, R35: every act of a scripted run says one next step, never two at once', () => {
     let state: GameState = newGame(seedOf(1))
     const seen = new Set<string>()
+    const breachLines: string[] = []
     let last = ''
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
       const line = helpLine(state, IDLE_UI)
@@ -37,8 +38,13 @@ describe('helpLine', () => {
       const card = view.screen === 'card'
       // Exactly one of: the help line, the advisor, a card's own button. The opening (R41) says at
       // most one, and nothing where the scene itself shows the way (2026-12-17: its first seconds need no words).
-      const opening = state.act === 'breach' && state.breach.opening !== null
-      expect([line.length > 10, advice.length > 10, card].filter(Boolean).length).toBe(opening && line === '' ? 0 : 1)
+      // The breach after it says what the world cannot, so it may say nothing too (R35, R57: a relay is
+      // found by its light), and only briefly.
+      const said = [line.length > 5, advice.length > 10, card].filter(Boolean)
+      if (state.act === 'breach') {
+        expect(said.length).toBeLessThanOrEqual(1)
+        if (state.breach.opening === null) breachLines.push(line)
+      } else expect(said).toHaveLength(1)
       seen.add(state.act)
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
@@ -46,6 +52,9 @@ describe('helpLine', () => {
     seen.add(state.act)
     expect(helpLine(state, IDLE_UI)).toMatch(/Play again/)
     expect([...seen]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
+    // The owner: "There's way too much text." In the breach, a short line, and none for most of it.
+    expect(Math.max(...breachLines.map((l) => l.length))).toBeLessThanOrEqual(60)
+    expect(breachLines.filter((l) => l === '').length).toBeGreaterThan(breachLines.length / 2)
   }, 180_000)
 
   it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {
@@ -60,6 +69,6 @@ describe('helpLine', () => {
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
     // The opening names the left thumb only where a touch player is stuck (src/core/view/opening.test.ts);
     // the scripted player never is, so here the touch controls are named by the later lines.
-    expect([...lines].join(' ')).toMatch(/hold Use/)
+    expect([...lines].join(' ')).toMatch(/[Hh]old Use/)
   }, 180_000)
 })

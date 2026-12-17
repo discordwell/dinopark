@@ -17,6 +17,10 @@ export interface NightPrint extends Print {
   readonly viewport: T.Vector2
   /** What the last frame's scene cost the renderer, before the last pass's one triangle. */
   readonly cost: { calls: number; triangles: number }
+  /** Drawn over the printed frame at its resolution with the scene's camera: the far lights (points.ts), which read the scene's depth themselves. */
+  readonly over: T.Scene
+  /** The scene's depth of the last frame. */
+  readonly depth: T.Texture
   dispose(): void
 }
 
@@ -72,10 +76,13 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
   const flat = new T.OrthographicCamera()
   const canvas = renderer.domElement
   const cost = { calls: 0, triangles: 0 }
+  const over = new T.Scene()
 
   return {
     viewport,
     cost,
+    over,
+    depth: frame.depthTexture,
     fit(width, height) {
       const rows = P.rows
       const cols = Math.max(1, Math.round((rows * width) / Math.max(1, height)))
@@ -96,6 +103,10 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
       cost.triangles = renderer.info.render.triangles
       renderer.setRenderTarget(null)
       renderer.render(press, flat)
+      const clears = renderer.autoClear
+      renderer.autoClear = false
+      renderer.render(over, camera)
+      renderer.autoClear = clears
     },
     dispose() {
       canvas.style.imageRendering = ''

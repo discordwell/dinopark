@@ -77,7 +77,8 @@ export const NIGHT_PRINT = {
 /**
  * Lights an asset carries in its breach form, in the asset's own frame (metres, +Z its front) with
  * the lamp model's power: the scene lights them wherever the asset stands. Copied from the look's
- * test page (src/lookspage/brochure/main.ts) until the assets carry them themselves.
+ * test page (src/lookspage/brochure/main.ts) for the look's assets that do not carry their own yet
+ * (the buildings carry theirs: buildingLights, src/game/scene/night.ts entityLights).
  */
 export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [number, number, number, number])[]>>> = {
   'building.visitor-center': [
@@ -95,6 +96,68 @@ export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [n
   ],
 }
 
+/**
+ * Lights an asset carries only in one clip, in the same frame and power as ASSET_LIGHTS. The
+ * console's three screens light the dome in the opening (R41: the dome lit by its console), half a
+ * metre in front of them at their height; dead, they are dark.
+ */
+export const CLIP_LIGHTS: Readonly<Partial<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, number])[]>>>>> = {
+  'bunker.console': { idle: [[0, 1.3, 0.5, 2]] },
+}
+
+/**
+ * Lights seen through the dark (R57: darkness hides the world, never the way). Every lit lamp, a
+ * station's lamp, the lights the scenery carries (ASSET_LIGHTS: a gate's red beacons, the hall's
+ * windows), a relay's lantern and the strongpoint's deck lamps show as a small hard point, drawn
+ * over the printed frame (src/game/scene/points.ts) out to `reach` metres while the geometry still
+ * ends at NIGHT_PRINT.far. No glow and no halo: `sizes` frame pixels by distance (the first size
+ * whose metres the light is within, else one pixel), the value full to `full` metres and falling to
+ * `farShare` of it at `reach`, stepped to RGB555 with the look's Bayer threshold. Nearer than
+ * `nearFrom` to `nearBy` metres the point fades out, where the lamp's own glass carries it. A point
+ * is drawn `pull` metres toward the eye, so its own glass does not hide it.
+ */
+export const FAR_LIGHTS = {
+  reach: 120,
+  full: 45,
+  farShare: 0.42,
+  nearFrom: 6,
+  nearBy: 11,
+  pull: 1.6,
+  sizes: [
+    [22, 3],
+    [60, 2],
+  ],
+  /**
+   * How each kind of light shows: red (NIGHT_PRINT.signal, else white), `pulse` as the lamp model's
+   * red breathes, `blinkHz` for a hard on and off (0 steady), and `bigger` frame pixels added to its
+   * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
+   */
+  kinds: {
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0 },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0 },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1 },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1 },
+  },
+  /** A white light's colour. */
+  white: [0.94, 1, 0.97],
+  /** Points an asset shows by its clip, in its own frame (metres, +Z its front), and their kind. */
+  carried: {
+    // The beacon's lantern (src/assets/markers/relay.ts): blinking red while its relay is dead, the thing to find; white once on.
+    'marker.relay': { dead: [[0, 9.76, 0, 'relayDead']], on: [[0, 9.76, 0, 'relayOn']] },
+  },
+} as const
+
+/**
+ * The kerb along every edge of the paving at night (src/game/scene/kerb.ts), so the walk separates
+ * from the lawn within the eye light's reach (R57): metres high and wide, its inner face this far
+ * inside the paving's edge, its colour (display RGB) before the night's print, and the step its
+ * runs are laid in.
+ */
+export const KERB = { height: 0.24, width: 0.4, inset: 0.04, colour: 0xf2efe6, step: 0.5 } as const
+
+/** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
+export const REFLECTIVE = { kerb: 2.4 } as const
+
 /** How wet each stand-in ground prints under the lamps (0 dry to 1 puddled); others are dry. The look's own paving is wet by its own paint. */
 export const WET_GROUND = {
   'ground.park': 0.35,
@@ -111,6 +174,8 @@ export const NIGHT_LIGHTS = {
   muzzle: { power: 7, seconds: 0.08 },
   relayOn: { power: 12, seconds: 1.2 },
   alarm: { power: -5, hz: 0.6 },
+  /** A dead relay's lantern lights the top of its beacon red, blinking with its far point (FAR_LIGHTS.kinds.relayDead), within `within` metres. */
+  relayLantern: { power: -7, within: 40 },
 } as const
 
 /**
@@ -123,6 +188,15 @@ export const MOVING_REACH = {
   'station.ammo': 60,
   'fence.electric': 130,
 } as const
+
+/**
+ * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
+ * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
+ * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
+ * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
+ * breach.
+ */
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {

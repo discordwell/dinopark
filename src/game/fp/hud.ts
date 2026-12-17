@@ -1,42 +1,60 @@
 /**
- * Unit `fp-view`. The first-person HUD as plain DOM in the overlay: the detail, ammunition and
- * flares, relays, the objective, the prompt, the headline's tell (R13), captions, the roll call
- * (R5) and the map while M or Tab is held.
+ * Unit `fp-view`. The first-person HUD as plain DOM in the overlay, drawn at the window's resolution
+ * over the low-resolution night in the look's night palette (the copier's grey and signal red) and
+ * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
+ * the world says. Each element is small and separate, built from the view model's facts:
+ *
+ * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
+ * - the detail, a mark each, only when something happens to one of them, then it fades;
+ * - the hold at a relay or a gate, as a bar that fills;
+ * - the headline's tell (R13), a red pulse at the frame's edge;
+ * - the strongpoint's choice, two buttons;
+ * - the map while M or Tab is held.
+ *
+ * The one instruction a player may need is the help line (src/core/view/help.ts), set in the same
+ * type here. The objective, the relays' count, the roll call and the captions are not drawn: a
+ * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
+import { BREACH_HUD } from '../../core/data/look.ts'
 import { drawMap } from './map.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
-/** Seconds a caption stays after the frame that raised it. */
-const CAPTION_SECONDS = 2.5
 const MAP_KEYS = ['KeyM', 'Tab']
 
+/** The look's night palette (NIGHT_PRINT.paper at full and dim value, and signal red) and its type. */
 const CSS = `
-.fp-hud{position:absolute;inset:0;pointer-events:none;font:15px/1.35 ui-sans-serif,system-ui,sans-serif;color:#e8eef0;text-shadow:0 1px 2px #000}
-.fp-hud .panel{position:absolute;background:rgba(8,14,18,.55);border:1px solid rgba(200,220,230,.18);border-radius:4px;padding:8px 10px}
-.fp-hud .detail{top:12px;left:12px;min-width:170px}
-.fp-hud .detail div{display:flex;justify-content:space-between;gap:12px}
-.fp-hud .withYou{color:#9fe6a0}.fp-hud .waiting{color:#ffd27a}.fp-hud .dead,.fp-hud .culled{color:#8b8b8b;text-decoration:line-through}.fp-hud .injured{color:#9ab}
-.fp-hud .goal{top:12px;right:12px;max-width:340px;text-align:right}
-.fp-hud .relays{font-size:20px;font-weight:600}
-.fp-hud .ammo{bottom:14px;left:12px}
-.fp-hud .rounds{font-size:30px;font-weight:700}
-.fp-hud .rounds small{font-size:16px;opacity:.7}
-.fp-hud .cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;opacity:.8}
-.fp-hud .cross:before,.fp-hud .cross:after{content:'';position:absolute;background:#fff}
-.fp-hud .cross:before{left:6px;top:0;width:2px;height:14px}.fp-hud .cross:after{top:6px;left:0;height:2px;width:14px}
-.fp-hud .prompt{left:50%;bottom:90px;transform:translateX(-50%);text-align:center;pointer-events:auto}
-.fp-hud .prompt kbd{display:inline-block;border:1px solid #cde;border-radius:3px;padding:0 6px;margin-right:6px;font:inherit}
-.fp-hud .prompt button{font:inherit;margin:6px 6px 0;padding:6px 14px;background:#1d3440;color:#fff;border:1px solid #9cc;border-radius:3px;cursor:pointer}
-.fp-hud .caption{left:50%;top:22%;transform:translateX(-50%);font-size:22px;text-align:center;max-width:70%}
-.fp-hud .rollcall{left:12px;top:40%;max-width:420px}
-.fp-hud .rollcall h4{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
-.fp-hud .near{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(170,0,0,.55);animation:fp-pulse 1.1s ease-in-out infinite}
-.fp-hud .near span{position:absolute;top:14%;width:100%;text-align:center;font-size:18px;letter-spacing:.2em;text-transform:uppercase;color:#ffb3a8}
-@keyframes fp-pulse{50%{opacity:.55}}
-.fp-hud .map{left:50%;top:12px;transform:translateX(-50%);padding:6px;line-height:0}
+.fp-hud{--copy:#dce4e2;--dim:rgba(220,228,226,.28);--red:#ff1506;position:absolute;inset:0;pointer-events:none;font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--copy);text-shadow:0 0 2px #000,0 1px 0 #000}
+body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:18px}
+.fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
+.fp-hud .fade.shown{transition:none;opacity:1}
+.fp-hud .members{position:absolute;top:16px;left:16px;display:flex;gap:6px}
+.fp-hud .members i{display:block;width:9px;height:9px;box-sizing:border-box;border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
+.fp-hud .members .withYou{background:var(--copy)}
+.fp-hud .members .waiting{background:none}
+.fp-hud .members .injured{background:linear-gradient(135deg,var(--copy) 50%,transparent 50%)}
+.fp-hud .members .culled{border-color:var(--dim);background:none}
+.fp-hud .members .dead{border-color:var(--red);background:var(--red)}
+.fp-hud .members .changed{outline:1px solid var(--copy);outline-offset:2px}
+.fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
+.fp-hud .rounds{display:flex;gap:2px}
+.fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
+.fp-hud .rounds i.spent{background:var(--dim);box-shadow:none}
+.fp-hud .flares{display:flex;gap:4px}
+.fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
+.fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
+.fp-hud .hold{position:absolute;left:50%;top:calc(50% + 26px);width:96px;height:3px;margin-left:-48px;background:var(--dim);box-shadow:0 0 0 1px #000}
+.fp-hud .hold i{display:block;height:100%;background:var(--copy)}
+.fp-hud .choose{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:14px;pointer-events:auto}
+.fp-hud .choose button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--copy);background:rgba(0,0,0,.55);border:2px solid var(--copy);padding:8px 14px;cursor:pointer}
+.fp-hud .choose button:focus-visible,.fp-hud .choose button:hover{border-color:var(--red)}
+.fp-hud .choose kbd{font:inherit;margin-right:8px;opacity:.6}
+.fp-hud .near{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,21,6,.42);animation:fp-pulse 1.1s ease-in-out infinite}
+@keyframes fp-pulse{50%{opacity:.5}}
+.fp-hud .map{position:absolute;left:50%;top:12px;transform:translateX(-50%);line-height:0}
 .fp-hud .map canvas{display:block;max-width:calc(100vw - 44px);max-height:calc(100vh - 130px);width:auto;height:auto}
+.fp-hud.opening>.members,.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
@@ -49,24 +67,19 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const root = document.createElement('div')
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
-    <div class="near" hidden><span>You hear it</span></div>
-    <div class="panel detail"></div>
-    <div class="panel goal"><div class="relays"></div><div class="objective"></div></div>
-    <div class="panel ammo"><div class="rounds"></div><div class="flares"></div><div class="reloads"></div></div>
+    <div class="near" hidden></div>
+    <div class="members fade"></div>
+    <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
-    <div class="panel prompt" hidden></div>
-    <div class="panel caption" hidden></div>
-    <div class="panel rollcall" hidden><h4>Radio</h4><div class="lines"></div></div>
-    <div class="panel map" hidden><canvas></canvas></div>`
+    <div class="hold" hidden><i></i></div>
+    <div class="choose" hidden></div>
+    <div class="map" hidden><canvas></canvas></div>`
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    near: q('.near'), detail: q('.detail'), goal: q('.goal'), relays: q('.relays'), objective: q('.objective'),
-    ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'), reloads: q('.reloads'), cross: q('.cross'),
-    prompt: q('.prompt'), caption: q('.caption'), rollcall: q('.rollcall'), lines: q('.rollcall .lines'),
-    map: q('.map'), canvas: q<HTMLCanvasElement>('.map canvas'),
+    near: q('.near'), members: q('.members'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'), map: q('.map'), canvas: q<HTMLCanvasElement>('.map canvas'),
   }
-  const opening = createOpeningHud(root)
 
   // Display-only: holding the map key shows the map; it sends no game input.
   let mapHeld = false
@@ -96,36 +109,34 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     if (node.hidden === !visible) return
     node.hidden = !visible
   }
+  const shown = (node: HTMLElement, on: boolean) => {
+    if (node.classList.contains('shown') !== on) node.classList.toggle('shown', on)
+  }
 
-  let caption: string | null = null
-  let captionLeft = 0
-  let promptKey = ''
+  const opening = createOpeningHud(root)
+  const marks = createMarks()
+  let chooseKey = ''
 
   return {
     draw(view, frameSeconds) {
       const hud = view.hud
       const raised = opening.draw(view)
+      const now = marks.frame(view, frameSeconds)
       show(el.near, hud.headlineNear)
-      show(el.detail, hud.detail.length > 0)
-      set(el.detail, hud.detail.map((d) => `<div class="${d.state}"><span>${esc(d.name)}</span><span>${STATE_WORDS[d.state]}</span></div>`).join(''))
-      set(el.relays, `Relays ${hud.relaysOn} / ${hud.relaysTotal}`)
-      set(el.objective, esc(hud.objective))
-      set(el.rounds, `${hud.rounds} <small>/ ${hud.roundsMax}</small>`)
-      set(el.flares, `Flares ${hud.flares}`)
-      set(el.reloads, hud.reloads > 0 ? `Deaths ${hud.reloads}` : '')
       show(el.cross, hud.crosshair)
-      drawPrompt(hud)
 
-      if (hud.caption !== null) {
-        caption = hud.caption
-        captionLeft = CAPTION_SECONDS
-      } else captionLeft -= frameSeconds
-      show(el.caption, caption !== null && captionLeft > 0)
-      set(el.caption, esc(caption ?? ''))
+      shown(el.members, now.members)
+      set(el.members, hud.detail.map((d) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}"></i>`).join(''))
 
-      show(el.rollcall, hud.rollCall !== null)
-      set(el.lines, (hud.rollCall ?? []).map((l) => `<div>${esc(l)}</div>`).join(''))
+      shown(el.ammo, now.ammo && hud.roundsMax > 0)
+      set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
+      set(el.flares, '<i></i>'.repeat(hud.flares))
 
+      show(el.hold, hud.hold !== null)
+      const width = `${Math.round((hud.hold ?? 0) * 100)}%`
+      if (el.holdBar.style.width !== width) el.holdBar.style.width = width
+
+      drawChoose(hud)
       show(el.map, (mapHeld || raised) && hud.map !== null)
       if ((mapHeld || raised) && hud.map) drawMap(el.canvas, hud.map)
     },
@@ -137,29 +148,65 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     },
   }
 
-  function drawPrompt(hud: HudView) {
-    const p = hud.prompt
-    show(el.prompt, p !== null)
-    const key = p ? `${p.key}|${p.text}|${p.options.join()}` : ''
-    if (key === promptKey) return
-    promptKey = key
-    if (!p) return set(el.prompt, '')
-    if (p.key === 'choose') {
-      set(el.prompt, `<div>${esc(p.text)}</div>${p.options.map((o) => `<button data-choose="${o}">${o === 'contain' ? 'Contain' : 'Escape'}</button>`).join('')}`)
-      for (const button of el.prompt.querySelectorAll<HTMLButtonElement>('button[data-choose]')) {
-        const choose = button.dataset.choose === 'contain' ? 'contain' : 'escape'
-        button.onclick = () => host.hold({ choose })
-      }
-    } else set(el.prompt, `<kbd>${p.key === 'interact' ? 'E' : 'Any key'}</kbd>${esc(p.text)}`)
+  function drawChoose(hud: HudView) {
+    const p = hud.prompt?.key === 'choose' ? hud.prompt : null
+    show(el.choose, p !== null)
+    const key = p ? p.options.join() : ''
+    if (key === chooseKey) return
+    chooseKey = key
+    if (!p) return set(el.choose, '')
+    set(el.choose, p.options.map((o) => `<button data-choose="${o}"><kbd>${o === 'contain' ? 1 : 2}</kbd>${o === 'contain' ? 'Contain' : 'Escape'}</button>`).join(''))
+    for (const button of el.choose.querySelectorAll<HTMLButtonElement>('button[data-choose]')) {
+      const choose = button.dataset.choose === 'contain' ? 'contain' : 'escape'
+      button.onclick = () => host.hold({ choose })
+    }
   }
 }
 
-const STATE_WORDS: Readonly<Record<HudView['detail'][number]['state'], string>> = {
-  withYou: 'with you',
-  waiting: 'waiting',
-  dead: 'dead',
-  culled: 'no answer',
-  injured: 'injured',
+/** What the fading marks show this frame. */
+export interface MarksNow {
+  readonly ammo: boolean
+  readonly members: boolean
+  /** The members whose state just changed, outlined while the marks show. */
+  readonly changed: ReadonlySet<number>
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+/**
+ * When the marks show: the ammunition for BREACH_HUD.ammoSeconds after the rounds or flares change
+ * or a dry trigger, the detail for BREACH_HUD.detailSeconds after any member's state changes or one
+ * takes a hit. Presentation state only, kept from the frames; the first frame raises nothing.
+ */
+export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
+  let ammoLeft = 0
+  let membersLeft = 0
+  let lastAmmo: string | null = null
+  let lastStates: Map<number, string> | null = null
+  let lastHitAgo: number | null = null
+  let changed = new Set<number>()
+  let first = true
+  return {
+    frame(view, frameSeconds) {
+      const hud = view.hud
+      ammoLeft -= frameSeconds
+      membersLeft -= frameSeconds
+      const ammo = `${hud.rounds}/${hud.flares}`
+      if ((lastAmmo !== null && ammo !== lastAmmo) || view.sounds.some((s) => s.sound === 'rifle.dry')) ammoLeft = BREACH_HUD.ammoSeconds
+      lastAmmo = ammo
+      const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
+      if (lastStates !== null) {
+        const now = new Set([...states].filter(([m, s]) => lastStates!.get(m) !== s).map(([m]) => m))
+        if (now.size > 0) {
+          changed = now
+          membersLeft = BREACH_HUD.detailSeconds
+        }
+      }
+      lastStates = states
+      const ago = view.camera.hitSecondsAgo
+      if (!first && ago !== null && (lastHitAgo === null || ago < lastHitAgo)) membersLeft = BREACH_HUD.detailSeconds
+      lastHitAgo = ago
+      first = false
+      if (membersLeft <= 0) changed = new Set()
+      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed }
+    },
+  }
+}
