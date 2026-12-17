@@ -1,0 +1,189 @@
+import {
+  badge, blue, cream, Cut, define, glass, gold, ink, instance, loft, mint, paper, PI,
+  red, sea, tile, title, type V,
+} from '../kit.ts'
+
+const tyre = '#071424'
+
+// The wheels rest on their outer hubs after the fall. The striped sun hood
+// and the pair of crossing tubes are the large shapes seen from the path.
+function pushchair(m: Cut) {
+  m.at(m.night ? [-.6, .38, 0] : [0, 0, 0], m.night ? -.27 : 0, () => {
+    for (const s of [-1, 1]) {
+      for (const z of [-.36, .36]) {
+        const r = z < 0 ? .176 : .132
+        m.at([s * .324, r, z], 0, () => {
+          m.post(tyre, 0, 0, 0, r, .094, r, 8)
+          m.disc(paper, 0, .049, 0, r * .71, r * .71, 8)
+          m.disc(sea, 0, .056, 0, r * .35, r * .35, 8)
+        }, 1, -s * PI / 2)
+      }
+      const x = s * .276
+      m.beam(paper, [x, .13, .36], [x, 1.13, -.544], .049)
+      m.beam(gold, [x, .176, -.36], [x, .68, .165], .055)
+      m.beam(ink, [x, .96, -.39], [x, 1.13, -.544], .064)
+      m.panel(sea, x, .61, .16, .073, .16)
+    }
+    m.box(tyre, 0, 1.13, -.544, .616, .079, .083)
+    m.box(ink, 0, .64, .16, .594, .063, .07)
+    m.box(sea, 0, .476, -.012, .505, .104, .457)
+    m.box(ink, 0, .313, .31, .486, .046, .167)
+    m.at([0, .71, -.23], 0, () => {
+      m.box(blue, 0, 0, 0, .49, .52, .077)
+      for (const s of [-1, 1]) m.beam(ink, [s * .15, .17, .052], [0, -.162, .052], .045, .018)
+      m.panel(gold, 0, -.144, .069, .11, .079)
+    }, 1, 0, -.27)
+    const edge = [[.69, -.34], [1.014, -.32], [1.174, -.159], [1.174, .081], [1.016, .23]] as const
+    for (let j = 1; j < edge.length; j++) {
+      const [y, z] = edge[j - 1]!, [h, d] = edge[j]!
+      for (const x of [-.3, -.18, -.06, .06, .18])
+        m.quad(Math.abs(x) === .18 ? paper : red, [x, y, z], [x + .12, y, z], [x + .12, h, d], [x, h, d])
+      for (const s of [-.3, .3]) m.tri(red, [s, y, z], [s, h, d], [s, .69, -.128])
+    }
+    for (const s of [-1, 1])
+      m.at([s * .305, .982, -.101], s * PI / 2, () => m.label(badge, 0, 0, 0, .325, .31, true))
+  }, 1, m.night ? -PI / 2 : 0)
+  m.shadowShape(c => c.box(ink, 0, .689, -.08, .64, .98, .7))
+}
+
+function pip(m: Cut) {
+  // The crown, blue snout, cream bib and the sawtooth smile of plates.dino.
+  // Roll him onto one cheek. The loose ear of the care tag faces up.
+  m.at(m.night ? [-.43, .279, -.09] : [0, 0, .16], m.night ? -.42 : 0, () => {
+    m.lathe(i => i === 0 || i === 7 ? paper : blue,
+      [[.012, .13, .11], [.18, .185, .145], [.42, .126, .109]], 8)
+    for (const s of [-1, 1]) {
+      m.at([s * .119, .106, .127], s * .27, () => {
+        loft(m, [[-.15, 0, .078, .064], [.114, 0, .104, .106], [.144, 0, .068, .064]], j => j ? cream : blue, 6)
+      })
+      m.beam(blue, [s * .111, .351, .018], [s * .213, .24, .16], .109)
+    }
+    // Cheeks widen behind the muzzle.
+    loft(m, [[-.19, .526, .076, .111], [-.058, .564, .211, .217], [.115, .532, .20, .191],
+      [.319, .512, .174, .13], [.379, .505, .105, .085]], (j, i) =>
+      i >= 3 && i <= 4 ? paper : blue, 8)
+    for (let i = 0; i < 4; i++) {
+      const t = .62 * i - .23
+      m.at([0, .556 + .237 * Math.cos(t), -.018 - .224 * Math.sin(t)], 0, () =>
+        m.post(red, 0, 0, 0, .081, .126, .044, 6), 1, 0, -t)
+    }
+    for (const s of [-1, 1]) {
+      m.at([s * .182, .596, .092], s * 1.08, () => {
+        for (const [r, x, z, col] of [[.073, 0, .01, ink], [.061, 0, .016, paper],
+          [.037, -.018, .02, tyre], [.012, -.032, .023, paper]] as const)
+          m.at([s * x, 0, z], 0, () => m.disc(col, 0, 0, 0, r, r, 8), 1, 0, PI / 2)
+      })
+      m.at([s * .188, .469, .199], s * 1.703, () => {
+        m.quad(ink, [-s * .115, .012, 0], [s * .139, .036, 0], [s * .059, -.04, 0], [-s * .066, -.032, 0])
+        for (const u of [-.064, 0, .064]) m.tri(paper, [u - .027, .018, .006], [u + .027, .018, .006], [u, -.012, .006])
+      })
+      m.panel(ink, s * .056, .536, .382, .032, .028)
+      m.panel(mint, s * .16, .473, .327, .036, .03)
+    }
+    m.at([-.198, .147, 0], -.18, () => {
+      m.panel(paper, 0, 0, 0, .133, .078)
+      m.label(title, 0, .009, .004, .122, .039, true)
+    })
+  }, 1, m.night ? -PI / 2 : 0)
+  m.shadowShape(c => c.panel(ink, 0, .417, 0, .427, .766))
+}
+
+function drinks(m: Cut) {
+  const x = m.night ? -.188 : 0
+  m.box(sea, x, .018, 0, .684, .036, .42)
+  for (const s of [-1, 1]) {
+    m.box(gold, x, .05, s * .209, .706, .06, .022)
+    m.box(gold, x + s * .345, .05, 0, .023, .06, .434)
+  }
+  m.at([x, .038, 0], 0, () => m.label(badge, 0, 0, 0, .35, .334, true), 1, 0, -PI / 2)
+  for (const s of [-1, 1]) {
+    const tipped = m.night && s > 0
+    const origin: V = tipped ? [.32, .117, -.115] : [x + s * .169, .036, -.009]
+    m.at(origin, tipped ? .54 : -.29, () => {
+      m.lathe((i) => i % 2 ? paper : red, [[0, .073, .073], [.262, .106, .106]], 10)
+      m.post(paper, 0, .264, 0, .117, .041, .11, 10)
+      m.post(sea, 0, .286, 0, .042, .01)
+      m.beam(red, [0, .288, 0], [0, .41, 0], .029)
+      m.beam(red, [0, .4, 0], [s * .071, .44, 0], .029)
+    }, 1, 0, tipped ? PI / 2 : 0)
+  }
+  if (m.night) {
+    m.disc(glass, .443, .003, .154, .183, .23, 11, .22)
+    for (const [a, z] of [[.34, .214], [.394, .236], [.24, .271]] as const)
+      m.at([a, .027, z], a * 14, () => m.box(mint, 0, 0, 0, .044, .054, .05))
+  }
+  m.shadowShape(c => c.box(ink, 0, .111, 0, .693, .184, .42))
+}
+
+// Outfit 2, including the guest rig's non-uniform scale.
+function hat(m: Cut) {
+  m.at([0, 0, 0], m.night ? -.51 : 0, () => {
+    m.lathe(cream, [[0, .32, .221, 0, .011], [.076, .32, .221, 0, .011]], 8)
+    m.post(gold, 0, .128, 0, .207, .165, .16, 6)
+    m.post(sea, 0, .099, 0, .204, .05, .2, 6)
+    m.label(badge, 0, .124, .208, .104, .098, true)
+  }, [.91, .9, .76])
+  m.shadowShape(c => c.disc(ink, 0, .096, 0, .29, .168, 8))
+}
+
+function camera(m: Cut) {
+  // A neck loop coiled beside the case by day, drawn almost straight
+  // when it slipped off. Give it a pale woven edge against the tarmac.
+  const strap: V[] = m.night
+    ? [[-.418, .139, -.056], [-.512, .024, -.27], [-.257, .024, -.386], [.297, .024, -.31],
+      [.567, .024, -.117], [.624, .024, .08], [.506, .024, .146], [-.019, .135, -.056]]
+    : [[-.201, .139, 0], [-.282, .034, -.087], [-.364, .034, .092], [-.216, .034, .193],
+      [.233, .034, .183], [.335, .034, .028], [.253, .034, -.081], [.201, .139, 0]]
+  for (let i = 1; i < strap.length; i++) {
+    const a = strap[i - 1]!, b = strap[i]!
+    m.beam(gold, a, b, .038, .026)
+  }
+  m.at(m.night ? [-.218, .144, -.015] : [0, .114, 0], 0, () => {
+    m.box(tyre, 0, 0, 0, .411, .228, .156)
+    m.box(ink, .159, -.014, .042, .112, .19, .139)
+    m.box(paper, 0, .086, 0, .427, .071, .168)
+    m.box(ink, -.023, .144, 0, .16, .079, .134)
+    m.panel(cream, -.023, .149, .072, .126, .042)
+    m.post(red, .139, .138, .013, .032, .03)
+    m.panel(tyre, -.146, .086, .087, .057, .038)
+    m.at([-.033, -.003, .071], 0, () => {
+      for (const [y, r, h, col] of [[.021, .111, .029, gold], [.072, .099, .101, tyre],
+        [.128, .105, .021, paper]] as const) m.post(col, 0, y, 0, r, h, r, 10)
+      m.disc(tyre, 0, .142, 0, .089, .089, 12)
+      m.disc(glass, 0, .148, 0, .057, .057, 10)
+      m.disc(tyre, 0, .151, 0, .04, .04, 10)
+      m.disc(paper, -.026, .155, -.026, .018, .018, 8)
+    }, 1, 0, PI / 2)
+  }, 1, 0, m.night ? -.53 : 0)
+  m.shadowShape(c => c.box(ink, 0, .112, 0, .41, .224, .172))
+}
+
+function bag(m: Cut) {
+  // Fold the gusset flat under the tote and let one handle come away.
+  m.at(m.night ? [-.082, .12, .24] : [0, 0, 0], m.night ? -.74 : 0, () => {
+    const mouth = m.night ? .029 : .126
+    m.box(sea, 0, .025, 0, .506, .05, .235)
+    for (const s of [-1, 1]) {
+      m.quad(gold, [s * .25, .04, -.117], [s * .25, .04, .117], [s * .25, .517, mouth], [s * .25, .517, -mouth])
+      m.at([0, .04, s * .117], s > 0 ? 0 : PI, () => {
+        m.panel(paper, 0, .242, 0, .5, .484)
+        m.panel(red, 0, .44, .003, .5, .077)
+        m.label(badge, 0, .242, .005, .363, .343, true)
+        m.label(title, 0, .049, .005, .315, .074, true)
+        const torn = m.night && s > 0
+        m.beam(ink, [-.123, .442, .016], [-.101, .636, .013], .026)
+        m.beam(ink, [-.101, .636, .013], [.091, .667, .013], .026)
+        m.beam(ink, [.091, .667, .013], torn ? [.224, .59, .016] : [.123, .442, .016], .026)
+      }, 1, 0, Math.atan((mouth - .117) / .477))
+    }
+  }, 1, 0, m.night ? -PI / 2 : 0)
+  m.shadowShape(c => c.box(ink, 0, .26, 0, .5, .52, .24))
+}
+
+const belongings = [pushchair, pip, drinks, hat, camera, bag]
+export default define('prop.left', (press, variant) => {
+  const m = new Cut(press)
+  m.surface = tile.leaflet
+  belongings[Math.abs(variant % belongings.length)]!(m)
+  return instance(m.finish())
+})

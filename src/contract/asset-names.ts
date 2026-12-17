@@ -124,6 +124,8 @@ export const ASSETS = [
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
+  // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
+  { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },
   { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },
   { name: 'prop.welcome', size: [5, 4, 2], pivot: 'base', clips: [], what: 'Two-sided welcome board and shuttle stop flag at the kerb.' },
   { name: 'vehicle.shuttle', size: [3, 3.6, 11], pivot: 'base', clips: [], what: 'Park shuttle with an open step on local +X at the forecourt.' },
