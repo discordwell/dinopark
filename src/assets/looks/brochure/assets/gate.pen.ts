@@ -21,6 +21,7 @@ import {
 
 export default define('gate.pen', (press, variant) => {
   const m = new Cut(press)
+  const reinforced = m.night && variant >= 100
   const structure = press.night ? ink : sea
   for (const x of [-3.36, 3.36]) {
     m.box(structure, x, 2.7, 0, 1.26, 5.4, 1.26)
@@ -34,7 +35,7 @@ export default define('gate.pen', (press, variant) => {
     m.post(red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
     for (const sign of [-1, 1]) {
-      if (m.night) {
+      if (reinforced) {
         m.surface = tile.leaflet
         m.panel(red, x, 3.43, sign * .76, 1.29, 1.95)
       } else m.box(red, x, 3.43, sign * 0.72, 1.29, 1.95, 0.085)
@@ -44,7 +45,7 @@ export default define('gate.pen', (press, variant) => {
     m.label(stripe, x, 1.37, 0.76, 1.21, 0.3)
     m.panel(paper, x, 5.31, 0.819, 1.13, 0.12)
   }
-  if (m.night) return stockade(m)
+  if (reinforced) return stockade(m)
   const root = m.finish()
   const leaves = [-1, 1].map((s) => {
     const a = new Cut(press)
@@ -69,6 +70,7 @@ export default define('gate.pen', (press, variant) => {
     for (const { s, leaf } of leaves) {
       const open = clip === 'open'
       leaf.rotation.y = open ? s * (s > 0 ? 1.11 : 0.98) : 0
+      leaf.rotation.z = open && press.night ? s * 0.053 : 0
     }
   })
 }, () => [

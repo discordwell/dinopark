@@ -1,33 +1,37 @@
 import { eventPower } from '../fixtures.ts'
 import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning } from '../kit.ts'
 
-export default define('fence.broken', (press) => {
+export default define('fence.broken', (press, variant) => {
+  const loose = press.night && variant === 1
   const m = new Cut(press)
   // A single full-height alarm still works. Its world light in game/scene/brief
   // is fixed to this point. Keep the middle clear even when the bay stands alone.
   for (const x of [-3.62, 3.62]) m.box(sea, x, 0.38, -0.43, 0.76, 0.76, 1.26)
   if (m.night) m.surface = tile.fence
+  if (loose) m.surface = tile.leaflet
   m.beam(cream, [3.62, 0.54, -0.43], [3.72, 4.28, -0.25], 0.42)
   m.surface = tile.enamel
   m.box(gold, 3.72, 4.22, -0.25, 0.54, 0.16, 0.57)
   m.surface = tile.stop
   m.post(red, 3.72, 4.51, -0.25, 0.27, 0.42, 0.2, 6)
   m.surface = tile.enamel
+  if (loose) m.surface = tile.leaflet
   m.box(paper, -3.62, 1, -0.46, 0.45, 1.25, 0.45)
   m.beam(paper, [-3.62, 1.53, -0.46], [-2.6, 2.31, 1.45], 0.42)
-  m.box(red, -2.6, 2.31, 1.45, 0.54, 0.34, 0.54)
+  m.box(loose ? ink : red, -2.6, 2.31, 1.45, 0.54, 0.34, 0.54)
 
   // Fold the rails in two planes. The bright shear faces and surviving
   // pennants point down the exit path, always towards local +Z.
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
-      const h = s > 0 ? 1 + i * 1.4 : 0.81 + 0.39 * i
-      const drop = s > 0 ? [0.84, 0.56, 1.74][i]! : [0.66, 0.94, -0.49][i]!
+      const h = loose && s > 0 ? 1.14 + i * 1.21 : s > 0 ? 1 + i * 1.4 : 0.81 + 0.39 * i
+      const drop = loose && s > 0 ? [.91, 1.78, 2.62][i]! : s > 0 ? [0.84, 0.56, 1.74][i]! : [0.66, 0.94, -0.49][i]!
       const x = s * (1.17 + 0.37 * ((i + s + 1) % 3))
       const a: V = [s * 3.62, h, -0.32]
       const b: V = [s * 2.77, h - drop * 0.21, -0.05]
       const c: V = [x, h - drop, 1.18 + i * 0.27]
-      const color = i === 2 ? gold : m.night ? '#759393' : sea
+      if (loose) m.surface = tile.leaflet
+      const color = loose ? sea : i === 2 ? gold : m.night ? '#759393' : sea
       for (const [p, q] of [[a, b], [b, c]] as const) {
         const up = ([x, y, z]: V): V => [x, y + 0.18, z]
         const back = ([x, y, z]: V): V => [x, y + 0.18, z - 0.17]
@@ -40,17 +44,34 @@ export default define('fence.broken', (press) => {
       m.tri(paper, c, [x, c[1] + 0.18, c[2]], [x - s * 0.31, c[1] - 0.04, c[2] + 0.15])
       m.tri(paper, b, [b[0], b[1] + 0.087, b[2] + 0.025], [x, c[1] + 0.083, c[2] + 0.025])
       m.surface = tile.enamel
-      if (i === 2) m.tri(red, b, c, [x + s * 0.4, c[1] - 0.91, c[2] - 0.17])
+      if (!loose && i === 2) m.tri(red, b, c, [x + s * 0.4, c[1] - 0.91, c[2] - 0.17])
     }
   }
-  m.at([2.96, 2.92, 0.16], -0.31, () => {
-    m.box(ink, 0, 0, 0, 1.03, 1.26, 0.081)
-    m.label(warning, 0, 0, 0.055, 0.94, 1.16, m.night)
-  }, 1, -0.37)
-  // One length of string hangs from the mast that went down with the bay.
-  m.beam(paper, [-2.64, 2.18, 1.44], [-1.86, 0.22, 1.17], 0.055)
-  m.tri(red, [-2.62, 2.18, 1.45], [-2.32, 1.36, 1.34], [-1.72, 1.48, 1.64])
-  m.tri(gold, [-2.32, 1.36, 1.34], [-2, 0.51, 1.21], [-1.48, 0.83, 1.59])
+  if (loose) {
+    // At the unnumbered breach keep the three parallel cables legible.
+    // A single high pennant and swinging sign looked like a barrier arm.
+    m.surface = tile.leaflet
+    for (const y of [1.14, 2.35, 3.56]) {
+      m.panel(ink, 3.68, y, -.016, .55, .3)
+      m.panel(cream, 3.71, y, 0, .162, .128)
+    }
+    m.at([3.69, 1.74, .013], 0, () => m.label(warning, 0, 0, 0, .59, .8, true))
+    // A pair of cut wire ends curled down onto the turf.
+    for (const x of [-1.1, 1.31]) {
+      m.quad(paper, [x, .45, 1.37], [x + .06, .45, 1.37], [x + .26, .2, 1.61], [x + .19, .2, 1.61])
+      m.tri(paper, [x + .26, .2, 1.61], [x + .19, .2, 1.61], [x + .03, .04, 1.84])
+    }
+    m.surface = tile.enamel
+  } else {
+    m.at([2.96, 2.92, 0.16], -0.31, () => {
+      m.box(ink, 0, 0, 0, 1.03, 1.26, 0.081)
+      m.label(warning, 0, 0, 0.055, 0.94, 1.16, m.night)
+    }, 1, -0.37)
+    // One length of string hangs from the mast that went down with the bay.
+    m.beam(paper, [-2.64, 2.18, 1.44], [-1.86, 0.22, 1.17], 0.055)
+    m.tri(red, [-2.62, 2.18, 1.45], [-2.32, 1.36, 1.34], [-1.72, 1.48, 1.64])
+    m.tri(gold, [-2.32, 1.36, 1.34], [-2, 0.51, 1.21], [-1.48, 0.83, 1.59])
+  }
   m.beam(sea, [-1.84, 0.32, 0.35], [1.43, 0.16, 0.82], 0.21)
   m.beam(gold, [-2, 0.22, 1.16], [1, 0.13, 1.72], 0.17)
   if (m.night) m.surface = tile.leaflet

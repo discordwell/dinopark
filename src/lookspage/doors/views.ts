@@ -1,6 +1,6 @@
 // Each row runs from a whole approach to a single detail within reach.
 export const rows = {
-  gate: ['open', 'closed', 'overlap'],
+  gate: ['open', 'closed', 'overlap', 'post'],
   vault: ['dead', 'partial', 'clear', 'bar'],
   count: ['one', 'two', 'three', 'four', 'five', 'six'],
   station: ['empty', 'unpowered', 'later', 'staffed'],

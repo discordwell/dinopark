@@ -51,10 +51,16 @@ function photograph(index: number) {
   switch (group) {
     case 'gate': {
       put('ground.pen', '', 5, 0, -16, 0, .01)
+      if (state === 'post') {
+        put('fence.broken', '', baseline ? 0 : 1)
+        put('prop.jeep', 'wreck', 0, -4.73, 2.64, .94)
+        face(close ? 3.66 : 1.45, d === 10 ? 2.04 : 1.69, .04, -.12)
+        break
+      }
       const closed = state === 'closed'
-      put('gate.pen', closed ? 'closed' : 'open', 5)
+      put('gate.pen', closed ? 'closed' : 'open', baseline ? 5 : 105)
       for (const s of [-1, 1]) {
-        if (state === 'overlap' && s === -1) put('fence.broken', '', 0, baseline ? 0 : -8.06)
+        if (state === 'overlap' && s === -1) put('fence.broken', '', baseline ? 0 : 1, baseline ? 0 : -8.06)
         else put('fence.electric', closed ? 'on' : 'dead', 0, s * 8.06)
       }
       if (state === 'overlap') face(3.36, d === 10 ? 2.5 : 1.97, .82, .61)

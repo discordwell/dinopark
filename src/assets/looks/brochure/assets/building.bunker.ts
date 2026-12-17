@@ -109,7 +109,9 @@ function dome(m: Cut, torn: boolean) {
   }
 }
 
-function portal(m: Cut, broken: boolean, refuge: boolean, entry: boolean, open: boolean) {
+function portal(m: Cut, broken: boolean, door?: 'closed' | 'open' | 'rear') {
+  const refuge = door !== undefined
+  const entry = door === 'open' || door === 'closed'
   for (const s of [-1, 1]) {
     m.box(cream, s * 4.14, 1.53, 7.01, 3.94, 2.9, 0.43)
     if (m.night) m.surface = refuge ? tile.cladding : tile.dome
@@ -125,7 +127,7 @@ function portal(m: Cut, broken: boolean, refuge: boolean, entry: boolean, open: 
     if (refuge) {
       // Behind the shutter line a pair of steel leaves slides into pockets
       // on the original exit side only. Catch the pull in the eye light.
-      const slide = entry && open ? 1.74 : 0
+      const slide = door === 'open' ? 1.74 : 0
       const z = entry ? 6.82 : 7.05
       m.at([s * slide, 0, z], 0, () => {
         m.box(ink, s * .98, 1.35, 0, 1.95, 2.44, .26)
@@ -163,7 +165,7 @@ function portal(m: Cut, broken: boolean, refuge: boolean, entry: boolean, open: 
     1,
     broken ? -0.17 : 0,
   )
-  if (refuge && entry) light(m, [0, 2.52, 7.72], .4, .08)
+  if (entry) light(m, [0, 2.52, 7.72], .4, .08)
   if (!broken) return
 
   // The broken seal exposes a row of shear pins and two loops of cable.
@@ -235,7 +237,8 @@ export default define('building.bunker', (press) => {
           })
         }
       })
-      m.at([0, 0, 0], s === 1 ? 0 : PI, () => portal(m, torn && s < 0, refuge, s < 0, open))
+      const door = !refuge ? undefined : s > 0 ? 'rear' : open ? 'open' : 'closed'
+      m.at([0, 0, 0], s === 1 ? 0 : PI, () => portal(m, torn && s < 0, door))
     }
     // Box shoulders run up to the circular glazing, leaving the room hollow.
     for (let i = 0; i < 32; i++) {
@@ -281,13 +284,13 @@ export default define('building.bunker', (press) => {
   const closed = build(false)
   return shells({ closed, breached: build(true), open: press.night ? build(false, true) : closed })
 }, (clip): Light[] => {
-    if (clip !== 'breached') return [[0, 2.52, -7.78, .47, 'shelter']]
-    return [
-      [-2.22, 2.32, -8.01, 2.46],
-      [2.22, 2.37, -8.01, -4.12],
-      [-6.96, 2.4, -6.96, -6],
-      [6.96, 2.4, -6.96, -6],
-      [0, 2.2, -7.45, 1.52],
-      [0, 5.86, 0, -8, 'command'],
-    ]
+  if (clip !== 'breached') return [[0, 2.52, -7.78, .47, 'shelter']]
+  return [
+    [-2.22, 2.32, -8.01, 2.46],
+    [2.22, 2.37, -8.01, -4.12],
+    [-6.96, 2.4, -6.96, -6],
+    [6.96, 2.4, -6.96, -6],
+    [0, 2.2, -7.45, 1.52],
+    [0, 5.86, 0, -8, 'command'],
+  ]
 })
