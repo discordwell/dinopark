@@ -8,25 +8,25 @@ Both parks hold the same animals behind the same fences (a stegosaurus behind wi
 
 | | Linear | Sprawling |
 |---|---|---|
-| Tour, walking distance in cells (section 4, step 9) | 34 | 63 |
-| Tour, cells stepped through | 34 | 63 |
-| Turns along the tour | 10 | 20 |
+| Tour, walking distance in cells (section 4, step 9) | 34 | 69 |
+| Tour, cells stepped through | 34 | 69 |
+| Turns along the tour | 10 | 22 |
 | Relays | 5 | 5 |
 | Stations | 2 | 3 |
 | Fodder packs | 4 | 4 |
-| Distinct cells the tour crosses | 32 | 62 |
+| Distinct cells the tour crosses | 32 | 52 |
 | Tour bounding box, cells | 15 x 9 | 25 x 9 |
 | Share of the site inside that box | 23% | 38% |
-| Share of the site on the tour or beside it | 15% | 28% |
+| Share of the site on the tour or beside it | 15% | 21% |
 | Farthest relay from the bunker door, cells | 11.4 | 15.3 |
 | Public cells (walk, viewing points) | 27 | 56 |
 | Public cells on the tour or beside it (R20) | 23 (85%) | 38 (68%) |
-| Generator estimate, minutes | 28.6 | 42 |
-| The scripted breach, game clock | 21.4 min, escape | 23.0 min, escape |
+| Generator estimate, minutes | 28.6 | 44.7 |
+| The scripted breach, game clock | 21.9 min, escape | 24.5 min, escape |
 | Beat `door` reached at | 22 s | 24 s |
-| Beat `firstRelay` reached at | 231 s | 209 s |
-| Beat `midRoute` reached at | 1068 s | 476 s |
-| Beat `strongpoint` reached at | 1265 s | 1354 s |
+| Beat `firstRelay` reached at | 279 s | 223 s |
+| Beat `midRoute` reached at | 1108 s | 584 s |
+| Beat `strongpoint` reached at | 1299 s | 1455 s |
 
 The numbers come from `levelNumbers` in tools/shapes/numbers.ts; tools/shapes/shapes.test.ts fails if the two levels stop differing in them.
 
@@ -90,14 +90,14 @@ Sprawling:
   6 ..............................
   7 ..........ssss................
   8 ...fff....ssss........^^^^^...
-  9 ..fffff..+ssss1+++K......cccc.
- 10 ..fffff++2ssss#..::.$+++5cccc.
+  9 ..fffff..+ssss1++.K......cccc.
+ 10 ..fffff++2ssss#++::+$+++5cccc.
  11 ..fff####################cccc.
  12 ...ff#......fffff...+...#cccc.
  13 ...3##+.....ffffff..+...#f....
  14 ..ddd#$.......fff...+...#ff...
- 15 ..ddd4+++++++++f....+..f#fff..
- 16 ..ddd#..^^^^^^++++++$...#ff...
+ 15 ..ddd4.........f....+..f#fff..
+ 16 ..ddd#..^^^^^^^.....$+++#ff...
  17 .....####################::X..
  18 ..........VVLL................
  19 ..........VVLL................
