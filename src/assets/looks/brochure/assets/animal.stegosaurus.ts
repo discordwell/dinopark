@@ -57,6 +57,7 @@ export default define('animal.stegosaurus', (press) => {
     tail = hide(press),
     neck = hide(press),
     head = hide(press)
+  if (press.night) trunk.surface = tile.flank
   loft(
     trunk,
     [

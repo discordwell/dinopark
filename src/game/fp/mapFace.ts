@@ -102,6 +102,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const [ux, uy] = at(1, 0)
       const ink = Math.max(F.noteMin, Math.hypot(ux - ox, uy - oy) * F.noteCells)
       for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink, F.noteLine)
+      plan(ctx, map, at, ink, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
         const r = F.circleShare * H * (0.35 + 0.65 * grow)
@@ -126,6 +127,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pic) paint()
         else cells(ctx, map, grid)
         for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink / near, F.noteLine / near)
+        plan(ctx, map, at, ink / near, F.noteLine / near)
         ctx.restore()
         // The way you face, as the map draws it (the builder's picture turns north up and to the left).
         const f = forward(map.facing)
@@ -192,6 +194,26 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
   ctx.lineWidth = Math.max(1.5, px * 0.08)
   ctx.strokeStyle = F.line
   for (const p of map.pens) ctx.strokeRect(x0 + p.x * px, y0 + p.y * px, p.side * px, p.side * px)
+}
+
+/**
+ * R79: the man's plan, drawn on the map before you pick it up, in the same blue ink and with no word:
+ * a double ring round the strongpoint, where you are going, and a ring round each staffed station.
+ */
+function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
+  ctx.strokeStyle = F.blue
+  ctx.lineWidth = line
+  for (const m of map.markers) {
+    if (m.kind !== 'strongpoint' && !(m.kind === 'station' && m.staffed)) continue
+    const [x, y] = at(m.x, m.y)
+    const rings = m.kind === 'strongpoint' ? [F.goalRing, F.goalRing + F.ringGap] : [F.stationRing]
+    ctx.beginPath()
+    for (const r of rings) {
+      ctx.moveTo(x + s * r, y)
+      ctx.arc(x, y, s * r, 0, Math.PI * 2)
+    }
+    ctx.stroke()
+  }
 }
 
 /** One note in blue ink, `s` across, its strokes `line` wide: bold enough to survive the night's print of the map in your hands. */
