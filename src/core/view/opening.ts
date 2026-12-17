@@ -50,7 +50,7 @@ export const SET = {
    * (the night print's fog is black by 30 m). Asked of the gameplay lane on 2026-12-17; a no-op once
    * the rules place the pair this close.
    */
-  pairMetres: 13,
+  pairMetres: 10,
   /**
    * The bite comes when the turn is this far along, so the turning view has the pair in it and the
    * jaws come down (`strikeSeconds` later) before the turn ends and the map can be taken; a bite
@@ -66,8 +66,9 @@ export const SET = {
    * speck at the bite's distance in the night print (asked of the gameplay lane on 2026-12-17).
    */
   smallScale: 2.5,
-  /** A lamp stands this far short of the pair, toward you, so its front is lit. */
+  /** A lamp stands this far short of the pair, toward you, so its front is lit; another this far beyond, so the small one stands dark against its light. */
   pairLampShort: 3,
+  pairLampBeyond: 5,
   /**
    * At the door the view steps out through the doorway and turns to face back in over `doorTurnSeconds`,
    * so you shut the door on what chases you (R51); it stands `doorEyeMetres` out, clear of the leaf's
@@ -319,8 +320,8 @@ function sceneLamps(level: BreachLevel, o: OpeningState | null): LampView[] {
   const pair = o && stagedPair(level, o)
   if (pair) {
     const eye = openingPoint(level, OPENING_PLAN.outside)
-    const short = scale(sub(eye, pair.bite), SET.pairLampShort / Math.max(1e-6, distance(eye, pair.bite)))
-    out.push(lamp('pair', add(pair.bite, short)))
+    const toward = scale(sub(eye, pair.bite), 1 / Math.max(1e-6, distance(eye, pair.bite)))
+    out.push(lamp('pair', add(pair.bite, scale(toward, SET.pairLampShort))), lamp('pair:beyond', add(pair.bite, scale(toward, -SET.pairLampBeyond))))
   }
   return out
 }
