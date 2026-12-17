@@ -51,3 +51,12 @@ export function clampView(view: TopDownView, { bounds, minDistance, maxDistance 
     turns: view.turns,
   }
 }
+
+/** A view of a whole site `width` by `depth` metres from its corner at the origin, and the limits that keep it in sight. */
+export function siteRig(width: number, depth: number): { readonly limits: TopDownLimits; readonly view: TopDownView } {
+  const across = Math.max(width, depth)
+  return {
+    limits: { bounds: { min: { x: 0, z: 0 }, max: { x: width, z: depth } }, minDistance: across * 0.06, maxDistance: across * 2 },
+    view: { target: { x: width / 2, z: depth / 2 }, distance: across * 1.15, turns: 0 },
+  }
+}
