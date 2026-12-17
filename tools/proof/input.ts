@@ -63,7 +63,6 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
 async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
   await page.mouse.move(x, y)
   await step(page, 0)
-  await step(page, 0)
   const v = await view(page)
   if (v.screen !== 'builder' || !v.view.ghost) return null
   const command = (v.view.ghost as { command?: BuilderCommand }).command

@@ -47,7 +47,7 @@ await driveBuild(2700, async (page, url) => {
   let shot = 0
   const snap = async (what: string): Promise<void> => {
     const name = `${String(shot++).padStart(2, '0')}-${what}.png`
-    const png = await page.screenshot({ path: join(dir, name) })
+    const png = await page.screenshot({ path: join(dir, name), timeout: 120_000 })
     if (await isFlat(page, png)) throw new Error(`${name} is one flat colour`)
     console.log(`shots/${byHand ? "hand" : "play"}/${name}`)
   }
