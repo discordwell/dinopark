@@ -173,9 +173,10 @@ export const DRESSING = {
   vergeScale: [0.6, 1.05],
   /** A palm on each open verge of a walk cell, so the walk is an avenue whose turns hide what is ahead. */
   vergePalms: 1,
-  palmScale: [0.85, 1.15],
+  // art/ingame: trees at the look's own size (one scale for trees, docs/art/looks/brochure.md).
+  palmScale: [1, 1],
   /** Canopy trees stand on the level's trunks (its colliders); the understorey fills between. */
-  treeScale: [1.0, 1.45],
+  treeScale: [1, 1],
   forestUnderstorey: 7,
   understoreyScale: [0.6, 1.1],
   rosetteScale: [0.5, 0.95],
@@ -213,6 +214,15 @@ export const MAP_FACE = {
   /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
   picture: [976, 602],
   margin: 12,
+  /** R42: the paper shows the park as built, this many site cells round it, not the whole site's field. */
+  fitCells: 1.5,
+  /**
+   * A blue-ink note is this many site cells across on the paper, and no fewer than `noteMin` pixels;
+   * its strokes are `noteLine` pixels of the face, about two pixels of the night's print as the map is held.
+   */
+  noteCells: 1.1,
+  noteMin: 8,
+  noteLine: 6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   paper: '#f4e9c8',
@@ -256,6 +266,15 @@ export const WARNING = {
   callsAtMost: 6,
   /** A shadowing animal this close to the spot it keeps from you stands and watches (the rules' own step, animals/step.ts shadow). */
   standMetres: 0.5,
+} as const
+
+/**
+ * R50: footfalls heard from an animal walking near you (FirstPersonView.moments): one every this many
+ * seconds of its walk, out to this many metres, at this volume before distance. The diplodocus is the
+ * one thing in the night not hunting you, and the ground says where it is.
+ */
+export const FOOTFALLS = {
+  'animal.diplodocus': { everySeconds: 0.6, metres: 45, volume: 1 },
 } as const
 
 /**
