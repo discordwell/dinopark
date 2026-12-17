@@ -14,7 +14,7 @@ const REFUSED: Readonly<Record<SaveRefusal, string>> = {
 }
 
 /** How long ago, in words. */
-export function ago(ms: number): string {
+function ago(ms: number): string {
   const minutes = Math.floor(ms / 60_000)
   const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'} ago`
   if (minutes < 1) return 'just now'
