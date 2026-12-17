@@ -64,6 +64,7 @@ export const ASSETS = [
 
   // Terrain and ground, one tile per site cell.
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },
+  { name: 'ground.verge', size: [CELL, 0.96, CELL], pivot: 'tile', clips: [], what: 'Outside the surveyed site, a clipped hedge and gravel verge. Local +Z faces the meadow.' },
   { name: 'ground.pen', size: [40, 0.01, 32], pivot: 'tile', clips: [], what: 'Paddock ground inside a pen.' },
   { name: 'ground.forest', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'Forest floor tile for a forest cell; plant.* stand on it.' },
   { name: 'ground.ridge', size: [CELL, 6, CELL], pivot: 'tile', clips: [], what: 'A raised ridge cell; a viewing point on it sees one cell farther.' },

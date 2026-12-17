@@ -151,6 +151,10 @@ function printShop(night: boolean) {
             float band=step(.5,fract((p.x+.13*p.y)/17.));
             base*=.96+.04*band;
             base=mix(base,vec3(.47,.75,.32),.53*smoothstep(.34,1.35,swale));
+            // The final mower pass follows the surveyed rectangle even where
+            // the day map omits the hedge. Local coordinates survive stretching.
+            float margin=320.-max(abs(local.x),abs(local.z));
+            base=mix(vec3(.22,.57,.35),base,smoothstep(1.8,6.,margin));
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
