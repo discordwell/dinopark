@@ -9,7 +9,7 @@ import type { ConsoleCommand, StandingOrders } from '../../contract/operations.t
 import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState } from '../../contract/park.ts'
 import { FUNDING } from '../data/economy.ts'
-import { HURT, OPERATIONS, SMALL_BREACH, STUN } from '../data/operations.ts'
+import { HURT, OPERATIONS, SMALL_BREACH } from '../data/operations.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
 import { alarmId, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
@@ -20,7 +20,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceOperations, legalOperationsInputs, startOperations } from '../acts/operations.ts'
 import { breachPoints } from './chance.ts'
 import { ordersToCommand } from './orders.ts'
-import { hurtChance, incidentView, nearStrongpoint, stationMember, stunMember, teamRoute } from './response.ts'
+import { hurtChance, incidentView, injuryChance, nearStrongpoint, stationMember, stunMember, teamRoute } from './response.ts'
 import { rollDay, TICKS_PER_DAY } from './schedule.ts'
 
 const LIVE = true
@@ -279,7 +279,7 @@ describe('guests hurt and members (r50, r51, r55)', () => {
     expect(incidentView(thrill, penId(2))).toBe(viewId(4))
   })
 
-  test('r55, R37: a strength-3 stun takes the sending station\'s member, or the first free one after the first', () => {
+  test('r55 (R86), R37: every stun takes the sending station\'s member, or the first free one after the first', () => {
     const [first, second] = thrill.stations as [SiteCell, SiteCell]
     // Each station is staffed in build order from the second member on; the first stays beside you.
     expect(stationMember(thrill, first)).toBe(memberId(1))
@@ -291,7 +291,10 @@ describe('guests hurt and members (r50, r51, r55)', () => {
     expect(stunMember(thrill, penId(2), 'stun', [memberId(2)], second)).toBe(memberId(1))
     expect(stunMember(thrill, penId(2), 'stun', [memberId(1)], first)).toBe(memberId(2))
     expect(stunMember(thrill, penId(2), 'lethal', [], first)).toBeNull()
-    expect(stunMember(thrill, penId(0), 'stun', [], first)).toBeNull()
+    // R86: a stun on a strength-1 animal sends a member too (it sent none), and the animal may injure them.
+    expect(stunMember(thrill, penId(0), 'stun', [], first)).toBe(memberId(1))
+    expect(injuryChance(thrill, penId(0))).toBeGreaterThan(0)
+    expect(injuryChance(thrill, penId(0))).toBeLessThan(injuryChance(thrill, penId(2)))
   })
 
   test('R37: six members staff the stations round again from the second', () => {
@@ -324,8 +327,8 @@ describe('guests hurt and members (r50, r51, r55)', () => {
     expect(expected).toBeGreaterThan(0)
     expect(hurt / alarms).toBeGreaterThan(expected - 0.08)
     expect(hurt / alarms).toBeLessThan(expected + 0.08)
-    expect(injuries / stuns).toBeGreaterThan(STUN.injuryChance - 0.08)
-    expect(injuries / stuns).toBeLessThan(STUN.injuryChance + 0.08)
+    expect(injuries / stuns).toBeGreaterThan(injuryChance(far, penId(2)) - 0.08)
+    expect(injuries / stuns).toBeLessThan(injuryChance(far, penId(2)) + 0.08)
   })
 })
 

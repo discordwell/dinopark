@@ -82,9 +82,9 @@ export function personaInput(state: GameState, persona: Persona): GameInput | nu
     case 'demoDay':
       return { act: 'demoDay', input: { kind: 'continue' } }
     case 'operations': {
-      // R75: a plan persona spends Series B by the hand, with its own taste, or keeps it.
+      // R75: a plan persona spends Series B by the hand, with its own taste, or keeps it; its walk is its plan's (no R85 joins).
       const taste = isFollower(persona) ? null : (PERSONA_PLANS[persona].seriesB ?? null)
-      const spend = taste !== null && seriesBToSpend(state) ? seriesBCommand(state, FOLLOWERS.followerSprawling.follower, TASTES[taste]) : null
+      const spend = taste !== null && seriesBToSpend(state) ? seriesBCommand(state, FOLLOWERS.followerSprawling.follower, TASTES[taste], false) : null
       if (spend !== null) return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'rebuild', command: spend } } } }
       const command = ordersToCommand(state, plan.orders)
       return { act: 'operations', input: { kind: 'tick', input: { command } } }

@@ -117,9 +117,8 @@ export const FAR_LIGHTS = {
 /**
  * R90 and art/doors ("Doors at night"): the strongpoint's door carries a lamp per relay the way out
  * needs, red while dead and white once on, at most `lamps` of them; its variant is
- * `variantPerLamp * count + mask` (bit 0 the leftmost lamp seen from outside). With more relays than
- * lamps, each lamp stands for every `lamps`-th relay and is white only when all of them are on, so
- * a door with every lamp white is a door that opens.
+ * `variantPerLamp * count + mask` (bit 0 the leftmost lamp seen from outside). The rules name at most
+ * as many relays as it has lamps (STRONGPOINT.doorRelaysMax), so every lamp white is the door open.
  */
 export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
 

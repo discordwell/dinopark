@@ -20,7 +20,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
-import { refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -792,14 +792,13 @@ export function stationStaffed(level: BreachLevel, b: BreachState, cell: SiteCel
  * and no power yet, R74: shut, a hand-lamp behind the shutters) or `empty` (nobody: shut and dark, R60).
  */
 /**
- * R90, art/doors: the strongpoint's variant for the relays the way out needs (`on`, in level order): a
- * lamp each, at most STRONGPOINT_DOOR.lamps; with more relays, lamp k stands for relays k, k + lamps,
- * and so on, and is white only when all of them are on, so every lamp white is the door open.
+ * R90, art/doors: the strongpoint's variant for the relays the way out needs (`on`, in the order the
+ * level names them, at most STRONGPOINT.doorRelaysMax): a lamp each, white once its relay is on.
  */
 export function strongpointDoor(on: readonly boolean[]): number {
-  const n = Math.max(1, Math.min(STRONGPOINT_DOOR.lamps, on.length))
+  const n = Math.min(STRONGPOINT_DOOR.lamps, on.length)
   let mask = 0
-  for (let k = 0; k < n; k++) if (on.length > 0 && on.every((lit, i) => i % n !== k || lit)) mask |= 1 << k
+  for (let k = 0; k < n; k++) if (on[k]) mask |= 1 << k
   return STRONGPOINT_DOOR.variantPerLamp * n + mask
 }
 
@@ -923,13 +922,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
     entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
   }
-  const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
-  // R90: the door's lamps, red to white, and its bar, facing its doorway.
+  // R90 (gameplay): the door opens when the relays the way out needs are on; a lamp for each of them,
+  // red to white, and its bar, facing its doorway.
+  const allOn = level.relays.length > 0 && doorOpen(level, b.relaysOn)
   const sp = centreOf(level.strongpoint, m)
   const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
-    variant: strongpointDoor(level.relays.map((_, i) => b.relaysOn[i] ?? false)),
+    variant: strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
     facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every

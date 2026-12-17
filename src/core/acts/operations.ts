@@ -13,14 +13,14 @@ import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { Alarm, ConsoleCommand, OperationsState, OpsSpeed, Team } from '../../contract/operations.ts'
 import type { OpenPark, OperationsEvent, OperationsRecord, ParkState, Rounds, RiskRecord } from '../../contract/park.ts'
 import { FUNDING } from '../data/economy.ts'
-import { OPERATIONS, STUN } from '../data/operations.ts'
+import { OPERATIONS } from '../data/operations.ts'
 import { RISK } from '../data/risk.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { alarmId, tickOf } from '../ids.ts'
 import { applyCommand, checkCommand } from '../park/commands.ts'
 import { watchedPens } from '../park/facts.ts'
 import { createRng } from '../rng.ts'
-import { gateCell, hurtChance, incidentView, injuredMembers, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
+import { gateCell, hurtChance, incidentView, injuredMembers, injuryChance, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
 import { dayReport } from '../ops/dayReport.ts'
 import { rollDay, TICKS_PER_DAY } from '../ops/schedule.ts'
 import { seriesBDue, seriesBFor } from '../ratings/funding.ts'
@@ -240,7 +240,7 @@ function resolve(act: OperationsAct, alarm: Alarm, team: Team, events: GameEvent
   const pathCells = routeSteps(team.route)
   const hurt = createRng(seed).fork(`ops:hurt:${day}:pen:${alarm.pen}`).next() < hurtChance(park, alarm.pen, pathCells, team.rounds)
   const incident = hurt ? incidentView(park, alarm.pen) : null
-  const injured = team.member !== null && createRng(seed).fork(`ops:injury:${day}:pen:${alarm.pen}`).next() < STUN.injuryChance ? team.member : null
+  const injured = team.member !== null && createRng(seed).fork(`ops:injury:${day}:pen:${alarm.pen}`).next() < injuryChance(park, alarm.pen) ? team.member : null
   events.push({ kind: 'arrived', alarm: alarm.id })
   if (incident !== null) events.push({ kind: 'guestsHurt', alarm: alarm.id, at: incident })
   if (injured !== null) events.push({ kind: 'memberInjured', member: injured })

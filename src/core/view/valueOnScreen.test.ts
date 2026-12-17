@@ -14,6 +14,7 @@ import { seedOf } from '../ids.ts'
 import { checkCommand } from '../park/commands.ts'
 import { gapBetween } from '../park/facts.ts'
 import { penCells } from '../park/footprint.ts'
+import { ipoValueM } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { builderView, commandAt } from './builderView.ts'
@@ -39,7 +40,8 @@ describe('R66: the value on screen while you build', () => {
     const view = builderView(act, cursorAt({ tool: 'walk' }, CELLS[0] as SiteCell), [])
     expect(view.gauge.gate).toBe('ipo')
     expect(view.gauge.targetM).toBe(FUNDING.ipoGateM)
-    expect(view.gauge.valueM).toBeCloseTo(ratePark(rich, risk).valuationM, 6)
+    // R76: as the bell would value it, the drill and the seat by the headline included, open or not.
+    expect(view.gauge.valueM).toBeCloseTo(ipoValueM(rich, risk), 6)
     expect(view.gauge.share).toBeCloseTo(view.gauge.valueM / FUNDING.ipoGateM, 9)
   })
 

@@ -14,6 +14,7 @@ import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
 import { commandCenterCorners, dryReach, gapBetween, occupancy, visitorCenterCells, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
+import { joinedWalk } from './loop.ts'
 import { regulationOverlay } from './regulation.ts'
 
 export interface Applied {
@@ -295,7 +296,8 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       if (bad.length > 0) return refuse({ code: 'outsideSite', cells: [] })
       const glass = glassCells(park)
       const ground = groundRefusals(park, command.cells.filter((c) => !glass.has(c)), true)
-      out.push(...ground, ...joinRefusals(park, command.cells))
+      // R85: cells laid between two cells of a finished walk join them, and the walk goes round.
+      out.push(...ground, ...(joinedWalk(park, command.cells) === null ? joinRefusals(park, command.cells) : []))
       const walk = new Set(park.walk)
       const fresh = new Set(command.cells.filter((c) => !walk.has(c) && !glass.has(c)))
       return { refusals: out, costM: fresh.size * cellCost('path'), riskPoints: 0 }
@@ -486,7 +488,7 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
     case 'setTier':
       return placed({ ...charged, pens: park.pens.map((p) => (p.id === command.pen ? { ...p, tier: command.tier } : p)) })
     case 'extendWalk':
-      return placed({ ...charged, walk: [...park.walk, ...command.cells] })
+      return placed({ ...charged, walk: joinedWalk(park, command.cells) ?? [...park.walk, ...command.cells] })
     case 'trimWalk':
       return { park: { ...charged, walk: park.walk.slice(0, park.walk.length - command.count) }, risk, events: [{ kind: 'removed', refundM: -check.costM }] }
     case 'orderStops':
@@ -569,6 +571,47 @@ export function spurTo(park: ParkState, cell: SiteCell): Spur | null {
     ring = next
   }
   return null
+}
+
+/**
+ * R85: runs of free ground a drag could lay from beside walk cell `from` to beside another walk
+ * cell, at most `maxCells` long: for each walk cell reached, the shortest run, shortest first. Only
+ * to cells farther along the walk than the run would save (more than twice its length and one).
+ */
+export function joinRuns(park: ParkState, from: SiteCell, maxCells: number): SiteCell[][] {
+  const walk = new Set(park.walk)
+  const free = (c: SiteCell): boolean => !walk.has(c) && groundRefusals(park, [c], true).length === 0
+  const at = park.walk.indexOf(from)
+  const far = (w: SiteCell, length: number): boolean => {
+    const steps = park.walk.flatMap((c, i) => (c === w ? [Math.abs(i - at)] : []))
+    return steps.length > 0 && Math.min(...steps) > 2 * (length + 1)
+  }
+  const prev = new Map<SiteCell, SiteCell | null>()
+  const reached = new Set<SiteCell>([from])
+  const out: SiteCell[][] = []
+  let ring = neighbours(from).filter(free)
+  for (const c of ring) prev.set(c, null)
+  for (let length = 1; ring.length > 0 && length <= maxCells; length++) {
+    for (const end of ring) {
+      for (const w of neighbours(end)) {
+        if (!walk.has(w) || reached.has(w) || !far(w, length)) continue
+        reached.add(w)
+        const cells: SiteCell[] = []
+        for (let c: SiteCell | null = end; c !== null; c = prev.get(c) ?? null) cells.unshift(c)
+        out.push(cells)
+      }
+    }
+    const next: SiteCell[] = []
+    for (const c of ring) {
+      for (const n of neighbours(c)) {
+        if (prev.has(n) || !free(n)) continue
+        prev.set(n, c)
+        next.push(n)
+      }
+    }
+    ring = next
+  }
+  return out
 }
 
 /**

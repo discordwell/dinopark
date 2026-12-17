@@ -97,18 +97,19 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 21. A platform costs $2M; a feeding deck costs $4M, must stand at the fence, and makes its pen breach 4 points more a day.
 22. Every viewing point and every glass tunnel is a moment, and a glass tunnel counts as inside the pen, where the fence tier changes neither its visibility nor its fear.
 23. A moment's thrill is the species' awe times proximity times visibility times novelty times its bonuses (table 3.2).
-24. The first moment of a species counts in full, the second counts half, and later ones a quarter.
+24. The first moment of a species counts in full, the second counts a quarter, and later ones nothing. *(R83: it was a half and then a quarter for ever, so a $2M platform on a pen already seen always added guests, and one Series B rebuild bought twenty of them.)*
 25. A moment reached after five or more walk cells without a moment is a reveal and is worth 25% more.
 26. The last moment of the walk is the finale and is worth 50% more.
 27. Every stretch of more than 12 walk cells without a moment is a lull and costs 3 thrill.
-28. A moment's fear is the species' menace times its proximity fear times its fence fear, 20% more on a deck, and the park's fear is the mean of its three scariest moments.
+27b. **(R85.)** Every walk cell guests walk again (a spur's way back, rule 118, and the cell it leaves from) costs 0.15 thrill (`BONUS.walkBackThrill`).
+28. A moment's fear is the species' menace times its proximity fear times its fence fear, 20% more on a deck, and the park's fear is the mean of its three scariest moments. *(Amended, R84: the three scariest animals, each at its scariest moment. A second look at the same animal is not a second scare, so a platform and a deck at one tyrannosaur no longer fill two of the three and push the owner's raptors into "too scary".)*
 29. Guests want fear from 4 to 7; each point below 4 costs 10% of appeal, each point above 7 costs 15%, and appeal never falls below 40% of thrill.
 30. Appeal is the park's thrill times that fear fit.
 
 ### 2.4 Series A: money
 
-31. Guests a day are 40 times appeal, up to capacity: 400 per platform, 300 per deck, 500 per glass tunnel, and 4,000 at most.
-32. A ticket costs $30 plus $1 per point of appeal, and revenue is guests times ticket times 365.
+31. Guests a day are 40 times appeal, up to capacity: 400 per platform, 300 per deck, 500 per glass tunnel, and 8,000 at most. *(R83: 4,000 before; with one ticket price that cap would make every large park worth the same.)*
+32. A ticket costs $88 (R83, R85, R86: $80 before the walk back and the injured keepers), and revenue is guests times ticket times 365. *(R83: it was $30 plus $1 per point of appeal, so appeal paid twice, in guests and in each ticket, and value grew with the square of the park.)*
 33. Operating cost is $4M a year plus $1M per station, $1M per pen and 10% of the animals' prices (R67: a station's upkeep was $3M, which made the stations the regulation needs take most of a first-timer's park; see `docs/design/economy-account.md`).
 34. Your headline is your most menacing species that a moment on the walk sees, or, when no moment sees any, your most menacing species (on a tie, the one in the larger pen, then the one placed first), and the multiple is 6 plus its menace times the closeness of its closest moment: inside or at the fence 0.5, near 0.3, far 0.15, never seen 0. **(R67: the headline was the most menacing species whether seen or not, so a pen placed before its viewing point dropped the multiple; the breach's beast follows the same headline, rule 61.)**
 35. Valuation is yearly profit times the multiple, plus unspent cash; a park that loses money is worth its cash, since a loss is not multiplied (R69).
@@ -136,11 +137,11 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 48. If day 6 starts with fewer than two breaches so far, the pens most likely to breach breach on day 6 until there have been two, and any breach after the fourth is caught by keepers and never reaches the console.
 49. For each breach on the console you choose which station's team goes and whether it carries stun or lethal rounds, and the team walks to the pen along the paths at one cell a second.
 50. A breach hurts guests with chance 6% per cell of the team's path beyond 3, half as much again with stun rounds, at most 70%, and halved near the strongpoint (rule 41).
-51. Guests hurt make an incident at the first viewing point on the walk that faces the pen, and each incident costs 10% of valuation.
+51. Guests hurt make an incident at the first viewing point on the walk that faces the pen, and each incident costs 10% of valuation. **(R86.)** A member injured stunning (rule 55) is an incident too.
 52. A lethal response kills the animal and costs 2% of valuation plus half its price at once, and a replacement arrives the next day.
 53. A stunned animal goes back into its pen.
 54. **Design only:** an animal stunned in operations has learned the way out (rule 72).
-55. Stunning a strength-3 animal sends with the team the first uninjured detail member after the first in roster order, and 30% of the time that member is injured and misses the breach.
+55. **(R86, amends the strength-3 rule.)** Every stun sends with the team the member who staffs the sending station (R37), or when that one is out the first uninjured detail member after the first in roster order. The animal injures that member with a chance by its strength (10% / 20% / 50% for strength 1 / 2 / 3, `STUN.injuryChance`); an injured member is an incident (rule 51) and misses the breach. So every siren costs something whichever button is pressed: the station's distance costs guests hurt, lethal costs the animal, stun risks the member sent. The console shows each (`ConsoleAlarmView.costs`).
 56. Between days you may rebuild at full price.
 
 ### 2.8 The IPO
@@ -148,7 +149,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
 58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
 59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day. **(R67: the board card's levers include another animal, named, worth the most a new exhibit adds with the bridge round's money; the IPO valuation is never below zero, R69.)**
-60. An IPO valuation of $930M or more (R24, re-measured for R67) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
+60. An IPO valuation of $1,000M or more (R24, re-measured for R67 and R83) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
 ### 2.9 The breach: the bunker and the opening scene
 
@@ -236,6 +237,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 110. **(Round five, step 4: the companion's moment in every park, about once a run for a careless first-timer; a reading of R55's "starts shadowing you and hissing a warning. Then you fucking die", amends R62.)** Once the companion clock warns, it runs back only while no animal it warned sees you (line of sight, within your sight range as R59 has it). The warned shadow you at `COMPANION.shadowMetres`, so walking off the members holds the clock where it is rather than running it back: get out of their sight (a station, a tunnel, a wall, or crouched in the dark, where they see 9 m and shadow at 10) or the next time you stand with your detail it climbs on to the break. (Before: walking off ran it back at once, so a first-timer who heeded the hiss never broke it: 0 breaks over 60 runs for every persona but the followers, R73 and R74 batches.) The scripted first-timer steps off the members only while one is close and carries on, until a death teaches it to crouch away.
 111. **(R87, amends rules 77, 95, 101 and R61, R74.)** A relay is loud when it comes on, not while you hold it. Holding the breaker makes no noise; a hunter that sees you there notices you by its sight as anywhere (rule 99), so where you stand and whether you watch your back matter. Letting go keeps the progress, which runs down at `HOLDS.relayFadePerSecond` (0.05 seconds a second: a 20-second hold is gone in 400; 0.2 halved what a player walking off the companion clock at a watched relay kept of each hold). The tick the relay comes on it is a loud act at its box (`TRUCE.noise.relay`, 3 cells): the small ones scatter as from any (rule 100); of the hunter packs that hear it, every pack feeding at the relay and the nearest other group (none new while one that hears it is awake, rule 101) go to `warning` (`by: 'relay'`) and come to the relay, not to you: actor mode `search`, with `searchAt` the box and `timer` the seconds left (`RELAY_SEARCH.seconds` 20, plus 1.5 times the straight walk there). They walk to it and circle it `RELAY_SEARCH.circleMetres` (4 m) out, and when the time is up go back to their food and ignore you. One that sees you (its own sight clock, rule 99; the relay's lamps are lit now, so on its platform that is 36 m) faces you, warns by `sight` and turns hostile at the clock's second mark, 3.5 seconds later, and the pack comes. A pack already hostile stays hostile. So the first relay teaches the night's rule: do the loud thing, then do not be there. Armed, staying to fight is your choice. A loose tyrannosaurus is not called (a reading: R87 says "its packs"). A relay is in reach only with its box within `PLAYER.useFacingDegrees` (60) of where you look, for the rules' hold and the screen's prompt alike (the stranger's "HOLD E" with the box behind him). The scripted players hold use at a relay without clearing its packs first, and on the horn every profile leaves: into a refuge within `BOT.refugeCells` if there is one, where it waits out the search, or away from the relay, out of the searchers' sight.
 112. **(R88, amends R79.)** The man's route on the map is drawn by the view from the level: the relay that powers the nearest staffed station is that station's `poweredBy`, and every refuge is one of three things now (`stationState`, src/core/breach/power.ts): `empty` (a station dark from the start, or a command center you did not sit in), `waitingForPower` (people in it, no power until its relay is on) or `staffed` (lit; it gives the rifle, rounds and its flare).
+113. **(R90, amends r75.)** The strongpoint's door says what it needs. The level names the relays the way out needs, `doorRelays`: the tour's relays in its order, then any it does not list, at most `STRONGPOINT.doorRelaysMax` (six, src/core/data/level.ts). The door opens when those are on (`doorOpen`, src/core/breach/power.ts); the others light their ground and nothing more. The view draws a lamp on the door for each, lit as its relay is. Use pressed at the barred door, within use range of the strongpoint's cell, is the event `doorBarred` (a locked door's sound). Reaching the step, within the same range while the door is barred, saves there as a station does (`saved`, at the strongpoint), unless something is hostile to you: a save mid-hunt would reload you into the same leap. The scripted players walk the tour's needed relays and go in once the door is open; armed, they clear a pack feeding at their relay before holding it (skilled from the start, the first-timer after a death; `openFireAfterDeaths`, src/core/data/bot.ts), since economy's thrill park, seed 1, put two raptor packs at one box and an unarmed hold there died without end.
 
 ### 2.18 The advisor's order (R36, R67)
 
@@ -248,7 +250,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 114. Each operations day ends with one line, one number and one cell, the first that fits: guests hurt (the incident's viewing point, the 10% it costs, rule 51); a breach the team answered (the pen's gate, its seconds to the gate, rule 49); a pen whose breach roll for the day (rule 47) landed under 1.5 times its chance without breaching (the pen's gate, its chance); otherwise the moment guests loved, a different one each quiet day, best first (its viewing point, its share of the day's takings by thrill) (R68; `DAY_LINES`, `DAY_REPORT`, src/core/ops/dayReport.ts).
 115. A loose animal stands outside its pen at the gate where the team meets it (rule 13) until the team arrives, and the console shows it there (R70).
-116. The siren says who is at risk: guests at the viewing point that faces the pen (rule 51) when even the nearest station's team arrives too late for them (rule 50), and a keeper when stunning takes one (rule 55), unnamed before the break (R37) (R70; `LOOSE_RISK`).
+116. The siren says who is at risk: guests at the viewing point that faces the pen (rule 51) when even the nearest station's team arrives too late for them (rule 50), and a keeper when stunning takes one (rule 55), unnamed before the break (R37) (R70; `LOOSE_RISK`). **(R86.)** Every stun takes one now, so "Nobody's in reach yet" is gone; with no member left to send the siren says lethal costs the animal.
 117. An IPO that misses says why in the park's terms, the first that fits: it loses money; incidents, kills and the drill took it under a gate its rating cleared; otherwise what it clears a year from how many guests, the multiple investors pay and how far short it is (R69; `MISS_WHY`).
 
 ### 2.20 The walk lays itself, and the value while you build (R75, R76, R78)
@@ -263,6 +265,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 122. The advisor leads Series A only to two thirds of the IPO gate (`ADVISOR_PLAN.firstAimShare`), counted as in rule 112; the last third is the player's. Between day 3 and day 4, with Series B paid, it says the money is the player's and names no move (`STEP_LINES.yours`). The bridge round, after a miss, leads to 1.2 times the gate as before (rules 110, 112).
 123. While the advisor asks for animals it asks first for its own taste, the owner's `expect` line, in order: raptors, then a diplodocus, each when the park lacks it, the money allows it and it adds value (`ADVISOR_TASTE`); otherwise the animal worth the most, as before (rule 110). A good pick, not the best: the most dangerous park is still worth more.
 124. The advisor asks for at most one feeding deck and one second platform on a pen, and asks for a lighter fence by the fence it goes to, so it never says the same line twice running.
+125. **(R85.)** A spur is the walk's out-and-back stretch to a viewing point: its tip is a dead end, a walk cell whose two neighbours in the walk are the same cell. A loop is a way round that retraces nothing. Cells laid with the walk tool between two cells of a finished walk (each end beside a walk cell; `extendWalk`) join them: the walk is laid again over its old steps and the new cells, the shortest way from where it starts to each stop in the stops' order (a glass tunnel end to end, as it was walked) and home (src/core/park/loop.ts, `joinedWalk`). A join is refused, as cells off the walk's end are, when the new walk would leave out any cell of the old walk or of the join. The new cells are paid as path. The hand shows the join's change in value before the click, with cause "no walking back" (`loop`) when guests walk fewer cells again (rule 27b). A join is never needed to open.
 
 ## 3. The numbers
 
@@ -278,17 +281,17 @@ Part and building costs are in table 3.6.
 | Seed round | $28M | J |
 | Series A | $80M + $3M per point of demo thrill: $93.5M to $102.5M for a starter at the fence | J, D |
 | Animal delivery | $5M, waived by an errand | J |
-| Guests a day | 40 × appeal, up to capacity, 4,000 at most | J |
-| Ticket | $30 + $1 × appeal | J |
+| Guests a day | 40 × appeal, up to capacity, 8,000 at most | J |
+| Ticket | $88, one price (R83, R86; was $30 + $1 × appeal) | J |
 | Operating cost a year | $4M + $1M per station (R67) + $1M per pen + 10% of animal prices | J, play |
 | Multiple | 6 + headline menace × closeness (0.5 / 0.3 / 0.15 / 0) | J |
 | Incident / kill | −10% of valuation / −2% and half the animal's price | J |
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
-| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24); with the station's upkeep at $1M, on 48 of 58, no seed within $7M of the gate (R67) | play |
+| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24); with the station's upkeep at $1M, on 48 of 58, no seed within $7M of the gate (R67); on R83's rules on 21 of 30, 8 more after the bridge | play |
 | Bridge round | $20M, a rebuild, three more days | J |
-| Contain line | $930M: the thrill-seeker's park passes on 40 of 58 seeds, the nearest $9M away (R67; was $900M, R6, R24) | play |
+| Contain line | $1,000M: on R83's rules the thrill-seeker's park passes on 30 of 30 seeds (lowest $1,091M), the first-timer's on 2 of 30, the careful park's on none (R83; was $930M, R67; $900M, R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
 | Ending card share | contain 100%, escape 35%, −10 points per death, floor 5% | J |
 
@@ -317,13 +320,14 @@ Part and building costs are in table 3.6.
 | Habitat pen | visibility ×0.8 | – |
 | Novelty, 1st / 2nd / 3rd and later moment of a species | ×1 / ×0.5 / ×0.25 | – |
 | Lull (each stretch of 13 or more quiet cells) | −3 thrill | – |
+| A walk cell walked again (R85, rule 27b) | −0.15 thrill | U |
 
 All [J]. A ridge viewing point may stand at gap 3, which counts as far (rule 20). A
 glass tunnel takes neither fence row (rule 22).
 
 ### 3.3 The fear band and appeal
 
-| Park fear (mean of the 3 scariest moments) | Under 4 | 4 to 7 | Over 7 |
+| Park fear (mean of the 3 scariest animals, each at its scariest moment; R84) | Under 4 | 4 to 7 | Over 7 |
 |---|---|---|---|
 | Fear fit | 1 − 0.1 per point under 4 | 1.0 | 1 − 0.15 per point over 7 |
 | What guests say on the ratings panel | "Is that it?" | "I screamed. Again!" | "I want my money back." |
@@ -339,7 +343,7 @@ Fear fit has a floor of 0.4 [J]. Valuation rises with about the square of appeal
 | Habitat / keeper tunnel | −4 / −4 | J |
 | Floor | 1 | J |
 | Response, guests hurt | 6% per cell of the team's path beyond 3; ×1.5 with stun; at most 70%; ×0.5 within 10 cells of the strongpoint | J, U (the bunker term of seat-a rule 42 is gone, R3) |
-| Member injured stunning strength 3 | 30% | J |
+| Member injured stunning, by strength 1 / 2 / 3 (R86) | 10% / 20% / 50% | U (was strength 3 only, 30%, J) |
 
 Seat-a's vet care is cut (section 13).
 
@@ -641,7 +645,7 @@ field of the headless driver, not of `ParkState`.
 
 | | Now, in operations | Later, in the breach |
 |---|---|---|
-| Stun | No kill fee; 1.5× the chance of hurting guests; a strength-3 stun risks a member | Loose whatever its fence (cause `stun`) |
+| Stun | No kill fee; 1.5× the chance of hurting guests; risks the member sent, by strength (R86) | Loose whatever its fence (cause `stun`) |
 | Lethal | −2% of valuation and half the price at once | Nothing: the replacement has not learned the way out |
 
 Either way, guests hurt leave a compy pack at that viewing point (rule 79).

@@ -13,6 +13,7 @@ import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
+import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -521,13 +522,7 @@ describe('dark stations', () => {
     expect(strongpointDoor([false, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2)
     expect(strongpointDoor([true, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 1)
     expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
-    // Ten relays on six lamps: nine on leaves one lamp red, so the door that will not open never shows all white.
-    const ten = Array.from({ length: 10 }, (_, i) => i !== 7)
-    const variant = strongpointDoor(ten)
-    expect(Math.floor(variant / STRONGPOINT_DOOR.variantPerLamp)).toBe(STRONGPOINT_DOOR.lamps)
-    expect(variant % STRONGPOINT_DOOR.variantPerLamp).toBe(0b111111 & ~(1 << (7 % STRONGPOINT_DOOR.lamps)))
-    expect(strongpointDoor(ten.map(() => true)) % STRONGPOINT_DOOR.variantPerLamp).toBe(0b111111)
     const v = breachView(withBreach({}), [])
-    expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(act.breach.relaysOn))
+    expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
   })
 })
