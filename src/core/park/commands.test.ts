@@ -76,7 +76,7 @@ function rebuild(plan: ParkPlan): { park: ParkState; risk: RiskRecord; fixture: 
   return { ...s, fixture }
 }
 
-describe("the document's parks rebuilt by commands", () => {
+describe("the mechanics' four parks rebuilt by commands", () => {
   for (const [name, plan] of Object.entries(PLANS)) {
     it(`r4, r9 to r21, r36 to r41: ${name} is legal, costs what its fixture costs, and opens`, () => {
       const { park, risk, fixture } = rebuild(plan)
