@@ -76,3 +76,70 @@ export function wetGround(material: T.MeshStandardMaterial, lamps: readonly Lamp
       )
   }
 }
+
+import { part } from "./forms.ts"
+
+// Each building prototype owns one additive material. Colour, falloff and billboard
+// dimensions travel in the geometry so static lamps can share a single batched draw.
+type LampBay = { g: T.Group; m: T.Material }
+const lightFields = new WeakMap<T.Material, T.MeshBasicMaterial>()
+
+function lightField(b: LampBay, pos: Vec, tint: string, width: number, height: number,
+  strength: number, surface: 'halo' | 'floor' | 'wall' | 'side', rectangular = false) {
+  let mat = lightFields.get(b.m)
+  if (!mat) {
+    mat = new T.MeshBasicMaterial({
+      vertexColors: true, transparent: true, blending: T.AdditiveBlending,
+      side: T.DoubleSide, depthWrite: false, toneMapped: false,
+    })
+    mat.forceSinglePass = true
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = 'attribute vec4 field; varying vec2 lampUV; varying vec2 profile;\n' +
+        shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+          lampUV = uv * 2. - 1.;
+          profile = field.zw;
+          mvPosition.xy += lampUV * field.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+          gl_Position = projectionMatrix * mvPosition;`)
+      shader.fragmentShader = 'varying vec2 lampUV; varying vec2 profile;\n' +
+        shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          float d = mix(length(lampUV), max(abs(lampUV.x),abs(lampUV.y)),profile.y);
+          float penumbra = mix(exp(-3.5*d*d),1.,profile.y*.52) * (1.-smoothstep(.58,1.,d));
+          diffuseColor.a *= min(1.,profile.x*penumbra);`)
+    }
+    lightFields.set(b.m, mat)
+  }
+  const halo = surface === 'halo'
+  const plane = new T.PlaneGeometry(halo ? 0 : width, halo ? 0 : height)
+  const field = [halo ? width / 2 : 0, halo ? height / 2 : 0, strength, Number(rectangular)]
+  plane.setAttribute('field', new T.Float32BufferAttribute([...field, ...field, ...field, ...field], 4))
+  if (surface === 'floor') plane.rotateX(-Math.PI / 2)
+  if (surface === 'side') plane.rotateY(Math.PI / 2)
+  const mesh = part(b.g, mat, plane, tint, pos)
+  mesh.castShadow = mesh.receiveShadow = false
+  return mesh
+}
+
+/** Air glow centred on a physical lens. Its billboard faces the camera from any approach. */
+export function halo(b: LampBay, pos: Vec, tint: string, diameter: number, strength = .65) {
+  return lightField(b, pos, tint, diameter, diameter, strength, 'halo')
+}
+
+/** Soft pool on the receiving surface. A doorway can project a rectangular footprint. */
+export function spill(b: LampBay, pos: Vec, tint: string, width: number, height: number,
+  strength = .55, surface: 'floor' | 'wall' | 'side' = 'floor', rectangular = false) {
+  return lightField(b, pos, tint, width, height, strength, surface, rectangular)
+}
+
+/** Modelled opal lens, with a hot centre band and darker shoulder so the globe keeps its volume. */
+export function signalLens(b: LampBay & { luminous: T.Material }, pos: Vec, tint: string, radius: number, height: number) {
+  const profile = [[.75, -.5], [1, -.32], [1, .19], [.76, .42], [.36, .50], [0, .50]]
+  const geo = new T.LatheGeometry(profile.map(([r,y]) => new T.Vector2(r! * radius, y! * height)), 12)
+  const lens = part(b.g, b.luminous, geo, tint, pos)
+  const colors = geo.getAttribute('color'), points = geo.getAttribute('position'), color = new T.Color(tint)
+  for (let i = 0; i < colors.count; i++) {
+    const h = points.getY(i) / height
+    const gain = 1.05 + 1.8 * Math.exp(-15 * (h - .08) ** 2)
+    colors.setXYZ(i, color.r * gain, color.g * gain, color.b * gain)
+  }
+  return lens
+}

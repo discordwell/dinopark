@@ -59,3 +59,10 @@ export function beacon(g: T.Group, m: T.Material, pos: Vec) {
   rod(g, red, '#ffffff', [x, y + .07, z], [x, y + .30, z], .145, .111, 12)
   block(g, m, iron, [x, y + .32, z], [.25, .049, .25], .02)
 }
+
+/** Backlit enamel sign. Reuse the lettering atlas as the lamp mask. */
+export function litSign(g: T.Group, w: number, h: number, pos: Vec, title: string, sub: string, flip = false) {
+  sign(g, w, h, pos, title, sub, flip)
+  const panel = g.children[g.children.length - 1] as T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>
+  panel.material.emissiveIntensity = 2.2
+}
