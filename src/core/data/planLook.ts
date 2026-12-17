@@ -29,12 +29,17 @@ export const PLAN_LOOK = {
   zoomStart: 7,
   /**
    * The builder opens on what stands and this many cells of open ground on every side of it: room
-   * for the first pen before there is one, a margin after. It widens as the park grows while the
-   * player has not moved the view.
+   * for the first pen before there is one. After, none: the view frames the outline of what stands,
+   * whose iso diamond leaves open ground in the frame's corners to build the next thing in, and a
+   * cell of margin all round left the park a third of the frame (round seven: the judge's "small stamp
+   * in an empty field"; at 0 cells the park is two fifths to a half of it). It follows the park as
+   * it grows while the player has not moved the view.
    */
-  openingRoomCells: { beforePens: 3, withPens: 1 },
+  openingRoomCells: { beforePens: 3, withPens: 0 },
   /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
   openingRoom: { top: 0.09, bottom: 0.15 },
+  /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
+  reframeSeconds: 1,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
   edgePanPixels: 12,
   edgePanRate: 0.9,

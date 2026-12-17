@@ -370,8 +370,8 @@ export interface BuilderView {
   readonly entities: readonly EntityView[]
   /** Every pen's square, tier and animal, for the plan's floors, fence lines and labels. */
   readonly pens: readonly PenPlan[]
-  /** The ground the view opens on, in world metres: what stands and the open ground beside it. */
-  readonly opening: GroundBox
+  /** The ground the view opens on, in world metres: the outline of what stands and the open ground beside it. */
+  readonly opening: GroundBox | GroundOutline
   /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
@@ -444,6 +444,9 @@ export interface GroundBox {
   readonly max: { readonly x: number; readonly z: number }
 }
 
+/** Ground in world metres as the corners of its outline, a convex polygon (the view frames all of it). */
+export type GroundOutline = readonly { readonly x: number; readonly z: number }[]
+
 /** A small person on the guest walk, drawn from above (R38). */
 export interface GuestView {
   readonly x: number
@@ -461,8 +464,8 @@ export interface ConsoleView {
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
-  /** The ground the view opens on: the park and the ground round it. */
-  readonly opening: GroundBox
+  /** The ground the view opens on: the outline of the park and the ground round it. */
+  readonly opening: GroundBox | GroundOutline
   /** R39: each command center, and whether the player occupies it. */
   readonly commandCenters: readonly CommandCenterView[]
   readonly day: number

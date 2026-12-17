@@ -11,7 +11,7 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
 import { shownValue, type ShownValue } from '../ratings/shown.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { MONEY } from '../data/economy.ts'
@@ -462,23 +462,40 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
 }
 
 /**
- * The ground the view opens on: every cell something stands on (buildings, pens, the walk, viewing
- * points, stations) and PLAN_LOOK.openingRoomCells of ground round them, kept on the site.
+ * The ground the view opens on: the outline round every cell something stands on (buildings, pens,
+ * the walk, viewing points, stations) with PLAN_LOOK.openingRoomCells of ground round each, kept on
+ * the site. An outline, not a box: an L of a park framed by its box leaves the frame half lawn.
  */
-export function openingGround(park: ParkState): GroundBox {
+export function openingGround(park: ParkState): GroundOutline {
   const cells: SiteCell[] = [...park.walk, ...park.stations, ...park.views.flatMap((v) => v.cells), ...park.pens.flatMap(penCells), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))]
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     const corner = park[kind]
     if (corner !== null) cells.push(...buildingCells(kind, corner))
   }
-  if (cells.length === 0) return { min: { x: 0, z: 0 }, max: { x: SITE.width * M, z: SITE.height * M } }
+  const site = { x: SITE.width * M, z: SITE.height * M }
+  if (cells.length === 0) return [{ x: 0, z: 0 }, { x: site.x, z: 0 }, site, { x: 0, z: site.z }]
   const room = park.pens.length === 0 ? PLAN_LOOK.openingRoomCells.beforePens : PLAN_LOOK.openingRoomCells.withPens
-  const xs = cells.map(cellX)
-  const ys = cells.map(cellY)
-  return {
-    min: { x: Math.max(0, Math.min(...xs) - room) * M, z: Math.max(0, Math.min(...ys) - room) * M },
-    max: { x: Math.min(SITE.width, Math.max(...xs) + 1 + room) * M, z: Math.min(SITE.height, Math.max(...ys) + 1 + room) * M },
+  const cornersOf = (x: number, y: number, below = 0) =>
+    [-room, 1 + room].flatMap((dx) => [-room, 1 + room].map((dz) => ({ x: Math.min(site.x, Math.max(0, (x + dx) * M)), z: Math.min(site.z + below, Math.max(0, (y + dz) * M)) })))
+  const corners = cells.flatMap((c) => cornersOf(cellX(c), cellY(c)))
+  // The way in: the verge's opening and the gate in the cell beyond the hall's south edge (brochure.md "The way in").
+  if (park.visitorCenter !== null) corners.push(...buildingCells('visitorCenter', park.visitorCenter).flatMap((c) => cornersOf(cellX(c), cellY(c) + 1, M)))
+  return convexHull(corners)
+}
+
+/** The corners of the smallest convex polygon round `points`, anticlockwise from the lowest x (Andrew's monotone chain). */
+function convexHull(points: readonly { x: number; z: number }[]): GroundOutline {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.z - b.z)
+  const turn = (o: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x)
+  const half = (from: readonly { x: number; z: number }[]) => {
+    const out: { x: number; z: number }[] = []
+    for (const p of from) {
+      while (out.length >= 2 && turn(out[out.length - 2]!, out[out.length - 1]!, p) <= 0) out.pop()
+      out.push(p)
+    }
+    return out.slice(0, -1)
   }
+  return [...half(sorted), ...half([...sorted].reverse())]
 }
 
 /** R39: the park's command centers, the one the player sits in first, and how far each would watch. */

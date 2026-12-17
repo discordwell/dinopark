@@ -104,25 +104,44 @@ describe('the builder view', () => {
   test('the view opens on what stands and the open ground beside it, and widens as the park grows', () => {
     const fresh = newGame(seedOf(1))
     if (fresh.act !== 'seed') throw new Error('a new game opens on the seed')
-    const seed = builderView(fresh, IDLE_UI.cursor, []).opening
+    const outline = (o: ReturnType<typeof builderView>['opening']) => {
+      if ('min' in o) throw new Error('the builder frames an outline')
+      return o
+    }
+    const seed = outline(builderView(fresh, IDLE_UI.cursor, []).opening)
+    const built = outline(builderView(build, IDLE_UI.cursor, []).opening)
+    // Inside a convex outline: on the same side of every edge (the hull runs one way round).
+    const inside = (o: typeof seed, p: { x: number; z: number }) => {
+      const sides = o.map((a, i) => {
+        const b = o[(i + 1) % o.length]!
+        return Math.sign((b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x))
+      })
+      return sides.every((k) => k >= 0) || sides.every((k) => k <= 0)
+    }
     const room = PLAN_LOOK.openingRoomCells.beforePens * CELL_WORLD_METRES
     for (const kind of ['visitorCenter', 'lab'] as const) {
       const at = cellCentreWorld(fresh.park[kind], CELL_WORLD_METRES)
-      expect(at.x).toBeGreaterThan(seed.min.x + room / 2)
-      expect(at.x).toBeLessThan(seed.max.x - room / 2)
-      expect(at.z).toBeGreaterThan(seed.min.z)
-      expect(at.z).toBeLessThan(seed.max.z)
+      expect(inside(seed, at)).toBe(true)
+      expect(inside(seed, { x: at.x - room / 2, z: at.z - room / 2 })).toBe(true)
     }
     // Two buildings and the room for a pen: well under a third of the site.
-    const area = (b: typeof seed) => (b.max.x - b.min.x) * (b.max.z - b.min.z)
+    const area = (o: typeof seed) => Math.abs(o.reduce((sum, a, i) => sum + (a.x * o[(i + 1) % o.length]!.z - o[(i + 1) % o.length]!.x * a.z), 0)) / 2
     expect(area(seed)).toBeLessThan((SITE.width * SITE.height * CELL_WORLD_METRES ** 2) / 3)
-    for (const b of [seed, builderView(build, IDLE_UI.cursor, []).opening]) {
-      expect(b.min.x).toBeGreaterThanOrEqual(0)
-      expect(b.min.z).toBeGreaterThanOrEqual(0)
-      expect(b.max.x).toBeLessThanOrEqual(SITE.width * CELL_WORLD_METRES)
-      expect(b.max.z).toBeLessThanOrEqual(SITE.height * CELL_WORLD_METRES)
+    for (const o of [seed, built]) {
+      for (const p of o) {
+        expect(p.x).toBeGreaterThanOrEqual(0)
+        expect(p.z).toBeGreaterThanOrEqual(0)
+        expect(p.x).toBeLessThanOrEqual(SITE.width * CELL_WORLD_METRES)
+        // The way in, beyond the south edge, by one cell.
+        expect(p.z).toBeLessThanOrEqual((SITE.height + 1) * CELL_WORLD_METRES)
+      }
+      const hall = cellCentreWorld(fresh.park.visitorCenter, CELL_WORLD_METRES)
+      expect(inside(o, { x: hall.x, z: (SITE.height + 0.5) * CELL_WORLD_METRES }), 'the gate before the hall').toBe(true)
     }
-    expect(area(builderView(build, IDLE_UI.cursor, []).opening)).toBeGreaterThan(area(seed))
+    expect(area(built)).toBeGreaterThan(area(seed))
+    // Everything that stands is inside what the view frames.
+    for (const p of build.park.pens) for (const c of penCells(p)) expect(inside(built, cellCentreWorld(c, CELL_WORLD_METRES))).toBe(true)
+    for (const c of build.park.walk) expect(inside(built, cellCentreWorld(c, CELL_WORLD_METRES))).toBe(true)
   })
 
   // R39: the owner's purple glow marks the command center the player occupies; the screens draw it from this field.

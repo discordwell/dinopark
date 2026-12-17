@@ -9,10 +9,10 @@ import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, M
 import { arrivals, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { CommandCenterView, EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
+import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, PenPlan } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
-import { createIsoCamera, fitIso, halfHeight, isoScreenAt, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, fitIso, halfHeight, isoScreenAt, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -58,8 +58,10 @@ export interface PlanFrame {
   readonly posed?: readonly { readonly key: string; readonly facing: number; readonly clip: 'idle'; readonly clipTime: number }[]
   /** R39: the command centers; the one the player occupies glows purple at its base. */
   readonly commandCenters?: readonly CommandCenterView[]
-  /** The ground to frame: the view opens on it, and widens to it as it grows while the player has not moved the view. */
-  readonly opening?: GroundBox
+  /** The ground to frame: the view opens on it, and glides to it as it grows while the player has not moved the view. */
+  readonly opening?: GroundBox | GroundOutline
+  /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
+  readonly reframe?: string
   /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
   readonly wayIn?: boolean
   /** The park is open: guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
@@ -380,54 +382,62 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return pass
   }
 
-  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number; shown: IsoView | null } | null = null
+  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number } | null = null
   /** Where the view was before the last glide, to go back to. */
   let before: IsoView | null = null
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
-  let framed: { key: string; view: IsoView } | null = null
-  const frameOn = (ground: GroundBox, hall: EntityView | null) => {
-    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
-    if (framed?.key === key) return
+  let framed: { key: string; again: string } | null = null
+  /** The view as the scene itself last placed it (a framing or a glide); the player has moved it when it differs. */
+  let placed: IsoView | null = null
+  const place = (view: IsoView) => {
+    pointer.show(view)
+    placed = pointer.view()
+  }
+  const moved = () => {
     const now = pointer.view()
-    const untouched = framed === null || (now.step === framed.view.step && now.target.x === framed.view.target.x && now.target.z === framed.view.target.z)
+    return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
+  }
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string) => {
+    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
+    if (framed?.key === key && framed.again === again) return
+    const untouched = framed === null || framed.again !== again || !moved()
     if (!untouched) {
-      framed = { key, view: framed!.view }
+      framed = { key, again }
       return
     }
     const rect = stage.renderer.domElement.getBoundingClientRect()
     const aspect = rect.width / Math.max(1, rect.height)
+    let to: IsoView
     if (hall) {
       // The first frame: the way in, the hall and the lab together, wider only on a narrow window.
       const { right, step, halfWide } = PLAN_LOOK.firstFrame
-      const wide = PLAN_LOOK.zoomSteps.findIndex((h) => h * aspect >= halfWide)
-      pointer.show({ target: { x: hall.at.x + right, z: D }, step: Math.max(step, wide < 0 ? PLAN_LOOK.zoomSteps.length - 1 : wide) })
-      framed = { key, view: pointer.view() }
-      return
-    }
-    const fit = fitIso(ground, aspect, PLAN_LOOK.openingRoom)
-    // Never closer in than it was: a park that grows widens the view.
-    const step = framed === null ? fit.step : Math.max(fit.step, now.step)
-    pointer.show({ target: fit.target, step })
-    framed = { key, view: pointer.view() }
+      to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
+    } else to = fitIso(ground, aspect, PLAN_LOOK.openingRoom, { x: W / 2, z: D / 2 })
+    // From one framing to the next, a glide: the player sees where the view went.
+    if (framed === null) place(to)
+    else glideTo(to, PLAN_LOOK.reframeSeconds)
+    framed = { key, again }
+  }
+  const glideTo = (to: IsoView, seconds: number) => {
+    gliding = { from: pointer.view(), to, t: 0, seconds }
   }
 
   return {
-    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, wayIn: firstFrame = false, arriving = false }) {
+    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, reframe = '', wayIn: firstFrame = false, arriving = false }) {
       time += seconds
       const hall = hallOf(entities)
-      if (opening) frameOn(opening, firstFrame ? hall : null)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe)
       // The player's own pan or zoom takes the view back from a glide.
-      const now = pointer.view()
-      if (gliding?.shown && (now.step !== gliding.shown.step || now.target.x !== gliding.shown.target.x || now.target.z !== gliding.shown.target.z)) gliding = null
+      if (gliding && gliding.t > 0 && moved()) gliding = null
       if (gliding) {
         gliding.t = Math.min(gliding.seconds, gliding.t + seconds)
         const k = gliding.seconds === 0 ? 1 : gliding.t / gliding.seconds
         const ease = k * k * (3 - 2 * k)
         const { from, to } = gliding
-        // Out to the closer of the two steps at once; the ground slides under an eased glide.
-        pointer.show({ target: { x: from.target.x + (to.target.x - from.target.x) * ease, z: from.target.z + (to.target.z - from.target.z) * ease }, step: k < 0.5 ? from.step : to.step })
-        gliding.shown = pointer.view()
+        // The ground slides and the zoom eases together (a step is a ratio, so the zoom eases evenly in or out).
+        pointer.show({ target: { x: from.target.x + (to.target.x - from.target.x) * ease, z: from.target.z + (to.target.z - from.target.z) * ease }, step: from.step + (to.step - from.step) * ease })
+        placed = pointer.view()
         if (gliding.t >= gliding.seconds) gliding = null
       }
       pointer.frame(seconds)
@@ -471,11 +481,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     glide(x, z, step, seconds) {
       const from = pointer.view()
       before = from
-      gliding = { from, to: { target: { x, z }, step: Math.min(from.step, step) }, t: 0, seconds, shown: null }
+      glideTo({ target: { x, z }, step: Math.min(from.step, step) }, seconds)
     },
     glideBack(seconds) {
       if (!before) return
-      gliding = { from: pointer.view(), to: before, t: 0, seconds, shown: null }
+      glideTo(before, seconds)
       before = null
     },
     dispose() {
