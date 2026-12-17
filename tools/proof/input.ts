@@ -85,7 +85,8 @@ type Frame = { cx: number; cy: number; a: Hover; b: Hover; c: Hover; bx: number;
 /**
  * A point on the site with a sample 40 px to its side and 40 px above or below it, trying the
  * middle of the free map first and then a grid over it. Near the site's edge one side of a point
- * is off the map, so the sample goes to the other side.
+ * is off the map, so the sample goes to the other side. When the view is close enough that 40 px
+ * stays on one cell, the samples go 90 px out instead (found in play: Series A opens closer).
  */
 async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
   const mid = { x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2 }
@@ -96,13 +97,17 @@ async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
   for (const { x: cx, y: cy } of points) {
     const a = await hovered(page, cx, cy)
     if (!a) continue
-    const right = await hovered(page, cx + 40, cy)
-    const bx = right ? 40 : -40
-    const b = right ?? (await hovered(page, cx - 40, cy))
-    const down = await hovered(page, cx, cy + 40)
-    const cy2 = down ? 40 : -40
-    const c = down ?? (await hovered(page, cx, cy - 40))
-    if (b && c) return { cx, cy, a, b, c, bx, cy2 }
+    for (const d of [40, 90]) {
+      const right = await hovered(page, cx + d, cy)
+      const bx = right ? d : -d
+      const b = right ?? (await hovered(page, cx - d, cy))
+      const down = await hovered(page, cx, cy + d)
+      const cy2 = down ? d : -d
+      const c = down ?? (await hovered(page, cx, cy - d))
+      if (!b || !c) break
+      const det = (cellX(b.cell) - cellX(a.cell)) * (cellY(c.cell) - cellY(a.cell)) - (cellX(c.cell) - cellX(a.cell)) * (cellY(b.cell) - cellY(a.cell))
+      if (det !== 0) return { cx, cy, a, b, c, bx, cy2 }
+    }
   }
   return null
 }
