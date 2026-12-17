@@ -450,6 +450,27 @@ export interface GroundBox {
 export interface MeadowView {
   readonly seed: number
   readonly clear: readonly SiteCell[]
+  /**
+   * The public walks as art's walk helpers take them (`leftPieces`, `walkPieces`): ordered runs of
+   * cell centres in world metres at the paving's top, each edge once, split where the walk crosses
+   * water or a service road or jumps.
+   */
+  readonly walks: readonly WalkRun[]
+  /** Discs nothing laid beside the walk may touch: junctions and stops (their first 6 m) and the walk's lamps. */
+  readonly keepFree: readonly Disc[]
+}
+
+/** One public walk run: a stable key and its points, 8 m apart. */
+export interface WalkRun {
+  readonly key: string
+  readonly points: readonly Vec3[]
+}
+
+/** A disc on the ground, world metres. */
+export interface Disc {
+  readonly x: number
+  readonly z: number
+  readonly r: number
 }
 
 /** Ground in world metres as the corners of its outline, a convex polygon (the view frames all of it). */

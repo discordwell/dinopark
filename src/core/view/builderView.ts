@@ -11,7 +11,7 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
 import { shownValue, type ShownValue } from '../ratings/shown.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, MeadowView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, MeadowView, PaletteEntry, WalkRun, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { MONEY } from '../data/economy.ts'
@@ -299,7 +299,65 @@ function builtCells(park: ParkState): Set<SiteCell> {
  */
 export function meadowOf(park: ParkState): MeadowView {
   const taken = builtCells(park)
-  return { seed: park.mapSeed, clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i as SiteCell) ? [i as SiteCell] : [])) }
+  const masks = walkMasks(park)
+  return {
+    seed: park.mapSeed,
+    clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i as SiteCell) ? [i as SiteCell] : [])),
+    walks: walkRuns(park),
+    keepFree: [...junctionsOf(park, masks).map((c) => ({ ...xz(cellCentreWorld(c, M)), r: PLAN_LOOK.walkLife.junctionFree })), ...walkDressing(park, masks, 'none').flatMap((e) => (e.asset === 'prop.lamp' ? [{ ...xz(e.at), r: assetSpec('prop.lamp').size[0] / 2 }] : []))],
+  }
+}
+
+const xz = (p: { readonly x: number; readonly z: number }) => ({ x: p.x, z: p.z })
+
+/**
+ * The public walk as ordered runs for art's walk helpers: the walk in its own order, each edge
+ * between two cells once (a walk out and back to a viewing point lays its spur once), a new run
+ * where the walk jumps, comes back over an edge it has walked, or meets water or a service road.
+ */
+export function walkRuns(park: ParkState): WalkRun[] {
+  const roads = new Set([...serviceRoads(park).values()].flat())
+  const broken = (c: SiteCell) => park.terrain[c] === 'water' || roads.has(c)
+  const walked = new Set<string>()
+  const runs: SiteCell[][] = []
+  let run: SiteCell[] = []
+  const close = () => {
+    if (run.length > 1) runs.push(run)
+    run = []
+  }
+  park.walk.forEach((c, i) => {
+    const prev = park.walk[i - 1]
+    if (broken(c)) return close()
+    const edge = prev === undefined ? '' : prev < c ? `${prev}-${c}` : `${c}-${prev}`
+    const joined = prev !== undefined && !broken(prev) && Math.abs(cellX(prev) - cellX(c)) + Math.abs(cellY(prev) - cellY(c)) === 1 && !walked.has(edge)
+    if (!joined) {
+      close()
+      run = [c]
+      return
+    }
+    walked.add(edge)
+    if (run.length === 0) run.push(prev)
+    run.push(c)
+  })
+  close()
+  const top = LAYER.path + assetSpec('ground.path').size[1]
+  return runs.map((r) => ({ key: `${r[0]}-${r[1]}`, points: r.map((c) => ({ ...cellCentreWorld(c, M), y: top })) }))
+}
+
+/** Walk cells where the walk forks or meets a stop (a viewing point, a station, the visitor center): their first metres stay clear. */
+function junctionsOf(park: ParkState, masks: ReadonlyMap<SiteCell, number>): SiteCell[] {
+  const walk = new Set(park.walk)
+  return [...masks].flatMap(([c, mask]) => {
+    let walkSides = 0
+    let sides = 0
+    for (const side of ['north', 'east', 'south', 'west'] as const) {
+      if ((mask & MASK[side]) === 0) continue
+      sides++
+      const n = cellAt(cellX(c) + STEP_OF[side][0], cellY(c) + STEP_OF[side][1])
+      if (n !== null && walk.has(n)) walkSides++
+    }
+    return sides > 2 || sides > walkSides ? [c] : []
+  })
 }
 
 /**
@@ -411,7 +469,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   for (const s of park.stations) {
     const w = cellCentreWorld(s, M)
     const scale = fill('station.security', 1)
-    out.push(entity(`station:${s}`, 'station.security', v3(w.x + 0.06 * M, 0, w.z), { tint, scale: scale * 0.8 }))
+    out.push(entity(`station:${s}`, 'station.security', v3(w.x + 0.06 * M, 0, w.z), { tint, scale: scale * 0.8, variant: PLAN_LOOK.stationByDay }))
     out.push(entity(`jeep:${s}`, 'prop.jeep', v3(w.x - .34 * M, 0, w.z), { tint, scale: scale * 0.8 }))
   }
 

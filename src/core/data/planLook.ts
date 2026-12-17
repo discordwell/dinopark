@@ -55,6 +55,10 @@ export const PLAN_LOOK = {
   /** Of the guests stopped at a fence, one in this many waves at the animal. */
   guestWaveEvery: 3,
   guestScale: 3.2,
+  /** How many outfits the guest asset has on the public walk (art/crowd's `guestOutfits`); guests take them in turn. */
+  guestOutfits: 12,
+  /** The security station as the plan draws it by day: art/crowd's turquoise-roofed variant (the night keeps its duty variants 0 to 11). */
+  stationByDay: 12,
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
@@ -98,6 +102,12 @@ export const PLAN_LOOK = {
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
   patchMetres: 240,
+  /**
+   * The day's life beside the walk (art/crowd's `walkPieces`, art/left's `leftPieces`): the metres round
+   * a junction or a stop where nothing is laid (brochure.md 'The ice cream walk'), and how far a flower
+   * or tree laid round the walk stays from a piece beside it.
+   */
+  walkLife: { junctionFree: 6, scatterClear: 1 },
   /** The paper map's water is still: held at this moment of its motion, in seconds (art/land's handoff). */
   pictureWaterSeconds: 1.14,
   /** The island's meadow flowers (art/land) are one patch: wider than the world, so one draw a variant for all of them. */

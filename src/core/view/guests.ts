@@ -18,8 +18,6 @@ export interface Walker {
   readonly clip?: 'idle' | 'wave'
 }
 
-/** How many outfits the guest asset has; guests take them in turn. */
-const OUTFITS = 4
 
 /**
  * The guests on `walk` (its cells in order, out from the visitor center and back) `seconds` into a
@@ -107,7 +105,7 @@ function round(points: readonly { readonly x: number; readonly z: number }[], co
     const len = Math.hypot(dx, dz) || 1
     // Two abreast: step to one side of the line's middle or the other.
     const offset = (i % 2 === 0 ? 1 : -1) * side
-    out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: still ? still.facing : Math.atan2(dx, dz), variant: i % OUTFITS, ...(still ? { clip: i % PLAN_LOOK.guestWaveEvery === 0 ? 'wave' : 'idle' } : {}) })
+    out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: still ? still.facing : Math.atan2(dx, dz), variant: i % PLAN_LOOK.guestOutfits, ...(still ? { clip: i % PLAN_LOOK.guestWaveEvery === 0 ? 'wave' : 'idle' } : {}) })
   }
   return out
 }

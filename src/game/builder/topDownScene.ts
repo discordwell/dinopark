@@ -6,7 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
-import { arrivals, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { arrivals, guestOutfits, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan } from '../../contract/view.ts'
@@ -22,7 +22,8 @@ import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
-import { islandForms, meadowFlowers } from './island.ts'
+import { dayGround, islandForms } from './island.ts'
+import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
 export interface CellMark {
@@ -92,7 +93,7 @@ export interface TopDownScene {
 const LIGHT = PLAN_LOOK.light
 
 /** The plan draws its fences and lamps instanced too: a park lays hundreds of the same bay and post. */
-const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
 /** The island's meadow flowers, instanced by asset and variant; the coast is one mesh. */
 const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
@@ -176,14 +177,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     }
     return verge
   }
-  // The meadow's flowers, laid again only when what is built changes.
-  let flowers: { key: string; entities: EntityView[] } | null = null
-  const flowersOf = (meadow: MeadowView | undefined): EntityView[] => {
-    if (!meadow) return []
-    const key = `${meadow.seed}:${meadow.clear.join(',')}`
-    if (flowers?.key !== key) flowers = { key, entities: meadowFlowers(site, meadow) }
-    return flowers.entities
-  }
+  // The meadow's flowers and the life beside the walk, laid again only when what is built changes.
+  const groundOf = dayGround(site)
   // The terrain's shores and forest edges, formed again only when the still scenery changes.
   let formed: { key: string; entities: EntityView[] } = { key: '', entities: [] }
 
@@ -259,7 +254,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
-  const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, MAX_GUESTS)
+  const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, MAX_GUESTS)
   // The lab's keepers, and before opening the few who walk the walk.
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
@@ -272,7 +267,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
   const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[]): boolean => {
     const k = grow()
-    const a = guestCrowd.draw(guests, time, k)
+    // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
+    const a = guestCrowd.draw(guests, time, guestScale(halfHeight(pointer.view().step)))
     const b = keeperCrowd.draw(keepers, time, k)
     const c = arrivalCrowd.draw(arriving, time, 1)
     return a || b || c
@@ -467,12 +463,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
       const { still, moving } = splitStill(shown)
-      const near = still
+      const day = groundOf(meadow)
+      const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life]
       const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== formed.key) formed = { key: stillKey, entities: islandForms(near) }
       const ring = vergeOf(entities)
       layer.sync([...formed.entities, ...ring.entities])
-      island.sync([...ring.coast, ...flowersOf(meadow)])
+      island.sync([...ring.coast, ...day.flowers])
       movers.sync(moving)
       const crowdChanged = drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
       if (stillKey !== passes.stillKey) {

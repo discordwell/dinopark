@@ -11,7 +11,8 @@ import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { splitStill } from './still.ts'
-import { islandForms, meadowFlowers } from './island.ts'
+import { dayGround, islandForms } from './island.ts'
+import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
 export interface ParkPicture {
@@ -54,10 +55,12 @@ export function parkPicture(
   const root = new Group()
   scene.add(root)
   // Everything still, as the builder lays it, its shores and forest edges formed; animals stand where the view puts them.
-  const { still, moving } = splitStill(park.entities)
+  const { still: plan, moving } = splitStill(park.entities)
+  const day = dayGround(park.site)(park.meadow)
+  const still = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life]
   // The verge and the way in, the same still pieces the builder draws round the site; the coast and the meadow's flowers cast no shadow.
   const ring = wayIn(park.site, hallOf(park.entities))
-  const stillLayer = createEntityLayer(root, { shareStill: true, instanced: INSTANCED })
+  const stillLayer = createEntityLayer(root, { shareStill: true, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED]) })
   const movers = createEntityLayer(root)
   stillLayer.sync([...islandForms(still), ...ring.filter((e) => e.asset !== 'ground.coast')])
   movers.sync(moving)
@@ -66,7 +69,7 @@ export function parkPicture(
   const islandRoot = new Group()
   scene.add(islandRoot)
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
-  island.sync([...ring.filter((e) => e.asset === 'ground.coast'), ...(park.meadow ? meadowFlowers(park.site, park.meadow) : [])])
+  island.sync([...ring.filter((e) => e.asset === 'ground.coast'), ...day.flowers])
 
   const { width, height } = pixels
   const target = new WebGLRenderTarget(width, height, { depthBuffer: true, stencilBuffer: true, samples: 4 })
