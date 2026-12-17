@@ -77,7 +77,7 @@ export function wetGround(material: T.MeshStandardMaterial, lamps: readonly Lamp
   }
 }
 
-import { part } from "./forms.ts"
+import { part } from './forms.ts'
 
 // Each building prototype owns one additive material. Colour, falloff and billboard
 // dimensions travel in the geometry so static lamps can share a single batched draw.
@@ -94,10 +94,11 @@ function lightField(b: LampBay, pos: Vec, tint: string, width: number, height: n
     })
     mat.forceSinglePass = true
     mat.onBeforeCompile = (shader) => {
-      shader.vertexShader = 'attribute vec4 field; varying vec2 lampUV; varying vec2 profile;\n' +
+      shader.vertexShader = 'attribute vec4 field; attribute float reach; varying vec2 lampUV; varying vec2 profile;\n' +
         shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
           lampUV = uv * 2. - 1.;
           profile = field.zw;
+          mvPosition.xyz += mat3(modelViewMatrix) * normal * reach;
           mvPosition.xy += lampUV * field.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
           gl_Position = projectionMatrix * mvPosition;`)
       shader.fragmentShader = 'varying vec2 lampUV; varying vec2 profile;\n' +
@@ -105,6 +106,14 @@ function lightField(b: LampBay, pos: Vec, tint: string, width: number, height: n
           float d = mix(length(lampUV), max(abs(lampUV.x),abs(lampUV.y)),profile.y);
           float penumbra = mix(exp(-3.5*d*d),1.,profile.y*.52) * (1.-smoothstep(.58,1.,d));
           diffuseColor.a *= min(1.,profile.x*penumbra);`)
+          .replace('#include <fog_fragment>', `#ifdef USE_FOG
+            // Bright air masks the halo in daylight. Fog attenuates a signal without tinting its halo grey.
+            float daylight = smoothstep(.10,.58,dot(fogColor,vec3(.21,.72,.07)));
+            gl_FragColor.a *= mix(1.,.14,daylight);
+            #ifdef FOG_EXP2
+              gl_FragColor.a *= exp(-.26 * fogDensity * max(0.,vFogDepth));
+            #endif
+          #endif`)
     }
     lightFields.set(b.m, mat)
   }
@@ -114,6 +123,18 @@ function lightField(b: LampBay, pos: Vec, tint: string, width: number, height: n
   plane.setAttribute('field', new T.Float32BufferAttribute([...field, ...field, ...field, ...field], 4))
   if (surface === 'floor') plane.rotateX(-Math.PI / 2)
   if (surface === 'side') plane.rotateY(Math.PI / 2)
+  // Expand surface corners only in the colour pass. A spill then has no area
+  // in a shadow map, even when the host enables shadows on every asset mesh.
+  const positions = plane.getAttribute('position'), normals = plane.getAttribute('normal')
+  const reach = [], direction = new T.Vector3()
+  for (let i = 0; i < positions.count; i++) {
+    direction.fromBufferAttribute(positions, i)
+    reach.push(direction.length())
+    direction.normalize()
+    normals.setXYZ(i, direction.x, direction.y, direction.z)
+    positions.setXYZ(i, 0, 0, 0)
+  }
+  plane.setAttribute('reach', new T.Float32BufferAttribute(reach, 1))
   const mesh = part(b.g, mat, plane, tint, pos)
   mesh.castShadow = mesh.receiveShadow = false
   return mesh
