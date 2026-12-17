@@ -1,9 +1,18 @@
+import { habitat } from '../lookpage/landscape.ts'
+import { keeper, lineup, flock } from './scale.ts'
+import { breachNight, builderDay } from '../gfx/lighting.ts'
+import { applyTopDown } from '../gfx/rigs/topDown.ts'
+import { meshCost, type Cost } from '../assets/kit/cost.ts'
 import {
   Box3,
   BoxGeometry,
-  CapsuleGeometry,
+  ACESFilmicToneMapping,
+  PerspectiveCamera,
+  Light,
+  DirectionalLight,
   CircleGeometry,
   Color,
+  Fog,
   Group,
   InstancedMesh,
   MathUtils,
@@ -23,8 +32,9 @@ declare global {
   interface Window {
     /** Set once a frozen frame (`t` in the address) is on screen. */
     __viewerReady?: boolean
+    __studioFrame?: (angle: number, clip: string | undefined, t: number) => void
     /** What the page shows, for tools/shots.ts. */
-    __viewer?: { assets: string[]; clips: readonly string[]; lengths: Record<string, number> }
+    __viewer?: { assets: string[]; clips: readonly string[]; lengths: Record<string, number>; cost: Cost }
   }
 }
 
@@ -40,6 +50,8 @@ const STOPS: readonly Stop[] = [
   { azimuth: 90, elevation: 8 }, // side
   { azimuth: 225, elevation: 20 }, // back three-quarter
   { azimuth: 20, eyeHeight: 1.7 }, // a visitor's eye level
+  { azimuth: 90, elevation: 55 },
+  { azimuth: 82, eyeHeight: 1.7 },
 ]
 
 interface Params {
@@ -48,7 +60,7 @@ interface Params {
   clip: string | null
   /** A frozen frame at this time, or live animation when absent. */
   t: number | undefined
-  bg: 'pen' | 'plain'
+  bg: 'pen' | 'plain' | 'studio'
 }
 
 function parseParams(query: URLSearchParams): Params {
@@ -57,8 +69,8 @@ function parseParams(query: URLSearchParams): Params {
   const tText = query.get('t')
   const t = tText === null ? undefined : Number(tText)
   if (t !== undefined && !(t >= 0)) throw new Error(`t must be a time in seconds, got ${tText}`)
-  const bg = query.get('bg') ?? 'pen'
-  if (bg !== 'pen' && bg !== 'plain') throw new Error(`bg must be pen or plain, got ${bg}`)
+  const bg = query.get('bg') ?? (query.get('asset')?.startsWith('animal.') ? 'studio' : 'pen')
+  if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
   const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
   return { asset, stop, clip: query.get('clip'), t, bg }
 }
@@ -68,123 +80,251 @@ const params = parseParams(query)
 const stage = createStage()
 const { scene, camera } = stage
 
-const size = listAssets().find((def) => def.name === params.asset)?.size ?? UNKNOWN_ASSET_SIZE
-const instance = getAsset(params.asset, size)
-if (params.clip !== null && !instance.clips.includes(params.clip)) {
-  throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)
-}
-let clip = params.clip ?? instance.clips[0]
-instance.root.traverse((node) => {
-  node.castShadow = true
-  node.receiveShadow = true
-})
-scene.add(instance.root)
-
-// A 1.8 m person at the asset's front left, so size reads from every stop.
-const [width, height, depth] = size
-const groundAsset = params.asset.startsWith('ground.')
-const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
-const figure = new Mesh(
-  new CapsuleGeometry(0.25, FIGURE_HEIGHT - 0.5, 8, 16),
-  new MeshStandardMaterial({ color: 0x4f6d8f, roughness: 0.7 }),
-)
-figure.position.set(-reach * Math.SQRT1_2, FIGURE_HEIGHT / 2, reach * Math.SQRT1_2)
-figure.castShadow = true
-scene.add(figure)
-
-// Frame the asset and the figure together.
-const bounds = new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
-  .expandByObject(figure)
-const framed = bounds.getBoundingSphere(new Sphere())
-const halfFov = MathUtils.degToRad(camera.fov / 2)
-const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect))
-const distance = framed.radius / Math.sin(fitAngle)
-
-const { stop } = params
-const azimuth = MathUtils.degToRad(stop.azimuth)
-const target = new Vector3()
-if ('eyeHeight' in stop) {
-  target.set(0, height / 2, 0)
-  const eyeDistance = groundAsset ? Math.min(13.5, distance) : distance
-  camera.position.set(Math.sin(azimuth) * eyeDistance, stop.eyeHeight, Math.cos(azimuth) * eyeDistance)
+const top = params.stop === STOPS[4],
+  night = params.stop === STOPS[5]
+const row = query.has('lineup'),
+  herd = query.has('flock')
+if (top || night || row || herd || params.bg === 'studio')
+  scene.remove(...scene.children.filter((n) => n instanceof Light))
+if (row || herd) {
+  if (row) lineup(scene, stage.renderer)
+  else flock(scene, stage.renderer)
+  window.__viewerReady = true
 } else {
-  const elevation = MathUtils.degToRad(stop.elevation)
-  target.copy(framed.center)
-  const direction = new Vector3(
-    Math.cos(elevation) * Math.sin(azimuth),
-    Math.sin(elevation),
-    Math.cos(elevation) * Math.cos(azimuth),
-  )
-  // Fit the projected corners of the specimen and scale figure, including the perspective depth of each corner.
-  const right = new Vector3(direction.z, 0, -direction.x).normalize()
-  const up = direction.clone().cross(right)
-  let fit = 0
-  for (const x of [bounds.min.x, bounds.max.x]) {
-    for (const y of [bounds.min.y, bounds.max.y]) {
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        const delta = new Vector3(x, y, z).sub(target)
-        const extent = Math.max(Math.abs(delta.dot(up)), Math.abs(delta.dot(right)) / camera.aspect)
-        fit = Math.max(fit, delta.dot(direction) + extent / Math.tan(halfFov))
+  showAsset()
+}
+
+function showAsset() {
+  const size = listAssets().find((def) => def.name === params.asset)?.size ?? UNKNOWN_ASSET_SIZE
+  const instance = getAsset(params.asset, size)
+  if (params.clip !== null && !instance.clips.includes(params.clip)) {
+    throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)
+  }
+  let clip = params.clip ?? instance.clips[0]
+  instance.root.traverse((node) => {
+    node.castShadow = true
+    node.receiveShadow = true
+  })
+  scene.add(instance.root)
+
+  // A 1.8 m person at the asset's front left, so size reads from every stop.
+  const [width, height, depth] = size
+  const groundAsset = params.asset.startsWith('ground.')
+  const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
+  const figure = keeper()
+  figure.position.set(-reach * Math.SQRT1_2, 0, reach * Math.SQRT1_2)
+  scene.add(figure)
+  if (clip) instance.setPose(clip, params.t ?? 0)
+  instance.root.updateMatrixWorld(true)
+  const animal = params.asset.startsWith('animal.')
+  const miniature = Math.max(...size) < FIGURE_HEIGHT && !night
+
+  const target = new Vector3()
+  const defaultFov = camera.fov
+  function frame(turntable: Stop) {
+    camera.fov = defaultFov
+    camera.updateProjectionMatrix()
+    // Frame the asset and the figure together.
+    const bounds = animal
+      ? new Box3().setFromObject(instance.root, true)
+      : new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
+    if (animal) {
+      const bearing = MathUtils.degToRad(turntable.azimuth)
+      const right = new Vector3(Math.cos(bearing), 0, -Math.sin(bearing))
+      const center = bounds.getCenter(new Vector3())
+      const size = bounds.getSize(new Vector3())
+      figure.position
+        .copy(center)
+        .addScaledVector(right, 0.5 * (Math.abs(right.x) * size.x + Math.abs(right.z) * size.z) + 0.48)
+      figure.position.y = 0
+      figure.rotation.y = bearing - 0.32
+    }
+    if (!miniature) bounds.expandByObject(figure)
+    const framed = bounds.getBoundingSphere(new Sphere())
+    const halfFov = MathUtils.degToRad(camera.fov / 2)
+    const fitAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect))
+    const distance = framed.radius / Math.sin(fitAngle)
+
+    let stop = turntable
+    if (turntable === STOPS[1] && clip === 'death') stop = { azimuth: 74, elevation: 16 }
+    if (turntable === STOPS[1] && clip === 'walk') stop = { azimuth: 103, elevation: 11 }
+    const azimuth = MathUtils.degToRad(stop.azimuth)
+    if (night) {
+      target.set(0, height * 0.49, 0)
+      instance.root.position.set(-18, 0.043, 4.55)
+      figure.position.add(instance.root.position)
+      target.add(instance.root.position)
+      camera.position.set(target.x + Math.sin(azimuth) * 20, 1.7, target.z + Math.cos(azimuth) * 20)
+      camera.fov = 28
+      camera.updateProjectionMatrix()
+    } else if (top) {
+      target.copy(bounds.getCenter(new Vector3()))
+      applyTopDown(camera, {
+        target: { x: target.x, z: target.z },
+        distance: Math.max(depth * 1.35, height * 2.7),
+        turns: 1,
+      })
+      camera.position.y += target.y
+    } else if ('eyeHeight' in stop && miniature) {
+      target.copy(framed.center)
+      const eyeDistance = 4
+      camera.position.set(Math.sin(azimuth) * eyeDistance, stop.eyeHeight, Math.cos(azimuth) * eyeDistance)
+      camera.fov = MathUtils.radToDeg(2 * Math.atan(framed.radius / camera.position.distanceTo(target)))
+      camera.updateProjectionMatrix()
+    } else if ('eyeHeight' in stop) {
+      target.set(0, height / 2, 0)
+      const eyeDistance = groundAsset ? Math.min(13.5, distance) : distance
+      camera.position.set(Math.sin(azimuth) * eyeDistance, stop.eyeHeight, Math.cos(azimuth) * eyeDistance)
+    } else {
+      const elevation = MathUtils.degToRad(stop.elevation)
+      target.copy(framed.center)
+      const direction = new Vector3(
+        Math.cos(elevation) * Math.sin(azimuth),
+        Math.sin(elevation),
+        Math.cos(elevation) * Math.cos(azimuth),
+      )
+      // Fit the projected corners of the specimen and scale figure, including the perspective depth of each corner.
+      const right = new Vector3(direction.z, 0, -direction.x).normalize()
+      const up = direction.clone().cross(right)
+      let fit = 0
+      for (const x of [bounds.min.x, bounds.max.x]) {
+        for (const y of [bounds.min.y, bounds.max.y]) {
+          for (const z of [bounds.min.z, bounds.max.z]) {
+            const delta = new Vector3(x, y, z).sub(target)
+            const extent = Math.max(Math.abs(delta.dot(up)), Math.abs(delta.dot(right)) / camera.aspect)
+            fit = Math.max(fit, delta.dot(direction) + extent / Math.tan(halfFov))
+          }
+        }
       }
+      camera.position.copy(target).addScaledVector(direction, fit * 1.09)
+    }
+    camera.lookAt(target)
+    stage.lightArea(framed.center.length() + framed.radius)
+
+    if (miniature) figure.position.set(0, 0, 0.83)
+    return distance
+  }
+  const distance = frame(params.stop)
+
+  const pen = params.bg === 'pen'
+  if (!pen) scene.background = new Color(0xd8d8d8)
+  const ground = new Mesh(
+    new CircleGeometry(Math.max(distance * 4, animal ? 420 : 30), 64).rotateX(-Math.PI / 2),
+    new MeshStandardMaterial({ color: pen ? 0x8c7a52 : 0x9c9c9c, roughness: 1 }),
+  )
+  if (groundAsset) {
+    // At park scale both surfaces fall in the same depth bin. Paint the preview floor first.
+    ground.renderOrder = -1
+    ground.material.depthWrite = false
+    ground.position.y = -0.04
+  }
+  ground.receiveShadow = true
+  scene.add(ground)
+  let lighting: ReturnType<typeof builderDay> | undefined
+  if (top || night) {
+    scene.remove(ground)
+    if (night) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
+    else for (const name of ['ground.park', 'ground.pen']) scene.add(getAsset(name, [40, 0.01, 32]).root)
+    lighting = night ? breachNight(scene) : builderDay(scene)
+    if (night) {
+      stage.renderer.toneMapping = ACESFilmicToneMapping
+      stage.renderer.toneMappingExposure = 0.83
+    }
+  } else if (params.bg === 'studio') {
+    lighting = builderDay(scene)
+    lighting.sky.visible = false
+    scene.fog = new Fog('#d4d9c4', 19, 55)
+    scene.background = new Color('#d4d9c4')
+    ground.material.color.set('#b3bb9f')
+    // Match the look study's light, with a tight shadow frustum for small feet.
+    const key = lighting.lights[0]!
+    if (key instanceof DirectionalLight) {
+      const light = key
+      const span = Math.max(depth, 3)
+      Object.assign(light.shadow.camera, { left: -span, right: span, top: span, bottom: -span })
+      light.shadow.camera.updateProjectionMatrix()
+      light.shadow.normalBias = height * 0.0009
+      light.shadow.bias = -0.000025
+    }
+  } else if (pen) scene.add(fence(Math.max(distance * 1.5, reach * 1.65, 5)))
+
+  let scaleCamera: PerspectiveCamera | undefined
+  if (miniature) {
+    // A separate true-scale pair preserves the height comparison at macro magnification.
+    scaleCamera = new PerspectiveCamera(35, 1.18, 0.05, 100)
+    scaleCamera.position.set(3.7, 1.17, 0.1)
+    scaleCamera.lookAt(0, 0.86, 0.24)
+    figure.position.set(0, 0, 0.83)
+    const caption = document.createElement('div')
+    caption.className = 'scale-caption'
+    caption.textContent = 'Scale  /  1.8 m keeper'
+    document.body.append(caption)
+  }
+  function render() {
+    figure.visible = !miniature
+    stage.render()
+    if (scaleCamera) {
+      const w = Math.round(innerWidth * 0.18),
+        h = Math.round(w / 1.18)
+      const r = stage.renderer
+      figure.visible = true
+      r.setViewport(innerWidth - w - 12, innerHeight - h - 12, w, h)
+      r.setScissor(innerWidth - w - 12, innerHeight - h - 12, w, h)
+      r.setScissorTest(true)
+      r.render(scene, scaleCamera)
+      r.setScissorTest(false)
+      r.setViewport(0, 0, innerWidth, innerHeight)
     }
   }
-  camera.position.copy(target).addScaledVector(direction, fit * 1.09)
-}
-camera.lookAt(target)
-stage.lightArea(framed.center.length() + framed.radius)
 
-const pen = params.bg === 'pen'
-if (!pen) scene.background = new Color(0xd8d8d8)
-const ground = new Mesh(
-  new CircleGeometry(Math.max(distance * 4, 30), 64).rotateX(-Math.PI / 2),
-  new MeshStandardMaterial({ color: pen ? 0x8c7a52 : 0x9c9c9c, roughness: 1 }),
-)
-if (groundAsset) {
-  // At park scale both surfaces fall in the same depth bin. Paint the preview floor first.
-  ground.renderOrder = -1
-  ground.material.depthWrite = false
-  ground.position.y = -.04
-}
-ground.receiveShadow = true
-scene.add(ground)
-if (pen) scene.add(fence(distance * 1.4))
+  window.__viewer = {
+    assets: listAssets().map((def) => def.name),
+    clips: instance.clips,
+    cost: meshCost(instance.root),
+    lengths: Object.fromEntries(instance.clips.map((name) => [name, instance.clipLength(name)])),
+  }
 
-window.__viewer = {
-  assets: listAssets().map((def) => def.name),
-  clips: instance.clips,
-  lengths: Object.fromEntries(instance.clips.map((name) => [name, instance.clipLength(name)])),
-}
-
-if (params.t !== undefined) {
-  if (clip) instance.setPose(clip, params.t)
-  stage.render()
-  requestAnimationFrame(() => {
-    window.__viewerReady = true
-  })
-} else {
-  const controls = new OrbitControls(camera, stage.renderer.domElement)
-  controls.target.copy(target)
-  controls.maxPolarAngle = Math.PI / 2 - 0.05
-  let clipStart = performance.now()
-  const panel = document.createElement('div')
-  panel.className = 'panel'
-  panel.append(
-    picker('Asset', window.__viewer.assets, params.asset, (name) => {
-      query.set('asset', name)
-      query.delete('clip')
-      location.search = query.toString()
-    }),
-    picker('Clip', instance.clips, clip, (name) => {
-      clip = name
-      clipStart = performance.now()
-    }),
-  )
-  document.body.append(panel)
-  stage.renderer.setAnimationLoop((now) => {
-    if (clip) instance.setPose(clip, (now - clipStart) / 1000)
-    controls.update()
-    stage.render()
-  })
+  if (params.t !== undefined) {
+    if (!top && !night)
+      window.__studioFrame = (angle, name, t) => {
+        clip = name ?? instance.clips[0]
+        if (clip) instance.setPose(clip, t)
+        instance.root.updateMatrixWorld(true)
+        frame(STOPS[angle]!)
+        lighting?.update(t)
+        render()
+      }
+    lighting?.update(params.t)
+    render()
+    requestAnimationFrame(() => {
+      window.__viewerReady = true
+    })
+  } else {
+    const controls = new OrbitControls(camera, stage.renderer.domElement)
+    controls.target.copy(target)
+    controls.maxPolarAngle = Math.PI / 2 - 0.05
+    let clipStart = performance.now()
+    const panel = document.createElement('div')
+    panel.className = 'panel'
+    panel.append(
+      picker('Asset', window.__viewer.assets, params.asset, (name) => {
+        query.set('asset', name)
+        query.delete('clip')
+        location.search = query.toString()
+      }),
+      picker('Clip', instance.clips, clip, (name) => {
+        clip = name
+        clipStart = performance.now()
+      }),
+    )
+    document.body.append(panel)
+    stage.renderer.setAnimationLoop((now) => {
+      if (clip) instance.setPose(clip, (now - clipStart) / 1000)
+      controls.update()
+      lighting?.update(now / 1000)
+      render()
+    })
+  }
 }
 
 /** A ring of posts and two rails around the origin. */
@@ -197,11 +337,11 @@ function fence(radius: number): Group {
     group.add(rail)
   }
   const posts = Math.max(12, Math.round((2 * Math.PI * radius) / 2.5))
-  const uprights = new InstancedMesh(new BoxGeometry(.12, 1.2, .12), wood, posts)
+  const uprights = new InstancedMesh(new BoxGeometry(0.12, 1.2, 0.12), wood, posts)
   const transform = new Matrix4()
   for (let i = 0; i < posts; i++) {
     const a = (i / posts) * 2 * Math.PI
-    uprights.setMatrixAt(i, transform.makeTranslation(Math.sin(a) * radius, .6, Math.cos(a) * radius))
+    uprights.setMatrixAt(i, transform.makeTranslation(Math.sin(a) * radius, 0.6, Math.cos(a) * radius))
   }
   group.add(uprights)
   return group

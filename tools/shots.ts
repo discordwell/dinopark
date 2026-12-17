@@ -1,11 +1,11 @@
 // Usage: pnpm shots [asset ...]
-// Saves shots/<asset>/<n>-<angle>.png for the four viewer angles at t=0 and shots/<asset>/<clip>.png
-// halfway through the clip for every clip. With no names it shoots every registered asset.
+// Four studio angles, every clip midpoint, and plan and breach plates for animals.
+// Use --lineup for a common-scale profile of all seven species.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { driveBuild, isFlat, root } from './drive.ts'
 
-const ANGLE_NAMES = ['front', 'side', 'back', 'eye']
+const ANGLE_NAMES = ['front', 'side', 'back', 'eye', 'top', 'night']
 await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
   const show = async (query: Record<string, string>) => {
     await page.goto(url(`viewer.html?${new URLSearchParams(query)}`))
@@ -22,6 +22,13 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
     console.log(shown)
   }
 
+  if (process.argv[2] === '--lineup') {
+    await page.goto(url('viewer.html?lineup=1&t=0'))
+    await page.waitForFunction(() => window.__viewerReady)
+    await mkdir(join(root, 'shots'), { recursive: true })
+    await shoot(join(root, 'shots', 'lineup.png'))
+    return
+  }
   const { assets } = await show({ t: '0' })
   const names = process.argv.slice(2)
   const unknown = names.filter((name) => !assets.includes(name))
@@ -31,14 +38,28 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
     const dir = join(root, 'shots', asset)
     await rm(dir, { recursive: true, force: true })
     await mkdir(dir, { recursive: true })
-    const { clips, lengths } = await show({ asset, t: '0' })
-    for (const [angle, name] of ANGLE_NAMES.entries()) {
-      await show({ asset, angle: String(angle), t: '0' })
+    const { clips, lengths, cost } = await show({ asset, t: '0' })
+    console.log(asset, cost)
+    const studio = async (angle: number, clip?: string, t = 0) =>
+      page.evaluate(([angle, name, seconds]) => window.__studioFrame!(angle, name, seconds), [angle, clip, t] as const)
+    for (const [angle, name] of ANGLE_NAMES.slice(0, 4).entries()) {
+      if (angle) await studio(angle)
       await shoot(join(dir, `${angle}-${name}.png`))
     }
     for (const clip of clips) {
-      await show({ asset, angle: asset.startsWith('animal.') ? '1' : '0', clip, t: String(lengths[clip]! / 2) })
+      await studio(asset.startsWith('animal.') ? 1 : 0, clip, lengths[clip]! / 2)
       await shoot(join(dir, `${clip}.png`))
+    }
+    if (asset.startsWith('animal.')) {
+      for (const angle of [4, 5]) {
+        await show({ asset, angle: String(angle), t: '0' })
+        await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
+      }
+    }
+    if (asset === 'animal.gallimimus') {
+      await page.goto(url('viewer.html?flock=1&t=0'))
+      await page.waitForFunction(() => window.__viewerReady)
+      await shoot(join(dir, 'flock.png'))
     }
   }
 })

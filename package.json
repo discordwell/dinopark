@@ -9,6 +9,7 @@
     "build": "tsc && vite build",
     "test": "vitest run",
     "shots:look": "node src/lookpage/shots.ts",
+    "shots:lineup": "node tools/shots.ts --lineup",
     "shots": "node tools/shots.ts",
     "play:headless": "node tools/play-headless.ts",
     "tech:check": "node tools/tech-check.ts"
