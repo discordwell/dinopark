@@ -1,40 +1,75 @@
 import * as T from 'three'
 
 export const fpLengths={idle:3.4,walk:1.08,run:.66,aim:1.7,fire:.37,reload:1.64,throw:.93,interact:1.35}
-export const rightGrip=new T.Vector3(.19,-.238,-.415)
-export const leftGrip=new T.Vector3(.115,-.218,-.703)
-const forward=new T.Vector3(-.10,.035,-1).normalize()
+const low=new T.Vector3(.24,-.30,-.54)
+const support=new T.Vector3(-.050,.026,-.363)
+const magazine=new T.Vector3(0,-.058,-.156)
+const removed=new T.Vector3(-.132,-.175,.032)
 
-/** Each separately equipped piece evaluates the same camera-local grip transform. */
-export function carry(node:T.Object3D,clip:string,t:number) {
-  const time=clip in fpLengths ? t/fpLengths[clip as keyof typeof fpLengths] : t/3.4
-  const a=time*2*Math.PI, run=Number(clip==='run'),walk=Number(clip==='walk')
-  const aim=Number(clip==='aim'), reload=clip==='reload'?Math.sin(Math.PI*T.MathUtils.clamp(time,0,1))**2:0
-  const kick=clip==='fire'?Math.sin(Math.PI*T.MathUtils.clamp(time,0,1))**4:0
-  node.position.copy(rightGrip)
-  node.position.x+=.006*Math.sin(a)+(.023*walk+.05*run)*Math.cos(a)-.19*aim
-  node.position.y+=.005*Math.sin(a+.5)+(.017*walk+.035*run)*Math.cos(2*a)+.077*aim+.014*kick-.035*run
-  node.position.z-=.14*aim
-  node.position.z+=.087*kick+.035*reload
-  node.rotation.set(.031+.017*Math.cos(a)+.24*kick-.18*run+.28*reload, .095*(1-aim)+.32*run+.053*walk*Math.cos(a),-.04+.080*walk*Math.cos(a)-.58*reload+.15*run)
-}
-export const leftSocket=leftGrip.clone().sub(rightGrip)
-// Measured in carrier-local coordinates. The carbine and left palm share this socket.
-leftSocket.x+=.029
 export function leftAction(clip:string,t:number) {
   const u=T.MathUtils.clamp(t/(fpLengths[clip as keyof typeof fpLengths]??1),0,1)
   return Math.sin(Math.PI*u)**2
 }
-export function leftPosition(out:T.Vector3,carrier:T.Object3D,clip:string,t:number) {
-  out.copy(leftSocket).applyQuaternion(carrier.quaternion).add(carrier.position)
-  const a=leftAction(clip,t)
-  if(clip==='interact') out.addScaledVector(forward,.18*a).addScaledVector(up,.235*a)
-  if(clip==='reload') {out.x+=.085*a; out.y-=.125*a; out.z+=.26*a}
-  if(clip==='throw') {
-    out.x-=.35*a
-    out.y+=.33*a
-    out.z-=.14*a
+
+/** All camera-mounted pieces sample this same carry, even when equipped independently. */
+export function carry(node:T.Object3D,clip:string,t:number) {
+  const a=t/(fpLengths[clip as keyof typeof fpLengths]??3.4)*2*Math.PI
+  const sway=Math.cos(a), bob=Math.cos(2*a)
+  node.position.copy(low)
+  node.rotation.set(-.22+.013*Math.sin(a),.21,-.08,'XYZ')
+  switch(clip) {
+    case 'walk':
+      node.position.set(.235+.057*sway,-.34+.014*bob,-.565)
+      node.rotation.set(-.34+.028*bob,.70-.13*sway,-.40+.10*sway)
+      break
+    case 'run':
+      node.position.set(.24+.033*sway,-.423+.018*bob,-.59)
+      node.rotation.set(.15+.04*bob,1.30+.065*sway,.25+.08*sway,'YXZ')
+      break
+    case 'aim':
+    case 'fire': {
+      const recoil=clip==='fire'?leftAction(clip,t)**2:0
+      node.position.set(0,-.179+.012*recoil,-.252+.047*recoil)
+      node.rotation.set(.012+.132*recoil,0,-.025*recoil)
+      break
+    }
+    case 'reload': {
+      const lift=leftAction(clip,t)
+      node.position.addScaledVector(reloadLift,lift)
+      node.rotation.set(-.22+.42*lift,.21-.48*lift,-.08-1.04*lift)
+      break
+    }
+    case 'burn':
+    case 'throw':
+    case 'interact':
+      node.position.set(.23,-.32,-.48)
+      break
   }
+}
+const reloadLift=new T.Vector3(-.11,.19,-.074)
+
+export function magazineOffset(out:T.Vector3,clip:string,t:number) {
+  return out.copy(removed).multiplyScalar(clip==='reload'?leftAction(clip,t):0)
+}
+const magTarget=magazine.clone().add(removed).add(new T.Vector3(-.024,-.013,.012))
+const flareGrip=new T.Vector3(-.17,-.17,-.52)
+const windup=new T.Vector3(-.298,.046,-.316)
+const release=new T.Vector3(-.19,.034,-.748)
+const follow=new T.Vector3(.048,-.094,-.765)
+export const releaseTime=.43
+export function throwHand(out:T.Vector3,u:number) {
+  if(u<.24) return out.copy(flareGrip).lerp(windup,T.MathUtils.smoothstep(u,0,.24))
+  if(u<releaseTime) return out.copy(windup).lerp(release,T.MathUtils.smoothstep(u,.24,releaseTime))
+  if(u<.68) return out.copy(release).lerp(follow,T.MathUtils.smoothstep(u,releaseTime,.68))
+  return out.copy(follow).lerp(flareGrip,T.MathUtils.smoothstep(u,.68,1))
+}
+export function leftPosition(out:T.Vector3,carrier:T.Object3D,clip:string,t:number) {
+  if(clip==='throw') return throwHand(out,T.MathUtils.clamp(t/fpLengths.throw,0,1))
+  if(clip==='burn') return out.copy(flareGrip)
+  out.copy(support)
+  if(clip==='reload') out.lerp(magTarget,leftAction(clip,t))
+  out.applyQuaternion(carrier.quaternion).add(carrier.position)
+  if(clip==='interact') out.lerp(panel,leftAction(clip,t))
   return out
 }
-const up=new T.Vector3(0,1,0)
+const panel=new T.Vector3(.085,-.065,-.77)

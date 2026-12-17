@@ -1,71 +1,85 @@
 import * as T from 'three'
-import { clay, joint, oval, rod, type Vec } from '../kit/forms.ts'
+import { clay, joint, oval, part, rod, type Vec } from '../kit/forms.ts'
 import { rigidAsset } from '../kit/fx.ts'
-import { carry, fpLengths, leftAction, leftPosition } from './pose.ts'
+import { founderCloth, founderCoral, founderSkin } from '../people/jacket.ts'
+import { carry, fpLengths, leftAction, leftPosition, releaseTime } from './pose.ts'
 
-const cuff='#355c5a', cloth='#528079', hide='#93704f', pad='#594d40'
 const axis=new T.Vector3(0,1,0)
-function sleeve(root:T.Group,s:number) {
-  // Build along the forearm, from a camera-cropped sleeve to the wrist.
-  const g=joint(root), m=clay()
-  g.name='sleeve'+s
-  oval(g,m,cloth,[0,.19,0],[.093,.232,.099],14)
-  rod(g,m,cloth,[0,.165,0],[0,.393,0],.090,.068,12)
-  rod(g,m,'#bad1b2',[0,.27,0],[0,.30,0],.097,.094,14)
-  rod(g,m,cuff,[0,.365,0],[0,.438,0],.076,.065,12)
-  rod(g,m,hide,[0,.414,0],[0,.47,0],.061,.051,12)
+function arm(root:T.Group,s:number) {
+  const m=clay(), sleeve=joint(root), upper=joint(root)
+  sleeve.name='sleeve'+s
+  upper.name='upper'+s
+  const profile=[[.025,-.043],[.069,-.020],[.080,.035],[.092,.117],[.089,.17],
+    [.073,.268],[.069,.297],[.071,.311],[.060,.341],[.058,.394]]
+  const cloth=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),16)
+  part(sleeve,m,cloth,founderCloth)
+  oval(upper,m,founderCloth,[0,.14,0],[.090,.183,.09])
+  rod(sleeve,m,'#ad8568',[0,.317,0],[0,.327,0],.067,.066,16)
+  rod(sleeve,m,'#f1dcb5',[0,.33,0],[0,.397,0],.066,.061,16)
+  rod(sleeve,m,founderCoral,[0,.384,0],[0,.397,0],.064,.062,16)
+  oval(sleeve,m,'#af814c',[s*.060,.36,0],[.006,.010,.01],8)
+  rod(sleeve,m,founderSkin,[0,.39,0],[0,.444,0],.049,.044,14)
   const h=joint(root)
   h.name='hand'+s
-  oval(h,m,hide,[0,0,-.024],[.057,.051,.076],14)
-  oval(h,m,pad,[s*.025,.023,-.024],[.039,.034,.059])
+  oval(h,m,founderSkin,[s*.008,0,-.028],[.052,.038,.067],14)
+  oval(h,m,founderSkin,[s*.012,.003,-.065],[.054,.034,.033],12)
   const fingers=joint(h)
   fingers.name='curled'+s
-  if (s<0) {
-    const open=joint(h)
-    open.name='extended'
-    for(let i=0;i<4;i++) {
-      const x=(i-1.5)*.025
-      const a:Vec=[x,0,-.064], b:Vec=[x*1.15,.004,-.109], c:Vec=[x*1.32,-.009,-.158+.012*Math.abs(i-1)]
-      rod(open,m,hide,a,b,.015,.014)
-      rod(open,m,hide,b,c,.014,.010)
-      oval(open,m,pad,c,[.010,.011,.013])
+  const open=s<0?joint(h):undefined
+  if(open) open.name='extended'
+  for(let i=0;i<4;i++) {
+    const x=(i-1.5)*.024, length=.077-.012*Math.abs(i-1)
+    const base:Vec=[x,-.001,-.073], knuckle:Vec=[x,-.015,-.096], tip:Vec=[x,-.047,-.086]
+    rod(fingers,m,founderSkin,base,knuckle,.015,.015)
+    oval(fingers,m,founderSkin,knuckle,[.015,.014,.015],8)
+    rod(fingers,m,founderSkin,knuckle,tip,.015,.011)
+    if(open) {
+      const middle:Vec=[x*1.31,.009,-.103], end:Vec=[x*1.65,.003,-.073-length]
+      rod(open,m,founderSkin,base,middle,.014,.013)
+      rod(open,m,founderSkin,middle,end,.013,.009)
+      oval(open,m,'#cb9780',[end[0],end[1]+.005,end[2]+.004],[.008,.003,.010],8)
     }
   }
-  for(let i=0;i<4;i++) {
-    const z=-.095+i*.030, span=1-Math.abs(i-1)*.066
-    const a:Vec=[s*.026,-.01,z], b:Vec=[-s*.022,-.042*span,z-.005], c:Vec=[-s*.05,-.019,z+.002]
-    rod(fingers,m,hide,a,b,.021,.018)
-    oval(fingers,m,hide,b,[.019,.019,.02])
-    rod(fingers,m,pad,b,c,.018,.014)
-    oval(fingers,m,pad,c,[.014,.014,.015])
-  }
-  oval(h,m,hide,[-s*.045,.014,-.050],[.028,.022,.051],12).rotation.y=s*.48
+  oval(h,m,founderSkin,[-s*.046,.002,-.034],[.021,.025,.043],12).rotation.y=s*.48
+  oval(h,m,founderSkin,[-s*.055,-.012,-.063],[.018,.016,.028],10).rotation.y=-s*.32
 }
+
 export const hands=rigidAsset('fp.hands',fpLengths,root=>{
-  sleeve(root,-1)
-  sleeve(root,1)
+  arm(root,-1)
+  arm(root,1)
 },root=>{
   const carrier=new T.Group(), target=new T.Vector3(), delta=new T.Vector3()
   const extended=root.getObjectByName('extended')!, curled=root.getObjectByName('curled-1')!
-  const arms=[-1,1].map(s=>({s, sleeve:root.getObjectByName('sleeve'+s)!,hand:root.getObjectByName('hand'+s)!,
-    start:new T.Vector3(s>0?.385:-.23,s>0?-.438:-.492,s>0?-.08:-.16)}))
+  const arms=[-1,1].map(s=>({s,sleeve:root.getObjectByName('sleeve'+s)!,upper:root.getObjectByName('upper'+s)!,
+    hand:root.getObjectByName('hand'+s)!,shoulder:new T.Vector3(s*.27,-.35,.072)}))
   return (clip,t)=>{
-    extended.visible=(clip==='interact' && leftAction(clip,t)>.12) || (clip==='throw' && t>fpLengths.throw*.50)
+    const action=leftAction(clip,t)
+    extended.visible=(clip==='interact' && action>.12) || (clip==='throw' && t>=fpLengths.throw*releaseTime)
     curled.visible=!extended.visible
     carry(carrier,clip,t)
-    for(const {s,sleeve,hand,start} of arms) {
+    for(const {s,sleeve,upper,hand,shoulder} of arms) {
       if(s<0) leftPosition(target,carrier,clip,t)
-      else target.copy(carrier.position)
-      const a=leftAction(clip,t)
-      sleeve.position.copy(start)
-      if(s<0 && clip==='throw') sleeve.position.y+=.18*a
+      else target.set(.041,-.012,.013).applyQuaternion(carrier.quaternion).add(carrier.position)
+      sleeve.position.set(s*(s>0?.355:.28),s>0?-.386:-.41,s>0?-.20:-.28)
+      if(s<0 && clip==='throw') {
+        sleeve.position.x-=.18*action
+        sleeve.position.y+=.35*action
+        sleeve.position.z-=.04*action
+      }
+      // Keep the withdrawing hand low at the ribs during a panel reach or cast.
+      if(s>0 && (clip==='throw'||clip==='interact')) target.set(.31,-.33,-.405)
+      upper.position.copy(shoulder)
+      delta.copy(sleeve.position).sub(shoulder)
+      upper.scale.y=delta.length()/.28
+      upper.quaternion.setFromUnitVectors(axis,delta.normalize())
       delta.copy(target).sub(sleeve.position)
-      sleeve.scale.y=delta.length()/.47
+      sleeve.scale.y=delta.length()/.44
       sleeve.quaternion.setFromUnitVectors(axis,delta.normalize())
       hand.position.copy(target)
       hand.rotation.copy(carrier.rotation)
-      hand.rotation.z+=s>0?-.78:1.13+(clip==='interact'?.75*a:0)
-      hand.rotation.x+=s>0?.34:-.21+(clip==='throw'?.84*a:0)
+      hand.rotateZ(s>0?-1.32:1.20)
+      hand.rotateX(s>0?.65:-.27)
+      if(s<0 && extended.visible) hand.rotation.set(clip==='throw'?-.62:.19,.16,clip==='throw'?-.83:.28)
     }
   }
 })
