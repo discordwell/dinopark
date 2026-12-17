@@ -1,6 +1,6 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import type { GameEvent } from '../../contract/game.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { ActorId, PackId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -10,8 +10,19 @@ const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
 const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
 
+/**
+ * What the breach's cues need from its state: where an animal or a pack is, and whether you carry a
+ * rifle (R80, R81). Without it (the builder, the cards) those cues play without a place.
+ */
+export interface BreachHearing {
+  readonly actorAt: (id: ActorId) => Vec2 | null
+  readonly packAt: (pack: PackId) => Vec2 | null
+  readonly armed: boolean
+}
+
 /** The cues one event starts; most start one, some none. */
-function cuesOf(event: GameEvent): SoundCue[] {
+function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
+  const where = (p: Vec2 | null | undefined): Vec3 | null => (p ? ground(p) : null)
   switch (event.kind) {
     // the builder
     case 'placed':
@@ -46,10 +57,11 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return [cue('rifle.dry')]
     case 'actorDown':
       return [cue('animal.die')]
+    // R81: the chitter is a pack that has turned on you, heard where it is.
     case 'packAlerted':
-      return [cue('pack.chitter')]
+      return [cue('pack.chitter', where(hearing?.packAt(event.pack)))]
     case 'leap':
-      return [cue('pack.chitter', null, 0.8)]
+      return [cue('pack.chitter', where(hearing?.actorAt(event.actor)), 0.8)]
     case 'charge':
       return [cue('animal.charge')]
     case 'hit':
@@ -82,11 +94,13 @@ function cuesOf(event: GameEvent): SoundCue[] {
     // R77: the member who steps in front of you is heard where they step (gameplay lane; look may pick a better sound)
     case 'steppedIn':
       return [cue('member.shout', ground(event.at))]
-    // R72: the small ones running from a loud act, heard where each one stood (gameplay lane; look may pick a better sound)
+    // R72: the small ones running from a loud act, heard where each one stood. R81: not the chitter,
+    // which is kept for a pack that has turned: their feet, running off.
     case 'scatter':
-      return [cue('pack.chitter', ground(event.at), 0.3)]
+      return [cue('step.sprint', ground(event.at), 0.3)]
+    // R80: the save loaded after a death; a gun is heard only by a player who carries one.
     case 'reloaded':
-      return [cue('rifle.reload')]
+      return hearing && !hearing.armed ? [] : [cue('rifle.reload')]
     case 'saved':
       return [cue('station.save', atCell(event.at))]
     case 'refilled':
@@ -116,6 +130,8 @@ function cuesOf(event: GameEvent): SoundCue[] {
   }
 }
 
-export function soundsFor(events: readonly GameEvent[]): SoundCue[] {
-  return events.flatMap(cuesOf)
+export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing | null = null): SoundCue[] {
+  // R80: as you die you hear yourself die, not the leaper the reload spends (its actorDown).
+  const youDied = events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
+  return events.flatMap((e) => (youDied && e.kind === 'actorDown' ? [] : cuesOf(e, hearing)))
 }

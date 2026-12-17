@@ -658,7 +658,12 @@ const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set<BreachEvent['kind']>([
   'holdProgress', 'relayOn', 'doorOpen', 'rollCall', 'headlineCall', 'strikeStart', 'strikeEnd', 'flareThrown', 'footstep', 'ended',
 ])
 
-const sounds = (events: readonly GameEvent[]): SoundCue[] => (events.length === 0 ? [] : soundsFor(events))
+const sounds = (events: readonly GameEvent[], b: BreachState): SoundCue[] => {
+  if (events.length === 0) return []
+  const near = (actors: readonly Actor[]): Vec2 | null =>
+    actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
+  return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed })
+}
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
 function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }): EntityView[] {
@@ -861,7 +866,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     lighting: 'breachNight',
     rain: true,
     hud,
-    sounds: sounds(events),
+    sounds: sounds(events, b),
     moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
