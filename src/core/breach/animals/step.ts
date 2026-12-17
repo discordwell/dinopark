@@ -262,7 +262,17 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
     }
   }
-  return { attention: input.actors.map((a) => warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING)), heard, scatter, search }
+  // R91: an animal fed by a second death the same way lets you be: it hears, sees and comes for nothing.
+  const fed = input.fed
+  if (fed !== undefined) {
+    for (const a of input.actors) {
+      if (!fed.has(a.id)) continue
+      attention[a.id] = IGNORING
+      heard.delete(a.id)
+      search.delete(a.id)
+    }
+  }
+  return { attention: input.actors.map((a) => (fed?.has(a.id) ? IGNORING : warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING))), heard, scatter, search }
 }
 
 /**
@@ -701,7 +711,8 @@ function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
   // r89: only walking above ground outside stations counts; R74 (a reading): and only once you have
   // the rifle: the walk to the first rifle is the sneaking, under the truce.
-  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true ? 0 : t.input.walkedCells)
+  // R91: fed by a second death the same way, it does not come for you.
+  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true || t.input.fed?.has('headline') === true ? 0 : t.input.walkedCells)
   const due = strikeDistance(t.level, h.strikeIndex)
   let phase = h.phase
   if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {

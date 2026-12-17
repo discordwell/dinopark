@@ -76,6 +76,8 @@ export const BREACH_PROFILES = {
     companionShare: 0.5,
     /** R62: seconds it stops to look (map up) the first time each pack of small ones feeds in plain view within `BOT.gawkMetres`, until they first hiss at it with a member beside it. */
     gawkSeconds: 0,
+    /** R54, R62, R87: deaths before it opens fire from range on the packs feeding at a relay (where no hold goes unseen) rather than walk in among them. */
+    openFireAfterDeaths: 0,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -92,6 +94,7 @@ export const BREACH_PROFILES = {
     sneaksAfterDeaths: 1,
     companionShare: 1,
     gawkSeconds: 8,
+    openFireAfterDeaths: 1,
   },
 } as const
 

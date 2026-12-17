@@ -2,10 +2,12 @@
 import type { PenId } from '../../contract/ids.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { BreakdownLine, Factor, FearBand, Gap, Headline, Moment, Ratings } from '../../contract/ratings.ts'
-import { CITE, DOLLARS_PER_M, FEAR, GUESTS, MONEY, PROXIMITY } from '../data/economy.ts'
+import { BONUS, CITE, DOLLARS_PER_M, FEAR, GUESTS, MONEY, PROXIMITY } from '../data/economy.ts'
 import { PARTS, VIEWS } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
+import { walkCheck } from '../park/facts.ts'
 import { cashOf, penSide } from '../park/footprint.ts'
+import { walkedAgain } from '../park/loop.ts'
 import { closestGap, momentsWith, type Exhibit, type MomentOptions } from './moments.ts'
 
 /** What-ifs the board's levers ask of the ratings (r59). Empty for the rules as written. */
@@ -94,14 +96,21 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
 
   // r23 to r27: the park's thrill is its moments less its lulls, never below zero.
   const counted = options.noLulls ? [] : lulls
+  // r27b (R85): each walk cell guests walk again, a spur's way back, costs a little thrill.
+  const again = moments.length > 0 && walkCheck(park).ok ? walkedAgain(park.walk) : 0
   const thrillTerms = [
     ...moments.map((m) => plus(`${SPECIES[m.species].name} ${m.kind} ${m.order + 1}`, m.thrill, CITE.bonus)),
     ...counted.map((l) => plus(`lull of ${l.cells} cells`, -l.thrillCost, CITE.lull)),
+    ...(again > 0 ? [plus(`${again} cells walked again`, -again * BONUS.walkBackThrill, CITE.walkBack)] : []),
   ]
   const thrill = Math.max(0, thrillTerms.reduce((sum, f) => sum + f.value, 0))
 
-  // r28: the mean of the scariest moments.
-  const scariest = [...moments].sort((a, b) => b.fear - a.fear).slice(0, FEAR.scariestCount)
+  // r28 as amended (R84): the mean of the scariest animals, each at its scariest moment, so a second
+  // look at the same animal is not a second scare and the owner's raptors beside a tyrannosaur are.
+  const scariest = [...moments]
+    .sort((a, b) => b.fear - a.fear)
+    .filter((m, i, all) => all.findIndex((n) => n.species === m.species) === i)
+    .slice(0, FEAR.scariestCount)
   const fearTerms = scariest.map((m) => plus(`${SPECIES[m.species].name} ${m.kind} ${m.order + 1}`, m.fear / FEAR.scariestCount, CITE.fear))
   const fear = fearTerms.reduce((sum, f) => sum + f.value, 0)
   const { band, fit: bandFit } = fearFitOf(fear)
@@ -119,7 +128,8 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
   const guestsPerDay = Math.min(capacity, demand)
 
   // r32
-  const ticketDollars = GUESTS.ticketBaseDollars + GUESTS.ticketPerAppealDollars * appeal
+  // R83: one price; appeal brings guests, it does not also raise what each pays.
+  const ticketDollars = GUESTS.ticketDollars
   const revenueM = (guestsPerDay * ticketDollars * GUESTS.daysPerYear) / DOLLARS_PER_M
 
   // r33
@@ -143,7 +153,7 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
     line('Appeal', appeal, 'points', [times('thrill', thrill, CITE.appeal), times('fear fit', fearFit, CITE.appeal)]),
     line('Capacity', capacity, 'guests', park.views.map((v) => plus(v.kind, VIEWS[v.kind].capacity, CITE.guests))),
     line('Guests a day', guestsPerDay, 'guests', [plus(`demand: ${GUESTS.perAppeal} per point of appeal`, demand, CITE.guests), plus('capacity', capacity, CITE.guests)]),
-    line('Ticket', ticketDollars, 'dollars', [plus('base', GUESTS.ticketBaseDollars, CITE.ticket), plus('appeal', GUESTS.ticketPerAppealDollars * appeal, CITE.ticket)]),
+    line('Ticket', ticketDollars, 'dollars', [plus('one price', GUESTS.ticketDollars, CITE.ticket)]),
     line('Revenue a year', revenueM, 'millions', [times('guests a day', guestsPerDay, CITE.revenue), times('ticket', ticketDollars, CITE.revenue), times('days', GUESTS.daysPerYear, CITE.revenue)]),
     line('Operating cost a year', operating.costM, 'millions', operating.factors),
     line('Profit a year', profitM, 'millions', [plus('revenue', revenueM, CITE.valuation), plus('operating cost', -operating.costM, CITE.valuation)]),

@@ -9,7 +9,7 @@ import type { SiteCell } from '../contract/ids.ts'
 import type { FenceTier, OperationsEvent, PublicPark, RiskRecord } from '../contract/park.ts'
 import { findPath } from '../core/geom/nav.ts'
 import { forward } from '../core/geom/vec2.ts'
-import { LEVEL } from '../core/data/level.ts'
+import { LEVEL, STRONGPOINT } from '../core/data/level.ts'
 import { HEADLINE, LARGE } from '../core/data/animals.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { cellX, cellY, memberId, penId, riskActIndex, seedOf } from '../core/ids.ts'
@@ -472,6 +472,22 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(l.packs.filter((p) => p.behaviour === 'hunting')).toHaveLength(2)
     expect(l.packs.find((p) => p.species === 'dilophosaurus')).toMatchObject({ strength: 2, cause: { kind: 'stun', day: 5 } })
     expect(l.estimate.packs).toBe(l.packs.length)
+  })
+})
+
+describe('R90: the relays the way out needs', () => {
+  test('at most six, every one a relay of the level, the tour\'s first relays in its order', () => {
+    for (const { name, park, risk } of parks) {
+      for (const seed of [1, 2]) {
+        const level = generateBreachLevel(park, risk, seedOf(seed))
+        const needed = level.doorRelays ?? []
+        const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+        expect(needed.length, name).toBe(Math.min(STRONGPOINT.doorRelaysMax, level.relays.length))
+        expect(new Set(needed).size, name).toBe(needed.length)
+        for (const id of needed) expect(level.relays.map((r) => r.id), name).toContain(id)
+        expect(needed.slice(0, toured.length), name).toEqual(toured.slice(0, needed.length))
+      }
+    }
   })
 })
 

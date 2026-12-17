@@ -153,8 +153,11 @@ function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2): Scen
 
 // ---------------------------------------------------------------- the pair (R41 beat 5)
 
-/** The pair at `t` seconds into the `outside` beat. */
-export function pairAt(level: BreachLevel, t: number): NonNullable<OpeningState['pair']> {
+/**
+ * The pair at `t` seconds into the `outside` beat. R89: after the bite the large one lifts its head
+ * and looks at `watcher` (where you stand; by default outside the door) for a long second, then eats.
+ */
+export function pairAt(level: BreachLevel, t: number, watcher: Vec2 = openingPoint(level, OPENING_PLAN.outside)): NonNullable<OpeningState['pair']> {
   const bite = openingPoint(level, OPENING_PLAN.bite)
   const out = forward(level.opening.outward)
   const across = right(level.opening.outward)
@@ -162,12 +165,17 @@ export function pairAt(level: BreachLevel, t: number): NonNullable<OpeningState[
   const smallFrom = sub(bite, scale(across, CHOMP.smallRunMetres))
   const lunge = Math.max(0, Math.min(1, (t - CHOMP.lungeSeconds) / (CHOMP.biteSeconds - CHOMP.lungeSeconds)))
   const bitten = t >= CHOMP.biteSeconds
+  const lookFrom = CHOMP.biteSeconds + CHOMP.lookAfterSeconds
+  const lookTo = lookFrom + CHOMP.lookSeconds
+  const largeAt = lerp(largeFrom, bite, lunge)
+  const looking = t >= lookFrom && t < lookTo
+  const eating = t >= lookTo
   const large: SceneAnimal = {
     kind: level.opening.pair.large,
-    at: lerp(largeFrom, bite, lunge),
-    facing: yawTo(largeFrom, bite),
-    clip: bitten ? 'attack' : t >= CHOMP.lungeSeconds ? 'run' : 'idle',
-    clipSeconds: bitten ? t - CHOMP.biteSeconds : t >= CHOMP.lungeSeconds ? t - CHOMP.lungeSeconds : t,
+    at: largeAt,
+    facing: looking ? yawTo(largeAt, watcher) : yawTo(largeFrom, bite),
+    clip: looking ? 'idle' : eating ? 'eat' : bitten ? 'attack' : t >= CHOMP.lungeSeconds ? 'run' : 'idle',
+    clipSeconds: looking ? t - lookFrom : eating ? t - lookTo : bitten ? t - CHOMP.biteSeconds : t >= CHOMP.lungeSeconds ? t - CHOMP.lungeSeconds : t,
   }
   const small: SceneAnimal = {
     kind: level.opening.pair.small,
@@ -273,8 +281,11 @@ function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input
   const dt = TICK_SECONDS
   const beatSeconds = o.beatSeconds + dt
   const sceneSeconds = o.beat === 'outside' ? beatSeconds : OPENING.viewTurnSeconds + beatSeconds
-  const pair = pairAt(level, sceneSeconds)
-  const events: BreachEvent[] = sceneSeconds - dt < CHOMP.biteSeconds - EPSILON && sceneSeconds >= CHOMP.biteSeconds - EPSILON ? [{ kind: 'chomp', at: pair.large.at }] : []
+  const pair = pairAt(level, sceneSeconds, b.player.at)
+  const crossed = (at: number): boolean => sceneSeconds - dt < at - EPSILON && sceneSeconds >= at - EPSILON
+  const events: BreachEvent[] = crossed(CHOMP.biteSeconds) ? [{ kind: 'chomp', at: pair.large.at }] : []
+  // R89: the truce, shown: it looks at you, and goes back to eating.
+  if (crossed(CHOMP.biteSeconds + CHOMP.lookAfterSeconds)) events.push({ kind: 'pairLooks', at: pair.large.at, toward: b.player.at, seconds: CHOMP.lookSeconds })
   const raptor = o.raptor === null ? null : { ...o.raptor, clipSeconds: o.raptor.clipSeconds + dt }
   if (o.beat === 'outside') {
     const view = o.view as NonNullable<OpeningState['view']>
