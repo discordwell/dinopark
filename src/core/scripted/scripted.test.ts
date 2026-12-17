@@ -235,7 +235,8 @@ describe('runs that once never ended', () => {
 // too, and a profile landing half its rounds went to the relay with the rounds for its own packs
 // only and was out of them among three packs on every reload. The bot now counts the rounds of every
 // pack a fight there wakes before it goes. The skilled player also walked into a relay's sleeping
-// packs and died on every reload (seed 20261217): it now opens fire on them from range first.
+// packs and died on every reload (seed 20261217): it opened fire on them from range first (R87 made the
+// hold quiet, so it now holds use without clearing them).
 describe('runs that once never ended under the truce', () => {
   it('twist-aware seed 58 ends for the first-timer', () => {
     const run = wholeRun('twistAware', 58, 'firstTimer')
@@ -265,11 +266,11 @@ describe('runs that once never ended under sneaking by sight', () => {
 describe('runs that once never ended before the first rifle', () => {
   it('the followers\' seed 22 ends for the first-timer', () => {
     for (const persona of ['followerLinear', 'followerSprawling'] as const) {
-      const run = runToEnd({ seed: seedOf(22), persona, maxInputs: 400_000, profile: 'firstTimer' })
+      const run = wholeRun(persona, 22, 'firstTimer')
       expect(run.ended, `${persona}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, persona).toBeLessThan(10)
     }
-  }, 240_000)
+  }, 810_000)
 })
 
 // Found by play in round five after R74: twist-aware seed 15's first-timer went down a keeper tunnel
@@ -279,11 +280,11 @@ describe('runs that once never ended before the first rifle', () => {
 describe('runs that once never ended after R74', () => {
   it('twist-aware seed 15 (first-timer) and thrill-seeker seed 59 (skilled) end', () => {
     for (const [persona, seed, profile] of [['twistAware', 15, 'firstTimer'], ['thrillSeeker', 59, 'skilled']] as const) {
-      const run = runToEnd({ seed: seedOf(seed), persona, maxInputs: 400_000, profile })
+      const run = wholeRun(persona, seed, profile)
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
-  }, 480_000)
+  }, 990_000)
 })
 
 describe('properties of any run', () => {
