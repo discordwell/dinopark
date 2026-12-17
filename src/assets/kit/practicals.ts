@@ -164,3 +164,26 @@ export function signalLens(b: LampBay & { luminous: T.Material }, pos: Vec, tint
   }
   return lens
 }
+
+/** Bake local fixture falloff into the shell's finish. The bay can be cloned or rotated as a unit. */
+export function fixturePools(material: T.MeshStandardMaterial, lamps: {
+  pos: Vec; tint: string; reach: Vec; gain: number
+}[], ambient: number) {
+  const previous = material.onBeforeCompile
+  const fills = lamps.map(({ pos, tint, reach, gain }) => {
+    const colour = new T.Color(tint).multiplyScalar(gain)
+    return `{
+      vec3 d = (fixturePosition - vec3(${pos.map(v => v.toFixed(3))})) / vec3(${reach.map(v => v.toFixed(3))});
+      outgoingLight += diffuseColor.rgb * vec3(${colour.toArray().map(v => v.toFixed(4))}) * exp(-dot(d,d)*2.);
+    }`
+  }).join('\n')
+  material.onBeforeCompile = function (shader, renderer) {
+    previous.call(this, shader, renderer)
+    shader.vertexShader = 'varying vec3 fixturePosition;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nfixturePosition=position;')
+    shader.fragmentShader = 'varying vec3 fixturePosition;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `outgoingLight *= ${ambient.toFixed(3)};\n${fills}\n#include <opaque_fragment>`)
+  }
+  // Different rooms have different fixture positions; Three caches shader programs across materials.
+  material.customProgramCacheKey = () => 'fixture-pools:' + ambient + fills
+}
