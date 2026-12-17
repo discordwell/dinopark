@@ -33,7 +33,7 @@ export interface NightLight {
   /** Lights and inks every stand-in material under `root`, which draws `asset`, by the look's model; hides any three.js light in it. */
   apply(root: T.Object3D, asset: string): void
   /** This frame's lamps (the brief lights first, then the lit lamps, the lights the moving things carry and the scenery's nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
-  frame(lamps: readonly LampView[], brief: readonly BriefLight[], moving: readonly Light[], eye: T.Vector3, time: number): void
+  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number, moving?: readonly Light[]): void
   /** The lights the scenery carries (entityLights), in the world. */
   readonly carried: readonly Light[]
   dispose(): void
@@ -125,7 +125,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, moving, eye, time) {
+    frame(lamps, brief, eye, time, moving = []) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)

@@ -118,7 +118,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
       if (night) {
         const carriedNow = movingLights(view.entities)
-        night.frame(lamps, brief.frame(view, camera.position, time), carriedNow, camera.position, time)
+        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
       }
       hud.draw(view, frameSeconds)
