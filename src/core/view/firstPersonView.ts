@@ -718,21 +718,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       entities.push(entity(`member:${id}`, 'person.detail', on(spot), { clip: 'wait', clipTime: seconds + i, variant: id }))
     })
   }
-  // R77: the member who stepped in front of you at the first break lies where they fell, the animals
-  // on them, for the rest of the breach. Drawn before r84's member in front, so it is the one body.
-  const fallOn = b.companion.fallOn
-  if (fallOn) {
-    const begun = b.tick - Math.round((COMPANION.fallOnSeconds - fallOn.seconds) * TICK_HZ)
-    const fell = [...b.hits].reverse().find((h) => h.takenBy !== 'player' && (fallOn.seconds <= 0 || h.tick <= begun))
-    if (fell && fell.takenBy !== 'player') {
-      entities.push(entity(`member:${fell.takenBy}`, 'person.detail', on(fallOn.at), {
-        facing: facingToward({ x: fallOn.at.x - b.player.at.x, z: fallOn.at.z - b.player.at.z }),
-        clip: 'death',
-        clipTime: (b.tick - fell.tick) / TICK_HZ,
-        variant: fell.takenBy,
-      }))
-    }
-  }
   // r84: the member who took the last hit appears in front of you, stops it, and may fall.
   const hit = lastHit(b)
   const ago = hitSecondsAgo(b)
@@ -752,6 +737,22 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       clipTime: ago,
       variant: hit.takenBy,
     }))
+  }
+
+  // R77: the member who stepped in front of you at the first break, once r84 has shown them falling
+  // in front of you, lies where they fell, the animals on them, for the rest of the breach.
+  const fallOn = b.companion.fallOn
+  if (fallOn) {
+    const begun = b.tick - Math.round((COMPANION.fallOnSeconds - fallOn.seconds) * TICK_HZ)
+    const fell = [...b.hits].reverse().find((h) => h.takenBy !== 'player' && (fallOn.seconds <= 0 || h.tick <= begun))
+    if (fell && fell.takenBy !== 'player' && !entities.some((e) => e.key === `member:${fell.takenBy}`)) {
+      entities.push(entity(`member:${fell.takenBy}`, 'person.detail', on(fallOn.at), {
+        facing: facingToward({ x: fallOn.at.x - b.player.at.x, z: fallOn.at.z - b.player.at.z }),
+        clip: 'death',
+        clipTime: (b.tick - fell.tick) / TICK_HZ,
+        variant: fell.takenBy,
+      }))
+    }
   }
 
   level.relays.forEach((r, i) => {
