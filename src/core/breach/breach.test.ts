@@ -27,7 +27,7 @@ const test = pending('breach-core', LIVE)
  * `stepAnimals`. They stay pending until that unit lands; flip ANIMALS_LIVE then.
  * src/core/breach/breach.flow.test.ts runs the same paths with the animals stood in.
  */
-const ANIMALS_LIVE = false
+const ANIMALS_LIVE = true
 const withAnimals = pending('breach-core', ANIMALS_LIVE)
 
 const park = buildPark(PLANS.THRILL_SEEKER)
