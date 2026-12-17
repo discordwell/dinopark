@@ -129,7 +129,7 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   console.log(`opening (R51): deaths a run ${per((r) => r.counts.openingDeath ?? 0)}; seconds from the cut to the map: median ${f1(median(breached.map((r) => (r.counts.openingTick ?? 0) / TICK_HZ)))}, max ${f1(Math.max(...breached.map((r) => (r.counts.openingTick ?? 0) / TICK_HZ)))}`)
   const unarmed = breached.map((r) => (r.counts.unarmedTick ?? 0) / Math.max(1, r.breachMinutes * 60 * TICK_HZ - (r.counts.openingTick ?? 0)))
   console.log(`unarmed (R53): share of the breach proper before the first station's rifle: median ${pct(median(unarmed), 1)}, p90 ${pct(quantile(unarmed, 0.9), 1)}`)
-  const breaks = Object.fromEntries(['shot', 'sprint', 'flare', 'relay', 'door', 'companion'].map((k) => [k, counts(`truceBreak:${k}`)]))
+  const breaks = Object.fromEntries(['sight', 'shot', 'sprint', 'flare', 'relay', 'companion'].map((k) => [k, counts(`truceBreak:${k}`)]))
   const noteKinds = ['brokenIn', 'fenceDown', 'relayDead', 'relayRestored', 'body', 'wreck']
   console.log(`map (R42, R56): up ${per((r) => (r.counts.mapUpTick ?? 0) / TICK_HZ)} seconds a run, the circle shown ${per((r) => r.counts.mapCircle ?? 0)} times a run; notes ${per((r) => noteKinds.reduce((n, k) => n + (r.counts[`mapNote:${k}`] ?? 0), 0))} a run, by ${JSON.stringify(Object.fromEntries(noteKinds.map((k) => [k, counts(`mapNote:${k}`)])))}`)
   console.log(`companion (R55): warnings ${counts('companionWarning')}, breaks ${counts('companionBreak')}, member deaths ${counts('companionMemberDeath')} (hits survived ${counts('companionMemberHit')}), player deaths ${counts('companionPlayerDeath')}, over ${breached.length} runs`)

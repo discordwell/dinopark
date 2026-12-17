@@ -81,3 +81,18 @@ export const LEVEL_WORLD = {
     [0.25, 0.85],
   ] as readonly (readonly [number, number])[],
 } as const
+
+/**
+ * R60: the first rifle is not at the door. A station within `darkWithinCells` of the command center
+ * (walking, at the step costs above) is dark: a refuge that saves, with no one in it and nothing in
+ * its locker. The detail staffs the stations beyond, nearest first; when none lies beyond, the
+ * farthest station is staffed. One loose hunter pack (a velociraptor or dilophosaurus pack) feeds on
+ * the way to the first staffed station instead of at its relay: on the middle cell of that way, along
+ * the walk, among those more than DOOR.clearCells from the door (R30), so the walk to the rifle
+ * crosses a hunter's ground.
+ */
+export const FIRST_RIFLE = {
+  darkWithinCells: 4,
+  /** The way to the first rifle keeps to the walk: a step off it counts this many steps [J]. */
+  offWalkStepCost: 10,
+} as const
