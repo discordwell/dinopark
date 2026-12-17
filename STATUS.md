@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T20:19Z by the coordinator.
+Updated 2026-12-17T20:53Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `c60d21e`**, published 2026-12-17T20:19Z. `/version.txt` there shows what is live. Since `c9dd889` it adds Astra's doors (a pen gate that reads open or shut at night, the strongpoint's door with a lamp for each relay, a station waiting for power, a closed command center, a torn guest rail: drawn, and the game's lanes are placing them now) and a night's second stranger's write-up ([`docs/play/second-night/`](docs/play/second-night/README.md)). Next onto the site: the way in (gate, forecourt, shuttle and road) placed in the park.
+**https://dinopark.discordwell.com serves `main` at `84d7d84`**, published 2026-12-17T20:53Z. `/version.txt` there shows what is live. Since `c9dd889` it adds Astra's doors (a pen gate that reads open or shut at night, the strongpoint's door with a lamp for each relay, a station waiting for power, a closed command center, a torn guest rail: drawn, and the game's lanes are placing them now) and a night's second stranger's write-up ([`docs/play/second-night/`](docs/play/second-night/README.md)). The way in is placed in the park: Astra's gate, forecourt, shuttle and road stand at the verge's opening. Next onto the site: guests arriving off the shuttle, and a new game that opens on the gate.
 
 **What is in the game on the site now, from your notes:**
 

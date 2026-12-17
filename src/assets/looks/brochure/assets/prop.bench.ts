@@ -1,6 +1,6 @@
 import { define, Cut, gold, ink, instance, paper, sea, tile, banner, title, cap } from '../kit.ts'
 
-export default define('prop.bench', (press) => {
+export default define('prop.bench', (press, variant) => {
   const m = new Cut(press)
   for (const s of [-1, 1]) {
     const x = s * 0.78
@@ -16,7 +16,8 @@ export default define('prop.bench', (press) => {
   m.box(paper, 0, 0.762, -0.205, 2, 0.286, 0.078)
   m.label(title, 0, 0.759, -0.16, 1.14, 0.25)
   for (const s of [-1, 1]) m.panel(sea, s * 0.79, 0.762, -0.16, 0.29, 0.091)
-  if (m.night) {
+  // On a paired seat the visitor's own things are already on the ground.
+  if (m.night && variant !== 1) {
     // A cap, a little gift bag and its broken handle.
     cap(m, 0.33, 0.486, 0.015, -0.35)
     m.at([-0.26, 0.489, 0.191], 0.05, () => {

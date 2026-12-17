@@ -5,6 +5,7 @@
  * shows only what the round has introduced; the numbers and the walk's order are one click away on
  * the right, closed until asked for. Beside the pointer, the price, or why not, in a few words.
  */
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
@@ -572,6 +573,8 @@ export const mountBuilder: MountBuilder = (host) => {
     scene.glide(at.x, at.z, PLAN_LOOK.arrival.step, PLAN_LOOK.arrival.glideSeconds)
   }
   /** The animal in its pen while the arrival's beat lasts: standing, its head (the whole animal, from above) turning slowly; one fed by hand goes on eating. */
+  /** The view is still on the untouched seed's first frame: the way in, the hall and the lab. */
+  let wayIn = true
   const beatPose = (): NonNullable<PlanFrame['posed']> => {
     if (!beat || beat.kind !== 'arrival') return []
     const { turnRadians, facing } = PLAN_LOOK.arrival
@@ -667,13 +670,17 @@ export const mountBuilder: MountBuilder = (host) => {
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
         // The visitor center, where every walk starts, named on the map (first-timer, 2026-12-17). The lab's name went with
         // R78: no walk is closed at it any more (round five: words).
-        ...view.entities.filter((e) => e.key === 'building:visitorCenter').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS.visitorCenter.name, kind: 'place', lift: PLAN_LOOK.labelLift })),
+        // Over its roof, so the name never covers the sign (the way in's first frame).
+        ...view.entities.filter((e) => e.key === 'building:visitorCenter').map((e) => ({ x: e.at.x, z: e.at.z, y: assetSpec(e.asset).size[1] * e.scale, text: PARTS.visitorCenter.name, kind: 'place', lift: PLAN_LOOK.labelLift })),
       ]
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
       const guests = looped ? walkers(route, M, time) : []
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
+      // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
+      wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
+      const arriving = view.round === 'betweenDays' || view.round === 'bridge'
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, wayIn, arriving, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
       drawCard(view)
