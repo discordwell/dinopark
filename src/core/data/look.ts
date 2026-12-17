@@ -208,6 +208,8 @@ export const TOP_DOWN = {
  * `circleGrowSeconds` from when the rules first show it.
  */
 export const MAP_FACE = {
+  /** R81: an animal warning you or coming for you within this many metres lowers the map, so you see it. */
+  lowerMetres: 12,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
