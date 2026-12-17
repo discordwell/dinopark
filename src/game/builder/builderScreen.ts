@@ -11,7 +11,8 @@ import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry } from '../.
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
 import { PLAN_COLOUR, SPECIES_COLOUR } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { cellCentreWorld } from '../../core/ids.ts'
+import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
+import { keepers, walkers } from '../../core/view/guests.ts'
 import { describeRefusal } from '../../core/park/commands.ts'
 import { expectLineOn, isLargePredator } from '../../core/view/advisor.ts'
 import { ghostCommand, resultLine } from '../../core/view/builderView.ts'
@@ -543,7 +544,11 @@ export const mountBuilder: MountBuilder = (host) => {
         ...view.pens.map((p) => ({ x: p.x + p.span / 2, z: p.z, text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species] })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
       ]
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels })
+      // R38: people about the park. The keepers always; guests once the walk loops back to the visitor center.
+      const route = view.route
+      const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) === 1
+      const guests = looped ? walkers(route, M, time) : []
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels, opening: view.opening, guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
     },

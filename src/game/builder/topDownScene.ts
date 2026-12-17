@@ -5,18 +5,17 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
-import { BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Line, LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Light } from 'three'
+import { BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Light } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
-import { getAsset } from '../../assets/registry.ts'
-import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
+import type { EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
 import { FENCE_LOOK, PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
-import { createIsoCamera, halfHeight, isoScreenAt } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, fitIso, halfHeight, isoScreenAt, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
+import { createCrowd } from './crowd.ts'
 import { roam } from './roam.ts'
 import { keepPicture } from './snapshot.ts'
 
@@ -51,6 +50,10 @@ export interface PlanFrame {
   readonly labels?: readonly GroundLabel[]
   /** The small people walking the walk (R38). */
   readonly guests?: readonly GuestView[]
+  /** The lab's keepers about the buildings, drawn only. */
+  readonly keepers?: readonly GuestView[]
+  /** The ground to frame: the view opens on it, and widens to it as it grows while the player has not moved the view. */
+  readonly opening?: GroundBox
 }
 
 export interface TopDownScene {
@@ -269,41 +272,14 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     }
   }
 
-  // Guests: the guest stand-in drawn instanced, one set of meshes per outfit, moved every frame.
-  const guestSets = [0, 1, 2].map((variant) => {
-    const template = getAsset('person.guest', assetSpec('person.guest').size, variant)
-    template.root.updateMatrixWorld(true)
-    const parts: { mesh: InstancedMesh; local: Matrix4 }[] = []
-    template.root.traverse((node) => {
-      if (!(node instanceof Mesh) || !node.visible) return
-      const mesh = new InstancedMesh(node.geometry, node.material, MAX_GUESTS)
-      mesh.count = 0
-      mesh.frustumCulled = false
-      movingRoot.add(mesh)
-      parts.push({ mesh, local: node.matrixWorld.clone() })
-    })
-    return { template, parts }
-  })
-  const place = new Matrix4()
-  const turn = new Quaternion()
-  const up = new Vector3(0, 1, 0)
-  const size = new Vector3()
-  const at = new Vector3()
-  const drawGuests = (guests: readonly GuestView[]) => {
+  // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
+  const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, Math.ceil(MAX_GUESTS / 4))
+  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, Math.ceil(PLAN_LOOK.keepers.count / 2))
+  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[]) => {
     // Life size close in; drawn larger as the view widens, so a crowd still reads as people from afar.
     const k = Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
-    size.set(k, k, k)
-    guestSets.forEach((set, variant) => {
-      const mine = guests.filter((g) => g.variant === variant).slice(0, MAX_GUESTS)
-      for (const { mesh, local } of set.parts) {
-        mine.forEach((g, i) => {
-          place.compose(at.set(g.x, 0, g.z), turn.setFromAxisAngle(up, g.facing), size)
-          mesh.setMatrixAt(i, place.multiply(local))
-        })
-        mesh.count = mine.length
-        mesh.instanceMatrix.needsUpdate = true
-      }
-    })
+    guestCrowd.draw(guests, time, k)
+    keeperCrowd.draw(keepers, time, k)
   }
 
   /** The pens' animals walk their pens; a stunned one lies where it is. */
@@ -333,22 +309,42 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return pass
   }
 
+  // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
+  let framed: { key: string; view: IsoView } | null = null
+  const frameOn = (ground: GroundBox) => {
+    const key = JSON.stringify(ground)
+    if (framed?.key === key) return
+    const now = pointer.view()
+    const untouched = framed === null || (now.step === framed.view.step && now.target.x === framed.view.target.x && now.target.z === framed.view.target.z)
+    if (!untouched) {
+      framed = { key, view: framed!.view }
+      return
+    }
+    const rect = stage.renderer.domElement.getBoundingClientRect()
+    const fit = fitIso(ground, rect.width / Math.max(1, rect.height), PLAN_LOOK.openingRoom)
+    // Never closer in than it was: a park that grows widens the view.
+    const step = framed === null ? fit.step : Math.max(fit.step, now.step)
+    pointer.show({ target: fit.target, step })
+    framed = { key, view: pointer.view() }
+  }
+
   return {
-    frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [] }) {
+    frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [], keepers = [], opening }) {
       time += seconds
+      if (opening) frameOn(opening)
       pointer.frame(seconds)
       const shown = amble(entities, pens)
       const still = shown.filter((e) => e.clip === undefined)
       const moving = shown.filter((e) => e.clip !== undefined)
       layer.sync(still)
       movers.sync(moving)
-      drawGuests(guests)
+      drawPeople(guests, keepers)
       const stillKey = still.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
       }
-      const movingKey = `${moving.map((e) => e.key).join('|')}#${guests.length}`
+      const movingKey = moving.map((e) => e.key).join('|')
       if (movingKey !== passes.movingKey) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
@@ -377,10 +373,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       }
       layer.dispose()
       movers.dispose()
-      for (const set of guestSets) {
-        for (const { mesh } of set.parts) mesh.dispose()
-        set.template.dispose()
-      }
+      guestCrowd.dispose()
+      keeperCrowd.dispose()
       for (const light of stageLights) light.visible = true
       stage.useCamera(null)
       stage.scene.background = background

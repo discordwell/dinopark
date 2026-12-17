@@ -119,7 +119,10 @@ export const PANEL_CSS = `
 @media (max-width:1100px),(max-height:620px){
   .dp-panel{font-size:12px}
   .dp-left,.dp-right{width:248px;max-height:calc(100% - 16px);z-index:3}
-  .dp-top{max-width:calc(100% - 200px);padding:5px 8px;gap:3px}
+  /* Between the folded drawers' headings (Build, Numbers), never under them. */
+  .dp-top{max-width:calc(100% - 300px);padding:5px 8px;gap:3px}
+  .dp-top .row{gap:3px 10px}
+  .dp-top button.go{font-size:14px;padding:4px 10px}
   .dp-top .round{font-size:18px}
   .dp-top .purpose,.dp-top .fig{white-space:nowrap}
   .dp-top .todo{display:none}

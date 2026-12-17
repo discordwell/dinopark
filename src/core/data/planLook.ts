@@ -19,8 +19,15 @@ export const PLAN_LOOK = {
    * 158 m wide; the site is 720 m across, so the steps run from that near view out to the whole site.
    */
   zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
-  /** The step the builder opens at: most of the site, close enough that guests read as people. */
+  /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
+  /**
+   * The builder opens on what stands and this many cells of open ground on every side of it (the
+   * room for the next pen), and widens as the park grows while the player has not moved the view.
+   */
+  openingRoomCells: 3,
+  /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
+  openingRoom: { top: 0.09, bottom: 0.15 },
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
   edgePanPixels: 12,
   edgePanRate: 0.9,
@@ -33,7 +40,9 @@ export const PLAN_LOOK = {
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
-  maxGuests: 400,
+  maxGuests: 200,
+  /** The lab's keepers round the visitor center and the lab, drawn only: how many, how fast, how far out from the buildings' cells. */
+  keepers: { count: 5, speed: 1.6, beyondMetres: 2 },
   /**
    * The picked look's day shading (brochure.md, "Printing and projection") made of two lights: tops
    * print at full ink (ambient plus the sun's share on a flat top comes to one), a side facing the sun

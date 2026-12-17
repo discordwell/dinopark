@@ -261,6 +261,10 @@ export interface BuilderView {
   readonly entities: readonly EntityView[]
   /** Every pen's square, tier and animal, for the plan's floors, fence lines and labels. */
   readonly pens: readonly PenPlan[]
+  /** The ground the view opens on, in world metres: what stands and the open ground beside it. */
+  readonly opening: GroundBox
+  /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
+  readonly plaza: readonly SiteCell[]
   readonly cashM: number
   readonly palette: readonly PaletteEntry[]
   readonly ghost: GhostView | null
@@ -306,6 +310,12 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
 }
 
+/** A box of ground in world metres. */
+export interface GroundBox {
+  readonly min: { readonly x: number; readonly z: number }
+  readonly max: { readonly x: number; readonly z: number }
+}
+
 /** A small person on the guest walk, drawn from above (R38). */
 export interface GuestView {
   readonly x: number
@@ -321,6 +331,8 @@ export interface ConsoleView {
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
+  /** The ground the view opens on: the park and the ground round it. */
+  readonly opening: GroundBox
   readonly day: number
   readonly lastDay: number
   /** 0 to 1 through the day; null between days. */

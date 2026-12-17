@@ -14,7 +14,9 @@ import { FENCES } from '../data/parts.ts'
 import { ROSTER } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { OPERATIONS } from '../data/operations.ts'
-import { alarmId, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
+import { alarmId, cellCentreWorld, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
+import { newGame } from '../game.ts'
+import { PLAN_LOOK } from '../data/planLook.ts'
 import { cashOf, penSide } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -92,6 +94,31 @@ describe('the builder view', () => {
     expect((ground?.scale ?? 0) * d).toBeCloseTo(SITE.height * CELL_WORLD_METRES, 5)
     expect(ground?.at.x).toBeCloseTo((SITE.width * CELL_WORLD_METRES) / 2, 5)
     expect(ground?.at.z).toBeCloseTo((SITE.height * CELL_WORLD_METRES) / 2, 5)
+  })
+
+  // Played by hand: the seed opened on most of a 720 m site, its two buildings small at the left edge.
+  test('the view opens on what stands and the open ground beside it, and widens as the park grows', () => {
+    const fresh = newGame(seedOf(1))
+    if (fresh.act !== 'seed') throw new Error('a new game opens on the seed')
+    const seed = builderView(fresh, IDLE_UI.cursor, []).opening
+    const room = PLAN_LOOK.openingRoomCells * CELL_WORLD_METRES
+    for (const kind of ['visitorCenter', 'lab'] as const) {
+      const at = cellCentreWorld(fresh.park[kind], CELL_WORLD_METRES)
+      expect(at.x).toBeGreaterThan(seed.min.x + room / 2)
+      expect(at.x).toBeLessThan(seed.max.x - room / 2)
+      expect(at.z).toBeGreaterThan(seed.min.z)
+      expect(at.z).toBeLessThan(seed.max.z)
+    }
+    // Two buildings and the room for a pen: well under a third of the site.
+    const area = (b: typeof seed) => (b.max.x - b.min.x) * (b.max.z - b.min.z)
+    expect(area(seed)).toBeLessThan((SITE.width * SITE.height * CELL_WORLD_METRES ** 2) / 3)
+    for (const b of [seed, builderView(build, IDLE_UI.cursor, []).opening]) {
+      expect(b.min.x).toBeGreaterThanOrEqual(0)
+      expect(b.min.z).toBeGreaterThanOrEqual(0)
+      expect(b.max.x).toBeLessThanOrEqual(SITE.width * CELL_WORLD_METRES)
+      expect(b.max.z).toBeLessThanOrEqual(SITE.height * CELL_WORLD_METRES)
+    }
+    expect(area(builderView(build, IDLE_UI.cursor, []).opening)).toBeGreaterThan(area(seed))
   })
 
   test('each pen is on the plan with its square, tier and the key of its animal', () => {

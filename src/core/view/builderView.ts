@@ -10,7 +10,7 @@ import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate } from '../../contract/ratings.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { BONUS, MONEY, PEN_FACTS } from '../data/economy.ts'
@@ -237,6 +237,26 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     }
   }
   return out
+}
+
+/**
+ * The ground the view opens on: every cell something stands on (buildings, pens, the walk, viewing
+ * points, stations) and PLAN_LOOK.openingRoomCells of ground round them, kept on the site.
+ */
+export function openingGround(park: ParkState): GroundBox {
+  const cells: SiteCell[] = [...park.walk, ...park.stations, ...park.views.flatMap((v) => v.cells), ...park.pens.flatMap(penCells)]
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const corner = park[kind]
+    if (corner !== null) cells.push(...buildingCells(kind, corner))
+  }
+  if (cells.length === 0) return { min: { x: 0, z: 0 }, max: { x: SITE.width * M, z: SITE.height * M } }
+  const room = PLAN_LOOK.openingRoomCells
+  const xs = cells.map(cellX)
+  const ys = cells.map(cellY)
+  return {
+    min: { x: Math.max(0, Math.min(...xs) - room) * M, z: Math.max(0, Math.min(...ys) - room) * M },
+    max: { x: Math.min(SITE.width, Math.max(...xs) + 1 + room) * M, z: Math.min(SITE.height, Math.max(...ys) + 1 + room) * M },
+  }
 }
 
 // ---------------------------------------------------------------- rounds, the palette and the ghost
@@ -577,6 +597,8 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain, cellWorldMetres: M },
     entities: parkEntities(park, risk),
     pens: penPlans(park, risk),
+    opening: openingGround(park),
+    plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
     cashM: cashOf(park),
     palette: palette(park, risk, round, cursor).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),

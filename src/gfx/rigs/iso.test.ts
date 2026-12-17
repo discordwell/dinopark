@@ -2,7 +2,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { applyIso, clampIso, createIsoCamera, isoGroundAt, isoScreenAt, zoomAbout } from './iso.ts'
+import { applyIso, clampIso, createIsoCamera, fitIso, isoGroundAt, isoScreenAt, zoomAbout } from './iso.ts'
 
 const W = 1440
 const H = 900
@@ -69,5 +69,29 @@ describe('the isometric camera', () => {
 
   it('keeps the view on the site and within the zoom steps', () => {
     expect(clampIso({ target: { x: -50, z: 900 }, step: 99 }, site)).toEqual({ target: { x: 0, z: 480 }, step: PLAN_LOOK.zoomSteps.length - 1 })
+  })
+
+  it('frames a patch of ground at the closest step that shows all of it inside the room the panels leave', () => {
+    const camera = createIsoCamera()
+    const room = { top: 0.08, bottom: 0.14 }
+    for (const ground of [
+      { min: { x: 0, z: 384 }, max: { x: 168, z: 480 } },
+      { min: { x: 200, z: 100 }, max: { x: 560, z: 400 } },
+      { min: { x: 300, z: 300 }, max: { x: 324, z: 324 } },
+    ]) {
+      for (const [w, h] of [[1440, 900], [960, 540], [844, 390]] as const) {
+        const view = fitIso(ground, w / h, room)
+        const inside = (v: typeof view) => {
+          applyIso(camera, v, w / h)
+          return [ground.min, ground.max, { x: ground.min.x, z: ground.max.z }, { x: ground.max.x, z: ground.min.z }].every((c) => {
+            const at = isoScreenAt(camera, w, h, c.x, c.z)
+            return at.x >= -1e-6 && at.x <= w + 1e-6 && at.y >= room.top * h - 1e-6 && at.y <= h * (1 - room.bottom) + 1e-6
+          })
+        }
+        expect(inside(view)).toBe(true)
+        // A step closer would cut some of it off (unless it is already the closest).
+        if (view.step > 0) expect(inside({ ...view, step: view.step - 1 })).toBe(false)
+      }
+    }
   })
 })
