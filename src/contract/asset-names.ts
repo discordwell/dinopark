@@ -44,10 +44,10 @@ const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
   { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
-  { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
-  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
-  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
-  { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
+  { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
+  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
+  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
+  { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
   { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
   { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Velociraptor, the clever pack runner: two fodder packs that jump at you in the breach.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },

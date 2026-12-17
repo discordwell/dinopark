@@ -237,6 +237,10 @@ function printShop(night: boolean) {
             }
           }
           if(kind==10)paint=vec3(min(.99,light*1.39+.32));
+          // Keep a narrow value range for bone and scales in deep fog.
+          // The last few steps of RGB555 otherwise lose the whole animal.
+          // Apply the same fog and the same 34 m cut after this key.
+          if(animal||kind==10) paint*=1.+(flush?4.5:2.4)*smoothstep(.30,1.,fog);
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.

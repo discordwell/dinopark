@@ -1,4 +1,4 @@
-import { define, animal, loft, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
+import { define, animal, loft, ease, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
 import * as T from 'three'
 
 const lagoon = '#369ed5',
@@ -59,7 +59,7 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
 }
 
 export default define('animal.diplodocus', (press) => {
-  const trunk = hide(press, true),
+  const trunk = hide(press),
     tail = hide(press),
     neck = hide(press),
     head = hide(press)
@@ -126,6 +126,7 @@ export default define('animal.diplodocus', (press) => {
     (j, i) => (i === 4 || i === 5 ? cream : j >= 3 ? mint : i === 0 || i === 9 ? gold : lagoon),
     10,
   )
+  if (press.night) head.surface = tile.display
   loft(
     head,
     [
@@ -137,6 +138,7 @@ export default define('animal.diplodocus', (press) => {
     (_, i) => (i === 0 || i === 7 ? ink : paper),
     8,
   )
+  head.surface = tile.hide
   head.endShadow()
   eyes(head, [0.482, 0.067, 0.324], 0.164)
   for (const s of sides) {
@@ -156,6 +158,11 @@ export default define('animal.diplodocus', (press) => {
   }
   const browse = [0.28, 0.45, 0.64, 0.83, 1.06, 1.11, 1.03, 0.73, 0.32, -0.09, -0.11]
   const feed = [0.41, 0.47, 0.55, 0.6, 0.62, 0.55, 0.4, 0.25, -0.04, -0.42, -0.42]
+  // Fold the neck sideways before dropping the face. A straight reach
+  // would put the muzzle behind the camera at the 10 m shadow distance.
+  const arch = [0.98, 0.95, 0.78, 0.51, 0.16, -0.26, -0.67, -1.1, -1.15, -0.64, -0.2]
+  const stoop = [1.15, 1.08, 0.8, -0.025, -0.59, -1.14, -1.41, -1.4, -1.08, -0.45, -0.1]
+  const hook = [0.8, 1.05, 1.06, 0.56, -0.36, -1.14, -1.4, -1.36, -1.04, -0.56, 0]
   return animal(press, {
     trunk,
     neck,
@@ -171,7 +178,17 @@ export default define('animal.diplodocus', (press) => {
     sock: deep,
     periods: [2.35, 1.37, 4.3],
     charge: true,
-    pose({ clip, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+    warn: 4.2,
+    pose({ clip, time, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+      if (clip === 'warn') {
+        const down = ease(time / 0.85)
+        trunk.rotation.set(0, 0, 0)
+        const end = crane(neck, i => arch[i]! * (1 - down) + stoop[i]! * down, i => hook[i]!)
+        head.position.copy(end)
+        head.rotation.set(0.19 * (1 - down) + 0.035, -0.1 * end.x, -0.03 * wave)
+        whip(tail, i => 0.26 - 0.046 * i, i => i * 0.04 * Math.sin(phase - i * 0.3))
+        return
+      }
       const stretch = clip === 'charge' ? 0.95 : run ? 0.53 : hit
       const low = eat + stretch + fall * 0.72 + dazed * 0.66
       const free = 1 - eat

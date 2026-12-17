@@ -27,7 +27,7 @@ export default define('animal.compy', (press) => {
         ],
         (j, i) => {
           const throat = i === 2 || i === 3
-          if (m.night) m.surface = j >= 3 && throat ? tile.display : tile.hide
+          if (m.night) m.surface = !throat ? tile.hide : j >= 3 ? tile.display : tile.tooth
           return throat ? cream : j === 2 ? dark : i === 0 || i === 5 ? gold : flank
         },
         6,
@@ -39,10 +39,13 @@ export default define('animal.compy', (press) => {
         [
           [-1.102, 0.289, 0.009, 0.017, 0.13],
           [-0.819, 0.127, 0.047, 0.061, 0.17],
-          [-0.541, 0.024, 0.081, 0.086, 0.096],
+          [-0.541, 0.024, 0.081, m.night ? 0.112 : 0.086, 0.096],
           [0.099, 0.013, 0.134, 0.152],
         ],
-        (j) => [paper, dark, flank][j]!,
+        (j) => {
+          if (m.night) m.surface = j < 2 ? tile.tooth : tile.hide
+          return [paper, dark, flank][j]!
+        },
         4,
       )
     },

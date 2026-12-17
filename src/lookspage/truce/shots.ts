@@ -11,15 +11,15 @@ await driveBuild(600, async (page, url) => {
   for (const [view, distances] of Object.entries(ranges)) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(view)) continue
     const files: string[] = []
+    await page.goto(url('look-truce.html?view=' + view))
+    await page.waitForFunction(() => window.__viewerReady)
     for (const m of distances) {
-      const shots = view === 'stamp' ? stampTimes.map(t => 'clip=attack&t=' + t) : [
-        'clip=eat&t=' + (view === 'compy' ? 0.35 : view === 'velociraptor' ? 1.14 : 2.6),
-        'clip=idle', 'clip=warn',
+      const shots = view === 'stamp' ? stampTimes.map(t => ({ clip: 'attack', t })) : [
+        { clip: 'eat', t: view === 'compy' ? 0.35 : view === 'velociraptor' ? 1.14 : 2.6 },
+        { clip: 'idle', t: 1.14 }, { clip: 'warn', t: 1.14 },
       ]
       for (const pose of shots) {
-        await page.goto(url(`look-truce.html?view=${view}&m=${m}&${pose}`))
-        await page.waitForFunction(() => window.__viewerReady)
-        const data = await page.locator('canvas').evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL())
+        const data = await page.evaluate(({ m, clip, t }) => window.truceShot(m, clip, t), { m, ...pose })
         const path = join(dir, view + '-' + files.length + '.png')
         await writeFile(path, Buffer.from(data.split(',')[1]!, 'base64'))
         files.push(path)

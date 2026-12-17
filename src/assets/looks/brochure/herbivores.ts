@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Cut, arc, cream, gold, ink, instance, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { refresh } from './batches.ts'
-import { clamp, ease, sides, step, solveJoint, restOnFloor } from './motion.ts'
+import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay } from './motion.ts'
 
 export function hide(press: Press, low = false) {
   const m = new Cut(press)
@@ -47,6 +47,7 @@ interface Leg {
 }
 interface Frame {
   clip: string
+  time: number
   phase: number
   moving: boolean
   run: boolean
@@ -79,15 +80,16 @@ interface Animal {
   periods: [walk: number, run: number, speed: number]
   charge?: boolean
   swing?: boolean
+  warn: number
   pose(frame: Frame): void
 }
 
 function legs(press: Press, spec: Animal) {
   // The four legs share three meshes. The shoulder bends the other way
   // to the hip. Forelimbs have their own radii and lengths.
-  const upper = hide(press, true),
-    lower = hide(press, true),
-    foot = hide(press, true)
+  const upper = hide(press),
+    lower = hide(press),
+    foot = hide(press)
   const bird = !spec.front
   const column = spec.height > 3
   upper.lathe(
@@ -188,7 +190,9 @@ export function animal(press: Press, spec: Animal) {
   parts[2]!.name = 'feet'
   root.add(stance)
   stance.add(trunk, ...parts)
-  trunk.add(spec.trunk.finish(), neck, tail)
+  const body = spec.trunk.finish()
+  const display = press.night ? warningDisplay([body, neck, head, tail]) : null
+  trunk.add(body, neck, tail)
   neck.add(head)
   neck.position.set(...spec.withers)
   tail.position.set(...spec.rump)
@@ -205,6 +209,7 @@ export function animal(press: Press, spec: Animal) {
     eat: 5.2,
     ...(spec.charge ? { charge: runPeriod } : {}),
     stunned: 2.6,
+    warn: spec.warn,
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -251,8 +256,10 @@ export function animal(press: Press, spec: Animal) {
     )
     stance.rotation.set(0, 0, fall * 1.51)
     stance.position.set(0, 0, 0)
+    display?.(clip === 'warn')
     spec.pose({
       clip,
+      time,
       moving,
       run: running,
       phase,

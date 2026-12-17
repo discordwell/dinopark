@@ -487,13 +487,14 @@ export function runner(press: Press, d: Runner) {
       feed * (0.05 + 0.29 * (1 - peck)) +
       0.33 * fall +
       0.1 * stagger
+    if (d.tiny) jaw.scale.x = warn ? 1.38 : 1
     if (warn && d.tiny) {
       // Extend the legs and lift the whole breast. The tail must clear
       // the head in projection, even looking straight down the snout.
       trunk.rotation.x = -1.03 - 0.018 * breath
       head.rotation.set(-trunk.rotation.x - 0.24, 0, 0)
       jaw.rotation.x = 1.15 + 0.065 * Math.cos(a)
-      tail.rotation.set(1.54, -0.86 + 0.028 * breath, 0)
+      tail.rotation.set(1.97, -0.76 + 0.028 * breath, 0)
     } else if (warn) {
       // Brace on the same feet and rock the breast back. Counter-rotate
       // at the skull so the eyes stay square through the breathing cycle.

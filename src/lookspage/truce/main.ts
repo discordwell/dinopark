@@ -9,7 +9,7 @@ import { ranges, type View } from './views.ts'
 
 const params = new URLSearchParams(location.search)
 const view = (params.get('view') ?? 'compy') as View
-const range = Number(params.get('m') ?? ranges[view][1])
+let range = Number(params.get('m') ?? ranges[view][1])
 const stamp = view === 'stamp'
 let clip = params.get('clip') ?? (stamp ? 'attack' : 'warn')
 let time = Number(params.get('t') ?? (stamp ? 0.32 : 1.14))
@@ -19,7 +19,6 @@ const print = createNightPrint(renderer)
 print.fit(960, 540)
 const { fovDegrees, near, far, lighting } = NIGHT_PRINT
 const camera = new T.PerspectiveCamera(fovDegrees, 16 / 9, near, far)
-camera.position.set(0, PLAYER.eyeHeight, range)
 const scene = new T.Scene()
 const shop = lookStock('breach')
 shop.setLights({ ...lighting, lamps: [], time: 1.14, viewport: [320, 180] })
@@ -44,18 +43,18 @@ for (const side of [-1, 1]) {
 // Keep every pivot at the requested radius. The gaps are uneven so an
 // overlapped feed cannot manufacture the appearance of a larger pack.
 const offsets = view === 'compy' ? [-2.05, -0.61, 0.57, 2.24] : view === 'gallimimus' ? [-5, 0.2, 5.4] : [0]
-const actors = offsets.map(x => {
-  const animal = make(stamp ? 'animal.diplodocus' : `animal.${view}`)
-  animal.root.position.set(x, 0, range - Math.sqrt(range * range - x * x))
-  return animal
-})
+const actors = offsets.map(() => make(stamp ? 'animal.diplodocus' : `animal.${view}`))
 const pack = actors.length > 1 ? batchPack(actors) : null
 scene.add(pack?.root ?? actors[0]!.root)
-if ((stamp && range > 6) || view === 'diplodocus') camera.lookAt(0, 4.35, 0)
 
 function expose() {
+  camera.position.set(0, PLAYER.eyeHeight, range)
+  const target = view === 'diplodocus' || (stamp && range > 6) ? 4.35 : stamp ? 0.94 : PLAYER.eyeHeight
+  camera.lookAt(0, target, 0)
   actors.forEach((actor, i) => {
     const p = actor.root.position
+    const x = offsets[i]!
+    p.set(x, 0, range - Math.sqrt(range * range - x * x))
     const bearing = Math.atan2(-p.x, range - p.z)
     actor.root.rotation.y = bearing + (stamp ? (range > 6 ? 1.25 : 0.28) : clip === 'eat' ? Math.PI / 2 : 0)
     // On the old rig use the moving warning the view selected in stalk.
@@ -75,5 +74,17 @@ window.addEventListener('keydown', event => {
   } else return
   expose()
 })
+// Only print on an explicit request. Keep the same canvas and the
+// same instances through successive seeks, as the entity layer does.
+declare global {
+  interface Window { truceShot(m: number, pose: string, seconds: number): string }
+}
+window.truceShot = (m, pose, seconds) => {
+  range = m
+  clip = pose
+  time = seconds
+  expose()
+  return renderer.domElement.toDataURL()
+}
 expose()
 window.__viewerReady = true
