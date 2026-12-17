@@ -10,6 +10,7 @@ import type { EntityView, LightingPreset } from '../../contract/view.ts'
 import { MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
+import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
@@ -57,7 +58,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     sceneryGroup.add(kerb)
   }
   const reach = cullSpheres(sceneryGroup)
-  const moving = createEntityLayer(movingGroup, { prepare, look })
+  // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
+  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {} })
   const held = createEntityLayer(eyeGroup, { prepare, look })
 
   // The stage's own daylight would wash out the night; the preset brings its own light.

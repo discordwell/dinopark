@@ -43,7 +43,9 @@ await driveBuild(3600, async (page, url) => {
     })
     const name = `${String(n++).padStart(3, '0')}-${label}.png`
     await page.screenshot({ path: join(out, name) })
-    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}` : ''}`)
+    const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
+    const compys = cost?.meshes['animal.compy'] ?? 0
+    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}`)
   }
   const box = await page.locator('body > canvas').boundingBox()
   const cx = (box?.x ?? 0) + (box?.width ?? 960) / 2

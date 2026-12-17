@@ -26,6 +26,18 @@ export interface EntityLayerOptions {
   prepare?: (root: Object3D, asset: string) => void
   /** Which of the game's two pictures the assets are asked for in (R40); the builder's by default. */
   look?: Look
+  /**
+   * Assets drawn as one batch for every live instance (the look's `compyPack`): their instances stay
+   * detached and posed, and the batch is rebuilt only when the set of their keys changes.
+   */
+  packs?: Readonly<Partial<Record<string, (animals: readonly AssetInstance[]) => Pack>>>
+}
+
+/** A batch of posed, detached instances drawn together (src/assets/looks/brochure/pack-stock.ts). */
+export interface Pack {
+  readonly root: Object3D
+  update(): void
+  dispose(): void
 }
 
 interface Entry {
@@ -37,8 +49,9 @@ interface Entry {
   readonly laid: boolean
 }
 
-export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder' }: EntityLayerOptions = {}): EntityLayer {
+export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', packs = {} }: EntityLayerOptions = {}): EntityLayer {
   const live = new Map<string, Entry>()
+  const batches = new Map<string, { readonly from: readonly AssetInstance[]; readonly pack: Pack }>()
   const templates = new Map<string, AssetInstance>()
   let instanced: { readonly keys: string; readonly scenery: InstancedScenery } | null = null
 
@@ -105,7 +118,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           entry = make(e)
           entry.instance.root.name = e.asset
           live.set(e.key, entry)
-          parent.add(entry.instance.root)
+          if (!packs[e.asset]) parent.add(entry.instance.root)
         }
         const { root } = entry.instance
         root.userData.clip = e.clip
@@ -120,9 +133,35 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           if (clip) entry.instance.setPose(clip, e.clipTime)
         }
       }
+      // A pack's batch goes before the instances it was made from, and is made again when they change.
+      const packed = new Map<string, AssetInstance[]>()
+      for (const [key, entry] of live) if (seen.has(key) && packs[entry.asset]) packed.set(entry.asset, [...(packed.get(entry.asset) ?? []), entry.instance])
+      for (const [asset, batch] of batches) {
+        const now = packed.get(asset) ?? []
+        if (now.length === batch.from.length && now.every((instance, i) => instance === batch.from[i])) continue
+        batch.pack.root.removeFromParent()
+        batch.pack.dispose()
+        batches.delete(asset)
+      }
       for (const key of [...live.keys()]) if (!seen.has(key)) remove(key)
+      for (const [asset, from] of packed) {
+        const batch = batches.get(asset)
+        if (batch) {
+          batch.pack.update()
+          continue
+        }
+        const pack = packs[asset]!(from)
+        pack.root.name = `${asset}@pack`
+        batches.set(asset, { from, pack })
+        parent.add(pack.root)
+      }
     },
     dispose() {
+      for (const batch of batches.values()) {
+        batch.pack.root.removeFromParent()
+        batch.pack.dispose()
+      }
+      batches.clear()
       for (const key of [...live.keys()]) remove(key)
       instanced?.scenery.dispose()
       instanced = null
