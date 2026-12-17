@@ -278,7 +278,14 @@ export type CardView =
   | { readonly card: 'ipo'; readonly title: string; readonly lines: readonly string[]; readonly gaps: readonly string[]; readonly outcome: 'public' | 'bridge' | 'sold'; readonly button: string }
   | { readonly card: 'ending'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string }
 
-/** Which screen to show and its view. `viewOf(state, ui)` in src/core/view/screen.ts builds it. */
+/** The screens' own state, kept by the shell and never in GameState. */
+export interface ScreenUi {
+  readonly cursor: BuilderCursor
+  /** Between operations days: the builder is up for r56's rebuild instead of the console. */
+  readonly rebuilding: boolean
+}
+
+/** Which screen to show and its view. `viewOf(state, ui, events)` in src/core/view/screen.ts builds it. */
 export type ScreenView =
   | { readonly screen: 'builder'; readonly view: BuilderView }
   | { readonly screen: 'firstPerson'; readonly view: FirstPersonView }
