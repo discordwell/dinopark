@@ -3,7 +3,7 @@
  * R11) on the document's parks, and section 9's level with its injected draws.
  * Pending until the unit lands: flip LIVE.
  */
-import { describe, expect } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 import type { BreachLevel } from '../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../contract/park.ts'
 import { findPath } from '../core/geom/nav.ts'
@@ -16,8 +16,43 @@ import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
 import { drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
 import { cellCentre, levelNav } from './geometry.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('level', LIVE)
+
+// Units `ratings` may still be stubs: fall back to a stand-in only while the real function throws
+// NotImplemented, so these tests run the real ratings as soon as they land.
+vi.mock('../core/ratings/rate.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../core/ratings/rate.ts')>()
+  const { isNotImplemented } = await import('../core/todo.ts')
+  const { standInRatings } = await import('./standInRatings.ts')
+  return {
+    ...real,
+    ratePark: (...args: Parameters<typeof real.ratePark>) => {
+      try {
+        return real.ratePark(...args)
+      } catch (error) {
+        if (isNotImplemented(error)) return standInRatings(...args)
+        throw error
+      }
+    },
+  }
+})
+vi.mock('../core/ratings/funding.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../core/ratings/funding.ts')>()
+  const { isNotImplemented } = await import('../core/todo.ts')
+  const { standInBoltHole } = await import('./standInRatings.ts')
+  return {
+    ...real,
+    isBoltHole: (...args: Parameters<typeof real.isBoltHole>) => {
+      try {
+        return real.isBoltHole(...args)
+      } catch (error) {
+        if (isNotImplemented(error)) return standInBoltHole(...args)
+        throw error
+      }
+    },
+  }
+})
 
 const parks = Object.values(PLANS).map((plan) => ({ name: plan.name, park: buildPark(plan), risk: riskOf(plan) }))
 const seeds = Array.from({ length: 4 }, (_, i) => seedOf(createRng(1234).fork(`seed:${i}`).int(2 ** 31)))

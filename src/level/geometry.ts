@@ -1,20 +1,249 @@
 /**
  * Unit `level`. The world layer of a level: colliders and the nav grid at `cellWorldMetres` a cell,
  * and the indexes the breach builds from them (memoised per level object, rebuilt after a JSON
- * round trip, never stored in state).
+ * round trip, never stored in state). Also the few cell facts both layers must agree on: where a
+ * building's door is, and where a glass tunnel opens.
  */
-import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
-import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
-import { cellCentreWorld } from '../core/ids.ts'
+import type { BuildingKind } from '../contract/builder.ts'
 import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
-import type { PublicPark } from '../contract/park.ts'
-import { todo } from '../core/todo.ts'
+import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
+import { LEVEL, LEVEL_WORLD } from '../core/data/level.ts'
+import { SITE } from '../core/data/scale.ts'
+import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
+import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
+import type { Collider } from '../core/geom/shapes.ts'
+import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
+import { networkCells, occupancy, penFacts } from '../core/park/facts.ts'
+import { buildingCells, neighbours, penCells } from '../core/park/footprint.ts'
+
+// ---------------------------------------------------------------- cell facts shared with the generator
+
+/** A building's doorway: the footprint cell you stand in, and the cell outside it you step to. */
+export interface Door {
+  readonly inside: SiteCell
+  readonly outside: SiteCell
+}
+
+/**
+ * Section 4 step 3: a building is blocked except its door cell. The door faces the walk or service
+ * road the building joins (r38); with none beside it, the first dry free cell, then any dry cell
+ * (lowest cell index first).
+ */
+export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCell): Door {
+  const cells = buildingCells(kind, corner)
+  const own = new Set(cells)
+  const net = networkCells(park)
+  for (const s of park.stations) net.add(s)
+  const taken = occupancy(park)
+  const ring: Door[] = []
+  for (const inside of cells) {
+    for (const outside of neighbours(inside)) {
+      if (!own.has(outside) && park.terrain[outside] !== 'water') ring.push({ inside, outside })
+    }
+  }
+  ring.sort((a, b) => a.outside - b.outside || a.inside - b.inside)
+  const door = ring.find((d) => net.has(d.outside)) ?? ring.find((d) => !taken.has(d.outside)) ?? ring[0]
+  if (!door) throw new Error(`level: the ${kind} at cell ${corner} has no dry cell beside it`)
+  return door
+}
+
+/** The building doors of a public park, by kind. */
+export function buildingDoors(park: PublicPark): Readonly<Record<BuildingKind, Door>> {
+  return {
+    visitorCenter: buildingDoor(park, 'visitorCenter', park.visitorCenter),
+    lab: buildingDoor(park, 'lab', park.lab),
+    bunker: buildingDoor(park, 'bunker', park.bunker),
+    strongpoint: buildingDoor(park, 'strongpoint', park.strongpoint),
+  }
+}
+
+const pairKey = (a: SiteCell, b: SiteCell): number => Math.min(a, b) * SITE.width * SITE.height + Math.max(a, b)
+
+/**
+ * Consecutive walk cells, as unordered pairs. A glass tunnel is a tube: it opens only where the walk
+ * steps into or out of it.
+ */
+export function walkSteps(park: ParkState): ReadonlySet<number> {
+  const out = new Set<number>()
+  park.walk.forEach((c, i) => {
+    const next = park.walk[i + 1]
+    if (next !== undefined && next !== c) out.add(pairKey(c, next))
+  })
+  return out
+}
+
+export const isWalkStep = (steps: ReadonlySet<number>, a: SiteCell, b: SiteCell): boolean => steps.has(pairKey(a, b))
+
+/** Section 4 step 7: a relay stands on a view's cell, or on a glass tunnel's last cell on the walk. */
+export const relayCellOf = (view: Pick<ViewState, 'kind' | 'cells'>): SiteCell => {
+  const cell = view.kind === 'glass' ? view.cells[view.cells.length - 1] : view.cells[0]
+  if (cell === undefined) throw new Error('level: a view with no cells')
+  return cell
+}
+
+/** The pen cell just inside a pen's gate (r13 puts the gate on the fence, facing the walk). */
+export function gateInside(park: ParkState, pen: ParkState['pens'][number]): Door {
+  const outside = penFacts(park, { acts: [] }, pen).gate
+  const cells = new Set(penCells(pen))
+  const inside = neighbours(outside).filter((c) => cells.has(c)).sort((a, b) => a - b)[0]
+  if (inside === undefined) throw new Error(`level: pen ${pen.id}'s gate is not beside it`)
+  return { inside, outside }
+}
+
+// ---------------------------------------------------------------- the world layer
 
 /** Held pens' fences with a gate gap, buildings with a door, water edges, glass tunnel walls, trunks in forest cells. */
 export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellWorldMetres: number): LevelGeometry {
-  return todo('level: buildGeometry')
+  const m = cellWorldMetres
+  const W = LEVEL_WORLD
+  const colliders: Collider[] = []
+  const wall = (id: string, a: Vec2, b: Vec2, thickness: number, blocksSight: boolean): void => {
+    colliders.push({ id, shape: { kind: 'wall', a, b, thickness }, blocksMove: true, blocksSight })
+  }
+  const box = (id: string, min: Vec2, max: Vec2, blocksSight: boolean): void => {
+    colliders.push({ id, shape: { kind: 'box', min, max }, blocksMove: true, blocksSight })
+  }
+  const cellBounds = (c: SiteCell): Bounds => ({ min: { x: cellX(c) * m, z: cellY(c) * m }, max: { x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m } })
+  /** The edge a cell shares with its neighbour `n`, as two world points. */
+  const edge = (c: SiteCell, n: SiteCell): readonly [Vec2, Vec2] => {
+    const x = cellX(c)
+    const y = cellY(c)
+    const dx = cellX(n) - x
+    const dy = cellY(n) - y
+    if (dx !== 0) {
+      const ex = (dx > 0 ? x + 1 : x) * m
+      return [{ x: ex, z: y * m }, { x: ex, z: (y + 1) * m }]
+    }
+    const ez = (dy > 0 ? y + 1 : y) * m
+    return [{ x: x * m, z: ez }, { x: (x + 1) * m, z: ez }]
+  }
+  /** An edge with a centred gap of `gap` metres, as two walls. */
+  const wallWithGap = (id: string, [a, b]: readonly [Vec2, Vec2], gap: number, thickness: number, blocksSight: boolean): void => {
+    const len = Math.hypot(b.x - a.x, b.z - a.z)
+    const t = Math.max(0, (len - gap) / 2 / len)
+    wall(`${id}:a`, a, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, thickness, blocksSight)
+    wall(`${id}:b`, { x: b.x - (b.x - a.x) * t, z: b.z - (b.z - a.z) * t }, b, thickness, blocksSight)
+  }
+  /** The four edge-neighbour cells of `c`, off-site ones as null, with the edge they share. */
+  const sides = (c: SiteCell): { n: SiteCell | null; e: readonly [Vec2, Vec2] }[] => {
+    const x = cellX(c)
+    const y = cellY(c)
+    const at = (dx: number, dy: number): { n: SiteCell | null; e: readonly [Vec2, Vec2] } => {
+      const n = cellAt(x + dx, y + dy)
+      if (n !== null) return { n, e: edge(c, n) }
+      const b = cellBounds(c)
+      const e: readonly [Vec2, Vec2] =
+        dx > 0 ? [{ x: b.max.x, z: b.min.z }, b.max] : dx < 0 ? [b.min, { x: b.min.x, z: b.max.z }] : dy > 0 ? [{ x: b.min.x, z: b.max.z }, b.max] : [b.min, { x: b.max.x, z: b.min.z }]
+      return { n: null, e }
+    }
+    return [at(1, 0), at(-1, 0), at(0, 1), at(0, -1)]
+  }
+
+  // The site's edge.
+  const w = SITE.width * m
+  const h = SITE.height * m
+  const bounds: Bounds = { min: { x: 0, z: 0 }, max: { x: w, z: h } }
+  wall('site:n', { x: 0, z: 0 }, { x: w, z: 0 }, W.wallThickness, true)
+  wall('site:s', { x: 0, z: h }, { x: w, z: h }, W.wallThickness, true)
+  wall('site:w', { x: 0, z: 0 }, { x: 0, z: h }, W.wallThickness, true)
+  wall('site:e', { x: w, z: 0 }, { x: w, z: h }, W.wallThickness, true)
+
+  // r74: water blocks, one box per run of water along a row.
+  for (let y = 0; y < SITE.height; y++) {
+    let start = -1
+    for (let x = 0; x <= SITE.width; x++) {
+      const wet = x < SITE.width && park.terrain[y * SITE.width + x] === 'water'
+      if (wet && start < 0) start = x
+      if (!wet && start >= 0) {
+        box(`water:${y}:${start}`, { x: start * m, z: y * m }, { x: x * m, z: (y + 1) * m }, false)
+        start = -1
+      }
+    }
+  }
+
+  // r74: buildings block, all but the door cell, which is walled with a doorway toward its door.
+  const doors = buildingDoors(park)
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const door = doors[kind]
+    const cells = buildingCells(kind, park[kind])
+    const own = new Set(cells)
+    for (const c of cells) {
+      if (c !== door.inside) {
+        const b = cellBounds(c)
+        box(`${kind}:${c}`, b.min, b.max, true)
+        continue
+      }
+      for (const { n, e } of sides(c)) {
+        if (n !== null && own.has(n)) continue
+        if (n === door.outside) wallWithGap(`${kind}:door`, e, W.doorWidth, W.wallThickness, true)
+        else wall(`${kind}:wall:${n ?? 'edge'}`, e[0], e[1], W.wallThickness, true)
+      }
+    }
+  }
+
+  // Glass tunnels are tubes open only where the walk steps through them; r69: held pens are fenced
+  // except at the gate.
+  const steps = walkSteps(park)
+  const isGlass = (c: SiteCell | null): boolean => c !== null && grid[c] === 'glass'
+  for (let i = 0; i < grid.length; i++) {
+    const c = i as SiteCell
+    if (!isGlass(c)) continue
+    for (const { n, e } of sides(c)) {
+      if (n !== null && isWalkStep(steps, c, n)) continue
+      wall(`glass:${c}:${n ?? 'edge'}`, e[0], e[1], W.glassThickness, false)
+    }
+  }
+  for (const pen of park.pens) {
+    const cells = penCells(pen)
+    if (!cells.some((c) => grid[c] === 'heldPen' || grid[c] === 'gate')) continue
+    const inside = new Set(cells)
+    const gate = gateInside(park, pen)
+    for (const c of cells) {
+      if (isGlass(c)) continue
+      for (const { n, e } of sides(c)) {
+        if (n !== null && inside.has(n)) continue
+        if (isGlass(n)) continue
+        if (c === gate.inside && n === gate.outside) wallWithGap(`fence:${pen.id}:gate`, e, W.gateWidth, W.fenceThickness, false)
+        else wall(`fence:${pen.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
+      }
+    }
+  }
+
+  // r74: trunks in forest cells, which also slow you.
+  const slowCells: SiteCell[] = []
+  grid.forEach((kind, i) => {
+    if (kind !== 'forest') return
+    const c = i as SiteCell
+    slowCells.push(c)
+    W.trunkSpots.forEach(([fx, fz], k) => {
+      colliders.push({
+        id: `trunk:${c}:${k}`,
+        shape: { kind: 'circle', center: { x: (cellX(c) + fx) * m, z: (cellY(c) + fz) * m }, radius: W.trunkRadius },
+        blocksMove: true,
+        blocksSight: true,
+      })
+    })
+  })
+
+  // r73, r83, r91: where nothing attacks.
+  const safeZones: LevelGeometry['safeZones'][number][] = []
+  for (const s of park.stations) safeZones.push({ kind: 'station', cell: s, bounds: cellBounds(s) })
+  safeZones.push({ kind: 'strongpoint', cell: doors.strongpoint.inside, bounds: cellBounds(doors.strongpoint.inside) })
+  for (const t of park.keeperTunnels) for (const c of t.cells) safeZones.push({ kind: 'underground', cell: c, bounds: cellBounds(c) })
+
+  return { bounds, colliders, navCellSize: LEVEL.navCellSize, agentRadius: LEVEL.agentRadius, safeZones, slowCells }
 }
+
+/** In the bunker, facing out of its door. Yaw follows `forward` in src/core/geom/vec2.ts (0 faces -z). */
+export function spawnOf(door: Door, cellWorldMetres: number): BreachLevel['spawn'] {
+  const at = cellCentreWorld(door.inside, cellWorldMetres)
+  const out = cellCentreWorld(door.outside, cellWorldMetres)
+  return { at, yaw: Math.atan2(-(out.x - at.x), -(out.z - at.z)) }
+}
+
+// ---------------------------------------------------------------- indexes
 
 // Indexes are built once per level object. A level is immutable, so the memo is invisible.
 const colliderMemo = new WeakMap<BreachLevel, ColliderSet>()

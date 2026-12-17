@@ -1,6 +1,8 @@
 /**
- * The generator (docs/design/01-mechanics.md rules 68 to 79, R11 and table 3.7).
+ * The generator (docs/design/01-mechanics.md rules 68 to 79, R11, section 4 and table 3.7).
  */
+import type { CellKind } from '../../contract/level.ts'
+
 export const LEVEL = {
   /** r76 */
   relays: { min: 2, max: 6 },
@@ -12,7 +14,29 @@ export const LEVEL = {
   agentRadius: 0.4,
   /** How many member-death rolls the generator draws for the runtime (cycled if a run uses more). */
   memberRollDraws: 32,
+  /** r68: a tie roll below this lets the animal out. */
+  tieLooseBelow: 0.5,
+  /** Section 4 step 9: Held-Karp orders at most this many waypoints; more fall back to nearest-first. */
+  heldKarpMaxWaypoints: 8,
 } as const
+
+/**
+ * Section 4: what one step into a cell of each kind costs on the generator's paths. Blocked cells
+ * are never entered. The document names path, open, empty pen, glass, station (1), forest (2) and
+ * held pen (3); the gate, bunker and strongpoint are doorways and cost a plain step [contract J].
+ */
+export const STEP_COST: Readonly<Record<Exclude<CellKind, 'blocked'>, number>> = {
+  path: 1,
+  open: 1,
+  emptyPen: 1,
+  glass: 1,
+  station: 1,
+  gate: 1,
+  bunker: 1,
+  strongpoint: 1,
+  forest: 2,
+  heldPen: 3,
+}
 
 /**
  * Table 3.7's estimate: scale x (opening + perCell x tour cells + perPack x packs + perRelay x relays
@@ -36,4 +60,27 @@ export const PACK_SPAWNS = {
   packsPerLooseVelociraptor: 2,
   riskPerHuntingPack: 20,
   perIncident: 1,
+} as const
+
+/**
+ * The world layer's build sizes, in world metres [contract J]. Openings are wide enough that the nav
+ * grid (agent radius plus half a nav cell's diagonal on each side) keeps a walkable lane through them.
+ */
+export const LEVEL_WORLD = {
+  fenceThickness: 0.3,
+  wallThickness: 0.5,
+  glassThickness: 0.2,
+  /** The gap in a held pen's fence at its gate (r69). */
+  gateWidth: 6,
+  /** The doorway in a building's wall. */
+  doorWidth: 6,
+  /** r74: tree trunks in a forest cell, at these fractions of the cell. */
+  trunkRadius: 0.5,
+  trunkSpots: [
+    [0.2, 0.3],
+    [0.65, 0.2],
+    [0.45, 0.6],
+    [0.8, 0.75],
+    [0.25, 0.85],
+  ] as readonly (readonly [number, number])[],
 } as const
