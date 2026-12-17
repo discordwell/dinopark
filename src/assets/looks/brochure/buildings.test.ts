@@ -4,6 +4,7 @@ import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { lookStock, shadowPass } from './index.ts'
 import { STRONGPOINT_DECK_HEIGHT } from './assets/building.strongpoint.ts'
+import { buildingLights } from './buildings-stock.ts'
 
 const budget = [
   ['building.lab', 4400, 4200, 1, 192],
@@ -73,6 +74,31 @@ for (const look of ['builder', 'breach'] as const)
         }
         a.dispose()
       }
+    })
+
+    it('places the lookout lights on a rotated cell and moves the single red tail light with its rotorcraft', () => {
+      const lookout = make('platform.viewing')
+      lookout.root.position.set(12, 0, 36)
+      lookout.root.rotation.y = Math.PI / 2
+      const front = buildingLights('platform.viewing', lookout.root, null)[0]!
+      expect(front[0]).toBeCloseTo(9.6)
+      expect(front[2]).toBeCloseTo(36)
+      expect(front[3]).toBeLessThan(0)
+      lookout.dispose()
+
+      const heli = make('vehicle.helicopter')
+      heli.root.position.y = STRONGPOINT_DECK_HEIGHT
+      const light = (t: number) => {
+        heli.setPose('takeoff', t)
+        const lamps = buildingLights('vehicle.helicopter', heli.root, 'takeoff')
+        expect(lamps).toHaveLength(1)
+        expect(lamps[0]![3]).toBeLessThan(0)
+        return lamps[0]!
+      }
+      const before = light(0)
+      expect(light(4)[1]).toBeGreaterThan(before[1] + 4)
+      expect(light(0)).toEqual(before)
+      heli.dispose()
     })
 
     it('keeps the landing site clear and lifts both skids off the H', () => {

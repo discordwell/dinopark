@@ -159,7 +159,7 @@ export default define('vehicle.helicopter', (press) => {
     hull.rotation.x = 0.073 * lift
     hull.rotation.z = -0.048 * lift
     const ramp = Math.min(t, 1.8)
-    main.rotation.y = -0.19 + (fly ? 3 * t + 6 * ramp * (2 * t - ramp) : 0)
+    main.rotation.y = -0.19 + (fly ? 3 * t + 5.44 * ramp * (2 * t - ramp) : 0)
     tail.rotation.x = 0.66 + (fly ? 36 * t : 0)
   }
   pose('idle', 0)
