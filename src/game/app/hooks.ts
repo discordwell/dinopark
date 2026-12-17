@@ -192,7 +192,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     document.addEventListener('pointerlockchange', () => {
       away = document.pointerLockElement !== canvas && firstPerson()
     })
-    canvas.addEventListener('mousedown', () => {
+    // Anywhere, so a click on the strongpoint's Contain or Escape button counts too.
+    window.addEventListener('mousedown', () => {
       away = false
     })
   }
