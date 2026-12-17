@@ -66,6 +66,7 @@ function skull(m: Cut) {
               : flank,
     12,
   )
+  m.surface = tile.hide
   m.endShadow()
   for (const s of [-1, 1]) {
     // Eye socket, glint and heavy lachrymal ridge
@@ -149,6 +150,7 @@ function mandible(m: Cut) {
 function tyrant(press: Press) {
   const root = new T.Group(),
     m = hide(press)
+  if (press.night) m.surface = tile.flank
   loft(
     m,
     [
@@ -238,6 +240,7 @@ function tyrant(press: Press) {
     const thigh = hide(press),
       calf = hide(press),
       foot = hide(press)
+    if (press.night) thigh.surface = calf.surface = tile.joint
     thigh.lathe(
       (i, j) => (j === 3 && i > 2 && i < 7 ? umber : flank),
       [

@@ -38,8 +38,8 @@ export default define('marker.relay', (press) => {
     m.beam(paper, [.98, .085, .32], [1.07, .085, .32], .16)
   }
   m.post(sea, 0, 5.89, 0, 0.3, 4.6, 0.19, 6)
-  m.post(gold, 0, 3.7, 0, 0.46, 0.33, 0.42)
-  m.post(paper, 0, 7.98, 0, 0.25, 0.62, 0.31)
+  m.post(gold, 0, 3.7, 0, 0.46, 0.33, 0.42, m.night ? 5 : 8)
+  m.post(paper, 0, 7.98, 0, 0.25, 0.62, 0.31, m.night ? 5 : 8)
   // Two swept fins repeat the hall's curved ends. A torn return on the right.
   for (const s of [-1, 1]) {
     const top = m.night && s > 0 ? 5.31 : 7.46
@@ -47,7 +47,7 @@ export default define('marker.relay', (press) => {
     m.tri(gold, [s * 0.15, 6.88, 0], [s * 1.16, top, 0], [s * 0.15, 7.23, 0])
   }
   // Deep brim, dark baffles and a narrow exposed optic like the one on the box.
-  const sectors = m.night ? 8 : 12
+  const sectors = m.night ? 6 : 12
   if (m.night) m.surface = tile.enamelRed
   m.lathe(
     (_, j) => [gold, sea, paper, ink][j]!,
@@ -73,7 +73,7 @@ export default define('marker.relay', (press) => {
   )
   m.post(red, 0, 10.98, 0, 0.16, 0.44, 0.083, 6)
   m.surface = tile.enamel
-  m.post(ink, 0, 9.62, 0, 0.41, 1.18, 0.41, 8)
+  m.post(ink, 0, 9.62, 0, 0.41, 1.18, 0.41, m.night ? 5 : 8)
   for (let i = 0; i < 4; i++) {
     const [x, z] = arc(i + 0.5, 4)
     if (m.night) m.surface = tile.leaflet
@@ -106,6 +106,7 @@ export default define('marker.relay', (press) => {
         glass.box(paper, 0, 10.45, 0, 2.4, .21, .31)
         glass.box(paper, 0, 10.45, 0, .31, .21, 2.4)
       } else {
+        glass.surface = tile.alarm
         glass.lathe(red, [[10, .722, .722], [10.18, .71, .71]], 8, false)
       }
     }

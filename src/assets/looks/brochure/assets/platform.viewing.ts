@@ -89,7 +89,9 @@ export default define('platform.viewing', (press) => {
     for (const z of [-1.64, 1.64]) {
       m.box(sea, 0, 2.59, z, 2.18, 0.41, 1.11)
       for (const x of [s * 1.57, s * 5.84]) {
+        if (m.night) m.surface = tile.fence
         m.box(paper, x, 1.24, z, 0.41, 2.48, 0.41)
+        m.surface = tile.enamel
         m.box(sea, x, 0.27, z, 0.63, 0.54, 0.63)
         m.beam(sea, [x, 1.35, z], [x + (x === s * 1.57 ? s : -s) * 1.07, 2.55, z], 0.19)
       }

@@ -62,7 +62,7 @@ export default define('station.security', (press) => {
       m.panel(blue, 0, 2.28, 0.18, 3.09, 0.22)
       for (let j = -2; j <= 2; j++) m.box(sea, 0.61 * j, 1.99, 0.2, 0.069, 1.16, 0.12)
       m.at([0, 1.94, 0.29], 0, () => shield(m, 0.81))
-      if (!m.night) for (let i = -1; i <= 1; i++) m.panel(gold, 0, 0.64 + i * 0.14, 0.17, 3.9, 0.075)
+      for (let i = -1; i <= 1; i++) m.panel(gold, 0, 0.64 + i * 0.14, 0.17, 3.9, 0.075)
     })
     m.box(sea, s * 2.87, 1.66, 1.96, 0.43, 2.79, 0.54)
     m.box(gold, s * 2.87, 1.7, 2.26, 0.19, 2.14, 0.12)
@@ -72,22 +72,22 @@ export default define('station.security', (press) => {
   m.box(gold, 0.85, 1.28, 1.99, 3.77, 0.16, 0.57)
   m.box(ink, 0.85, 1.39, 1.98, 3.82, 0.11, 0.62)
   m.box(ink, 0.85, 2.02, 1.73, 3.62, 1.36, 0.18)
-  m.surface = m.night ? tile.cap : tile.enamel
-  m.panel(m.night ? '#85a698' : blue, 0.85, 2.04, 1.84, 3.46, 1.17)
+  m.surface = tile.enamel
+  m.panel(blue, 0.85, 2.04, 1.84, 3.46, 1.17)
   m.surface = tile.enamel
   for (let j = -2; j <= 2; j++) m.box(ink, 0.85 + j * 0.61, 2.03, 1.93, 0.051, 1.21, 0.13)
   for (let j = 0; j < 3; j++) m.box(sea, 0.85, 2.54 - j * 0.13, 1.99, 3.5, 0.052, 0.09)
   m.box(ink, 1.68, 1.66, 2, 0.51, 0.45, 0.22)
   m.beam(ink, [1.84, 1.8, 2], [1.91, 2.23, 2], 0.047)
   m.panel(red, 1.67, 1.75, 2.12, 0.3, 0.061)
-  m.at([-2.64, 0, 1.86], m.night ? 1.52 : 0, () => {
+  m.at([-2.64, 0, 1.86], 0, () => {
     m.box(ink, 0.74, 1.5, 0, 1.48, 2.48, 0.14)
     m.panel(sea, 0.74, 1.47, 0.09, 1.35, 2.25)
     m.panel(glass, 0.74, 1.95, 0.1, 1.17, 0.85)
     m.box(gold, 0.74, 1.32, 0.14, 1.18, 0.085, 0.12)
     m.at([0.74, 0.87, 0.11], 0, () => shield(m, 0.32))
   })
-  if (!m.night) {
+  {
     // Team helmets stay on the ready rack until the detail is dispatched.
     for (const x of [0.39, 1.03]) {
       m.post(gold, x, 1.53, 2.07, 0.24, 0.13, 0.22, 7)
@@ -148,7 +148,7 @@ const black = '#081018'
 function rack(m: Cut) {
   m.box(ink, 0, 1.54, 0, 2.13, 1.58, .22)
   m.surface = tile.leaflet
-  m.panel(paper, 0, 1.54, .12, 1.98, 1.42)
+  m.panel('#849698', 0, 1.54, .12, 1.98, 1.42)
   for (const s of [-1, 1]) {
     m.panel(sea, s * .52, 1.54, .14, .08, 1.38)
     m.panel(black, 0, 1.54 + s * .71, .14, 2, .055)
@@ -191,7 +191,7 @@ function locker(m: Cut) {
 
 function sentry(m: Cut) {
   // Cap against the light. The head turns slightly towards the open door.
-  m.at([.44, .29, 1.06], -.38, () => {
+  m.at([.56, .29, 1.06], -.38, () => {
     for (const s of [-1, 1]) {
       m.box(black, s * .14, .46, 0, .2, .92, .24)
       m.beam(ink, [s * .26, 1.42, 0], [s * .36, 1.13, .14], .17)
@@ -210,7 +210,13 @@ function sentry(m: Cut) {
 
 function nightShift(m: Cut, staffed: boolean) {
   course(m, ink, 0, .29, 6.85, 5.12, .52)
+  m.surface = tile.cladding
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
+  if (staffed) {
+    m.surface = tile.cap
+    for (const x of [-1, 1]) m.panel(medium, x, 2.04, -2.08, 1.77, 1.08)
+  }
+  m.surface = tile.enamel
   for (const s of [-1, 1]) {
     m.at([s * 2.91, 0, 0], s * PI / 2, () => {
       m.box('#69767a', 0, 1.67, 0, 3.95, 2.82, .26)
@@ -218,6 +224,12 @@ function nightShift(m: Cut, staffed: boolean) {
         m.panel(ink, 0, .79, side * .14, 3.92, .94)
         for (const x of [-1.32, 0, 1.32]) {
           m.panel(black, x, 1.55, side * .15, .046, 2.43)
+          if (side < 0) {
+            for (const y of [1.48, 1.82]) {
+              m.panel(black, x, y, -.164, .44, .116)
+              for (const d of [-1, 1]) m.panel(paper, x + d * .159, y, -.174, .068, .068)
+            }
+          }
           for (const h of [1.31, 1.97]) m.panel(paper, x + .092, h, side * .16, .075, .075)
         }
       }
@@ -247,10 +259,10 @@ function nightShift(m: Cut, staffed: boolean) {
   m.surface = tile.enamel
   if (staffed) {
     // Open service window, two lit panes set back behind the person.
-    m.surface = tile.lit
-    for (const s of [-1, 1]) m.panel(medium, 1.12 + s * .81, 1.98, -1.79, 1.44, 1.29)
+    m.surface = tile.cap
+    for (const s of [-1, 1]) m.panel('#51646a', 1.12 + s * .81, 1.98, -1.79, 1.44, 1.29)
     m.surface = tile.enamel
-    m.box(ink, .85, 2.05, 1.82, .116, 1.25, .15)
+    m.box(ink, 1.02, 2.05, 1.82, .116, 1.25, .15)
     sentry(m)
     m.at([-1.42, 0, -1.68], 0, () => rack(m))
   } else {

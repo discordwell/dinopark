@@ -85,6 +85,14 @@ function breaker(m: Cut) {
       m.tri(paper, [-.025, -.128, .004], [.069, .013, .004], [-.028, .013, .004])
     }, z > 0 ? 1 : [-2, 2, -1])
   }
+  // Horn and spreading sound under the lightning warning. No lettering.
+  m.panel(black, -.55, .986, .142, .094, .102)
+  m.quad(black, [-.53, .94, .142], [-.419, .871, .142], [-.419, 1.102, .142], [-.53, 1.031, .142])
+  for (const r of [.09, .163]) {
+    const p = (i: number, a: number): [number, number, number] =>
+      [-.438 + a * Math.cos(i * .48), .986 + a * Math.sin(i * .48), .142]
+    for (let i = -2; i < 2; i++) m.quad(black, p(i, r), p(i, r + .032), p(i + 1, r + .032), p(i + 1, r))
+  }
   m.label(stripe, 0, .66, .125, 1.21, .117)
   // Two exposed leads disappear under the mast, out past the right shoe.
   for (const s of [-1, 1]) {

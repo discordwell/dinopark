@@ -63,6 +63,7 @@ export default define('animal.diplodocus', (press) => {
     tail = hide(press),
     neck = hide(press),
     head = hide(press)
+  if (press.night) trunk.surface = tile.flank
   loft(
     trunk,
     [
@@ -91,6 +92,7 @@ export default define('animal.diplodocus', (press) => {
                 : lagoon,
     12,
   )
+  trunk.surface = tile.hide
   trunk.endShadow()
   for (const side of sides) {
     for (let i = 0; i < 5; i++) {

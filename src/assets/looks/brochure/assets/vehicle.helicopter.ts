@@ -29,7 +29,12 @@ function cabin(m: Cut) {
       let col = a < 2 ? red : a < 4 ? paper : a === 4 ? gold : sea
       if (i === 1) col = red
       if (i >= 4 && i < 9 && a < 4 && (i >= 6 || a > 0)) col = [blue, glass, sea, ink][a]!
-      if (m.night) col = a < 1 ? '#4a5051' : a < 4 ? '#0b1215' : a === 4 ? '#344448' : '#161d20'
+      if (m.night) {
+        // Cabin windows above a continuous pale rescue stripe.
+        const window = (i === 4 || i === 5) && a >= 2 && a < 4
+        m.surface = window ? tile.cap : tile.leaflet
+        col = window ? '#748687' : a < 1 ? '#4a5051' : a < 4 ? '#0b1215' : a === 4 ? paper : '#344448'
+      }
       m.quad(col, p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1))
     }
   }

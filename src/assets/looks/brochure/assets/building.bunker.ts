@@ -112,7 +112,9 @@ function dome(m: Cut, torn: boolean) {
 function portal(m: Cut, broken: boolean) {
   for (const s of [-1, 1]) {
     m.box(cream, s * 4.14, 1.53, 7.01, 3.94, 2.9, 0.43)
+    if (m.night) m.surface = tile.dome
     m.box(ink, s * 4.16, 1.6, 7.25, 3.7, 1.42, 0.1)
+    m.surface = tile.enamel
     for (let i = 0; i < 4; i++) {
       m.panel(glass, s * 4.12, 1.23 + i * 0.25, 7.32, 2.97, 0.14)
     }
@@ -169,8 +171,8 @@ function portal(m: Cut, broken: boolean) {
   m.beam(ink, [0.9, 3.2, 6.68], [0.78, 2.1, 6.92], 0.052)
   m.beam(paper, [0.78, 2.1, 6.92], [1.13, 1.04, 7.27], 0.048)
   m.at([0.1, 2.27, 7.23], 0, () => light(m, [0, 0, 0], 1.34, 0.097), 1, -0.49)
-  for (let i = 0; i < 11; i++) {
-    const x = i * 0.83 - 4.02
+  for (let i = 0; i < (m.night ? 8 : 11); i++) {
+    const x = i * (m.night ? 1.14 : 0.83) - 4.02
     m.at(
       [x, 0.54 + (i % 3) * 0.08, 7.54],
       i * 2.3,
@@ -191,7 +193,9 @@ export default define('building.bunker', (press) =>
       m.at([0, 0, 0], (s * PI) / 2, () => {
         m.box(cream, 0, 1.54, 7, 11.66, 2.72, 0.48)
         for (let i = -1; i <= 1; i++) {
+          if (m.night) m.surface = tile.dome
           m.box(ink, i * 3.54, 1.64, 7.24, 3.18, 1.16, 0.12)
+          m.surface = tile.enamel
           m.panel(blue, i * 3.54, 1.97, 7.31, 3.12, 0.26)
           if (!m.night) m.box(paper, i * 3.54, 1.63, 7.34, 0.14, 1.18, 0.1)
         }
