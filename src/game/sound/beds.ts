@@ -195,6 +195,14 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
   const floor = noise(s, at, 1e6)
   bus.sources.push(floor)
   floor.connect(filter(ctx, 'lowpass', N.floor.hz, 0.7)).connect(gain(ctx, N.floor.gain * 4)).connect(parts.floor)
+  // The sea on the reef, far off: a wave every few seconds, never gone between them.
+  const S = N.floor.surf
+  const sea = noise(s, at, 1e6)
+  bus.sources.push(sea)
+  const seaBand = filter(ctx, 'bandpass', S.lowHz, S.q)
+  const seaLevel = gain(ctx, S.gain * S.least)
+  sea.connect(seaBand).connect(seaLevel).connect(new StereoPannerNode(ctx, { pan: -0.3 })).connect(parts.floor)
+  let nextWave = at
   const gust = gusts(s, bus.sources, parts.wind, N.wind)
   let nextGust = at
   // The wind finding an edge: a thin whistle that moves.
@@ -228,6 +236,15 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         wbp.frequency.setTargetAtTime(between(rng, N.wind.whistleHz), nextGust, 3)
         wg.gain.setTargetAtTime(rng() < 0.4 ? N.wind.whistle * rng() : 0, nextGust, 2)
         nextGust += between(rng, N.wind.gustSeconds)
+      }
+      if (nextWave < until) {
+        const seconds = between(rng, S.everySeconds)
+        const k = 0.6 + rng() * 0.4
+        seaLevel.gain.setTargetAtTime(S.gain * k, nextWave, seconds * 0.15)
+        seaLevel.gain.setTargetAtTime(S.gain * S.least, nextWave + seconds * 0.4, seconds * 0.2)
+        seaBand.frequency.setTargetAtTime(S.lowHz + k * (S.highHz - S.lowHz), nextWave, seconds * 0.15)
+        seaBand.frequency.setTargetAtTime(S.lowHz, nextWave + seconds * 0.4, seconds * 0.25)
+        nextWave += seconds
       }
       // The insects go quiet when something that hunts is near, and come back slowly once it has gone.
       const near = scene.hunterMetres < I.hushMetres

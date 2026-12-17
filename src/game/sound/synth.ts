@@ -11,6 +11,8 @@ export interface Strike {
   readonly out: AudioNode
   readonly t: number
   readonly rng: () => number
+  /** A pitch bend in cents every oscillator of the sound follows (an animal hurt or dying), if any. */
+  readonly bend?: AudioNode
 }
 
 /** A seeded random number generator (mulberry32): the same seed rolls the same sounds. */
@@ -53,6 +55,7 @@ export function noise(s: Strike, t: number, seconds: number): AudioBufferSourceN
 
 export function osc(s: Strike, type: OscillatorType, hz: number, t: number, seconds: number): OscillatorNode {
   const o = new OscillatorNode(s.ctx, { type, frequency: hz })
+  s.bend?.connect(o.detune)
   o.start(t)
   o.stop(t + seconds)
   return o

@@ -6,6 +6,7 @@ import { advanceGame, newGame } from '../../core/game.ts'
 import { seedOf } from '../../core/ids.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
+import { soundsFor } from '../../core/view/sounds.ts'
 import { admitHiss, repeatKey } from './engine.ts'
 import { growthOf, kindAt, sceneOf } from './scene.ts'
 
@@ -58,6 +59,19 @@ describe('what the beds hear of the game', () => {
     // The voice a placed cue takes is the animal standing there.
     expect(kindAt(raptor, { x: p.x + 12, z: p.z })).toBe('velociraptor')
     expect(kindAt(raptor, { x: p.x - 40, z: p.z })).toBeNull()
+  })
+
+  // Found giving each animal its own death (round two): an animal shot dead was heard unplaced, and so
+  // in the raptor's voice whatever it was, a stegosaurus included.
+  it('hears an animal that falls where it fell, in its own voice', () => {
+    const b = cut.breach
+    const p = b.player.at
+    const stego = { ...b.actors[0]!, kind: 'stegosaurus', mode: 'dead', at: { x: p.x + 15, z: p.z } } as (typeof b.actors)[number]
+    const game: BreachAct = { ...cut, breach: { ...b, opening: null, actors: [stego], headline: { ...b.headline, phase: 'away' } } }
+    const [down] = soundsFor([{ kind: 'actorDown', actor: stego.id }], { actorAt: (id) => game.breach.actors.find((a) => a.id === id)?.at ?? null, packAt: () => null, armed: false })
+    expect(down!.sound).toBe('animal.die')
+    expect(down!.at).not.toBeNull()
+    expect(kindAt(sceneOf(game, null), down!.at)).toBe('stegosaurus')
   })
 })
 
