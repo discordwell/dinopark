@@ -190,6 +190,8 @@ describe("section 9's level", () => {
     expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 2, 3, 2, 3])
     expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
     expect(l.packs).toHaveLength(11)
+    // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
+    expect(l.coverage.publicCells).toBe(34)
     expect(l.estimate.minutes).toBeGreaterThanOrEqual(LEVEL.minutes.min)
     expect(l.estimate.minutes).toBeLessThanOrEqual(LEVEL.minutes.max)
     expect(l.strikeDistances.slice(0, 4)).toEqual([24, 29, 33, 21])
