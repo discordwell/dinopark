@@ -104,12 +104,24 @@ export const CONSOLE_LINES = {
   nextDay: 'Day {day} done. Start the next, or rebuild.',
   lastDay: 'That’s the week. Ring the bell.',
   running: 'Guests in. Watch the pens.',
-  loose: '{species} is out. Stun or lethal, then send a team.',
+  // R70: the siren says who is at risk; `{risk}` is one of LOOSE_RISK.
+  loose: '{species} is out. {risk} Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
   // R33: the test ride is booked, then taken, and the console says so. `{n}` is its share of the IPO.
   rideBooked: 'Test ride’s booked for day {day}.',
   rideDone: 'Test ride done on day {day}. The IPO valuation gains {n}%.',
 } as const
+
+/** R70: who a loose animal puts at risk, said in the siren's line. `{place}` is the viewing point facing it. */
+export const LOOSE_RISK = {
+  guests: 'Guests at the {place} are in reach.',
+  team: 'A stun puts a keeper in reach.',
+  both: 'Guests at the {place} are in reach, and a stun puts a keeper in reach.',
+  nobody: 'Nobody’s in reach yet.',
+} as const
+
+/** A viewing point's kind as a guest would say it. */
+export const VIEW_PLACES = { platform: 'platform', deck: 'feeding deck', glass: 'glass tunnel' } as const
 
 /**
  * R68: the line each operations day ends with, said over the console. `{species}`, `{place}`,

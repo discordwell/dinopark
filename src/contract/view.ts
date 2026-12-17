@@ -83,7 +83,8 @@ export interface CameraView {
 export interface Prompt {
   /** What pressing interact does here, e.g. "Throw the breaker", "Refill and save". */
   readonly text: string
-  readonly key: 'interact' | 'choose' | 'any'
+  /** `press`: one press of interact does it (R62, a station's door); `interact`: it is held. */
+  readonly key: 'interact' | 'press' | 'choose' | 'any'
   /** For the strongpoint choice: the two options, or one when contain is not earned. */
   readonly options: readonly ('contain' | 'escape')[]
 }
@@ -346,6 +347,7 @@ export interface ConsoleAlarmView {
   readonly alarm: AlarmId
   readonly pen: PenId
   readonly species: SpeciesId
+  /** R70: where the animal is, in cells: outside its gate while loose or answered, in its pen once resolved. */
   readonly x: number
   readonly y: number
   readonly phase: 'loose' | 'responding' | 'resolved'
@@ -353,6 +355,8 @@ export interface ConsoleAlarmView {
   readonly guestsHurt: boolean
   /** Each station that could respond, nearest first, with its path, response time and the chance guests are hurt (r50). */
   readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
+  /** R70: who it puts at risk: guests at this viewing point, and the member a stun takes along (unnamed before the break, R37). */
+  readonly atRisk: { readonly guests: ViewId | null; readonly member: MemberId | null }
 }
 
 /** R39: a command center on the plan: its footprint's middle and side in world metres, and whether the player sits in it. */

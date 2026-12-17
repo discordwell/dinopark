@@ -271,7 +271,11 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     // R53: time in the breach proper before the first station's rifle.
     if (state.act === 'breach' && state.breach.opening === null && !state.breach.armed) tally('unarmedTick')
     if (state.act === 'breach' && next.state.act === 'breach') {
-      if (next.state.breach.player.underground !== null && state.breach.player.underground === null) tally('underground')
+      // R65: each trip down a keeper tunnel, and whether it ran from a strike or went round a hunter's ground.
+      if (next.state.breach.player.underground !== null && state.breach.player.underground === null) {
+        tally('underground')
+        tally(state.breach.headline.phase === 'striking' ? 'underground:strike' : 'underground:quiet')
+      }
       // R17: a flare thrown in a strike draws the headline for 20 seconds.
       if (next.state.breach.headline.lure !== null && state.breach.headline.lure === null) tally('strikeLured')
       if (next.state.breach.flaredStations.length > state.breach.flaredStations.length) tally('stationFlare')

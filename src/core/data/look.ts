@@ -151,7 +151,7 @@ export const MOVING_REACH = {
  * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
  * breach.
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, facePixels: 40 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {

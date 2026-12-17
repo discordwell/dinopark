@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
-import type { BreachAct, GameState } from '../../contract/game.ts'
+import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { openingRunner } from '../../testing/opening.ts'
@@ -26,8 +26,8 @@ const risk = riskOf(PLANS.THRILL_SEEKER)
 const level = generateBreachLevel(park, risk, seedOf(1))
 const fresh = (): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) })
 
-const frameOf = (act: GameState): FirstPersonView => {
-  const v = viewOf(act, IDLE_UI, [])
+const frameOf = (act: GameState, events: readonly GameEvent[] = []): FirstPersonView => {
+  const v = viewOf(act, IDLE_UI, events)
   if (v.screen !== 'firstPerson') throw new Error(`not first person: ${v.screen}`)
   return v.view
 }
@@ -47,7 +47,7 @@ function play(input: (a: BreachAct) => FirstPersonInput = openingRunner, ticks =
     const next = advanceBreach(act, input(act))
     if (!next.ok || next.state.act !== 'breach') throw new Error('the breach left the opening badly')
     act = next.state
-    const view = frameOf(act)
+    const view = frameOf(act, next.events)
     seen.push({ act, view, line: helpLine(act, IDLE_UI) })
     if (act.breach.opening === null && !view.opening) break
   }
@@ -97,8 +97,13 @@ describe('R41 the opening, beat by beat on screen', () => {
     // R64 (gameplay, 2026-12-17): running at once you reach the door before the raptor is far down the tunnel, so it runs there while you shut the door.
     const chased = at((s) => (s.act.breach.opening?.beat === 'tunnel' || s.act.breach.opening?.beat === 'door') && s.act.breach.opening.raptor !== null && planPoint(level, s.act.breach.opening.raptor.at).v < 20)
     expect(keyed(chased.view, 'opening:raptor')?.clip).toBe('run')
-    const heard = new Set(run.flatMap((s) => s.view.opening?.moments.map((m) => m.key) ?? []))
-    for (const moment of ['tear:0:0', 'grab:0:0', 'raptor:0:0', 'slam:0', 'bite:0']) expect(heard, moment).toContain(moment)
+    // Each moment is heard once: the rules' events for the tear, the grab, the raptor's drop and the slam, the staged bite from the scene.
+    const sounds = run.flatMap((s) => s.view.sounds.map((c) => c.sound))
+    for (const sound of ['animal.roar', 'member.shout', 'pack.chitter', 'animal.charge'] as const) expect(sounds, sound).toContain(sound)
+    const heard = run.flatMap((s) => s.view.opening?.moments.map((m) => m.key) ?? [])
+    expect(heard).toContain('bite:0')
+    for (const twice of ['tear', 'grab', 'raptor', 'slam']) expect(heard.some((k) => k.startsWith(`${twice}:`)), twice).toBe(false)
+    expect(sounds.filter((c) => c === 'animal.die').length).toBe(0)
   })
 
   test('5, the door: one instruction and a bar while use is held; it swings shut', () => {
