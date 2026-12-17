@@ -5,7 +5,7 @@ export const crate = structure('prop.crate', b => {
   // Fork pockets remain open through the base. Lid skids bear on the feet when cases stack.
   for (const x of [-.45,0,.45]) b.course(iron,[x,.074,0],[.20,.148,1.13],.045)
   b.course(steel,[0,.196,0],[1.19,.125,1.19],.085)
-  b.course(sea,[0,.625,0],[1.12,.77,1.12],.096)
+  b.course('#d6ad77',[0,.625,0],[1.12,.77,1.12],.096)
   b.course(iron,[0,.965,0],[1.17,.075,1.17],.09)
   b.course(mint,[0,1.04,0],[1.2,.098,1.2],.092)
   b.course(cream,[0,1.104,0],[1.12,.056,1.12],.088)
@@ -36,23 +36,19 @@ export const crate = structure('prop.crate', b => {
   stencil.material.alphaTest = .5
   stencil.rotation.set(-Math.PI/2,0,Math.PI/2)
   for (const x of [-.26,0,.26]) b.box(sea,[x,.585,-.566],[.057,.53,.048])
-  b.box(steel,[0,.611,.561],[.792,.425,.012])
-  printedFace(b,.77,.401,[0,.611,.57],[640,336],ctx => {
-    ctx.fillStyle='#255557'
-    ctx.fillRect(0,0,640,336)
-    ctx.fillStyle='#a9dfc9'
-    ctx.font='bold 33px monospace'
-    ctx.fillText('CALDERA RESERVE',28,55)
-    ctx.fillRect(29,76,580,5)
-    ctx.fillStyle='#f6e8bf'
-    ctx.font='bold 111px sans-serif'
-    ctx.fillText('FIELD SUPPLY',22,203,590)
-    // Stencil bridges in the field-applied paint, confined to the large word.
-    ctx.fillStyle='#255557'
-    ctx.fillRect(22,158,590,5)
+  b.box(steel,[0,.559,.561],[.797,.565,.012])
+  // Two large stencil lines stay legible after mip reduction at 20 m.
+  printedFace(b,.78,.543,[0,.559,.57],[640,448],ctx => {
+    ctx.fillStyle='#163437'
+    ctx.fillRect(0,0,640,448)
+    ctx.textAlign='center'
+    ctx.fillStyle='#fff0cb'
+    ctx.font='900 164px sans-serif'
+    ctx.fillText('CALDERA',320,143,603)
+    ctx.fillText('RESERVE',320,285,603)
     ctx.fillStyle='#efbe64'
-    ctx.fillRect(30,246,12,58)
-    ctx.font='bold 40px monospace'
-    ctx.fillText('STATION STOCK  /  04',62,288)
+    ctx.fillRect(24,313,592,7)
+    ctx.font='bold 100px sans-serif'
+    ctx.fillText('FIELD SUPPLY',320,419,596)
   })
 })

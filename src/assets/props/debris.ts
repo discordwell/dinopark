@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three'
 import { cream, foot, iron, mint, ochre, sea, steel, structure, type Vec } from '../kit/buildings.ts'
 import { part } from '../kit/forms.ts'
 
@@ -32,7 +32,13 @@ export const debris = structure('prop.debris', root => {
   const geo = new BufferGeometry()
   geo.setAttribute('position',new Float32BufferAttribute(points,3))
   geo.computeVertexNormals()
-  part(panel.g,b.m,geo,'#c5cdcc')
+  // Faded petrol enamel with iron oxide concentrated on the sheared lip.
+  part(panel.g,b.m,geo,'#74958b')
+  const tint=geo.getAttribute('color'), points3=geo.getAttribute('position')
+  const oxide=new Color('#985234')
+  for(let i=0;i<tint.count;i++) {
+    if(points3.getX(i)>.77) tint.setXYZ(i,oxide.r,oxide.g,oxide.b)
+  }
   panel.bake()
 
   // A wire bay folded in two planes at the impact. Split each diagonal at the crease.
@@ -92,7 +98,7 @@ export const debris = structure('prop.debris', root => {
     const band = [2,4,10,12].includes(i)
     for (let j=0;j<4;j++) {
       const k=(j+1)%4
-      const wall = band ? ochre : j%2 ? steel : sea
+      const wall = band ? ochre : j%2 ? '#914638' : '#c66943'
       face(wall,corner(prev,j),corner(prev,k),corner(next,k),corner(next,j))
       face(iron,corner(next,j,.027),corner(next,k,.027),corner(prev,k,.027),corner(prev,j,.027))
       if (i===rings.length-1) face('#afb3a6',corner(next,j),corner(next,k),corner(next,k,.027),corner(next,j,.027))
