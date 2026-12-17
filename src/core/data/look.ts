@@ -351,11 +351,12 @@ export const MAP_FACE = {
    */
   circleCells: 3,
   /**
-   * The second stranger's night ("the arrow sometimes points the way I walk and sometimes the
-   * opposite"): the paper is the builder's picture turned north up (parkPicture's `northUp`), so the
-   * site's edges, its walks and a right angle along them stay square on the paper.
+   * 2026-12-17, the owner's words: "pick up a map that looks a lot like a zoomed out isometric view of
+   * your park". The paper is the builder's isometric picture, the diamond the player built the park
+   * on, not north up (parkPicture's `northUp` stays an option, unused): with a wedge that is true on
+   * the paper a person turns until the wedge lies along the man's blue line.
    */
-  northUp: true,
+  northUp: false,
   /**
    * You: a dot where you stand and a wedge about the way you face as the paper's own projection draws
    * it, `wedgeDegrees` wide on the paper, so the wide end is unmistakably the way you face, its middle is

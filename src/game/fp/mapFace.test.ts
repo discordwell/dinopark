@@ -50,8 +50,9 @@ describe('the circle (R56)', () => {
 describe('you on the map (the second stranger\'s night)', () => {
   // Found by the second stranger ("the map's arrow sometimes points the way I walk and sometimes the
   // opposite") and by this lane's replays (90 degrees wrong once in each park): the paper was the builder's
-  // picture turned 45 degrees, where north and east are drawn 53 degrees apart. The held map is north up
-  // now, and you are a wedge put on the paper by the paper's own projection.
+  // picture turned 45 degrees, where north and east are drawn 53 degrees apart, and the arrow did not
+  // follow that skew. The paper stays isometric (the owner's sentence, MAP_FACE.northUp); you are a
+  // wedge put on the paper by the paper's own projection.
   const metres = CELL_WORLD_METRES
   const [width, height] = MAP_FACE.picture
   const camera = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE.width * metres, z: SITE.height * metres } }, width / height, undefined, MAP_FACE.northUp)
@@ -75,7 +76,6 @@ describe('you on the map (the second stranger\'s night)', () => {
     const [x1, y1] = at(to.x / metres, to.z / metres)
     return bearing([x1 - x0, y1 - y0])
   }
-  const compass = [['north', 0, 0], ['east', -Math.PI / 2, 90], ['south', Math.PI, 180], ['west', Math.PI / 2, -90]] as const
 
   it('points the way a walk in the rules goes on the paper, at the four compass headings and a diagonal', () => {
     for (const yaw of [0, -Math.PI / 2, Math.PI, Math.PI / 2, -Math.PI / 4]) {
@@ -85,7 +85,18 @@ describe('you on the map (the second stranger\'s night)', () => {
     }
   })
 
-  it('draws north straight up and east straight across, so a right angle walked is a right angle on the paper', () => {
-    for (const [, yaw, paper] of compass) expect(Math.abs(((walked(yaw, 2) - paper + 540) % 360) - 180)).toBeLessThan(0.5)
+  it('lies along the paper\'s own drawn edges of the site at north, east, south, west and north-east', () => {
+    // The site's south-west corner and its west and south edges as the paper draws them.
+    const [x0, y0] = at(0, SITE.height)
+    const [xn, yn] = at(0, 0)
+    const [xe, ye] = at(SITE.width, SITE.height)
+    const n = bearing([xn - x0, yn - y0])
+    const e = bearing([xe - x0, ye - y0])
+    const ne = bearing([xn - x0 + (xe - x0) * (SITE.height / SITE.width), yn - y0 + (ye - y0) * (SITE.height / SITE.width)])
+    const here = { x: start.at.x / metres, y: start.at.z / metres }
+    const off = (yaw: number, paper: number) => Math.abs(((bearing(paperHeading(at, here, yaw)) - paper + 540) % 360) - 180)
+    for (const [yaw, paper] of [[0, n], [-Math.PI / 2, e], [Math.PI, n + 180], [Math.PI / 2, e + 180], [-Math.PI / 4, ne]] as const) expect(off(yaw, paper)).toBeLessThan(0.5)
+    // The paper is the isometric diamond: north and east are not drawn at a right angle.
+    expect(Math.abs(((e - n + 540) % 360) - 180)).toBeGreaterThan(20)
   })
 })
