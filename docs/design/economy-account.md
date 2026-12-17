@@ -380,3 +380,92 @@ replays the same death after "reloaded at the door" (first bad at R83's commit, 
 of the gameplay lane with the repro). (4) The gallimimus demo above. A base running cost of $1M fixes
 it (+$5.2M on first sight) but moves the first-timer to 2.69 gates and the contain offer to 10 of 30;
 it wants its own calibration round.
+
+## Round four: the week is the player's, and danger is a choice seen (R92 to R94)
+
+The fourth stranger got through the first half in 48 actions and was never near failing: "nothing
+asked me to choose between safe and dangerous", and "the six days were 13 minutes of watching a
+bar with three sirens". Against the owner's two sentences ("the most dangerous park you can
+survive"; "contain vs escape; only if you did well at the first part"), this round made the week
+short unless something asks for the player, and made danger something the hand and the pen's card
+show before the click. Measured on lane/economy c7f7f66 with `node tools/play-node.ts arc
+careful,followerLinear,thrillSeeker,twistAware,firstTimerLinear,firstTimerSprawling,firstTimerGentle,firstTimerDaring 1 30 4 noNight`
+(.audit/r4-arc-c7f7f66-30.txt); before is round three's e472023 (the table above).
+
+**The week (R93).** A day nothing asks the player about now begins by itself and lasts 10 seconds
+at Play (it was 30, and waited for "Start day" every time). The clock stops only for a siren, for
+Series B, and for the bell. Four days, not six: two of takings and sirens before the board pays
+Series B, two after to show what it bought. Fewer would leave Series B paid after a single day, or
+nothing after it; more add only waiting. The value never moves during the week without its cause
+in a word (`ConsoleView.moves`: Series B, guests hurt, keeper hurt, animal shot). On this branch
+nothing moves at "Open the park" (round three's one ruler); the move after Series B's day was its
+money, and it is now said and shown as a moment (`ConsoleView.seriesB`: "$62M from the board. Build
+with it before day 3."). The clock below is the console's game time at Play, plus 10 seconds for
+each stop to read and click.
+
+| The first-timer's week | Before (e472023) | After (c7f7f66) |
+|---|---|---|
+| Days | 6 of 30 s | 4 of 10 s |
+| Console minutes at Play, median (p10 to p90) | 3.0 (3.0 to 3.2) | 0.7 (0.7 to 0.8) |
+| Stops: "Start day" clicks | 6 | 0 (one, after Series B) |
+| Stops: sirens, median | 3 to 4 | 2 (1 to 3.1) |
+| Stops: Series B, the bell | 1, 1 (Series B never shown) | 1 (shown as a moment), 1 |
+| Clock at a person's pace | about 5 minutes | about 1.5 minutes; a quiet week about 1.2 |
+| Value moves with no cause on screen | 2 (opening, after day 3) | 0 |
+
+**Danger shown (R94).** A pen's chance a day to get out now comes from its animal's red bar,
+menace, behind its fence: 2% times menace times 1, 0.5 or 0.25 for wire, electric or moat (r47). It
+came from strength minus tier, so a stegosaurus got out as often as a velociraptor and a park of
+plant-eaters met more sirens than the thrill seeker's: the bar a player chose by said nothing about
+the week. The forced minimum is one siren, not two, so past the first the sirens are the park's own.
+The game now shows, for each pen, its chance of getting out in the days ahead (`PenPlan.weekChance`,
+the forced siren included for the likeliest pen) and what one breakout costs with the cheapest
+button (`breakoutCostM`, R86); and, for the part in hand, what it risks beside what it adds
+(`GhostView.risk`: the change in the week's expected breakout cost, and the pen's chance after the
+click). The fourth stranger's park, replayed on seed 1 (`node .audit/tools/stranger.ts 1`): the
+advisor's raptor shows "+$113.7M once seen" and an 81% chance this week; its platform adds $115.2M
+and $3.2M of expected cost; the diplodocus 4%; the tyrannosaur 71%; the first station takes $12.9M
+of risk off. The animal's bars say once what they are (`ANIMAL_BARS`: Draws, Escapes).
+
+Three first-timers who differ only in nerve (each a linear first-timer; seeds 1 to 30, first bell):
+
+| Player | First bell, gates (p10 to p90) | Sirens in the week (p10 to p90) | What the sirens cost | Contain offered | Weeks with only the forced siren |
+|---|---|---|---|---|---|
+| every gentle choice (stegosaurus demo, plant-eaters for the advisor's animals) | 1.28 (1.06 to 1.47) | 1 (1 to 3) | $0M (p90 $87M) | 0 of 30 | 19 of 30 |
+| the advisor's taste (raptors, then a diplodocus, then the hand) | 2.41 (2.12 to 2.86) | 2 (1 to 3.1) | $84M (p90 $172M) | 4 of 30 | 6 of 30 |
+| every dangerous choice (dilophosaurus demo, the most menacing animal, menace weighed) | 2.93 (2.62 to 3.16) | 2 (1 to 4) | $96M (p90 $180M) | 17 of 30 | 7 of 30 |
+
+What a player could say: the gentle park is quiet and only just past the gate, with nothing to
+choose at the end; the advisor's park is worth twice as much and loses a gate's fifth to sirens; the
+dangerous park is worth a half-gate more again, pays the most for it, and is offered contain on
+more than half its seeds. The plan players keep their order: thrill seeker 3.76 (contain 29 of 30),
+twist-aware 3.12 (24 of 30).
+
+**The stranger's numbers.** The raptor in hand: "-$13.0M once seen for $14.0M" on trunk, +$113.7M
+here; the builder lane is asked to draw one number ("+$113.7M once seen") and drop "for". The
+feeding deck at the diplodocus: +$173.0M for $4.2M on trunk (half the gate in one click), from the
+ticket that rose with appeal; here a deck at an already seen diplodocus is +$11M for $5M (seed 5),
+and the best moves at the opening on seeds 1 to 5 are a new plant-eater or a first deck, +$25M to
++$88M (0.07 to 0.25 gates): no one click is the game. The lone gallimimus's first view: -$10.4M,
+now +$5.2M (the base running cost is $1M, not $4M), and since the builder lane's 22:43Z ask the demo
+platform's path is laid as Series A opens, so the demo pen is seen from its first frame. The pens
+are numbered 01, 02, 03 in the order placed (they shared one counter with every viewing point). The
+strongpoint that read "-$40.1M price" for $6M now names the drill as its cause, when it costs more
+than its price.
+
+**R92.** The ticket went back to $80 (from $88): with four days, gentler plant-eaters and the demo
+seen from Series A's start, the careful park rang at 1.08 and the first-timer at 2.76 at $88.
+
+| Player | First bell, gates (p10 to p90) | Outcomes | Contain offered |
+|---|---|---|---|
+| careful | 0.95 (0.84 to 1.06) | 9 public, 4 bridge then public, 17 sold | 0 of 30 |
+| first-timer linear | 2.41 (2.12 to 2.86) | 30 public | 4 of 30 |
+| first-timer sprawling | 2.45 (2.14 to 2.92) | 30 public | 4 of 30 |
+| advisor's follower | 0.76 (0.68 to 1.03) | 4 public, 26 bridge then public | 0 of 30 |
+
+**Not met.** The careful park is at the gate but is sold after the bridge on 17 seeds of 30: it banks
+Series B and its bridge round adds little, so a careful player who only just misses usually misses
+twice. The advisor's and the dangerous first-timers end half a gate apart, not more: a first-timer
+who follows the hand ends with a tyrannosaur anyway, because the most dangerous park is still worth
+most (R84). The nights of these parks were not run in this table (see the ready line for the gate's
+batch).
