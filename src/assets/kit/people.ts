@@ -25,7 +25,7 @@ function tailor(rig: AnimalRig, x: number, sections: Ring[], color: string, bone
     bone,color,{leg:x,square,sides:12,steps:1})
 }
 
-function face(rig: AnimalRig, head: number, w: Wardrobe) {
+function face(rig: AnimalRig, head: number, w: Wardrobe, hatBone: number) {
   const { sweep } = rig
   const oval: AnimalRig['oval']=(p,size,tint,bone,rotation,layer)=>
     rig.oval(p,size,tint,bone,rotation,layer,w.role==='guest'?7:10)
@@ -42,9 +42,12 @@ function face(rig: AnimalRig, head: number, w: Wardrobe) {
   oval([0,1.704,-.031],[.111,.085,.102],w.hair,head)
   if (hat) {
     const shell = w.crown === 'brim' ? '#bd995f' : w.role === 'detail' && w.crown==='helmet' ? petrol : w.accent
-    oval([0,1.727,-.002],[.126,.073,.13],shell,head)
+    oval([0,1.727,-.002],[.126,.073,.13],shell,hatBone)
     const brim = w.crown === 'brim' || w.crown==='boonie'
-    oval([0,1.713,brim ? .002 : .042],[brim ? .19 : .13,.017,brim ? .174 : .139],shell,head,[-.045,0,0])
+    const wide=w.role==='keeper'
+    oval([0,1.713,brim ? .002 : .042],[wide?.228:brim?.19:.13,.017,wide?.207:brim?.174:.139],
+      shell,hatBone,[wide?.13:-.045,0,0])
+    if(wide) tailor(rig,0,[[1.747,-.002,.123,.127],[1.726,-.002,.130,.131]],leather,hatBone)
     if (w.crown === 'helmet') {
       sweep([[0,1.718,-.13],[0,1.776,-.088],[0,1.798,0],[0,1.779,.083],[0,1.733,.124]],
         [.011,.014,.014,.014,.01],w.accent,head,1.65)
@@ -85,7 +88,8 @@ export function person(name: AssetName, w: Wardrobe) {
     tailor(rig,0,[[1.067,0,.169,.119],[1.032,-.002,.181,.132],[.936,-.009,.192,.144],
       [.868,-.008,.163,.127],[.831,0,.102,.087]],w.trousers,hip)
     oval([0,1.509,.01],[.077,.09,.072],w.skin,chest)
-    face(rig,head,w)
+    const hatBone=keeper?joint([0,1.72,0],head):head
+    face(rig,head,w,hatBone)
 
     // Overlapping jacket panels follow the taper of the rib cage. The yoke wraps over both shoulders.
     if (detail || keeper) {
@@ -190,6 +194,8 @@ export function person(name: AssetName, w: Wardrobe) {
     })
     const rifle=detail?serviceCarbine(rig,chest):undefined
     const reachGrip=sleeveReach(), grip=new T.Vector3()
+    const hatPoint=new T.Vector3(), hatTurn=new T.Quaternion()
+    const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
     const fall=keeper ? [1.04,.52,-.98] : guest ? [1.53,-.35,.28] :
         founder ? [-.41,-.36,1.49] : [-1.48,.28,-.31]
     const pose: Pose=(b,clip,u)=>{
@@ -209,6 +215,22 @@ export function person(name: AssetName, w: Wardrobe) {
       b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
         -.13*load+.20*aim+.58*wait+1.25*panic+.24*reach, .21*dead+.13*aim)
       const held=!!(aim||wait||clip==='idle')
+      if(keeper) {
+        const hat=b[hatBone]!
+        hat.position.set(0,.19,-.006)
+        hat.quaternion.identity()
+        if(dead>0) {
+          // Express a spot on the ground in head space as the wearer falls.
+          hatPoint.set(-.44,.055,.28)
+          for(const parent of [hip,chest,head]) {
+            hatTurn.copy(b[parent]!.quaternion).invert()
+            hatPoint.sub(b[parent]!.position).applyQuaternion(hatTurn)
+          }
+          hat.position.lerp(hatPoint,dead)
+          hatTurn.copy(b[hip]!.quaternion).multiply(b[chest]!.quaternion).multiply(b[head]!.quaternion)
+          hat.quaternion.slerp(hatTurn.invert().multiply(fallenHat),dead)
+        }
+      }
       if(rifle!==undefined) {
         const gun=b[rifle]!
         if (aim) {
