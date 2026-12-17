@@ -198,3 +198,34 @@ R75 asks that the opening days pay for the next round. Series B reuses what the 
 already has (a build act between operations days, reopening at a later day), costs one more
 round name and one more funding kind, and keeps the six days and the console's three minutes.
 The days are split three and three.
+
+## R75 and R78 in the rules (round two, step 3 on)
+
+Measured on lane/economy 3f505ea with `pnpm play:node arc all 1 12 4` (12 seeds; medians; minutes
+are builder clicks / 3 a minute + the console + the cards; the night on the skilled profile).
+
+| Player | Rounds built | Bell (first) | Outcomes | Pens / walk cells | Minutes | B spent |
+|---|---|---|---|---|---|---|
+| firstTimer (either shape) | seed, A, B | $2.00B | 12 public at the first bell | 5.5 / 49.5 | 32.0 (p10 29.7) | $89M on 19.5 moves |
+| thrillSeeker | seed, A, B | $3.14B | 12 public | 5 / 65.5 | 47.8 | $87M |
+| twistAware | seed, A, B (views only) | $2.53B | 12 public | 5 / 48.5 | 41.4 | $77M |
+| careful | seed, A (keeps B) | $378M | 11 public, 1 bridge then sold | 4 / 24 | 34.0 | $0 |
+| followers | seed, A, bridge | $333M | 1 public, 11 bridge then public | 5 / 13 | 18.2 | $0 |
+
+What changed. Series B is paid at the end of day 3: a year of the park's profit as rated
+(`FUNDING.seriesB`), spent between day 3 and day 4 with the rebuild (rule 56) that already
+existed, so no new act or screen. The advisor leads Series A only to two thirds of the gate,
+then says "That's an IPO number" and, with Series B paid, "Series B is yours"; it asks for its
+taste first (raptors, then a diplodocus) when they add value. R78: a platform brings its own path
+from the visitor center or the walk, with no cap, so the first-timer never lays a walk; its walk
+grows out and back from every platform it buys.
+
+Against R75's targets: the bell comes after three rounds; at least 5 pens on at least 20 walk
+cells (5.5 on 49.5); nobody who keeps building is sold (the careful park, which keeps its Series
+B in the bank, is sold on 1 seed of 12, the followers pass after a bridge); the thrill-seeker is
+clearly worth most ($3.14B against $2.00B). The first-timer's 32 minutes are under 35 to 50 on
+this clock (3 clicks a minute is a fast stranger). Not yet right: every park but the careful one
+is now above the contain line ($930M), so the contain choice no longer separates the thrill-seeker;
+the line needs measuring again at roughly three times its value. The raptors lose value next to a
+tyrannosaurus (-$123M to -$136M) and by themselves (-$8M), so the advisor's taste reaches them
+only in parks without the headline: a good pick only half the time.
