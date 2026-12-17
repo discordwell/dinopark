@@ -131,7 +131,12 @@ export interface BreachLevel {
    * them here keeps the runtime free of random state and lets a test inject them (section 9).
    */
   readonly memberRolls: readonly number[]
-  readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[] }[]
+  /**
+   * The park's stations and who waits at each. R60: a `dark` station is a refuge that saves, with no
+   * one in it, nothing in its locker and no lamp lit; the rest are staffed, lit, and give the rifle,
+   * rounds and a flare.
+   */
+  readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[]; readonly dark: boolean }[]
   readonly detail: {
     readonly injured: readonly MemberId[]
     /** The cull (r63 as amended by R52): the member in the room, whom the claw takes, first. */

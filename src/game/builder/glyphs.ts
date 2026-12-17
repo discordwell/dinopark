@@ -8,7 +8,7 @@ import { FENCE_LOOK, PLAN_COLOUR, SPECIES_COLOUR } from '../../core/data/planLoo
 const svg = (body: string): string =>
   `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#123849" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
 
-const MONOGRAM = { gallimimus: 'Ga', stegosaurus: 'St', triceratops: 'Tr', dilophosaurus: 'Di', velociraptor: 'Ve', tyrannosaurus: 'Ty' } as const
+const MONOGRAM = { gallimimus: 'Ga', stegosaurus: 'St', triceratops: 'Tr', diplodocus: 'Dp', dilophosaurus: 'Di', velociraptor: 'Ve', tyrannosaurus: 'Ty' } as const
 
 const BUILDING = {
   visitorCenter: '<path d="M3 19h18M5 19v-5a7 7 0 0 1 14 0v5M12 7V4"/><path d="M9 19v-3h6v3"/>',

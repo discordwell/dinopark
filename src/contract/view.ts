@@ -185,6 +185,8 @@ export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
+  /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] }
 }
 
 // ---------------------------------------------------------------- the builder

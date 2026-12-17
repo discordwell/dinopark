@@ -235,9 +235,9 @@ function breachBot(start: BreachAct): BreachBot {
           return hold({ ...IDLE_INPUT, yawDelta: aimed ? 0 : turn, fire: aimed && b.rounds > 0 && b.player.cooldown <= 0 }, TICK * 3, 'fire')
         }
       }
-      // R53: no rifle until the first station: make for the nearest one.
+      // R53, R60: no rifle until the first staffed station (the radio names it): make for the nearest one.
       if (!b.armed) {
-        const station = level.stations.map((st) => st.cell).sort((x, y) => distance(me, centre(x)) - distance(me, centre(y)))[0]
+        const station = level.stations.filter((st) => !st.dark).map((st) => st.cell).sort((x, y) => distance(me, centre(x)) - distance(me, centre(y)))[0]
         if (station !== undefined) return steer(2000 + station, centre(station), 'to the rifle', false)
       }
       const i = goalIndex(state)

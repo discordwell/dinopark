@@ -12,7 +12,7 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { ESTIMATE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
+import { ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
@@ -382,7 +382,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Step 5: territories of loose large animals other than the headline (r70).
   const territories = animals
-    .filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large')
+    .filter((a) => a.state === 'loose' && (SPECIES[a.species].breach.role.kind === 'large' || SPECIES[a.species].breach.role.kind === 'gentle'))
     .map((a) => {
       const pen = ctx.pens.find((p) => p.id === a.pen) as PenState
       const own = penCells(pen)
@@ -408,7 +408,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const culled = [...(ctx.inRoom === null ? [] : [ctx.inRoom]), ...ctx.others.filter((m) => culledSet.has(m))]
   const survivors = ctx.others.filter((m) => !culledSet.has(m))
   const reachable = park.stations.filter((s) => walking(door, s) !== Infinity)
-  const stationsByDistance = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)
+  // R60: the stations near the door are dark; the detail waits only at the others, or, when every
+  // station is near, at the farthest.
+  const far = reachable.filter((s) => walking(door, s) > FIRST_RIFLE.darkWithinCells)
+  const farthest = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)[0]
+  const staffable = far.length > 0 ? far : farthest === undefined ? [] : [farthest]
+  const stationsByDistance = [...staffable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)
   const scattered: { member: MemberId; station: SiteCell; act: ReturnType<typeof riskActIndex> }[] = []
   risk.acts.slice(0, DETAIL_BREACH.scatteredActs).forEach((act, i) => {
     if (stationsByDistance.length === 0) return
@@ -425,7 +430,11 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     .map((member, i) => ({ member, station: nearestFirst[i % Math.max(1, nearestFirst.length)] }))
     .filter((s): s is { member: MemberId; station: SiteCell } => s.station !== undefined)
   const atStation = [...scattered, ...staffing]
-  const stations = park.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b) }))
+  const stations = park.stations.map((cell) => ({
+    cell,
+    waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b),
+    dark: !staffable.includes(cell),
+  }))
 
   // Step 7 (R20): every moment on the walk holds a relay, one per cell; an exhibit's best moment is
   // its `exhibit` relay, the others `moment` relays.
@@ -565,6 +574,18 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const v = views.get(view)
     if (!v) continue
     for (let i = 0; i < PACK_SPAWNS.perIncident; i++) place(relayCellOf(v, park.walk), 'compy', 'feeding', compy, { kind: 'feeding', site: 'incident', view })
+  }
+
+  // R60: one loose hunter pack feeds on the way to the first rifle, past the door's clear ground.
+  const firstRifle = nearestFirst[0]
+  const sentry = packs.find((p) => p.species !== 'compy' && p.cause.kind !== 'feeding' && p.cause.kind !== 'scatter')
+  if (firstRifle !== undefined && sentry !== undefined) {
+    // The way a person takes: along the walk wherever it goes, off it only where it must.
+    const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker']
+    const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
+    const way = route(walkAdj, distancesTo(walkAdj, firstRifle), door, firstRifle).filter((c) => c !== firstRifle && clear(c) && grid[c] !== 'station')
+    const mid = way[Math.floor((way.length - 1) / 2)]
+    if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid }
   }
 
   // The roll call (r66, R5).

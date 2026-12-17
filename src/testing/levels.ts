@@ -53,7 +53,7 @@ export function corridorLevel(): BreachLevel {
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
     strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
-    stations: [{ cell: station, waiting: [memberId(2)] }],
+    stations: [{ cell: station, waiting: [memberId(2)], dark: false }],
     detail: {
       injured: [memberId(1)],
       culled: [memberId(3), memberId(4), memberId(5)],
@@ -137,5 +137,5 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
   const behind = { x: snapshot.player.at.x + Math.sin(snapshot.player.yaw) * COMPANION.followMetres, z: snapshot.player.at.z + Math.cos(snapshot.player.yaw) * COMPANION.followMetres }
   const trail = [{ seq: 1, at: behind }, { seq: 2, at: snapshot.player.at }]
   const party = [{ member: memberId(0), at: behind, facing: snapshot.player.yaw, next: 2 }]
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party, trail, companion: QUIET, map: { raisedSeconds: 0, circle: null, notes: [] } }
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party, trail, companion: QUIET, useHeld: false, map: { raisedSeconds: 0, circle: null, notes: [] } }
 }

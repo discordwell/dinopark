@@ -1,6 +1,6 @@
 /**
  * Table 3.5 of docs/design/01-mechanics.md: the species. Every row carries its builder meaning and
- * its breach meaning. Six species after ruling R1; the lab's compys are a pack row.
+ * its breach meaning. Six species after ruling R1, seven with R50's diplodocus; the lab's compys are a pack row.
  */
 import type { PackSpec, SpeciesSpec } from '../../contract/catalog.ts'
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
@@ -26,6 +26,16 @@ export const SPECIES: Readonly<Record<SpeciesId, SpeciesSpec>> = {
     asset: 'animal.triceratops',
     builder: { side: 4, diet: 'herb', awe: 6, menace: 3, priceM: 8, starter: false, meaning: 'The crowd-pleasing herbivore; makes predators near it hungry.' },
     breach: { strength: 2, role: { kind: 'large', attack: 'charge' }, getsOutOnTie: false, speedWorld: 8, meaning: 'Large; charges in a straight line.' },
+  },
+  // R50 (the owner's lines, 2026-12-17: "a diplodocus that'll eat from their hands"): the gentle
+  // crowd-pleaser. Awe above the triceratops, menace as low as the gallimimus; a large pen; from
+  // Series A; any fence holds it but wire, where it takes a roll as the gallimimus does.
+  diplodocus: {
+    id: 'diplodocus',
+    name: 'Diplodocus',
+    asset: 'animal.diplodocus',
+    builder: { side: 5, diet: 'herb', awe: 7, menace: 1, priceM: 10, starter: false, meaning: 'The gentle giant: guests feed it by hand. Big awe, almost no fear.' },
+    breach: { strength: 1, role: { kind: 'gentle' }, getsOutOnTie: false, speedWorld: 2.5, meaning: 'Large and gentle: ignores you, loud or quiet, and hurts only what blunders under it.' },
   },
   dilophosaurus: {
     id: 'dilophosaurus',
