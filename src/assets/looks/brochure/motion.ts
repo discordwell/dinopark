@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { type Cut, PI, tile, type Press } from './ink.ts'
+import { type Cut, PI, tile, type Press, type V } from './ink.ts'
 import { refresh } from './batches.ts'
 
 export const sides = [-1, 1]
@@ -114,18 +114,28 @@ export function solveJoint(
 export function warningDisplay(jaw: T.Mesh, head?: T.Mesh, quills = false) {
   function patch({ geometry }: T.Mesh, crown: boolean) {
     const paint = geometry.getAttribute('paint'), pos = geometry.getAttribute('position')
-    const marks: { i: number; x: number; flare: number }[] = []
+    const marks: { i: number; x: number; y: number; flare: number; rise: number; color: V }[] = []
     for (let i = 0; i < paint.count; i++) {
       if (paint.getW(i) !== tile.display) continue
-      const x = pos.getX(i)
+      const x = pos.getX(i), y = pos.getY(i)
       // Quills sweep aft from the cheek. The two sails splay above the orbit.
-      const lift = quills ? Math.max(0, -pos.getZ(i)) : Math.max(0, pos.getY(i) - 0.12)
-      marks.push({ i, x, flare: Math.sign(x) * lift * (quills ? 1.21 : 0.38) })
+      const sweep = Math.max(0, -pos.getZ(i))
+      const flare = Math.sign(x) * (quills ? sweep * 1.21 : Math.max(0, y - 0.12) * 0.38)
+      // A horizontal quill overlaps the eye at 18 m. Fan the outer
+      // vanes above the brow, turning their pale undersides forward.
+      const rise = quills ? sweep * Math.max(0, y * 4.4 - 0.34) : 0
+      marks.push({ i, x, y, flare, rise, color: [paint.getX(i), paint.getY(i), paint.getZ(i)] })
     }
     return (warn: boolean) => {
-      for (const { i, x, flare } of marks) {
+      for (const { i, x, y, flare, rise, color } of marks) {
         paint.setW(i, warn ? tile.flushed : tile.display)
-        if (crown) pos.setX(i, warn ? x + flare : x)
+        if (crown) {
+          pos.setXY(i, warn ? x + flare : x, warn ? y + rise : y)
+          if (quills) {
+            if (warn) paint.setXYZ(i, 1, 0.91, 0.72)
+            else paint.setXYZ(i, ...color)
+          }
+        }
       }
       paint.needsUpdate = true
       if (crown) {

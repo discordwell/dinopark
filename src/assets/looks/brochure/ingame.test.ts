@@ -50,12 +50,15 @@ for (const name of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex'
       const red = Array.from({ length: paint.count }, (_, i) => paint.getW(i)).includes(tile.flushed)
       return { min, max, floor, red }
     }
-    const eat = sample('eat'), warn = sample('warn')
+    const surface = () => [skull, jaw].flatMap(part =>
+      ['position', 'normal', 'paint'].map(key => part.geometry.getAttribute(key).array.slice()))
+    const eat = sample('eat'), folded = surface(), warn = sample('warn')
     if (process.env.LOOK_COSTS) console.log(name, eat, warn)
     expect(eat.floor).toBeGreaterThan(-0.018)
     expect(warn.min).toBeGreaterThan(1.7 * eat.max)
     expect(warn.red).toBe(true)
     expect(eat.red).toBe(false)
     expect(sample('eat')).toEqual(eat)
+    expect(surface()).toEqual(folded)
     a.dispose()
   })
