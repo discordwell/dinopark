@@ -14,7 +14,7 @@ import { cell } from '../../../testing/parks.ts'
 import { spawnActors, startHeadline } from './spawn.ts'
 import { stepAnimals } from './step.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('breach-animals', LIVE)
 
 const level = corridorLevel()

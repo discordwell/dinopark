@@ -1,13 +1,398 @@
 /**
  * Unit `breach-animals`. One tick of every actor and the headline (r68 to r73, r81, r82, r88 to
- * r93, table 3.7): fodder notices, crouches and leaps; large animals hold territory, swing, charge
+ * r91, table 3.7): fodder notices, crouches and leaps; large animals hold territory, swing, charge
  * and rest; the headline walks the strike schedule, calls, hunts and gives up; flares lure.
- * Nothing attacks underground or inside a station.
+ * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
+ * difference between two ticks comes from the level and the input.
  */
-import type { AnimalTickInput, AnimalTickResult } from '../../../contract/breach.ts'
-import type { BreachLevel } from '../../../contract/level.ts'
-import { todo } from '../../todo.ts'
+import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, PlayerState } from '../../../contract/breach.ts'
+import type { PackId, SiteCell } from '../../../contract/ids.ts'
+import type { BreachLevel, CellKind } from '../../../contract/level.ts'
+import { FLARE, FODDER, HEADLINE, LARGE, REACH } from '../../data/animals.ts'
+import { TICK_SECONDS } from '../../data/scale.ts'
+import { SPECIES } from '../../data/species.ts'
+import { lineOfSight, raycast } from '../../geom/ray.ts'
+import { moveCircle } from '../../geom/move.ts'
+import { findPath } from '../../geom/nav.ts'
+import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
+import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
+import { levelColliders, levelNav } from '../../../level/geometry.ts'
+import { feedingSpot, penCells, penCentre, speedOf } from './spawn.ts'
+
+type Hit = AnimalTickResult['hits'][number]
+
+/** A float tolerance for distances summed tick by tick. */
+const EPSILON = 1e-9
+
+interface Tick {
+  readonly level: BreachLevel
+  readonly input: AnimalTickInput
+  readonly player: PlayerState
+  /** r73, r83, r91: underground, inside a station or the strongpoint. */
+  readonly safe: boolean
+  readonly playerCell: SiteCell | null
+  readonly flares: readonly Flare[]
+  readonly events: BreachEvent[]
+  readonly hits: Hit[]
+}
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
-  return todo('breach-animals: stepAnimals')
+  const player = input.player
+  const t: Tick = {
+    level,
+    input,
+    player,
+    safe: player.underground !== null || player.inside !== null,
+    playerCell: cellOfWorld(player.at, level.cellWorldMetres),
+    flares: burnFlares(input),
+    events: [],
+    hits: [],
+  }
+  const alerted = packsAlerted(t)
+  for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
+  const actors = input.actors.map((a, i) => stepActor(t, a, i, alerted))
+  const headline = stepHeadline(t, input.headline)
+  return { actors, headline, activeFlares: t.flares, hits: t.hits, events: t.events }
+}
+
+// ---------------------------------------------------------------- flares (r82)
+
+/** Every active flare plus the one thrown this tick, each burning one tick shorter; spent ones go. */
+function burnFlares(input: AnimalTickInput): Flare[] {
+  const all = [...input.activeFlares]
+  const thrown = input.flareThrown
+  if (thrown && !all.some((f) => f.id === thrown.id)) all.push(thrown)
+  return all.map((f) => ({ ...f, secondsLeft: f.secondsLeft - TICK_SECONDS })).filter((f) => f.secondsLeft > EPSILON)
+}
+
+/** The nearest burning flare within lure range of `at`, or null. */
+function lure(t: Tick, at: Vec2): Flare | null {
+  let best: Flare | null = null
+  let bestD = FLARE.lureCells * t.level.cellWorldMetres + EPSILON
+  for (const f of t.flares) {
+    const d = distance(f.at, at)
+    if (d <= bestD) {
+      best = f
+      bestD = d
+    }
+  }
+  return best
+}
+
+// ---------------------------------------------------------------- fodder (r81, table 3.7, section 5)
+
+/** Packs whose feeding animals notice you this tick, or that you shot. */
+function packsAlerted(t: Tick): PackId[] {
+  const out = new Set<PackId>()
+  for (const a of t.input.actors) {
+    if (a.pack === null || a.mode !== 'feeding') continue
+    if (a.id === t.input.shotHit || noticesYou(t, a)) out.add(a.pack)
+  }
+  return [...out].sort((x, y) => x - y)
+}
+
+function noticesYou(t: Tick, a: Actor): boolean {
+  if (t.safe) return false
+  const cells = distance(a.at, t.player.at) / t.level.cellWorldMetres
+  const pack = t.level.packs.find((p) => p.id === a.pack)
+  if (pack?.behaviour === 'hunting' && cells <= FODDER.huntCells + EPSILON) return true
+  const range = t.input.shotFrom !== null ? FODDER.noticeCellsAfterShot : t.player.stance === 'crouch' ? FODDER.noticeCellsCrouched : FODDER.noticeCells
+  return cells <= range + EPSILON && sees(t, a.at)
+}
+
+function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]): Actor {
+  const dt = TICK_SECONDS
+  switch (a.mode) {
+    case 'feeding': {
+      if (a.pack !== null && alerted.includes(a.pack)) return { ...a, mode: 'alert', timer: FODDER.alertSeconds, facing: yawTo(a.at, t.player.at) }
+      const pack = t.level.packs.find((p) => p.id === a.pack)
+      if (!pack) return a
+      const members = t.input.actors.filter((b) => b.pack === a.pack)
+      const spot = feedingSpot(t.level, pack.cell, members.indexOf(t.input.actors[index] as Actor), pack.count)
+      return walkTo(t, a, spot, speedOf(a.kind))
+    }
+    case 'alert':
+      return a.timer - dt <= EPSILON ? { ...a, mode: 'stalk', timer: 0 } : { ...a, timer: a.timer - dt }
+    case 'stalk': {
+      const seen = !t.safe && sees(t, a.at)
+      const unseen = seen ? 0 : a.timer + dt
+      if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
+      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON) {
+        return { ...a, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
+      }
+      const moved = t.safe ? a : walkTo(t, a, t.player.at, speedOf(a.kind))
+      return { ...moved, timer: unseen }
+    }
+    case 'crouch': {
+      if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
+      t.events.push({ kind: 'leap', actor: a.id })
+      return { ...a, mode: 'leap', timer: FODDER.leapMetres / FODDER.leapSpeed, facing: yawTo(a.at, t.player.at) }
+    }
+    case 'leap': {
+      const step = FODDER.leapSpeed * dt
+      const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
+      if (!t.safe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+        // r84: whoever takes the hit, the leaper is spent: a member kills it, or you reload.
+        land(t, a, false)
+        t.events.push({ kind: 'actorDown', actor: a.id })
+        return { ...a, at, mode: 'dead', timer: 0 }
+      }
+      return a.timer - dt <= EPSILON ? { ...a, at, mode: 'stalk', timer: 0 } : { ...a, at, timer: a.timer - dt }
+    }
+    default:
+      return a
+  }
+}
+
+// ---------------------------------------------------------------- large animals (r70, r71, r82, section 5)
+
+function stepLarge(t: Tick, a: Actor): Actor {
+  const spec = SPECIES[a.kind as keyof typeof SPECIES]
+  const role = spec.breach.role
+  const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
+  if (role.kind === 'flock') return a
+  if (a.mode === 'home' && heldAt(t, a)) return stepHeld(t, a, home)
+
+  // r82: a flare thrown ends an attack; a burning flare near it draws it.
+  const flare = lure(t, a.at)
+  const attacking = a.mode === 'alert' || a.mode === 'charge' || a.mode === 'swing'
+  if (t.input.flareThrown && attacking) return { ...a, mode: 'lured', timer: 0 }
+  if (flare && a.mode !== 'rest') return { ...walkTo(t, a, flare.at, speedOf(a.kind)), mode: 'lured' }
+  if (a.mode === 'lured') return { ...a, mode: 'home' }
+
+  const inTerritory = t.playerCell !== null && territoryOf(t.level, a).has(t.playerCell)
+  const cells = distance(a.at, t.player.at) / t.level.cellWorldMetres
+  const dt = TICK_SECONDS
+  switch (a.mode) {
+    case 'wander': {
+      if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return walkTo(t, a, home, LARGE.wanderSpeed)
+      if (role.kind !== 'large') return a
+      if (role.attack === 'tailSwing') {
+        return cells <= LARGE.tailSwingCells + EPSILON ? { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) } : a
+      }
+      if (role.attack === 'charge') return { ...a, mode: 'alert', timer: LARGE.chargeWindupSeconds, facing: yawTo(a.at, t.player.at) }
+      t.events.push({ kind: 'charge', actor: a.id })
+      return { ...a, mode: 'charge', timer: 0 }
+    }
+    case 'alert': {
+      // The triceratops lowers its head, then runs one straight line past where you stood.
+      if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
+      t.events.push({ kind: 'charge', actor: a.id })
+      const run = distance(a.at, t.player.at) + LARGE.chargeOvershootMetres
+      return { ...a, mode: 'charge', timer: run / speedOf(a.kind), facing: yawTo(a.at, t.player.at) }
+    }
+    case 'charge': {
+      if (role.kind === 'large' && role.attack === 'hunt') {
+        if (t.safe || !inTerritory) return { ...a, mode: 'home', timer: 0 }
+        const moved = walkTo(t, a, t.player.at, speedOf(a.kind))
+        return reaches(t, moved.at) ? attacked(t, moved) : moved
+      }
+      const step = speedOf(a.kind) * dt
+      const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
+      const moved = { ...a, at, timer: a.timer - dt }
+      if (reaches(t, at)) return attacked(t, moved)
+      return moved.timer <= EPSILON ? { ...moved, mode: 'rest', timer: LARGE.restWalkCells } : moved
+    }
+    case 'swing': {
+      if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
+      if (!t.safe && cells <= LARGE.tailSwingCells + EPSILON) return attacked(t, a)
+      return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
+    }
+    case 'rest': {
+      const left = a.timer - t.input.walkedCells
+      const moved = walkTo(t, a, home, LARGE.wanderSpeed)
+      return left <= EPSILON ? { ...moved, mode: 'wander', timer: 0 } : { ...moved, timer: left }
+    }
+    case 'home': {
+      const moved = walkTo(t, a, home, speedOf(a.kind))
+      return distance(moved.at, home) <= REACH.largeMetres ? { ...moved, mode: 'wander', timer: 0 } : moved
+    }
+    default:
+      return a
+  }
+}
+
+/** A held animal stays home and attacks anyone who enters its pen (r70). */
+function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
+  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell)
+  if (!inPen) return walkTo(t, a, home, LARGE.wanderSpeed)
+  const moved = walkTo(t, a, t.player.at, speedOf(a.kind))
+  if (!reaches(t, moved.at)) return moved
+  land(t, a, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
+  return { ...moved, at: home }
+}
+
+/** Whether this actor is a held exhibit (it was spawned at home and stays there). */
+function heldAt(t: Tick, a: Actor): boolean {
+  return t.level.animals.some((x) => x.pen === a.pen && x.state === 'held')
+}
+
+/** A large animal's hit lands; it walks home and rests until you have walked 15 cells. */
+function attacked(t: Tick, a: Actor): Actor {
+  land(t, a, true)
+  return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
+}
+
+const territoryMemo = new WeakMap<BreachLevel, Map<number, ReadonlySet<SiteCell>>>()
+function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
+  let byPen = territoryMemo.get(level)
+  if (!byPen) {
+    byPen = new Map(level.territories.map((x) => [x.pen as number, new Set(x.cells)]))
+    territoryMemo.set(level, byPen)
+  }
+  return (a.pen === null ? undefined : byPen.get(a.pen)) ?? new Set()
+}
+
+// ---------------------------------------------------------------- actors
+
+function stepActor(t: Tick, a: Actor, index: number, alerted: readonly PackId[]): Actor {
+  if (a.mode === 'dead') return a
+  if (a.id === t.input.shotHit && a.rounds > 0) {
+    // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
+    const rounds = a.rounds - 1
+    if (rounds === 0) {
+      t.events.push({ kind: 'actorDown', actor: a.id })
+      return { ...a, rounds, mode: 'dead', timer: 0 }
+    }
+    const shot = { ...a, rounds }
+    if (a.mode === 'crouch') return { ...shot, mode: 'stalk', timer: 0 }
+    return a.pack === null ? shot : stepFodder(t, shot, index, alerted)
+  }
+  return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, index, alerted)
+}
+
+function land(t: Tick, a: Actor, large: boolean): void {
+  if (t.safe) return
+  const cause = a.cause ?? (a.pen === null ? null : { kind: 'fence' as const, pen: a.pen })
+  if (cause) t.hits.push({ by: a.id, cause, large })
+}
+
+// ---------------------------------------------------------------- the headline (r88 to r91, R13)
+
+function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
+  if (h.phase === 'striking') return stepStrike(t, h)
+  if (h.phase === 'contain') return h
+  const target = newestFlare(t)?.at ?? penCentre(t.level, t.level.headline.pen)
+  const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
+  // r89: only walking above ground outside stations counts.
+  const walkedCells = h.walkedCells + (t.safe ? 0 : t.input.walkedCells)
+  const due = strikeDistance(t.level, h.strikeIndex)
+  let phase = h.phase
+  if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {
+    // r90: the call, from its direction, when 3 cells remain.
+    t.events.push({ kind: 'headlineCall', from: moved.at })
+    phase = 'called'
+  }
+  if (walkedCells >= due - EPSILON) {
+    const at = strikeStart(t)
+    t.events.push({ kind: 'strikeStart', from: at })
+    return { ...moved, walkedCells, phase: 'striking', at, facing: yawTo(at, t.player.at), unseenFor: 0 }
+  }
+  return { ...moved, walkedCells, phase }
+}
+
+function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
+  const p = t.player
+  // r91, r82: what ends a strike, in this order.
+  if (p.underground !== null) return endStrike(t, h, 'underground')
+  if (p.inside !== null) return endStrike(t, h, 'station')
+  if (t.input.flareThrown) return endStrike(t, h, 'flare')
+  const seen = sees(t, h.at)
+  const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
+  if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return endStrike(t, h, 'lostSight')
+  // It runs at you while it sees you, and on along its line to where it last saw you when not.
+  const speed = headlineSpeed(t)
+  const moved: HeadlineState = seen
+    ? { ...h, ...walkPoint(t, h.at, p.at, speed), unseenFor }
+    : { ...h, at: ahead(t, h.at, h.facing, speed), unseenFor }
+  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON) return moved
+  t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  // r84, r91: a member stops it, or you die and reload the save, which restores the headline too.
+  return endStrike(t, moved, 'member')
+}
+
+function endStrike(t: Tick, h: HeadlineState, why: Extract<BreachEvent, { kind: 'strikeEnd' }>['why']): HeadlineState {
+  t.events.push({ kind: 'strikeEnd', why })
+  return { ...h, phase: 'away', strikeIndex: h.strikeIndex + 1, walkedCells: 0, unseenFor: 0 }
+}
+
+/** The level draws a fixed list; past its end the runtime starts it again. */
+function strikeDistance(level: BreachLevel, index: number): number {
+  const list = level.strikeDistances
+  return list.length === 0 ? HEADLINE.strikeCells.max : (list[index % list.length] as number)
+}
+
+function headlineSpeed(t: Tick): number {
+  return SPECIES[t.level.headline.species].breach.speedWorld
+}
+
+function newestFlare(t: Tick): Flare | null {
+  return t.flares.at(-1) ?? null
+}
+
+const OPEN_GROUND: readonly CellKind[] = ['path', 'open', 'forest', 'emptyPen']
+
+/**
+ * Section 5: the nearest walkable cell 4 to 6 cells from you that you cannot see; when you can see
+ * every one, the nearest of them; ties go to the lower cell index.
+ */
+function strikeStart(t: Tick): Vec2 {
+  const { level, player } = t
+  const m = level.cellWorldMetres
+  const { min, max } = HEADLINE.strikeStartCells
+  const ring: { at: Vec2; d: number; hidden: boolean }[] = []
+  level.grid.forEach((kind, c) => {
+    if (!OPEN_GROUND.includes(kind)) return
+    const at = cellCentreWorld(c as SiteCell, m)
+    const d = distance(at, player.at) / m
+    if (d < min - EPSILON || d > max + EPSILON) return
+    ring.push({ at, d, hidden: !lineOfSight(levelColliders(level), at, player.at) })
+  })
+  const hidden = ring.filter((r) => r.hidden)
+  const pool = hidden.length > 0 ? hidden : ring
+  let best = pool[0]
+  for (const r of pool) if (best && r.d < best.d - EPSILON) best = r
+  return best?.at ?? penCentre(level, level.headline.pen)
+}
+
+// ---------------------------------------------------------------- movement and sight
+
+function sees(t: Tick, from: Vec2): boolean {
+  return lineOfSight(levelColliders(t.level), from, t.player.at)
+}
+
+/** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */
+function yawTo(a: Vec2, b: Vec2): number {
+  const d = sub(b, a)
+  return d.x === 0 && d.z === 0 ? 0 : Math.atan2(-d.x, -d.z)
+}
+
+function ahead(t: Tick, at: Vec2, facing: number, speed: number): Vec2 {
+  const step = speed * TICK_SECONDS
+  return moveCircle(levelColliders(t.level), at, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
+}
+
+function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
+  const w = walkPoint(t, a.at, to, speed)
+  return w ? { ...a, ...w } : a
+}
+
+/**
+ * One tick's walk toward `to`: straight when nothing blocks the way, otherwise toward the next
+ * waypoint of a path on the level's nav grid.
+ */
+function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
+  const gap = distance(from, to)
+  if (gap <= EPSILON) return null
+  const set = levelColliders(t.level)
+  const blocked = raycast(set, from, sub(to, from), gap, (c) => c.blocksMove) !== null
+  const next = blocked ? (findPath(levelNav(t.level), from, to)?.[1] ?? to) : to
+  const step = Math.min(speed * TICK_SECONDS, distance(from, next))
+  const facing = yawTo(from, next)
+  const at = moveCircle(set, from, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
+  return { at, facing }
+}
+
+function reaches(t: Tick, at: Vec2): boolean {
+  return !t.safe && distance(at, t.player.at) <= REACH.largeMetres + EPSILON
 }

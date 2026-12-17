@@ -12,6 +12,20 @@ export const FODDER = {
   noticeCellsCrouched: 1,
   noticeCellsAfterShot: 3,
   crouchSeconds: 0.8,
+  /** Section 5: a hunting pack comes for you from this many cells, without sight. */
+  huntCells: 6,
+  /** Section 5: it stalks to this many world metres, then crouches. */
+  stalkMetres: 8,
+  /** Section 5: a leap carries this many world metres along its line. */
+  leapMetres: 10,
+  /** Section 5: out of sight this long, the pack goes back to feeding. */
+  forgetSeconds: 10,
+  /** [contract J] Seconds `alert` lasts before the pack stalks. */
+  alertSeconds: 0.5,
+  /** [contract J] World metres a second through the air. */
+  leapSpeed: 16,
+  /** [contract J] How far from the pack's cell centre its animals feed, world metres. */
+  feedSpreadMetres: 2,
 } as const
 
 /** r70, table 3.7: large animals. */
@@ -21,6 +35,20 @@ export const LARGE = {
   restWalkCells: 15,
   /** Table 3.5: the stegosaurus swings at anyone within this many cells. */
   tailSwingCells: 1,
+  /** Section 5: a loose one wanders its territory at this many world metres a second. */
+  wanderSpeed: 1.5,
+  /** Section 5: the triceratops lowers its head this long before it charges. */
+  chargeWindupSeconds: 1,
+  /** [contract J] A charge runs this many world metres past where you stood. */
+  chargeOvershootMetres: 8,
+  /** [contract J] Seconds a tail swing takes. */
+  swingSeconds: 0.6,
+} as const
+
+/** [contract J] A hit lands when an attacker comes this close to you, world metres. */
+export const REACH = {
+  fodderMetres: 1.2,
+  largeMetres: 2.5,
 } as const
 
 /** r88 to r91 */
@@ -30,6 +58,8 @@ export const HEADLINE = {
   strikeDraws: 12,
   callCells: 3,
   loseSightSeconds: 5,
+  /** Section 5: a strike begins at the nearest walkable cell this many cells away that you cannot see. */
+  strikeStartCells: { min: 4, max: 6 },
 } as const
 
 /** r82 [contract J for the burn and lure numbers] */
