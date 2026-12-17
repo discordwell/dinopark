@@ -131,7 +131,8 @@ describe('the breach world', () => {
   })
 
   test('r83, R5: members waiting at a station stand there until collected', () => {
-    expect(keyed(breachView(act, []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait' })
+    // Each member is drawn as their own person: the variant is the MemberId (docs/art/people/crew.png).
+    expect(keyed(breachView(act, []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait', variant: 2 })
     expect(keyed(breachView(withBreach({ waiting: [] }), []), 'member:2')).toBeUndefined()
   })
 
