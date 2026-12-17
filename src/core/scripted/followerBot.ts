@@ -284,8 +284,9 @@ export function followLine(state: SeedAct | BuildAct, line: AdvisorLine, plan: F
     case 'walkLoop':
     case 'walkOrder':
     case 'view': {
-      // A finished walk reaches a new pen by a spur its platform brings (R75), not by a re-route.
-      if (kind === 'view' && walkCheck(park).ok) {
+      // A finished walk reaches a new pen by a spur its platform brings (R75), not by a re-route; with
+      // no walk yet the platform brings the whole walk (R78).
+      if (kind === 'view' && (walkCheck(park).ok || park.walk.length === 0)) {
         const pen = park.pens.find((p) => String(p.id) === line.key.split(':')[1])
         const cell = pen ? viewCellFor(state, pen, true) : null
         if (pen && cell !== null) return { kind: 'placeView', view: 'platform', pen: pen.id, cell }

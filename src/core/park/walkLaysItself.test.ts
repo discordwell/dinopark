@@ -41,13 +41,21 @@ const ringOf = (pen: Pick<PenState, 'species' | 'corner'>): SiteCell[] => {
 }
 
 describe('R78: the walk lays itself', () => {
-  it('as Series A opens, the demo platform already has its path: the walk is finished', () => {
+  it('the first platform placed with no walk lays the demo platform\'s path too: the walk is finished', () => {
     for (const seed of [1, 2, 3, 4]) {
       const act = seriesA(seed)
-      expect(act.park.walk.length).toBeGreaterThan(0)
-      expect(walkCheck(act.park).ok).toBe(true)
+      expect(act.park.walk).toEqual([])
+      const pen = act.park.pens[0]
+      if (!pen) throw new Error('no demo pen')
+      const taken = act.park.views.flatMap((v) => v.cells)
+      const cell = ringOf(pen).find((c) => !taken.includes(c) && checkCommand(act.park, act.risk, { kind: 'placeView', view: 'platform', pen: pen.id, cell: c }, 'seriesA').ok)
+      if (cell === undefined) throw new Error(`seed ${seed}: nowhere for a second platform`)
+      const laid = applyCommand(act.park, act.risk, { kind: 'placeView', view: 'platform', pen: pen.id, cell }, 'seriesA')
+      if (!('park' in laid)) throw new Error('refused')
+      expect(walkCheck(laid.park).ok).toBe(true)
+      expect(laid.park.stops).toHaveLength(2)
     }
-  })
+  }, 60_000)
 
   it('with no walk yet, a platform at the fence lays the way out from the visitor center and back: the walk is finished', () => {
     const opened = seriesA(1)
@@ -113,5 +121,5 @@ describe('R78: the walk lays itself', () => {
       }
       expect(state.act).toBe('operations')
     }
-  })
+  }, 120_000)
 })

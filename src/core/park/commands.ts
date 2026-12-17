@@ -321,8 +321,10 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       if (!isCell(cell)) return refuse({ code: 'outsideSite', cells: [] })
       const out: Refusal[] = []
       // In the seed act there is no guest walk yet: the demo's viewing point stands anywhere dry (r4).
-      const spur = round === 'seed' ? null : spurTo(park, cell)
-      if (round !== 'seed' && !park.walk.includes(cell) && spur === null) out.push({ code: 'notOnWalk', cell })
+      // R78: after it, the first viewing point placed with no walk lays the demo platform's path too.
+      const ground = round === 'seed' ? park : withDemoPath(park)
+      const spur = round === 'seed' ? null : spurTo(ground, cell)
+      if (round !== 'seed' && !ground.walk.includes(cell) && spur === null) out.push({ code: 'notOnWalk', cell })
       out.push(...groundRefusals(park, [cell], true))
       // One viewing point to a cell: a second on the same cell could never be reached as a stop of its own (r18).
       if (park.views.some((v) => v.cells.includes(cell))) out.push({ code: 'occupied', cells: [cell], by: 'view' })
@@ -330,7 +332,7 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       const sees = SIGHT.maxGap + (park.terrain[cell] === 'ridge' ? SIGHT.ridgeGapBonus : 0)
       if (gap > sees) out.push({ code: 'cannotSeePen', cell, pen: pen.id })
       if (command.view === 'deck' && gap !== 0) out.push({ code: 'deckNotAtFence', cell })
-      return { refusals: out, costM: eachCost(command.view) + (spur?.cells.length ?? 0) * cellCost('path'), riskPoints: 0 }
+      return { refusals: out, costM: eachCost(command.view) + (spur?.cells.length ?? 0) * cellCost('path') + (ground.spentM - park.spentM), riskPoints: 0 }
     }
 
     case 'placeGlass': {
@@ -492,9 +494,12 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
     case 'placeView': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: command.view, cells: [command.cell], dve: 0 }
       const views = [...park.views, view]
-      const spur = round === 'seed' ? null : spurTo(park, command.cell)
-      const laid = spur === null ? { walk: park.walk, stops: stopsIn(charged, views, park.walk, view.id) } : spurred(charged, views, spur, view.id)
-      return placed({ ...charged, views, ...laid, nextId: id + 1 })
+      // R78: with no walk yet, the demo platform's path first (its price is in the check's cost).
+      const ground = round === 'seed' ? park : withDemoPath(park)
+      const base: ParkState = { ...charged, walk: ground.walk, stops: ground.stops }
+      const spur = round === 'seed' ? null : spurTo(ground, command.cell)
+      const laid = spur === null ? { walk: base.walk, stops: stopsIn(base, views, base.walk, view.id) } : spurred(base, views, spur, view.id)
+      return placed({ ...base, views, ...laid, nextId: id + 1 })
     }
     case 'placeGlass': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: 'glass', cells: [...command.cells], dve: 0 }
@@ -609,10 +614,10 @@ function stopsIn(park: ParkState, views: readonly ViewState[], walk: readonly Si
 }
 
 /**
- * R78: as Series A opens, the seed round's demo platform gets the path every other viewing point
- * brings, out of the visitor center and back, paid by the cell from Series A, so the walk is
- * finished from the first moment there is one. A park with a walk, or a demo platform no free
- * ground reaches, is left as it is.
+ * R78: the seed round's demo platform gets the path every other viewing point brings, out of the
+ * visitor center and back, paid by the cell, when the first viewing point after it is placed with
+ * no walk yet, so that walk is finished. A park with a walk, or a demo platform no free ground
+ * reaches, is left as it is.
  */
 export function withDemoPath(park: ParkState): ParkState {
   const view = park.views[0]

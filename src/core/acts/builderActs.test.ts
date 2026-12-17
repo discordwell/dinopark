@@ -128,9 +128,7 @@ describe('demo day (r7)', () => {
     if (next.act !== 'build') throw new Error(`went to ${next.act}`)
     expect(next.round).toBe('seriesA')
     expect(next.park.rounds.at(-1)).toEqual({ kind: 'seriesA', amountM: 102.5, demoThrill: 7.5 })
-    // R78: Series A also pays for the demo platform's path, by the cell.
-    const path = PARTS.path.cost.per === 'cell' ? PARTS.path.cost.costM : NaN
-    expect(cashOf(next.park)).toBeCloseTo(cashOf(act.park) + 102.5 - new Set(next.park.walk).size * path)
+    expect(cashOf(next.park)).toBeCloseTo(cashOf(act.park) + 102.5)
   })
 
   it('r7: a failed demo goes back to the seed act to rebuild, paying nothing', () => {

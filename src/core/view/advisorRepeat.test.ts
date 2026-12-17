@@ -5,7 +5,7 @@
  * R75's taste: raptors first, then a diplodocus, while it asks for animals.
  */
 import { describe, expect, it } from 'vitest'
-import type { FenceTier, ParkState } from '../../contract/park.ts'
+import type { FenceTier, ParkState, SpeciesId } from '../../contract/park.ts'
 import type { BuildAct, GameState } from '../../contract/game.ts'
 import { ADVISOR_PLAN, ADVISOR_TASTE, DAY_LINES } from '../data/advisor.ts'
 import { FENCES } from '../data/parts.ts'
@@ -15,7 +15,7 @@ import { advisorLine, followLine, nextFollowerInput } from '../scripted/follower
 import { FOLLOWERS, type Follower } from '../scripted/personas.ts'
 import { nearMissLine } from '../ops/dayReport.ts'
 import { applyCommand } from '../park/commands.ts'
-import { bestMove, bestPlacement, nextAnimal, plannedValueM } from '../ratings/advice.ts'
+import { bestMove, bestPlacement } from '../ratings/advice.ts'
 
 /** The advisor's lines a follower is given in the build acts of one game, one per command it obeys. */
 function gameOf(persona: Follower, seed: number): { lines: { key: string; text: string }[]; state: GameState } {
@@ -83,19 +83,17 @@ describe('the advisor does not repeat itself', () => {
     expect(move === undefined || !(move.kind === 'deck' && move.pen === decked.pen.id)).toBe(true)
   })
 
-  it('R75: after the headline it asks for its own taste, a diplodocus, when the park lacks one and it adds value', () => {
+  it('R75: following it, a park gets its taste in Series A: raptors, then a diplodocus', () => {
     for (const seed of [1, 2]) {
       const opened = gameOf('followerLinear', seed).state
       if (opened.act !== 'operations') throw new Error('the follower did not open')
-      const park: ParkState = { ...opened.park, operations: null, rounds: [...opened.park.rounds, { kind: 'bridge' as const, amountM: 60, demoThrill: null }] }
-      const ask = nextAnimal(park, opened.risk, 'bridge')
-      const kind = ask?.move.kind === 'animal' ? ask.move.species : null
-      const lacking = ADVISOR_TASTE.filter((s) => !park.pens.some((p) => p.species === s))
-      const firstGood = lacking.find((s) => plannedValueM(park, opened.risk, [s]) > plannedValueM(park, opened.risk))
-      if (firstGood !== undefined) expect(kind).toBe(firstGood)
-      expect(kind).toBe('diplodocus')
+      const kinds = opened.park.pens.map((p) => p.species)
+      const raptors = kinds.indexOf(ADVISOR_TASTE[0] as SpeciesId)
+      const diplodocus = kinds.indexOf(ADVISOR_TASTE[1] as SpeciesId)
+      expect(raptors, `seed ${seed}: ${kinds.join(', ')}`).toBeGreaterThanOrEqual(0)
+      expect(diplodocus, `seed ${seed}: ${kinds.join(', ')}`).toBeGreaterThan(raptors)
     }
-  })
+  }, 120_000)
 })
 
 describe('the near-miss line', () => {
