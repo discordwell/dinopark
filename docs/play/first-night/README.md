@@ -25,6 +25,10 @@ The page drew 3 to 6 frames a second (the driver's `fps`) on a machine at load 3
 
 I stopped the thrill park after 46 minutes of wall time and the careful one after 15, with neither near an ending. In about 20 minutes of game time I never got a rifle, never found a member of the detail, never saw blue ink, and never finished a relay.
 
+## A short recheck on later trunk
+
+On trunk `af762c2` (my branch at `57e076c`), the careful park again, 10 minutes: the map at pickup is now fitted to the park, and the broken command center carries a blue-ink ring (`25-recheck-map-at-pickup.jpg`): findings 6 and part of the never-saw list are met. The bite is the same small raptor beside a long-necked carcass (finding 4; ruled as R82 since). After the map the view still points at the sky (finding 7). On the same walk a red-frilled animal filled the screen at arm's length and let me pass with no hiss and no turn I could see (`26-recheck-a-frill-at-arms-length.jpg`); with the warning pose now in, I still could not tell feeding from watching (finding 9).
+
 ## What a stranger experienced, in ten lines
 
 1. The cut is a complete surprise and the opening is the best minute of the game: the dome, the man at the console, the tear, a raptor on the console, the tunnel under EXIT, the wheel of the door.
