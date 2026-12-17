@@ -24,6 +24,7 @@ import type { Screen, ScreenHost } from '../screens.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
+import { bindTouch } from '../tech/touch.ts'
 import { mountCard } from './cards.ts'
 import { createSession } from './session.ts'
 
@@ -178,6 +179,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
+  const touch = options.headless ? null : bindTouch(canvas, session.input)
 
   // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
   // leaving the window) gives the mouse back, the first-person half also waits for that click.
@@ -225,7 +227,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     }
     // Headless draws each tick exactly as it is.
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
-    sign.hidden = options.headless || !firstPerson() || document.pointerLockElement === canvas
+    const touchUp = touch?.sync(firstPerson()) ?? false
+    sign.hidden = options.headless || touchUp || !firstPerson() || document.pointerLockElement === canvas
     const say = away ? 'Paused. Click the view to go on.' : 'Click the view to look around.'
     if (sign.textContent !== say) sign.textContent = say
     const line = helpLine(game, ui)
