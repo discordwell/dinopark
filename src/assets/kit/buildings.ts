@@ -140,7 +140,8 @@ export function structure(
   }
 }
 
-/** A thick wall with matching fracture plugs. The mouth retains its exposed aggregate edges. */
+/** Both command shells lose the same rear wall, right through the roof line.
+ * The observation glass replaces the armoured shutter in the playable room. */
 export function fracture(
   b: Masonry,
   w: number,
@@ -150,39 +151,31 @@ export function fracture(
   color: string,
   window?: Outline,
 ) {
-  const rim: Outline = [
-    [-.34, -.29],
-    [-.47, -.10],
-    [-.41, .04],
-    [-.51, .21],
-    [-.32, .30],
-    [-.26, .46],
-    [.01, .41],
-    [.20, .47],
-    [.37, .31],
-    [.34, .21],
-    [.50, .07],
-    [.41, -.11],
-    [.43, -.26],
-    [.21, -.36],
-    [.06, -.32],
-    [-.18, -.40],
-  ]
-  const hole: Outline = rim.map(([x, y]) => [x * w * .54, h * (.5 + y)])
-  const shape = new T.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => new T.Vector2(x, y)))
-  shape.holes.push(new T.Path(hole.map(([x, y]) => new T.Vector2(x, y))))
   const intact = b.group('intact'), wreck = b.group('wreck')
-  const wall = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
-  part(window ? wreck.g : b.g, b.m, wall, color, [0, 0, front - depth])
-  if (window) {
-    shape.holes = [new T.Path(window.map(([x, y]) => new T.Vector2(x, y)))]
-    part(intact.g, b.m, new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), color, [0, 0, front - depth])
-  } else intact.relief(color, hole, front, depth)
-  for (const i of [1, 3, 5, 9, 11, 13]) {
-    const [x, y] = hole[i]!
-    const tip: Vec = [x * .87, y * .84 + .2, front + .3]
-    wreck.bar('#805e48', [x * 1.02, y, front - depth * .55], tip, .038)
-    wreck.bar('#9b7861', tip, [tip[0] * .94, tip[1] - .13, tip[2] + .23], .035, .025)
+  const shape = new T.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => new T.Vector2(x, y)))
+  if (window) shape.holes.push(new T.Path(window.map(([x, y]) => new T.Vector2(x, y))))
+  part(intact.g, b.m, new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), color, [0, 0, front - depth])
+  const left: Outline = [
+    [-w / 2, 0], [-3.28, 0], [-2.82, .63], [-3.46, 1.10], [-3.18, 1.82],
+    [-4.06, 2.22], [-3.64, 2.89], [-4.36, h], [-w / 2, h],
+  ]
+  const right: Outline = [
+    [w / 2, 0], [3.32, 0], [2.83, .60], [3.55, 1.28], [3.13, 1.80],
+    [3.68, 2.49], [3.32, 2.99], [4.10, h], [w / 2, h],
+  ]
+  for (const cheek of [left, right]) {
+    wreck.relief(color, cheek, front, depth)
+    const s = Math.sign(cheek[0]![0])
+    // Anchor each dog-leg in a broken facet. The low bars leave a clear middle path.
+    for (const i of [3, 5, 6]) {
+      const [x, y] = cheek[i]!
+      const elbow: Vec = [x - s * .72, y - .11, front - depth * .83]
+      wreck.bar('#946247', [x + s * .13, y, front - depth * .42], elbow, .055, .052, 5)
+      wreck.bar('#c99568', elbow, [elbow[0] - s * .28, y - .39, front - depth - .13], .052, .032, 5)
+    }
+    wreck.relief(foot, [[s * 3.22, .10], [s * 3.04, .76], [s * 2.12, .51], [s * 1.63, .10]], front, depth)
+    wreck.bar(sea, [s * 2.45, .31, front - .16], [s * 2.30, 1.17, front], .087, .079, 4)
+    wreck.bar(mint, [s * 2.30, 1.17, front], [s * 2.04, 1.37, front + .25], .079, .055, 4)
   }
   return { intact, wreck }
 }
