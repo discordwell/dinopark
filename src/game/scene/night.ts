@@ -146,7 +146,7 @@ export interface BriefLight {
 }
 
 export interface LightPool {
-  /** Gives the lamp lights to the lit lamps nearest `eye` and the brief lights to `brief`, nearest first. */
+  /** Gives the lamp lights to the lit lamps nearest `eye` and the brief lights to the first of `brief`, which come most important first. */
   frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3): readonly LampView[]
   dispose(): void
 }
@@ -171,9 +171,8 @@ export function createLightPool(parent: T.Object3D): LightPool {
         light.position.set(lamp.at.x, lamp.at.y, lamp.at.z)
         light.color.setHex(lamp.colour)
       })
-      const near = [...brief].sort((a, b) => flat(a.at.x, a.at.z, eye) - flat(b.at.x, b.at.z, eye))
       briefLights.forEach((light, i) => {
-        const b = near[i]
+        const b = brief[i]
         light.intensity = b ? b.intensity : 0
         if (!b) return
         light.position.copy(b.at)

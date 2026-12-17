@@ -8,12 +8,13 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset } from '../../contract/view.ts'
-import { MOVING_REACH, NIGHT_EXPOSURE, NIGHT_LIGHTS } from '../../core/data/look.ts'
+import { MOVING_REACH, NIGHT_EXPOSURE } from '../../core/data/look.ts'
 import { breachNight, builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
-import { createLightPool, createNightGrade, type BriefLight } from '../scene/night.ts'
+import { createBriefLights } from '../scene/brief.ts'
+import { createLightPool, createNightGrade } from '../scene/night.ts'
 import { createHud } from './hud.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
@@ -50,6 +51,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const before = { fov: camera.fov, background: scene.background, toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure }
 
   const pool = createLightPool(root)
+  const brief = createBriefLights(scenery.entities)
   publishCost(renderer, root)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
@@ -95,10 +97,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) hideFarMoving(movingGroup, camera.position)
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
-      const brief: BriefLight[] = view.lamps
-        .filter((l) => l.key.startsWith('flare:'))
-        .map((l) => ({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: NIGHT_LIGHTS.flare.colour, intensity: NIGHT_LIGHTS.flare.intensity, reach: NIGHT_LIGHTS.flare.reach }))
-      const lit = pool.frame(lamps, brief, camera.position)
+      const lit = pool.frame(lamps, brief.frame(view, camera.position, time), camera.position)
       night?.reflect(lit.map((l) => ({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: new T.Color(l.colour) })))
       hud.draw(view, frameSeconds)
     },
