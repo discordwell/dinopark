@@ -164,26 +164,26 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 64. Each of your first two risky acts sends one cull survivor other than the companion to wait at a security station: the member the act named if they survived, otherwise the first unassigned survivor in roster order, to the station farthest from the bunker door by walking distance first and the next farthest second, or both to one station if there is only one.
 65. Every other survivor leaves the bunker with you. **Overturned by R52:** every other survivor staffs a station, in roster order over the stations from the nearest to the door outward, cycling. The first one you find is your first companion.
 66. At the bunker door a radio roll call names every survivor, the station where each one waits and the risky act that sent them there, then the injured and the dead. **Amended by R51:** the roll call plays when you pick the map up.
-67. You leave the bunker with 12 rounds and one flare, and you never carry more than one flare (R17).
+67. You leave the bunker with 12 rounds and one flare, and you never carry more than one flare (R17). **Amended by R53:** you start with no weapon, no rounds and no flare, and the fire key does nothing; the first station you enter gives the rifle, 24 rounds and its flare, and saves (rule 83). A reload before it leaves you unarmed. The screen blurs the view beyond 18 m (`VISION.blurMetres`).
 
 ### 2.10 The breach: the park as a level
 
 68. An animal is loose if its strength, plus one if hungry, beats its fence tier; on a tie the seed decides, except that a velociraptor always gets out.
 69. A loose animal's pen has no fence and is open ground, a held animal's fence stands, and you enter a held pen only by its gate, a glass tunnel or a keeper hatch.
-70. A loose large animal holds every walkable cell within 5 cells of its pen, and a held animal stays home and attacks anyone who enters its pen outside the glass.
+70. A loose large animal holds every walkable cell within 5 cells of its pen, and a held animal stays home and attacks anyone who enters its pen outside the glass. **(R54: a loose large animal attacks in its ground only while hostile, rule 95, or when you come within 6 m of it; otherwise it lets you pass.)**
 71. A loose gallimimus flock is harmless.
 72. An animal stunned in operations is loose whatever its fence.
 73. A keeper tunnel's hatch is in the pen cell nearest the lab outside any glass tunnel (found in play: a hatch on the glass took the use key from the relay there), the tunnel opens only while that pen's animal is loose, and nothing attacks underground.
 74. Water and buildings block your way; at night the guest walk, the service roads, glass, gates, viewing points and the ground beside a station are firm, meadow and pen ground slow you to 70%, and forest to 50% (R21).
 75. The strongpoint door opens when every relay is on.
 76. Every moment on the guest walk holds a relay, up to ten, and no relay stands inside a pen: a glass tunnel's stands at its mouth, where the walk leaves the tunnel (R29); over ten, the generator drops the lowest-thrill moment of an exhibit that keeps another, and it reports the share of public cells that lie on the tour or beside it, which should be 70% or more (R20; section 4, step 10).
-77. You turn a relay on by holding use at it for 45 seconds in all (R28; R19 said 30 and R27's tuning 90), since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19).
+77. You turn a relay on by holding use at it for 45 seconds in all (R28; R19 said 30 and R27's tuning 90), since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19). **(R54: the waking is now the relay's noise, rule 95: the packs waiting at the relay and every hunting pack within 6 cells of it turn hostile for 45 seconds.)**
 78. Fodder packs wait at relays: two compy packs from the lab hatchery at the relay nearest the lab, one compy pack per full $150M of IPO valuation at the relays in order of their moments' thrill, one pack per loose dilophosaurus pen and two per loose velociraptor pen at that exhibit's relay, and one hunting compy pack per full 20 risk at the relays nearest the bunker; no pack begins within 4 cells of the door, so a pack whose relay is that close waits at a relay beyond them, the one with the fewest packs (R30).
 79. One more compy pack feeds at the viewing point of each operations incident.
 
 ### 2.11 The breach: you, the rifle and the detail
 
-80. You walk at 3 m/s, sprint at 6 m/s for up to 6 seconds, and crouch silently at 1.5 m/s.
+80. You walk at 3 m/s, sprint at 6 m/s for up to 6 seconds, and crouch silently at 1.5 m/s. **(R53: the walk is slower than every animal that hunts, the slowest being the T. rex at 5 m/s; the sprint is loud, rule 95.)**
 81. A pack is three animals, each animal falls to as many rounds as its strength (plus one if hungry), and rifle fire does not stop a large animal or the headline.
 82. A thrown flare draws a large animal to it and ends its attack; thrown during a strike it draws the headline to it for 20 seconds, and if by then you are inside a station, underground, or have been out of its sight for 5 seconds the strike ends, and otherwise it hunts you again (R17).
 83. Entering a station refills you to 24 rounds, saves the game, and hands over every member waiting there, every time; each station also holds one flare, which you take the first time you come in without one, and never again; the strongpoint counts as a station (R17).
@@ -204,6 +204,11 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 92. At the strongpoint a park past the contain line chooses to escape by helicopter or to contain; any other park escapes.
 93. To contain you return to the headline's pen, where it strikes as you come within 3 cells, throw a flare into the pen to draw it home, and hold use at the gate for 10 seconds.
 94. The ending card shows the IPO valuation and the share you keep, 100% if you contain and 35% if you escape, less 10 points per death and never below 5%, or nothing for a sold park, then each member's fate and the cause of each death.
+
+### 2.14 The breach: the truce (R43, R54)
+
+95. Every fodder animal or pack and every large animal is ignoring, warning or hostile, and the breach starts with all of them ignoring. A loud act is heard within its radius and makes every animal that hears it hostile for a time, a pack all at once: a shot 4 cells for 30 seconds, a sprint's footfalls 1.5 cells for 20, a flare where it lands 3 cells for 30, a relay as you start it, heard by the packs waiting at it and every hunting pack within 6 cells, for 45 (R19), and a station or tunnel door you go through 1.5 cells for 20; a new loud act heard restarts the time, and when it runs out the animal goes back to ignoring and a pack back to feeding (R54). An ignoring pack never notices you at any distance; a hostile one notices you as rule 3.7's table says and comes. An ignoring large animal lets you through its ground and hurts only what comes within 6 m of it. The headline is outside the truce and strikes by rules 89 to 91 (R43). A walk, a crouch, holding use and a shot's absence make no noise.
+96. At night you see a thing clearly only within 18 m; past that the screen blurs it (R53).
 
 ## 3. The numbers
 
@@ -326,11 +331,11 @@ The frame's double-meanings table, filled in for every part. All costs [J].
 |---|---|---|
 | Detail / companion / scattered at most | 6 / 1 / 2 | J, U (seat-a: 5 members) / R4 / J |
 | Cull | headline strength, −1 with a bolt hole | J, U |
-| Rounds at start / after a station | 12 / 24 | J |
-| Flares at start / carried at most / a station's own, taken once | 1 / 1 / 1 (R17) | J, U |
+| Rounds at start / after a station | 12 / 24; **R53: 0, no rifle until the first station** | J |
+| Flares at start / carried at most / a station's own, taken once | 1 / 1 / 1 (R17); **R53: none at start** | J, U |
 | Rounds per pack | 3 animals × (strength, +1 if hungry): seat-a's 3 rounds per point | D |
 | Packs: lab / crowd / dilophosaurus / velociraptor / risk / incident | 2 / per $150M / 1 / 2 / per 20 risk / 1 each | J; incident packs U |
-| Fodder notices you | 2 cells in sight; 1 crouched; 3 after a shot | J, U |
+| Fodder notices you | 2 cells in sight; 1 crouched; 3 after a shot; **R54: only while hostile (rule 95)** | J, U |
 | Fodder crouch before a leap | 0.8 s | J (seat-b) |
 | Large animal territory / sight / rest | 5 cells / 4 cells / 15 cells walked | J, U |
 | Strike distance / call / sight broken / a flare's lure | 10 to 18 cells (R18), twelve drawn and repeated (R25) / 3 cells / 5 s / 20 s (R17) | J, U |
@@ -338,7 +343,10 @@ The frame's double-meanings table, filled in for every part. All costs [J].
 | Relays | every moment on the walk, up to 10 (R20); no band of minutes | J |
 | Estimate, minutes | 1.3 × (3 + 0.3 × tour cells + 0.5 × packs + relays + 1.5 × tour cells ÷ 28); reported, no longer used to choose relays (R20) | J; 1.3 = seat-a's 33 measured ÷ 25 estimated [Ma]; U |
 | Relay restore / contain hold | 45 s held in all, progress kept (R19, R28) / 10 s | play |
-| Starting a relay wakes | its own packs, and hunting packs within 6 cells of it (R19) | J |
+| Starting a relay wakes | its own packs, and hunting packs within 6 cells of it (R19); **R54: by its noise, hostile 45 s (rule 95)** | J |
+| Loud acts, radius / hostile for (R54) | shot 4 cells / 30 s; sprint 1.5 / 20; flare 3 / 30; relay its own packs and hunting packs within 6 / 45; door 1.5 / 20 | owner R54, numbers U |
+| A large animal hurts what blunders into it (R54) | within 6 m | U |
+| Clear sight at night (R53) | 18 m | U |
 | Night ground: firm / meadow and pens / forest | 100% / 70% / 50% of your speed (R21) | J |
 | A reload at a station sends home | every animal within 4 cells of it (R22) | J |
 

@@ -18,10 +18,11 @@ export const DETAIL_BREACH = {
   dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
-/** r67, r83, R17 */
+/** r67, r83, R17, R53 */
 export const AMMO = {
-  startRounds: 12,
-  startFlares: 1,
+  /** R53: the breach starts with no weapon and no flare; the first station gives the rifle (r67 said 12 rounds and a flare). */
+  startRounds: 0,
+  startFlares: 0,
   stationRounds: 24,
   /** R17: each station holds one flare, which you take the first time you come in without one. */
   stationFlares: 1,
@@ -45,7 +46,38 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   tyrannosaurus: 2.2,
 }
 
-/** r80 */
+/**
+ * R45, R53: "As yourself, you are slower and your vision is blurrier." The screen draws the breach
+ * sharp to `blurMetres` and blurred beyond it. The rules do not read it.
+ */
+export const VISION = {
+  blurMetres: 18,
+} as const
+
+/**
+ * R44, R55: the companion rule. A member closer than `closeMetres` while an animal within
+ * `seenCells` has you in sight runs the clock; apart, it runs back at `backRate` a second. At
+ * `warnSeconds` the animals that see you shadow you `shadowMetres` off and hiss; at `breakSeconds`
+ * every animal within `breakCells` is hostile for `hostileSeconds`. Members walk your trail
+ * `followMetres` apart at up to `memberSpeed` m/s, and a trail point is dropped every
+ * `trailStepMetres` you walk, the newest `trailPoints` kept.
+ */
+export const COMPANION = {
+  closeMetres: 3,
+  seenCells: 3,
+  warnSeconds: 6,
+  breakSeconds: 12,
+  backRate: 1,
+  shadowMetres: 10,
+  breakCells: 6,
+  hostileSeconds: 45,
+  followMetres: 6,
+  memberSpeed: 6,
+  trailStepMetres: 1,
+  trailPoints: 96,
+} as const
+
+/** r80, R53: you walk slower than every animal that hunts (the slowest, the T. rex, runs 5 m/s). */
 export const PLAYER = {
   walk: 3,
   sprint: 6,
@@ -95,8 +127,6 @@ export const HOLDS = {
    * for the woken packs to arrive and force you off it once or twice, not long enough to be the level.
    */
   relaySeconds: 45,
-  /** R19: starting a relay wakes its packs and brings any hunting pack within this many cells of it. */
-  relayWakeHuntingCells: 6,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,

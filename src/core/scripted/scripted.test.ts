@@ -60,19 +60,27 @@ describe("section 9's paper playtest", () => {
   // R29 and R30 moved this level's packs: none waits within 4 cells of the door, and the glass
   // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
-  it('the call at walked 9, the strike at 12 ended by a station; Dana joins at the west station; nobody dies', () => {
+  it('the call at walked 9, the strike at 12 takes Lindqvist; Dana joins at the west station; you live', () => {
     const { level, result } = sectionNine()
     expect(result.stepsDone).toBe(10)
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.find((e) => e.event.kind === 'strikeStart')?.walkedCells).toBeCloseTo(12, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'station' }])
+    // R53: the walk is slower and the rifle waits at the east station, so the headline calls again at
+    // walked 12 and strikes at 15 as you reach the east station at the end.
+    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
+    // R54: no relay's hold wakes the stegosaurus now, so it wanders between the stations; the script
+    // walks round it (round two), and the strike at 12 catches you short of the east station on foot
+    // slower than the T. rex (R53): Lindqvist takes it and dies. The second ends at the station.
+    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
+      { kind: 'strikeEnd', why: 'member' },
+      { kind: 'strikeEnd', why: 'station' },
+    ])
     const b = result.act.breach
-    expect(b.hits).toEqual([])
+    expect(b.hits).toEqual([expect.objectContaining({ cause: { kind: 'headline' }, takenBy: memberId(5), died: true })])
     expect(b.reloads).toBe(0)
     // R52: the claw took Okafor; Lindqvist waited at the east station and Dana at the west.
-    expect(b.withYou).toEqual([memberId(5), memberId(2)])
+    expect(b.withYou).toEqual([memberId(2)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])
@@ -104,11 +112,15 @@ describe('R27: the breach profiles', () => {
   }, 60_000)
 
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player uses it', () => {
-    const run = runToEnd({ seed: seedOf(4), persona: 'twistAware', maxInputs: 400_000 })
-    expect(run.ended).toBe(true)
-    expect(run.final.park.keeperTunnels.length).toBe(1)
-    expect(run.counts.underground ?? 0).toBeGreaterThan(0)
-  }, 60_000)
+    // Since R53 and R54 send the player to a station for the rifle first and keep it quiet, it goes
+    // under only where the tunnel is its refuge in a strike: seed 2 of these four.
+    const runs = [1, 2, 3, 4].map((seed) => runToEnd({ seed: seedOf(seed), persona: 'twistAware', maxInputs: 400_000 }))
+    for (const run of runs) {
+      expect(run.ended).toBe(true)
+      expect(run.final.park.keeperTunnels.length).toBe(1)
+    }
+    expect(runs.filter((run) => (run.counts.underground ?? 0) > 0).length).toBeGreaterThan(0)
+  }, 180_000)
 })
 
 // Found by play after R29 and R30 moved packs (no counted reload loop since any of these fixes):
@@ -123,6 +135,20 @@ describe('runs that once never ended', () => {
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
+  }, 120_000)
+})
+
+// Found by play under the truce (R54): twist-aware seed 58's first-timer never ended. Its relays'
+// hold was first read as a noise carrying 6 cells to every pack, so each relay near the east station
+// woke the packs of its neighbours too, and a profile landing half its rounds was out of them among
+// three packs on every reload. A relay's hold now wakes what R19 woke: its own packs and hunting
+// packs within 6 cells. The skilled player also walked into a relay's sleeping packs and died on
+// every reload (seed 20261217): it now opens fire on them from range before holding use.
+describe('runs that once never ended under the truce', () => {
+  it('twist-aware seed 58 ends for the first-timer', () => {
+    const run = runToEnd({ seed: seedOf(58), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
+    expect(run.ended, run.log.slice(-3).join(' / ')).toBe(true)
+    expect(run.counts.reloaded ?? 0).toBeLessThan(10)
   }, 120_000)
 })
 

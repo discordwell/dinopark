@@ -4,7 +4,9 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../../contract/park.ts'
 import { tickOf } from '../ids.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
+import { IGNORING } from './animals/step.ts'
 import { openingPlayer, startOpening } from './opening.ts'
+import { QUIET } from './party.ts'
 
 /**
  * R51: at the cut, in the command center's dome (the opening's plan), facing the console, with
@@ -18,7 +20,8 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
   const snapshot: BreachSnapshot = {
     tick: tickOf(0),
     player: openingPlayer(level),
-    // r67
+    // r67, R53: unarmed
+    armed: false,
     rounds: level.start.rounds,
     flares: level.start.flares,
     // R52: you leave alone
@@ -31,7 +34,9 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
     flaredStations: [],
     headline: startHeadline(level),
     actors: spawnActors(level),
+    // R43: under the truce everything starts ignoring you.
+    attention: spawnActors(level).map(() => IGNORING),
     activeFlares: [],
   }
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, opening: startOpening(level) }
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET }
 }

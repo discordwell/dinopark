@@ -70,6 +70,27 @@ export const HEADLINE = {
   strikeStartCells: { min: 4, max: 6 },
 } as const
 
+/**
+ * R43, R54: the truce. A loud act makes every animal within `cells` of it (straight line, cell
+ * centres, through walls: it is heard) hostile for `seconds`; a pack goes as one. With no new cause
+ * in that time it goes back to ignoring you. A relay's hold wakes what R19 woke: the packs waiting at
+ * that relay (within half a cell of it) and every hunting pack within `relayHuntingCells`. (A first
+ * reading carried it 6 cells to everything, which woke the packs of every relay near by and left a
+ * first-timer out of rounds among them on every reload: twist-aware seed 58 never ended.)
+ */
+export const TRUCE = {
+  noise: {
+    shot: { cells: 4, seconds: 30 },
+    sprint: { cells: 1.5, seconds: 20 },
+    flare: { cells: 3, seconds: 30 },
+    relay: { cells: 0.5, seconds: 45 },
+    door: { cells: 1.5, seconds: 20 },
+  },
+  relayHuntingCells: 6,
+  /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
+  blunderMetres: 6,
+} as const
+
 /** r82, R17 [contract J for the burn and lure range] */
 export const FLARE = {
   burnSeconds: 15,

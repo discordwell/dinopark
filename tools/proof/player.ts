@@ -224,9 +224,26 @@ function breachBot(start: BreachAct): BreachBot {
           return hold({ ...IDLE_INPUT, yawDelta: aimed ? 0 : turn, fire: aimed && b.rounds > 0 && b.player.cooldown <= 0 }, TICK * 3, 'fire')
         }
       }
+      // R53: no rifle until the first station: make for the nearest one.
+      if (!b.armed) {
+        const station = level.stations.map((st) => st.cell).sort((x, y) => distance(me, centre(x)) - distance(me, centre(y)))[0]
+        if (station !== undefined) return steer(2000 + station, centre(station), 'to the rifle', false)
+      }
       const i = goalIndex(state)
       const goal = goals[i]
       if (!goal) return hold(IDLE_INPUT, BREACH_STEP, 'wait')
+      // R54: a relay's packs wake when it comes on (R19): fire on them while they still feed, from
+      // range, rather than hold use among them.
+      if (goal.kind === 'relay' && b.rounds > 0) {
+        const guard = b.actors
+          .filter((a) => a.mode === 'feeding' && a.rounds > 0 && distance(a.at, goal.at) < level.cellWorldMetres && distance(me, a.at) <= ENGAGE_METRES)
+          .sort((x, y) => distance(me, x.at) - distance(me, y.at))[0]
+        if (guard) {
+          const turn = wrapAngle(yawTo(me, guard.at) - b.player.yaw)
+          const aimed = Math.abs(turn) < 0.05
+          return hold({ ...IDLE_INPUT, yawDelta: aimed ? 0 : turn, fire: aimed && b.player.cooldown <= 0 }, TICK * 3, 'fire on the relay')
+        }
+      }
       if (goal.kind === 'station' && b.player.inside === goal.cell) {
         visited.add(i)
         pathFor = -1
