@@ -77,3 +77,12 @@ it('lights each stretched bay and follows the actual tail through takeoff', () =
   }
   heli.dispose()
 })
+
+it('keeps the room fixtures when the embedded displays go dark', () => {
+  const lit = assetLights('bunker.interior', 'idle')
+  const dark = assetLights('bunker.interior', 'breached')
+  expect(dark).toHaveLength(7)
+  expect(lit.slice(0, -1)).toEqual(dark)
+  expect(lit.at(-1)![3]).toBe(assetLights('bunker.console', 'idle')[0]![3])
+  expect(assetLights('bunker.console', 'dead')).toEqual([])
+})
