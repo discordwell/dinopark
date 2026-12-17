@@ -699,12 +699,9 @@ function actName(ctx: ParkRead, act: RiskAct): string {
   const pen = act.pen === null ? undefined : ctx.pens.find((p) => p.id === act.pen)
   const species = pen ? SPECIES[pen.species].name.toLowerCase() : null
   switch (act.kind) {
-    case 'inspect':
-      return species ? `the ${species}-pen inspection` : 'the inspection'
-    case 'errand':
-      return species ? `the ${species} delivery` : 'the delivery'
-    case 'testRide':
-      return 'the test ride'
+    case 'seat':
+      // R39: the member kept watch with you in a command center beside this pen.
+      return species ? `the watch by the ${species} pen` : 'the watch'
   }
 }
 

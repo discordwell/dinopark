@@ -55,8 +55,9 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
     case 'placeStation':
       return command.cell
     case 'setTier':
-    case 'inspect':
       return null
+    case 'occupy':
+      return command.corner
     case 'extendWalk':
     case 'placeGlass':
       return command.cells.at(-1) ?? null
@@ -208,12 +209,16 @@ export async function button(page: Page, text: string, within = 'body'): Promise
 }
 
 /**
- * Picks the palette entry for a command, and the escort when the command has one. Returns the
- * command the screen will send, or null when the palette has no entry for it. The game picks who
- * escorts and who covers an inspection (R37), so the returned command names the member the screen
- * sends, which may not be the plan's.
+ * Picks the palette entry for a command. Returns the command the screen will send, or null when the
+ * palette has no entry for it. Moving into another command center is the look tool's click on it
+ * (R39), so it puts any tool down instead.
  */
 export async function pickTool(page: Page, command: BuilderCommand): Promise<BuilderCommand | null> {
+  if (command.kind === 'occupy') {
+    await page.keyboard.press('Escape')
+    await step(page, 0)
+    return command
+  }
   const key = paletteKey(command)
   if (key === null) return null
   // The palette is a drawer on a small window and shows one group at a time: open both as a person would.
@@ -228,21 +233,6 @@ export async function pickTool(page: Page, command: BuilderCommand): Promise<Bui
   }
   await tile.first().click()
   await step(page, 0)
-  if (command.kind === 'inspect') {
-    const v = await view(page)
-    const tool = v.screen === 'builder' ? v.view.palette.find((e) => e.tool.tool === 'inspectPen')?.tool : undefined
-    return tool?.tool === 'inspectPen' ? { ...command, cover: tool.cover } : command
-  }
-  if (command.kind === 'placePen' && command.errand !== null) {
-    // The escort is a toggle that sends the first member not yet named (the builder names nobody, R37).
-    const toggle = page.locator('.dp-left button[data-action="escort"]')
-    const v = await view(page)
-    const free = v.screen === 'builder' ? v.view.escort : null
-    if ((await toggle.count()) === 0 || free === null) return { ...command, errand: null }
-    await toggle.click()
-    await step(page, 0)
-    return { ...command, errand: free }
-  }
   return command
 }
 
@@ -260,7 +250,7 @@ export async function cellTool(page: Page, cell: SiteCell): Promise<BuilderComma
 }
 
 /** The palette group each tile kind sits in (src/game/builder/builderScreen.ts, PaletteEntry.group). */
-const GROUP_OF: Record<string, string> = { building: 'buildings', pen: 'pens', tier: 'fences', walk: 'walk', view: 'walk', glass: 'walk', station: 'security', tunnel: 'security', inspectPen: 'tools', remove: 'tools' }
+const GROUP_OF: Record<string, string> = { building: 'buildings', pen: 'pens', tier: 'fences', walk: 'walk', view: 'walk', glass: 'walk', station: 'security', tunnel: 'security', remove: 'tools' }
 
 /** The palette tile's data-key for a command (entryKey in src/game/builder/builderScreen.ts). */
 function paletteKey(command: BuilderCommand): string | null {
@@ -277,8 +267,6 @@ function paletteKey(command: BuilderCommand): string | null {
       return 'walk'
     case 'setTier':
       return `tier:${command.tier}`
-    case 'inspect':
-      return 'inspectPen'
     default:
       return null
   }
@@ -287,14 +275,14 @@ function paletteKey(command: BuilderCommand): string | null {
 /** The cells a click lands on to make `command`: one per command, or a walk's corners and end. */
 export function clickCells(command: BuilderCommand, park: ParkState): SiteCell[] {
   switch (command.kind) {
-    case 'setTier':
-    case 'inspect': {
+    case 'setTier': {
       // Any cell of the pen: its corner.
       const pen = park.pens.find((p) => p.id === command.pen)
       return pen ? [pen.corner] : []
     }
     case 'placeBuilding':
     case 'placePen':
+    case 'occupy':
       return [command.corner]
     case 'placeView':
     case 'placeStation':

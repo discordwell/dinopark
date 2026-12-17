@@ -8,11 +8,11 @@ import type { PenFacts, Refusal, WalkCheck } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import { PEN_FACTS } from '../data/economy.ts'
-import { DEFECTS } from '../data/risk.ts'
+import { DEFECTS, SEAT } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY } from '../ids.ts'
 import { createRng } from '../rng.ts'
-import { buildingCells, neighbours, penCells, penSide } from './footprint.ts'
+import { buildingCells, neighbours, penCells, penSide, straightCells } from './footprint.ts'
 
 /** Chebyshev gap between two sets of cells: 1 when they touch, 0 when they overlap. */
 export function gapBetween(a: readonly SiteCell[], b: readonly SiteCell[]): number {
@@ -29,11 +29,39 @@ export function gapBetween(a: readonly SiteCell[], b: readonly SiteCell[]): numb
 /** r17: whether a pen hides a defect, drawn from the map seed and the pen id alone. */
 export const defectRoll = (mapSeed: number, pen: PenId): number => createRng(mapSeed).fork(`defect:${pen}`).next()
 
-export const inspectedPens = (risk: RiskRecord): Set<PenId> =>
-  new Set(risk.acts.flatMap((act) => (act.kind === 'inspect' && act.pen !== null ? [act.pen] : [])))
+/**
+ * The cells a person can walk to from the visitor center without crossing water. A command center
+ * or the strongpoint outside it would leave the player stranded at night.
+ */
+export function dryReach(park: Pick<ParkState, 'terrain' | 'visitorCenter'>): Set<SiteCell> {
+  const start = buildingCells('visitorCenter', park.visitorCenter).filter((c) => park.terrain[c] !== 'water')
+  const seen = new Set<SiteCell>(start)
+  const queue = [...start]
+  for (let cell = queue.shift(); cell !== undefined; cell = queue.shift()) {
+    for (const n of neighbours(cell)) {
+      if (seen.has(n) || park.terrain[n] === 'water') continue
+      seen.add(n)
+      queue.push(n)
+    }
+  }
+  return seen
+}
 
-export const errandPens = (risk: RiskRecord): Set<PenId> =>
-  new Set(risk.acts.flatMap((act) => (act.kind === 'errand' && act.pen !== null ? [act.pen] : [])))
+/** R39: every command center standing, the occupied one first. */
+export const commandCenterCorners = (park: Pick<ParkState, 'bunker' | 'otherCenters'>): SiteCell[] => [...(park.bunker === null ? [] : [park.bunker]), ...park.otherCenters]
+
+/** R39: how far a pen lies from a command center, nearest cell to nearest cell, counted as a gap is (r1). */
+export const seatDistance = (center: SiteCell, pen: Pick<PenState, 'species' | 'corner'>): number => gapBetween(buildingCells('bunker', center), penCells(pen))
+
+/** R39: the pens the occupied command center watches, nearest first. */
+export function watchedPens(park: Pick<ParkState, 'bunker' | 'pens'>, from: SiteCell | null = park.bunker): PenState[] {
+  if (from === null) return []
+  return park.pens
+    .map((pen) => ({ pen, d: seatDistance(from, pen) }))
+    .filter((p) => p.d <= SEAT.watchCells)
+    .sort((a, b) => a.d - b.d || a.pen.id - b.pen.id)
+    .map((p) => p.pen)
+}
 
 export const riskScore = (risk: RiskRecord): number => risk.acts.reduce((sum, act) => sum + act.points, 0)
 
@@ -45,6 +73,7 @@ export function occupancy(park: ParkState): Map<SiteCell, 'pen' | 'building' | '
     const corner = park[kind]
     if (corner !== null) for (const c of buildingCells(kind, corner)) out.set(c, 'building')
   }
+  for (const corner of park.otherCenters) for (const c of buildingCells('bunker', corner)) out.set(c, 'building')
   for (const c of park.stations) out.set(c, 'station')
   return out
 }
@@ -54,7 +83,7 @@ export function penFacts(park: ParkState, risk: RiskRecord, pen: PenState): PenF
   const side = penSide(pen)
   const spec = SPECIES[pen.species]
   const forest = cells.filter((c) => park.terrain[c] === 'forest').length
-  const inspected = inspectedPens(risk).has(pen.id)
+  const watched = watchedPens(park).some((p) => p.id === pen.id)
   const hungry =
     spec.builder.diet === 'pred' &&
     park.pens.some((other) => other.id !== pen.id && SPECIES[other.species].builder.diet === 'herb' && gapBetween(cells, penCells(other)) <= PEN_FACTS.hungryRangeCells)
@@ -67,8 +96,8 @@ export function penFacts(park: ParkState, risk: RiskRecord, pen: PenState): PenF
     hungry,
     tunnel: park.keeperTunnels.some((t) => t.pen === pen.id),
     deck: park.views.some((v) => v.pen === pen.id && v.kind === 'deck'),
-    defect: !inspected && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
-    inspected,
+    defect: !watched && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
+    watched,
   }
 }
 
@@ -156,6 +185,7 @@ export function serviceRoads(park: ParkState): Map<SiteCell, SiteCell[]> {
     const corner = park[kind]
     if (corner !== null) sources.push({ key: corner, cells: buildingCells(kind, corner) })
   }
+  for (const corner of park.otherCenters) sources.push({ key: corner, cells: buildingCells('bunker', corner) })
   for (const s of park.stations) sources.push({ key: s, cells: [s] })
   for (const { key, cells } of sources) {
     const own = new Set(cells)

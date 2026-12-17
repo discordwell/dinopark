@@ -85,4 +85,12 @@ describe('the advisor', () => {
     expect(view.advance.refusals.some((r) => /strongpoint/i.test(r))).toBe(true)
     expect(view.advice.key).toBe('walk')
   })
+  it('found by a first-timer: one cell of walk is a walk being laid, not a walk to reroute', () => {
+    const full = buildPark(PLANS.THRILL_SEEKER)
+    const state = (walk: typeof full.walk) => ({ version: 1, act: 'build', seed: seedOf(1), park: { ...full, walk }, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA' }) as Extract<GameState, { act: 'build' }>
+    expect(builderView(state(full.walk.slice(0, 1)), IDLE_UI.cursor, []).advice.key).toBe('walkOn')
+    // The whole walk with its stops swapped round is a walk to reroute.
+    const swapped = { ...state(full.walk), park: { ...full, stops: [...full.stops].reverse() } }
+    expect(builderView(swapped, IDLE_UI.cursor, []).advice.key).toBe('walkOrder')
+  })
 })

@@ -17,7 +17,7 @@ import { ordersToCommand } from './orders.ts'
 const thrill = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const opening: OpenPark = { ...thrill, operations: null, ipo: null }
-const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [], testRide: null }
+const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [] }
 
 /** Plays a seed under standing orders to the bell, keeping the act at each day's end. */
 const played = new Map<number, OperationsAct[]>()

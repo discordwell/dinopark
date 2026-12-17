@@ -12,7 +12,7 @@ import { FUNDING, MONEY } from '../data/economy.ts'
 import { cashOf } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { demoDay, drill, gateReport, ipoValuation, isBoltHole } from './funding.ts'
+import { demoDay, drill, gateReport, ipoValuation, isBoltHole, seatSeesHeadline } from './funding.ts'
 import { ratePark } from './rate.ts'
 
 const LIVE = true
@@ -133,14 +133,15 @@ describe('funding', () => {
     expect(drill(open, thrillRisk).cells).toBeLessThanOrEqual(6)
   })
 
-  test('incidents, kills and the test ride move the IPO valuation (r51, r52, r58)', () => {
+  test('incidents, kills and the seat by the headline move the IPO valuation (r51, r52, r58, R39)', () => {
     const v = ipoValuation(thrill, thrillRisk)
     expect(v.ratingM).toBeCloseTo(ratePark(thrill, thrillRisk).valuationM, 5)
     expect(v.incidentsM).toBeLessThan(0)
     expect(v.killsM).toBe(0)
-    expect(v.testRideM).toBeGreaterThan(0)
-    expect(v.totalM).toBeCloseTo(v.afterOperationsM - v.drillLossM + v.testRideM, 5)
-    // Section 8: "the test ride makes the IPO $900M", before incidents; ours has two.
+    expect(seatSeesHeadline(thrill)).toBe(true)
+    expect(v.seatM).toBeGreaterThan(0)
+    expect(v.totalM).toBeCloseTo(v.afterOperationsM - v.drillLossM + v.seatM, 5)
+    // Section 8: "the test ride makes the IPO $900M", before incidents; ours has two. R39: the seat beside the headline stands in for the ride.
     const quiet = ipoValuation({ ...thrill, operations: { ...thrill.operations, events: [] } }, thrillRisk)
     expect(quiet.totalM).toBeGreaterThan(860)
     expect(quiet.totalM).toBeLessThan(950)
