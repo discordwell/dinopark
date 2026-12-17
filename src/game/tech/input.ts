@@ -33,7 +33,7 @@ export interface Input {
   /** A key or button, by `KeyboardEvent.code`, or `Mouse0` for the main button. */
   press(code: string, repeat: boolean): void
   release(code: string): void
-  /** Lets go of every key and the injected hold, and drops presses and look not yet taken. */
+  /** Lets go of every key and drops presses and look not yet taken. An injected hold stays until `act` changes it. */
   releaseAll(): void
   /** Mouse movement in CSS pixels. */
   look(dx: number, dy: number): void
@@ -69,12 +69,11 @@ export const GAME_CODES: ReadonlySet<string> = new Set([
 ])
 
 type Held = { moveX: number; moveZ: number; sprint: boolean; crouch: boolean; use: boolean }
-const NOTHING_HELD: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false }
 
 /** Input as plain state, fed by `bindInput` in the browser or by `act` from a headless player. */
 export function createInput(): Input {
   const keys = new Set<string>()
-  let held: Held = { ...NOTHING_HELD }
+  let held: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false }
   let yaw = 0
   let pitch = 0
   let fire = false
@@ -142,7 +141,6 @@ export function createInput(): Input {
     release: (code) => keys.delete(code),
     releaseAll() {
       keys.clear()
-      held = { ...NOTHING_HELD }
       dropPresses()
     },
     look(dx, dy) {

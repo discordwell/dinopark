@@ -68,11 +68,12 @@ describe('input', () => {
     expect(input.take().interact).toBe(true)
   })
 
-  it('lets go of the injected hold and pending presses on releaseAll', () => {
+  it('lets go of keys and pending presses on releaseAll, and keeps an injected hold', () => {
     const input = createInput()
-    input.act({ moveZ: 1, use: true, fire: true })
+    input.act({ moveZ: 1, fire: true })
+    input.press('KeyE', false)
     input.releaseAll()
-    expect(input.take()).toEqual(idle)
+    expect(input.take()).toEqual({ ...idle, moveZ: 1 })
   })
 
   it('hands the game the contract input without the tech demo field', () => {
