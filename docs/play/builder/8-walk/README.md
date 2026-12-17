@@ -16,3 +16,4 @@ Before is trunk at 1cdb7f7, after is lane/builder at 4de0615 (with `fitsOpacity`
 | 10-seed-round | careful, seed 1, the demo | No lab label |
 | 11-fed-diplodocus-glide | the timed play | The view glides once to the hand-fed diplodocus, then the owner's third line |
 | 12, 13 | the timed play | The station placed and the open park |
+| 14-the-way-in | careful, seed 1, the demo (after the merge of art/arrival, 18e219e) | Art's gate, forecourt, shuttle turnaround and road at the verge's opening, where 10 showed a sand pad; compare 10-seed-round-after |
