@@ -24,7 +24,7 @@ import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
 import { checkCommand } from '../park/commands.ts'
-import { advanceWhy, builderView, commandAt, gateSide, penNumber, penPrice, runTo, surroundTrees, walkMasks } from './builderView.ts'
+import { advanceWhy, builderView, commandAt, drawnWalk, gateSide, penNumber, penPrice, runTo, surroundTrees, walkMasks } from './builderView.ts'
 import { allPenFacts, defectRoll, gapBetween, watchedPens } from '../park/facts.ts'
 import { seatLines } from './advisor.ts'
 import { consoleView } from './consoleView.ts'
@@ -400,6 +400,16 @@ describe('the builder view', () => {
       const at = commandAt(park, { ...IDLE_UI.cursor, tool: { tool: 'view', kind: 'platform' }, hover: c })
       expect(at?.command).toMatchObject({ kind: 'placeView', pen: unseen!.id })
     }
+  })
+
+  test('R85: a drag with the walk tool lays what it crossed less the walk at either end, so it may start beside any walk cell', () => {
+    const walk = build.park.walk
+    const a = walk[2] as SiteCell
+    const off = [cell(0, 0), cell(1, 0)] as SiteCell[]
+    expect(off.some((c) => walk.includes(c))).toBe(false)
+    expect(drawnWalk(walk, [walk[1] as SiteCell, a, ...off, walk[5] as SiteCell])).toEqual(off)
+    expect(drawnWalk(walk, off)).toEqual(off)
+    expect(drawnWalk(walk, [a, walk[3] as SiteCell])).toEqual([])
   })
 
   test('found by a first-timer: the walk tool on the walk takes it back to there, so a loop can turn to a new pen', () => {

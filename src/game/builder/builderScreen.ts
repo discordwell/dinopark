@@ -17,7 +17,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
 import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
-import { ghostCommand, penLabel } from '../../core/view/builderView.ts'
+import { drawnWalk, ghostCommand, penLabel } from '../../core/view/builderView.ts'
 import { HOW, shortWhy } from '../../core/view/why.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
@@ -573,6 +573,8 @@ export const mountBuilder: MountBuilder = (host) => {
     scene.glide(at.x, at.z, PLAN_LOOK.arrival.step, PLAN_LOOK.arrival.glideSeconds)
   }
   /** The animal in its pen while the arrival's beat lasts: standing, its head (the whole animal, from above) turning slowly; one fed by hand goes on eating. */
+  /** A line drawn with the walk tool waits to be sent (R85). */
+  let drawn = false
   /** The view is still on the untouched seed's first frame: the way in, the hall and the lab. */
   let wayIn = true
   const beatPose = (): NonNullable<PlanFrame['posed']> => {
@@ -633,7 +635,20 @@ export const mountBuilder: MountBuilder = (host) => {
     draw(view, frameSeconds) {
       time += frameSeconds
       last = view
-      scene ??= createTopDownScene(host, view.site, (cell) => pick.click(cell, cursor.tool))
+      scene ??= createTopDownScene(host, view.site, (cell) => pick.click(cell, cursor.tool), {
+        // R85: with the walk tool in hand a drag lays path where it goes; the view pans by the keys, the edges and the wheel.
+        draws: () => cursor.tool.tool === 'walk',
+        onDraw: (crossed, done) => {
+          const drag = drawnWalk(last?.route ?? [], crossed)
+          setCursor({ ...cursor, drag })
+          const end = drag[drag.length - 1]
+          // Let go, the line is placed as a click on its last cell would place the ghost's command.
+          if (done && end !== undefined) {
+            drawn = true
+            pick.click(end, cursor.tool)
+          } else if (done) setCursor({ ...cursor, drag: [] })
+        },
+      })
       const taken = pick.take(viewCursor.hover, viewCursor.tool)
       if (taken !== null) {
         const command = ghostCommand(view.ghost)
@@ -642,6 +657,11 @@ export const mountBuilder: MountBuilder = (host) => {
         else if (cursor.tool.tool === 'inspect') pinned = taken !== pinned && (view.staff.some((s) => s.station === taken) || penOn(view, taken) !== undefined) ? taken : null
         // A part in hand that has nothing to act on here says how it is placed, so no click goes unanswered.
         else advisor.react(HOW[cursor.tool.tool], ADVISOR_TIMING.refusalSeconds)
+      }
+      // A drawn line is sent once; the walk tool stays in hand for the next.
+      if (drawn && (taken !== null || pick.waiting() === null)) {
+        drawn = false
+        setCursor({ ...cursor, drag: [] })
       }
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
