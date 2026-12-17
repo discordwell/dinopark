@@ -6,8 +6,8 @@
 import type { Refusal } from '../../contract/builder.ts'
 import type { BuildAct, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
-import type { AdvisorLine, PaletteEntry } from '../../contract/view.ts'
-import { ASK_ANIMAL_LINES, ASK_ORDER, CONSOLE_LINES, EXPECT_NEEDS_SPECIES, LOOSE_RISK, STEP_LINES, VIEW_PLACES } from '../data/advisor.ts'
+import type { AdvisorLine, BuilderView, PaletteEntry } from '../../contract/view.ts'
+import { ASK_ANIMAL_LINES, ASK_ORDER, CONSOLE_LINES, EXPECT_NEEDS_SPECIES, LOOSE_RISK, REACTION_LINES, STEP_LINES, VIEW_PLACES } from '../data/advisor.ts'
 import { atRisk } from '../ops/response.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
@@ -43,8 +43,12 @@ function stepFor(refusal: Refusal, park: ParkState): AdvisorLine {
     case 'walkNotClosed':
     case 'walkNotJoined':
       return line('walkLoop', STEP_LINES.walkLoop)
-    case 'stopNotReached':
-      return line('walkOrder', STEP_LINES.walkOrder)
+    case 'stopNotReached': {
+      // Out of order is a reroute; not on the walk at all is a walk still being laid (first-timer, 2026-12-17).
+      const view = park.views.find((v) => v.id === refusal.view)
+      const onWalk = view !== undefined && view.cells.some((c) => park.walk.includes(c))
+      return onWalk ? line('walkOrder', STEP_LINES.walkOrder) : line('walkOn', STEP_LINES.walkOn)
+    }
     case 'regulation':
       // Owner's wording, 2026-12-16 (O21, ruling R10): the regulation is quoted as written.
       return line('regulation', REGULATION.sentence)
@@ -143,7 +147,6 @@ export function introduced(entry: PaletteEntry, park: ParkState, seed: boolean):
     case 'walk':
     case 'view':
     case 'tunnel':
-    case 'inspectPen':
       return pens
     case 'glass':
     case 'station':
@@ -162,4 +165,24 @@ export function introduced(entry: PaletteEntry, park: ParkState, seed: boolean):
 export function isLargePredator(species: SpeciesId): boolean {
   const s = SPECIES[species]
   return s.builder.diet === 'pred' && 'role' in s.breach && s.breach.role.kind === 'large'
+}
+
+/**
+ * R39: what the advisor says when the seat changes between two views: a seat that watches a pen is
+ * called risky in one line naming the nearest animal it watches, and each pen it newly watches that
+ * hid a defect is reported found (`defect:<pen>`, said once a session by the screen). Moving into a
+ * seat that watches nothing, or no move at all, says nothing.
+ */
+export function seatLines(previous: Pick<BuilderView, 'commandCenters' | 'pens'>, next: Pick<BuilderView, 'commandCenters' | 'pens'>): AdvisorLine[] {
+  const was = previous.commandCenters.find((c) => c.occupied)
+  const seat = next.commandCenters.find((c) => c.occupied)
+  if (!seat || (was && was.corner === seat.corner)) return []
+  const watched = next.pens.filter((p) => p.watched).sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z))
+  const nearest = watched[0]
+  if (!nearest) return []
+  const before = new Set(previous.pens.filter((p) => p.watched).map((p) => p.pen))
+  return [
+    line(`seat:${seat.corner}`, REACTION_LINES.seatNear.replace('{species}', SPECIES[nearest.species].name.toLowerCase())),
+    ...watched.filter((p) => p.defectFound && !before.has(p.pen)).map((p) => line(`defect:${p.pen}`, REACTION_LINES.defectFound.replace('{species}', SPECIES[p.species].name.toLowerCase()))),
+  ]
 }

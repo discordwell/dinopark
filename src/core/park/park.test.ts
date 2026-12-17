@@ -5,7 +5,11 @@
 import { describe, expect } from 'vitest'
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { ParkState } from '../../contract/park.ts'
+import { MONEY } from '../data/economy.ts'
+import { FENCES, PARTS } from '../data/parts.ts'
 import { REGULATION } from '../data/regulation.ts'
+import { SPECIES } from '../data/species.ts'
+import { penSide } from './footprint.ts'
 import { memberId, penId, viewId } from '../ids.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -67,24 +71,27 @@ describe('placement and refusals', () => {
   })
 
   test('a pen may not touch another pen (r9)', () => {
-    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(11, 4), errand: null })).toContain('penTouches')
+    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(11, 4) })).toContain('penTouches')
   })
 
-  test('a pen two cells clear costs its side, its animal and the delivery (r10, r11)', () => {
-    const check = checkCommand(rich, thrillRisk, { kind: 'placePen', species: 'gallimimus', corner: cell(11, 2), errand: null }, 'seriesA')
-    expect(check).toEqual({ ok: true, costM: 2 + 3 + 5, riskPoints: 0 })
+  test('a pen two cells clear costs its side and its animal; R39 left no delivery fee (r10, r11)', () => {
+    const check = checkCommand(rich, thrillRisk, { kind: 'placePen', species: 'gallimimus', corner: cell(11, 2) }, 'seriesA')
+    expect(check).toEqual({ ok: true, costM: 2 + 3, riskPoints: 0 })
   })
 
-  test('an errand waives the delivery, adds 8 risk and names its member (r11, r44)', () => {
-    const applied = applyCommand(rich, thrillRisk, { kind: 'placePen', species: 'gallimimus', corner: cell(11, 2), errand: memberId(3) }, 'seriesA')
+  test('a pen costs the same for everyone and placing one is no risk (r11, R39)', () => {
+    const applied = applyCommand(rich, thrillRisk, { kind: 'placePen', species: 'gallimimus', corner: cell(11, 2) }, 'seriesA')
     if ('refusals' in applied) throw new Error(`refused: ${applied.refusals.map((r) => r.code).join(', ')}`)
-    expect(applied.park.spentM).toBeCloseTo(rich.spentM + 5)
-    expect(applied.risk.acts.at(-1)).toMatchObject({ kind: 'errand', member: memberId(3), points: 8 })
+    const side = penSide({ species: 'gallimimus' })
+    const cost = PARTS.pen.cost
+    const penM = (cost.per === 'side' ? cost.costM[side] : 0) + SPECIES.gallimimus.builder.priceM + MONEY.deliveryM + 4 * side * FENCES[1].costPerFenceCellM
+    expect(applied.park.spentM - rich.spentM).toBeCloseTo(penM)
+    expect(applied.risk).toEqual(thrillRisk)
     expect(applied.park.pens).toHaveLength(rich.pens.length + 1)
   })
 
   test('a pen may not stand on water (r2)', () => {
-    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(17, 6), errand: null })).toEqual(expect.arrayContaining(['onWater']))
+    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(17, 6) })).toEqual(expect.arrayContaining(['onWater']))
   })
 
   test('a deck must stand at the fence (r21)', () => {

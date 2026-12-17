@@ -21,6 +21,8 @@ export const PLAN_LOOK = {
   zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
   /** Pens are named on the map only while the view is at most this many metres half-height. */
   penNamesWithin: 70,
+  /** A label that names or speaks for an animal rides this many CSS pixels above it, so the animal still shows. */
+  labelLift: 30,
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
   /**
@@ -36,7 +38,7 @@ export const PLAN_LOOK = {
   edgePanRate: 0.9,
   /** A pinch that grows or shrinks the gap between two fingers by this factor moves one zoom step. */
   pinchStep: 1.35,
-  /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large they are drawn. */
+  /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large people and animals are drawn at the widest view. */
   guestsPerWalkCell: 2.6,
   guestSpeed: 9,
   guestScale: 3.2,
@@ -55,18 +57,24 @@ export const PLAN_LOOK = {
   light: { sky: '#ffffff', ground: '#c4d6e3', skyIntensity: 0.82 * Math.PI, sun: '#ffffff', sunIntensity: 0.33 * Math.PI, sunFrom: [-0.49, 0.55, 0.71] },
   /** The kit's own day ink takes the sun as a direction toward the light (brochure.md, "Builder"). */
   kitSun: [-0.49, 0.55, 0.71],
-  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump and their sizes (canopy trees only: undergrowth would not show from here). */
-  surround: { depthCells: 3, chance: [0.5, 0.28, 0.12], treesPerCell: 2, scale: [1.6, 2.5] },
+  /**
+   * One scale for the world: every tree on the plan is drawn at these sizes of the kit's (a sea almond
+   * 7 to 9.5 m tall), beside a triceratops 3.9 m tall and a guest 1.7 m tall, so that close in a
+   * person, a tree and an animal in one frame agree. Woods read as woods by their number, not their size.
+   */
+  treeScale: [0.95, 1.25],
+  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, and trees in a clump (canopy trees only: undergrowth would not show from here). */
+  surround: { depthCells: 3, chance: [0.5, 0.28, 0.12], treesPerCell: 3 },
   /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
   orangeTreeShare: 0.14,
-  /** A forest cell's trees are drawn at these sizes: fewer, larger crowns read as woods from above. */
-  forestTreeScale: [1.6, 2.5],
+  /** Trees on a forest cell outside a pen. */
+  treesPerForestCell: 5,
   /**
    * What the look plants along a walk (brochure.md's park): a lamp this far from a straight run's
    * middle line, flowers along both paving edges, and by chance a tree (palm or sea almond) on the
-   * open ground beside the walk, this many metres beyond the cell's edge, at these sizes.
+   * open ground beside the walk, this many metres beyond the cell's edge.
    */
-  walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4, treeScale: [1.3, 1.85] },
+  walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4 },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
@@ -82,6 +90,17 @@ export const PLAN_LOOK = {
    */
   glow: { spans: 1.05, minPixels: 34, breathe: 0.07, periodSeconds: 2.4, y: 0.2 },
   /**
+   * R39: how far the occupied command center sees, drawn round it on the ground in the glow's purple:
+   * a square (pens are watched within SEAT.watchCells counted as a gap is), its edge `edge` of the
+   * square's side wide at `edgeAlpha`, its inside at `fillAlpha`, just under the glow.
+   */
+  watch: { edge: 0.025, edgeAlpha: 0.75, fillAlpha: 0.09, y: 0.19 },
+  /** The site's kerb, metres wide, round the outside of the site. */
+  siteEdgeMetres: 7,
+  /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
+  ghostBadOpacity: 0.9,
+  ghostOkOpacity: 0.6,
+  /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
    * looks about at the camera (whose facing is pi/4), while the beat lasts (ADVISOR_TIMING.beatSeconds
@@ -90,14 +109,17 @@ export const PLAN_LOOK = {
    * of it, across the screen) is left out of the picture.
    */
   arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1, clear: { across: 3, tallerThan: 3 } },
-  /**
-   * An animal in its pen is drawn life size close in and grown as the view widens, so that it is never
-   * shorter than `animalMinPixels` on screen, nor longer than `animalMaxPenShare` of its pen's side.
-   */
-  animalMinPixels: 64,
+  /** An animal in its pen grows with the view as the guests do (`guestScale`), but never longer than this share of its pen's side. */
   animalMaxPenShare: 0.5,
   /** Animals amble round their pens at this many metres a second (life size). */
   roamSpeed: 2.2,
+  /**
+   * Where in its pen an animal ambles, as shares of the pen's side from its west and north fences. The
+   * look's paddock (plates.ts, paddock()) prints its pool, banks included, across the north of the pen
+   * down to `pondReach`; the animal keeps to the dry ground south of it, inside the fence.
+   */
+  roamGround: { x: [0.18, 0.82], z: [0.56, 0.88] },
+  pondReach: 0.5,
   /** Seconds an animal stands still between ambles. */
   roamRest: 3,
 } as const
@@ -122,9 +144,12 @@ export const FENCE_LOOK: Readonly<Record<FenceTier, { readonly colour: string; r
 
 /** The plan's ground and marks. */
 export const PLAN_COLOUR = {
-  /** The look's lawn (grass #addb5b), and a shade darker beyond the site so its edge reads. */
+  /**
+   * The look's lawn (grass #addb5b), and beyond the site a duller, darker green so its edge reads
+   * (first-timer, 2026-12-17: "the grass is the same green on both sides of a thin tan line").
+   */
   meadow: '#addb5b',
-  surround: '#9fd052',
+  surround: '#86ad5a',
   /** A pen's floor: sand, and the next pens take the next ink, so neighbouring pens tell apart from above. */
   paddock: '#eedd89',
   paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],
@@ -138,6 +163,5 @@ export const PLAN_COLOUR = {
   stop: '#ffb928',
   /** R39: the occupied command center's glow, a purple no ink of the park uses: its bright ring and its pool. */
   glow: { inner: '#e2c4ff', outer: '#8b3dff' },
-  hungry: '#ed4034',
   alarm: '#ed4034',
 } as const

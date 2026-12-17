@@ -27,10 +27,12 @@ export const STEP_LINES = {
   demoLow: 'Thrill’s thin. A scarier animal, or a closer view.',
   demoReady: 'That’ll do. Present the demo when you’re ready.',
   bunker: 'You’ll want a command center. Somewhere to run the park from.',
-  strongpoint: 'And a strongpoint, {n} cells from the command center. The insurers insist.',
+  strongpoint: 'And a strongpoint, at least {n} cells from the command center. The insurers insist.',
   walk: 'Guests need a walk. Out of the visitor center, past every pen, back.',
   view: 'Now a viewing point on the walk, at the {species} fence.',
   walkLoop: 'The walk has to come back to the visitor center.',
+  /** A viewing point the walk has not reached yet: the walk is still being laid, so no scolding (first-timer, 2026-12-17). */
+  walkOn: 'Keep the walk going: past each viewing point, then back to the visitor center.',
   walkOrder: 'The walk misses a viewing point. Reroute it, or change the order.',
   stations: 'Security stations by the walk. Press R to see the gaps.',
   // R67: once nothing is missing, the line names what is worth the most toward the IPO, or says the park is there.
@@ -66,7 +68,7 @@ export const ASK_ANIMAL_LINES: Readonly<Record<SpeciesId, string>> = {
  * `rerouteWalkM` once the walk is laid: a pen added to a finished walk re-routes part of it (the
  * sprawling follower, seed 20, spent $12.6M on its bridge round's re-route).
  */
-export const ADVISOR_PLAN = { aimShare: 1.2, stations: 2, spareStations: 1, walkM: 8, exhibitWalkM: 4, rerouteWalkM: 12 } as const
+export const ADVISOR_PLAN = { aimShare: 1.2, stations: 3, spareStations: 1, walkM: 8, exhibitWalkM: 4, rerouteWalkM: 12 } as const
 
 /**
  * The order the advisor asks for what is missing: what a later part depends on comes first (the
@@ -94,9 +96,10 @@ export const REACTION_LINES = {
   demoReached: 'That should impress them.',
   gateReached: 'That’s an IPO number.',
   removed: 'Gone. No refunds, sadly.',
-  // R33: an inspection resolves at once and answers in a line. `{n}` is the sweet spot's bonus.
-  inspectedDefect: 'A weak fence. Found it, fixed it. Views of this pen thrill {n}% more now.',
-  inspectedSound: 'Fences hold. Views of this pen thrill {n}% more now.',
+  // R39: the advisor calls a seat by the animals risky, once each time you move into one; `{species}` is the nearest it watches.
+  seatNear: 'Right next to the {species}? Risky, boss. You’ll see everything from there, mind.',
+  // R39: what a near seat shows that a far one cannot: the hidden defect an inspection would have found (r17).
+  defectFound: 'From here you can see it: a weak fence on the {species} pen. Fixed.',
   refused: 'Can’t. {why}',
 } as const
 
@@ -109,9 +112,8 @@ export const CONSOLE_LINES = {
   // R70: the siren says who is at risk; `{risk}` is one of LOOSE_RISK.
   loose: '{species} is out. {risk} Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
-  // R33: the test ride is booked, then taken, and the console says so. `{n}` is its share of the IPO.
-  rideBooked: 'Test ride’s booked for day {day}.',
-  rideDone: 'Test ride done on day {day}. The IPO valuation gains {n}%.',
+  /** The advisor's reaction on the console when a guest is hurt (with the concerned face). */
+  guestHurt: 'A guest got hurt. The papers will have it by morning.',
 } as const
 
 /** R70: who a loose animal puts at risk, said in the siren's line. `{place}` is the viewing point facing it. */

@@ -19,4 +19,18 @@ describe('an animal ambling round its pen', () => {
     expect(pace).toBeGreaterThan(PLAN_LOOK.roamSpeed * 0.9)
     expect(pace).toBeLessThan(PLAN_LOOK.roamSpeed * 1.1)
   })
+
+  // Seen in play: the animals walked through the pool the look prints across the north of every paddock.
+  it('keeps out of its pond and inside its fence', () => {
+    for (const span of [72, 96, 120]) {
+      const pen = { pen: 3, x: 240, z: 480, span } as PenPlan
+      for (let t = 0; t < 600; t += 0.25) {
+        const { x, z } = roam(pen, t)
+        expect((z - pen.z) / span).toBeGreaterThan(PLAN_LOOK.pondReach)
+        expect((z - pen.z) / span).toBeLessThan(0.95)
+        expect((x - pen.x) / span).toBeGreaterThan(0.05)
+        expect((x - pen.x) / span).toBeLessThan(0.95)
+      }
+    }
+  })
 })

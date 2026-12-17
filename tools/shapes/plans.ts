@@ -46,7 +46,6 @@ export const SPRAWLING_SHAPE: ParkPlan = {
   demoThrill: LINEAR.demoThrill,
   risk: LINEAR.risk,
   operations: [],
-  testRideDay: null,
   bridgeRounds: 0,
   ipo: LINEAR.ipo,
 }

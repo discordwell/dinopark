@@ -4,16 +4,15 @@
  */
 import type { BuildingKind, BuildRound, BuilderCommand, BuilderCommandKind, CommandCheck, PlacedBuilding, PlacedRef, Refusal } from '../../contract/builder.ts'
 import type { BuilderEvent } from '../../contract/game.ts'
-import type { MemberId, PenId, SiteCell, ViewId } from '../../contract/ids.ts'
-import type { FenceTier, OpenPark, ParkState, PenState, RiskAct, RiskRecord, SpeciesId, ViewState } from '../../contract/park.ts'
+import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
+import type { FenceTier, OpenPark, ParkState, PenState, RiskRecord, SpeciesId, ViewState } from '../../contract/park.ts'
 import { MONEY, SIGHT } from '../data/economy.ts'
 import { FENCES, PARTS, SEED_REMOVE_REFUND } from '../data/parts.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
-import { RISK } from '../data/risk.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
-import { errandPens, gapBetween, inspectedPens, occupancy, walkCheck } from './facts.ts'
+import { commandCenterCorners, dryReach, gapBetween, occupancy, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
 import { regulationOverlay } from './regulation.ts'
 
@@ -31,6 +30,7 @@ const EVERY: readonly BuildRound[] = ['seed', ...LATER]
 /** Which rounds take each command. The seed act places only its own pieces (r4); r56 rebuilds between days. */
 const ROUNDS: Readonly<Record<BuilderCommandKind, readonly BuildRound[]>> = {
   placeBuilding: LATER,
+  occupy: LATER,
   placePen: EVERY,
   setTier: EVERY,
   extendWalk: LATER,
@@ -41,7 +41,6 @@ const ROUNDS: Readonly<Record<BuilderCommandKind, readonly BuildRound[]>> = {
   placeStation: LATER,
   placeTunnel: LATER,
   remove: EVERY,
-  inspect: ['seriesA', 'bridge'],
   presentDemo: ['seed'],
   openPark: ['seriesA', 'bridge'],
 }
@@ -91,8 +90,6 @@ function around(cells: readonly SiteCell[]): SiteCell[] {
 const glassCells = (park: ParkState): Set<SiteCell> => new Set(park.views.filter((v) => v.kind === 'glass').flatMap((v) => v.cells))
 
 const findPen = (park: ParkState, id: PenId): PenState | undefined => park.pens.find((p) => p.id === id)
-
-const hasMember = (park: ParkState, id: MemberId): boolean => park.detail.some((m) => m.id === id)
 
 /** Cells of the buildings a pen may not touch (r9). */
 function keepClearCells(park: ParkState): Set<SiteCell> {
@@ -185,7 +182,8 @@ export function buildingRefusals(park: ParkState, building: BuildingKind, corner
   if (!isCell(corner)) return [{ code: 'outsideSite', cells: [] }]
   const footprint = PARTS[building].footprint ?? { w: 1, h: 1 }
   const cells = buildingCells(building, corner)
-  const own = new Set(park[building] === corner ? cells : [])
+  // R39: a command center placed is always another one, so it never stands on one already there.
+  const own = new Set(building !== 'bunker' && park[building] === corner ? cells : [])
   const out: Refusal[] = []
   if (cells.length < footprint.w * footprint.h) out.push({ code: 'outsideSite', cells })
   out.push(...groundRefusals(park, cells, false, own))
@@ -198,11 +196,17 @@ export function buildingRefusals(park: ParkState, building: BuildingKind, corner
     out.push({ code: 'notSouthEdge', corner })
   }
   // r41: at least 10 cells from the bunker and within 10 of the walk, straight line, both ways round.
+  // R39: from every command center, since the player may move into any of them.
   const strongpoint = building === 'strongpoint' ? corner : park.strongpoint
-  const bunker = building === 'bunker' ? corner : park.bunker
-  if ((building === 'strongpoint' || building === 'bunker') && strongpoint !== null && bunker !== null) {
-    const d = straightCells(strongpoint, bunker)
+  const centers = building === 'bunker' ? [corner] : building === 'strongpoint' ? commandCenterCorners(park) : []
+  if (strongpoint !== null && centers.length > 0) {
+    const d = Math.min(...centers.map((b) => straightCells(strongpoint, b)))
     if (d < PLACEMENT.strongpointMinCellsFromBunker) out.push({ code: 'strongpointTooCloseToBunker', cells: d, min: PLACEMENT.strongpointMinCellsFromBunker })
+  }
+  // Found by play (R39): a command center across the river left the player stranded at night.
+  if ((building === 'bunker' || building === 'strongpoint') && park.visitorCenter !== null && cells.every((c) => park.terrain[c] !== 'water')) {
+    const reach = dryReach(park)
+    if (!cells.some((c) => reach.has(c))) out.push({ code: 'cutOffByWater', corner })
   }
   if (building === 'strongpoint') {
     if (park.walk.length === 0) out.push({ code: 'missing', what: 'walk' })
@@ -254,25 +258,27 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
   switch (command.kind) {
     case 'placeBuilding': {
       const { building, corner } = command
-      if (park[building] !== null) return refuse({ code: 'alreadyPlaced', building })
+      // R39: more than one command center; one strongpoint.
+      if (building === 'strongpoint' && park.strongpoint !== null) return refuse({ code: 'alreadyPlaced', building })
       return { refusals: buildingRefusals(park, building, corner), costM: eachCost(building), riskPoints: 0 }
     }
 
+    case 'occupy':
+      return park.otherCenters.includes(command.corner) ? { refusals: [], costM: 0, riskPoints: 0 } : refuse({ code: 'notACenter', corner: command.corner })
+
     case 'placePen': {
-      const { species, corner, errand } = command
+      const { species, corner } = command
       const spec = SPECIES[species]
       const out: Refusal[] = []
       if (round === 'seed') {
         if (!spec.builder.starter) out.push({ code: 'notStarter', species })
         if (park.pens.length > 0) out.push({ code: 'demoPenTaken' })
       }
-      if (errand !== null && !hasMember(park, errand)) out.push({ code: 'noSuchMember', member: errand })
       if (!isCell(corner)) return refuse(...out, { code: 'outsideSite', cells: [] })
       const cells = penCells({ species, corner })
       if (cells.length < spec.builder.side * spec.builder.side) out.push({ code: 'outsideSite', cells })
       out.push(...groundRefusals(park, cells, false), ...penTouchRefusals(park, cells, null))
-      const costM = penPrice(species, 1) + (errand === null ? MONEY.deliveryM : 0)
-      return { refusals: out, costM, riskPoints: errand === null ? 0 : RISK.errand.points }
+      return { refusals: out, costM: penPrice(species, 1) + MONEY.deliveryM, riskPoints: 0 }
     }
 
     case 'setTier': {
@@ -365,14 +371,6 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       return { refusals: [], costM: -refund.priceM * refundShare(round), riskPoints: 0 }
     }
 
-    case 'inspect': {
-      const out: Refusal[] = []
-      if (!findPen(park, command.pen)) out.push({ code: 'unknownPen', pen: command.pen })
-      if (!hasMember(park, command.cover)) out.push({ code: 'noSuchMember', member: command.cover })
-      if (inspectedPens(risk).has(command.pen)) out.push({ code: 'alreadyInspected', pen: command.pen })
-      return { refusals: out, costM: 0, riskPoints: RISK.inspect.points }
-    }
-
     case 'presentDemo':
       return { refusals: demoRefusals(park), costM: 0, riskPoints: 0 }
 
@@ -401,7 +399,7 @@ function removal(park: ParkState, risk: RiskRecord, target: PlacedRef, round: Bu
       if (!pen) return { refusal: { code: 'unknownPen', pen: target.pen } }
       const views = park.views.filter((v) => v.pen === pen.id).reduce((sum, v) => sum + viewPrice(v), 0)
       const tunnel = park.keeperTunnels.find((t) => t.pen === pen.id)
-      const delivery = round === 'seed' && !errandPens(risk).has(pen.id) ? MONEY.deliveryM : 0
+      const delivery = round === 'seed' ? MONEY.deliveryM : 0
       return { priceM: penPrice(pen.species, pen.tier) + delivery + views + (tunnel ? tunnel.cells.length * cellCost('keeperTunnel') : 0) }
     }
     case 'view': {
@@ -417,6 +415,8 @@ function removal(park: ParkState, risk: RiskRecord, target: PlacedRef, round: Bu
     }
     case 'building':
       return park[target.building] === null ? { refusal: { code: 'missing', what: target.building } } : { priceM: eachCost(target.building) }
+    case 'center':
+      return park.otherCenters.includes(target.corner) ? { priceM: eachCost('bunker') } : { refusal: { code: 'notACenter', corner: target.corner } }
   }
 }
 
@@ -429,7 +429,8 @@ function removal(park: ParkState, risk: RiskRecord, target: PlacedRef, round: Bu
 export function checkCommand(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): CommandCheck {
   const { refusals, costM, riskPoints } = assess(park, risk, command, round)
   const cashM = cashOf(park)
-  if (costM > cashM + MONEY_EPSILON) refusals.push({ code: 'cannotAfford', costM, cashM })
+  // A free command (moving in, ordering stops, opening) is never refused for want of money, even in debt.
+  if (costM > 0 && costM > cashM + MONEY_EPSILON) refusals.push({ code: 'cannotAfford', costM, cashM })
   const [head, ...rest] = refusals
   if (head) return { ok: false, refusals: [head, ...rest] }
   return { ok: true, costM, riskPoints }
@@ -437,8 +438,8 @@ export function checkCommand(park: ParkState, risk: RiskRecord, command: Builder
 
 /**
  * Applies a command that `checkCommand` accepts: charges its cost, assigns ids from `park.nextId`,
- * appends an errand to the risk record (r11). `inspect`, `presentDemo` and `openPark` are
- * the act's business (src/core/acts) and are refused here.
+ * moves the player between command centers (R39). `presentDemo` and `openPark` are the act's
+ * business (src/core/acts) and are refused here.
  */
 export function applyCommand(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): Applied | { readonly refusals: Refusals } {
   const check = checkCommand(park, risk, command, round)
@@ -452,13 +453,14 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
   const id = park.nextId
   switch (command.kind) {
     case 'placeBuilding':
+      // R39: the first command center is occupied from the moment it stands; the next ones wait.
+      if (command.building === 'bunker' && park.bunker !== null) return placed({ ...charged, otherCenters: [...park.otherCenters, command.corner] })
       return placed({ ...charged, [command.building]: command.corner })
+    case 'occupy':
+      return placed({ ...charged, bunker: command.corner, otherCenters: [...park.otherCenters.filter((c) => c !== command.corner), ...(park.bunker === null ? [] : [park.bunker])] })
     case 'placePen': {
       const pen: PenState = { id: penId(id), species: command.species, corner: command.corner, tier: 1, dve: 0 }
-      const next = { ...charged, pens: [...park.pens, pen], nextId: id + 1 }
-      if (command.errand === null) return placed(next)
-      const act: RiskAct = { kind: 'errand', pen: pen.id, member: command.errand, points: RISK.errand.points }
-      return { ...placed(next, [{ kind: 'riskTaken', risk: 'errand', points: act.points, member: act.member }]), risk: { acts: [...risk.acts, act] } }
+      return placed({ ...charged, pens: [...park.pens, pen], nextId: id + 1 })
     }
     case 'setTier':
       return placed({ ...charged, pens: park.pens.map((p) => (p.id === command.pen ? { ...p, tier: command.tier } : p)) })
@@ -485,7 +487,6 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
     }
     case 'remove':
       return { park: removeTarget(charged, command.target), risk, events: [{ kind: 'removed', refundM: -check.costM }] }
-    case 'inspect':
     case 'presentDemo':
     case 'openPark':
       return { refusals: [{ code: 'notNow', command: command.kind, round }] }
@@ -538,8 +539,14 @@ function removeTarget(park: ParkState, target: PlacedRef): ParkState {
       return { ...park, stations: park.stations.filter((s) => s !== target.cell) }
     case 'tunnel':
       return { ...park, keeperTunnels: park.keeperTunnels.filter((t) => t.pen !== target.pen) }
-    case 'building':
-      return { ...park, [target.building]: null }
+    case 'building': {
+      // R39: when the occupied command center goes, the player moves into the next one standing.
+      if (target.building !== 'bunker') return { ...park, [target.building]: null }
+      const [next = null, ...rest] = park.otherCenters
+      return { ...park, bunker: next, otherCenters: rest }
+    }
+    case 'center':
+      return { ...park, otherCenters: park.otherCenters.filter((c) => c !== target.corner) }
   }
 }
 
@@ -559,6 +566,7 @@ const BUILDING_NAME: Readonly<Record<PlacedBuilding, string>> = {
 
 const COMMAND_NAME: Readonly<Record<BuilderCommandKind, string>> = {
   placeBuilding: 'place that building',
+  occupy: 'move to another command center',
   placePen: 'build a pen',
   setTier: 'change a fence',
   extendWalk: 'lay the guest walk',
@@ -569,7 +577,6 @@ const COMMAND_NAME: Readonly<Record<BuilderCommandKind, string>> = {
   placeStation: 'place a security station',
   placeTunnel: 'dig a keeper tunnel',
   remove: 'remove that',
-  inspect: 'inspect a pen',
   presentDemo: 'present the demo',
   openPark: 'open the park',
 }
@@ -603,6 +610,8 @@ export function describeRefusal(refusal: Refusal): string {
       return 'That does not fit on the site.'
     case 'onWater':
       return `Nothing can be built on water: ${plural(refusal.cells.length, 'cell')} would be.`
+    case 'cutOffByWater':
+      return 'Water cuts it off from the visitor center: nobody could walk out of it.'
     case 'occupied':
       return refusal.by === 'walk' ? 'The guest walk is already there.' : `A ${refusal.by === 'building' ? 'building' : refusal.by} is already there.`
     case 'penTouches':
@@ -637,14 +646,12 @@ export function describeRefusal(refusal: Refusal): string {
       return 'There is no such viewing point.'
     case 'alreadyPlaced':
       return `The ${BUILDING_NAME[refusal.building]} is already placed.`
-    case 'noSuchMember':
-      return 'There is no such member of your detail.'
+    case 'notACenter':
+      return 'There is no other command center there.'
     case 'notStarter':
       return `The demo pen needs a starter species, and the ${SPECIES[refusal.species].name} is not one.`
     case 'demoPenTaken':
       return 'The seed round pays for one demo pen.'
-    case 'alreadyInspected':
-      return 'That pen has already been inspected.'
     case 'trimTooLong':
       return `The guest walk has ${plural(refusal.length, 'cell')}; you cannot take up ${refusal.count}.`
     case 'missing':

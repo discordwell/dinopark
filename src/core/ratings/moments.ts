@@ -116,7 +116,7 @@ function momentFactors(
   if (deck) thrill.push(times('feeding deck (r21)', BONUS.deckThrill, CITE.bonus))
   if (ridge) thrill.push(times('ridge viewing point', BONUS.ridgeThrill, CITE.bonus))
   if (d.facts.hungry) thrill.push(times('hungry predator (r15)', BONUS.hungryThrill, CITE.bonus))
-  if (d.facts.inspected) thrill.push(times('sweet spot (r42)', BONUS.sweetSpotThrill, CITE.bonus))
+  if (d.facts.watched) thrill.push(times('sweet spot (r42, R39)', BONUS.sweetSpotThrill, CITE.bonus))
   if (reveal) thrill.push(times('reveal', BONUS.revealThrill, CITE.reveal))
   if (finale) thrill.push(times('finale', BONUS.finaleThrill, CITE.finale))
   const fear: Factor[] = [times(`${spec.name} menace`, spec.builder.menace, CITE.fear), times(`proximity fear: ${d.gap}`, PROXIMITY[d.gap].fear, CITE.fear)]
@@ -174,7 +174,7 @@ export function momentsWith(
   ;(options.exhibits ?? []).forEach((exhibit, i) => {
     const pen = (exhibit.pen === null ? undefined : park.pens.find((p) => p.id === exhibit.pen)) ?? exhibitPen(exhibit.species, i)
     const view: ViewState = { id: viewId(-1 - i), pen: pen.id, kind: 'platform', cells: [], dve: 0 }
-    const penFacts = facts.get(pen.id) ?? { pen: pen.id, cells: [], fenceCells: 0, gate: 0 as SiteCell, habitat: false, hungry: false, tunnel: false, deck: false, defect: false, inspected: false }
+    const penFacts = facts.get(pen.id) ?? { pen: pen.id, cells: [], fenceCells: 0, gate: 0 as SiteCell, habitat: false, hungry: false, tunnel: false, deck: false, defect: false, watched: false }
     last += 1
     drafts.push({ view, pen, facts: penFacts, gap: 'fence', at: last, stretch: 1 })
   })

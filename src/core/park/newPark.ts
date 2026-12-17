@@ -25,6 +25,7 @@ export function newPark(mapSeed: number): ParkState {
     spentM: eachCost('visitorCenter') + eachCost('lab'),
     detail: ROSTER.map((name, i) => ({ id: memberId(i), name })),
     bunker: null,
+    otherCenters: [],
     strongpoint: null,
     stations: [],
     pens: [],

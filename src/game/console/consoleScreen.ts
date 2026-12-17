@@ -1,13 +1,14 @@
 /** Unit `park-screens`. The console (R9): a small live map, the alarms with stun or lethal and a station, teams walking, the day clock. */
-import type { AlarmId, SiteCell, ViewId } from '../../contract/ids.ts'
+import type { AlarmId, SiteCell } from '../../contract/ids.ts'
 import type { OpsSpeed } from '../../contract/operations.ts'
 import type { Rounds } from '../../contract/park.ts'
 import type { ConsoleView } from '../../contract/view.ts'
+import { ADVISOR_TIMING, CONSOLE_LINES } from '../../core/data/advisor.ts'
 import { FUNDING } from '../../core/data/economy.ts'
 import { HURT } from '../../core/data/operations.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { alarmId, cellAt, cellX, cellY, viewId } from '../../core/ids.ts'
+import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { createPanel, esc, money, mountOverlay } from '../builder/panels.ts'
 import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
@@ -27,7 +28,6 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
 
 export const mountConsole: MountConsole = (host) => {
   const rounds = new Map<AlarmId, Rounds>()
-  let deck: ViewId | null = null
   let scene: TopDownScene | null = null
   let last: ConsoleView | null = null
 
@@ -37,6 +37,31 @@ export const mountConsole: MountConsole = (host) => {
   host.overlay.append(style)
   const advisor = createAdvisor(host.overlay)
   let numbersOpen = false
+  /** What the advisor has reacted to: alarms whose guests were hurt, and the last day's report (R68). */
+  const hurtSeen = new Set<AlarmId>()
+  let reportedDay = 0
+  const REPORT_FACE = { hurt: 'concerned', caught: 'pleased', nearMiss: 'neutral', loved: 'pleased' } as const
+  const react = (v: ConsoleView) => {
+    for (const a of v.alarms) {
+      if (!a.guestsHurt || hurtSeen.has(a.alarm)) continue
+      hurtSeen.add(a.alarm)
+      advisor.react(CONSOLE_LINES.guestHurt, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
+    }
+    // R68: each day ends with one line, said by the advisor (the first-timer: "most days nothing happens").
+    const report = v.dayReport
+    if (report && report.day > reportedDay) {
+      reportedDay = report.day
+      advisor.react(report.line, ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
+    }
+  }
+  /** R68: the day's one number, on the cell it happened at, until the next day starts. */
+  const reportLabel = (v: ConsoleView) => {
+    const r = v.dayReport
+    if (!r) return []
+    const n = Math.round(r.moved.value)
+    const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : `$${n.toLocaleString('en-US')}`
+    return [{ x: (cellX(r.cell) + 0.5) * CELL_WORLD_METRES, z: (cellY(r.cell) + 0.5) * CELL_WORLD_METRES, text: `${value} ${r.moved.label}`, kind: r.kind === 'hurt' ? 'alarm' : 'stop' }]
+  }
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
     if (!view) return
@@ -66,15 +91,6 @@ export const mountConsole: MountConsole = (host) => {
       case 'ringBell':
         host.console({ kind: 'ringBell' })
         break
-      case 'deck':
-        deck = data.value ? viewId(Number(data.value)) : null
-        break
-      case 'testRide': {
-        const spotter = view.testRide.spotter
-        const chosen = deck ?? view.testRide.decks[0] ?? null
-        if (spotter !== null && chosen !== null) host.console({ kind: 'testRide', deck: chosen, spotter })
-        break
-      }
     }
   }
   const top = createPanel(host.overlay, 'dp-top', onAction)
@@ -118,17 +134,11 @@ export const mountConsole: MountConsole = (host) => {
     if (v.canStartDay) parts.push(`<button data-action="startDay" class="go">Start day ${v.day + 1}</button>`)
     if (v.canRingBell) parts.push('<button data-action="ringBell" class="go">Ring the IPO bell</button>')
     if (v.canRebuild) parts.push('<button data-action="rebuild">Rebuild</button>')
-    if (!v.testRide.taken && v.testRide.decks.length > 0 && v.canStartDay) {
-      parts.push(`<select data-action="deck" aria-label="Deck">${v.testRide.decks.map((d, i) => `<option value="${d}" ${deck === d ? 'selected' : ''}>Deck ${i + 1}</option>`).join('')}</select>`)
-      parts.push('<button data-action="testRide" title="Dangerous. Investors will love it.">Book the test ride</button>')
-    }
-    // R33: the booking answers with a line: booked for which day, then what it earned.
-    if (v.testRide.status) parts.push(`<div class="dim">${esc(v.testRide.status)}</div>`)
     return parts.join('')
   }
 
   const rightHtml = (v: ConsoleView) => {
-    const head = `<div class="dp-head"><b>Numbers</b><button class="fold" data-action="fold" aria-label="${numbersOpen ? 'Close' : 'Open'} the numbers">${numbersOpen ? '&#9656;' : '&#9666;'}</button></div>`
+    const head = `<div class="dp-head" data-action="fold"><b>Numbers</b><button class="fold" data-action="fold" aria-label="${numbersOpen ? 'Close' : 'Open'} the numbers">${numbersOpen ? '&#9656;' : '&#9666;'}</button></div>`
     if (!numbersOpen) return head
     return [
       head,
@@ -158,7 +168,7 @@ export const mountConsole: MountConsole = (host) => {
       scene ??= createTopDownScene(host, { width: view.site.width, height: view.site.height, cellWorldMetres: CELL_WORLD_METRES })
       const labels = view.alarms.flatMap((a) =>
         a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
-      )
+      ).concat(reportLabel(view))
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, opening: view.opening, commandCenters: view.commandCenters })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)
@@ -166,6 +176,7 @@ export const mountConsole: MountConsole = (host) => {
       left.el.hidden = leftBody === ''
       right.set(rightHtml(view))
       right.el.classList.toggle('folded', !numbersOpen)
+      react(view)
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
     },

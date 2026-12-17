@@ -123,7 +123,7 @@ describe('R67: the advisor names what closes the gap', () => {
     const thrill = buildPark(PLANS.THRILL_SEEKER)
     const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
     const incident = { day: 1, pen: penId(0), team: thrill.stations[0] as SiteCell, rounds: 'stun' as const, pathCells: 9, incident: thrill.views[0]?.id ?? viewId(0), injured: null }
-    const park: ParkState = { ...thrill, operations: { events: Array.from({ length: 7 }, () => incident), testRideDay: null, bridgeRounds: 1 } }
+    const park: ParkState = { ...thrill, operations: { events: Array.from({ length: 7 }, () => incident), bridgeRounds: 1 } }
     expect(ratePark(park, thrillRisk).valuationM).toBeGreaterThan(FUNDING.ipoGateM * 1.2)
     expect(gateReport(park, thrillRisk, 'ipo').reached).toBe(false)
     const line = builderAdvice({ version: 1, act: 'build', seed: seedOf(1), park, risk: thrillRisk, round: 'bridge' }, [], null)

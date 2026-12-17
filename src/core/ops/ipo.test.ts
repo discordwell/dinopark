@@ -1,5 +1,5 @@
 /**
- * Unit `ops`: the bell, the bridge round and the sale (r57 to r60), the test ride (r43) and the
+ * Unit `ops`: the bell, the bridge round and the sale (r57 to r60), the seat's daily risk (R39) and the
  * rebuild (r56), with the other units' functions replaced by stand-ins so these tests do not wait
  * for them. ops.test.ts plays the same act against the real units.
  */
@@ -7,13 +7,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { Advance, GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { ConsoleCommand } from '../../contract/operations.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark } from '../../contract/park.ts'
 import type { GateReport, IpoValuation } from '../../contract/ratings.ts'
 import { advanceIpo, ringBell } from '../acts/ipo.ts'
 import { advanceOperations, startOperations } from '../acts/operations.ts'
 import { FUNDING } from '../data/economy.ts'
 import { OPERATIONS } from '../data/operations.ts'
-import { RISK } from '../data/risk.ts'
+import { RISK, SEAT } from '../data/risk.ts'
+import { SITE } from '../data/scale.ts'
+import { occupancy, seatDistance, watchedPens } from '../park/facts.ts'
 import { cellAt, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 
@@ -27,7 +30,7 @@ vi.mock('../ratings/funding.ts', () => ({
     afterOperationsM: stand.totalM,
     drillCells: 5,
     drillLossM: 0,
-    testRideM: 0,
+    seatM: 0,
     totalM: stand.totalM,
     lines: [],
   }),
@@ -104,7 +107,7 @@ describe('the bell (r58 to r60)', () => {
 
   it('r59: the second miss sells the park, and the breach still comes', () => {
     stand.totalM = FUNDING.ipoGateM - 1
-    const bridged: OpenPark = { ...opening, operations: { events: [], testRideDay: null, bridgeRounds: 1 } }
+    const bridged: OpenPark = { ...opening, operations: { events: [], bridgeRounds: 1 } }
     const ipo = ringBell(atBell(bridged))
     expect(ipo.outcome).toBe('sold')
     expect(ipo.park.operations.bridgeRounds).toBe(2)
@@ -113,30 +116,44 @@ describe('the bell (r58 to r60)', () => {
   })
 })
 
-describe('the test ride (r43, r44, r45, R33)', () => {
-  it('r43, R33: booked between days, it is taken as the next day starts, after the day is rolled, records the risk once, and the day runs on the console', () => {
-    let act = startOperations(seedOf(2), opening, freshRisk, 1)
-    act = ok(advanceOperations(act, tick({ kind: 'testRide', deck: viewId(5), spotter: memberId(5) }))).state as OperationsAct
-    expect(act.risk.acts).toEqual([])
+describe('the seat (R39, r44, r45)', () => {
+  /** The park with its command center on a free cell: within the watch of pen 0, or watching no pen. */
+  const seatedAt = (near: boolean): OpenPark => {
+    const taken = occupancy(opening)
+    const pen = opening.pens[0]
+    if (!pen) throw new Error('no pen')
+    const corner = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).find(
+      (c) => !taken.has(c) && (near ? seatDistance(c, pen) <= SEAT.watchCells : watchedPens(opening, c).length === 0),
+    )
+    if (corner === undefined) throw new Error('no free cell')
+    return { ...opening, bunker: corner, otherCenters: [opening.bunker as SiteCell] }
+  }
+
+  it('R39, r44: each day begun in a seat that watches a pen records the risk once, naming that pen and the member on watch by turns', () => {
+    const park = seatedAt(true)
+    const [pen] = watchedPens(park)
+    let act = startOperations(seedOf(2), park, freshRisk, 1)
     const started = ok(advanceOperations(act, tick({ kind: 'startDay' })))
     act = started.state as OperationsAct
-    expect(started.events).toContainEqual({ kind: 'riskTaken', risk: 'testRide', points: RISK.testRide.points, member: memberId(5) })
-    expect(act.risk.acts).toEqual([{ kind: 'testRide', pen: null, member: memberId(5), points: RISK.testRide.points }])
-    expect(act.park.operations?.testRideDay).toBe(1)
+    const first = park.detail[0]!.id
+    expect(started.events).toContainEqual({ kind: 'riskTaken', risk: 'seat', points: RISK.seat.points, member: first })
+    expect(act.risk.acts).toEqual([{ kind: 'seat', pen: pen!.id, member: first, points: RISK.seat.points }])
     expect(act.ops.phase).toEqual({ phase: 'day', tickInDay: tickOf(1) })
-    // Run the day out, answering nothing but alarms with the first station.
     let state = act
-    const events: GameEvent[] = []
     while (state.ops.phase.phase === 'day') {
       const loose = state.ops.alarms.find((a) => a.state.phase === 'loose')
       const station = state.park.stations[0]
       const command: ConsoleCommand | null = loose && station !== undefined ? { kind: 'dispatch', alarm: loose.id, station, rounds: 'lethal' } : null
-      const next = ok(advanceOperations(state, tick(command)))
-      events.push(...next.events)
-      state = next.state as OperationsAct
+      state = ok(advanceOperations(state, tick(command))).state as OperationsAct
     }
-    expect(events).toContainEqual({ kind: 'dayEnded', day: 1 })
-    expect(advanceOperations(state, tick({ kind: 'testRide', deck: viewId(0), spotter: memberId(4) }))).toMatchObject({ ok: false, refusal: { code: 'testRideTaken' } })
+    const second = ok(advanceOperations(state, tick({ kind: 'startDay' }))).state as OperationsAct
+    expect(second.risk.acts.map((a) => a.member)).toEqual([first, park.detail[1]!.id])
+  })
+
+  it('R39: a day begun in a seat that watches no pen records nothing', () => {
+    const started = ok(advanceOperations(startOperations(seedOf(2), seatedAt(false), freshRisk, 1), tick({ kind: 'startDay' })))
+    expect((started.state as OperationsAct).risk.acts).toEqual([])
+    expect(started.events.some((e) => e.kind === 'riskTaken')).toBe(false)
   })
 })
 
@@ -147,7 +164,7 @@ describe('the rebuild (r56)', () => {
     const after = next.state as OperationsAct
     expect(stand.checked).toEqual(['setTier:betweenDays'])
     expect(after.park.pens[0]?.tier).toBe(3)
-    expect(after.park.operations).toEqual({ events: [], testRideDay: null, bridgeRounds: 0 })
+    expect(after.park.operations).toEqual({ events: [], bridgeRounds: 0 })
     expect(next.events).toEqual([{ kind: 'placed', command: 'setTier', costM: 1 }])
     const station = cellAt(1, 1)
     if (station === null) throw new Error('off site')

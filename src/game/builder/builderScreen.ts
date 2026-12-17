@@ -10,19 +10,21 @@ import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
 import { PLAN_COLOUR, PLAN_LOOK, SPECIES_COLOUR } from '../../core/data/planLook.ts'
+import { VALUE_CAUSES } from '../../core/data/economy.ts'
+import { PARTS } from '../../core/data/parts.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
 import { describeRefusal } from '../../core/park/commands.ts'
-import { expectLineOn, isLargePredator } from '../../core/view/advisor.ts'
-import { ghostCommand, resultLine } from '../../core/view/builderView.ts'
+import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
+import { ghostCommand } from '../../core/view/builderView.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
-import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
-import { glyph } from './glyphs.ts'
+import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay } from './panels.ts'
 import { createPick } from './pick.ts'
-import { createTopDownScene, type CellMark, type MarkLine, type PlanFrame, type TopDownScene } from './topDownScene.ts'
+import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
 const ROUND_NAME = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' } as const
 
@@ -45,6 +47,12 @@ const HINT: Readonly<Record<string, PaletteEntry['group']>> = {
   view: 'walk',
   walkLoop: 'walk',
   regulation: 'security',
+  // R67's asks, keyed by kind before the colon: an animal, a deck or another look, a lighter fence.
+  animal: 'pens',
+  short: 'pens',
+  deck: 'walk',
+  look: 'walk',
+  lighter: 'fences',
 }
 
 /** How the held part is placed, in a few words. */
@@ -53,17 +61,16 @@ const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
   building: 'Click open ground.',
   pen: 'Click open ground.',
   tier: 'Click a pen.',
-  walk: 'Click in line with the walk’s end.',
+  walk: 'Click in line with the walk’s end. Click the walk to take it back to there.',
   view: 'Click right beside a pen.',
   glass: 'Click a pen in line with the walk.',
   station: 'Click near the walk.',
   tunnel: 'Click a pen.',
   remove: 'Click what to take away.',
-  inspectPen: 'Click a pen.',
 }
 
 /** Why a part will not go here, in a few words. */
-function shortWhy(r: Refusal): string {
+function shortWhy(r: Refusal, walk: BuilderView['walkState'] = 'open'): string {
   switch (r.code) {
     case 'notNow':
       return 'Not this round'
@@ -71,6 +78,8 @@ function shortWhy(r: Refusal): string {
       return 'Off the site'
     case 'onWater':
       return 'On water'
+    case 'cutOffByWater':
+      return 'Cut off by water'
     case 'occupied':
       return 'Something’s there'
     case 'penTouches':
@@ -80,7 +89,8 @@ function shortWhy(r: Refusal): string {
     case 'notOnWalk':
       return 'Must be on the walk'
     case 'walkNotJoined':
-      return 'Must join the walk'
+      // First-timer, 2026-12-17: "Must join the walk" with no walk yet, and beside a loop already closed.
+      return walk === 'none' ? 'Start beside the visitor center' : walk === 'closed' ? 'The loop is closed: click the walk to take it back' : 'Must join the walk’s end'
     case 'walkNotClosed':
       return 'The walk must loop back'
     case 'cannotSeePen':
@@ -92,7 +102,7 @@ function shortWhy(r: Refusal): string {
     case 'notSouthEdge':
       return 'South edge only'
     case 'strongpointTooCloseToBunker':
-      return `${r.min} cells from the command center`
+      return `${r.cells} cells from the command center; at least ${r.min}`
     case 'strongpointTooFarFromWalk':
       return `Within ${r.max} cells of the walk`
     case 'alreadyPlaced':
@@ -107,6 +117,8 @@ function shortWhy(r: Refusal): string {
 }
 
 /** The palette entry's short name: the label without its unit. */
+/** The width of a pen tile's pip at 10. */
+const PIP_PX = 36
 const shortName = (e: PaletteEntry) => e.label.replace(/ \(per (fence )?cell\)$/, '').replace(/ fence$/, '').replace(/ pen \((\d)x\d\)$/, '')
 
 /** A key for the entry that stays put as its member or price change (the scripted by-hand player finds tiles by it). */
@@ -128,7 +140,7 @@ export function entryKey(tool: BuilderTool): string {
 const sameEntry = (a: BuilderTool, b: BuilderTool) => entryKey(a) === entryKey(b)
 
 /** Parts placed once: after one lands the pointer goes back to looking. */
-const ONE_OFF: ReadonlySet<BuilderTool['tool']> = new Set(['building', 'pen', 'tunnel', 'inspectPen'])
+const ONE_OFF: ReadonlySet<BuilderTool['tool']> = new Set(['building', 'pen', 'tunnel'])
 
 /** What moved a number, in a word or two: the part the player placed. */
 function causeOf(command: BuilderCommand): string {
@@ -211,10 +223,10 @@ export const mountBuilder: MountBuilder = (host) => {
   host.overlay.append(style)
   const advisor = createAdvisor(host.overlay)
   /** A line said once a session. */
-  const once = (key: string, text: string, seconds: number, delay = 0) => {
+  const once = (key: string, text: string, seconds: number, delay = 0, face: Face = 'neutral') => {
     if (said.has(key)) return
     said.add(key)
-    advisor.react(text, seconds, delay)
+    advisor.react(text, seconds, delay, face)
   }
 
   const send = (view: BuilderView, command: BuilderCommand) => {
@@ -227,15 +239,12 @@ export const mountBuilder: MountBuilder = (host) => {
     const result = host.act({ act: view.act, input: { kind: 'command', command } })
     if (result.ok) {
       cause = causeOf(command)
-      if (command.kind === 'placeView') advisor.react(REACTION_LINES.viewPlaced, ADVISOR_TIMING.reactionSeconds)
-      if (command.kind === 'placeStation') once('station', REACTION_LINES.stationPlaced, ADVISOR_TIMING.reactionSeconds)
-      if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds)
-      // R33: a risky act resolves at once and the advisor says what came of it, long enough to read.
-      const answer = resultLine(result.events)
-      if (answer) advisor.react(answer, ADVISOR_TIMING.ownerLineSeconds)
+      if (command.kind === 'placeView') advisor.react(REACTION_LINES.viewPlaced, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
+      if (command.kind === 'placeStation') once('station', REACTION_LINES.stationPlaced, ADVISOR_TIMING.reactionSeconds, 0, 'dry')
+      if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds, 0, 'dry')
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
-      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0]) : 'Not now'
+      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0], view.walkState) : 'Not now'
       advisor.react(REACTION_LINES.refused.replace('{why}', `${why.replace(/\.$/, '')}.`), ADVISOR_TIMING.refusalSeconds)
     }
   }
@@ -252,9 +261,8 @@ export const mountBuilder: MountBuilder = (host) => {
       case 'tool': {
         const entry = view.palette.find((e) => entryKey(e.tool) === data.key)
         pickTool(entry ? entry.tool : { tool: 'inspect' })
-        // On a small window the drawer closes once a part is in hand, so the site shows; a pen keeps
-        // it open for its escort.
-        if (entry && (entry.tool.tool !== 'pen' || view.round === 'seed') && small()) folded.left = true
+        // On a small window the drawer closes once a part is in hand, so the site shows.
+        if (entry && small()) folded.left = true
         break
       }
       case 'group': {
@@ -268,9 +276,6 @@ export const mountBuilder: MountBuilder = (host) => {
         folded[key] = !folded[key]
         break
       }
-      case 'escort':
-        if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: cursor.tool.errand === null ? view.escort : null })
-        break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
         break
@@ -332,7 +337,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const cash = figureHtml(figures.cash, `<b>${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
       ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, `Value <b>${money(v.ratings.valuationM)}</b><span class="dim"> / ${money(v.ratings.gate.targetM)}</span>`, moneyDelta)
+      : figureHtml(figures.score, `Value <b>${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
       `<span class="round">${ROUND_NAME[v.round]}</span>`,
@@ -349,7 +354,12 @@ export const mountBuilder: MountBuilder = (host) => {
     const on = sameEntry(e.tool, cursor.tool)
     const cls = ['dp-tile', on ? 'on' : '', e.affordable ? '' : 'poor'].join(' ')
     const price = e.costM > 0 ? money(e.costM) : ''
-    return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(e.label)}">${glyph(e.tool)}<span class="nm">${esc(shortName(e))}</span><span class="pr">${price}</span></button>`
+    // An animal says what it is for without words: two pips, wonder and fear (first-timer, 2026-12-17: "which one is the right one?").
+    const s = e.tool.tool === 'pen' ? SPECIES[e.tool.species] : null
+    const pip = (cls: string, of: number) => `<i class="${cls}" style="width:${PIP_PX}px"><b style="width:${Math.round((Math.min(10, of) / 10) * PIP_PX)}px"></b></i>`
+    const name = s ? `<span class="nm">${esc(shortName(e))}<span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span></span>` : `<span class="nm">${esc(shortName(e))}</span>`
+    const title = s ? `${e.label}. ${s.builder.meaning} Gold: wonder ${s.builder.awe}. Red: fear ${s.builder.menace}.` : e.label
+    return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(title)}">${glyph(e.tool)}${name}<span class="pr">${price}</span></button>`
   }
 
   const toolCardHtml = (v: BuilderView) => {
@@ -357,11 +367,6 @@ export const mountBuilder: MountBuilder = (host) => {
     const entry = v.palette.find((e) => sameEntry(e.tool, tool))
     if (!entry || tool.tool === 'inspect') return ''
     const parts = [`<div class="dp-tool"><p>${esc(HOW[tool.tool])}</p>`]
-    if (tool.tool === 'pen' && v.round !== 'seed') {
-      // r10, r11: an escort waives the delivery; the act is risky (R2), said without naming anyone (R37).
-      const on = tool.errand !== null
-      parts.push(`<button data-action="escort" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? '&#10003; ' : ''}Send a guard with it: no delivery fee, some risk</button>`)
-    }
     if (tool.tool === 'walk' && v.route.length > 0) parts.push('<button data-action="trim">Undo last walk cell</button>')
     if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Show coverage (R)</button>`)
     parts.push('<button data-action="putDown" class="ghost">Put down (Esc)</button></div>')
@@ -371,12 +376,12 @@ export const mountBuilder: MountBuilder = (host) => {
   const leftHtml = (v: BuilderView) => {
     const held = v.palette.find((e) => sameEntry(e.tool, cursor.tool))
     const open = openGroup ?? held?.group ?? null
-    const head = `<div class="dp-head"><b>Build</b><button class="fold" data-action="fold" data-fold="left" aria-label="${folded.left ? 'Open' : 'Close'} the palette">${folded.left ? '&#9656;' : '&#9666;'}</button></div>`
+    const head = `<div class="dp-head" data-action="fold" data-fold="left"><b>Build</b><button class="fold" data-action="fold" data-fold="left" aria-label="${folded.left ? 'Open' : 'Close'} the palette">${folded.left ? '&#9656;' : '&#9666;'}</button></div>`
     const groups = GROUPS.map((g) => {
       const entries = v.palette.filter((e) => e.group === g.key && e.shown)
       if (entries.length === 0) return ''
       const isOpen = open === g.key
-      const hint = HINT[v.advice.key] === g.key && !isOpen && held?.group !== g.key
+      const hint = HINT[v.advice.key.split(':')[0] ?? ''] === g.key && !isOpen && held?.group !== g.key
       return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${entries.map(tileHtml).join('')}</div>` : ''}</div>`
     }).join('')
     return head + `<div class="dp-body">${groups}${toolCardHtml(v)}</div>`
@@ -387,7 +392,7 @@ export const mountBuilder: MountBuilder = (host) => {
   const rightHtml = (v: BuilderView) => {
     const r = v.ratings
     const g = r.gate
-    const head = `<div class="dp-head"><b>Numbers</b><button class="fold" data-action="fold" data-fold="right" aria-label="${folded.right ? 'Open' : 'Close'} the numbers">${folded.right ? '&#9666;' : '&#9656;'}</button></div>`
+    const head = `<div class="dp-head" data-action="fold" data-fold="right"><b>Numbers</b><button class="fold" data-action="fold" data-fold="right" aria-label="${folded.right ? 'Open' : 'Close'} the numbers">${folded.right ? '&#9666;' : '&#9656;'}</button></div>`
     if (folded.right) return head
     const parts: string[] = [head, '<div class="dp-body">']
     if (v.demo) {
@@ -435,17 +440,21 @@ export const mountBuilder: MountBuilder = (host) => {
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
     if (!g) return v.hoverName ? { html: esc(v.hoverName), ok: true } : null
-    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0]) : 'Not here')}</span>`, ok: false }
-    const lines = [g.costM > 0 ? money(g.costM) : 'Free']
+    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState) : 'Not here')}</span>`, ok: false }
+    // R39: the look tool over another command center moves in.
+    const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after
     if (after) {
       if (v.demo) {
         const d = after.thrill - v.demo.thrill
         if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Thrill ${signed(d)}</span>`)
-      } else {
-        const d = after.valuationM - v.ratings.valuationM
-        if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Value ${moneyDelta(d)}</span>`)
       }
+    }
+    // R66: the honest change in value and its cause; a pen nobody sees yet says what it adds once seen.
+    const value = !v.demo ? g.value : null
+    if (value) {
+      if (Math.abs(value.deltaM) >= 0.05) lines.push(`<span class="${value.deltaM >= 0 ? 'up' : 'down'}">Value ${moneyDelta(value.deltaM)}</span> <span class="dim">${esc(VALUE_CAUSES[value.cause])}</span>`)
+      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>`)
     }
     return { html: lines.join(' '), ok: true }
   }
@@ -464,21 +473,11 @@ export const mountBuilder: MountBuilder = (host) => {
     tip.style.transform = `translate(${x}px, ${y}px)`
   }
 
-  const marksOf = (v: BuilderView): { marks: CellMark[]; lines: MarkLine[] } => {
+  const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
     if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
-    if (v.ghost) for (const cell of v.ghost.cells) marks.push({ cell, colour: v.ghost.ok ? PLAN_COLOUR.ghostOk : PLAN_COLOUR.ghostBad, opacity: 0.6 })
-    const penCell = new Map(v.pens.map((p) => [p.pen as number, { x: p.x + p.span / 2, z: p.z + p.span / 2 }]))
-    const M = v.site.cellWorldMetres
-    const lines = v.hungryLinks.flatMap((l) => {
-      const from = penCell.get(l.from)
-      const to = penCell.get(l.to)
-      if (!from || !to) return []
-      const a = Math.floor(from.z / M) * v.site.width + Math.floor(from.x / M)
-      const b = Math.floor(to.z / M) * v.site.width + Math.floor(to.x / M)
-      return [{ from: a as SiteCell, to: b as SiteCell, colour: PLAN_COLOUR.hungry }]
-    })
-    return { marks, lines }
+    if (v.ghost) for (const cell of v.ghost.cells) marks.push({ cell, colour: v.ghost.ok ? PLAN_COLOUR.ghostOk : PLAN_COLOUR.ghostBad, opacity: v.ghost.ok ? PLAN_LOOK.ghostOkOpacity : PLAN_LOOK.ghostBadOpacity })
+    return marks
   }
 
   /**
@@ -493,7 +492,9 @@ export const mountBuilder: MountBuilder = (host) => {
     beat = null
     host.overlay.classList.remove('dp-beat')
     window.removeEventListener('pointerdown', skipBeat, true)
-    advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds)
+    // The view goes back to the park as it was (first-timer, 2026-12-17: the close-up stayed until zoomed out by hand).
+    scene?.glideBack(PLAN_LOOK.arrival.glideSeconds)
+    advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, 0, 'dry')
   }
   const skipBeat = (e: Event) => {
     // A click on the park only ends the beat (it places nothing); a click on a panel also does what it says.
@@ -532,13 +533,18 @@ export const mountBuilder: MountBuilder = (host) => {
             said.add('underwhelmed')
             startBeat(p)
           }
-        } else advisor.react(ARRIVAL_LINES[p.species], ADVISOR_TIMING.reactionSeconds)
+        } else advisor.react(ARRIVAL_LINES[p.species], ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
       }
     }
     previousPens = pens
     if (previous) {
-      if (v.demo && previous.demo && previous.demo.thrill < previous.demo.needed && v.demo.thrill >= v.demo.needed) advisor.react(REACTION_LINES.demoReached, ADVISOR_TIMING.reactionSeconds)
-      if (!v.demo && !previous.ratings.gate.reached && v.ratings.gate.reached) advisor.react(REACTION_LINES.gateReached, ADVISOR_TIMING.reactionSeconds)
+      if (v.demo && previous.demo && previous.demo.thrill < previous.demo.needed && v.demo.thrill >= v.demo.needed) advisor.react(REACTION_LINES.demoReached, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
+      if (!v.demo && !previous.ratings.gate.reached && v.ratings.gate.reached) advisor.react(REACTION_LINES.gateReached, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
+      // R39: a seat by the animals is called risky, and what it sees is said once a pen.
+      seatLines(previous, v).forEach((l, i) => {
+        if (l.key.startsWith('defect:')) once(l.key, l.text, ADVISOR_TIMING.reactionSeconds, i * ADVISOR_TIMING.reactionSeconds, 'pleased')
+        else advisor.react(l.text, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
+      })
       // R50: the owner's line naming a diplodocus waits until the park has one.
       if (expectLineOn() && previous.pensOnWalk <= 1 && v.pensOnWalk > 1) once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds)
     }
@@ -572,7 +578,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
       // The round's name heads the bar, so the money it brought needs no second label.
       figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
-      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')
+      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, false, '')
       react(view)
       if (beat) {
         beat.t += frameSeconds
@@ -580,17 +586,20 @@ export const mountBuilder: MountBuilder = (host) => {
       }
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
-      const { marks, lines } = marksOf(view)
       const M = view.site.cellWorldMetres
       const labels = [
-        ...view.pens.map((p) => ({ x: p.x + p.span / 2, z: p.z, text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species] })),
+        // A pen's name rides with its animal; a hungry predator says so on its own pen, at every zoom (r15).
+        ...view.pens.map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
+        ...view.pens.filter((p) => p.hungry).map((p) => ({ ...scene!.animalAt(p), text: 'Hungry', kind: 'need', lift: PLAN_LOOK.labelLift })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
+        // The two buildings the walk starts and ends at, named on the map (first-timer, 2026-12-17: 17 minutes closing the loop at the lab).
+        ...view.entities.filter((e) => e.key === 'building:visitorCenter' || e.key === 'building:lab').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS[e.key === 'building:lab' ? 'lab' : 'visitorCenter'].name, kind: 'place', lift: PLAN_LOOK.labelLift })),
       ]
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
       const guests = looped ? walkers(route, M, time) : []
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
     },

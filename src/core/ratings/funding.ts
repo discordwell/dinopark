@@ -9,8 +9,9 @@ import type { BreakdownLine, Gate, GapToGate, GateReport, IpoValuation } from '.
 import { BOARD, CITE, FUNDING, MISS_WHY, MONEY } from '../data/economy.ts'
 import { PARTS, VIEWS } from '../data/parts.ts'
 import { PLACEMENT } from '../data/regulation.ts'
+import { SEAT } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
-import { networkCells } from '../park/facts.ts'
+import { networkCells, watchedPens } from '../park/facts.ts'
 import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
 import { cellX, cellY } from '../ids.ts'
 import { demoMoment } from './moments.ts'
@@ -80,6 +81,12 @@ const line = (label: string, value: number, unit: BreakdownLine['unit'], factors
  * The IPO valuation, with what one more million is worth in it: of rating valuation
  * (`perRatingM`), after operations (`perAfterOperationsM`) and of the drill's loss (`perDrillM`).
  */
+/** R39: the command center the player occupies watches the headline's pen (r34). */
+export function seatSeesHeadline(park: ParkState): boolean {
+  const head = headlinePen(park)
+  return head !== null && watchedPens(park).some((p) => p.id === head.id)
+}
+
 function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perRatingM: number; readonly perAfterOperationsM: number; readonly perDrillM: number } {
   const ratingM = ratePark(park, risk).valuationM
   const events = park.operations?.events ?? []
@@ -94,11 +101,11 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
   const afterOperationsM = ratingM + incidentsM + killsM
   const d = drill(park, risk)
   const drillLossM = afterOperationsM * d.lossShare
-  const rode = risk.acts.some((a) => a.kind === 'testRide')
-  const ride = rode ? FUNDING.testRideValuationShare : 0
-  const testRideM = (afterOperationsM - drillLossM) * ride
+  const seen = seatSeesHeadline(park)
+  const ride = seen ? SEAT.valuationShare : 0
+  const seatM = (afterOperationsM - drillLossM) * ride
   // R69: the IPO valuation is never below zero, however many incidents and kills it carries.
-  const totalM = Math.max(0, afterOperationsM - drillLossM + testRideM)
+  const totalM = Math.max(0, afterOperationsM - drillLossM + seatM)
   const perDrillM = 1 + ride
   const perAfterOperationsM = (1 - d.lossShare) * perDrillM
   const perRatingM = (1 - FUNDING.incidentValuationShare * incidents - FUNDING.killValuationShare * kills.length) * perAfterOperationsM
@@ -111,13 +118,13 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
     ]),
     line('After operations', afterOperationsM, 'millions'),
     line(`Drill: ${d.cells} cells`, -drillLossM, 'millions', [{ label: 'share lost', op: 'times', value: -d.lossShare, rule: CITE.drill }]),
-    line(rode ? 'Test ride' : 'No test ride', testRideM, 'millions', [{ label: 'share added', op: 'times', value: ride, rule: CITE.testRide }]),
+    line(seen ? 'Run from beside the headline' : 'Run from afar', seatM, 'millions', [{ label: 'share added', op: 'times', value: ride, rule: CITE.seat }]),
     line('IPO valuation', totalM, 'millions'),
   ]
-  return { ratingM, incidentsM, killsM, afterOperationsM, drillCells: d.cells, drillLossM, testRideM, totalM, lines, perRatingM, perAfterOperationsM, perDrillM }
+  return { ratingM, incidentsM, killsM, afterOperationsM, drillCells: d.cells, drillLossM, seatM, totalM, lines, perRatingM, perAfterOperationsM, perDrillM }
 }
 
-/** r51, r52, r57, r58: the rating less incidents and kills, less the drill, plus the test ride. */
+/** r51, r52, r57, r58: the rating less incidents and kills, less the drill, plus the seat by the headline (R39). */
 export function ipoValuation(park: OpenPark, risk: RiskRecord): IpoValuation {
   const { perRatingM: _r, perAfterOperationsM: _a, perDrillM: _d, ...valuation } = ipoOf(park, risk)
   return valuation
