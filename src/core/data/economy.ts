@@ -96,9 +96,12 @@ export const GUESTS = {
    * (more guests, each paying more) and the value grew with the square of the park: one Series B
    * rebuild multiplied a first-timer's park 2.75 times (docs/design/economy-account.md). Set where
    * the careful park, which keeps its Series B in the bank, rings the bell at about the gate: $80
-   * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it.
+   * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it, and $80
+   * again (R92) once R93's four days and R94's gentler plant-eaters brought fewer sirens, the base
+   * running cost fell to $1M and the demo was seen from Series A's first frame: careful at 1.00 and
+   * the first-timer at 2.52 gates at $82 (seeds 1 to 20), so $80 keeps the first-timer under 2.5.
    */
-  ticketDollars: 88,
+  ticketDollars: 80,
   daysPerYear: 365,
   /**
    * The park's own running cost a year, before stations, pens and animals. It was 4: a lone
