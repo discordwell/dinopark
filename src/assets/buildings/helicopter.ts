@@ -8,7 +8,7 @@ import {
   TorusGeometry,
 } from 'three'
 import { fadeInDaylight, halo, spill } from '../kit/practicals.ts'
-import { oval, part, type Vec } from '../kit/forms.ts'
+import { part, type Vec } from '../kit/forms.ts'
 import { cream, easing, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
 export const helicopter = structure('vehicle.helicopter', (b) => {
@@ -28,31 +28,51 @@ export const helicopter = structure('vehicle.helicopter', (b) => {
     [3.51, 1.42, .37, .35],
     [3.57, 1.43, .06, .12],
   ] as const
-  const ring = (i: number, k: number, lift = 0): Vec => {
-    const [z, y, w, h] = sections[i]!, a = k * Math.PI / 6
-    return [Math.sin(a) * (w + lift), y + Math.cos(a) * (h + lift), z]
-  }
-  for (let i = 1; i < sections.length; i++) {
-    for (let k = 0; k < 12; k++) {
-      const side = Math.min(k, 11 - k)
-      const glazing = i >= 5 && i <= 9 && side <= 2 && (side > 0 || i >= 8)
-      const pigment = glazing
-        ? (side === 2 ? '#295866' : side === 1 ? '#438795' : '#67a3a5')
-        : side >= 4
-        ? cream
-        : side === 3
-        ? ochre
-        : i === 2
-        ? mint
-        : sea
-      const geo = new BufferGeometry()
-      const face = [ring(i - 1, k), ring(i, k), ring(i, k + 1), ring(i - 1, k + 1)]
-      geo.setAttribute('position', new Float32BufferAttribute(face.flat(), 3))
-      geo.setIndex([0, 1, 2, 0, 2, 3])
-      geo.computeVertexNormals()
-      part(hull.g, hull.m, geo, pigment)
+  type Sections = readonly (readonly [number, number, number, number])[]
+  function shell(profile: Sections, colour: (course: number, side: number) => string) {
+    const point = (i: number, k: number, lift = 0): Vec => {
+      const [z, y, w, h] = profile[i]!, a = k * Math.PI / 6
+      return [Math.sin(a) * (w + lift), y + Math.cos(a) * (h + lift), z]
     }
+    for (let i = 1; i < profile.length; i++) {
+      for (let k = 0; k < 12; k++) {
+        const geo = new BufferGeometry()
+        const face = [point(i - 1, k), point(i, k), point(i, k + 1), point(i - 1, k + 1)]
+        geo.setAttribute('position', new Float32BufferAttribute(face.flat(), 3))
+        geo.setIndex([0, 1, 2, 0, 2, 3])
+        geo.computeVertexNormals()
+        part(hull.g, hull.m, geo, colour(i, Math.min(k, 11 - k)))
+      }
+    }
+    for (const i of [0, profile.length - 1]) {
+      const p = new BufferGeometry()
+      p.setAttribute('position', new Float32BufferAttribute(Array.from({ length: 12 }, (_, k) => point(i, k)).flat(), 3))
+      const ix: number[] = []
+      for (let k = 1; k < 11; k++) ix.push(0, ...(i ? [k + 1, k] : [k, k + 1]))
+      p.setIndex(ix)
+      p.computeVertexNormals()
+      part(hull.g, hull.m, p, colour(i, 0))
+    }
+    return point
   }
+  const ring = shell(sections, (i, side) => {
+    const glazing = i >= 5 && i <= 9 && side <= 2 && (side > 0 || i >= 8)
+    if (glazing) return side === 2 ? '#295866' : side === 1 ? '#438795' : '#67a3a5'
+    if (side >= 4) return cream
+    if (side === 3 || i === 2 || (i === 7 && side === 0)) return ochre
+    return sea
+  })
+  // A single transmission cover tapers down into the boom between the exhausts.
+  // Paint a broad rescue band around the crown, clear of the rotor cross.
+  shell([
+    [-3.26, 2.42, .22, .205],
+    [-2.32, 2.53, .53, .38],
+    [-1.66, 2.73, .82, .53],
+    [-1.26, 2.84, .95, .56],
+    [-.54, 2.87, 1.01, .60],
+    [.36, 2.90, .97, .53],
+    [.74, 2.86, .82, .40],
+  ], (i, side) => i === 4 ? ochre : side < 2 ? '#6ba3a0' : '#4b8184')
   for (const i of [4, 6, 7, 9]) {
     for (let k = -3; k < 3; k++) {
       hull.bar(steel, ring(i, k, .016), ring(i, k + 1, .016), .039, .039, 5)
@@ -62,11 +82,10 @@ export const helicopter = structure('vehicle.helicopter', (b) => {
   for (const s of [-1, 1]) {
     for (let i = 5; i <= 9; i++) hull.bar(pale, ring(i - 1, 3 * s, .02), ring(i, 3 * s, .02), .028, .028, 5)
     hull.box(cream, [s * 1.27, 1.75, .05], [.07, .09, .43])
-    oval(hull.g, hull.m, '#52787a', [s * .47, 2.94, -.66], [.49, .48, 1.62], 12)
-    hull.bar('#738987', [s * .49, 3.02, -1.72], [s * .54, 3.10, -2.14], .20, .24, 10)
-    hull.bar('#45686b', [s * .54, 3.10, -2.14], [s * .55, 3.12, -2.18], .18, .18, 10)
-    hull.box('#5d7978', [s * .54, 3.09, .42], [.54, .32, .13])
-    for (let i = 0; i < 3; i++) hull.box(footColor, [s * .54, 3.00 + i * .09, .41], [.49, .034, .045])
+    hull.bar('#9baa9f', [s * .49, 2.94, -1.46], [s * .54, 3.10, -2.14], .20, .24, 10)
+    hull.bar('#34585e', [s * .54, 3.10, -2.14], [s * .55, 3.12, -2.18], .18, .18, 10)
+    hull.box(steel, [s * .46, 3.05, .72], [.50, .26, .13])
+    for (let i = 0; i < 3; i++) hull.box(footColor, [s * .46, 2.97 + i * .09, .794], [.46, .034, .045])
     for (const z of [-1.13, 1.69]) {
       hull.bar(steel, [s * .78, 1.17, z - .23], [s * 1.39, .16, z], .10, .08)
     }
@@ -75,15 +94,6 @@ export const helicopter = structure('vehicle.helicopter', (b) => {
     const nav = s > 0 ? '#ff5038' : '#59ff9e'
     halo(hull, [s * 1.34, 2.03, .57], nav, 1.55, .78)
     hull.lit(nav, [s * 1.26, 2.03, .57], [.12, .12, .22])
-  }
-  for (const i of [0, sections.length - 1]) {
-    const p = new BufferGeometry()
-    p.setAttribute('position', new Float32BufferAttribute(Array.from({ length: 12 }, (_, k) => ring(i, k)).flat(), 3))
-    const ix: number[] = []
-    for (let k = 1; k < 11; k++) ix.push(0, ...(i ? [k + 1, k] : [k, k + 1]))
-    p.setIndex(ix)
-    p.computeVertexNormals()
-    part(hull.g, hull.m, p, sea)
   }
   const fin = hull.group('tail fairing')
   fin.g.rotation.y = Math.PI / 2
@@ -100,7 +110,7 @@ export const helicopter = structure('vehicle.helicopter', (b) => {
     const a = i * Math.PI / 3
     fan.box(cream, [.025, Math.cos(a) * .235, Math.sin(a) * .235], [.08, .47, .076]).rotation.x = a
   }
-  hull.box(mint, [0, 2.27, -4.72], [2.32, .12, .51])
+  hull.box(cream, [0, 2.27, -4.72], [2.32, .12, .51])
   hull.bar(steel, [0, 3.1, .65], [0, 3.91, .65], .16, .13)
   hull.lit('#fff0c9', [0, 1.37, 3.56], [.41, .22, .13])
   halo(hull, [0, 1.37, 3.66], '#ffe6b7', 2.35, .78)
