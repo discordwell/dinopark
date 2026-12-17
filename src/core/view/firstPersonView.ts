@@ -23,6 +23,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
+import { penNumber } from './builderView.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
@@ -123,7 +124,8 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   const out: EntityView[] = []
   const centre = { x: x0 + s / 2, z: z0 + s / 2 }
   const groundSize = assetSpec('ground.pen').size
-  out.push(entity(`pen:${pen.id}:ground`, 'ground.pen', on(centre), { length: s, scale: s / groundSize[2] }))
+  // The number painted on the pen by day is the number on its gate at night (the builder's penNumber).
+  out.push(entity(`pen:${pen.id}:ground`, 'ground.pen', on(centre), { length: s, scale: s / groundSize[2], variant: penNumber(pen.id) }))
   const gateEdge = edgeOf(pen, gate)
   const gateAlong = gateEdge === 'north' || gateEdge === 'south' ? (cellX(gate) + 0.5) * m : (cellY(gate) + 0.5) * m
   const gateWidth = assetSpec('gate.pen').size[0]
@@ -160,6 +162,7 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', point(gateFixed.alongX, gateAlong, gateFixed.fixed), {
     facing: EDGE_FACING[gateEdge],
     clip: state === 'held' ? 'closed' : 'open',
+    variant: penNumber(pen.id),
   }))
   return out
 }

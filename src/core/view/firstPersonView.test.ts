@@ -15,6 +15,7 @@ import { penCells } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { penNumber } from './builderView.ts'
 import { breachScenery, breachView } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
@@ -266,5 +267,14 @@ describe('the command center after the opening', () => {
     expect(keyed(v, 'opening:door')?.asset).toBe('opening.door')
     const assets = new Set(breachScenery(level, park).entities.map((e) => e.asset))
     expect(assets.has('bunker.interior')).toBe(false)
+  })
+})
+
+describe("the pen's number", () => {
+  test("the number the builder painted on a pen by day is its gate's and its ground's at night", () => {
+    const s = breachScenery(level, park)
+    for (const pen of park.pens) {
+      expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
+    }
   })
 })
