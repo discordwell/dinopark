@@ -30,8 +30,8 @@ export default define('fp.map',press=>{
       m.panel(red,s*.017,0,.001,.005,.36)
     })
     for(const y of [-.174,.173])m.tri(cream,[s*.084,y-.007,.004],[s*.089,y+.007,.004],[s*.078,y+.007,.004])
-    for(let i=0;i<3;i++)m.post('#c8825f',s*.266,-.019+i*.029,-.006,.016,.026,.015,6)
-    m.at([s*.248,-.036,.016],-s*.18,()=>thumb(m,s),1,s*.43)
+    for(let i=0;i<3;i++)m.post('#c8825f',s*.263,-.019+i*.029,-.006,.016,.026,.015,6)
+    m.at([s*.24,-.036,.016],-s*.18,()=>thumb(m,s),1,s*.43)
   }
   sheet.add(m.finish(false))
   const page=new Cut(press)
