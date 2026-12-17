@@ -40,7 +40,7 @@ const costOf = (park: ParkState, command: BuilderCommand, round: BuildRound = 's
 function rebuild(plan: ParkPlan): { park: ParkState; risk: RiskRecord; fixture: ParkState } {
   const fixture = buildPark(plan)
   const planRisk = riskOf(plan)
-  let s = { park: { ...newPark(1), terrain: fixture.terrain, rounds: [...fixture.rounds, { kind: 'bridge' as const, amountM: 1000, demoThrill: null }] }, risk: empty }
+  let s: { park: ParkState; risk: RiskRecord } = { park: { ...newPark(1), terrain: fixture.terrain, rounds: [...fixture.rounds, { kind: 'bridge' as const, amountM: 1000, demoThrill: null }] }, risk: empty }
   const step = (command: BuilderCommand, round: BuildRound = 'seriesA'): void => {
     s = apply(s.park, s.risk, command, round)
   }
