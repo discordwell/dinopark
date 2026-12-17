@@ -11,7 +11,7 @@ const darkFan: [string, string, string] = ['#275c6d', '#44969a', '#b8dccc']
 const fork: [string, string, string] = ['#829f96', '#fff1cc', '#fff5dc']
 
 export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
-  { idle: 2.8, walk: 1.04, run: .53, attack: 1.12, call: 1.8, stunned: 1.1, death: 1.34 }, rig => {
+  { idle: 2.8, walk: 1.04, run: .53, leap: 1.12, attack: .75, eat: 2.1, roar: 1.8, stunned: 1.1, death: 1.34 }, rig => {
     const { joint, oval, sweep } = rig
     const hip = joint([0, 1.08, 0]), chest = joint([0, 1.08, .33], hip)
     const neck = joint([0, 1.16, .56], chest), head = joint([0, 1.33, .83], neck)
@@ -92,24 +92,26 @@ export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
     coatPattern(materials[0]!, 1.08, 'runner', '#266277', '#74bdaf')
     return { materials, pose(b, clip, u) {
       const p = tau * u, breath = Math.sin(p), wave = Math.cos(p)
-      const run = clip === 'run', gait = run || clip === 'walk', attack = clip === 'attack'
-      const jump = attack ? pulse(u, .19, .48, .83) : 0
-      const crouch = attack ? pulse(u, 0, .16, .29) + pulse(u, .71, .86, 1) : 0
-      const call = clip === 'call' ? Math.sin(Math.PI * u) ** 2 : 0
+      const run = clip === 'run', gait = run || clip === 'walk', airborne = clip === 'leap'
+      const bite = clip === 'attack' ? pulse(u, .14, .49, .82) : 0
+      const feed = Number(clip === 'eat')
+      const jump = airborne ? pulse(u, .19, .48, .83) : 0
+      const crouch = airborne ? pulse(u, 0, .16, .29) + pulse(u, .71, .86, 1) : 0
+      const call = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
       const dead = clip === 'death' ? ease((u - .04) / .40) : 0
       const stunned = clip === 'stunned' ? 1 : 0
       const roll = dead + stunned, twitch = stunned * Math.sin(3 * p) ** 5
       const rest = clip === 'idle' || gait ? 1 : 0
       const pelvis = b[hip]!
       pelvis.position.set((run ? -.123 : gait ? .123 : .034) * wave * rest + .075 * roll,
-        1.08 + .012 * breath * rest - (gait ? .066 + .04 * Math.cos(2 * p) : 0) - (run ? .10 : 0)
-        + .47 * jump - .20 * crouch - .75 * dead - .48 * stunned, .39 * jump + .037 * crouch)
-      pelvis.rotation.set(.24 * Number(run) - .21 * jump + .13 * crouch - .14 * call, .04 * breath * rest,
+        1.08 - .27 * feed - .12 * bite + .012 * breath * rest - (gait ? .066 + .04 * Math.cos(2 * p) : 0) - (run ? .10 : 0)
+        + .47 * jump - .20 * crouch - .75 * dead - .48 * stunned, .27 * bite + .39 * jump + .037 * crouch)
+      pelvis.rotation.set(.44 * feed + .16 * bite + .24 * Number(run) - .21 * jump + .13 * crouch - .14 * call, .04 * breath * rest,
         .035 * wave * rest + 1.52 * dead + .16 * stunned + .07 * twitch)
       b[chest]!.rotation.x = -.10 * call + .14 * jump + .02 * breath * rest
-      b[neck]!.rotation.set(-.55 * call + .11 * jump + .15 * Number(run) + -.53 * stunned + .15 * twitch, .11 * breath * rest - .38 * roll, 0)
+      b[neck]!.rotation.set(.77 * feed + .30 * bite - .55 * call + .11 * jump + .15 * Number(run) + -.53 * stunned + .15 * twitch, .11 * breath * rest - .38 * roll, 0)
       b[head]!.rotation.set(-.29 * call + .08 * wave * rest + .10 * twitch, -.05 * wave * rest + .12 * twitch, -.09 * dead - .62 * stunned)
-      b[jaw]!.rotation.x = .035 + .68 * jump + .83 * call + .17 * Number(run) + .22 * roll + .1 * twitch
+      b[jaw]!.rotation.x = .035 + (.12 + .10 * wave) * feed + .89 * bite + .68 * jump + .83 * call + .17 * Number(run) + .22 * roll + .1 * twitch
       b[tail]!.rotation.set(-pelvis.rotation.x * .8 - .07 * call, .12 * breath * rest + .05 * dead + .102 * stunned, 0)
       b[whip]!.rotation.set((run ? -.123 : gait ? .123 : .034) * wave * rest + .16 * jump, .16 * Math.sin(p - .6) * rest + .072 * dead + .106 * stunned + .035 * twitch, 0)
       for (const { s, arm, wrist } of arms) {

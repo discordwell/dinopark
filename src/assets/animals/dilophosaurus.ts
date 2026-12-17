@@ -8,7 +8,7 @@ import { specimen, vertebrae } from '../kit/specimen.ts'
 import { countershade, ease, hideFinishes, placeFoot, pulse, runnerLeg, tau } from '../kit/theropod.ts'
 
 const rose = '#b85e72', throat = '#f8abb5', wine = '#7d394f'
-const duration = { idle: 3.5, walk: 1.37, run: .72, attack: 1.02, display: 2.6, stunned: 1.42, death: 1.72 }
+const duration = { idle: 3.5, walk: 1.37, run: .72, attack: 1.02, leap: 1.34, eat: 2.1, roar: 2.6, stunned: 1.42, death: 1.72 }
 
 export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04], duration, rig => {
   const { joint, loft, sweep, oval } = rig
@@ -115,28 +115,30 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
   return { materials, pose(b, clip, u) {
     const p = tau * u, run = clip === 'run', gait = run || clip === 'walk', attack = clip === 'attack'
     const active = gait || clip === 'idle' ? 1 : 0, sway = Math.sin(p) * active
+    const leap = clip === 'leap' ? pulse(u, .12, .50, .86) : 0
+    const feed = Number(clip === 'eat')
     const strike = attack ? pulse(u, .13, .51, .93) : 0, wind = attack ? pulse(u, 0, .17, .34) : 0
     const gape = attack ? ease((u - .14) / .25) * (1 - ease((u - .53) / .103)) : 0
-    const display = clip === 'display' ? Math.sin(Math.PI*u)**2 : 0
+    const display = clip === 'roar' ? Math.sin(Math.PI*u)**2 : 0
     const fallen = clip === 'death' ? ease((u - .035) / .44) : 0, dizzy = Number(clip === 'stunned')
     const drop = fallen + dizzy, kick = dizzy * Math.sin(3 * p) ** 7
     const settle = clip === 'death' ? pulse(u, .41, .51, .80) : 0
     b[hip]!.position.set((run ? -.235 : gait ? .235 : .067) * Math.cos(p) * active + .14 * drop,
-      1.81 + .021 * sway - (gait ? .085 + .061 * Math.cos(2 * p) : 0)
+      1.81 + .88 * leap - .29 * feed + .021 * sway - (gait ? .085 + .061 * Math.cos(2 * p) : 0)
       - .17 * Number(run) - .22 * strike - .11 * wind - 1.09 * fallen - .75 * dizzy,
-      .62 * strike - .13 * wind)
-    b[hip]!.rotation.set(.25 * Number(run) + .143 * strike - .095 * wind, -.085 * strike,
+       .57 * leap + .62 * strike - .13 * wind)
+    b[hip]!.rotation.set(.44 * feed - .15 * leap + .25 * Number(run) + .143 * strike - .095 * wind, -.085 * strike,
       .037 * Math.cos(p) * active + 1.51 * fallen + .18 * dizzy + .04 * kick)
     b[chest]!.rotation.x = .019 * sway + .103 * strike - .125 * wind - .13 * dizzy - .15 * display
-    b[neck]!.rotation.set(.31 * strike - .16 * wind + .12 * Number(run) - .43 * dizzy + .12 * kick - .42 * display, .10 * sway - .22 * drop, 0)
+    b[neck]!.rotation.set(.72 * feed + .31 * strike - .16 * wind + .12 * Number(run) - .43 * dizzy + .12 * kick - .42 * display, .10 * sway - .22 * drop, 0)
     b[head]!.rotation.set(-.18 * strike - .047 * sway + .22 * fallen - .14 * display, .094 * sway - .13 * dizzy - .064 * fallen, -.41 * dizzy + .08 * kick)
-    b[jaw]!.rotation.x = .017 + .74 * gape + .67 * display + .24 * Number(run) + .27 * drop + .07 * kick + .08 * settle
+    b[jaw]!.rotation.x = .017 + .5 * leap + (.14 + .09 * Math.cos(p)) * feed + .74 * gape + .67 * display + .24 * Number(run) + .27 * drop + .07 * kick + .08 * settle
     for (const [i, id] of [tail, mid, tip].entries()) {
       b[id]!.rotation.set((i === 0 ? -b[hip]!.rotation.x * .80 : 0) + .04 * sway - .083 * strike + .061 * settle,
         .123 * Math.sin(p - i * .52) * active + (.079 + i * .021) * drop + .027 * kick + .016 * fallen, 0)
     }
     for (const { s, arm, forearm } of arms) {
-      b[arm]!.rotation.set(-.14 - .68 * strike + .22 * Number(run) + s * .17 * sway * Number(gait),
+      b[arm]!.rotation.set(-.14 - .92 * leap - .68 * strike + .22 * Number(run) + s * .17 * sway * Number(gait),
         0, s * (.09 + .22 * strike + .42 * drop) + (s < 0 ? 1.18 * fallen : 0))
       b[forearm]!.rotation.x = -.12 - .16 * wind + .24 * strike + .35 * fallen
     }
@@ -145,8 +147,8 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
         run ? 1.83 : 1.49, run ? 1.1 : .53)
       const lift = gait ? step.lift : 0
       placeFoot(b, hip, leg, s * .32 * (1 - drop) + (.9 + s * .27) * fallen + s*.41*dizzy,
-        .079 + lift + .001 * fallen + .067 * Math.max(0, kick * s),
-        (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen - (.31 + s*.13)*dizzy,
+        .079 + (1.34 + s * .15) * leap + lift + .001 * fallen + .067 * Math.max(0, kick * s),
+        (1.34 + s * .28) * leap + (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen - (.31 + s*.13)*dizzy,
         .38 * lift, .76 * lift - .76 * fallen - .91 * dizzy + .20 * strike)
     }
   } }

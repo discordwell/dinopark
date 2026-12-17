@@ -28,7 +28,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getAsset, listAssets } from '../assets/registry.ts'
 import type { Size } from '../contract/assets.ts'
-import { isAssetName } from '../contract/asset-names.ts'
+import { assetSpec, isAssetName } from '../contract/asset-names.ts'
 import { createStage } from '../gfx/stage.ts'
 
 declare global {
@@ -72,11 +72,11 @@ function parseParams(query: URLSearchParams): Params {
   const tText = query.get('t')
   const t = tText === null ? undefined : Number(tText)
   if (t !== undefined && !(t >= 0)) throw new Error(`t must be a time in seconds, got ${tText}`)
-  const requested = query.get('asset')
-  const studio = requested?.startsWith('animal.') || facilities.some(def => def.name === requested)
+  const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
+  const fp = isAssetName(asset) && assetSpec(asset).pivot === 'eye' && query.get('fp') === '1'
+  const studio = fp || asset.startsWith('animal.') || facilities.some((def) => def.name === asset)
   const bg = query.get('bg') ?? (studio ? 'studio' : 'pen')
   if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
-  const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
   return { asset, stop, clip: query.get('clip'), t, bg }
 }
 
@@ -102,16 +102,51 @@ if (row || herd) {
 function showAsset() {
   const size = listAssets().find((def) => def.name === params.asset)?.size ?? UNKNOWN_ASSET_SIZE
   if (!isAssetName(params.asset)) throw new Error(`${params.asset} is not on the asset list (src/contract/asset-names.ts)`)
+  const eye = assetSpec(params.asset).pivot === 'eye'
+  const fp = eye && query.get('fp') === '1'
+  // The buildings batch keeps its own staging: framed by its declared size, its glass casting shadows,
+  // and its own night camera, ground, flood light and studio fog.
+  const facility = facilities.some((def) => def.name === params.asset)
   const instance = getAsset(params.asset, size)
   if (params.clip !== null && !instance.clips.includes(params.clip)) {
     throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)
   }
   let clip = params.clip ?? instance.clips[0]
   instance.root.traverse((node) => {
-    node.castShadow = true
+    node.castShadow = facility || (!params.asset.startsWith('fx.') && !(node instanceof Mesh && node.material.transparent))
     node.receiveShadow = true
   })
-  scene.add(instance.root)
+  const cost = meshCost(instance.root)
+  const equipment = new Group()
+  if(fp) scene.add(camera)
+  const mount = fp ? camera : scene
+  mount.add(equipment)
+  equipment.add(instance.root)
+  const companions = fp ? (['fp.hands','fp.rifle','fp.flare'] as const)
+    .filter(name=>name!==params.asset && listAssets().some(def=>def.name===name))
+    .map(name=>({name,instance:getAsset(name,assetSpec(name).size)})) : []
+  for(const other of companions) equipment.add(other.instance.root)
+  const carbine = fp && (params.asset === 'fp.rifle' ? instance : companions.find(o=>o.name==='fp.rifle')?.instance)
+  const emitter = carbine && carbine.root.getObjectByName('muzzle')
+  const flash = emitter && getAsset('fx.muzzle',assetSpec('fx.muzzle').size)
+  if(emitter && flash) {
+    emitter.add(flash.root)
+    flash.root.scale.setScalar(.58)
+  }
+  function pose(seconds:number) {
+    if(!clip) return
+    instance.setPose(clip,seconds)
+    if(flash) {
+      flash.root.visible=clip==='fire'
+      if(flash.root.visible) flash.setPose('fire',seconds/instance.clipLength('fire')*flash.clipLength('fire'))
+    }
+    for(const other of companions) {
+      const flare = params.asset === 'fp.flare' || clip === 'throw'
+      other.instance.root.visible = other.name === 'fp.hands' ||
+        (clip !== 'interact' && (flare ? other.name === 'fp.flare' : other.name === 'fp.rifle'))
+      other.instance.setPose(other.instance.clips.includes(clip) ? clip : 'idle',seconds)
+    }
+  }
 
   // A 1.8 m person at the asset's front left, so size reads from every stop.
   const [width, height, depth] = size
@@ -120,21 +155,35 @@ function showAsset() {
   const figure = keeper()
   figure.position.set(-reach * Math.SQRT1_2, 0, reach * Math.SQRT1_2)
   scene.add(figure)
-  if (clip) instance.setPose(clip, params.t ?? 0)
+  pose(params.t ?? 0)
   instance.root.updateMatrixWorld(true)
   const animal = params.asset.startsWith('animal.')
-  const miniature = Math.max(...size) < FIGURE_HEIGHT && !night
+  const centered = assetSpec(params.asset).pivot === 'centre'
+  // Show a hit or relay discharge at chest height. Ground-level fog and dust surround their source.
+  const displayY = params.asset==='fx.dust' ? .80 : params.asset==='fx.flare-glow' ? .04 :
+    centered ? 1.28 : eye ? .63 : 0
+  if (!fp) instance.root.position.y = displayY
+  const miniature = Math.max(...size) < FIGURE_HEIGHT && !night && !fp
 
   const target = new Vector3()
   const defaultFov = camera.fov
   function frame(turntable: Stop) {
+    if (fp) {
+      camera.fov = 75
+      camera.updateProjectionMatrix()
+      camera.position.set(-6.8,1.67,6.9)
+      camera.lookAt(-18,1.70,3.5)
+      return 20
+    }
     camera.fov = defaultFov
     camera.updateProjectionMatrix()
     // Frame the asset and the figure together.
-    const bounds = animal || miniature
+    instance.root.updateMatrixWorld(true)
+    const fitted = !groundAsset && !facility
+    const bounds = fitted || miniature
       ? new Box3().setFromObject(instance.root, true)
       : new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
-    if (animal) {
+    if (fitted) {
       const bearing = MathUtils.degToRad(turntable.azimuth)
       const right = new Vector3(Math.cos(bearing), 0, -Math.sin(bearing))
       const center = bounds.getCenter(new Vector3())
@@ -155,7 +204,7 @@ function showAsset() {
     if (turntable === STOPS[1] && clip === 'death') stop = { azimuth: 74, elevation: 16 }
     if (turntable === STOPS[1] && clip === 'walk') stop = { azimuth: 103, elevation: 11 }
     const azimuth = MathUtils.degToRad(stop.azimuth)
-    if (night && !animal) {
+    if (night && facility) {
       target.set(0, height * .43, 0)
       const bearing = .48, range = query.get('range') === '30' ? 30 : 20
       camera.position.set(Math.sin(bearing) * range, 1.7, Math.cos(bearing) * range + depth * .5)
@@ -167,9 +216,10 @@ function showAsset() {
       )
       camera.updateProjectionMatrix()
     } else if (night) {
-      target.set(0, height * 0.49, 0)
-      instance.root.position.set(-18, 0.043, 4.55)
+      target.set(0, centered ? 0 : height * .49, 0)
+      instance.root.position.set(-18, displayY + .043, 4.55)
       figure.position.add(instance.root.position)
+      figure.position.y = .043
       target.add(instance.root.position)
       camera.position.set(target.x + Math.sin(azimuth) * 20, 1.7, target.z + Math.cos(azimuth) * 20)
       camera.fov = 28
@@ -178,7 +228,9 @@ function showAsset() {
       target.copy(bounds.getCenter(new Vector3()))
       applyTopDown(camera, {
         target: { x: target.x, z: target.z },
-        distance: animal ? Math.max(depth * 1.35, height * 2.7) : Math.max(width * 2.15, depth * 1.65, height * 3.4),
+        distance: facility
+          ? Math.max(width * 2.15, depth * 1.65, height * 3.4)
+          : Math.max(width * 1.35, depth * 1.35, height * 2.7, .52),
         turns: 1,
       })
       camera.position.y += target.y
@@ -259,13 +311,13 @@ function showAsset() {
   ground.receiveShadow = true
   scene.add(ground)
   let lighting: ReturnType<typeof builderDay> | undefined
-  if (top || night) {
+  if (top || night || fp) {
     scene.remove(ground)
-    if (night && animal) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
+    if ((night || fp) && !facility) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
     else if (!groundAsset) {
       for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
     }
-    lighting = night ? breachNight(scene) : builderDay(scene)
+    lighting = night || fp ? breachNight(scene) : builderDay(scene)
     if (params.asset === 'bunker.interior' && query.has('inside')) {
       if (lighting.rain) lighting.rain.visible = false
       // Stage the existing animal at its walked scale so the opening can be judged against the jaw.
@@ -309,8 +361,8 @@ function showAsset() {
         scene.add(animal.root)
       }
     }
-    if (night) {
-      if (!animal) {
+    if (night || fp) {
+      if (night && facility) {
         const flood = new PointLight('#d2f4ff', 170, 40)
         flood.position.set(-width * .35, 6.5, depth * .5 + 6)
         if (params.asset === 'building.bunker' && clip === 'breached') flood.position.z *= -1
@@ -322,7 +374,7 @@ function showAsset() {
   } else if (params.bg === 'studio') {
     lighting = builderDay(scene)
     lighting.sky.visible = false
-    scene.fog = new Fog('#d4d9c4', animal ? 19 : distance * 1.3, animal ? 55 : distance * 3.5)
+    scene.fog = new Fog('#d4d9c4', facility ? distance * 1.3 : 19, facility ? distance * 3.5 : 55)
     scene.background = new Color('#d4d9c4')
     ground.material.color.set('#b3bb9f')
     // Match the look study's light, with a tight shadow frustum for small feet.
@@ -350,7 +402,7 @@ function showAsset() {
     document.body.append(caption)
   }
   function render() {
-    figure.visible = !miniature
+    figure.visible = !miniature && !fp
     stage.render()
     if (scaleCamera) {
       const w = Math.round(innerWidth * 0.18),
@@ -369,7 +421,7 @@ function showAsset() {
   window.__viewer = {
     assets: listAssets().map((def) => def.name),
     clips: instance.clips,
-    cost: meshCost(instance.root),
+    cost,
     lengths: Object.fromEntries(instance.clips.map((name) => [name, instance.clipLength(name)])),
   }
 
@@ -377,7 +429,7 @@ function showAsset() {
     if (!top && !night)
       window.__studioFrame = (angle, name, t) => {
         clip = name ?? instance.clips[0]
-        if (clip) instance.setPose(clip, t)
+        pose(t)
         instance.root.updateMatrixWorld(true)
         frame(STOPS[angle]!)
         lighting?.update(t)
@@ -389,9 +441,11 @@ function showAsset() {
       window.__viewerReady = true
     })
   } else {
-    const controls = new OrbitControls(camera, stage.renderer.domElement)
-    controls.target.copy(target)
-    controls.maxPolarAngle = Math.PI / 2 - 0.05
+    const controls = fp ? undefined : new OrbitControls(camera, stage.renderer.domElement)
+    if (controls) {
+      controls.target.copy(target)
+      controls.maxPolarAngle = Math.PI / 2 - .05
+    }
     let clipStart = performance.now()
     const panel = document.createElement('div')
     panel.className = 'panel'
@@ -408,8 +462,8 @@ function showAsset() {
     )
     document.body.append(panel)
     stage.renderer.setAnimationLoop((now) => {
-      if (clip) instance.setPose(clip, (now - clipStart) / 1000)
-      controls.update()
+      pose((now - clipStart) / 1000)
+      controls?.update()
       lighting?.update(now / 1000)
       render()
     })

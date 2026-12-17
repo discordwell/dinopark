@@ -1,12 +1,11 @@
 import * as T from 'three'
-import type { AssetDef } from '../../contract/assets.ts'
-import { animalRig, type Ring, type Weight } from '../kit/animal.ts'
+import { specimen, type Pose } from '../kit/specimen.ts'
+import { type Ring, type Weight } from '../kit/animal.ts'
 import { stripedHide } from '../kit/hide.ts'
 import { muzzle, tooth } from '../kit/jaws.ts'
 import { hindLeg, type HindLegProfile, plantLeg } from '../kit/limbs.ts'
 import { random } from '../kit/forms.ts'
 import { giltjaw } from '../kit/palette.ts'
-import { disposeTree } from '../kit/materials.ts'
 
 const lengths = new Map<string, number>([
   ['idle', 3.8],
@@ -19,12 +18,8 @@ const lengths = new Map<string, number>([
 const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1)
 const tau = Math.PI * 2
 
-export const apex: AssetDef = {
-  name: 'animal.apex',
-  size: [2.8, 5.9, 12.6],
-  make() {
-    const rig = animalRig()
-    const { root, bones, joint, loft, oval, sweep, add } = rig
+export const apex = specimen('animal.apex', [2.8, 5.9, 12.6], Object.fromEntries(lengths), rig => {
+    const { joint, loft, oval, sweep, add } = rig
     const hip = joint([0, 3.65, 0]),
       chest = joint([0, 3.83, 1.1], hip),
       neck = joint([0, 4.28, 2.15], chest)
@@ -389,11 +384,7 @@ export const apex: AssetDef = {
     const legs = [-1, 1].map((s) => hindLeg(rig, hip, s, legProfile))
     const skin = stripedHide(giltjaw.saddle, giltjaw.stripeEdge)
     const wet = new T.MeshStandardMaterial({ vertexColors: true, roughness: .19 })
-    const skeleton = rig.bind([skin, wet])
-    function setPose(clip: string, seconds: number) {
-      const length = lengths.get(clip) ?? lengths.get('idle')!
-      const once = clip === 'death' || clip === 'attack'
-      const u = once ? T.MathUtils.clamp(seconds / length, 0, 1) : T.MathUtils.euclideanModulo(seconds / length, 1)
+    const pose: Pose = (bones, clip, u) => {
       const phase = tau * (clip === 'death' ? Math.min(u, .5) : u), breath = Math.sin(phase)
       const run = clip === 'run', gait = run || clip === 'walk'
       const lunge = clip === 'attack' ? Math.sin(Math.PI * u) ** 3 : 0
@@ -436,19 +427,8 @@ export const apex: AssetDef = {
           .201 + lift,
           footZ + leg.s * .93 * roll,
         )
-        plantLeg(rig, hip, leg, target, (run ? .30 : .08) * lift, .25 * lift - .59 * roll)
+        plantLeg({ bones }, hip, leg, target, (run ? .30 : .08) * lift, .25 * lift - .59 * roll)
       }
     }
-    setPose('idle', 0)
-    return {
-      root,
-      clips: [...lengths.keys()],
-      clipLength: (clip) => lengths.get(clip) ?? 0,
-      setPose,
-      dispose() {
-        skeleton.dispose()
-        disposeTree(root)
-      },
-    }
-  },
-}
+    return { pose, materials: [skin, wet] }
+})
