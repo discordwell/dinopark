@@ -130,6 +130,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace,
     lit,
     companion: clock.signal,
+    // R77: at the first break, until a member has stepped in, the first leap at you is theirs.
+    stepIn: { armed: clock.clock.breaks === 1 && (clock.clock.fallOn ?? null) === null && b.withYou.length > 0, fallOn: clock.clock.fallOn ?? null },
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
@@ -138,6 +140,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (actor !== undefined && now.state !== (b.attention[id]?.state ?? 'ignoring')) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
+  if (animals.fallOn !== null) b = { ...b, companion: { ...b.companion, fallOn: animals.fallOn } }
   events.push(...animals.events)
 
   // ---- the detail as lives (r84 to r87); alone, a hit kills you and you reload (r86, R12)

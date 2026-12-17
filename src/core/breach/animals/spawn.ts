@@ -1,7 +1,7 @@
 /** Unit `breach-animals`. The actors and the headline when the breach starts, and where each pen is. */
 import type { Actor, HeadlineState } from '../../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
-import type { BreachLevel } from '../../../contract/level.ts'
+import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import { FODDER } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
@@ -41,7 +41,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
       actors.push({
         id: nextId(),
         kind: pack.species,
-        at: feedingSpot(level, pack.cell, i, pack.count),
+        at: feedingSpot(level, pack, i),
         facing: 0,
         mode: 'feeding',
         timer: 0,
@@ -65,11 +65,28 @@ export function speedOf(kind: Actor['kind']): number {
   return kind in SPECIES ? SPECIES[kind as keyof typeof SPECIES].breach.speedWorld : PACKS[kind as keyof typeof PACKS].speedWorld
 }
 
-/** Where the i-th animal of a pack of `count` feeds: on a small ring round the pack's cell. */
-export function feedingSpot(level: BreachLevel, cell: SiteCell, i: number, count: number): Vec2 {
-  const c = cellCentreWorld(cell, level.cellWorldMetres)
-  const angle = (2 * Math.PI * i) / Math.max(1, count)
+/**
+ * Where the i-th animal of a pack feeds: on a small ring round the pack's cell. Packs that share a
+ * cell share the ring, each turned by its place among them, so no two animals stand on one spot
+ * (asked by look and the coordinator, 2026-12-17: the lab's two packs stood on each other).
+ */
+export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number): Vec2 {
+  const c = cellCentreWorld(pack.cell, level.cellWorldMetres)
+  const sharing = level.packs.filter((p) => p.cell === pack.cell)
+  const k = Math.max(0, sharing.indexOf(pack))
+  const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length)
   return { x: c.x + Math.cos(angle) * FODDER.feedSpreadMetres, z: c.z + Math.sin(angle) * FODDER.feedSpreadMetres }
+}
+
+/** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */
+export function indexInPack(level: BreachLevel, a: Actor): number {
+  if (a.pack === null) return 0
+  let first = level.animals.filter((x) => x.state !== 'headline' && !(x.state === 'loose' && SPECIES[x.species].breach.role.kind === 'fodder')).length
+  for (const p of level.packs) {
+    if (p.id === a.pack) return a.id - first
+    first += p.count
+  }
+  return 0
 }
 
 // ---------------------------------------------------------------- pens

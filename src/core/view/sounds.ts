@@ -79,6 +79,9 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return []
     case 'noise':
       return []
+    // R77: the member who steps in front of you is heard where they step (gameplay lane; look may pick a better sound)
+    case 'steppedIn':
+      return [cue('member.shout', ground(event.at))]
     // R72: the small ones running from a loud act, heard where each one stood (gameplay lane; look may pick a better sound)
     case 'scatter':
       return [cue('pack.chitter', ground(event.at), 0.3)]

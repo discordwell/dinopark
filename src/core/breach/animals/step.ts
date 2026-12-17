@@ -5,7 +5,7 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
-import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, FallOn, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, SMALL, TRUCE } from '../../data/animals.ts'
@@ -18,7 +18,7 @@ import { moveCircle } from '../../geom/move.ts'
 import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { feedingSpot, penCells, penCentre, speedOf } from './spawn.ts'
+import { feedingSpot, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 
 type Hit = AnimalTickResult['hits'][number]
@@ -43,6 +43,9 @@ interface Tick {
   readonly heard: ReadonlySet<ActorId>
   /** R72: the small ones that scatter this tick, and from which loud act. */
   readonly scatter: ReadonlyMap<ActorId, Noise>
+  /** R77: the packs whose leap has landed on you this tick (one pounce, one life), and where a member stepped in this tick. */
+  readonly pounced: Set<PackId>
+  steppedIn: Vec2 | null
 }
 
 /** R43: the truce's resting state. */
@@ -65,12 +68,36 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     attention,
     heard,
     scatter,
+    pounced: new Set(),
+    steppedIn: null,
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
-  const actors = input.actors.map((a, i) => stepActor(t, a, i, alerted))
+  const actors = input.actors.map((a) => stepActor(t, a, alerted))
   const headline = stepHeadline(t, input.headline)
-  return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events }
+  return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events, fallOn: fallOnAfter(t, actors) }
+}
+
+/**
+ * R77: the fall-on one tick on, or begun this tick where a member stepped in: the animals the break
+ * turned within its radius of the body, and every one crouched or leaping at you, fall on the member.
+ */
+function fallOnAfter(t: Tick, actors: readonly Actor[]): FallOn | null {
+  const was = t.input.stepIn?.fallOn ?? null
+  const body = t.steppedIn
+  if (body === null) return was === null ? null : { ...was, seconds: Math.max(0, was.seconds - TICK_SECONDS) }
+  const m = t.level.cellWorldMetres
+  const falls = actors.filter(
+    (a) => a.mode !== 'dead' && ((attentionOf(t, a).by === 'companion' && distance(a.at, body) / m <= COMPANION.breakCells + EPSILON) || a.mode === 'crouch' || a.mode === 'leap'),
+  )
+  return { at: body, seconds: COMPANION.fallOnSeconds, actors: falls.map((a) => a.id) }
+}
+
+/** R77: an animal falling on the member who stepped in: it goes to the body and stays there, its back to you. */
+function fallingOn(t: Tick, a: Actor, body: Vec2): Actor {
+  const mode = a.pack === null ? 'wander' : 'feeding'
+  const moved = distance(a.at, body) <= REACH.fodderMetres ? a : walkTo(t, a, body, speedOf(a.kind))
+  return { ...moved, mode, timer: 0, facing: yawTo(moved.at, body) }
 }
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
@@ -193,7 +220,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     for (const a of input.actors) {
       const was = attention[a.id]
       if (a.mode === 'dead' || was === undefined || was.state !== 'ignoring') continue
-      if (!(COMPANION.watchers as readonly string[]).includes(a.kind)) continue
+      if (!(COMPANION.responders as readonly string[]).includes(a.kind)) continue
       if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
     }
   }
@@ -207,23 +234,31 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
  * you can see them.
  */
 function shadow(t: Tick, a: Actor, speed: number): Actor {
-  const gap = distance(a.at, t.player.at)
-  const k = gap <= EPSILON ? 0 : COMPANION.shadowMetres / gap
-  let spot = { x: t.player.at.x + (a.at.x - t.player.at.x) * k, z: t.player.at.z + (a.at.z - t.player.at.z) * k }
-  const by = attentionOf(t, a).by
-  const home = by === 'sight' || isNoise(by) ? feedingHome(t, a) : null
-  if (home !== null) {
-    const off = distance(home, spot)
-    if (off > HUNTER_SIGHT.tetherMetres) spot = { x: home.x + ((spot.x - home.x) * HUNTER_SIGHT.tetherMetres) / off, z: home.z + ((spot.z - home.z) * HUNTER_SIGHT.tetherMetres) / off }
-  }
+  const spot = shadowSpot(t.level, a, attentionOf(t, a), t.player.at)
   const moved = distance(a.at, spot) <= 0.5 ? a : walkTo(t, a, spot, speed)
   return { ...moved, facing: yawTo(moved.at, t.player.at) }
 }
 
-/** Where a pack feeds (its cell's centre); null for an animal without a pack. */
-function feedingHome(t: Tick, a: Actor): Vec2 | null {
-  const pack = t.level.packs.find((p) => p.id === a.pack)
-  return pack ? cellCentreWorld(pack.cell, t.level.cellWorldMetres) : null
+/**
+ * The spot a warned animal walks to (asked by look, 2026-12-17 11:50Z): `COMPANION.shadowMetres` from
+ * you on the line to it, a pack's animals fanned `COMPANION.fanDegrees` apart round you by their place
+ * in the pack, the middle one on the line; one warned by its own sight or a loud act no farther than
+ * `HUNTER_SIGHT.tetherMetres` from where its pack feeds.
+ */
+export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttention, player: Vec2): Vec2 {
+  const gap = distance(a.at, player)
+  const pack = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)
+  const fan = pack === undefined ? 0 : ((indexInPack(level, a) - (pack.count - 1) / 2) * COMPANION.fanDegrees * Math.PI) / 180
+  const along = gap <= EPSILON ? { x: 0, z: 0 } : { x: ((a.at.x - player.x) / gap) * COMPANION.shadowMetres, z: ((a.at.z - player.z) / gap) * COMPANION.shadowMetres }
+  const c = Math.cos(fan)
+  const s = Math.sin(fan)
+  let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
+  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? cellCentreWorld(pack.cell, level.cellWorldMetres) : null
+  if (home !== null) {
+    const off = distance(home, spot)
+    if (off > HUNTER_SIGHT.tetherMetres) spot = { x: home.x + ((spot.x - home.x) * HUNTER_SIGHT.tetherMetres) / off, z: home.z + ((spot.z - home.z) * HUNTER_SIGHT.tetherMetres) / off }
+  }
+  return spot
 }
 
 // ---------------------------------------------------------------- flares (r82)
@@ -289,7 +324,7 @@ function fleeing(t: Tick, a: Actor, then: Actor['mode']): Actor {
   return a.timer - TICK_SECONDS <= EPSILON ? { ...a, at, mode: then, timer: 0 } : { ...a, at, timer: a.timer - TICK_SECONDS }
 }
 
-function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]): Actor {
+function stepFodder(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
@@ -306,8 +341,7 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
       if (attentionOf(t, a).noticed > EPSILON) return { ...a, facing: yawTo(a.at, t.player.at) }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
-      const members = t.input.actors.filter((b) => b.pack === a.pack)
-      const spot = feedingSpot(t.level, pack.cell, members.indexOf(t.input.actors[index] as Actor), pack.count)
+      const spot = feedingSpot(t.level, pack, indexInPack(t.level, a))
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
@@ -338,8 +372,10 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
       const step = FODDER.leapSpeed * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+        // R77: one pounce never costs more than one life: a leap after its pack's first this tick, or
+        // after a member stepped in, is spent, and the leaper lands beside you.
+        if (!land(t, a, false)) return { ...a, at, mode: 'stalk', timer: 0 }
         // r84: whoever takes the hit, the leaper is spent: a member kills it, or you reload.
-        land(t, a, false)
         t.events.push({ kind: 'actorDown', actor: a.id })
         return { ...a, at, mode: 'dead', timer: 0 }
       }
@@ -372,9 +408,13 @@ function stepLarge(t: Tick, a: Actor): Actor {
   switch (a.mode) {
     case 'wander': {
       // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it.
+      // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you as the rest
+      // do, and still stamps on what comes under it, over `LARGE.stampSeconds`.
       if (role.kind === 'gentle') {
-        if (t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return wander(t, a, territoryOf(t.level, a))
-        return { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) }
+        if (t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) {
+          return attentionOf(t, a).state === 'warning' && !t.safe ? shadow(t, a, LARGE.wanderSpeed) : wander(t, a, territoryOf(t.level, a))
+        }
+        return { ...a, mode: 'swing', timer: LARGE.stampSeconds, facing: yawTo(a.at, t.player.at) }
       }
       // R55: warned, it shadows you through its ground, but still hurts what blunders into it.
       if (attentionOf(t, a).state === 'warning' && !t.safe && inTerritory && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return shadow(t, a, LARGE.wanderSpeed)
@@ -449,6 +489,8 @@ function stepFlock(t: Tick, a: Actor): Actor {
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
   if (a.mode === 'flee' && a.timer > EPSILON) return fleeing(t, a, 'wander')
+  // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you before it runs.
+  if (attentionOf(t, a).state === 'warning' && !t.safe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'wander' }
   const gap = distance(a.at, t.player.at)
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
     const pen = a.pen === null ? [] : penCells(t.level, a.pen)
@@ -494,8 +536,10 @@ function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
 
 // ---------------------------------------------------------------- actors
 
-function stepActor(t: Tick, a: Actor, index: number, alerted: readonly PackId[]): Actor {
+function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
+  const fall = t.input.stepIn?.fallOn
+  if (fall && fall.seconds > EPSILON && fall.actors.includes(a.id) && a.id !== t.input.shotHit) return fallingOn(t, a, fall.at)
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
@@ -505,15 +549,31 @@ function stepActor(t: Tick, a: Actor, index: number, alerted: readonly PackId[])
     }
     const shot = { ...a, rounds }
     if (a.mode === 'crouch') return { ...shot, mode: 'stalk', timer: 0 }
-    return a.pack === null ? shot : stepFodder(t, shot, index, alerted)
+    return a.pack === null ? shot : stepFodder(t, shot, alerted)
   }
-  return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, index, alerted)
+  return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, alerted)
 }
 
-function land(t: Tick, a: Actor, large: boolean): void {
-  if (t.safe) return
+/**
+ * A hit lands on you, unless it is spent (R77): once a member has stepped in this tick, or once a
+ * leap of the same pack has landed this tick. At the first break, before anyone has, the first hit
+ * by an animal the break turned is a member's step in front of you. Returns whether it landed.
+ */
+function land(t: Tick, a: Actor, large: boolean): boolean {
+  if (t.safe) return false
+  if (t.steppedIn !== null || (a.pack !== null && t.pounced.has(a.pack))) return false
+  if (a.pack !== null) t.pounced.add(a.pack)
   const cause = a.cause ?? (a.pen === null ? null : { kind: 'fence' as const, pen: a.pen })
-  if (cause) t.hits.push({ by: a.id, cause, large })
+  if (!cause) return true
+  if (t.input.stepIn?.armed && attentionOf(t, a).by === 'companion') {
+    const gap = distance(a.at, t.player.at)
+    const toward = gap <= EPSILON ? t.player.at : { x: t.player.at.x + ((a.at.x - t.player.at.x) / gap) * COMPANION.stepInMetres, z: t.player.at.z + ((a.at.z - t.player.at.z) / gap) * COMPANION.stepInMetres }
+    t.steppedIn = toward
+    t.hits.push({ by: a.id, cause, large, stepIn: toward })
+    return true
+  }
+  t.hits.push({ by: a.id, cause, large })
+  return true
 }
 
 // ---------------------------------------------------------------- the headline (r88 to r91, R13)
