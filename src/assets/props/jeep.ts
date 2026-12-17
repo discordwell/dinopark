@@ -5,9 +5,41 @@ import { part } from '../kit/forms.ts'
 
 // Rugged field carrier with open sides, a short storm canopy and the spare on the tailgate.
 export const jeep = structure('prop.jeep', root => {
-  const b = root.group('carrier')
+  const pose = root.group('vehicle')
+  const b = pose.group('carrier')
+  // The roll of the chassis, independent of heading, switches the shared
+  // body finish. Dirt stays registered to the folded panels on each clone.
+  const compile=b.m.onBeforeCompile.bind(b.m)
+  b.m.customProgramCacheKey=()=>'jeep-paint'
+  b.m.onBeforeCompile=(shader,renderer)=>{
+    compile(shader,renderer)
+    const vary='varying float rolled;\n'
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      rolled=1.-step(.65,abs(normalize(modelMatrix[1].xyz).y));`)
+    shader.fragmentShader=vary+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      if(rolled>.5){
+        vec3 p=castPosition;
+        float drag=p.x+.32*p.z+.19*p.y+.04*sin(p.z*3.1)+.033*grain;
+        float scrape=sin(drag*83.+sin(p.z*9.));
+        float scuff=smoothstep(.34,.91,sin(15.*drag+sin(p.z*6.))*.6+grain*.45+.3*scrape);
+        float mud=smoothstep(.51,.86,scuff+.25*(1.-p.y));
+        diffuseColor.rgb=mix(diffuseColor.rgb*(.78+.14*grain),vec3(.115,.063,.032),mud*.71);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.45,.43),scuff*step(.94,scrape)*.42*smoothstep(.25,.7,p.y));
+        // Three tapered claw scores cut through both leaves of the bonnet.
+        if(p.y>1.13 && p.z>.68 && p.z<1.96){
+          for(int i=0;i<3;i++){
+            float t=(p.z-.75-.058*float(i))/.99;
+            float width=.039*max(0.,sin(3.14159*clamp(t,0.,1.)));
+            float cut=abs(p.x+.62-.207*float(i)-.71*t+.082*sin(t*3.14)+.02*grain);
+            if(cut<width*1.52) diffuseColor.rgb=cut>width ? vec3(.60,.64,.59) : vec3(.031,.017,.012);
+          }
+        }
+      }`)
+  }
   const cab = b.group('intact-cab'), damage = b.group('crushed-cab')
-  const frontWheel = root.group('front-wheel')
+  const frontWheel = b.group('front-wheel'), spare = pose.group('spare')
   const rubber = '#374548', tread = '#485557'
   function wheel(b: Masonry, x: number, y: number, z: number, side: number, spare = false) {
     const sections = [[.20,-.142],[.32,-.155],[.407,-.105],[.419,-.061],
@@ -93,7 +125,7 @@ export const jeep = structure('prop.jeep', root => {
   b.bar(iron,[-.56,.72,2.16],[-.48,.868,2.16],.041)
   b.bar(iron,[.56,.72,2.16],[.48,.868,2.16],.041)
   b.bar(steel,[-.48,.868,2.16],[.48,.868,2.16],.041)
-  wheel(b,0,1.09,-2.095,0,true)
+  wheel(spare,0,0,0,0,true)
 
   // The upper cage folds across the passenger seats. An open windscreen hoop
   // and a deeply creased canopy leave daylight through the damaged cabin.
@@ -118,6 +150,22 @@ export const jeep = structure('prop.jeep', root => {
     geo.computeVertexNormals()
     part(damage.g,damage.m,geo,color)
   }
+  // Triangular splinters of laminated windscreen still clamped into the
+  // folded frame. A broken inner contour leaves the cabin open at impact.
+  const rim: Vec[]=[[-.70,1.17,.54],[-.62,1.38,.47],[-.37,1.28,.16],
+    [.07,1.39,.06],[.45,1.50,.115],[.79,1.59,.16],[.82,1.38,.47],
+    [.70,1.17,.54],[.32,1.17,.54],[-.26,1.17,.54]]
+  const impact: Vec=[-.07,1.29,.34]
+  function shardPoint(p: Vec, fraction: number): Vec {
+    return [p[0]+(impact[0]-p[0])*fraction,p[1]+(impact[1]-p[1])*fraction,
+      p[2]+(impact[2]-p[2])*fraction]
+  }
+  for(const [i,a] of rim.entries()) {
+    const c=rim[(i+1)%rim.length]!
+    const d=shardPoint(c,.18+.12*(i%4)), e=shardPoint(a,.79-.14*(i%3))
+    fold(a,c,d,e,i%2?'#74c7d9':'#cef5ef')
+    damage.bar('#e0fcf3',d,e,.013,.006,4)
+  }
   const roof = [
     [-.54,1.41],[-.34,1.47],[-.20,1.48],[.06,1.31],[.44,1.68],[.56,1.72],[.91,1.76],
   ] as const
@@ -133,19 +181,19 @@ export const jeep = structure('prop.jeep', root => {
   // The split unit chevron follows the two shoulders of the buckled hood.
   fold([-.49,1.234,1.16],[-.31,1.33,1.65],[-.16,1.352,1.66],[-.36,1.25,1.14],ochre)
   fold([.18,1.161,1.58],[.11,1.192,1.76],[.48,1.151,1.22],[.41,1.154,1.16],ochre)
-  // A strip of torn arch still hangs from the cowl over the bare spindle.
+  // A strip of torn arch hangs behind the twisted wheel.
   fold([-.76,1.04,.80],[-1.00,.79,.80],[-1.06,1.05,1.08],[-.79,1.13,1.10],cream)
-  fold([-.79,1.13,1.10],[-1.06,1.05,1.08],[-1.12,1.28,1.38],[-.87,1.19,1.30],'#af976e')
+  fold([-.79,1.13,1.10],[-1.06,1.05,1.08],[-1.04,1.13,1.38],[-.87,1.17,1.30],'#778a8c')
   for (const z of [-1.57,-1.42,-1.27]) {
-    fold([-.785,1.20,z],[-.794,1.16,z-.035],[-.807,.89,z+.16],[-.797,1.04,z+.12],'#bb9677')
+    fold([-.785,1.20,z],[-.794,1.16,z-.035],[-.807,.89,z+.16],[-.797,1.04,z+.12],'#819093')
   }
-  damage.bar('#a99580',[-.70,.43,1.35],[-.91,.43,1.35],.14,.115,10)
   const signal = damage.group('hazard')
   signal.lit('#ffb359',[-.62,.94,2.132],[.19,.11,.035])
   headGlow(signal,[-.62,.94,2.17],1.14,.85,'#ff8c41')
-  const spill = root.group('hazard-spill')
-  lightPool(spill,1.65,1.36,'#ff9648').position.set(-.27,.035,2.16)
+  const spill = pose.group('hazard-spill')
+  lightPool(spill,2.13,1.76,'#ff9648').position.set(-.09,.035,2.16)
 }, root => {
+  const vehicle = root.getObjectByName('vehicle')!, spare = root.getObjectByName('spare')!
   const carrier = root.getObjectByName('carrier')!, wheel = root.getObjectByName('front-wheel')!
   const cab = root.getObjectByName('intact-cab')!, damage = root.getObjectByName('crushed-cab')!
   const signal = root.getObjectByName('hazard')!, spill = root.getObjectByName('hazard-spill')!
@@ -153,14 +201,17 @@ export const jeep = structure('prop.jeep', root => {
     const wreck = clip === 'wreck'
     cab.visible = !wreck
     damage.visible = wreck
-    carrier.rotation.set(0,0,wreck ? -1.66 : 0)
-    carrier.position.set(wreck ? -1.265 : 0,wreck ? 1.089 : 0,0)
+    vehicle.rotation.y = wreck ? -.38 : 0
+    carrier.rotation.set(wreck ? .030 : 0,0,wreck ? -1.82 : 0)
+    carrier.position.set(wreck ? -1.15 : 0,wreck ? 1.282 : 0,0)
+    wheel.position.set(-.836,.426,1.35)
+    wheel.rotation.z = wreck ? -.77 : 0
     if (wreck) {
-      wheel.position.set(.915,.201,1.46)
-      wheel.rotation.set(.11,0,-1.47)
+      spare.position.set(1.03,.18,1.20)
+      spare.rotation.x=Math.PI/2
     } else {
-      wheel.position.set(-.836,.426,1.35)
-      wheel.rotation.set(0,0,0)
+      spare.position.set(0,1.09,-2.095)
+      spare.rotation.x=0
     }
     signal.visible = spill.visible = wreck && seconds % .8 < .35
   }
