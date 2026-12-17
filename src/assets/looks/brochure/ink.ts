@@ -1,0 +1,197 @@
+import * as T from 'three'
+import type { AssetInstance } from '../../../contract/assets.ts'
+
+export const sea = '#136372',
+  ink = '#123849',
+  blue = '#2ec4c7',
+  glass = '#107e96',
+  gold = '#ffb928',
+  lemon = '#ffe467',
+  red = '#ed4034',
+  orange = '#ff793a',
+  brick = '#ae3537',
+  paper = '#fff5d5',
+  cream = '#ffdd99',
+  mint = '#94ebe3',
+  green = '#148363',
+  lime = '#a7cf39'
+export type V = [number, number, number]
+export type Rect = [number, number, number, number]
+export const PI = Math.PI,
+  tau = 2 * PI
+export function random(seed: number) {
+  return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+}
+export function arc(i: number, count: number) {
+  return [Math.sin((tau * i) / count), Math.cos((tau * i) / count)] as const
+}
+export const tile = { enamel: 0, print: 1, lawn: 2, walk: 3, hide: 4, lit: 5, stop: 6, ad: 7, sky: 9 }
+export interface Press {
+  night: boolean
+  stock: T.ShaderMaterial
+  shadow?: T.ShaderMaterial
+}
+
+// One buffer per rigid moving piece. Colours are display inks, never linear-light albedo.
+export class Cut {
+  readonly press: Press
+  private p: number[] = []
+  private c: number[] = []
+  private uv: number[] = []
+  private matrix = new T.Matrix4()
+  private v = new T.Vector3()
+  surface = tile.enamel
+  constructor(press: Press) {
+    this.press = press
+  }
+  get night() {
+    return this.press.night
+  }
+  at(center: V, yaw: number, draw: () => void, scale: number | V = 1, roll = 0, pitch = 0) {
+    const m = this.matrix
+    const local = new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ'))
+    local.scale(typeof scale === 'number' ? new T.Vector3(scale, scale, scale) : new T.Vector3(...scale))
+    this.matrix = m.clone().multiply(local.setPosition(...center))
+    draw()
+    this.matrix = m
+  }
+  private point(a: V, n: number, u: number, v: number) {
+    this.v
+      .set(...a)
+      .applyMatrix4(this.matrix)
+      .toArray(this.p, this.p.length)
+    this.c.push((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, this.surface)
+    this.uv.push(u / 1024, 1 - v / 1024)
+  }
+  tri(color: string, a: V, b: V, c: V) {
+    const n = parseInt(color.slice(1), 16)
+    this.point(a, n, 0, 0)
+    this.point(b, n, 0, 0)
+    this.point(c, n, 0, 0)
+  }
+  quad(color: string, a: V, b: V, c: V, d: V, rect?: Rect) {
+    const n = parseInt(color.slice(1), 16)
+    const [u, v, w, h] = rect ?? [0, 0, 0, 0]
+    this.point(a, n, u, v + h)
+    this.point(b, n, u + w, v + h)
+    this.point(c, n, u + w, v)
+    this.point(a, n, u, v + h)
+    this.point(c, n, u + w, v)
+    this.point(d, n, u, v)
+  }
+  label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false) {
+    const prev = this.surface
+    this.surface = ad ? tile.ad : tile.print
+    this.quad(
+      '#ffffff',
+      [x - w / 2, y - h / 2, z],
+      [x + w / 2, y - h / 2, z],
+      [x + w / 2, y + h / 2, z],
+      [x - w / 2, y + h / 2, z],
+      rect,
+    )
+    this.surface = prev
+  }
+  box(color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+    const a = x - w / 2,
+      b = x + w / 2,
+      l = y - h / 2,
+      t = y + h / 2,
+      f = z + d / 2,
+      k = z - d / 2
+    this.quad(color, [a, l, f], [b, l, f], [b, t, f], [a, t, f])
+    this.quad(color, [b, l, k], [a, l, k], [a, t, k], [b, t, k])
+    this.quad(color, [a, l, k], [a, l, f], [a, t, f], [a, t, k])
+    this.quad(color, [b, l, f], [b, l, k], [b, t, k], [b, t, f])
+    this.quad(color, [a, t, f], [b, t, f], [b, t, k], [a, t, k])
+    this.quad(color, [a, l, k], [b, l, k], [b, l, f], [a, l, f])
+  }
+  // Join horizontal rings from bottom up. A strip can be inked per sector.
+  lathe(
+    color: string | ((i: number, j: number) => string),
+    rings: [number, number, number, number?, number?][],
+    count = 10,
+    caps = true,
+  ) {
+    const loops = rings.map(([y, rx, rz, x = 0, z = 0]) =>
+      Array.from({ length: count }, (_, i): V => {
+        const [s, c] = arc(i, count)
+        return [x + rx * s, y, z + rz * c]
+      }),
+    )
+    const pigment = (i: number, j: number) => (typeof color === 'string' ? color : color(i, j))
+    for (let j = 1; j < loops.length; j++) {
+      const a = loops[j - 1]!,
+        b = loops[j]!
+      for (let i = 0; i < count; i++) {
+        const n = (i + 1) % count
+        this.quad(pigment(i, j - 1), a[i]!, a[n]!, b[n]!, b[i]!)
+      }
+    }
+    if (caps)
+      for (const j of [0, rings.length - 1]) {
+        const r = loops[j]!
+        for (let i = 1; i < count - 1; i++)
+          this.tri(pigment(i, Math.max(0, j - 1)), r[0]!, r[j ? i : i + 1]!, r[j ? i + 1 : i]!)
+      }
+  }
+  post(col: string, x: number, y: number, z: number, r: number, h: number, top = r, n = 8) {
+    this.lathe(
+      col,
+      [
+        [y - h / 2, r, r, x, z],
+        [y + h / 2, top, top, x, z],
+      ],
+      n,
+    )
+  }
+  beam(col: string, a: V, b: V, width: number, depth = width) {
+    const m = this.matrix,
+      dir = new T.Vector3(...b).sub(new T.Vector3(...a))
+    const length = dir.length()
+    const rot = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize())
+    this.matrix = m.clone().multiply(new T.Matrix4().makeRotationFromQuaternion(rot).setPosition(...a))
+    this.box(col, 0, length / 2, 0, width, length, depth)
+    this.matrix = m
+  }
+  disc(col: string, x: number, y: number, z: number, rx: number, rz: number, n = 16, rough = 0) {
+    const points = Array.from({ length: n }, (_, i): V => {
+      const [s, c] = arc(i, n),
+        f = 1 + rough * (0.57 * Math.sin((i * 6 * PI) / n) + 0.43 * Math.cos((i * 10 * PI) / n))
+      return [x + s * rx * f, y, z + c * rz * f]
+    })
+    for (let i = 0; i < n; i++) this.tri(col, [x, y, z], points[i]!, points[(i + 1) % n]!)
+  }
+  finish(cast = true) {
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(this.p, 3))
+    geo.setAttribute('paint', new T.Float32BufferAttribute(this.c, 4))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    geo.computeVertexNormals()
+    const mesh = new T.Mesh(geo, this.press.stock)
+    if (cast && this.press.shadow) {
+      const shade = new T.Mesh(geo, this.press.shadow)
+      shade.renderOrder = 2
+      mesh.add(shade)
+    }
+    return mesh
+  }
+}
+
+export function instance(
+  root: T.Object3D,
+  lengths: Record<string, number> = {},
+  setPose: (clip: string, t: number) => void = () => {},
+): AssetInstance {
+  return {
+    root,
+    clips: Object.keys(lengths),
+    setPose,
+    clipLength: (clip) => lengths[clip] ?? 0,
+    dispose() {
+      root.traverse((o) => {
+        if (o instanceof T.Mesh && !o.material.transparent) o.geometry.dispose()
+      })
+    },
+  }
+}
