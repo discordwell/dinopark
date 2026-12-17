@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T12:06Z by the coordinator.
+Updated 2026-12-17T12:24Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `9c7a8ba`**, published 2026-12-17T12:06Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `d49ff99`**, published 2026-12-17T12:24Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
@@ -25,6 +25,7 @@ Updated 2026-12-17T12:06Z by the coordinator.
 - **The map is in your hands**, and it is the picture of your park: hold M or Tab and the map comes up showing the park as you built it, isometric, in its day colours; after three seconds a circle grows over where you are and shows your surroundings larger. What you have seen broken is marked in blue ink.
 - **After the opening you stand outside the torn command center**, not in the old bunker room, and each pen's gate carries at night the number it had by day.
 - **The breach has almost no words.** No objective, no names: ammunition as marks that show when they change and fade, a hold bar, one short instruction only where you would be stuck.
+- **Astra's second pass, from the game as played.** A first-time player could not tell the visitor center from the lab, read the strongpoint as the way out, and could not see the site's edge. Now the visitor center has a red arch, striped roofs and turnstiles, and the lab is shuttered with a flask on its roof; the strongpoint by day is in the park's colours with an empty pad and a windsock (the helicopter is for the night); the site has a darker mown edge; tree crowns are narrower so they do not hide the animals. At night each hunter has a warning pose to tell from feeding at a distance (the dilophosaur's frill goes up, red), the dome is closed below the tear, the tunnel's mouth is lit, and signal red is the only colour again: the tyrannosaur no longer keeps its orange hide.
 - **The effects and marks are in the look**: the muzzle flash, the tracer, the flare's smoke and sparks, the relay's spark, a hit, a charging animal's dust, and the relay's beacon as a caged lens on a mast: hard-edged, no glow.
 - **The river, ridge, forest floor, service road and props** (bench, crate, jeep, carcass, debris, radio, flare, ammo locker, keeper tunnel) are in the look.
 
@@ -36,7 +37,7 @@ Updated 2026-12-17T12:06Z by the coordinator.
 - In the builder: red lines cross the map from hungry animals and read as noise; trees are out of scale with the animals close in; animals walk through their ponds; placing a tyrannosaur shows a negative "Value" that makes it read as a loss. Builder lane, this round.
 - Still to come in the sneaking: a clearer warning pose on a hunter at a distance (Astra is drawing it), the animals shadowing you when the companion's clock runs, and three rule changes from measuring 60 seeds (R72 to R74): today a careless player dies mostly to compies woken by a sprint or a relay, which is not your rule (the tiny ones "would normally ignore you"), one shot can wake four packs, and a small careful park hands you a rifle 14 seconds from the door. Live now: the hiss and the call as sounds, each member of the detail as a face on the night's HUD when hit or lost, and E at a station door to leave the detail there or call them out. The companion walks close (3 m behind, 2 m when you stand).
 - The advisor's face, the build palette's icons and the cards are still the ones drawn in code. Astra's are finished and on trunk (a portrait in four expressions, 23 icons, seven card pictures, Pip as an emblem: see https://dinopark.discordwell.com/look-ui.html); the builder lane is putting them on the screens.
-- The tyrannosaur keeps its orange hide at night while everything else prints grey and red. Astra did that on purpose ("the rust in the hide holds"); it makes the one live colour in the dark the thing hunting you. Say if it should go grey.
+- The game does not yet play the hunters' new warning pose, place the hedge round the site, or draw trees at their true size; the lanes have the list.
 
 ## Your playtest: what is still to come
 
@@ -81,7 +82,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 820 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 825 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.

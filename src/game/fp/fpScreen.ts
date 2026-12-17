@@ -6,7 +6,7 @@
  */
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
-import type { EntityView, LightingPreset } from '../../contract/view.ts'
+import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
 import { MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
@@ -17,7 +17,7 @@ import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
 import { createKerb } from '../scene/kerb.ts'
-import { createFarPoints, farLights } from '../scene/points.ts'
+import { createFarPoints, eyePoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
@@ -50,8 +50,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const eyes = printer ? createFarPoints(printer.viewport, printer.depth, 'over') : null
   const movingLights = createMovingLights()
   if (points && printer) printer.over.add(points.object)
+  if (eyes && printer) printer.over.add(eyes.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
@@ -92,6 +94,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
   const brief = createBriefLights(scenery.entities)
   publishCost(printer?.cost ?? renderer.info.render, root)
+  // What the view asked to be heard since the last read, for the look tools (tools/look/walk.ts), as frames show what was seen.
+  const heard: (SoundCue & { time: number })[] = []
+  const keyed = new Set<string>()
+  ;(window as unknown as { __fpHeard?: unknown }).__fpHeard = () => heard.splice(0)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
 
@@ -138,9 +144,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const carriedNow = movingLights(view.entities)
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
+        eyes?.set(eyePoints(view.glints), time)
       }
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds)
+      heard.push(...view.sounds.map((s) => ({ ...s, time })))
+      for (const m of view.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },
     dispose() {
       hud.dispose()
@@ -162,6 +171,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       night?.dispose()
       points?.object.removeFromParent()
       points?.dispose()
+      eyes?.object.removeFromParent()
+      eyes?.dispose()
       if (printer) {
         stage.setPrint(null)
         printer.dispose()
