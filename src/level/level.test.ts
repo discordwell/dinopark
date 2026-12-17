@@ -19,8 +19,12 @@ import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
-import { capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
-import { cellCentre, levelNav } from './geometry.ts'
+import { biteOf, capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
+import { BITE } from '../core/data/opening.ts'
+import { SPECIES_IDS } from '../core/data/species.ts'
+import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
+import { buildingRefusals } from '../core/park/commands.ts'
+import { buildingCells } from '../core/park/footprint.ts'
 
 const LIVE = true
 const test = pending('level', LIVE)
@@ -204,18 +208,21 @@ describe("section 9's level", () => {
     for (const name of ['Okafor', 'Dana', 'Reyes', 'Marsh', 'Abara', 'Lindqvist']) expect(text).toContain(name)
   })
 
-  // Section 9: six relays (R20: every moment), the west station first, 11 packs ($720M: four crowd
+  // Section 9: six relays (R20: every moment), the west station after relay (12,11), 11 packs ($720M: four crowd
   // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
-  test('relays in tour order, the west station first, packs by r78 and r79 (R20: all six moments)', () => {
+  test('relays in tour order, the west station after its power, packs by r78 and r79 (R20: all six moments)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
     expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
     expect(inOrder.map((r) => r.kind)).toEqual(['moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
     // R30: relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
-    // R60: the dilophosaurus pack feeds on the walk to the first rifle, at (9,11), not at its relay.
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([2, 0, 0, 0, 4, 4])
-    expect(l.packs.filter((p) => p.cell === cell(9, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
+    // R60, R74: the west station (9,8) waits for relay (12,11)'s power, and the dilophosaurus pack
+    // feeds on the way through it, at relay 0's cell (9,10), out of (12,11)'s earshot.
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([3, 0, 0, 0, 4, 4])
+    expect(l.packs.filter((p) => p.cell === cell(9, 10)).map((p) => p.species)).toContain('dilophosaurus')
+    expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[1]?.id)
+    // R74: the tour reaches a powered station only after the relay that powers it.
+    expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { relay: inOrder[1]?.id }, { station: cell(9, 8) }])
     expect(l.packs).toHaveLength(11)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
@@ -433,6 +440,28 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(f.x * (cellX(l.door) - cellX(l.bunker)) + f.z * (cellY(l.door) - cellY(l.bunker))).toBeCloseTo(1, 6)
   })
 
+  // R82, found by the stranger's night (docs/play/first-night, finding 4): a careful park showed a small
+  // raptor standing over a gallimimus. The bite is always the dome-breaker's, on something smaller.
+  test('R82: the bite outside is the headline taking something smaller than itself, in every park', () => {
+    for (const plan of Object.values(PLANS)) {
+      const l = generateBreachLevel(buildPark(plan), riskOf(plan), seed)
+      const { large, small } = l.opening.pair
+      expect(large).toBe(l.headline.species)
+      expect(BITE.lengthMetres[small], `${large} takes ${small}`).toBeLessThan(BITE.lengthMetres[large])
+    }
+    for (const species of SPECIES_IDS) expect(BITE.lengthMetres[biteOf(species)], species).toBeLessThan(BITE.lengthMetres[species])
+  })
+
+  // Found by economy (R75's bigger parks): a spawn facing straight along an axis had yaw -0, which a
+  // save writes as 0, so a saved run differed from the played one.
+  test('a spawn facing straight north or south has yaw 0 or pi, never -0', () => {
+    for (const [inside, outside] of [[cell(5, 5), cell(5, 4)], [cell(5, 5), cell(5, 6)]] as const) {
+      const yaw = spawnOf({ inside, outside }, 24).yaw
+      expect(Object.is(yaw, -0), `door ${inside} to ${outside}`).toBe(false)
+      expect(JSON.parse(JSON.stringify(yaw))).toBe(yaw)
+    }
+  })
+
   test('r78, r79: two lab packs, one crowd pack per $150M, one hunting pack per 20 risk, one per incident', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     const count = (site: string): number => l.packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === site).length
@@ -492,5 +521,21 @@ describe('R60: the first rifle is not at the door', () => {
         }
       }
     })
+  })
+})
+
+describe('R39: the command centers you did not sit in (the builder lane\'s ask of 2026-12-17 10:22Z)', () => {
+  it('each stands closed in the level: its cells block, its door cell is a dark refuge, and you are not born there', () => {
+    const park = buildPark(PLANS.CAREFUL)
+    const corner = Array.from({ length: 30 * 20 }, (_, i) => i as SiteCell).find((c) => buildingRefusals(park, 'bunker', c).length === 0)
+    expect(corner).toBeDefined()
+    const two = { ...park, otherCenters: [corner as SiteCell] }
+    const level = generateBreachLevel(two, riskOf(PLANS.CAREFUL), seedOf(1))
+    const door = buildingDoor(two, 'bunker', corner as SiteCell).inside
+    expect(level.closedCenters).toEqual([{ corner, door }])
+    for (const c of buildingCells('bunker', corner as SiteCell)) expect(level.grid[c]).toBe(c === door ? 'bunker' : 'blocked')
+    expect(level.geometry.safeZones).toContainEqual(expect.objectContaining({ kind: 'center', cell: door }))
+    expect(level.bunker).toBe(park.bunker)
+    expect(level.stations.map((s) => s.cell)).not.toContain(door)
   })
 })

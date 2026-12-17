@@ -41,7 +41,8 @@ const TONES: Readonly<Record<SoundName, Tone>> = {
   'rifle.reload': tone(600, 0.2, 'square', 900),
   'flare.throw': tone(400, 0.2, 'triangle', 200),
   'flare.burn': tone(90, 0.8, 'sawtooth'),
-  'relay.on': tone(440, 0.4, 'square', 880),
+  // R87: the horn on the relay's box as it comes on, long and low, the loudest thing in the night (its cue's volume).
+  'relay.on': tone(233, 2.4, 'sawtooth', 220),
   'door.open': tone(140, 0.5, 'sawtooth', 90),
   'station.save': tone(660, 0.35, 'triangle', 990),
   'station.refill': tone(500, 0.25, 'triangle', 700),

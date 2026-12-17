@@ -1,12 +1,10 @@
 /**
- * Lights seen through the dark (R57): darkness hides the world, never the way. Each frame every lit
- * light of the breach (a walk lamp with power, a station's lamp, a burning flare, the lights the
- * scenery carries, a relay's lantern, the strongpoint's deck lamps) becomes one small hard point,
- * drawn over the printed frame (print.ts `over`) out to FAR_LIGHTS.reach metres, while the geometry
- * still ends at NIGHT_PRINT.far. A point nearer than the far plane is hidden by what stands in front
- * of it; one beyond it is hidden by anything drawn at all, since all that is drawn is nearer. A dead
- * lamp shows nothing, so a walk without power is a gap in a line of lights. The eyes of the animals
- * that look at you (R54, R59) are points of the same kind, one pixel each.
+ * Points of light over the printed frame (print.ts `over`), out to FAR_LIGHTS.reach metres while the
+ * geometry ends at NIGHT_PRINT.far: in the game, a burning flare (a red point that breathes) and the
+ * eyes of the animals that look at you (R54, R59), one pixel each. Every other light of the night is
+ * drawn by its kind as a mark (marks.ts, R79). `farLights` is the one-point-for-every-light reading
+ * of R57 that the marks replaced, kept for the night proof page's archived control
+ * (src/lookspage/night/main.ts `?baseline`).
  */
 import * as T from 'three'
 import type { EntityView, Glint, LampView } from '../../contract/view.ts'
@@ -25,7 +23,7 @@ export type FarLight = readonly [number, number, number, FarKind]
 
 type Carried = Readonly<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, FarKind])[]>>>>
 
-/** The far lights of this frame: the scenery's own (fixed), the lit lamps and the lights of the moving things that carry them. */
+/** R57's far points before the marks (the night proof page's control): the scenery's own lights by the sign of their power, the lit lamps and the lights of the moving things that carry them. */
 export function farLights(carried: readonly Light[], lamps: readonly LampView[], entities: readonly EntityView[]): FarLight[] {
   const out: FarLight[] = carried.map(([x, y, z, power]) => [x, y, z, power < 0 ? 'beacon' : 'lamp'])
   for (const l of lamps) {
@@ -45,14 +43,12 @@ export function farLights(carried: readonly Light[], lamps: readonly LampView[],
   return out
 }
 
+/** The burning flares among the view's lamps, as red points. */
+export const flarePoints = (lamps: readonly LampView[]): FarLight[] =>
+  lamps.filter((l) => l.on && l.key.startsWith('flare:')).map((l) => [l.at.x, l.at.y, l.at.z, 'beacon'])
+
 /** The eyes on you (R54, R59) as points of their own kinds, drawn over the frame by a second set (`createFarPoints(..., 'over')`). */
 export const eyePoints = (glints: readonly Glint[]): FarLight[] => glints.map((g) => [g.at.x, g.at.y, g.at.z, g.kind])
-
-/** Whether a blinking kind is lit at `time`, the same for its point and the light it throws. */
-export const blinkOn = (kind: FarKind, time: number): boolean => {
-  const hz = F.kinds[kind].blinkHz
-  return hz === 0 || (time * hz) % 1 < 0.5
-}
 
 export interface FarPoints {
   /** Added to the print's `over` scene. */
@@ -100,7 +96,6 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
       const float bigger[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.bigger))});
       const float eyes[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.eye ? 1 : 0)))});
-      const float anywhere[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.anywhere ? 1 : 0)))});
       varying vec3 tint;
       varying float size;
       void main() {
@@ -109,9 +104,8 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
         int k = int(kind + .5);
         // A lamp's point gives way to the lamp near the eye; an eye stays an eye.
         float near = eyes[k] > 0. ? 1. : smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
-        // R79: the strongpoint's light is seen whole from anywhere in the park.
-        float seen = anywhere[k] > 0. ? 1. : (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
-        if ((d > ${f(F.reach)} && anywhere[k] == 0.) || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+        float seen = (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
+        if (d > ${f(F.reach)} || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         vec4 clip = projectionMatrix * view;
         // What the scene drew at the point's centre, in metres from the eye's plane: the far plane where nothing was drawn.
         vec2 at = clip.xy / clip.w * .5 + .5;

@@ -12,7 +12,7 @@ import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { mapInReach, openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
-import { OPENING_PLAN } from '../data/opening.ts'
+import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
@@ -71,7 +71,7 @@ describe('R41 the opening, beat by beat on screen', () => {
     // In sight: within the staged angle of straight ahead.
     const p = planPoint(level, { x: member!.at.x, z: member!.at.z })
     expect(Math.abs(Math.atan2(p.u, p.v - OPENING_PLAN.spawn.v))).toBeLessThanOrEqual(SET.inViewRadians + 1e-9)
-    expect(view.hud).toMatchObject({ detail: [], objective: '', prompt: null, crosshair: false, caption: null })
+    expect(view.hud).toMatchObject({ objective: '', prompt: null, crosshair: false, caption: null })
     expect(view.entities.filter((e) => e.key.startsWith('held:')).map((e) => e.asset)).toEqual(['fp.hands'])
     expect(view.rain).toBe(false)
     expect(line).toBe('')
@@ -153,14 +153,12 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(dot(facingDir, normalize(sub(bite, flat(largeAt))))).toBeGreaterThan(0.9)
   })
 
-  test('7, the map: it lies at the door; one instruction; picked up, it is held up to the eye', () => {
+  // Regression (2026-12-17, the first stranger's night, F5): the words showed while the map lay out of reach and the first E did nothing.
+  test('7, the map: it lies at the door; one instruction, once it is in reach; picked up, it is held up to the eye', () => {
     const lying = at((s) => s.act.breach.opening?.beat === 'map')
     expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
-    // Where the turn leaves you the map is out of reach, and nothing tells you to press E yet.
-    expect(mapInReach(level, lying.act.breach.player.at)).toBe(false)
-    expect(lying.line).toBe('')
-    const reached = at((s) => s.act.breach.opening?.beat === 'map' && mapInReach(level, s.act.breach.player.at))
-    expect(reached.line).toBe('Press E to pick up the map.')
+    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(mapInReach(level, s.act.breach.player.at) ? 'Press E to pick up the map.' : '')
+    expect(run.some((x) => x.act.breach.opening?.beat === 'map' && x.line === 'Press E to pick up the map.')).toBe(true)
     const held = at((s) => s.act.breach.opening === null)
     expect(held.view.opening).toMatchObject({ beat: 'inHand', mapRaised: true })
     expect(keyed(held.view, 'held:map')?.asset).toBe('fp.map')
@@ -170,10 +168,32 @@ describe('R41 the opening, beat by beat on screen', () => {
 
   // Proof, round four (2026-12-17): "PRESS E TO PICK UP THE MAP" showed from the start of the beat while E did nothing out of reach.
   test('the map\'s line shows exactly when E would take the map, and E takes it whenever the line shows', () => {
-    const atMap = run.filter((s) => s.act.breach.opening?.beat === 'map')
+    // The skilled runner's frames, and a player who backs away from the map until it is out of reach and then comes back.
+    const first = at((s) => s.act.breach.opening?.beat === 'map').act
+    const away: Seen[] = []
+    let act = first
+    for (let i = 0; i < 10 * 30 && away.filter((s) => !mapInReach(level, s.act.breach.player.at)).length < 30; i++) {
+      const input = { ...IDLE_INPUT, moveZ: -1 }
+      const next = advanceBreach(act, input)
+      if (!next.ok || next.state.act !== 'breach') throw new Error('backing away left the opening')
+      act = next.state
+      away.push({ act, view: frameOf(act), line: helpLine(act, IDLE_UI) })
+      // E pressed out of reach does nothing.
+      if (!mapInReach(level, act.breach.player.at)) {
+        const pressed = advanceBreach(act, { ...IDLE_INPUT, use: true })
+        expect(pressed.ok && pressed.state.act === 'breach' && pressed.state.breach.opening?.beat).toBe('map')
+      }
+    }
+    for (let i = 0; i < 10 * 30 && !mapInReach(level, act.breach.player.at); i++) {
+      const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('walking back left the opening')
+      act = next.state
+      away.push({ act, view: frameOf(act), line: helpLine(act, IDLE_UI) })
+    }
+    const atMap = [...run.filter((s) => s.act.breach.opening?.beat === 'map'), ...away]
     const shown = atMap.filter((s) => s.line !== '')
     expect(shown.length).toBeGreaterThan(0)
-    expect(shown.length).toBeLessThan(atMap.length)
+    expect(atMap.filter((s) => s.line === '').length).toBeGreaterThanOrEqual(30)
     for (const s of atMap) expect(s.line !== '', `at ${distance(s.act.breach.player.at, openingPoint(level, OPENING_PLAN.map)).toFixed(2)} m`).toBe(mapInReach(level, s.act.breach.player.at))
     for (const s of shown) {
       // Pressed standing, or while already stepping back out of reach: the screen said E, so E takes it.

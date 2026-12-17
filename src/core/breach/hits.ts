@@ -29,15 +29,16 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     if (landing.stepIn !== undefined && member !== undefined) {
       const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true }
       if (landing.by !== 'headline') events.push({ kind: 'steppedIn', member, at: landing.stepIn, by: landing.by })
-      events.push({ kind: 'hit', hit, by: landing.by })
+      events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       hitThisTick.add(member)
-      next = { ...next, hits: [...next.hits, hit], withYou: next.withYou.filter((m) => m !== member), dead: [...next.dead, member] }
+      const fallOn = next.companion.fallOn ? { ...next.companion.fallOn, member } : next.companion.fallOn
+      next = { ...next, hits: [...next.hits, hit], withYou: next.withYou.filter((m) => m !== member), dead: [...next.dead, member], companion: { ...next.companion, fallOn } }
       continue
     }
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
       const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
-      events.push({ kind: 'hit', hit, by: landing.by })
+      events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       return { state: { ...next, hits: [...next.hits, hit] }, events }
     }
     const n = next.hits.filter((h) => h.takenBy !== 'player').length
@@ -46,7 +47,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
     const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died }
-    events.push({ kind: 'hit', hit, by: landing.by })
+    events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
     next = {
       ...next,

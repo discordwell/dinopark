@@ -120,7 +120,7 @@ describe("the headline's schedule (r89 to r91)", () => {
     const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
     const { results } = walk({ ...striking, at: corridorPoint(8, 10) }, [], 30 * TICK_HZ, 0)
     const hit = results.flatMap((r) => r.hits)[0]
-    expect(hit).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(hit).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 })
 
@@ -150,7 +150,7 @@ function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, e
   for (let t = 0; t < ticks; t++) {
     const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null })
     results.push(r)
-    i = { ...i, actors: r.actors, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
   }
   return { results, actors: i.actors, headline: i.headline, flares: i.activeFlares, hits: results.flatMap((r) => r.hits), events: results.flatMap((r) => r.events) }
 }
@@ -291,7 +291,7 @@ describe("the headline's strikes (r88 to r91)", () => {
     const p = at(corridorPoint(8, 10).x, corridorPoint(8, 10).z)
     const s = strikingFrom(level, p)
     const r = run(level, { player: p, headline: s.headline }, 30 * TICK_HZ)
-    expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
     expect(r.events).toContainEqual({ kind: 'strikeEnd', why: 'member' })
     const second = level.strikeDistances[1] ?? 0
     const next = run(level, { player: p, headline: r.headline }, Math.ceil(second / 0.25), () => ({ walkedCells: 0.25 }))
@@ -363,6 +363,21 @@ describe('large animals (r70, r71)', () => {
     expect(near.actors[0]?.mode).toBe('rest')
   })
 
+  it.each([
+    ['triceratops', 3, 'charge'],
+    ['stegosaurus', 0.5, 'swing'],
+    ['diplodocus', 0.2, 'stamp'],
+  ] as const)('found by look (08:20Z, a stun death with nothing on screen): the %s says where it is before its blow lands', (species, cellsOff, attack) => {
+    const lvl = withAnimal(species, 'loose')
+    const r = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z - cellsOff * m) }, 15 * TICK_HZ)
+    const firstHit = r.results.findIndex((x) => x.hits.length > 0)
+    expect(firstHit).toBeGreaterThan(0)
+    const before = r.results.slice(0, firstHit).flatMap((x) => x.events)
+    const windup = before.find((e) => e.kind === 'windup')
+    expect(windup).toMatchObject({ kind: 'windup', actor: r.actors[0]?.id, attack })
+    expect(windup && 'at' in windup ? windup.at : null).not.toBeNull()
+  })
+
   it('R50: the diplodocus is a gentle crowd-pleaser: a large pen, from Series A, more awe than the triceratops, the least menace, held by any fence but wire', () => {
     const d = SPECIES.diplodocus
     expect(d.asset).toBe('animal.diplodocus')
@@ -381,7 +396,9 @@ describe('large animals (r70, r71)', () => {
     expect(shot.hits).toEqual([])
     const beside = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres + 2) }, 2 * TICK_HZ)
     expect(beside.hits).toEqual([])
-    const under = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres - 2) }, 2 * TICK_HZ)
+    // R81: under it, it warns first, then stamps.
+    const under = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres - 2) }, (TRUCE.warnBeforeAttackSeconds + LARGE.stampSeconds + 0.5) * TICK_HZ)
+    expect(under.results[0]?.attention[0]).toMatchObject({ state: 'warning', by: 'ground' })
     expect(under.hits).toHaveLength(1)
     expect(under.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })
@@ -420,7 +437,7 @@ describe('hunting round a fence (r91)', () => {
     const lvl: BreachLevel = { ...level, grid, geometry: { ...level.geometry, colliders: [fence] } }
     const striking: HeadlineState = { strikeIndex: 0, walkedCells: 0, phase: 'striking', at: corridorPoint(9, 10), facing: 0, unseenFor: 0, lure: null }
     const r = run(lvl, { headline: striking }, 60 * TICK_HZ)
-    expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 })
 
@@ -454,7 +471,7 @@ describe('the contain walk (r93)', () => {
     const far = run(level, { headline: contain, player: at(gate.x, gate.z + 4 * m) }, 20 * TICK_HZ)
     expect(far.hits).toEqual([])
     const near = run(level, { headline: contain, player: at(gate.x, gate.z + 2 * m) }, 20 * TICK_HZ)
-    expect(near.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(near.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 
   it('r82, r93: a flare thrown into the pen draws it, and it leaves you be while the flare burns', () => {

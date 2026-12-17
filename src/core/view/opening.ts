@@ -376,9 +376,12 @@ function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFo
   })
 }
 
-/** Nothing on the HUD in the opening: the one instruction is the help line's (R35). */
+/**
+ * Nothing on the HUD in the opening: the one instruction is the help line's (R35). The detail's rows
+ * stay in the view, since the screen shows them once, when the claw takes its man (R80, hud.ts).
+ */
 function quietHud(hud: HudView): HudView {
-  return { ...hud, detail: [], objective: '', prompt: null, headlineNear: false, crosshair: false, rollCall: null, caption: null }
+  return { ...hud, objective: '', prompt: null, headlineNear: false, crosshair: false, rollCall: null, caption: null }
 }
 
 /**
@@ -445,7 +448,7 @@ function tunnelFrom(level: BreachLevel, b: BreachState): string {
 /**
  * R35: the opening's one instruction, only where the player would otherwise be stuck. None at the cut:
  * the tunnel behind you is the only way out. Once the raptor is in (or after it has caught you) and
- * you are not running, how to run; at the door, how to shut it; within reach of the map, how to take it.
+ * you are not running, how to run; at the door, how to shut it; at the map, once it is in reach, how to take it.
  */
 export function openingLine(act: BreachAct, controls: Controls): string {
   const { breach: b, level } = act
@@ -464,8 +467,9 @@ export function openingLine(act: BreachAct, controls: Controls): string {
       return words.door
     case 'outside':
       return ''
+    // The proof lane's first night (F5) and round four: the words showed while the map lay out of reach, and E did nothing.
+    // Only where use would take it (the rules' own test); until then the map's own light draws the eye.
     case 'map':
-      // Only where use would take it; until then the map's own light draws the eye (proof, round four: the line lied out of reach).
       return mapInReach(level, b.player.at) ? words.map : ''
   }
 }
