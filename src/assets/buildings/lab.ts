@@ -13,20 +13,22 @@ export const lab = structure('building.lab', (b) => {
   b.course(cream, [7.85, 2.45, -1.60], [12.5, 4.54, 18.95], 1.08)
   b.course(steel, [7.85, 4.77, -1.60], [13.02, .37, 19.4], 1.17)
   b.course('#8db1a5', [7.85, 5.01, -1.60], [12.73, .14, 19.13], 1.08)
-  for (const z of [-6.7, -1.45, 3.79]) {
-    b.course(steel, [8.03, 5.19, z], [6.03, .25, 4.36], 1.25)
+  // Stagger the drums across the block so the near dome cannot eclipse both others.
+  for (const [cx, z] of [[5.21, -6.7], [10.45, -.92], [6.29, 4.83]] as const) {
+    b.course(sea, [cx, 5.63, z], [5.59, 1.11, 4.32], 1.15)
+    b.course(steel, [cx, 6.2, z], [5.83, .20, 4.45], 1.18)
     const dome = new SphereGeometry(1, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2)
     dome.scale(2.50, 2.35, 1.94)
-    glowingPane(b, dome, [8.03, 5.3, z], '#c3edbf', '#55978a')
-    spill(b, [8.03, 5.098, z], '#9de9ad', 8, 5.2, .36)
+    glowingPane(b, dome, [cx, 6.3, z], '#c3edbf', '#55978a')
+    spill(b, [cx, 5.098, z], '#9de9ad', 8, 5.2, .36)
     for (const x of [-.87, .87]) {
       const factor = Math.sqrt(1 - (x / 2.5) ** 2)
       for (let k = 0; k < 8; k++) {
         const a = k * Math.PI / 8, e = (k + 1) * Math.PI / 8
         b.bar(
           steel,
-          [8.03 + x, 5.3 + 2.38 * factor * Math.sin(a), z + 1.96 * factor * Math.cos(a)],
-          [8.03 + x, 5.3 + 2.38 * factor * Math.sin(e), z + 1.96 * factor * Math.cos(e)],
+          [cx + x, 6.3 + 2.38 * factor * Math.sin(a), z + 1.96 * factor * Math.cos(a)],
+          [cx + x, 6.3 + 2.38 * factor * Math.sin(e), z + 1.96 * factor * Math.cos(e)],
           .052,
           .052,
           5,
@@ -57,6 +59,15 @@ export const lab = structure('building.lab', (b) => {
     spill(b, [x, .373, 10.2], '#c8ecac', 3.4, 3.7, .41)
     b.box(pale, [x - .51, 2.3, 9.75], [.08, 1.13, .08])
     b.box(cream, [x, 3.24, 9.82], [3.10, .21, .73])
+  }
+  // Continue the illuminated gallery across the end wall beside the entry canopy.
+  for (const x of [9.35, 11.85]) {
+    b.box(steel, [x, 2.49, 7.90], [2.26, 1.58, .15])
+    glowingPane(b, new BoxGeometry(2.06, 1.32, .07), [x, 2.49, 8.01], '#56897f', '#c4eab0')
+    b.box(sea, [x, 2.31, 8.06], [2.10, .063, .05])
+    b.box(cream, [x, 3.47, 8.21], [2.48, .19, .78])
+    spill(b, [x, 1.68, 7.98], '#c8ecac', 2.75, 3.2, .44, 'wall')
+    spill(b, [x, .373, 8.67], '#c8ecac', 3.54, 4.32, .48)
   }
   for (const z of [-7.9, -4.1, -.3, 3.5, 6.8]) {
     b.box(steel, [14.13, 2.7, z], [.17, 1.48, 2.77])
