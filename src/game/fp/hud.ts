@@ -76,8 +76,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const up = (e: KeyboardEvent) => {
     if (MAP_KEYS.includes(e.code)) mapHeld = false
   }
+  // Leaving the window while the key is down sends no keyup.
+  const lose = () => {
+    mapHeld = false
+  }
   window.addEventListener('keydown', down)
   window.addEventListener('keyup', up)
+  window.addEventListener('blur', lose)
 
   const last = new Map<HTMLElement, string>()
   const set = (node: HTMLElement, html: string) => {
@@ -127,6 +132,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     dispose() {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', lose)
       root.remove()
     },
   }

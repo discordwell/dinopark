@@ -76,10 +76,22 @@ export function placeCue(cue: SoundCue, listener: Listener | null): { readonly g
   return { gain: cue.volume * Math.min(1, NEAR_METRES / distance), pan: (dx * side.x + dz * side.z) / distance }
 }
 
-/** The AudioContext starts on the first cue; a browser that holds it until a gesture resumes it then. */
+/** Events that can carry the player's gesture: the AudioContext starts or resumes only inside one. */
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
+
+/**
+ * The AudioContext starts inside the player's first click or key press, since a browser refuses one
+ * started earlier and warns. Until it runs, cues are dropped rather than queued for one loud burst.
+ */
 export function createSoundPlayer(): SoundPlayer {
   let context: AudioContext | null = null
   const lastStarted = new Map<SoundName, number>()
+  const wake = (): void => {
+    if (navigator.userActivation && !navigator.userActivation.isActive) return
+    context ??= new AudioContext()
+    if (context.state === 'suspended') void context.resume().catch(() => {})
+  }
+  for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
 
   const start = (ctx: AudioContext, cue: SoundCue, listener: Listener | null): void => {
     const now = ctx.currentTime
@@ -99,12 +111,11 @@ export function createSoundPlayer(): SoundPlayer {
 
   return {
     play(cues, listener) {
-      if (cues.length === 0) return
-      context ??= new AudioContext()
-      if (context.state === 'suspended') void context.resume().catch(() => {})
+      if (context?.state !== 'running') return
       for (const cue of cues) start(context, cue, listener)
     },
     dispose() {
+      for (const type of GESTURES) window.removeEventListener(type, wake, { capture: true })
       void context?.close()
       context = null
     },
