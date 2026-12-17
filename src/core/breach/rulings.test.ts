@@ -8,7 +8,7 @@ import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { FLARE, HEADLINE, TRUCE } from '../data/animals.ts'
+import { FLARE, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
 import { AMMO, DOOR, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
@@ -84,7 +84,7 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     // In the open you never break its sight, so when the 20 seconds are up the hunt resumes.
     const after = run(level, { player: p, headline: lured.headline }, 30 * TICK_HZ)
     expect(after.events.find((e) => e.kind === 'strikeEnd')).toEqual({ kind: 'strikeEnd', why: 'member' })
-    expect(after.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(after.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 
   it('out of its sight for 5 seconds when the 20 seconds are up, the strike ends then, not before', () => {
@@ -166,23 +166,27 @@ describe('R19: a relay is a stand, not a switch', () => {
     return state
   }
 
-  // R19 said 30 seconds; R27's tuning on the scripted profiles set 90; R28 set 45.
-  it('turning a relay on takes 45 seconds of holding use, and progress is kept when you let go', () => {
+  // R19 said 30 seconds; R27's tuning on the scripted profiles set 90; R28 set 45. R87: what you let go of runs down slowly.
+  it('turning a relay on takes 45 seconds of holding use, and progress is kept when you let go, running down slowly', () => {
     const seconds = HOLDS.relaySeconds
     expect(seconds).toBe(45)
     const half = hold(atRelay(), true, seconds / 2)
     expect(half.breach.relaysOn[0]).toBe(false)
     const away = hold(half, false, 5)
     expect(away.breach.holding).toBeNull()
-    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2, 5)
-    const nearly = hold(away, true, seconds / 2 - 0.1)
+    const lost = 5 * HOLDS.relayFadePerSecond
+    expect(lost).toBeGreaterThan(0)
+    expect(lost).toBeLessThan(seconds / 20)
+    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2 - lost, 5)
+    const nearly = hold(away, true, seconds / 2 + lost - 0.1)
     expect(nearly.breach.relaysOn[0]).toBe(false)
     const done = hold(nearly, true, 0.2)
     expect(done.breach.relaysOn[0]).toBe(true)
   })
 
   // R61 (amends R19): a relay wakes its own packs through a warning; others only within its noise.
-  it('the moment you start, the relay\'s own pack warns, unseen, and turns hostile a few seconds later; another pack sleeps', () => {
+  // R87 (amends R61): the relay coming on calls them, warning, to search the relay; unseen, they never turn.
+  it('the moment it comes on, the relay\'s own pack warns and searches the relay, and with you unseen never turns; another pack sleeps', () => {
     // A wall hides you from the relay's pack.
     const relay = corridorPoint(12, 10)
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: relay.x - 2.5 * m, z: 0 }, max: { x: relay.x - 2.5 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
@@ -204,35 +208,50 @@ describe('R19: a relay is a stand, not a switch', () => {
     const first = stepAnimals(far, input({ actors, attention, player: p, noises: relayNoise }))
     const own = (r: { attention: readonly ActorAttention[] }) => r.attention.filter((_, id) => actors[id]?.pack === pack.id)
     expect(own(first).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
+    expect(first.actors.filter((a) => a.pack === pack.id).every((a) => a.mode === 'search')).toBe(true)
     expect(first.events.some((e) => e.kind === 'packAlerted')).toBe(false)
     // The other pack, 4 cells from the relay, past its noise, sleeps.
     expect(first.attention.filter((_, id) => actors[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
     actors = [...first.actors]
     attention = first.attention
-    let turned = -1
-    for (let t = 1; t < (TRUCE.wakeWarnSeconds + 1) * TICK_HZ && turned < 0; t++) {
+    for (let t = 1; t < RELAY_SEARCH.seconds * TICK_HZ; t++) {
       const r = stepAnimals(far, input({ actors, attention, player: p }))
-      if (own(r).every((a) => a.state === 'hostile' && a.by === 'relay')) turned = t
+      expect(own(r).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
       actors = [...r.actors]
       attention = r.attention
     }
-    expect(turned / TICK_HZ).toBeCloseTo(TRUCE.wakeWarnSeconds, 1)
     // R73: a pack within the relay's noise sleeps too: one act wakes one thing, the relay's own.
     const near = withOther(14)
     const hunted = stepAnimals(near, input({ actors: spawnActors(near), attention: calm(near), player: p, noises: relayNoise }))
     expect(hunted.attention.filter((_, id) => spawnActors(near)[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
   })
 
-  it('advanceBreach wakes the relay\'s packs, through their warning, on the first tick of a hold', () => {
+  it('R87: advanceBreach keeps a relay\'s hold quiet, and calls its packs, warning, on the tick it comes on', () => {
     const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
     const b = startBreach(park, risk, raptors)
     const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: raptors, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
-    const next = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
-    if (!next.ok || next.state.act !== 'breach') throw new Error('refused')
-    // R61: they warn first.
-    const own = next.state.breach.attention.filter((_, id) => next.state.act === 'breach' && next.state.breach.actors[id]?.pack === level.packs[0]?.id)
-    expect(own.length).toBeGreaterThan(0)
-    expect(own.every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
+    const own = (s: GameState) => (s.act === 'breach' ? s.breach.attention.filter((_, id) => s.breach.actors[id]?.pack === level.packs[0]?.id) : [])
+    const started = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
+    if (!started.ok || started.state.act !== 'breach') throw new Error('refused')
+    expect(started.state.breach.holding).not.toBeNull()
+    expect(started.events.some((e) => e.kind === 'noise')).toBe(false)
+    expect(own(started.state).every((a) => a.by !== 'relay')).toBe(true)
+    const last = advanceBreach({ ...act, breach: { ...act.breach, relayProgress: [HOLDS.relaySeconds - 1 / TICK_HZ] } }, { ...IDLE_INPUT, use: true, crouch: true })
+    if (!last.ok || last.state.act !== 'breach') throw new Error('refused')
+    expect(last.state.breach.relaysOn).toEqual([true])
+    expect(last.events).toContainEqual({ kind: 'noise', noise: { kind: 'relay', at: corridorPoint(12, 10), cells: TRUCE.noise.relay.cells } })
+    expect(own(last.state).length).toBeGreaterThan(0)
+    expect(own(last.state).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
+  })
+
+  it('R87: a relay is in reach only with its box in front of you', () => {
+    const near = atRelay()
+    const box = corridorPoint(12, 10)
+    const at = { x: box.x + 2, z: box.z }
+    const facing = (yaw: number) => ({ ...near, breach: { ...near.breach, player: { ...near.breach.player, at, yaw } } })
+    // yaw 0 looks toward -z; the box lies toward -x, which is yaw pi/2.
+    expect(hold(facing(Math.PI / 2), true, 1).breach.holding).not.toBeNull()
+    expect(hold(facing(-Math.PI / 2), true, 1).breach.holding).toBeNull()
   })
 })
 
@@ -293,7 +312,7 @@ describe('R22: what a reload restores', () => {
 
 describe('R23: one hit, one member', () => {
   const two = { ...corridorBreachState(level), withYou: [memberId(0), memberId(2)] }
-  const landing = { by: 'headline' as const, cause: { kind: 'scatter' as const }, large: false }
+  const landing = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'scatter' as const }, large: false }
 
   it('a member takes at most one hit in a tick; the second goes to another member with you', () => {
     const r = resolveHits(two, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])

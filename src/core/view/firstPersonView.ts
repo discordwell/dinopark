@@ -20,6 +20,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
+import { refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -274,7 +275,8 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   for (const s of level.stations) {
     if (s.dark) continue
     const c = centreOf(s.cell, m)
-    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour })
+    // R74: a station waiting for a relay's power lights with that relay (gameplay lane).
+    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour })
   }
   lampMemo.set(level, lamps)
   return lamps
@@ -362,6 +364,8 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
   home: ['walk'],
   flee: ['run'],
   lured: ['walk'],
+  // R87 (gameplay): searching a relay's platform; look's to draw as a sniffing, head-down search.
+  search: ['walk'],
 }
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
@@ -568,7 +572,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     const what = 'relay' in b.holding.target ? 'Restoring the relay' : 'Dropping the gate'
     return { text: `${what}: ${Math.floor(b.holding.seconds)} of ${of} s`, key: 'interact', options: [] }
   }
-  const relay = level.relays.find((r, i) => !b.relaysOn[i] && near(r.cell))
+  // R87 (gameplay): the rules' own reach, the box in front of you.
+  const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
   // R62: at a station's door, what use would do there, asked of the rule itself (party.ts waitOrCome is pure).
@@ -834,7 +839,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const c = centreOf(st.cell, m)
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near && !st.dark ? 'open' : 'closed', facing: Math.PI / 2 }))
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near && !refugeDark(level, b.relaysOn, st.cell) ? 'open' : 'closed', facing: Math.PI / 2 }))
   }
 
   const lamps: LampView[] = walkLamps(level, park).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))

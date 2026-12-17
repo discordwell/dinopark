@@ -63,7 +63,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'leap':
       return [cue('pack.chitter', where(hearing?.actorAt(event.actor)), 0.8)]
     case 'charge':
-      return [cue('animal.charge')]
+      return [cue('animal.charge', ground(event.at))]
+    // A large animal's attack begins, heard where it stands (gameplay lane; look may pick a better sound)
+    case 'windup':
+      return [cue('animal.roar', ground(event.at), event.attack === 'charge' ? 0.8 : 0.5)]
     case 'hit':
       if (event.hit.takenBy === 'player') return [cue('player.die')]
       return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]
@@ -98,9 +101,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // which is kept for a pack that has turned: their feet, running off.
     case 'scatter':
       return [cue('step.sprint', ground(event.at), 0.3)]
-    // R80: the save loaded after a death; a gun is heard only by a player who carries one.
+    // R80: the save loaded after a death; a gun is heard only by a player who carries one (the event
+    // says whether you wake armed, gameplay lane 2026-12-17).
     case 'reloaded':
-      return hearing && !hearing.armed ? [] : [cue('rifle.reload')]
+      return !event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')]
     case 'saved':
       return [cue('station.save', atCell(event.at))]
     case 'refilled':

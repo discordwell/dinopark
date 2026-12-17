@@ -92,16 +92,18 @@ function sectionNine() {
     act,
     [
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves and gives nothing
-      { kind: 'goTo', cell: cell(10, 11) }, // beat 2: west along the walk, short of the dilophosaurus pack at (9,11) (R60)
-      { kind: 'goTo', cell: cell(10, 10) }, // round it, out of its sight in the dark (R59)
+      { kind: 'restore', relay: relayAt(12, 11) }, // beat 2, R74: unarmed, the relay that powers the west station
+      { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen, two cells from the dilophosaurus pack at (9,10)
+      { kind: 'goTo', cell: cell(11, 7) }, // round it, out of its sight in the dark (R59)
+      { kind: 'goTo', cell: cell(9, 7) },
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
-      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 1, its packs and the dilophosaurus pack woken
+      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 0, the dilophosaurus pack shot from the station's door
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
-      { kind: 'restore', relay: relayAt(12, 11) }, // beat 5: relay 2, through the stegosaurus's ground; the strike at 12
-      { kind: 'restore', relay: relayAt(13, 11) }, // beat 6: relay 3
-      { kind: 'restore', relay: relayAt(15, 12) }, // beat 7: relay 5
-      { kind: 'restore', relay: relayAt(21, 12) }, // beat 8: relay 4, the glass tunnel's, at its mouth (R29)
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: the call at 12, the strike at 15 ends at the dark station
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station (R87: the strike at 12 has come and gone at relay 0)
+      { kind: 'restore', relay: relayAt(13, 11) }, // beat 6
+      { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 15 loses you
+      { kind: 'restore', relay: relayAt(15, 12) }, // beat 8
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: back to the dark station
     ],
     15 * 60 * TICK_HZ,
   )
@@ -113,11 +115,14 @@ describe("section 9's paper playtest", () => {
   // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
-  // station by the door is dark. The script walks round the pack in the dark, unarmed, as R59 allows.
+  // station by the door is dark. R74: the west station has no power until relay (12,11) is on, so
+  // the script holds it unarmed first, then walks round the pack in the dark, as R59 allows.
   // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
-  // nobody dies. R62: it walks off the companion clock as the skilled player does.
-  it('the call at walked 9; the strikes at 12 and 15 both lose you; nobody dies', () => {
+  // nobody dies. R62: it walks off the companion clock as the skilled player does. R87: a relay's hold
+  // is quiet, so no hold starts a fight; the strike at 12 now comes while relay 0 is held and loses the
+  // script there, and the walk on meets a third strike at 17 (it was: 12 ended at the dark station).
+  it('the call at walked 9; the strikes at 12, 15 and 17 lose you; nobody dies', () => {
     const { level, result } = sectionNine()
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
@@ -125,8 +130,9 @@ describe("section 9's paper playtest", () => {
     const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
     expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
+    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15, 17])
     expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
+      { kind: 'strikeEnd', why: 'lostSight' },
       { kind: 'strikeEnd', why: 'lostSight' },
       { kind: 'strikeEnd', why: 'lostSight' },
     ])
@@ -229,7 +235,8 @@ describe('runs that once never ended', () => {
 // too, and a profile landing half its rounds went to the relay with the rounds for its own packs
 // only and was out of them among three packs on every reload. The bot now counts the rounds of every
 // pack a fight there wakes before it goes. The skilled player also walked into a relay's sleeping
-// packs and died on every reload (seed 20261217): it now opens fire on them from range first.
+// packs and died on every reload (seed 20261217): it opened fire on them from range first (R87 made the
+// hold quiet, so it now holds use without clearing them).
 describe('runs that once never ended under the truce', () => {
   it('twist-aware seed 58 ends for the first-timer', () => {
     const run = wholeRun('twistAware', 58, 'firstTimer')
@@ -248,6 +255,34 @@ describe('runs that once never ended under sneaking by sight', () => {
       const run = wholeRun('twistAware', seed, 'firstTimer')
       expect(run.ended, `${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${seed}`).toBeLessThan(10)
+    }
+  }, 990_000)
+})
+
+// Found by play in round five (batch all 1 60 4, 595353a): followerLinear and followerSprawling
+// seed 22's first-timers never ended (216 minutes). The only station lay farther from the door than the
+// headline's next strike, and every reload put the unarmed player back at the door with a strike due
+// on the way. R74 (a reading): walking before the first rifle brings no strike nearer.
+describe('runs that once never ended before the first rifle', () => {
+  it('the followers\' seed 22 ends for the first-timer', () => {
+    for (const persona of ['followerLinear', 'followerSprawling'] as const) {
+      const run = wholeRun(persona, 22, 'firstTimer')
+      expect(run.ended, `${persona}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, persona).toBeLessThan(10)
+    }
+  }, 810_000)
+})
+
+// Found by play in round five after R74: twist-aware seed 15's first-timer went down a keeper tunnel
+// and up again at one hatch for 200 minutes (on the first tick under it forgot where it went down and
+// took the end it faced); thrill-seeker seed 59's skilled player lost its last member on the contain
+// walk, went for a flare to a dark station that has none, and was taken by the gate on every reload.
+describe('runs that once never ended after R74', () => {
+  it('twist-aware seed 15 (first-timer) and thrill-seeker seed 59 (skilled) end', () => {
+    for (const [persona, seed, profile] of [['twistAware', 15, 'firstTimer'], ['thrillSeeker', 59, 'skilled']] as const) {
+      const run = wholeRun(persona, seed, profile)
+      expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
   }, 990_000)
 })
