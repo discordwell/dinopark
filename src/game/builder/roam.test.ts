@@ -6,16 +6,14 @@ import { roam } from './roam.ts'
 describe('an animal ambling round its pen', () => {
   it('walks at the life-size pace the data gives, now that it is drawn life size', () => {
     const pen = { pen: 0, x: 0, z: 0, span: 72 } as PenPlan
-    // Sample one whole walk between rests, finely, and measure the ground it covers.
-    let start = 0
-    while (roam(pen, start).clip === 'idle' || roam(pen, start - 0.05).clip === 'walk') start += 0.05
+    // Over many walks and rests (the eight is quicker on its straights than round its ends), the ground covered.
     let metres = 0
     let walking = 0
-    for (let t = start; roam(pen, t).clip === 'walk'; t += 0.05) {
+    for (let t = 0; t < 2000; t += 0.05) {
       const a = roam(pen, t)
       const b = roam(pen, t + 0.05)
       metres += Math.hypot(b.x - a.x, b.z - a.z)
-      walking += 0.05
+      if (a.clip === 'walk') walking += 0.05
     }
     const pace = metres / walking
     expect(pace).toBeGreaterThan(PLAN_LOOK.roamSpeed * 0.9)
