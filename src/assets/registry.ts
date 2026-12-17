@@ -36,9 +36,9 @@ export function listAssets(): AssetDef[] {
  * An instance of the named asset, or a labelled placeholder box of `size` while no asset of that
  * name is registered yet. Only names on the list in src/contract/asset-names.ts are accepted.
  */
-export function getAsset(name: AssetName, size: Size): AssetInstance {
+export function getAsset(name: AssetName, size: Size, variant = 0): AssetInstance {
   const def = registry.get(name)
-  if (def) return def.make()
+  if (def) return def.make(variant)
   const instance = makePlaceholder(name, size)
   placeholders.add(instance)
   return instance
