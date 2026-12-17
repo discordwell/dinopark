@@ -8,8 +8,12 @@ function side(m: Cut, s: number) {
       if (s === 1 && i === 6) continue
       const x = -s * (i - 3) * 1.38
       const broken = m.night && (i === 2 || i === 5)
+      const aisle = m.night && (i === 4 || i === 6)
+      if (aisle) m.surface = tile.leaflet
       m.panel(broken ? '#080f19' : glass, x, 2.06, 0, 1.22, 1.15)
+      if (aisle) m.surface = tile.enamelRed
       m.panel(m.night ? sea : blue, x, 2.48, 0.01, 1.22, 0.24)
+      m.surface = tile.enamel
       if (broken) m.label(cracks, x, 1.96, 0.016, 1.2, 0.91)
       if (m.night && i === 3) {
         for (let j = 0; j < 3; j++)
@@ -21,18 +25,36 @@ function side(m: Cut, s: number) {
     m.label(badge, -1.66, 1.05, 0.054, 0.94, 0.9)
     if (s < 0) return
     m.panel(ink, -4.09, 1.58, 0.045, 1.59, 2.35)
+    if (m.night) {
+      // The last fluorescent over the empty stair is still running.
+      // A grab pole, the driver's headrest and the back of his seat.
+      m.surface = tile.cap
+      m.panel('#444d4f', -4.09, 1.74, .052, 1.43, 1.87)
+      m.panel(paper, -4.09, 2.58, .06, 1.21, .1)
+      m.surface = tile.leaflet
+      for (const y of [.89, 1.012]) m.panel(ink, -4.09, y, .066, 1.41, .046)
+      m.panel(ink, -4.55, 1.45, .07, .47, 1.1)
+      m.panel(ink, -4.58, 2.07, .071, .32, .27)
+      m.panel(ink, -4.1, 1.68, .095, .081, 1.94)
+      m.panel(paper, -4.12, 1.68, .099, .019, 1.94)
+    }
     for (let i = 0; i < 3; i++) {
       const h = 0.25 + 0.21 * i
       m.box(paper, -4.09, h, 0.125 - i * 0.067, 1.35, 0.15, 0.19)
       m.panel(gold, -4.09, h, 0.229 - i * 0.067, 1.36, 0.067)
     }
-    for (const x of [-4.84, -3.34]) m.box(gold, x, 1.58, 0.079, 0.068, 2.43, 0.07)
-    // The concertina door has come off the upper runner.
-    if (m.night) m.at([-3.88, 1.54, 0.123], 0, () => {
-      m.panel(sea, 0, 0, 0, 0.55, 2.48)
-      m.panel(paper, 0, 0.24, 0.01, 0.44, 1.61)
-      m.label(cracks, 0, 0.24, 0.02, 0.43, 1.6)
-    }, 1, -0.4)
+    for (const x of [-4.84, -3.34]) {
+      if (m.night) m.panel(gold, x, 1.58, .115, .068, 2.43)
+      else m.box(gold, x, 1.58, 0.079, 0.068, 2.43, 0.07)
+    }
+    // Jammed at the end of the runner, clear of the steps.
+    if (m.night) m.at([-3.51, 1.54, .123], 0, () => {
+      m.panel(ink, 0, 0, 0, .45, 2.48)
+      m.panel(sea, 0, .21, .01, .36, 1.61)
+      m.label(cracks, 0, .21, .02, .36, 1.6)
+      m.panel(paper, -.17, .21, .03, .033, 1.6)
+    }, 1, -.13)
+    m.surface = tile.enamel
   })
 }
 

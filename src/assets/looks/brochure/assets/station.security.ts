@@ -1,3 +1,4 @@
+import { dutyPhoto } from '../duty.ts'
 import { feedCable, highVoltage, pilot } from '../power.ts'
 import {
   define,
@@ -45,11 +46,11 @@ function shield(m: Cut, size: number) {
   )
 }
 
-export default define('station.security', (press) => {
+export default define('station.security', (press, member) => {
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed)
+      nightShift(m, staffed, false, member)
       return m.finish(false)
     }
     const m = new Cut(press)
@@ -162,8 +163,8 @@ export default define('station.security', (press) => {
   return instance(m.finish(), { empty: 1, staffed: 1, unpowered: 5 })
 }, clip => clip === 'unpowered' ? [] : clip === 'staffed' ? [
   [-1.87, 2.47, 2.63, 3.6],
-  [0.85, 2.04, 2.19, 1.58, 'staffed'],
-  [-1.1, 2.28, -0.91, 2.1],
+  [0.85, 2.04, 2.19, 1.12, 'staffed'],
+  [-1.36, 2.41, -.99, 2.18],
 ] : [[-1.87, 2.47, 2.43, .47, 'shelter']])
 
 // Recessed rack under the lamp, square to the open door. Broadside profiles
@@ -172,12 +173,18 @@ const black = '#081018'
 function rack(m: Cut) {
   m.box(ink, 0, 1.54, 0, 2.13, 1.58, .22)
   m.surface = tile.leaflet
-  m.panel('#849698', 0, 1.54, .12, 1.98, 1.42)
+  m.panel('#647373', 0, 1.54, .12, 1.98, 1.42)
   for (const s of [-1, 1]) {
     m.panel(sea, s * .52, 1.54, .14, .08, 1.38)
     m.panel(black, 0, 1.54 + s * .71, .14, 2, .055)
   }
-  for (const y of [1.29, 1.92]) {
+  // One empty cradle between the two rifles. The vacant pegs point
+  // upward in the light, the remaining stocks sit in identical brackets.
+  for (const x of [-.52, .52]) {
+    m.panel(black, x, 1.44, .16, .17, .064)
+    m.panel(black, x + .07, 1.49, .16, .04, .12)
+  }
+  for (const y of [1.104, 2.016]) {
     m.at([0, y, .2], 0, () => {
       m.quad(black, [-.88, -.17, 0], [-.57, -.12, 0], [-.29, .08, 0], [-.88, .085, 0])
       m.panel(black, -.1, .01, 0, .84, .165)
@@ -192,7 +199,9 @@ function rack(m: Cut) {
     })
   }
   m.surface = tile.enamel
-  light(m, [0, 2.43, .19], 1.76, .088)
+  m.surface = tile.lit
+  m.panel(paper, 0, 2.43, .19, 1.76, .088)
+  m.surface = tile.enamel
 }
 
 function locker(m: Cut) {
@@ -214,37 +223,108 @@ function locker(m: Cut) {
 }
 
 function sentry(m: Cut) {
-  // Cap against the light. The head turns slightly towards the open door.
-  m.at([.56, .29, 1.06], -.38, () => {
+  // A hand up to the earpiece. Leave light between cap and shoulder.
+  m.at([.167, .29, 1.314], -.23, () => {
     for (const s of [-1, 1]) {
-      m.box(black, s * .14, .46, 0, .2, .92, .24)
-      m.beam(ink, [s * .26, 1.42, 0], [s * .36, 1.13, .14], .17)
-      m.beam(black, [s * .36, 1.13, .14], [s * .18, 1.25, .35], .14)
+      m.lathe(black, [[0, .129, .139, s * .14], [.91, .14, .144, s * .14]], 4, false)
+      m.beam(ink, [s * .26, 1.39, 0], [s * .39, 1.13, .14], .166)
     }
-    m.lathe(black, [[.81, .25, .18], [1.41, .34, .21], [1.52, .13, .12]], 6)
-    m.post('#61504a', 0, 1.65, 0, .153, .35, .17, 6)
-    m.box(ink, 0, 1.82, .02, .39, .13, .36)
-    m.box(black, 0, 1.764, .165, .41, .042, .31)
+    m.beam(black, [-.39, 1.13, .14], [-.18, 1.22, .36], .14)
+    m.beam(black, [.39, 1.13, .14], [.246, 1.64, .105], .135)
+    m.lathe(black, [[.81, .25, .18], [1.36, .37, .21], [1.47, .14, .12]], 6)
+    m.lathe('#795941', [[1.41, .095, .09], [1.608, .164, .16, 0, .038], [1.834, .176, .164]], 6)
+    m.box(ink, 0, 1.86, .02, .417, .127, .36)
+    m.box(black, 0, 1.79, .181, .421, .042, .31)
+    for (const s of [-1, 1]) {
+      m.panel(black, .076 * s, 1.706, .205, .104, .04)
+      m.panel('#b9ad91', .076 * s, 1.7, .209, .067, .019)
+      m.panel(black, .076 * s - .004, 1.7, .212, .035, .023)
+      m.tri(s < 0 ? '#a07e61' : '#533a2f', [0, 1.71, .203], [s * .032, 1.616, .196], [0, 1.625, .248])
+      m.quad(sea, [s * .13, 1.479, .132], [s * .25, 1.42, .127], [s * .125, 1.308, .223], [0, 1.326, .22])
+    }
+    m.panel(black, 0, 1.563, .182, .107, .017)
+    m.quad('#886748', [.179, 1.59, .146], [.314, 1.62, .157], [.257, 1.754, .157], [.169, 1.739, .134])
+    m.panel(black, .195, 1.704, .166, .062, .156)
     m.surface = tile.leaflet
-    m.panel(paper, 0, 1.82, .207, .074, .065)
-    m.panel(gold, -.16, 1.36, .207, .088, .1)
+    m.panel(paper, 0, 1.86, .207, .088, .063)
+    m.panel(gold, -.155, 1.26, .218, .087, .103)
     m.surface = tile.enamel
   })
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false) {
+// The side and back windows are frosted, with the cap and bent arm
+// projected onto the glass. The open front has the person in the round.
+function profile(m: Cut, x: number, z: number, sign: number) {
+  m.at([x, 1.98, z], 0, () => {
+    m.surface = tile.leaflet
+    m.quad(black, [-.476, -.534, 0], [-.316, -.201, 0], [.21, -.161, 0], [.439, -.534, 0])
+    m.panel(black, -.059, -.118, 0, .183, .239)
+    m.quad(black, [-.24, .2, 0], [.141, .2, 0], [.11, -.089, 0], [-.138, -.035, 0])
+    m.panel(black, -.048, .248, 0, .427, .117)
+    m.panel(black, .16, .191, 0, .335, .059)
+    m.tri(black, [.12, .171, 0], [.185, .064, 0], [.1, .055, 0])
+    m.quad(black, [.317, -.406, 0], [.198, -.003, 0], [.281, .047, 0], [.473, -.29, 0])
+    m.surface = tile.enamel
+  }, [sign, 1, 1])
+}
+
+function dispatch(m: Cut, member: number) {
+  m.surface = tile.leaflet
+  // The dispatch bench, blotter and the radio from the day counter.
+  m.panel(ink, 1.009, .678, -1.02, 2.41, .784)
+  for (const s of [-1, 1]) m.at([1.009 + s * 1.205, .678, -1.36], PI / 2, () =>
+    m.panel(ink, 0, 0, 0, .68, .784))
+  m.box(cream, 1.009, 1.114, -1.32, 2.55, .111, .912)
+  m.at([1.55, 1.179, -1.28], -.22, () => {
+    m.panel(ink, 0, 0, 0, .727, .59)
+    m.panel(paper, 0, .024, .004, .446, .483)
+    for (const y of [0, .079, .158]) m.panel(ink, -.031, y, .012, .304, .026)
+  }, 1, 0, -PI / 2)
+  m.at([.401, 1.17, -1.22], -.28, () => {
+    m.box(ink, 0, .224, 0, .756, .448, .307)
+    m.panel(black, 0, .224, .156, .709, .394)
+    for (let i = 0; i < 5; i++) m.panel(medium, -.163, .113 + i * .053, .163, .286, .02)
+    m.surface = tile.lit
+    m.panel(cream, .16, .297, .166, .246, .089)
+    m.surface = tile.leaflet
+    m.panel(black, .181, .297, .174, .023, .101)
+    for (const x of [.095, .227]) m.panel(paper, x, .121, .165, .074, .073)
+    m.quad(black, [-.284, .45, 0], [-.252, .45, 0], [-.384, 1.049, 0], [-.416, 1.049, 0])
+    m.panel(black, .178, .493, 0, .131, .092)
+  })
+  // A single pinned duty photograph, facing across the room.
+  m.at([-2.735, 1.777, -.5], PI / 2, () => {
+    m.panel(ink, 0, 0, 0, 1.271, 1.034)
+    m.panel('#847263', 0, 0, .01, 1.192, .964)
+    m.panel(paper, .308, .022, .025, .433, .667)
+    for (let i = 0; i < 6; i++) m.panel(ink, .3, .227 - i * .082, .031, i === 4 ? .217 : .312, .027)
+    m.at([-.233, .031, .025], 0, () => {
+      m.panel(paper, 0, 0, 0, .581, .729)
+      m.label(dutyPhoto(member), 0, .028, .008, .548, .548, true)
+      m.panel(ink, 0, -.294, .011, .264, .039)
+      m.panel(red, 0, .345, .015, .082, .061)
+    }, 1, -.069)
+  })
+  m.surface = tile.enamel
+}
+
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
+  // 6 + the member's index spans the first visit after the handoff.
+  // Keep the work lights and portrait until the player steps outside.
+  const onWatch = member < 6 || member >= 12
   course(m, ink, 0, .29, 6.85, 5.12, .52)
   m.surface = tile.cladding
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
     m.surface = tile.cap
     for (const x of [-1, 1]) m.panel(medium, x, 2.04, -2.08, 1.77, 1.08)
+    if (onWatch) profile(m, .84, -2.094, 1)
   }
   m.surface = tile.enamel
   for (const s of [-1, 1]) {
     m.at([s * 2.91, 0, 0], s * PI / 2, () => {
       m.box('#69767a', 0, 1.67, 0, 3.95, 2.82, .26)
-      if (!waiting) for (const side of [-1, 1]) {
+      if (!waiting && !staffed) for (const side of [-1, 1]) {
         m.panel(ink, 0, .79, side * .14, 3.92, .94)
         for (const x of [-1.32, 0, 1.32]) {
           m.panel(black, x, 1.55, side * .15, .046, 2.43)
@@ -261,6 +341,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false) {
       if (staffed) {
         m.surface = tile.cap
         for (const d of [-1, 1]) m.panel(medium, d * .87, 1.98, .19, 1.49, 1.03)
+        if (onWatch) profile(m, -s * .99, .2, -s)
       } else shutters(m, 0, .19)
       m.surface = tile.leaflet
       m.at([0, 1.94, .26], 0, () => shield(m, .72))
@@ -285,10 +366,17 @@ function nightShift(m: Cut, staffed: boolean, waiting = false) {
   if (staffed) {
     // Open service window, two lit panes set back behind the person.
     m.surface = tile.cap
-    for (const s of [-1, 1]) m.panel('#51646a', 1.12 + s * .81, 1.98, -1.79, 1.44, 1.29)
+    // Suspended frosted divider. A dark return keeps the lamp out of
+    // the player's face on the way from the counter to the rack.
+    m.panel('#485654', .25, 2.061, .61, 1.542, 1.32)
+    m.surface = tile.enamel
+    m.panel(ink, .25, 2.046, .592, 1.58, 1.352)
+    m.surface = tile.cap
+    m.panel('#495c62', 1.876, 1.98, -1.79, 1.428, 1.29)
     m.surface = tile.enamel
     m.box(ink, 1.02, 2.05, 1.82, .116, 1.25, .15)
-    sentry(m)
+    if (onWatch) sentry(m)
+    dispatch(m, member)
     m.at([-1.42, 0, -1.68], 0, () => rack(m))
   } else if (waiting) {
     m.panel(black, .85, 2.04, 1.61, 3.64, 1.33)
@@ -312,7 +400,11 @@ function nightShift(m: Cut, staffed: boolean, waiting = false) {
   m.surface = staffed ? tile.cap : tile.enamel
   lettering(m, 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
-  if (!waiting) light(m, [-1.87, 2.55, 2.41], staffed ? 1.18 : .32, .081)
+  if (staffed) {
+    m.surface = tile.lit
+    m.panel(paper, -1.87, 2.55, 2.45, 1.18, .081)
+    m.surface = tile.enamel
+  } else if (!waiting) light(m, [-1.87, 2.55, 2.41], .32, .081)
   m.at([0, 3.78, 0], 0, () => m.box(glass, 0, 0, 0, 6.26, .18, 4.42), 1, 0, .16)
   m.box(ink, 0, 3.74, -2.07, 6.2, .66, .19)
   for (const s of [-1, 1]) {

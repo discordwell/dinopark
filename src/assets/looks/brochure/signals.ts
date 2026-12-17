@@ -1,5 +1,5 @@
 // Local light[4] names one complete mark. Untagged spill never gets a far point.
-// Work in integer print pixels so even an end-on view keeps the gaps between panes.
+// Work in fractional print pixels. Preserve coverage until the final RGB555 step.
 export const rhythms = {
   walk: 'steady', fence: 'breath', fault: 'blink', live: 'steady',
   staffed: 'steady', shelter: 'steady', command: 'steady', visitor: 'steady', rescue: 'sweep',
@@ -15,7 +15,11 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
   if (!sky && metres > (kind === 'shelter' ? 18 : 120)) return
   const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
   const value = sky ? 1 : smooth((metres - 11) / 11) * (1 - .36 * smooth((metres - 45) / 75))
-  const n = metres <= 22 ? 3 : metres <= 60 ? 2 : 1
+  // A perspective curve through the three print sizes. At 40 m both
+  // terms are 80 * 29. The near end is where the mesh takes over.
+  const far = (120 - metres) * (40 - 11)
+  const near = (metres - 11) * (120 - 40)
+  const n = metres <= 11 ? 3 : metres >= 120 ? 1 : 1 + 2 * far / (far + near)
   const bar = (x: number, y: number, w: number, h: number, red = false, scale = 1) =>
     strike(x, y, w, h, value * scale, red)
   if (kind === 'shelter') {
