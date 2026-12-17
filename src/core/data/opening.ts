@@ -1,0 +1,67 @@
+/**
+ * The breach's opening scene (rulings R41, R51, R52; docs/design/01-mechanics.md rules 61 to 67 as
+ * amended). Every park's command center has the same inside: a domed room with the console, and a
+ * tunnel at the back that ends in a door. The plan is in metres in its own frame: `v` runs inward
+ * from the door along the tunnel's axis, `u` to the right of a person walking in. The level places
+ * the door on the edge between the command center's cell and the cell outside it, facing out.
+ *
+ *     door (v 0) ---- tunnel, 24 m ---- mouth (v 24) ( dome, radius 8, centre v 32 ) console (v 37)
+ *
+ * The timings are set so that a player who runs for the door the moment the claw has its man, and
+ * sprints, shuts the door about 1.5 seconds before the raptor reaches it, and one who stands two
+ * seconds does not (src/core/breach/opening.test.ts plays both).
+ */
+export const OPENING_PLAN = {
+  tunnel: { lengthMetres: 24, widthMetres: 2.4 },
+  /** The dome's centre is on the axis at v = tunnel length + radius. */
+  domeRadiusMetres: 8,
+  /** Where you stand at the cut, facing the console (inward). */
+  spawn: { u: 0, v: 35.5 },
+  /** The member of the detail who is in the room with you (R52). */
+  inRoom: { u: 2.2, v: 36 },
+  /** Where the claw tears through the dome, above the console, and where the raptor drops in. */
+  hole: { u: 0, v: 39.5 },
+  /** Where you stand once the door is shut behind you: outside, in the cell beyond the door. */
+  outside: { u: 0, v: -2 },
+  /** Where the map lies, on the ground at the door (R51 `map`). */
+  map: { u: 1.4, v: -1.2 },
+} as const
+
+export const OPENING = {
+  /** R41 beat 2: "like a second later" the claw comes through the dome. */
+  clawSeconds: 1,
+  /** From the claw breaking through to its leaving with the member; it has them halfway through. */
+  clawSweepSeconds: 1.2,
+  /** You can move from the grab; the restart after a death in the opening puts you back at it (R51). */
+  grabShare: 0.5,
+  /** R51 `tunnel`: the raptor drops through the hole this long after the grab. */
+  raptorAfterGrabSeconds: 1.3,
+  /** R51: faster than a walk (3 m/s), slower than a sprint (6 m/s), over the tunnel's length. */
+  raptorSpeed: 5,
+  /** The raptor's jaws reach this far, world metres. */
+  raptorReachMetres: 1.2,
+  /** R51 `door`: you shut it by holding use within this many metres of it, for this long. */
+  doorReachMetres: 1.5,
+  doorShutSeconds: 1.5,
+  /** R51 `outside`: the game turns your view to the pair over this long; you cannot move or look. */
+  viewTurnSeconds: 4,
+  /** R51 `map`: you pick the map up by holding use within this many metres of it. */
+  mapReachMetres: 2,
+} as const
+
+/**
+ * R41 beat 5: "a large dino just chomps a small dino in front of you". The level places the pair on
+ * the first walkable cell `cells` out from the door along the way it faces (or the nearest walkable
+ * cell to that). The small one runs across in front of the large one, which lunges and takes it.
+ * Times are seconds into the `outside` beat.
+ */
+export const CHOMP = {
+  cells: 3,
+  /** The small one runs from this far to the left of the bite point, across the door's line. */
+  smallRunMetres: 9,
+  /** The large one starts this far behind the bite point, seen from the door, and lunges. */
+  largeLungeMetres: 6,
+  /** When the large one starts its lunge, and when the bite lands. */
+  lungeSeconds: 1.6,
+  biteSeconds: 2.4,
+} as const

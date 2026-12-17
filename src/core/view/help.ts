@@ -9,6 +9,7 @@ import type { ScreenUi } from '../../contract/view.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { BREACH_HUD } from '../data/look.ts'
 import { promptOf } from './firstPersonView.ts'
+import { openingLine } from './opening.ts'
 
 /** What the player plays the first-person half with: keys and the mouse, or the touch controls (src/game/tech/touch.ts). */
 export type Controls = 'keys' | 'touch'
@@ -50,7 +51,7 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
       const walked = b.player.walkedMetres >= BREACH_HUD.moveHintMetres
       switch (b.phase) {
         case 'bunker':
-          return walked ? '' : words.move
+          return openingLine(state, controls)
         case 'crossing':
           // A relay is found by its light and the lamps say when it comes on; the words only say how to work it.
           if (b.holding) return ''

@@ -18,6 +18,7 @@
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { BREACH_HUD } from '../../core/data/look.ts'
 import { drawMap } from './map.ts'
+import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
 const MAP_KEYS = ['KeyM', 'Tab']
@@ -53,6 +54,7 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .map{position:absolute;left:50%;top:12px;transform:translateX(-50%);line-height:0}
 .fp-hud .map canvas{display:block;max-width:calc(100vw - 44px);max-height:calc(100vh - 130px);width:auto;height:auto}
+.fp-hud.opening>.members,.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
@@ -111,12 +113,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     if (node.classList.contains('shown') !== on) node.classList.toggle('shown', on)
   }
 
+  const opening = createOpeningHud(root)
   const marks = createMarks()
   let chooseKey = ''
 
   return {
     draw(view, frameSeconds) {
       const hud = view.hud
+      const raised = opening.draw(view)
       const now = marks.frame(view, frameSeconds)
       show(el.near, hud.headlineNear)
       show(el.cross, hud.crosshair)
@@ -133,8 +137,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
       drawChoose(hud)
-      show(el.map, mapHeld && hud.map !== null)
-      if (mapHeld && hud.map) drawMap(el.canvas, hud.map)
+      show(el.map, (mapHeld || raised) && hud.map !== null)
+      if ((mapHeld || raised) && hud.map) drawMap(el.canvas, hud.map)
     },
     dispose() {
       window.removeEventListener('keydown', down)

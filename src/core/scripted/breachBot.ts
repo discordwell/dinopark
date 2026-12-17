@@ -19,6 +19,8 @@ import { lineOfSight } from '../geom/ray.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
 import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
+import { OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 
 // ---------------------------------------------------------------- distance fields on the nav grid
 
@@ -543,6 +545,33 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
 }
 
 /**
+ * R51: in the dome, stand until the claw has its man and the profile has reacted; then sprint for the
+ * tunnel's mouth and down the tunnel, and hold use at the door. Outside, wait for the view; at the
+ * map, walk to it and hold use.
+ */
+function openingInput(level: BreachLevel, b: BreachState, p: Profile): FirstPersonInput {
+  const o = b.opening
+  if (o === null || o.beat === 'outside') return IDLE_INPUT
+  if (o.beat === 'map') {
+    const map = openingPoint(level, OPENING_PLAN.map)
+    if (distance(b.player.at, map) <= OPENING.mapReachMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
+    return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, map)) }
+  }
+  if (o.beat === 'door') return { ...IDLE_INPUT, use: true }
+  if (o.sinceCut < GRAB_AT + p.reactionSeconds) return IDLE_INPUT
+  const here = planPoint(level, b.player.at)
+  const mouth = OPENING_PLAN.tunnel.lengthMetres
+  const goal = here.v > mouth - 1 && Math.abs(here.u) > BOT.openingAxisMetres ? openingPoint(level, { u: 0, v: mouth }) : level.opening.door
+  return { ...IDLE_INPUT, moveZ: 1, sprint: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, goal)) }
+}
+
+/** R51: one tick of a profile through the opening scene, for any caller that plays it (section 9's script, the proof's player). */
+export function nextOpeningInput(act: BreachAct, profile: BreachProfile = 'skilled'): FirstPersonInput {
+  const b = act.breach
+  return openingInput(act.level, b, learned(profile, b.opening?.deaths ?? 0))
+}
+
+/**
  * One tick of a scripted step (playtest.ts): shoot fodder that comes at you, hold use within reach
  * of a relay, otherwise walk to the cell, sprinting while the headline strikes. Never a flare.
  */
@@ -590,6 +619,10 @@ export function nextBreachStep(
   const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
   // R27: a first-timer answers a threat only some time after it first sees it.
   const reacting = threat && tick - threatSince >= ticksOf(p.reactionSeconds)
+
+  // R51: the opening scene: run for the door the moment it can (a first-timer a moment later), shut
+  // it, let the game turn the view, take the map.
+  if (b.opening !== null) return out(openingInput(level, b, learned(profile, b.opening.deaths)))
 
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
   if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 ? atStrongpoint : 'escape' })

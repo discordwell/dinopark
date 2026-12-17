@@ -10,23 +10,10 @@ import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2
 
 /** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
 export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
-  const yaw = wrapAngle(player.yaw + input.yawDelta)
-  const pitch = Math.max(-PLAYER.pitchLimit, Math.min(PLAYER.pitchLimit, player.pitch + input.pitchDelta))
-  const wish = add(scale(right(yaw), input.moveX), scale(forward(yaw), input.moveZ))
-  const push = Math.min(1, length(wish))
-  const dir = push === 0 ? wish : scale(wish, push / length(wish))
-
-  // r80: sprint spends sprint time, which comes back only while you are not trying to sprint.
-  const wantsSprint = input.sprint && !input.crouch && push > 0
-  const sprintTime = wantsSprint ? Math.min(dt, player.sprintLeft) : 0
-  const sprintLeft = wantsSprint
-    ? player.sprintLeft - sprintTime
-    : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
-  const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
-  const pace = input.crouch ? PLAYER.crouch : PLAYER.walk
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground === null ? groundSpeedAt(level, player.at) : GROUND.firm
-  const metres = (PLAYER.sprint * sprintTime + pace * (dt - sprintTime)) * ground
+  const { yaw, pitch, dir, stance, sprintLeft, metres: flat } = stride(player, input, dt)
+  const metres = flat * ground
 
   const moved = player.underground === null
     ? walkAboveGround(level, player.at, scale(dir, metres), input.use)
@@ -48,6 +35,27 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // r89: only walking above ground outside stations counts toward the headline's next strike.
   const counts = moved.underground === null && inside === null && player.underground === null
   return { player: next, walkedCells: counts ? step / level.cellWorldMetres : 0 }
+}
+
+/**
+ * One tick of looking and stepping on firm ground (r80): the new yaw and pitch, the unit direction of
+ * the step, the stance, the sprint time left and the metres walked. Sprint spends sprint time, which
+ * comes back only while you are not trying to sprint.
+ */
+export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly metres: number } {
+  const yaw = wrapAngle(player.yaw + input.yawDelta)
+  const pitch = Math.max(-PLAYER.pitchLimit, Math.min(PLAYER.pitchLimit, player.pitch + input.pitchDelta))
+  const wish = add(scale(right(yaw), input.moveX), scale(forward(yaw), input.moveZ))
+  const push = Math.min(1, length(wish))
+  const dir = push === 0 ? wish : scale(wish, push / length(wish))
+  const wantsSprint = input.sprint && !input.crouch && push > 0
+  const sprintTime = wantsSprint ? Math.min(dt, player.sprintLeft) : 0
+  const sprintLeft = wantsSprint
+    ? player.sprintLeft - sprintTime
+    : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
+  const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
+  const pace = input.crouch ? PLAYER.crouch : PLAYER.walk
+  return { yaw, pitch, dir, stance, sprintLeft, metres: PLAYER.sprint * sprintTime + pace * (dt - sprintTime) }
 }
 
 /** The station or strongpoint the point is in, by the cell the rules name it by. */
@@ -108,7 +116,7 @@ export function groundSpeedAt(level: BreachLevel, at: Vec2): number {
   return cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
 }
 
-function wrapAngle(a: number): number {
+export function wrapAngle(a: number): number {
   const turn = 2 * Math.PI
   const w = ((a % turn) + turn) % turn
   return w > Math.PI ? w - turn : w

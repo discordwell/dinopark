@@ -36,12 +36,14 @@ describe('helpLine', () => {
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const card = view.screen === 'card'
-      // Exactly one of: the help line, the advisor, a card's own button. The breach says what the
-      // world cannot, so it may say nothing (R35, R57: a relay is found by its light), and only briefly.
+      // Exactly one of: the help line, the advisor, a card's own button. The opening (R41) says at
+      // most one, and nothing where the scene itself shows the way (2026-12-17: its first seconds need no words).
+      // The breach after it says what the world cannot, so it may say nothing too (R35, R57: a relay is
+      // found by its light), and only briefly.
       const said = [line.length > 5, advice.length > 10, card].filter(Boolean)
       if (state.act === 'breach') {
         expect(said.length).toBeLessThanOrEqual(1)
-        breachLines.push(line)
+        if (state.breach.opening === null) breachLines.push(line)
       } else expect(said).toHaveLength(1)
       seen.add(state.act)
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
@@ -65,6 +67,8 @@ describe('helpLine', () => {
     }
     expect(lines.size).toBeGreaterThanOrEqual(3)
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
-    expect([...lines].join(' ')).toMatch(/left thumb/)
+    // The opening names the left thumb only where a touch player is stuck (src/core/view/opening.test.ts);
+    // the scripted player never is, so here the touch controls are named by the later lines.
+    expect([...lines].join(' ')).toMatch(/hold Use/)
   }, 180_000)
 })

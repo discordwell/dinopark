@@ -129,7 +129,8 @@ describe('the breach world', () => {
     expect(keyed(lit, 'relay:0')?.clip).toBe('on')
     expect(keyed(lit, 'beacon:0')?.clip).toBe('on')
     expect(keyed(lit, 'building:strongpoint')?.clip).toBe('open')
-    for (const view of [dark, lit]) for (const lamp of view.lamps) {
+    // The park's lamps are posts; the opening's set carries its own lights inside it.
+    for (const view of [dark, lit]) for (const lamp of view.lamps.filter((l) => !l.key.startsWith('lamp:opening:'))) {
       expect(keyed(view, lamp.key)).toMatchObject({ asset: 'prop.lamp', clip: lamp.on ? 'on' : 'dead' })
     }
     expect(lit.lamps.filter((l) => l.on).length).toBeGreaterThan(dark.lamps.filter((l) => l.on).length)
@@ -212,6 +213,7 @@ describe('the breach world', () => {
   test('the scenery puts a station and its regulation sign at every station', () => {
     const s = breachScenery(level, park)
     const assets = new Set(s.entities.map((e) => e.asset))
-    for (const a of ['station.security', 'prop.sign.regulation', 'building.bunker', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+    // R51: the command center is the opening's set, the tunnel and the console (the dome is in each frame).
+    for (const a of ['station.security', 'prop.sign.regulation', 'opening.tunnel', 'bunker.console', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
   })
 })

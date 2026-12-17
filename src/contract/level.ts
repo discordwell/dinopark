@@ -132,9 +132,10 @@ export interface BreachLevel {
   readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[] }[]
   readonly detail: {
     readonly injured: readonly MemberId[]
+    /** The cull (r63 as amended by R52): the member in the room, whom the claw takes, first. */
     readonly culled: readonly MemberId[]
-    readonly companion: MemberId
-    readonly withYou: readonly MemberId[]
+    /** R52: the member in the room with you at the cut, whom the claw takes; null if the whole detail is injured. */
+    readonly inRoom: MemberId | null
     readonly scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: RiskActIndex }[]
   }
   /** r66: the radio's lines at the bunker door, in order. */
@@ -147,6 +148,18 @@ export interface BreachLevel {
 
   // ---- the world layer
   readonly geometry: LevelGeometry
-  /** In the bunker, facing the door. */
+  /** In the bunker (the command center's cell), facing the door. The opening starts inside its own plan (R51). */
   readonly spawn: { readonly at: Vec2; readonly yaw: number }
+  /**
+   * R51: where the opening's fixed plan (src/core/data/opening.ts) stands. Its door is the middle of
+   * the edge between the command center's cell (`bunker`'s door cell) and `door`, and `outward` is the
+   * yaw looking out through it. The pair stands on `pairCell`, a few cells out on ground the door faces.
+   */
+  readonly opening: {
+    readonly door: Vec2
+    readonly outward: number
+    readonly pairCell: SiteCell
+    /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one. */
+    readonly pair: { readonly large: SpeciesId; readonly small: PackSpecies }
+  }
 }

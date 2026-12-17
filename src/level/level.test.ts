@@ -152,8 +152,9 @@ describe('the level is playable', () => {
     if (!linear) throw new Error('no linear fixture')
     const level = generateBreachLevel(linear.park, linear.risk, seeds[0] ?? seedOf(1))
     expect(level.relays).toHaveLength(5)
-    // "a 27-cell tour" is [D, hand]; from the bunker's cell by step 9's rules it is 29.
-    expect(Math.abs(level.estimate.tourCells - 27)).toBeLessThanOrEqual(2)
+    // "a 27-cell tour" is [D, hand]; from the bunker's cell by step 9's rules it was 29. R52 puts every
+    // survivor at a station, so the tour now also calls at the stations it used to pass by: 31.
+    expect(Math.abs(level.estimate.tourCells - 27)).toBeLessThanOrEqual(4)
     expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
@@ -189,13 +190,13 @@ describe("section 9's level", () => {
     expect(l.animals.find((a) => a.pen === penId(1))).toMatchObject({ state: 'loose', cause: { kind: 'stun', pen: penId(1), day: 5 } })
   })
 
-  test('the detail: Reyes injured, Okafor with you, Dana waiting at (9,8) for the first risky act', () => {
+  // R52 overturns r62 and r65: Okafor, who would have left with you, is the one in the room, and the claw takes him.
+  test('the detail: Reyes injured, Okafor taken in the room, Dana waiting at (9,8) for the first risky act', () => {
     const d = level().detail
     expect(d.injured).toEqual([memberId(1)])
-    expect(d.companion).toBe(memberId(0))
-    expect([...d.culled].sort()).toEqual([memberId(3), memberId(4), memberId(5)])
-    expect(d.withYou).toEqual([memberId(0)])
-    expect(d.scattered).toEqual([{ member: memberId(2), station: cell(9, 8), act: riskActIndex(0) }])
+    expect(d.inRoom).toBe(memberId(0))
+    expect(d.culled).toEqual([memberId(0), memberId(3), memberId(4)])
+    expect(d.scattered[0]).toEqual({ member: memberId(2), station: cell(9, 8), act: riskActIndex(0) })
   })
 
   test('the roll call names every survivor, the station, the act, the injured and the dead', () => {
@@ -301,13 +302,28 @@ describe('the animals (r61, r68 to r72)', () => {
 })
 
 describe('the detail (r62 to r66, R4, R5)', () => {
-  test('r63: the cull is the headline\'s strength, one fewer with a bolt hole', () => {
+  test('r63, R52: the cull is the headline\'s strength, one fewer with a bolt hole, and the claw\'s one in the room is the first of it', () => {
     vi.mocked(isBoltHole).mockReturnValueOnce(true)
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
-    expect(l.detail.culled).toEqual([memberId(3), memberId(4)])
-    // Lindqvist lives, and Marsh (the second act's member) is dead, so the second act sends her to the next station.
-    expect(l.detail.scattered[1]).toEqual({ member: memberId(5), station: cell(14, 10), act: riskActIndex(1) })
-    expect(l.detail.withYou).toEqual([memberId(0)])
+    expect(l.detail.culled).toEqual([memberId(0), memberId(3)])
+    // Abara and Lindqvist live, and Marsh (the second act's member) is dead, so the second act sends Abara to the next station.
+    expect(l.detail.scattered[1]).toEqual({ member: memberId(4), station: cell(14, 10), act: riskActIndex(1) })
+  })
+
+  test('R52: you leave alone; every survivor waits at a station, those the risky acts did not send at the nearest first', () => {
+    vi.mocked(isBoltHole).mockReturnValueOnce(true)
+    const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
+    const waiting = l.stations.flatMap((s) => s.waiting)
+    // Okafor and Marsh culled, Reyes injured: Dana, Abara and Lindqvist wait.
+    expect([...waiting].sort()).toEqual([memberId(2), memberId(4), memberId(5)])
+    expect(l.rollCall).toContain('Okafor, taken in the command center.')
+  })
+
+  test('R52: with a strength-1 headline and a bolt hole the claw still takes the one in the room', () => {
+    vi.mocked(isBoltHole).mockReturnValueOnce(true)
+    const l = generateWithDraws(linear, linearRisk, seed, {})
+    expect(l.headline.strength).toBe(1)
+    expect(l.detail.culled).toEqual([memberId(0)])
   })
 
   test('r64: the first two risky acts send their members to the farthest station by walking, then the next', () => {
@@ -318,7 +334,6 @@ describe('the detail (r62 to r66, R4, R5)', () => {
       { member: memberId(3), station: cell(21, 12), act: riskActIndex(1) },
     ])
     expect(l.stations.find((s) => s.cell === cell(6, 13))?.waiting).toEqual([memberId(2)])
-    expect(l.detail.withYou).toEqual([memberId(0)])
   })
 
   test('r66, R5: the roll call names each survivor\'s station and act, then the injured, then the dead', () => {
@@ -326,7 +341,7 @@ describe('the detail (r62 to r66, R4, R5)', () => {
     const dana = lines.findIndex((l) => l.includes('Dana'))
     expect(lines[dana]).toContain('(9, 8)')
     expect(lines[dana]).toContain('dilophosaurus-pen inspection')
-    expect(lines.findIndex((l) => l.includes('Okafor'))).toBeLessThan(lines.findIndex((l) => l.includes('Reyes')))
+    expect(lines.findIndex((l) => l.includes('Lindqvist'))).toBeLessThan(lines.findIndex((l) => l.includes('Reyes')))
     expect(lines.findIndex((l) => l.includes('Reyes'))).toBeLessThan(lines.findIndex((l) => l.includes('Marsh')))
   })
 })

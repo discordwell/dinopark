@@ -11,6 +11,7 @@ import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId 
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR } from '../core/data/breach.ts'
+import { CHOMP } from '../core/data/opening.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { ESTIMATE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -56,7 +57,8 @@ interface ParkRead {
   readonly boltHole: boolean
   /** r62, r55: the detail less those injured in operations, in roster order. */
   readonly injured: readonly MemberId[]
-  readonly companion: MemberId
+  /** R52: the first present member in roster order is in the room with you at the cut; the claw takes them. */
+  readonly inRoom: MemberId | null
   readonly others: readonly MemberId[]
 }
 
@@ -66,8 +68,7 @@ function readPark(park: PublicPark, risk: RiskRecord): ParkRead {
   if (!headline) throw new Error('level: a public park with no headline')
   const injured = park.detail.map((m) => m.id).filter((id) => park.operations.events.some((e) => e.injured === id))
   const present = park.detail.map((m) => m.id).filter((id) => !injured.includes(id))
-  const [companion, ...others] = present
-  if (companion === undefined) throw new Error('level: the whole detail is injured')
+  const [inRoom = null, ...others] = present
   return {
     park,
     risk,
@@ -77,7 +78,7 @@ function readPark(park: PublicPark, risk: RiskRecord): ParkRead {
     pens: [...park.pens].sort((a, b) => a.id - b.id),
     boltHole: isBoltHole(park),
     injured,
-    companion,
+    inRoom,
     others,
   }
 }
@@ -393,21 +394,22 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
       return { pen: a.pen, cells }
     })
 
-  // Step 6: the detail (r62 to r65).
+  // Step 6: the detail (r62 to r65, R52). The claw takes the member in the room; the rest of the
+  // cull (the headline's strength, one fewer with a bolt hole, at least the one in the room) are
+  // drawn from the others, and every survivor waits at a station: you leave alone.
   const cullCount = Math.max(
-    0,
-    Math.min(ctx.others.length, headlineSpec.strength * DETAIL_BREACH.cullPerStrength - (ctx.boltHole ? DETAIL_BREACH.boltHoleSaves : 0)),
+    DETAIL_BREACH.cullAtLeast,
+    headlineSpec.strength * DETAIL_BREACH.cullPerStrength - (ctx.boltHole ? DETAIL_BREACH.boltHoleSaves : 0),
   )
   const culledSet = new Set<MemberId>()
   for (const m of [...draws.cull, ...ctx.others]) {
-    if (culledSet.size >= cullCount) break
+    if (culledSet.size >= cullCount - (ctx.inRoom === null ? 0 : 1)) break
     if (ctx.others.includes(m)) culledSet.add(m)
   }
-  const culled = ctx.others.filter((m) => culledSet.has(m))
+  const culled = [...(ctx.inRoom === null ? [] : [ctx.inRoom]), ...ctx.others.filter((m) => culledSet.has(m))]
   const survivors = ctx.others.filter((m) => !culledSet.has(m))
-  const stationsByDistance = park.stations
-    .filter((s) => walking(door, s) !== Infinity)
-    .sort((a, b) => walking(door, b) - walking(door, a) || a - b)
+  const reachable = park.stations.filter((s) => walking(door, s) !== Infinity)
+  const stationsByDistance = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)
   const scattered: { member: MemberId; station: SiteCell; act: ReturnType<typeof riskActIndex> }[] = []
   risk.acts.slice(0, DETAIL_BREACH.scatteredActs).forEach((act, i) => {
     if (stationsByDistance.length === 0) return
@@ -417,8 +419,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const station = stationsByDistance[scattered.length % stationsByDistance.length] as SiteCell
     scattered.push({ member, station, act: riskActIndex(i) })
   })
-  const withYou = [ctx.companion, ...survivors.filter((m) => !scattered.some((s) => s.member === m))]
-  const stations = park.stations.map((cell) => ({ cell, waiting: scattered.filter((s) => s.station === cell).map((s) => s.member) }))
+  // R52: everyone else staffs a station, the nearest to the door first, cycling.
+  const nearestFirst = [...stationsByDistance].reverse()
+  const staffing = survivors
+    .filter((m) => !scattered.some((s) => s.member === m))
+    .map((member, i) => ({ member, station: nearestFirst[i % Math.max(1, nearestFirst.length)] }))
+    .filter((s): s is { member: MemberId; station: SiteCell } => s.station !== undefined)
+  const atStation = [...scattered, ...staffing]
+  const stations = park.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b) }))
 
   // Step 7 (R20): every moment on the walk holds a relay, one per cell; an exhibit's best moment is
   // its `exhibit` relay, the others `moment` relays.
@@ -560,7 +568,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   }
 
   // The roll call (r66, R5).
-  const rollCall = rollCallLines(ctx, door, withYou, scattered, culled, nameOf)
+  const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf)
 
   const tourCells = tour.distance
   const touredPublic = tour.covered
@@ -586,7 +594,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     strikeDistances: [...draws.strikeDistances],
     memberRolls: [...draws.memberRolls],
     stations,
-    detail: { injured: [...ctx.injured], culled, companion: ctx.companion, withYou, scattered },
+    detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered },
     rollCall,
     start: { rounds: AMMO.startRounds, flares: AMMO.startFlares },
     estimate: { minutes: estimateMinutes(tourCells, packCount, relays.length), tourCells, packs: packs.length, relays: relays.length },
@@ -594,7 +602,35 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ending: { containOffered: park.ipo.pastContainLine, headlineGate: gateInside(park, headlinePen).inside },
     geometry,
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
+    opening: openingPlace(park, grid, doors.bunker, headline.species),
   }
+}
+
+/**
+ * R51, R41 beat 5: the opening's door stands on the edge between the command center's cell and the
+ * cell outside it, facing out. The pair stands `CHOMP.cells` out along that facing, on the nearest
+ * walkable cell to that point among the cells ahead of the door. The large one is the park's
+ * tyrannosaurus if it has one, else the headline's species; the small one a compy.
+ */
+function openingPlace(park: PublicPark, grid: readonly CellKind[], door: Door, headline: SpeciesId): BreachLevel['opening'] {
+  const m = CELL_WORLD_METRES
+  const dx = cellX(door.outside) - cellX(door.inside)
+  const dy = cellY(door.outside) - cellY(door.inside)
+  const at = { x: (cellX(door.inside) + 0.5 + dx / 2) * m, z: (cellY(door.inside) + 0.5 + dy / 2) * m }
+  const outward = Math.atan2(-dx, -dy) + 0
+  const want = { x: cellX(door.outside) + dx * CHOMP.cells, y: cellY(door.outside) + dy * CHOMP.cells }
+  let best: { cell: SiteCell; d: number } | null = null
+  grid.forEach((kind, i) => {
+    if (kind === 'blocked') return
+    const c = i as SiteCell
+    const ahead = (cellX(c) - cellX(door.outside)) * dx + (cellY(c) - cellY(door.outside)) * dy
+    if (ahead < 1) return
+    const d = Math.hypot(cellX(c) - want.x, cellY(c) - want.y)
+    if (best === null || d < best.d) best = { cell: c, d }
+  })
+  const found = best as { cell: SiteCell; d: number } | null
+  const large: SpeciesId = park.pens.some((p) => p.species === 'tyrannosaurus') ? 'tyrannosaurus' : headline
+  return { door: at, outward, pairCell: found?.cell ?? door.outside, pair: { large, small: 'compy' } }
 }
 
 // ---------------------------------------------------------------- helpers
@@ -645,19 +681,21 @@ function actName(ctx: ParkRead, act: RiskAct): string {
 function rollCallLines(
   ctx: ParkRead,
   door: SiteCell,
-  withYou: readonly MemberId[],
   scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: number }[],
+  staffing: readonly { readonly member: MemberId; readonly station: SiteCell }[],
   culled: readonly MemberId[],
   nameOf: (id: MemberId) => string,
 ): string[] {
   const lines: string[] = []
-  for (const m of withYou) lines.push(m === ctx.companion ? `${nameOf(m)}, beside you. Leaving the bunker with you.` : `${nameOf(m)}, with you.`)
+  const where = (station: SiteCell): string => `the ${compass(door, station)} station (${cellX(station)}, ${cellY(station)})`
+  for (const s of staffing) lines.push(`${nameOf(s.member)}, at ${where(s.station)}.`)
   for (const s of scattered) {
     const act = ctx.risk.acts[s.act]
     const why = act ? `, since ${actName(ctx, act)}` : ''
-    lines.push(`${nameOf(s.member)}, waiting at the ${compass(door, s.station)} station (${cellX(s.station)}, ${cellY(s.station)})${why}.`)
+    lines.push(`${nameOf(s.member)}, waiting at ${where(s.station)}${why}.`)
   }
   for (const m of ctx.injured) lines.push(`${nameOf(m)}, injured in operations. Not on the island.`)
-  for (const m of culled) lines.push(`${nameOf(m)}, killed in the bunker.`)
+  // R52: the claw took the one in the room; the rest of the cull do not answer.
+  for (const m of culled) lines.push(m === ctx.inRoom ? `${nameOf(m)}, taken in the command center.` : `${nameOf(m)}, no answer.`)
   return lines
 }

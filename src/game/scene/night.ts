@@ -18,6 +18,7 @@
  */
 import * as T from 'three'
 import { lookStock, type Light } from '../../assets/looks/brochure/index.ts'
+import { buildingLights } from '../../assets/looks/brochure/buildings-stock.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
 import { ASSET_LIGHTS, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
@@ -31,9 +32,9 @@ const v3 = (v: readonly number[]) => `vec3(${v.map(f).join(',')})`
 export interface NightLight {
   /** Lights and inks every stand-in material under `root`, which draws `asset`, by the look's model; hides any three.js light in it. */
   apply(root: T.Object3D, asset: string): void
-  /** This frame's lamps (the brief lights first, then the lit lamps and the lights the scenery carries nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
-  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number): void
-  /** The lights the scenery carries (ASSET_LIGHTS), in the world. */
+  /** This frame's lamps (the brief lights first, then the lit lamps, the lights the moving things carry and the scenery's nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
+  frame(lamps: readonly LampView[], brief: readonly BriefLight[], moving: readonly Light[], eye: T.Vector3, time: number): void
+  /** The lights the scenery carries (entityLights), in the world. */
   readonly carried: readonly Light[]
   dispose(): void
 }
@@ -48,12 +49,7 @@ interface Uniforms {
 
 export function createNightLight(viewport: T.Vector2, scenery: readonly EntityView[]): NightLight {
   const shop = lookStock('breach')
-  const carried = scenery.flatMap((e) =>
-    (ASSET_LIGHTS[e.asset] ?? []).map(([x, y, z, power]): Light => {
-      const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
-      return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
-    }),
-  )
+  const carried = scenery.flatMap(entityLights)
   const patina = shop.maps.patina
   if (!patina) throw new Error("the look's breach stock has no wall wear")
   const uniforms: Uniforms = {
@@ -99,12 +95,12 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time) {
+    frame(lamps, brief, moving, eye, time) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
         .map((l): Light => [l.at.x, P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : P.power.walkLamp])
-        .concat(carried)
+        .concat(carried, moving)
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
@@ -121,6 +117,41 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     },
   }
 }
+
+const posed = new T.Object3D()
+
+/**
+ * The lights an asset carries in its breach form where it stands, in the world: the look's own
+ * buildings by their `buildingLights` (src/assets/looks/brochure/buildings-stock.ts), the rest by
+ * ASSET_LIGHTS until they carry their own.
+ */
+export function entityLights(e: EntityView): Light[] {
+  posed.position.set(e.at.x, e.at.y, e.at.z)
+  posed.rotation.set(0, e.facing, 0)
+  posed.scale.setScalar(e.scale)
+  posed.updateMatrixWorld(true)
+  const own = buildingLights(e.asset, posed, e.clip)
+  const copied = (ASSET_LIGHTS[e.asset] ?? []).map(([x, y, z, power]): Light => {
+    const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
+    return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
+  })
+  return [...own, ...copied]
+}
+
+/** The lights of the moving things that carry them (the strongpoint by its door, the bunker, the helicopter), remembered per key and clip. */
+export function createMovingLights(): (entities: readonly EntityView[]) => Light[] {
+  const memo = new Map<string, Light[]>()
+  return (entities) =>
+    entities.flatMap((e) => {
+      if (!MOVING_LIGHTS.has(e.asset)) return []
+      const key = `${e.key}|${e.clip}|${e.at.x}|${e.at.z}|${e.facing}`
+      let lights = memo.get(key)
+      if (!lights) memo.set(key, (lights = entityLights(e)))
+      return lights
+    })
+}
+
+const MOVING_LIGHTS = new Set<string>(['building.strongpoint', 'building.bunker', 'vehicle.helicopter'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

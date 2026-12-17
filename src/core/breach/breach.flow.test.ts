@@ -33,6 +33,7 @@ vi.mock('./animals/step.ts', () => ({
 
 const { advanceBreach } = await import('../acts/breach.ts')
 const { startBreach } = await import('./start.ts')
+const { playOpening } = await import('../../testing/opening.ts')
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -43,8 +44,15 @@ beforeEach(() => {
   animals.inputs = []
 })
 
+/** The breach at the cut (R51), before the opening scene. */
+function cutAct(lvl: BreachLevel = level): BreachAct {
+  return { version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level: lvl, breach: startBreach(park, risk, lvl) }
+}
+
+/** The breach proper, the opening played (R51): the map in hand outside the bunker's door, alone (R52). */
 function startAct(lvl: BreachLevel = level, over: Partial<BreachState> = {}): BreachAct {
-  return { version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level: lvl, breach: { ...startBreach(park, risk, lvl), ...over } }
+  const opened = playOpening(cutAct(lvl)).act
+  return { ...opened, breach: { ...opened.breach, ...over } }
 }
 
 interface Run {
@@ -81,39 +89,38 @@ const faceEast = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1,
 const at = (x: number, y: number) => corridorPoint(x, y)
 const placed = (act: BreachAct, x: number, y: number): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: at(x, y), yaw: -Math.PI / 2 } } })
 
-describe('the bell (r62 to r67)', () => {
-  it('r62 to r67: 12 rounds, a flare, Okafor with you, Dana waiting, relays off, saved at the door', () => {
+describe('the bell (r62 to r67, R51, R52)', () => {
+  it('r62 to r67, R52: the starting kit, nobody with you, Dana waiting, relays off, the opening at the cut', () => {
     const b = startBreach(park, risk, level)
-    expect(b.rounds).toBe(AMMO.startRounds)
-    expect(b.flares).toBe(AMMO.startFlares)
-    expect(b.withYou).toEqual([memberId(0)])
+    expect(b.rounds).toBe(level.start.rounds)
+    expect(b.flares).toBe(level.start.flares)
+    expect(b.withYou).toEqual([])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
     expect(b.relaysOn).toEqual([false])
-    expect(b.save.at).toBe('door')
     expect(b.phase).toBe('bunker')
+    expect(b.opening?.beat).toBe('dome')
     expect(JSON.parse(JSON.stringify(b))).toEqual(b)
   })
 
-  it('r66, R12: the roll call plays as you leave the bunker, and the door save moves outside it', () => {
-    const { state, events } = play(startAct(), faceEast, (a) => a.breach.phase !== 'bunker', 30 * TICK_HZ)
-    const out = breachOf(state)
+  it('r66, R12, R51: the roll call plays as you take the map, and the door save is where you stand outside the door', () => {
+    const { act: out, events } = playOpening(cutAct())
     expect(events.filter((e) => e.kind === 'rollCall')).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
+    expect(out.breach.phase).toBe('crossing')
     expect(out.breach.save.at).toBe('door')
     expect(out.breach.save.snapshot.player.at).toEqual(out.breach.player.at)
     expect(out.breach.save.snapshot.player.at.x).toBeGreaterThan(level.spawn.at.x)
   })
 
   // Regression (careful park, seed 59): the save taken as you stepped out held what was under way
-  // then. Out of rounds with a pack mid-leap, every reload died in the same leap, without end.
-  it('R12: the door save is the opening kit and animals, whatever you spent or stirred in the bunker', () => {
-    const opening = startAct()
-    const spent = { ...opening, breach: { ...opening.breach, rounds: 0, flares: 0 } }
-    const out = breachOf(play(spent, faceEast, (a) => a.breach.phase !== 'bunker', 30 * TICK_HZ).state).breach
-    expect(out.rounds).toBe(0)
-    expect(out.save.snapshot.rounds).toBe(AMMO.startRounds)
-    expect(out.save.snapshot.flares).toBe(AMMO.startFlares)
-    expect(out.save.snapshot.actors).toEqual(opening.breach.save.snapshot.actors)
-    expect(out.save.snapshot.headline).toEqual(opening.breach.save.snapshot.headline)
+  // then. Out of rounds with a pack mid-leap, every reload died in the same leap, without end. The
+  // park now waits through the opening, so the door save holds the animals and headline as they began.
+  it('R12, R51: the door save holds the opening kit and the animals and headline as the breach began', () => {
+    const cut = cutAct()
+    const out = playOpening(cut).act.breach
+    expect(out.save.snapshot.rounds).toBe(level.start.rounds)
+    expect(out.save.snapshot.flares).toBe(level.start.flares)
+    expect(out.save.snapshot.actors).toEqual(cut.breach.actors)
+    expect(out.save.snapshot.headline).toEqual(cut.breach.headline)
   })
 })
 
@@ -125,7 +132,7 @@ describe('stations (r83)', () => {
     expect(b.save.at).toBe(cell(10, 10))
     expect(b.rounds).toBe(AMMO.stationRounds)
     expect(b.flares).toBe(AMMO.stationFlares)
-    expect(b.withYou).toEqual([memberId(0), memberId(2)])
+    expect(b.withYou).toEqual([memberId(2)])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [] }])
     expect(b.save.snapshot.withYou).toEqual(b.withYou)
     expect(events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
@@ -144,8 +151,8 @@ describe('stations (r83)', () => {
 
 describe('the detail as lives (r84 to r87, R12)', () => {
   it('r86, R12: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
-    const outside = breachOf(play(startAct(), faceEast, (a) => a.breach.phase !== 'bunker', 30 * TICK_HZ).state)
-    const alone = { ...outside, breach: { ...outside.breach, withYou: [], save: { ...outside.breach.save, snapshot: { ...outside.breach.save.snapshot, withYou: [] } } } }
+    const alone = startAct()
+    expect(alone.breach.withYou).toEqual([])
     const walked = breachOf(play(alone, faceEast, () => false, 2 * TICK_HZ).state)
     animals.queued = [[{ by: 'headline', cause: { kind: 'headline' }, large: true }]]
     const hit = step(walked, IDLE_INPUT)
@@ -159,9 +166,10 @@ describe('the detail as lives (r84 to r87, R12)', () => {
 
   it('r84, r87: a member with you takes the hit, and the hit keeps its cause', () => {
     animals.queued = [[{ by: actorId(4), cause: { kind: 'fence', pen: penId(1) }, large: false }]]
-    const hit = step(startAct(), IDLE_INPUT)
+    const met = startAct(level, { withYou: [memberId(0)] })
+    const hit = step(met, IDLE_INPUT)
     const b = breachOf(hit.state).breach
-    expect(b.hits).toEqual([{ tick: tickOf(1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: false }])
+    expect(b.hits).toEqual([{ tick: tickOf(met.breach.tick + 1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: false }])
     expect(b.reloads).toBe(0)
   })
 })
@@ -275,7 +283,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
   })
 
   it('r94: the card counts every death against the share and names each member fate', () => {
-    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true], withYou: [memberId(0)] }), 14, 10)
     animals.queued = [[{ by: 'headline', cause: { kind: 'headline' }, large: true }]]
     const { state } = play(before, (a) => (a.breach.phase === 'atStrongpoint' ? { ...IDLE_INPUT, choose: 'escape' } : faceEast(a)), () => false, 10 * TICK_HZ)
     if (state.act !== 'ending') throw new Error('did not end')

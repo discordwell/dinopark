@@ -62,6 +62,8 @@ export function bindTouch(canvas: HTMLCanvasElement, input: Input): TouchControl
   const stick = root.querySelector<HTMLElement>('.stick')!
   const knob = stick.firstElementChild as HTMLElement
   const fingers = new Map<number, Finger>()
+  // A finger anywhere (the card's button that cuts to the breach) brings the controls up with the first-person screen.
+  window.addEventListener('pointerdown', (e) => void (touched ||= e.pointerType === 'touch'), { capture: true })
 
   const walk = (f: Finger | null): void => {
     const dx = f ? (f.x - f.x0) / STICK_PX : 0

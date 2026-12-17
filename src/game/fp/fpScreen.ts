@@ -13,7 +13,7 @@ import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
-import { createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
+import { createMovingLights, createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
 import { createKerb } from '../scene/kerb.ts'
 import { createFarPoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
@@ -45,6 +45,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const movingLights = createMovingLights()
   if (points && printer) printer.over.add(points.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
@@ -113,8 +114,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) hideFarMoving(movingGroup, camera.position)
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
-      night?.frame(lamps, brief.frame(view, camera.position, time), camera.position, time)
-      if (night) points?.set(farLights(night.carried, view.lamps, view.entities), time)
+      if (night) {
+        const carriedNow = movingLights(view.entities)
+        night.frame(lamps, brief.frame(view, camera.position, time), carriedNow, camera.position, time)
+        points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
+      }
       hud.draw(view, frameSeconds)
     },
     dispose() {

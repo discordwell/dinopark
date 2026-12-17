@@ -77,7 +77,8 @@ export const NIGHT_PRINT = {
 /**
  * Lights an asset carries in its breach form, in the asset's own frame (metres, +Z its front) with
  * the lamp model's power: the scene lights them wherever the asset stands. Copied from the look's
- * test page (src/lookspage/brochure/main.ts) until the assets carry them themselves.
+ * test page (src/lookspage/brochure/main.ts) for the look's assets that do not carry their own yet
+ * (the buildings carry theirs: buildingLights, src/game/scene/night.ts entityLights).
  */
 export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [number, number, number, number])[]>>> = {
   'building.visitor-center': [
@@ -134,11 +135,6 @@ export const FAR_LIGHTS = {
   carried: {
     // The beacon's lantern (src/assets/markers/relay.ts): blinking red while its relay is dead, the thing to find; white once on.
     'marker.relay': { dead: [[0, 9.76, 0, 'relayDead']], on: [[0, 9.76, 0, 'relayOn']] },
-    // The flight deck's three lamp posts (src/assets/buildings/strongpoint.ts).
-    'building.strongpoint': {
-      closed: [[-7.42, 9.9, -7.61, 'lamp'], [7.42, 9.9, -7.61, 'lamp'], [-7.42, 9.9, 7.0, 'lamp']],
-      open: [[-7.42, 9.9, -7.61, 'lamp'], [7.42, 9.9, -7.61, 'lamp'], [-7.42, 9.9, 7.0, 'lamp']],
-    },
   },
 } as const
 

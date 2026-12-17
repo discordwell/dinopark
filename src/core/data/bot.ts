@@ -25,6 +25,8 @@ export const BOT = {
   largeAvoidCells: 4,
   /** Distance fields kept per level for walks round moving animals (each is a nav grid of floats). */
   fieldMemoMax: 48,
+  /** R51: in the dome it makes for the tunnel's mouth until it is this close to the tunnel's axis, metres. */
+  openingAxisMetres: 0.3,
 } as const
 
 /**
