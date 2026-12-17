@@ -1,15 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { createInput } from './input.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import { createInput, firstPersonOf } from './input.ts'
+
+const idle = { ...IDLE_INPUT, interact: false }
 
 describe('input', () => {
-  it('holds an injected walk until it is changed, and hands look and presses to one step only', () => {
+  it('holds an injected walk until it is changed, and hands look and presses to one tick only', () => {
     const input = createInput()
     input.act({ moveZ: 1, yawDelta: 0.2, fire: true })
     expect(input.pendingLook()).toEqual({ yaw: 0.2, pitch: 0 })
-    expect(input.take()).toEqual({ moveX: 0, moveZ: 1, yawDelta: 0.2, pitchDelta: 0, sprint: false, fire: true, interact: false })
-    expect(input.take()).toEqual({ moveX: 0, moveZ: 1, yawDelta: 0, pitchDelta: 0, sprint: false, fire: false, interact: false })
+    expect(input.take()).toEqual({ ...idle, moveZ: 1, yawDelta: 0.2, fire: true })
+    expect(input.take()).toEqual({ ...idle, moveZ: 1 })
     input.act({ moveZ: 0 })
     expect(input.take().moveZ).toBe(0)
+  })
+
+  it('holds use, crouch and sprint, and presses flare and choose once', () => {
+    const input = createInput()
+    input.act({ use: true, crouch: true, flare: true, choose: 'contain' })
+    expect(input.take()).toMatchObject({ use: true, crouch: true, flare: true, choose: 'contain' })
+    expect(input.take()).toMatchObject({ use: true, crouch: true, flare: false, choose: null })
   })
 
   it('maps WASD and the arrows, keeps diagonals at full speed and no faster, and sprints on Shift', () => {
@@ -24,6 +34,20 @@ describe('input', () => {
     expect(step.sprint).toBe(true)
     input.releaseAll()
     expect(input.take()).toMatchObject({ moveX: 0, moveZ: 0, sprint: false })
+  })
+
+  it('crouches on Ctrl or C, uses while E is held, throws a flare on F and chooses on 1 and 2', () => {
+    const input = createInput()
+    input.press('KeyC', false)
+    input.press('KeyE', false)
+    input.press('KeyF', false)
+    input.press('Digit2', false)
+    expect(input.take()).toMatchObject({ crouch: true, use: true, flare: true, choose: 'escape', fire: false })
+    expect(input.take()).toMatchObject({ crouch: true, use: true, flare: false, choose: null })
+    input.release('KeyC')
+    input.press('ControlLeft', false)
+    input.press('Digit1', false)
+    expect(input.take()).toMatchObject({ crouch: true, choose: 'contain' })
   })
 
   it('turns left and looks up for a mouse moved left and up', () => {
@@ -44,11 +68,25 @@ describe('input', () => {
     expect(input.take().interact).toBe(true)
   })
 
+  it('lets go of the injected hold and pending presses on releaseAll', () => {
+    const input = createInput()
+    input.act({ moveZ: 1, use: true, fire: true })
+    input.releaseAll()
+    expect(input.take()).toEqual(idle)
+  })
+
+  it('hands the game the contract input without the tech demo field', () => {
+    const input = createInput()
+    input.press('KeyE', false)
+    expect(firstPersonOf(input.take())).toEqual({ ...IDLE_INPUT, use: true })
+  })
+
   it('rejects an injected input it does not understand', () => {
     const input = createInput()
     expect(() => input.act({ movez: 1 })).toThrow(TypeError)
     expect(() => input.act({ moveZ: 2 })).toThrow(TypeError)
     expect(() => input.act({ fire: 'yes' })).toThrow(TypeError)
+    expect(() => input.act({ choose: 'run' })).toThrow(TypeError)
     expect(() => input.act('forward')).toThrow(TypeError)
     expect(input.take().moveZ).toBe(0)
   })
