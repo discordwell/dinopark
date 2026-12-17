@@ -9,13 +9,8 @@ import { PERSONAS } from './scripted/personas.ts'
 import { personaInput, runToEnd } from './scripted/run.ts'
 
 const SEED = seedOf(20261217)
-/** Where the browser saves: after a discrete input and at SAVE_EVENTS. The test also saves every 499th input, mid-day and mid-walk. */
+/** The browser saves after a discrete input and at SAVE_EVENTS; the test also saves every 499th input, mid-day and mid-walk. */
 const discrete = (input: GameInput): boolean => input.act === 'demoDay' || input.act === 'ipo' || ((input.act === 'seed' || input.act === 'build') && input.input.kind === 'command')
-
-const live = (state: GameState): LiveGame => {
-  if (state.act === 'ending') throw new Error('the run has ended')
-  return state
-}
 
 describe('a save', () => {
   it('is the state that was saved, and plays on to the same ending, from every save point of whole runs of all three personas', () => {
@@ -45,17 +40,16 @@ describe('a save', () => {
     }
   }, 120_000)
 
-  it('is a few kilobytes before the breach and under 100 kB in it', () => {
-    const run = runToEnd({ seed: SEED, persona: 'thrillSeeker', maxInputs: 400_000 })
-    expect(run.final.act).toBe('ending')
+  it('is a few kilobytes before the breach and under 100 kB in it, far inside localStorage\'s 5 MB', () => {
     let state: GameState = newGame(SEED)
     const most: Partial<Record<GameState['act'], number>> = {}
     for (let i = 0; state.act !== 'ending'; i++) {
       const next = advanceGame(state, personaInput(state, 'thrillSeeker')!)
+      const changed = next.state.act !== state.act
       state = next.state
-      if (state.act !== 'ending' && i % 499 === 0) most[state.act] = Math.max(most[state.act] ?? 0, encodeSave(state, 0).length)
+      if (state.act !== 'ending' && (changed || i % 499 === 0)) most[state.act] = Math.max(most[state.act] ?? 0, encodeSave(state, 0).length)
     }
-    expect(most.ipo ?? most.operations).toBeLessThan(20_000)
+    expect(most.ipo).toBeLessThan(20_000)
     expect(most.breach).toBeLessThan(100_000)
   }, 60_000)
 })
