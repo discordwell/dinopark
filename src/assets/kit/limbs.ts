@@ -11,9 +11,11 @@ export interface HindLegProfile {
   joints: [[number, number], [number, number], [number, number], [number, number]]
   /** Descending rings [height, longitudinal centre, half width, half length]. */
   rings: Ring[]
-  flank: string
+  flank: string | ((p: T.Vector3) => T.Color)
   footColor: string
   footScale: number
+  /** Omit individual toe scutes and use fewer radial sections on flock animals. */
+  lowDetail?: boolean
 }
 
 /** Three-toed digitigrade leg. The pelvis, femur, tibia and hock share a continuous muscle envelope. */
@@ -38,19 +40,19 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
     legBind,
     (p) =>
       new T.Color(profile.footColor).lerp(
-        new T.Color(profile.flank),
+        typeof profile.flank === 'string' ? new T.Color(profile.flank) : profile.flank(p),
         smooth((p.y - hockAt[0] - .19) / (thighAt[0] - hockAt[0]) * 1.52),
       ),
-    { leg: x, sides: 20, steps: 2 },
+    { leg: x, sides: profile.lowDetail ? 10 : 20, steps: profile.lowDetail ? 1 : 2 },
   )
   const footScale = profile.footScale
   const footPoint = (
     p: Vec,
   ): Vec => [x + (p[0] - x) * footScale, toeAt[0] + (p[1] - .22) * footScale, toeAt[1] + (p[2] + .05) * footScale]
   const pad = (p: Vec, size: Vec, color: string, rot: Vec = [0, 0, 0], detail = 10) =>
-    oval(footPoint(p), size.map((v) => v * footScale) as Vec, color, toe, rot, 0, detail)
+    oval(footPoint(p), size.map((v) => v * footScale) as Vec, color, toe, rot, 0, profile.lowDetail ? 6 : detail)
   const digit = (points: Vec[], radii: number[], color: string, bone = toe) =>
-    sweep(points.map(footPoint), radii.map((r) => r * footScale), color, bone)
+    sweep(points.map(footPoint), radii.map((r) => r * footScale), color, bone, 1, 0, profile.lowDetail ? 5 : 7)
   pad([x, 0.18, 0.04], [0.245, 0.16, 0.31], profile.footColor)
   for (const f of [-1, 0, 1]) {
     const spread = f * 0.39,
@@ -65,7 +67,7 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
       [0.128, 0.112, 0.088, 0.054],
       profile.footColor,
     )
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < (profile.lowDetail ? 0 : 3); j++) {
       const u = (j + 1) * 0.22
       pad(
         [x + spread * u, 0.195 - 0.043 * u, 0.15 + u * (len - 0.14)],
