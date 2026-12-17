@@ -1,8 +1,8 @@
-// Usage: node tools/look/stage.ts <from state> <to state> x,z yawDegrees [--members n]
+// Usage: node tools/look/stage.ts <from state> <to state> x,z yawDegrees [--members n] [--breaks n]
 // Sets a scene for tools/look/walk.ts: takes a saved breach state (.audit/look-states) and puts the
 // player at x,z (world metres) facing yawDegrees (0 faces -z, 180 faces +z), with the first n
 // members of the detail with you (default: those already with you) walking your trail behind you,
-// the companion clock at rest. Nothing else changes: the animals, the relays and the clock are the
+// the companion clock at rest (with `--breaks n` it has broken n times before: R55's second time). Nothing else changes: the animals, the relays and the clock are the
 // saved run's. Real keys then play the scene from there.
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -48,7 +48,7 @@ const staged: GameState = {
     waiting: b.waiting.map((w) => ({ ...w, members: w.members.filter((m) => !withYou.includes(m)) })),
     party,
     trail,
-    companion: { seconds: 0, stage: 'quiet', breaks: 0 },
+    companion: { seconds: 0, stage: 'quiet', breaks: Number(flag('--breaks') ?? 0) },
   },
 }
 await writeFile(join(dir, to), JSON.stringify(staged))

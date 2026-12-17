@@ -10,7 +10,7 @@
  */
 import * as T from 'three'
 import type { EntityView, Glint, LampView } from '../../contract/view.ts'
-import { FAR_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
+import { EYES, FAR_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 
 const F = FAR_LIGHTS
@@ -117,7 +117,7 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
         float scene = ${f(NIGHT_PRINT.near)} * ${f(NIGHT_PRINT.far)} / (${f(NIGHT_PRINT.far)} - z * ${f(NIGHT_PRINT.far - NIGHT_PRINT.near)});
         if (clip.w <= 0. || (z < 1. && scene < -view.z - ${f(F.pull)})) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         clip.z = 0.;
-        size = eyes[k] > 0. ? 1. : (d < ${f(nearMetres)} ? ${f(nearSize)} : d < ${f(midMetres)} ? ${f(midSize)} : 1.) + bigger[k];
+        size = eyes[k] > 0. ? (d < ${f(EYES.nearMetres)} ? ${f(EYES.nearPixels)} : 1.) : (d < ${f(nearMetres)} ? ${f(nearSize)} : d < ${f(midMetres)} ? ${f(midSize)} : 1.) + bigger[k];
         // On whole frame pixels, so a point is a hard square of them.
         vec2 px = (clip.xy / clip.w * .5 + .5) * viewport;
         px = mod(size, 2.) == 1. ? floor(px) + .5 : floor(px + .5);

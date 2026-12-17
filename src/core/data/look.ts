@@ -267,6 +267,9 @@ export const WARNING = {
  */
 export const EYES = {
   facingDegrees: 70,
+  /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
+  nearPixels: 2,
+  nearMetres: 12,
   assets: {
     'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05 },
     'animal.velociraptor': { watch: [1.33, 0.95], moving: [1.19, 1.03], half: 0.24 },
