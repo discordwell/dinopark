@@ -266,13 +266,8 @@ function hindLegs(root: T.Group, press: Press, d: Runner) {
 // animals, move just the feathered forearms within the trunk submission.
 // Keep immutable bind positions so seeking never accumulates errors.
 function shoulders(m: Cut, d: Runner) {
-  // Tiny arms are rigid. Only the night cut lacks the day shadow range.
-  let first = 0
-  if (!d.tiny && m.night) {
-    const base = m.finish(false).geometry
-    first = base.getAttribute('position').count
-    base.dispose()
-  }
+  const first = m.vertexCount
+  const wrists: [number, number][] = []
   const origins: V[] = sides.map((s) => [s * 0.179, 0.056, 0.429])
   for (const [i, s] of sides.entries()) {
     m.at(origins[i]!, 0, () => {
@@ -289,6 +284,7 @@ function shoulders(m: Cut, d: Runner) {
         ],
         6,
       )
+      const start = m.vertexCount
       loft(
         m,
         [
@@ -299,6 +295,7 @@ function shoulders(m: Cut, d: Runner) {
         d.streak,
         6,
       )
+      if (d.sickle && m.night) wrists.push([start, m.vertexCount])
       for (const k of [-1, 0, 1]) {
         const x = s * 0.128 + k * 0.031,
           z = k === 0 ? 0.326 : 0.302
@@ -335,19 +332,28 @@ function shoulders(m: Cut, d: Runner) {
   const geo = trunk.geometry,
     pos = geo.getAttribute('position'),
     norm = geo.getAttribute('normal')
-  if (!m.night) first = geo.userData.casts
   const bindP = pos.clone(),
     bindN = norm.clone()
   const p = new T.Vector3(),
     rotation = new T.Quaternion(),
     angles = new T.Euler()
   const joints = origins.map((v) => new T.Vector3(...v))
+  let showing = false
   function flap(spread: number, beat: number, brace: boolean) {
+    // The arch of each arm is only one pixel wide at 18 m. Turn
+    // the light underside of the wrist out when the quills rise.
+    if (wrists.length && brace !== showing) {
+      showing = brace
+      const paint = geo.getAttribute('paint')
+      for (const [start, end] of wrists)
+        for (let i = start; i < end; i++) paint.setW(i, brace ? tile.tooth : tile.hide)
+      paint.needsUpdate = true
+    }
     const size = (pos.count - first) / 2
     for (const [i, s] of sides.entries()) {
       const origin = joints[i]!
       rotation.setFromEuler(brace
-        ? angles.set(0.42, s * 0.32, s * spread)
+        ? angles.set(wrists.length ? 1.97 : 0.42, s * (wrists.length ? 0.44 : 0.32), s * spread)
         : angles.set(-spread * 1.09 + s * beat, 0.12 * s * spread, s * 0.71 * spread))
       for (let j = first + i * size; j < first + (i + 1) * size; j++) {
         p.fromBufferAttribute(bindP, j).sub(origin).applyQuaternion(rotation).add(origin)
@@ -382,7 +388,7 @@ export function runner(press: Press, d: Runner) {
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
-  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw], head, d.sickle)
+  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw, trunk], head, d.sickle)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)
@@ -433,7 +439,8 @@ export function runner(press: Press, d: Runner) {
     // Hips settle on the loaded foot. The tail counters trunk pitch so its
     // tip traces a second, slower arc when the snout goes down to feed.
     const dip = 0.205 * load + 0.105 * feed + 0.22 * stagger + 0.11 * fall
-    const rise = warn && d.tiny ? 0.093 : 0
+    const rear = d.sickle && press.night
+    const rise = warn && (d.tiny || rear) ? 0.093 : 0
     const y = d.hip + rise - dip + (running ? 0.064 : walking ? 0.039 : 0.018) * breath + 0.61 * jump
     const z = -0.102 - 0.105 * load + 0.09 * peck
     balance.rotation.z = (fall * PI) / 2
@@ -495,6 +502,13 @@ export function runner(press: Press, d: Runner) {
       head.rotation.set(-trunk.rotation.x - 0.24, 0, 0)
       jaw.rotation.x = 1.15 + 0.065 * Math.cos(a)
       tail.rotation.set(1.97, -0.76 + 0.028 * breath, 0)
+    } else if (warn && rear) {
+      // Unfold the entire line over the legs. The tail hooks up past
+      // one wrist, leaving daylight between throat, fingers and tip.
+      trunk.rotation.x = -0.91 - 0.026 * breath
+      tail.rotation.set(1.49, -0.98 + 0.033 * breath, 0)
+      head.rotation.set(-trunk.rotation.x - 0.055, 0, 0)
+      jaw.rotation.x = 0.99 + 0.065 * Math.cos(a)
     } else if (warn) {
       // Brace on the same feet and rock the breast back. Counter-rotate
       // at the skull so the eyes stay square through the breathing cycle.
@@ -503,7 +517,10 @@ export function runner(press: Press, d: Runner) {
       head.rotation.set(-trunk.rotation.x + (d.sickle ? -0.12 : 0.055), 0, 0)
       jaw.rotation.x = 0.77 + 0.09 * Math.cos(a)
     }
-    flap(warn ? (d.sickle ? 0.93 : 0.45) + 0.053 * breath : 0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger, 0.33 * swing, warn)
+    const spread = warn
+      ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath
+      : 0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
+    flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const stance = running ? 0.309 : walkContact

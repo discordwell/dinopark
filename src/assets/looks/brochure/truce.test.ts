@@ -59,6 +59,7 @@ for (const name of ['animal.compy', 'animal.gallimimus', 'animal.stegosaurus',
       a.setPose('warn', t)
       const y = eye(head).y
       expect(flushed()).toBeGreaterThan(0)
+      if (name === 'animal.velociraptor') expect(y).toBeGreaterThan(1.92)
       if (name === 'animal.compy') expect(y).toBeGreaterThan(0.59)
       if (name === 'animal.gallimimus') expect(y).toBeGreaterThan(3.3)
       if (name === 'animal.triceratops') expect(y).toBeLessThan(1.45)

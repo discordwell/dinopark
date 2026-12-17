@@ -71,6 +71,9 @@ export class Cut {
   constructor(press: Press) {
     this.press = press
   }
+  get vertexCount() {
+    return this.p.length / 3
+  }
   get night() {
     return this.press.night
   }
