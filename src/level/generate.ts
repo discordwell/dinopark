@@ -136,13 +136,6 @@ interface Site {
   readonly doors: ReturnType<typeof buildingDoors>
   /** Per cell, from it: the cells one step away and what the step costs, over the whole site. */
   readonly adj: Adjacency
-  /**
-   * The same over the park's own network only: the walk, service roads, stations, building doors
-   * and open keeper tunnels. Section 4's worked numbers (Dana "10 cells from the door", the
-   * sprawling park's 12 and 6, the tours of 26 and 33 cells) are all measured along it, so the
-   * generator's walking distances use it first and the whole site only for a cell off it.
-   */
-  readonly netAdj: Adjacency
 }
 
 function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { readonly tunnels: BreachLevel['tunnels'] } {
@@ -221,46 +214,45 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
     return { pen: t.pen, labDoor, hatch, lengthCells, open }
   })
   for (const list of adj) list.sort((a, b) => a.to - b.to)
-  const network = new Set<SiteCell>([...networkCells(park), ...park.stations])
-  for (const d of Object.values(doors)) network.add(d.inside).add(d.outside)
-  for (const v of park.views) if (v.kind === 'glass') for (const c of v.cells) network.add(c)
-  for (const t of tunnels) if (t.open) network.add(t.labDoor).add(t.hatch)
-  const netAdj = adj.map((list, a) => (network.has(a as SiteCell) ? list.filter((e) => network.has(e.to)) : []))
-  return { grid, doors, adj, netAdj, tunnels }
+  return { grid, doors, adj, tunnels }
 }
 
-interface Paths {
-  readonly dist: Float64Array
-  readonly prev: Int32Array
-}
-
-/** Dijkstra over the site's cells. Ties go to the lower cell index, both in the order cells settle and in the step a path takes. */
-function pathsFrom(adj: Adjacency, source: SiteCell): Paths {
+/**
+ * Walking distance from every cell to `target`: Dijkstra over the reversed steps, since a step
+ * costs what the cell it enters costs and so a leg and its reverse can differ.
+ */
+function distancesTo(adj: Adjacency, target: SiteCell): Float64Array {
+  const into: { from: SiteCell; cost: number }[][] = Array.from({ length: CELLS }, () => [])
+  adj.forEach((list, from) => {
+    for (const { to, cost } of list) into[to]?.push({ from: from as SiteCell, cost })
+  })
   const dist = new Float64Array(CELLS).fill(Infinity)
-  const prev = new Int32Array(CELLS).fill(-1)
   const done = new Uint8Array(CELLS)
-  dist[source] = 0
+  dist[target] = 0
   for (;;) {
     let u = -1
     for (let i = 0; i < CELLS; i++) if (!done[i] && dist[i] !== Infinity && (u < 0 || (dist[i] as number) < (dist[u] as number))) u = i
     if (u < 0) break
     done[u] = 1
-    for (const { to, cost } of adj[u] ?? []) {
+    for (const { from, cost } of into[u] ?? []) {
       const d = (dist[u] as number) + cost
-      if (d < (dist[to] as number) || (d === dist[to] && u < (prev[to] as number))) {
-        dist[to] = d
-        prev[to] = u
-      }
+      if (d < (dist[from] as number)) dist[from] = d
     }
   }
-  return { dist, prev }
+  return dist
 }
 
-function routeTo(paths: Paths, to: SiteCell): SiteCell[] {
-  if (paths.dist[to] === Infinity) return []
-  const out: SiteCell[] = []
-  for (let c = to as number; c >= 0; c = paths.prev[c] as number) out.push(c as SiteCell)
-  return out.reverse()
+/** Section 4: among equal shortest paths, each step moves to the lowest-index cell still on one. */
+function route(adj: Adjacency, toTarget: Float64Array, from: SiteCell, target: SiteCell): SiteCell[] {
+  if (toTarget[from] === Infinity) return []
+  const out: SiteCell[] = [from]
+  for (let at = from; at !== target; ) {
+    const next = (adj[at] ?? []).find((e) => e.cost + (toTarget[e.to] as number) === toTarget[at])
+    if (!next) throw new Error(`generate: no step on from cell ${at}`)
+    at = next.to
+    out.push(at)
+  }
+  return out
 }
 
 // ---------------------------------------------------------------- the tour (step 9)
@@ -369,23 +361,26 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // Steps 3 and 4: the grid and the tunnels.
   const site = buildSite(ctx, animals)
   const { grid, doors } = site
-  const door = doors.bunker.outside
-  const memo = new Map<SiteCell, { readonly net: Paths; readonly all: Paths }>()
-  const pathsAt = (c: SiteCell): { readonly net: Paths; readonly all: Paths } => {
-    let p = memo.get(c)
-    if (!p) {
-      p = { net: pathsFrom(site.netAdj, c), all: pathsFrom(site.adj, c) }
-      memo.set(c, p)
+  // Step 3 calls the bunker's cell, where you start, the door: section 4's distances "from the door"
+  // (the linear park's stations 12 and 7 cells away, section 9's 5 and 2) are measured from it. The
+  // level's `door` field stays the cell outside, the restart point the contract and the view use.
+  const door = doors.bunker.inside
+  const memo = new Map<SiteCell, Float64Array>()
+  const toward = (target: SiteCell): Float64Array => {
+    let d = memo.get(target)
+    if (!d) {
+      d = distancesTo(site.adj, target)
+      memo.set(target, d)
     }
-    return p
+    return d
   }
   /**
    * Walking from `a` to `b`: the cheapest 4-connected path over every walkable cell at section 4's
    * step costs, open ground included (the referee's reading; the network-first walk this unit
    * first used matched the older worked numbers, which the referee recomputed on the whole site).
    */
-  const leg = (a: SiteCell, _b: SiteCell): Paths => pathsAt(a).all
-  const walking = (a: SiteCell, b: SiteCell): number => leg(a, b).dist[b] as number
+  const walking = (a: SiteCell, b: SiteCell): number => toward(b)[a] as number
+  const legCells = (a: SiteCell, b: SiteCell): SiteCell[] => route(site.adj, toward(b), a, b)
 
   // Step 5: territories of loose large animals other than the headline (r70).
   const territories = animals
@@ -479,7 +474,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
       const cells: SiteCell[] = [door]
       let at = door
       for (const stop of [...order.map(cellOf), strongpoint]) {
-        cells.push(...routeTo(leg(at, stop), stop).slice(1))
+        cells.push(...legCells(at, stop).slice(1))
         at = stop
       }
       const covered = new Set(cells.filter((c) => publicCells.has(c))).size
@@ -583,7 +578,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     seed,
     cellWorldMetres: CELL_WORLD_METRES,
     grid,
-    door,
+    door: doors.bunker.outside,
     bunker: park.bunker,
     strongpoint,
     lab: park.lab,
