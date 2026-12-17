@@ -6,48 +6,76 @@
  */
 
 /**
- * The breach's fog, thinner than the look plate's 0.026: that plate frames one pen at 30 m, while
- * the walked park is 720 m across and the player must see a straight walk run on, or turn, 60 to
- * 90 m ahead. Halos and beacons read the density from the scene, so they thin with it.
+ * The breach as the picked look prints its night (docs/art/looks/brochure.md, "Printing and
+ * projection"), made darker as the look panel asked: near black beyond the lamps' reach, the far
+ * distance swallowed, red the only colour. src/game/scene/print.ts draws the frame with these;
+ * src/game/scene/night.ts lights every material with them. Colours are display values, 0 to 1.
  */
-export const NIGHT_FOG_DENSITY = 0.018
-
-/** The night plate's camera response: the assets were judged under ACES filmic at this exposure (docs/art/style-packet.md). */
-export const NIGHT_EXPOSURE = 0.83
-
-/**
- * Real point lights in the breach: a fixed count, so the scene's light count never changes (a
- * change recompiles every material: a 50 s stall once in software GL). Lamps take the nearest lit
- * lamps; brief lights take a burning flare, a muzzle flash, a relay coming on, a broken bay's alarm.
- */
-export const LIGHT_POOL = {
-  lamps: 4,
-  brief: 2,
-  /** Lamps whose reflection the wet ground mirrors (more than the real lights: a reflection is cheap). */
-  reflections: 8,
+export const NIGHT_PRINT = {
+  /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The panel's other candidate is 180. */
+  rows: 270,
+  /** Vertical field of view in degrees. */
+  fovDegrees: 54,
+  /** The eye's clip planes in metres. Far is the reach of a lit lamp's glow through the dark; nothing else shows that far. */
+  near: 0.09,
+  far: 220,
+  /** Still scenery farther than this (metres, to its bounding sphere) is not drawn: the fog has it all. */
+  drawMetres: 36,
+  /** The fog closes from `near` to `far` metres (smoothstep, by depth) to `colour`, which is also the sky. The packet's was a light green-grey from 6 to 36 m. */
+  fog: { near: 4, far: 30, colour: 0x030505 },
+  /** Light without a lamp: ambient plus a Lambert term toward `toward` (normalised in the shader). The packet's were 0.08 and 0.19. */
+  ambient: 0.035,
+  lambert: 0.1,
+  toward: [0.5, 0.8, -0.3],
+  /**
+   * The lamp model, per lit lamp at distance r < reach: power * (1 - r/reach)^2 / (1 + spread r^2),
+   * capped, then times wrap + (1 - wrap) Lambert. A negative power is a red safety light.
+   */
+  lamp: { slots: 16, reach: 8, spread: 0.14, cap: 2.2, wrap: 0.13 },
+  /** Where a park lamp's light sits above its base, metres: the packet's lamp height, whatever the post. */
+  lampHeight: 4.88,
+  /** Lamp powers by what lights. */
+  power: { walkLamp: 8, stationLamp: 6 },
+  /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
+  eye: { power: 1.2, spread: 3, from: 2, by: 20 },
+  /** Highlights of lamps on wet ground: exponent, and how wet each ground is (0 dry to 1 puddled). */
+  wet: { exponent: 63, strength: 0.22 },
+  /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */
+  snap: { beyondMetres: 0.5, perPixel: 4 },
+  /** The print: grey value is the dot with `luma`, inked as paper0 + paper1 v + paper2 v^2. */
+  luma: [0.29, 0.59, 0.12],
+  paper: [
+    [0.012, 0.025, 0.024],
+    [0.67, 0.78, 0.7],
+    [0.3, 0.2, 0.24],
+  ],
+  /** The one colour that survives: a pixel whose red leads green and blue by this share of its red (smoothstep from, to) is inked signal red. */
+  signal: [1, 0.083, 0.022],
+  redShare: [0.5, 0.72],
+  /** The frame darkens toward its edge: by `strength`, from `from` to `to` (in frame heights from the centre). */
+  vignette: { strength: 0.48, from: 0.34, to: 1.1 },
+  /** How much the rain shows against the dark, as a share of the day's rain. */
+  rain: 0.12,
+  /** Levels per channel (RGB555), stepped with a 4x4 ordered Bayer threshold. */
+  levels: 31,
 } as const
 
-/** Point lights by what they light: colour, candela, reach in metres; decay is 2 (physical). */
-export const NIGHT_LIGHTS = {
-  walkLamp: { intensity: 150, reach: 26 },
-  stationLamp: { intensity: 120, reach: 22 },
-  flare: { colour: 0xff3b2a, intensity: 90, reach: 9 },
-  muzzle: { colour: 0xffe2b0, intensity: 140, reach: 10, seconds: 0.08 },
-  relayOn: { colour: 0xbfe9ff, intensity: 220, reach: 14, seconds: 1.2 },
-  alarm: { colour: 0xff2a1a, intensity: 40, reach: 10, hz: 0.6 },
-} as const
-
-/**
- * The wet ground: each ground's diffuse is darkened by `dry` on dry patches and `puddle` in
- * puddles, where its roughness falls toward `rough`, as the look plate's wet ground (src/assets/kit/practicals.ts wetGround) darkens its own.
- */
+/** How wet each ground prints under the lamps (0 dry to 1 puddled); others are dry. */
 export const WET_GROUND = {
-  'ground.park': { dry: 0.2, puddle: 0.12, rough: 0.9 },
-  'ground.pen': { dry: 0.26, puddle: 0.14, rough: 0.85 },
-  'ground.forest': { dry: 0.3, puddle: 0.18, rough: 0.9 },
-  'ground.path': { dry: 0.5, puddle: 0.26, rough: 0.62 },
-  'ground.service-road': { dry: 0.45, puddle: 0.24, rough: 0.66 },
-  'ground.water': { dry: 0.6, puddle: 0.5, rough: 0.2 },
+  'ground.park': 0.35,
+  'ground.pen': 0.3,
+  'ground.forest': 0.2,
+  'ground.path': 1,
+  'ground.service-road': 0.85,
+  'ground.water': 1,
+} as const
+
+/** The night's brief lights, in the lamp model's power (negative is red), and how long or how fast they last. */
+export const NIGHT_LIGHTS = {
+  flare: { power: -6 },
+  muzzle: { power: 7, seconds: 0.08 },
+  relayOn: { power: 12, seconds: 1.2 },
+  alarm: { power: -5, hz: 0.6 },
 } as const
 
 /**
@@ -60,9 +88,6 @@ export const MOVING_REACH = {
   'station.ammo': 60,
   'fence.electric': 130,
 } as const
-
-/** The night grade on scenery, as the look plate multiplies its placed assets and its plants. */
-export const NIGHT_TINT = { scenery: 0xa0b8ba, plants: 0x94abb1 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
