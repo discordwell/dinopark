@@ -287,3 +287,9 @@ export const MAP_FACE = {
  * never cuts through your hands or hides the map.
  */
 export const HELD_DEPTH = { share: 0.02 } as const
+
+/**
+ * R59, R61: how a warned hunter shows it, with no meter: it stops feeding and watches you, and the
+ * large one bares its teeth (its roar clip, played once) for this long from the moment it warns.
+ */
+export const WARNING = { roarSeconds: 1.2 } as const

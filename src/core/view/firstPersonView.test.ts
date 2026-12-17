@@ -7,7 +7,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
-import { FLARE } from '../data/animals.ts'
+import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
+import { WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -250,6 +251,20 @@ describe('the truce on screen', () => {
     expect(keyed(warned, `actor:${animal.id}`)?.facing).toBeCloseTo(toYou)
     const ignoring = breachView(withBreach({ actors: [animal], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), [])
     expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
+  })
+
+  test('R59, R61: a warned hunter stops feeding and watches you; the large one bares its teeth once as it warns', () => {
+    const b = act.breach
+    const near = { x: b.player.at.x + 12, z: b.player.at.z }
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: near, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const clipOf = (actor: typeof raptor | typeof apex, attention: { state: 'warning' | 'ignoring'; seconds: number; by: 'sight' | 'relay' | null; noticed: number }) =>
+      keyed(breachView(withBreach({ actors: [actor], attention: [attention] }), []), `actor:${actor.id}`)
+    expect(clipOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })?.clip).toBe('eat')
+    expect(clipOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })?.clip).toBe('idle')
+    const apex = { ...raptor, kind: 'tyrannosaurus' as const, pack: null, mode: 'rest' as const }
+    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'roar', clipTime: 0.5 })
+    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - WARNING.roarSeconds - 0.1, by: 'relay', noticed: 0 })?.clip).toBe('idle')
+    expect(clipOf(apex, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.3 })).toMatchObject({ clip: 'roar' })
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {

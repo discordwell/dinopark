@@ -7,15 +7,15 @@
  */
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { Actor, ActorMode, AttentionState, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, HudView, LampView, MapGround, MapMarker, MapView, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
-import { MAP_FACE } from '../data/look.ts'
-import { FLARE } from '../data/animals.ts'
+import { MAP_FACE, WARNING } from '../data/look.ts'
+import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -367,13 +367,34 @@ const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge'
 
 const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset)
 
-function actorEntity(a: Actor, seconds: number, attention: AttentionState, player: Vec2): EntityView {
+/** Seconds since this warning began, when the rules' clocks tell it (by sight or by its relay). */
+function warnedFor(att: ActorAttention): number | null {
+  if (att.state !== 'warning') return null
+  if (att.by === 'sight') return Math.max(0, att.noticed - HUNTER_SIGHT.warnSeconds)
+  if (att.by === 'relay') return Math.max(0, TRUCE.relayWarnSeconds - att.seconds)
+  return null
+}
+
+/** Modes in which a warned animal stands its ground: it stops what it was doing and watches you. */
+const STANDS: ReadonlySet<ActorMode> = new Set(['feeding', 'rest', 'alert'])
+
+function actorEntity(a: Actor, seconds: number, attention: ActorAttention | undefined, player: Vec2): EntityView {
   const asset = actorAsset(a)
-  const clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
+  let clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
-  const clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
-  // R54, R59: an animal that has noticed you (warning) keeps its eyes on you as it shadows you; no meter says so.
-  const facing = attention === 'warning' && a.mode !== 'dead' ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
+  let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
+  const warning = attention?.state === 'warning' && a.mode !== 'dead'
+  // R59, R61: a warned animal stops feeding and watches you; the large one bares its teeth as it warns. No meter says so.
+  if (warning && STANDS.has(a.mode)) {
+    const since = warnedFor(attention)
+    const roar = clipOf(asset, 'roar')
+    if (roar && since !== null && since < WARNING.roarSeconds) {
+      clip = roar
+      clipTime = since
+    } else clip = clipOf(asset, 'idle')
+  }
+  // R54, R59: an animal that has noticed you (warning) keeps its eyes on you as it shadows you.
+  const facing = warning ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
@@ -557,7 +578,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
 
-  for (const a of b.actors) entities.push(actorEntity(a, seconds, b.attention[a.id]?.state ?? 'ignoring', b.player.at))
+  for (const a of b.actors) entities.push(actorEntity(a, seconds, b.attention[a.id], b.player.at))
 
   const hl = b.headline
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker') {
