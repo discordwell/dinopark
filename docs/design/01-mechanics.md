@@ -147,8 +147,8 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
 58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
-59. The IPO needs $600M; a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day.
-60. An IPO valuation of $850M or more passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
+59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day.
+60. An IPO valuation of $900M or more (R24) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
 ### 2.9 The breach: the bunker
 
@@ -221,9 +221,9 @@ Part and building costs are in table 3.6.
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
-| IPO gate | $600M | J, tuned on Ma; U after R1 |
+| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24) | play |
 | Bridge round | $20M, a rebuild, three more days | J |
-| Contain line | $850M, near seat-a's greedy median IPO of $834M [Ma]; R6 moves it until about half of greedy parks pass | J, U |
+| Contain line | $900M: the thrill-seeker's park passes on 39 of 58 seeds; 33 of them sit at exactly $900M, so no line gives half (R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
 | Ending card share | contain 100%, escape 35%, −10 points per death, floor 5% | J |
 
@@ -606,7 +606,7 @@ clears the gate reaches the breach. The ties:
 5. Risky acts pay in the builder and scatter lives to the farthest stations (rule 64).
 6. A bolt hole saves a member and the drill charges for it at the IPO (rules 57, 63).
 7. Each station saved is $10M and $3M a year, and sends scattered members farther away.
-8. Only a park past $850M may contain and keep 100% rather than 35% (rule 60).
+8. Only a park past $900M may contain and keep 100% rather than 35% (rule 60).
 
 **What seat-a measured** [Ma], on its rules: no lever bought more than 9.6 survival
 points per 10% of valuation, free geometry bought 2.6 points, and the twist-aware
@@ -636,10 +636,12 @@ pen with a deck as the finale; a triceratops (`C`) replaces seat-a's spinosaurus
 ```
 
 The triceratops keeps the spinosaurus's electric fence and its fence-side platform.
-Thrill about 59, fear about 5.0, 2,360 guests at $89, multiple 9.5 (the velociraptor
-is the headline), about $630M, and about $618M after a 7-step drill, before incidents
-[D, hand]. One incident sinks it below the gate. Seat-a's version, with a spinosaurus,
-reached $778M [Ma]. **Its level:** the raptor alpha culls 2 and its hungry pack is out;
+Computed by the rules (R24): thrill 47.9, fear 5.0, 1,916 guests at $78, multiple 9.5
+(the velociraptor is the headline), $403M, and $395M after a 7-step drill with a clean
+week. One incident brings it to the gate and two sink it. Played by the scripted careful
+player over 58 seeds, its first bell gives a median of $395M (10th percentile $317M, 90th
+$395M; a clean week $323M to $403M), which sets the gate at $355M. Seat-a's version,
+with a spinosaurus, reached $778M [Ma]. **Its level:** the raptor alpha culls 2 and its hungry pack is out;
 the stegosaurus roams, and the triceratops too if the seed's tie goes against it; three
 members leave with you and one waits at the only station. No contain.
 
@@ -662,9 +664,10 @@ keeper tunnel (rule 16 runs tunnels only from the lab), which leaves $0.4M more 
  18 ..........VV..................
 ```
 
-Thrill 81.0, fear 6.8, 2,300 guests at $111, multiple 10.5, $818M [Ma]; a 5-step drill
-costs nothing [D, hand]; with seat-a's clean operations the test ride makes the IPO
-$900M [Ma], past the contain line. Risk 58. **Its level:** section 9 plays it after a
+Computed: thrill 81.0, fear 6.8, 2,300 guests at $111, multiple 10.5, $819M; a 5-step
+drill costs nothing; with a clean week the test ride makes the IPO $900M, on the contain
+line. Played over 58 seeds: median $900M (10th percentile $828M, 90th $903M), past the
+line on 39. Risk 58. **Its level:** section 9 plays it after a
 harder operations week.
 
 **The twist-aware player.** Seat-a's hill climb from the thrill-seeker: the T. rex first
@@ -687,8 +690,11 @@ lethal rounds for the T. rex.
  18 ...........VV.................
 ```
 
-Thrill 71.1, IPO $779M, 87% of the thrill-seeker's [Ma]; its pen-to-pen tunnel goes as
-the thrill-seeker's does, and its 6-step drill costs nothing [D, hand]. **Its level:**
+Computed: thrill 69.8, $721M, and an IPO of $793M with a clean week, 88% of the
+thrill-seeker's; its 6-step drill costs nothing. Played over 58 seeds: median $711M (10th
+percentile $651M, 90th $790M), a clean week $764M; past the line on none. Seat-a's
+pen-to-pen tunnel is gone; under R27 it builds a keeper tunnel from the lab to the T. rex
+pen instead, and its scripted player goes underground to end a strike. **Its level:**
 nobody injured; the T. rex culls 3 of 5; both survivors are scattered, to (3,15), 18
 cells from the door,
 and to (15,10); Okafor leaves with you alone. Under seat-a's rules it survived 83%
@@ -943,7 +949,7 @@ estimate's median error, within 3 minutes.
 | A. Fodder headline | its alpha breaks in | the most menacing large animal is the headline | prepared headline share under 60%, tests 1 to 4, playtesters on O11 |
 | B. Lives | detail 6, cull = strength | detail 5, cull = strength − 1 | tests 1 to 4 and 7; R4 tunes the cull, never the companion |
 | C. Strike spacing | 10 to 18 cells for all (R18) | shorter for more menace (seat-d) | 2 to 3 strikes per median breach; test 6 |
-| D. IPO gate | $600M | $550M | test 5 against test 1 (R1 took the careful player's spinosaurus) |
+| D. IPO gate | $355M (R24) | $600M, the hand figure | the careful scripted park's first bells with a clean week (R24) |
 | E. Public cells | the walk, viewing points and glass included | viewing points only | coverage share across greedy parks |
 | F. Members on screen | invisible until a hit | visible followers | a five-tester prototype: "who was with you?" |
 | G. Large animals | real-time sight and charge; 4% a cell in the sim | per-cell rolls in both | headless real-time survival within 5 points of the sim's |
@@ -986,7 +992,7 @@ stations as ammunition and saves, the detail taking hits, the lever and free-lun
 - **R4.** Rules 62 and 63; detail raised to 6 so a T. rex park keeps seat-a's four
   survivors.
 - **R5.** Rules 64 to 66 and 83; seat-a's rejoin at relays dropped.
-- **R6.** Rule 60 at $850M; seat-a's breach-gated contain dropped.
+- **R6.** Rule 60; seat-a's breach-gated contain dropped. R24 moved the line to $900M.
 - **R7.** Rules 16 and 73, a star from the lab; fifth in the cut order.
 - **R8.** Rules 53, 54, 72. **R9.** Rule 49, section 6; padding relays cut first.
 - **R10.** Rule 36. The code that renders the sentence carries a dated comment

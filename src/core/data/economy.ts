@@ -84,9 +84,10 @@ export const GUESTS = {
 
 /** r51, r52, r57 to r60 */
 export const FUNDING = {
-  ipoGateM: 600,
-  /** R6: set so that a greedy builder passes about half the time. */
-  containLineM: 850,
+  /** R24: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (66%). */
+  ipoGateM: 355,
+  /** R6, R24: the thrill-seeker's park passes on 39 of 58 seeds (67%); 33 of them sit at exactly $900M, so no line gives half. */
+  containLineM: 900,
   bridgeRoundM: 20,
   bridgeDays: 3,
   incidentValuationShare: 0.1,
