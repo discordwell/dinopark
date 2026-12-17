@@ -317,6 +317,19 @@ export interface CompanionClock {
   readonly seconds: number
   readonly stage: 'quiet' | 'warning'
   readonly breaks: number
+  /**
+   * R77: the member who stepped in at the first break, once they have: where they lie and the animals
+   * that fall on them for `seconds` more. It stays (at 0 seconds) for the rest of the breach, so nobody
+   * steps in again. Absent before (saves from before R77 have none).
+   */
+  readonly fallOn?: FallOn | null
+}
+
+/** R77: the animals that fall on the member who stepped in, where they lie, for `seconds` more. */
+export interface FallOn {
+  readonly at: Vec2
+  readonly seconds: number
+  readonly actors: readonly ActorId[]
 }
 
 /** R55: what the companion clock tells the animals this tick, from where you stand. */
@@ -346,6 +359,8 @@ export type BreachEvent =
   /** R54: a loud act this tick, where it was and how far it carries. */
   | { readonly kind: 'noise'; readonly noise: Noise }
   /** R72: a small one (a compy or gallimimus) that heard a loud act runs from it: who, where it stood, where the act was and what it was. One event an animal. */
+  /** R77: at the first break a member steps in front of you, `at`, and takes the leap of `by`. */
+  | { readonly kind: 'steppedIn'; readonly member: MemberId; readonly at: Vec2; readonly by: ActorId }
   | { readonly kind: 'scatter'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2; readonly noise: NoiseKind }
   /** R62: a member you left waiting at a station's door. */
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
@@ -392,6 +407,8 @@ export interface AnimalTickInput {
   readonly lit: boolean
   /** R55: the companion clock past a mark this tick, or null. */
   readonly companion: CompanionSignal | null
+  /** R77: at the first break, before anyone has stepped in, with a member beside you; the fall-on once begun. */
+  readonly stepIn?: { readonly armed: boolean; readonly fallOn: FallOn | null }
 }
 
 export interface AnimalTickResult {
@@ -400,6 +417,8 @@ export interface AnimalTickResult {
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
-  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly cause: Cause; readonly large: boolean }[]
+  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly cause: Cause; readonly large: boolean; readonly stepIn?: Vec2 }[]
   readonly events: readonly BreachEvent[]
+  /** R77: the fall-on, begun or one tick on; null when there is none. */
+  readonly fallOn: FallOn | null
 }
