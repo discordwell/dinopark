@@ -1,5 +1,5 @@
 // Usage: pnpm shots [asset ...]
-// Four studio angles, every clip midpoint, and plan and breach plates for animals.
+// Four studio angles, every clip midpoint, the builder plan and the storm approach.
 // Use --lineup for a common-scale profile of all seven species.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
@@ -47,14 +47,19 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
       await shoot(join(dir, `${angle}-${name}.png`))
     }
     for (const clip of clips) {
-      await studio(asset.startsWith('animal.') ? 1 : 0, clip, lengths[clip]! / 2)
+      const rearWall = asset === 'building.bunker' && clip === 'breached'
+      const angle = rearWall ? 2 : asset.startsWith('animal.') ? 1 : 0
+      await studio(angle, clip, lengths[clip]! / 2)
       await shoot(join(dir, `${clip}.png`))
     }
-    {
-      for (const angle of [4, 5]) {
-        await show({ asset, angle: String(angle), t: '0', ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}) })
-        await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
-      }
+    for (const angle of [4, 5]) {
+      await show({
+        asset,
+        angle: String(angle),
+        t: '0',
+        ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}),
+      })
+      await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
     }
     if (asset === 'bunker.interior') {
       await show({ asset, angle: '5', inside: '1', clip: 'breached', t: '1' })
