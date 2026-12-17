@@ -76,11 +76,12 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
  * then steps one tick and fails unless the player's yaw turned that far.
  */
 let mouseX = 480
+let mouseY = 270
 async function turn(page: Page, radians: number): Promise<void> {
   const before = yawOf(await look(page))
   const pixels = Math.round(-radians / RADIANS_PER_PIXEL)
   mouseX += pixels
-  await page.mouse.move(mouseX, 270, { steps: 12 })
+  await page.mouse.move(mouseX, mouseY, { steps: 12 })
   await step(page, STEP)
   const l = await look(page)
   const turned = wrap(yawOf(l) - before)
@@ -123,9 +124,12 @@ async function cut(page: Page, url: (file: string) => string): Promise<Look> {
   await page.evaluate(() => window.__dino!.step(0))
   const button = page.locator('.card button.primary')
   log(`  the card says "${(await page.locator('.card h1').textContent()) ?? ''}" and its button "${(await button.textContent()) ?? ''}"`)
-  mouseX = 480
-  await page.mouse.move(mouseX, 270)
-  await button.click({ timeout: 60_000 })
+  // The click leaves the mouse on the button: later turns move it level from there.
+  const box = await button.boundingBox()
+  if (!box) fail('the card has no button on screen')
+  mouseX = Math.round(box!.x + box!.width / 2)
+  mouseY = Math.round(box!.y + box!.height / 2)
+  await button.click({ timeout: 60_000, position: { x: mouseX - box!.x, y: mouseY - box!.y } })
   await step(page, STEP)
   const l = await look(page)
   if (opening(l.game)?.beat !== 'dome') fail(`the button did not cut to the dome (act ${l.game.act})`)
