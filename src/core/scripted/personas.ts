@@ -67,12 +67,13 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
  */
 export const PERSONA_PLANS: Readonly<Record<PlanPersona, PersonaPlan>> = {
   // R75: the careful player keeps its Series B in the bank, so its park can still miss the bell; the
-  // other two spend it on what scares guests most.
+  // thrill-seeker spends it on what scares guests most.
   careful: plan('careful', CAREFUL, 'stun', 'far', 0.3, 'escape', null),
   thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 'near', 0.5, 'contain', 'daring'),
   // R27: one scripted park builds a keeper tunnel, so the underground is played: the twist-aware
   // player digs one from the lab to its T. rex pen, a way under its headline's ground.
-  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 'stay', 0.7, 'escape', 'daring', [2]),
+  // R75: the twist-aware player, who knows a night follows, spends Series B on views and no more predators.
+  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 'stay', 0.7, 'escape', 'careful', [2]),
 }
 
 /** How a player answers the console and plays the breach, whoever built the park. */

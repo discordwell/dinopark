@@ -53,9 +53,18 @@ export type DecodedSave =
   | { readonly ok: true; readonly game: LiveGame; readonly savedAt: number }
   | { readonly ok: false; readonly reason: SaveRefusal }
 
+/**
+ * JSON writes -0 as 0, and a state is saved to be loaded strictly equal (a level's yaw facing straight
+ * down an axis is -0): -0 is written as this one-key object and read back as -0.
+ */
+const NEGATIVE_ZERO = '-0'
+const keepNegativeZero = (_key: string, value: unknown): unknown => (Object.is(value, -0) ? { [NEGATIVE_ZERO]: true } : value)
+const restoreNegativeZero = (_key: string, value: unknown): unknown =>
+  value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && (value as Record<string, unknown>)[NEGATIVE_ZERO] === true ? -0 : value
+
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
-  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state: game })
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state: game }, keepNegativeZero)
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -69,7 +78,7 @@ const refused = (reason: SaveRefusal): DecodedSave => ({ ok: false, reason })
 export function decodeSave(text: string): DecodedSave {
   let file: unknown
   try {
-    file = JSON.parse(text)
+    file = JSON.parse(text, restoreNegativeZero)
   } catch {
     return refused('unreadable')
   }
