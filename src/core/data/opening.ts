@@ -54,9 +54,11 @@ export const OPENING = {
 /**
  * R41 beat 5: "a large dino just chomps a small dino in front of you". The bite lands at
  * `OPENING_PLAN.bite`, in the cell outside the door. The small one runs across in front of the large
- * one, which lunges and takes it. Times are seconds into the `outside` beat: the bite lands just
- * before the 4 s turn ends, so the turning view has the pair in it. (First placed three cells out,
- * 84 m, past the night's fog, with the bite at 2.4 s before the view reached it.)
+ * one, which lunges and takes it. Times are seconds into the `outside` beat. `biteSeconds` starts the
+ * large one's attack clip, whose jaws come down 0.6 s in (the apex's strike), so the small one falls
+ * at 3.7 s, just before the 4 s turn ends, and the turning view has the pair in it. (First placed
+ * three cells out, 84 m, past the night's fog, with the bite at 2.4 s before the view reached it;
+ * then the attack at 3.8 s, which put the jaws after the turn and the fall off the beat.)
  */
 export const CHOMP = {
   /** The small one runs from this far to the left of the bite point, across the door's line. */
@@ -64,6 +66,6 @@ export const CHOMP = {
   /** The large one starts this far behind the bite point, seen from the door, and lunges. */
   largeLungeMetres: 6,
   /** When the large one starts its lunge, and when the bite lands. */
-  lungeSeconds: 3,
-  biteSeconds: 3.8,
+  lungeSeconds: 2.3,
+  biteSeconds: 3.1,
 } as const
