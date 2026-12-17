@@ -9,8 +9,6 @@ export const BOT = {
   shootFeedingCells: 1.9,
   /** R54: the packs at a relay wake when it comes on (R19), so the bot opens fire on them from this many cells, inside the rifle's reach, before it holds use among them. */
   openFireCells: 2.5,
-  /** R55: the bot steps away from a member once the companion clock passes this share of its first mark. */
-  companionShare: 0.5,
   /** The widest aim error, radians, at skill 0; it shrinks as skill rises. */
   aimErrorRadians: 0.03,
   /** A flare goes at a large animal charging or swinging within this many cells (r82). */
@@ -33,6 +31,8 @@ export const BOT = {
   openingAxisMetres: 0.3,
   /** R59: warned by a hunter's sight, it backs off toward a point this many metres away from it. */
   backOffMetres: 4,
+  /** R62: a gawker stops to look at small ones feeding once they are this near, world metres, well inside a hunter's dark sight (18 m). */
+  gawkMetres: 12,
 } as const
 
 /**
@@ -68,6 +68,12 @@ export const BREACH_PROFILES = {
     retreatAfterDeaths: 0,
     /** R59: deaths before it sneaks: walks round hunters' feeding grounds and backs off when one warns. */
     sneaksAfterDeaths: 0,
+    /** R55, R62: it steps away from a member once the companion clock passes this share of its first mark (1: once the animals hiss). */
+    companionShare: 0.5,
+    /** R62: seconds it stops to look (map up) the first time each pack of small ones feeds in plain view within `BOT.gawkMetres`, until they first hiss at it with a member beside it. */
+    gawkSeconds: 0,
+    /** R54, R62: deaths before it opens fire from range on a relay's packs rather than walk in among them and hold use. */
+    openFireAfterDeaths: 0,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -82,6 +88,9 @@ export const BREACH_PROFILES = {
     drySeconds: 1,
     retreatAfterDeaths: 1,
     sneaksAfterDeaths: 1,
+    companionShare: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
   },
 } as const
 

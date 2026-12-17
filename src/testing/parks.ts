@@ -167,6 +167,7 @@ const PEN_LETTER: Readonly<Record<SpeciesId, string>> = {
   gallimimus: 'G',
   stegosaurus: 'S',
   triceratops: 'C',
+  diplodocus: 'L',
   dilophosaurus: 'D',
   velociraptor: 'R',
   tyrannosaurus: 'T',

@@ -19,6 +19,7 @@ import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, penCells, penCentre, speedOf } from './spawn.ts'
+import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -74,15 +75,6 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
 /** An actor's attention this tick; an actor the input has none for ignores you (R43). */
 const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? IGNORING
 
-/** R59: whether this kind hunts by sight. */
-export const huntsBySight = (kind: Actor['kind']): boolean => (HUNTER_SIGHT.hunters as readonly string[]).includes(kind)
-
-/** R59: how far a hunter sees you, world metres: far in a lamp's light or at a sprint, half as far crouched in the dark. */
-export function sightMetres(player: PlayerState, lit: boolean): number {
-  if (lit || player.stance === 'sprint') return HUNTER_SIGHT.litMetres
-  return player.stance === 'crouch' ? HUNTER_SIGHT.darkMetres * HUNTER_SIGHT.crouchShare : HUNTER_SIGHT.darkMetres
-}
-
 /**
  * R59: the sight clocks, one a pack (any of its animals seeing you runs it) and one for each loose
  * large hunter. Nothing sees you inside a station, underground or in the door's grace (R30).
@@ -114,6 +106,9 @@ function ownPacks(level: BreachLevel, at: Vec2): Set<PackId> {
   const cell = cellOfWorld(at, level.cellWorldMetres)
   return new Set(level.packs.filter((p) => p.cell === cell).map((p) => p.id))
 }
+
+/** R50: an animal of a gentle species (the diplodocus), which never turns on you. */
+const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
 
 /** A pack shares one attention; any other actor has its own. */
 const groupOf = (a: Actor): string => (a.pack === null ? `a${a.id}` : `p${a.pack}`)
@@ -150,7 +145,8 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   const m = level.cellWorldMetres
   const provoke = (at: Vec2, cells: number, seconds: number, by: ActorAttention['by'], spare: ReadonlySet<PackId> = new Set()): void => {
     const packs = new Set<PackId>()
-    const near = input.actors.filter((a) => a.mode !== 'dead' && distance(a.at, at) / m <= cells + EPSILON && !(a.pack !== null && spare.has(a.pack)))
+    // R50: a gentle animal hears nothing that turns it on you.
+    const near = input.actors.filter((a) => a.mode !== 'dead' && !gentle(a) && distance(a.at, at) / m <= cells + EPSILON && !(a.pack !== null && spare.has(a.pack)))
     for (const a of near) if (a.pack !== null) packs.add(a.pack)
     const hearers = input.actors.filter((a) => a.mode !== 'dead' && (near.includes(a) || (a.pack !== null && packs.has(a.pack))))
     for (const a of hearers) {
@@ -173,10 +169,12 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   if (signal?.stage === 'break') provoke(signal.at, COMPANION.breakCells, COMPANION.hostileSeconds, 'companion')
   if (signal?.stage === 'warning') {
     const colliders = levelColliders(level)
+    const reach = sightMetres(input.player, input.lit)
     for (const a of input.actors) {
       const was = attention[a.id]
       if (a.mode === 'dead' || was === undefined || was.state !== 'ignoring') continue
-      if (distance(a.at, signal.at) / m <= COMPANION.seenCells + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
+      if (!(COMPANION.watchers as readonly string[]).includes(a.kind)) continue
+      if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
     }
   }
   return { attention, heard }
@@ -333,6 +331,11 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
+      // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it.
+      if (role.kind === 'gentle') {
+        if (t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return wander(t, a, territoryOf(t.level, a))
+        return { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) }
+      }
       // R55: warned, it shadows you through its ground, but still hurts what blunders into it.
       if (attentionOf(t, a).state === 'warning' && !t.safe && inTerritory && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return shadow(t, a, LARGE.wanderSpeed)
       // R59: a large hunter whose sight clock runs stops and faces you.
@@ -369,7 +372,8 @@ function stepLarge(t: Tick, a: Actor): Actor {
     }
     case 'swing': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
-      if (!t.safe && cells <= LARGE.tailSwingCells + EPSILON) return attacked(t, a)
+      const reach = role.kind === 'gentle' ? TRUCE.blunderMetres / t.level.cellWorldMetres : LARGE.tailSwingCells
+      if (!t.safe && cells <= reach + EPSILON) return attacked(t, a)
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
     case 'rest': {
@@ -426,11 +430,6 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   if (!reaches(t, moved.at)) return moved
   land(t, a, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
   return { ...moved, mode: 'rest', timer: LARGE.restWalkCells }
-}
-
-/** Whether this actor is a held exhibit, which stays in its pen. */
-function heldAt(level: BreachLevel, a: Actor): boolean {
-  return level.animals.some((x) => x.pen === a.pen && x.state === 'held')
 }
 
 /** A large animal's hit lands; it walks home and rests until you have walked 15 cells. */
