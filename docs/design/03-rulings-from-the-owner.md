@@ -1,0 +1,73 @@
+# Rulings from the owner's playtest, 2026-12-17
+
+The owner played the hosted build at `11b303a` and redirected the project. His words are in [`../owner-notes.md`](../owner-notes.md) and win over everything else. This file says what the coordinator decided from them, so that every lane builds the same game. It continues the numbering of [`02-rulings-from-play.md`](02-rulings-from-play.md). Where a ruling here disagrees with `00-frame.md`, `01-mechanics.md` or an earlier ruling, this one stands until those documents are brought into line.
+
+A `[...]` in the owner's notes marks a passage he set aside on purpose. Nothing here designs for what it held.
+
+Each ruling says whose it is: **Owner** quotes him, **Reading** is the coordinator's interpretation and can be changed.
+
+## The two halves
+
+**R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.
+
+**R32. The switch is a complete surprise (Owner).** "the point of the perspective switch from isometric 2D to 3D is that it comes as a complete surprise." Nothing a player sees before the break may hint that a first-person game exists: no tooltip, key hint, loading line, tip, page title, link to the asset viewer, save label or help text. This binds the game's own pages. The README and STATUS may say it for developers, below a spoiler line.
+
+**R33. Personal risk in the first half is a choice without a camera (Reading).** The owner's older line stands beside the new one: "some risks you can only see when your character gets into the pens himself. The game says it's risky but it isn't." For now the three risk acts that were walks (the demo, an inspection, the test ride) are choices on the builder and the console that resolve at once: the same effect on risk, on what is found and on who is where at the break, with a result in a line. R39 replaces them with where you sit.
+
+**R34. The seed starts built (Owner, Reading).** "being forced to manually build initial stuff for the park, is not very exciting. I have to click to put down a visitor center. Okay why?" The visitor center and the research lab stand when the game starts, placed by the game. The first thing the player does by hand is the first choice with a decision in it: which animal, where its pen goes, where guests look at it. A click with no decision in it is removed wherever it is found.
+
+**R35. Few words (Owner, Reading).** "There's way too much text." One instruction on screen at a time. A part appears in the palette when the round introduces it. A number appears when the player has done something that moves it. Tables and breakdowns are one click away, never open by default.
+
+**R36. The advisor (Owner's lines, Reading for the role).** The builder has one voice, an advisor from the lab who talks to the boss a line at a time. These lines are the owner's, used word for word and marked in the code with a dated comment:
+
+- “Underwhelmed? That’s apex predators for you.” Said when the player's first large predator arrives: a first-half scene in which it falls short of the film in the player's head.
+- "What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!"
+- "Personally I recommend giving people what they expect! Velociraptors to scare the kids, then a diplodocus that’ll eat from their hands. But you’re the boss!"
+
+Every other line the advisor says is written to match that voice and kept short.
+
+**R37. The detail are people before they are lives (Owner, Reading).** "somebody is being dropped from the rota ... I don't know who these people are. I presume they're hired security guards." The rota messages are removed now. The six members of the detail are introduced in the first half the way a city builder would: a face and a name on the security station each one staffs, the same names on the console in the small breaches. Until that exists the first half does not name them.
+
+**R50. A diplodocus (Owner's lines, Reading).** The advisor recommends "a diplodocus that’ll eat from their hands", and the notes offer "here’s the diplodocus pen and a jeep have fun". The park's animals gain a diplodocus: a very large, gentle herbivore whose exhibit is guests feeding it by hand, high appeal and almost no fear. It arrives with the new art. Until it exists the advisor's line that names it stays switched off.
+
+## The first half as a picture
+
+**R38. The builder is an isometric city builder (Owner).** "It should feel visually kind of like almost 2D isometric ... You can zoom in and zoom out but the city builder aspect should be bright ... not quite cartoony but it's visually clean. It looks like a happy fun place to live in with lots of bright colors." "You can see people walking around the park but it's all isometric city-builder style." A fixed isometric angle, no perspective, no tilt, no horizon, at every zoom. Small people walk the park. The art is original: the games he named are a reference for the kind of picture, never for its contents.
+
+**R39. You occupy a command center, shown by a purple glow (Owner, Reading).** "there's a purple glow to show which command center you're occupying." The player may build more than one command center and move between them. Reading: where you sit is the personal risk of the first half. A command center close to the pens shows what a far one cannot (what an inspection found, faster response in a small breach, a better rating). The game calls it risky. It is not, until the break, when the one you occupy is the dome the claw comes through and the place you walk out from. A far bolt-hole is safe until the IPO, as before. This replaces R33's stand-in choices.
+
+## The break
+
+**R40. The cut changes the medium (Owner).** "when the break happens the PoV switches to low-poly PS style visuals." "you go from this sort of bright almost cartoony vision of what's going on to basically horror." The breach is first person, lowish-poly, in the manner of first-PlayStation horror: low-resolution textures that suggest more than they show, darkness and fog that hide the draw distance, harsh small pools of light, grime on the same happy buildings, animals and faces slightly wrong, the camera at the height of prey. Not glitch art: he warned against reading "fucked-up textures" literally. The player must recognise the cheerful buildings they placed. Every asset has a builder form and a breach form that are plainly the same thing.
+
+**R41. The opening scene, beat for beat (Owner).** It is the player's "first experience of the 3D world".
+
+1. The view cuts to first person inside the command center the player occupies.
+2. "like a second later a dinosaur claw rips through the command center dome and grabs a dude." The dude is a member of the detail: this is the initial cull.
+3. "There's a tunnel at the back that you entered from so you basically have to run through it; a velociraptor will jump in and chase you if you're slow."
+4. "You shut the door on it and you're outside, in the actual point from where it exists in your citybuiidet." The door is at the end of the tunnel; the player shuts it by hand. Outside is where that command center stands in the park they built.
+5. "your character pans his view and a large dino just chomps a small dino in front of you." The game turns the view; the player does not.
+6. The player picks up the map (R42).
+7. "This is the sneaking part."
+
+A rough version that hits all seven beats comes before a polished one that hits some. It is judged by one thing: "a danger that was abstract becomes suddenly real because you are not a disembodied mind you are a monkey."
+
+**R42. The map (Owner).** "a map that looks a lot like a zoomed out isometric view of your park, and if you look at it for a while there's a medium-sized circle that zooms in to where your are. When something has changed (probably broken) he'll note it on the map in blue ink." The map is a picture of the builder's own view of the player's park, held in the hand. It shows no marker for the player at first; after a few seconds of looking a circle closes in on where they are. What has changed since the picture was taken (a broken fence, a dead relay, a wreck) is written on it in blue ink as the player comes across it. It replaces the overlay map.
+
+## The breach
+
+**R43. The truce (Owner).** "Yes the dinosaurs do in fact have a truce." Alone and quiet, the player is mostly ignored, down to "the tiny ones that would normally ignore you". Reading: the truce is the breach's resting state. Each animal or pack is ignoring, warning or hostile. Loud acts break the truce where they are heard: a shot, a sprint, a flare, a relay coming on. The animal that broke into the command center hunts by its own rules as before.
+
+**R44. A companion breaks the truce (Owner).** "later on you'll get an NPC and if you stay too close for too long any Dino who sees you, even the tiny ones that would normally ignore you, starts shadowing you and hissing a warning. Then you fucking die as every nearby 'saur homes in on you with extreme prejudice and your squad won't take one for the team the second time." Staying close to a member of the detail for too long in sight of any animal starts the warning: it shadows and hisses. Keep it up and every nearby animal comes. Reading: the first time, a member takes the hit as the life system says; from the second time on, nobody does and the death is the player's.
+
+**R45. You are weak (Owner).** "As yourself, you are slower and your vision is blurrier." The player walks slower than every hunter and sees less sharply than the builder ever showed. Reading: the breach starts unarmed. Weapons, rounds and lives come from the security stations, as the regulation line already promised.
+
+**R46. What stands (Owner's older paragraphs).** The detail take what would be a lethal hit; members scattered by cowboy moves have to be found; nobody dies offscreen after the cull; breakages across the park must be fixed before the strongpoint's door opens; contain or escape is offered only if the first half went well; the regulation sentence; the funding rounds; two hours for a run. R28 to R30 stand where the truce leaves them standing.
+
+## The art
+
+**R47. The art starts again, all of it by Astra (Owner).** "the visuals are not Astra 6.3 ultra quality unfortunately. They're kind of janky ... you really maybe just start the visual stuff from scratch." The canopy style and its 68 assets are retired as the look of the game. They stay as stand-ins until replaced, so the build stays playable. The registry, the names, the viewer and the screenshot tools stay. Fewer assets per job, a brief per batch, and a second pass from photographs every time.
+
+**R48. A look test first (Owner's agent, adopted).** Three candidate pairs of looks from Astra, each showing one spot twice: a pen, an animal, the visitor center, a path and guests in the builder look, then the same spot from eye height in the breach look. A blind panel picks. The candidates go on the hosted site on a page the game does not link to, and STATUS names the page and the pick. Nobody waits for the owner: the pick is built on, and he corrects what he sees.
+
+**R49. The order of the new art.** What the player meets first is made first: the builder's ground, buildings, pens, people and animals; then the opening scene's set (the dome, the tunnel, the door, the claw, the map); then the rest of the breach.

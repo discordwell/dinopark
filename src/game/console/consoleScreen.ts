@@ -140,7 +140,7 @@ export const mountConsole: MountConsole = (host) => {
       `<div>Target ${money(v.gate.targetM)}, valuation ${money(v.valuationM)}</div>`,
       v.gate.gaps.map((g) => `<div>${esc(g.sentence || g.lever)} <span class="dim">${money(g.worthM)}</span></div>`).join(''),
       '<h3>Underwriters\' drill</h3>',
-      `<div>${v.drill.cells} cells from the bunker to the headline's pen: -${v.drill.lossPercent.toFixed(0)}% at the IPO</div>`,
+      `<div>${v.drill.cells} cells from the bunker to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
       v.drill.boltHole ? '<div class="warn">The bunker is a bolt hole.</div>' : '',
       v.testRide.taken ? '<div class="dim">Test ride taken.</div>' : '',
       '<h3>Log</h3>',

@@ -6,16 +6,8 @@
 import type { FenceTier, SpeciesId } from '../../contract/park.ts'
 
 export const PLAN_LOOK = {
-  /**
-   * Animals are drawn this many times life size from above, so a gallimimus reads in a 3-cell pen at
-   * the builder's default zoom (life size it is a few pixels across).
-   */
-  animalScale: 2.6,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
-  /** Trees drawn on each forest cell, and their size against life. */
-  treesPerForestCell: 3,
-  treeScale: 1.9,
   /** Animals amble round their pens at this many metres a second (life size). */
   roamSpeed: 2.2,
   /** Seconds an animal stands still between ambles. */

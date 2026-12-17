@@ -1,13 +1,14 @@
-// Usage: pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware] [--input]
+// Usage: pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware] [--input [--state <file>]]
 // Builds the game, boots it with ?headless=1 and plays a whole run through window.__dino with the
 // proof's player (tools/proof/player.ts) or the scripted player of a persona: builder commands
 // through act, pen walks, the console days and the breach as held input and step. With --input the
-// run is played by mouse and keyboard events instead (tools/proof/byHand.ts), as a person would.
+// run is played by mouse and keyboard events instead (tools/proof/byHand.ts), as a person would;
+// it saves the GameState at each act it reaches (shots/hand/<act>.json), and `--state` starts it there.
 // Saves shots/play/NN-<what>.png (shots/hand/ with --input) at each act change, at the regulation
 // overlay, the roll call, the breach's first strike and the ending card. Fails on a page
 // or console error, a refused input, or no ending within the budget. Then replays the transcript
 // in Node through the shell's session and requires the same final GameState.
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import type { Advance, GameState } from '../src/contract/game.ts'
@@ -27,6 +28,9 @@ const flag = (name: string): string | null => {
 const seed = seedOf(Number(args.find((a) => /^\d+$/.test(a)) ?? 1))
 const who = flag('--player') ?? 'proof'
 const byHand = args.includes('--input')
+const from = flag('--state')
+// Read before the run clears shots/hand, where saved states live.
+const fromJson = from !== null ? await readFile(from) : null
 const PERSONAS: readonly Persona[] = ['careful', 'thrillSeeker', 'twistAware']
 if (who !== 'proof' && !PERSONAS.includes(who as Persona)) throw new Error(`--player takes proof or one of ${PERSONAS.join(', ')}`)
 const player = (): Player => (who === 'proof' ? proofPlayer() : scriptedPlayer(who as Persona))
@@ -52,13 +56,16 @@ await driveBuild(byHand ? 3600 : 2700, async (page, url) => {
     console.log(`shots/${byHand ? "hand" : "play"}/${name}`)
   }
 
-  await page.goto(url(`index.html?headless=1&seed=${seed}`))
+  // A saved state is served beside the page, which opens it with ?state= (src/game/main.ts).
+  if (fromJson !== null) await writeFile(join(root, 'dist', 'start.json'), fromJson)
+  await page.goto(url(`index.html?headless=1&seed=${seed}${from !== null ? '&state=start.json' : ''}`))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-  await snap('seed')
+  await snap(from !== null ? 'start' : 'seed')
 
   if (byHand) {
     const started = performance.now()
-    const final = await playByHand(page, (line) => console.log(line), snap)
+    const save = (what: string, game: GameState) => writeFile(join(dir, `${what}.json`), JSON.stringify(game))
+    const final = await playByHand(page, (line) => console.log(line), snap, save)
     await page.evaluate(() => window.__dino!.step(0))
     await snap(final.act)
     console.log(`seed ${seed} by hand: reached ${final.act} in ${Math.round((performance.now() - started) / 1000)} s of wall clock`)

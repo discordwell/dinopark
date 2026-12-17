@@ -157,7 +157,7 @@ function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
 }
 
 /** Series A and the bridge round: pens, fences, the walk and glass, views, stations, buildings, stops, inspections, open. */
-function buildSteps(act: BuildAct, layout: Layout): BuilderCommand[] {
+function buildSteps(act: BuildAct, layout: Layout, tunnels: readonly number[]): BuilderCommand[] {
   const park = act.park
   const out: BuilderCommand[] = []
   // A view the plan does not have (a random player's demo view, say) comes up first: it may stand off the walk.
@@ -204,6 +204,10 @@ function buildSteps(act: BuildAct, layout: Layout): BuilderCommand[] {
   for (const cell of layout.stations) if (!park.stations.includes(cell)) out.push({ kind: 'placeStation', cell })
   if (park.bunker === null) out.push({ kind: 'placeBuilding', building: 'bunker', corner: layout.bunker })
   if (park.strongpoint === null) out.push({ kind: 'placeBuilding', building: 'strongpoint', corner: layout.strongpoint })
+  for (const i of tunnels) {
+    const pen = penAt(park, layout, i)
+    if (pen !== null && !park.keeperTunnels.some((t) => t.pen === pen)) out.push({ kind: 'placeTunnel', pen })
+  }
   // r18: the stops in the plan's order, then any view the plan does not know (the seed's, if moved).
   const ordered = layout.views.flatMap((view) => {
     const pen = penAt(park, layout, view.pen)
@@ -228,10 +232,11 @@ function buildSteps(act: BuildAct, layout: Layout): BuilderCommand[] {
  */
 export function nextBuilderInput(state: SeedAct | BuildAct, plan: PersonaPlan): BuilderInput | null {
   if (state.walk) return { kind: 'walk', input: penWalkAutopilot(state.walk) }
-  const layout = [plan.park, ...plan.fallbackParks].reduce<Layout | null>((found, park) => found ?? layoutOf(state.park, park), null)
+  const own = layoutOf(state.park, plan.park)
+  const layout = own ?? plan.fallbackParks.reduce<Layout | null>((found, park) => found ?? layoutOf(state.park, park), null)
   if (!layout) return null
   const round = state.act === 'seed' ? 'seed' : state.round
-  const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout)
+  const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout, own ? (plan.keeperTunnels ?? []) : [])
   for (const step of steps) {
     // The act checks the pen walks and presenting itself (demoWalk, inspect, presentDemo, openPark).
     if (step.kind === 'presentDemo' && state.act === 'seed' && !state.demoWalked) continue

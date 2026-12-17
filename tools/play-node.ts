@@ -1,21 +1,26 @@
 // Usage:
-//   pnpm play:node [persona] [seed]                     one run, its log and tick counts
-//   pnpm play:node batch [persona|all] [from] [count] [workers]
+//   pnpm play:node [persona] [seed] [profile]           one run, its log and tick counts
+//   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
 //                                                       many runs on seeds from..from+count-1, in up
 //                                                       to `workers` processes (default 4), and a report
 // Plays whole runs in Node from the seed to the ending card with the scripted players (unit
-// `scripted`). persona: careful | thrillSeeker | twistAware.
+// `scripted`). persona: careful | thrillSeeker | twistAware. profile (R27): skilled | firstTimer;
+// a batch plays each seed's operations once and its breach with each profile (default both).
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import type { Cause } from '../src/contract/level.ts'
+import { BREACH_PROFILES, type BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
-import { runToEnd, type RunResult } from '../src/core/scripted/run.ts'
+import { runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
 
 const MAX_INPUTS = 400_000
+const PROFILES = Object.keys(BREACH_PROFILES) as BreachProfile[]
 
 interface Summary {
   readonly persona: Persona
+  readonly profile: BreachProfile
   readonly seed: number
   readonly ended: boolean
   readonly finalAct: string
@@ -26,25 +31,31 @@ interface Summary {
   readonly breachMinutes: number
   readonly relaysOn: number
   readonly relays: number
+  readonly coverage: { readonly publicCells: number; readonly touredPublicCells: number } | null
   readonly memberDeaths: number
   readonly playerDeaths: number
   readonly deathCauses: readonly string[]
+  readonly causedDeaths: number
   readonly ending: string | null
   readonly share: number | null
   readonly counts: Readonly<Record<string, number>>
   readonly tail: readonly string[]
 }
 
-function summarise(persona: Persona, seed: number, run: RunResult, ms: number): Summary {
+const causeName = (c: Cause): string => (c.kind === 'feeding' ? `feeding:${c.site}` : c.kind)
+
+function summarise(persona: Persona, profile: BreachProfile, seed: number, before: RunResult, run: RunResult, ms: number): Summary {
   const final = run.final
   const bridged = (run.counts['actChanged:ipo->build'] ?? 0) > 0
   const breached = final.act === 'breach' || final.act === 'ending'
   const sold = final.act === 'ending' ? final.card.sold : false
   const outcome = !breached ? 'none' : sold ? 'sold' : bridged ? 'bridgePublic' : 'public'
   const hits = final.act === 'breach' ? final.breach.hits : final.act === 'ending' ? final.card.hits : []
-  const relaysOn = final.act === 'breach' ? final.breach.relaysOn : null
+  const deaths = hits.filter((h) => h.died)
+  const level = before.final.act === 'breach' ? before.final.level : null
   return {
     persona,
+    profile,
     seed,
     ended: run.ended,
     finalAct: final.act,
@@ -53,11 +64,15 @@ function summarise(persona: Persona, seed: number, run: RunResult, ms: number): 
     outcome,
     ipoM: breached && final.park.ipo ? final.park.ipo.valuationM : null,
     breachMinutes: run.ticks.breach / TICK_HZ / 60,
-    relaysOn: relaysOn ? relaysOn.filter(Boolean).length : final.act === 'ending' ? (run.counts.relayOn ?? 0) : 0,
-    relays: final.act === 'breach' ? final.level.relays.length : final.act === 'ending' ? (run.counts.relayOn ?? 0) : 0,
-    memberDeaths: hits.filter((h) => h.died && h.takenBy !== 'player').length,
-    playerDeaths: hits.filter((h) => h.takenBy === 'player').length,
-    deathCauses: hits.filter((h) => h.died).map((h) => `${h.takenBy === 'player' ? 'player' : 'member'}:${h.cause.kind}`),
+    // r89: the strongpoint opens only with every relay on, so a finished breach restored them all.
+    relaysOn: final.act === 'breach' ? final.breach.relaysOn.filter(Boolean).length : final.act === 'ending' ? (level?.relays.length ?? 0) : 0,
+    relays: level?.relays.length ?? 0,
+    coverage: level ? { publicCells: level.coverage.publicCells, touredPublicCells: level.coverage.touredPublicCells } : null,
+    memberDeaths: deaths.filter((h) => h.takenBy !== 'player').length,
+    playerDeaths: deaths.filter((h) => h.takenBy === 'player').length,
+    deathCauses: deaths.map((h) => `${h.takenBy === 'player' ? 'player' : 'member'}:${causeName(h.cause)}`),
+    // R14: a death carries a cause when its hit names the builder choice behind it.
+    causedDeaths: deaths.filter((h) => h.cause !== null).length,
     ending: final.act === 'ending' ? final.card.ending : null,
     share: final.act === 'ending' ? final.card.sharePercent : null,
     counts: run.counts,
@@ -65,38 +80,73 @@ function summarise(persona: Persona, seed: number, run: RunResult, ms: number): 
   }
 }
 
-function playOne(persona: Persona, seed: number): Summary {
+/** One seed's operations, then its breach once per profile from the same start. */
+function playOne(persona: Persona, seed: number, profiles: readonly BreachProfile[]): Summary[] {
   const started = performance.now()
-  const run = runToEnd({ seed: seedOf(seed), persona, maxInputs: MAX_INPUTS })
-  return summarise(persona, seed, run, Math.round(performance.now() - started))
+  const options = { seed: seedOf(seed), persona, maxInputs: MAX_INPUTS }
+  const before = runToBreach(options)
+  const shared = performance.now() - started
+  return profiles.map((profile) => {
+    const t = performance.now()
+    const run = before.final.act === 'breach' ? runOnFrom(before, { ...options, profile }) : before
+    return summarise(persona, profile, seed, before, run, Math.round(shared + performance.now() - t))
+  })
 }
 
-const median = (xs: readonly number[]): number => {
+const quantile = (xs: readonly number[], q: number): number => {
   const s = [...xs].sort((a, b) => a - b)
-  const m = Math.floor(s.length / 2)
-  return s.length === 0 ? NaN : s.length % 2 ? (s[m] as number) : ((s[m - 1] as number) + (s[m] as number)) / 2
+  if (s.length === 0) return NaN
+  const i = (s.length - 1) * q
+  const lo = Math.floor(i)
+  const hi = Math.ceil(i)
+  return (s[lo] as number) + ((s[hi] as number) - (s[lo] as number)) * (i - lo)
 }
+const median = (xs: readonly number[]): number => quantile(xs, 0.5)
 const pct = (n: number, d: number): string => (d === 0 ? '-' : `${Math.round((100 * n) / d)}%`)
+const f1 = (x: number): string => x.toFixed(1)
 
-function report(all: readonly Summary[]): void {
+function tally(runs: readonly Summary[], keys: (r: Summary) => readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const r of runs) for (const k of keys(r)) out[k] = (out[k] ?? 0) + 1
+  return out
+}
+
+function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly Summary[]): void {
+  const breached = runs.filter((r) => r.outcome !== 'none')
+  const ended = breached.filter((r) => r.ended)
+  const minutes = ended.map((r) => r.breachMinutes)
+  const sum = (f: (r: Summary) => number): number => breached.reduce((a, r) => a + f(r), 0)
+  const per = (f: (r: Summary) => number): string => `median ${f1(median(breached.map(f)))}, mean ${(sum(f) / Math.max(1, breached.length)).toFixed(2)}`
+  const deaths = sum((r) => r.memberDeaths + r.playerDeaths)
+  const counts = (key: string): number => sum((r) => r.counts[key] ?? 0)
+  const strikeEnds = Object.fromEntries(
+    [...new Set(breached.flatMap((r) => Object.keys(r.counts).filter((k) => k.startsWith('strikeEnd:'))))].sort().map((k) => [k.slice('strikeEnd:'.length), counts(k)]),
+  )
+  const covered = breached.flatMap((r) => (r.coverage ? [r.coverage] : []))
+  const shares = covered.map((c) => c.touredPublicCells / Math.max(1, c.publicCells))
+  console.log(`\n-- ${persona} / ${profile}: ${breached.length} breaches, ${pct(ended.length, breached.length)} finished; endings ${JSON.stringify(tally(ended, (r) => [r.ending ?? '?']))}`)
+  console.log(`breach minutes: median ${f1(median(minutes))}, p10 ${f1(quantile(minutes, 0.1))}, p90 ${f1(quantile(minutes, 0.9))} (min ${f1(Math.min(...minutes))}, max ${f1(Math.max(...minutes))})`)
+  console.log(`player deaths a run: ${per((r) => r.playerDeaths)}; member deaths a run: ${per((r) => r.memberDeaths)}`)
+  console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
+  console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
+  console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs; median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
+  console.log(`public cells on or beside the tour: median ${pct(median(shares), 1)}, lowest ${pct(Math.min(...shares), 1)}, under 70% on ${shares.filter((s) => s < 0.7).length} levels`)
+  for (const r of breached.filter((x) => !x.ended)) console.log(`NOT ENDED seed ${r.seed} in ${r.finalAct}: ${r.tail.join(' / ')}`)
+}
+
+function report(all: readonly Summary[], profiles: readonly BreachProfile[]): void {
   for (const persona of PERSONAS) {
-    const runs = all.filter((r) => r.persona === persona)
-    if (runs.length === 0) continue
-    const ended = runs.filter((r) => r.ended)
-    const reachedIpo = runs.filter((r) => r.outcome === 'public' || r.outcome === 'bridgePublic')
-    const causes = new Map<string, number>()
-    for (const r of runs) for (const c of r.deathCauses) causes.set(c, (causes.get(c) ?? 0) + 1)
-    const sum = (f: (r: Summary) => number): number => runs.reduce((a, r) => a + f(r), 0)
-    console.log(`\n== ${persona}: ${runs.length} runs`)
-    console.log(`reached the IPO: ${pct(reachedIpo.length, runs.length)} (first try ${pct(runs.filter((r) => r.outcome === 'public').length, runs.length)}, after a bridge ${pct(runs.filter((r) => r.outcome === 'bridgePublic').length, runs.length)}, sold ${pct(runs.filter((r) => r.outcome === 'sold').length, runs.length)})`)
-    console.log(`breaches finished: ${pct(ended.length, runs.length)}; endings ${JSON.stringify(Object.fromEntries(['contain', 'escape'].map((e) => [e, ended.filter((r) => r.ending === e).length])))}`)
-    console.log(`median breach: ${median(ended.map((r) => r.breachMinutes)).toFixed(1)} min (min ${Math.min(...ended.map((r) => r.breachMinutes)).toFixed(1)}, max ${Math.max(...ended.map((r) => r.breachMinutes)).toFixed(1)})`)
-    console.log(`median IPO: $${median(runs.flatMap((r) => (r.ipoM === null ? [] : [r.ipoM]))).toFixed(0)}M`)
-    console.log(`deaths per run: members ${(sum((r) => r.memberDeaths) / runs.length).toFixed(2)}, player ${(sum((r) => r.playerDeaths) / runs.length).toFixed(2)}; causes ${JSON.stringify(Object.fromEntries(causes))}`)
-    console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
-    const refused = runs.filter((r) => r.refusals > 0)
+    const seeds = all.filter((r) => r.persona === persona && r.profile === profiles[0])
+    if (seeds.length === 0) continue
+    const reachedIpo = seeds.filter((r) => r.outcome === 'public' || r.outcome === 'bridgePublic')
+    console.log(`\n== ${persona}: ${seeds.length} seeds`)
+    console.log(`reached the IPO: ${pct(reachedIpo.length, seeds.length)} (first try ${pct(seeds.filter((r) => r.outcome === 'public').length, seeds.length)}, after a bridge ${pct(seeds.filter((r) => r.outcome === 'bridgePublic').length, seeds.length)}, sold ${pct(seeds.filter((r) => r.outcome === 'sold').length, seeds.length)})`)
+    const ipo = seeds.flatMap((r) => (r.ipoM === null ? [] : [r.ipoM]))
+    console.log(`IPO valuation: median $${median(ipo).toFixed(0)}M, p10 $${quantile(ipo, 0.1).toFixed(0)}M, p90 $${quantile(ipo, 0.9).toFixed(0)}M`)
+    const refused = seeds.filter((r) => r.refusals > 0)
     if (refused.length > 0) console.log(`runs with refused inputs: ${refused.map((r) => `${r.seed}(${r.refusals})`).join(' ')}`)
-    for (const r of runs.filter((x) => !x.ended)) console.log(`NOT ENDED seed ${r.seed} in ${r.finalAct}: ${r.tail.join(' / ')}`)
+    for (const r of seeds.filter((x) => x.outcome === 'none' && !x.ended)) console.log(`NO BREACH seed ${r.seed} in ${r.finalAct}: ${r.tail.join(' / ')}`)
+    for (const profile of profiles) reportBreach(persona, profile, all.filter((r) => r.persona === persona && r.profile === profile))
   }
   const totals: Record<string, number> = {}
   for (const r of all) for (const [k, v] of Object.entries(r.counts)) totals[k] = (totals[k] ?? 0) + v
@@ -105,16 +155,16 @@ function report(all: readonly Summary[]): void {
   const watched = [
     'siren', 'dispatched:stun', 'dispatched:lethal', 'guestsHurt', 'memberInjured', 'keepersCaught', 'walkStarted:testRide', 'walkStarted:inspect',
     'actChanged:ipo->build', 'rollCall', 'relayOn', 'memberJoined', 'packAlerted', 'leap', 'charge', 'actorDown', 'hit', 'hit:headline', 'hit:fence',
-    'hit:stun', 'hit:feeding', 'hit:scatter', 'reloaded', 'headlineCall', 'strikeStart', 'strikeEnd:flare', 'strikeEnd:station', 'strikeEnd:lostSight',
-    'strikeEnd:member', 'strikeEnd:underground', 'flareThrown', 'dryFire', 'doorOpen', 'ended:contain', 'ended:escape', 'underground',
+    'hit:stun', 'hit:feeding', 'hit:scatter', 'reloaded', 'headlineCall', 'strikeStart', 'strikeLured', 'stationFlare', 'strikeEnd:station',
+    'strikeEnd:lostSight', 'strikeEnd:member', 'strikeEnd:underground', 'flareThrown', 'dryFire', 'doorOpen', 'ended:contain', 'ended:escape', 'underground',
   ]
   const zero = watched.filter((k) => !totals[k])
   console.log(`\n== counters at zero: ${zero.length ? zero.join(', ') : 'none'}`)
 }
 
-async function batch(which: string, from: number, count: number, workers: number): Promise<void> {
+async function batch(which: string, from: number, count: number, workers: number, profiles: readonly BreachProfile[]): Promise<void> {
   const personas = which === 'all' ? PERSONAS : [which as Persona]
-  const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i })))
+  const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i, profiles })))
   const results: Summary[] = []
   const self = fileURLToPath(import.meta.url)
   const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
@@ -124,32 +174,40 @@ async function batch(which: string, from: number, count: number, workers: number
         new Promise<void>((resolve, reject) => {
           const child = fork(self, ['worker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
           child.on('message', (m) => {
-            const s = m as Summary
-            results.push(s)
-            process.stderr.write(`${s.persona} ${s.seed}: ${s.ended ? s.ending : `stuck in ${s.finalAct}`} ${s.breachMinutes.toFixed(1)} min ${s.ms} ms\n`)
+            for (const s of m as Summary[]) {
+              results.push(s)
+              process.stderr.write(`${s.persona} ${s.seed} ${s.profile}: ${s.ended ? s.ending : `stuck in ${s.finalAct}`} ${s.breachMinutes.toFixed(1)} min ${s.ms} ms\n`)
+            }
           })
           child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
         }),
     ),
   )
   results.sort((a, b) => a.persona.localeCompare(b.persona) || a.seed - b.seed)
-  report(results)
+  report(results, profiles)
+}
+
+const profilesOf = (arg: string | undefined): BreachProfile[] => {
+  if (arg === undefined || arg === 'both') return PROFILES
+  if (!PROFILES.includes(arg as BreachProfile)) throw new Error(`profile must be one of ${PROFILES.join(', ')} or both, got ${arg}`)
+  return [arg as BreachProfile]
 }
 
 const [mode, ...args] = process.argv.slice(2)
 if (mode === 'worker') {
-  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number }[]) process.send?.(playOne(job.persona, job.seed))
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.persona, job.seed, job.profiles))
 } else if (mode === 'batch') {
-  await batch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 60), Number(args[3] ?? 4))
+  await batch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 60), Number(args[3] ?? 4), profilesOf(args[4]))
 } else {
   const persona = (mode ?? 'thrillSeeker') as Persona
   if (!PERSONAS.includes(persona)) throw new Error(`persona must be one of ${PERSONAS.join(', ')}, got ${persona}`)
   const seed = seedOf(Number(args[0] ?? 20261217))
+  const [profile] = profilesOf(args[1] ?? 'skilled')
   const started = performance.now()
-  const run = runToEnd({ seed, persona, maxInputs: MAX_INPUTS })
+  const run = runToEnd({ seed, persona, maxInputs: MAX_INPUTS, profile })
   for (const line of run.log) console.log(line)
   console.log(
-    `${persona} seed ${seed}: ${run.ended ? `ended in ${run.final.act}` : `stopped in ${run.final.act}`}, ` +
+    `${persona} seed ${seed} (${profile}): ${run.ended ? `ended in ${run.final.act}` : `stopped in ${run.final.act}`}, ` +
       `${run.inputs} inputs, ${run.refusals} refused, ${run.ticks.operations} operations ticks, ${run.ticks.breach} breach ticks, ` +
       `${Math.round(performance.now() - started)} ms`,
   )

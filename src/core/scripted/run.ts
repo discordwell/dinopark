@@ -9,7 +9,8 @@ import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { penWalkAutopilot } from '../park/penWalk.ts'
 import { ordersToCommand } from '../ops/orders.ts'
-import { nextBreachInput } from './breachBot.ts'
+import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './breachBot.ts'
+import type { BreachProfile } from '../data/bot.ts'
 import { nextBuilderInput } from './builderBot.ts'
 import { PERSONA_PLANS, type Persona } from './personas.ts'
 
@@ -18,6 +19,8 @@ export interface RunOptions {
   readonly persona: Persona
   /** Stop with `ended: false` after this many advances. */
   readonly maxInputs: number
+  /** R27: how the breach is played; the skilled scripted player by default. */
+  readonly profile?: BreachProfile
 }
 
 export interface RunResult {
@@ -151,14 +154,52 @@ function describe(state: GameState, event: GameEvent): string | null {
 }
 
 export function runToEnd(options: RunOptions): RunResult {
-  let state: GameState = newGame(options.seed)
+  return playOn(newGame(options.seed), options, () => false)
+}
+
+/** The run as far as the IPO bell: every act before the breach, the same for every breach profile. */
+export function runToBreach(options: RunOptions): RunResult {
+  return playOn(newGame(options.seed), options, (state) => state.act === 'breach')
+}
+
+/** A run carried on from where `before` stopped (runToBreach) to the ending, with `options.profile` in the breach. */
+export function runOnFrom(before: RunResult, options: RunOptions): RunResult {
+  const after = playOn(before.final, { ...options, maxInputs: options.maxInputs - before.inputs }, () => false)
+  const counts: Record<string, number> = { ...before.counts }
+  for (const [k, v] of Object.entries(after.counts)) counts[k] = (counts[k] ?? 0) + v
+  return {
+    final: after.final,
+    ended: after.ended,
+    inputs: before.inputs + after.inputs,
+    ticks: { operations: before.ticks.operations + after.ticks.operations, breach: before.ticks.breach + after.ticks.breach },
+    log: [...before.log, ...after.log],
+    refusals: before.refusals + after.refusals,
+    counts,
+  }
+}
+
+function playOn(start: GameState, options: RunOptions, stop: (state: GameState) => boolean): RunResult {
+  let state: GameState = start
   const log: string[] = []
   let inputs = 0
   let refusals = 0
   const ticks = { operations: 0, breach: 0 }
   const counts: Record<string, number> = {}
-  while (state.act !== 'ending' && inputs < options.maxInputs) {
-    const own = personaInput(state, options.persona)
+  const profile = options.profile ?? 'skilled'
+  let mind: BotMind = FRESH_MIND
+  const tally = (key: string): void => {
+    counts[key] = (counts[key] ?? 0) + 1
+  }
+  while (state.act !== 'ending' && inputs < options.maxInputs && !stop(state)) {
+    let own: GameInput | null
+    if (state.act === 'breach') {
+      const plan = PERSONA_PLANS[options.persona]
+      const step = nextBreachStep(state, plan.skill, plan.atStrongpoint, profile, mind)
+      mind = step.mind
+      own = { act: 'breach', input: step.input }
+    } else {
+      own = personaInput(state, options.persona)
+    }
     if (own === null) {
       // The builder has no step the act accepts: its park does not fit this site, or it cannot open.
       log.push(`${state.act}: the ${options.persona} plan has nothing the act accepts; stopped`)
@@ -177,12 +218,15 @@ export function runToEnd(options: RunOptions): RunResult {
     }
     if (state.act === 'operations') ticks.operations++
     if (state.act === 'breach') ticks.breach++
-    if (state.act === 'breach' && next.state.act === 'breach' && next.state.breach.player.underground !== null && state.breach.player.underground === null) {
-      counts.underground = (counts.underground ?? 0) + 1
+    if (state.act === 'breach' && next.state.act === 'breach') {
+      if (next.state.breach.player.underground !== null && state.breach.player.underground === null) tally('underground')
+      // R17: a flare thrown in a strike draws the headline for 20 seconds.
+      if (next.state.breach.headline.lure !== null && state.breach.headline.lure === null) tally('strikeLured')
+      if (next.state.breach.flaredStations.length > state.breach.flaredStations.length) tally('stationFlare')
     }
     const t = state.act === 'operations' ? ` ${clock(ticks.operations)}` : state.act === 'breach' ? ` ${clock(ticks.breach)}` : ''
     for (const event of next.events) {
-      for (const key of tallyKeys(event)) counts[key] = (counts[key] ?? 0) + 1
+      for (const key of tallyKeys(event)) tally(key)
       // Where it happened: before the tick, since a reload moves the player back to the save.
       const line = describe(event.kind === 'hit' ? state : next.state, event)
       if (line) log.push(`[${state.act}${t}] ${line}`)

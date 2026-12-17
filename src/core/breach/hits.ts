@@ -53,7 +53,7 @@ export const playerDied = (before: BreachState, after: BreachState): boolean =>
  * died for you after the save does not come back with it, so the card's fates agree with its
  * deaths. "What you had there" is rounds, flares, where you stood and the world as you saved it,
  * except that at a station every animal within 4 cells of it is back where the level first put it,
- * and the walking count to the headline's next strike starts again.
+ * and the walking count to the headline's next strike starts again, on the next distance in its list.
  */
 export function reload(state: BreachState, level: BreachLevel): BreachState {
   const snapshot = state.save.snapshot
@@ -71,7 +71,9 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     ...state,
     ...snapshot,
     actors,
-    headline: { ...snapshot.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null },
+    // The strike list runs on through a reload: rewound to the save, a lone player out of flares met
+    // the same strike at the same place on every retry and could never finish.
+    headline: { ...snapshot.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null, strikeIndex: state.headline.strikeIndex },
     dead,
     withYou: snapshot.withYou.filter(alive),
     waiting: snapshot.waiting.map((w) => ({ ...w, members: w.members.filter(alive) })),

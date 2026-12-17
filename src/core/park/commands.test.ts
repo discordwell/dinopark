@@ -148,7 +148,8 @@ describe('commands rule by rule', () => {
   it('r16: a keeper tunnel costs $0.4M a cell from the lab to the pen cell nearest it, once per pen', () => {
     const applied = apply(rich, empty, { kind: 'placeTunnel', pen: penId(2) })
     const tunnel = applied.park.keeperTunnels[0]
-    expect(tunnel?.cells.at(-1)).toBe(cell(20, 12))
+    // r73: (20, 12) is nearer, but it is the T. rex glass tunnel's cell.
+    expect(tunnel?.cells.at(-1)).toBe(cell(20, 13))
     expect(applied.park.spentM - rich.spentM).toBeCloseTo((tunnel?.cells.length ?? 0) * 0.4)
     expect(codes(applied.park, { kind: 'placeTunnel', pen: penId(2) })).toEqual(['occupied'])
   })

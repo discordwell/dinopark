@@ -9,7 +9,8 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
-import { BOT } from '../data/bot.ts'
+import { BOT, BREACH_PROFILES, type BreachProfile } from '../data/bot.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { lineOfSight } from '../geom/ray.ts'
@@ -21,21 +22,21 @@ import { createRng } from '../rng.ts'
 
 /**
  * Walking cost from every nav cell to a goal (Dijkstra, eight ways, never cutting a blocked
- * corner, forest cells dearer as r74 makes them slower). A level is immutable, so the memo is
+ * corner, slow ground dearer as r74 and R21 make it, and dearer again by `offWalkCost`). A level is immutable, so the memo is
  * invisible: the same level and goal always give the same field.
  */
 const fieldMemo = new WeakMap<BreachLevel, Map<string, Float32Array>>()
 
-function fieldTo(level: BreachLevel, goal: Vec2, avoid: readonly SiteCell[] = []): Float32Array {
+function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: readonly SiteCell[] = []): Float32Array {
   let byGoal = fieldMemo.get(level)
   if (!byGoal) {
     byGoal = new Map()
     fieldMemo.set(level, byGoal)
   }
-  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${avoid.join(',')}`
+  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${offWalkCost}:${avoid.join(',')}`
   let field = byGoal.get(key)
   if (!field) {
-    field = dijkstra(level, levelNav(level), goal, new Set(avoid))
+    field = dijkstra(level, levelNav(level), goal, offWalkCost, new Set(avoid))
     byGoal.set(key, field)
   }
   return field
@@ -52,14 +53,15 @@ const navCentre = (nav: NavGrid, k: number): Vec2 => ({
   z: nav.origin.z + (Math.floor(k / nav.cols) + 0.5) * nav.cellSize,
 })
 
-function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, avoid: ReadonlySet<SiteCell>): Float32Array {
+function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, offWalkCost: number, avoid: ReadonlySet<SiteCell>): Float32Array {
   const n = nav.cols * nav.rows
   const dist = new Float32Array(n).fill(Infinity)
   const weight = new Float32Array(n).fill(1)
   for (let k = 0; k < n; k++) {
     const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
-    // r74, R21: the night's slow ground costs more to cross.
-    if (cell !== null) weight[k] = 1 / (level.geometry.groundSpeed[cell] ?? 1)
+    // r74, R21: the night's slow ground costs more to cross, and a profile that keeps to the walk counts it dearer still.
+    const speed = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
+    weight[k] = speed < 1 ? offWalkCost / speed : 1
     if (cell !== null && avoid.has(cell)) weight[k] = BOT.avoidCost
   }
   // The goal, or the nearest walkable cell to it when the goal stands in a blocked one.
@@ -267,21 +269,98 @@ function turn(from: number, to: number): number {
 
 const FODDER_HOSTILE: ReadonlySet<Actor['mode']> = new Set(['alert', 'stalk', 'crouch', 'leap'])
 
-type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoint' | 'gate'; readonly cell: SiteCell }
+type Profile = { readonly [K in keyof (typeof BREACH_PROFILES)['skilled']]: (typeof BREACH_PROFILES)['skilled'][K] extends boolean ? boolean : number }
 
-/** Walk toward a goal over the nav grid; sprint when told. */
-function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean, avoid: readonly SiteCell[] = []): FirstPersonInput {
-  const field = fieldTo(level, goal.at, avoid)
-  const point = nextPoint(level, field, b.player.at, goal.at)
+/** R27: a profile after `deaths` deaths, its reaction and aim that much nearer the skilled profile's. */
+function learned(profile: BreachProfile, deaths: number): Profile {
+  const p = BREACH_PROFILES[profile]
+  const k = Math.min(1, deaths * p.learnPerDeath)
+  if (k === 0) return p
+  const s = BREACH_PROFILES.skilled
+  return { ...p, reactionSeconds: p.reactionSeconds + (s.reactionSeconds - p.reactionSeconds) * k, hitShare: p.hitShare + (s.hitShare - p.hitShare) * k }
+}
+
+type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoint' | 'gate' | 'tunnel'; readonly cell: SiteCell }
+
+/**
+ * R27: what a profile remembers between ticks, as a person would: when it stopped to read the map,
+ * since when it has seen the threat in front of it, and what it saw last tick, so it knows when it
+ * reached a waypoint and when a fight is over. Kept by the runner, never in the game's state.
+ */
+export interface BotMind {
+  /** It stands reading the map until this tick. */
+  readonly pauseUntil: number
+  /** The tick it first saw the threat it now faces, or -1 with none. */
+  readonly threatSince: number
+  readonly relaysOn: number
+  readonly inside: SiteCell | null
+  /** The tunnel end it went down at, while underground: it walks through to the other. */
+  readonly downAt: SiteCell | null
+  /** The tick its rifle ran dry, or -1 while it has rounds. */
+  readonly emptySince: number
+  /** It has fired at the threat it now faces. */
+  readonly fought: boolean
+}
+
+export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false }
+
+const ticksOf = (seconds: number): number => Math.round(seconds * TICK_HZ)
+
+/**
+ * Where to walk next on the way to `goal`, over the nav grid, or through an open keeper tunnel
+ * (r73) when going under is shorter: walk to its end, then hold use there to go down.
+ */
+function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean, p: Profile, avoid: readonly SiteCell[] = []): FirstPersonInput {
+  const via = avoid.length === 0 && goal.why !== 'tunnel' ? tunnelRoute(level, b, goal.at, p) : null
+  const to = via ?? goal
+  if (to.why === 'tunnel' && cellOfWorld(b.player.at, level.cellWorldMetres) === to.cell) return { ...IDLE_INPUT, use: true }
+  const field = fieldTo(level, to.at, p.offWalkCost, avoid)
+  const point = nextPoint(level, field, b.player.at, to.at)
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint }
 }
 
-function nearestStation(level: BreachLevel, b: BreachState, sites: readonly SiteCell[]): Goal | null {
+/** The ends of the open keeper tunnels, each with the other end and the tunnel's length in metres. */
+function tunnelEnds(level: BreachLevel): { readonly from: SiteCell; readonly to: SiteCell; readonly metres: number }[] {
+  return level.tunnels
+    .filter((t) => t.open)
+    .flatMap((t) => {
+      const metres = t.lengthCells * level.cellWorldMetres
+      return [{ from: t.labDoor, to: t.hatch, metres }, { from: t.hatch, to: t.labDoor, metres }]
+    })
+}
+
+/** The tunnel end to make for when going under saves at least a cell's walk to `goal`, or null. */
+function tunnelRoute(level: BreachLevel, b: BreachState, goal: Vec2, p: Profile): Goal | null {
+  const m = level.cellWorldMetres
+  const toGoal = fieldTo(level, goal, p.offWalkCost)
   let best: { goal: Goal; cost: number } | null = null
-  for (const cell of sites) {
-    const at = cellCentreWorld(cell, level.cellWorldMetres)
-    const cost = costFrom(level, fieldTo(level, at), b.player.at)
-    if (best === null || cost < best.cost) best = { goal: { at, why: 'station', cell }, cost }
+  for (const end of tunnelEnds(level)) {
+    const at = cellCentreWorld(end.from, m)
+    const cost = costFrom(level, fieldTo(level, at, p.offWalkCost), b.player.at) + end.metres + costFrom(level, toGoal, cellCentreWorld(end.to, m))
+    if (best === null || cost < best.cost) best = { goal: { at, why: 'tunnel', cell: end.from }, cost }
+  }
+  return best !== null && best.cost < costFrom(level, toGoal, b.player.at) - m ? best.goal : null
+}
+
+/** Underground (r73): walk through to the end it did not go down at, and come up there. */
+function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null): FirstPersonInput {
+  const t = level.tunnels.find((x) => x.pen === b.player.underground)
+  if (!t) return { ...IDLE_INPUT, moveZ: 1 }
+  const exit = cellCentreWorld(downAt === t.labDoor ? t.hatch : t.labDoor, level.cellWorldMetres)
+  return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, exit)) }
+}
+
+/** The nearest place out of a strike: a station, or the mouth of an open keeper tunnel (r91). */
+function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteCell[], p: Profile, tunnels: boolean): Goal | null {
+  let best: { goal: Goal; cost: number } | null = null
+  const m = level.cellWorldMetres
+  const goals: Goal[] = [
+    ...sites.map((cell): Goal => ({ at: cellCentreWorld(cell, m), why: 'station', cell })),
+    ...(tunnels ? tunnelEnds(level).map((e): Goal => ({ at: cellCentreWorld(e.from, m), why: 'tunnel', cell: e.from })) : []),
+  ]
+  for (const goal of goals) {
+    const cost = costFrom(level, fieldTo(level, goal.at, p.offWalkCost), b.player.at)
+    if (best === null || cost < best.cost) best = { goal, cost }
   }
   return best?.goal ?? null
 }
@@ -310,8 +389,23 @@ function tourGoal(level: BreachLevel, b: BreachState): Goal {
   return { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }
 }
 
-/** The fodder to shoot now, most urgent first: leaping, crouching, stalking, alert, then feeding in reach. */
-function target(level: BreachLevel, b: BreachState): Actor | null {
+/** Fodder coming at you within the rifle's reach (r81). */
+function hostileNear(level: BreachLevel, b: BreachState): boolean {
+  const range = AMMO.rangeCells * level.cellWorldMetres
+  return b.actors.some((a) => FODDER_HOSTILE.has(a.mode) && a.rounds > 0 && distance(a.at, b.player.at) <= range)
+}
+
+/** Rounds it would take to drop the fodder coming at you within the rifle's reach (r81). */
+function hostileRounds(level: BreachLevel, b: BreachState): number {
+  const range = AMMO.rangeCells * level.cellWorldMetres
+  return b.actors.filter((a) => FODDER_HOSTILE.has(a.mode) && a.rounds > 0 && distance(a.at, b.player.at) <= range).reduce((sum, a) => sum + a.rounds, 0)
+}
+
+/**
+ * The fodder to shoot now, most urgent first: leaping, crouching, stalking, alert, then (when the
+ * profile shoots first) feeding in reach.
+ */
+function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
   const reach = BOT.shootFeedingCells * level.cellWorldMetres
   const colliders = levelColliders(level)
@@ -322,7 +416,7 @@ function target(level: BreachLevel, b: BreachState): Actor | null {
     const d = distance(b.player.at, actor.at)
     const hostile = FODDER_HOSTILE.has(actor.mode)
     if (d > (hostile ? range : reach)) continue
-    if (!hostile && actor.mode !== 'feeding') continue
+    if (!hostile && !(feeding && actor.mode === 'feeding')) continue
     if (!lineOfSight(colliders, b.player.at, actor.at)) continue
     const r = rank(actor)
     if (best === null || r < best.rank || (r === best.rank && d < best.d)) best = { actor, rank: r, d }
@@ -330,11 +424,17 @@ function target(level: BreachLevel, b: BreachState): Actor | null {
   return best?.actor ?? null
 }
 
-/** Aim at an actor with the skill's error (table 3.8), and fire when the rifle is ready. */
-function shoot(act: BreachAct, actor: Actor, skill: number): FirstPersonInput {
+/**
+ * Aim at an actor with the skill's error (table 3.8), and fire when the rifle is ready. A profile
+ * that hits with only some of its rounds sends the rest wide (R27), drawn from the level's seed.
+ */
+function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_PROFILES.skilled): FirstPersonInput {
   const b = act.breach
-  const error = (createRng(act.level.seed).fork(`aim:${b.tick}`).next() * 2 - 1) * BOT.aimErrorRadians * (1 - skill)
-  const yaw = yawTo(b.player.at, actor.at) + error
+  const rng = createRng(act.level.seed)
+  const error = (rng.fork(`aim:${b.tick}`).next() * 2 - 1) * BOT.aimErrorRadians * (1 - skill)
+  const roll = rng.fork(`miss:${b.tick}`).next()
+  const wide = roll < p.hitShare ? 0 : (roll < (1 + p.hitShare) / 2 ? 1 : -1) * p.missRadians
+  const yaw = yawTo(b.player.at, actor.at) + error + wide
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), fire: b.player.cooldown === 0 }
 }
 
@@ -343,17 +443,17 @@ function nearLarge(level: BreachLevel, b: BreachState): Actor | null {
 }
 
 /** r93: the headline's gate, a flare into its pen, then hold use. */
-function contain(act: BreachAct): FirstPersonInput {
+function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const { level, breach: b } = act
   const gateCell = level.ending.headlineGate
   const gate: Goal = { at: cellCentreWorld(gateCell, level.cellWorldMetres), why: 'gate', cell: gateCell }
-  const pen = act.park.pens.find((p) => p.id === level.headline.pen)
+  const pen = act.park.pens.find((x) => x.id === level.headline.pen)
   const cells = new Set(pen ? penCells(pen) : [])
   const away = distance(b.player.at, gate.at)
   if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
     // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
     const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
-    return walkTo(level, b, gate, sprint, [...cells].filter((c) => c !== gateCell))
+    return walkTo(level, b, gate, sprint, p, [...cells].filter((c) => c !== gateCell))
   }
   const lured = b.activeFlares.some((f) => {
     const cell = cellOfWorld(f.at, level.cellWorldMetres)
@@ -361,12 +461,12 @@ function contain(act: BreachAct): FirstPersonInput {
   })
   if (!lured) {
     if (b.flares === 0) {
-      const station = nearestStation(level, b, [level.strongpoint, ...level.stations.map((s) => s.cell)])
-      return station ? walkTo(level, b, station, false) : IDLE_INPUT
+      const station = nearestRefuge(level, b, [level.strongpoint, ...level.stations.map((s) => s.cell)], p, false)
+      return station ? walkTo(level, b, station, false, p) : IDLE_INPUT
     }
     // Throw into the pen: face its middle.
     const mid = [...cells].map((c) => cellCentreWorld(c, level.cellWorldMetres))
-    const centre = mid.length > 0 ? { x: mid.reduce((s, p) => s + p.x, 0) / mid.length, z: mid.reduce((s, p) => s + p.z, 0) / mid.length } : gate.at
+    const centre = mid.length > 0 ? { x: mid.reduce((s, q) => s + q.x, 0) / mid.length, z: mid.reduce((s, q) => s + q.z, 0) / mid.length } : gate.at
     const yaw = yawTo(b.player.at, centre)
     const aimed = Math.abs(turn(b.player.yaw, yaw)) < BOT.aimToleranceRadians
     return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), flare: aimed }
@@ -380,52 +480,102 @@ function contain(act: BreachAct): FirstPersonInput {
  */
 export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number): FirstPersonInput {
   const { level, breach: b } = act
-  const coming = b.rounds > 0 ? target(level, b) : null
+  const p = BREACH_PROFILES.skilled
+  const coming = b.rounds > 0 ? target(level, b, p.shootsFeeding) : null
   if (coming && FODDER_HOSTILE.has(coming.mode)) return shoot(act, coming, skill)
   const at = cellCentreWorld(cell, level.cellWorldMetres)
   if (why === 'relay' && distance(b.player.at, at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
   const striking = b.headline.phase === 'striking' && b.player.inside === null
-  return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking)
+  return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking, p)
 }
 
 /**
- * One tick of the breach. Pure: the same state and skill give the same input (aim error is drawn
- * from the level's seed and the tick). `skill` (0.3 to 0.7) sets aim and caution: a careful
- * player refills sooner. `atStrongpoint` is the choice it makes there when contain is offered (r92).
+ * One tick of the breach, and what the bot remembers for the next. Pure: the same state, profile
+ * and mind give the same input (aim error and misses are drawn from the level's seed and the
+ * tick). `skill` (0.3 to 0.7) sets aim and caution: a careful player refills sooner.
+ * `atStrongpoint` is the choice it makes there when contain is offered (r92). The `skilled`
+ * profile remembers only which tunnel end it went down at.
  */
-export function nextBreachInput(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape'): FirstPersonInput {
+export function nextBreachStep(
+  act: BreachAct,
+  skill: number,
+  atStrongpoint: 'contain' | 'escape' = 'escape',
+  profile: BreachProfile = 'skilled',
+  mind: BotMind = FRESH_MIND,
+): { readonly input: FirstPersonInput; readonly mind: BotMind } {
   const { level, breach: b } = act
+  const p = learned(profile, b.reloads)
+  const tick = b.tick as number
+
+  // What it sees this tick, against what it saw last tick.
+  const striking = b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null
+  const large = nearLarge(level, b)
+  const threat = striking || large !== null || hostileNear(level, b)
+  const relaysOn = b.relaysOn.filter(Boolean).length
+  const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
+  const fightOver = mind.fought && !threat
+  const pauseUntil = Math.max(mind.pauseUntil, arrived ? tick + ticksOf(p.waypointPauseSeconds) : -1, fightOver ? tick + ticksOf(p.fightPauseSeconds) : -1)
+  const threatSince = threat ? (mind.threatSince >= 0 ? mind.threatSince : tick) : -1
+  const downAt = b.player.underground === null ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
+  const emptySince = b.rounds > 0 ? -1 : mind.emptySince >= 0 ? mind.emptySince : tick
+  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought }
+  const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
+  // R27: a first-timer answers a threat only some time after it first sees it.
+  const reacting = threat && tick - threatSince >= ticksOf(p.reactionSeconds)
+
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
-  if (b.phase === 'atStrongpoint') return { ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 ? atStrongpoint : 'escape' }
+  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 ? atStrongpoint : 'escape' })
 
   const stations = [...level.stations.map((s) => s.cell), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  const goal = b.phase === 'contain' ? null : tourGoal(level, b)
+  if (b.player.underground !== null) return out(underground(level, b, downAt))
 
-  // The headline's strike (r91): a flare ends it; without one, run for a station.
-  if (b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null) {
-    if (b.flares > 0) return { ...IDLE_INPUT, flare: true }
-    const station = nearestStation(level, b, stations)
-    if (station) return walkTo(level, b, station, true)
+  if (reacting) {
+    // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
+    if (striking) {
+      if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
+      const refuge = nearestRefuge(level, b, stations, p, true)
+      if (refuge) return out(walkTo(level, b, refuge, true, p))
+    }
+    // A large animal charging or swinging close by: a flare ends its attack (r82).
+    if (b.flares > 0 && large) return out({ ...IDLE_INPUT, flare: true })
   }
 
-  // A large animal charging or swinging close by: a flare ends its attack (r82).
-  if (b.flares > 0 && nearLarge(level, b)) return { ...IDLE_INPUT, flare: true }
+  // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
+  // A first-timer learns this by dying (R27).
+  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b) > b.rounds * p.hitShare) {
+    const station = nearestRefuge(level, b, stations, p, false)
+    if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
+  }
 
-  // Fodder: shoot what comes at you, and packs feeding within reach (r81).
-  const prey = b.rounds > 0 ? target(level, b) : null
-  if (prey) return shoot(act, prey, skill)
+  // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
+  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding) : null
+  if (prey && (reacting || !FODDER_HOSTILE.has(prey.mode))) return out(shoot(act, prey, skill, p))
+  // R27: a first-timer pulls the trigger on an empty rifle a moment before it runs for rounds.
+  if (b.rounds === 0 && reacting && tick - emptySince < ticksOf(p.drySeconds)) {
+    const coming = target(level, b, false)
+    if (coming) return out(shoot(act, coming, skill, p))
+  }
 
-  if (b.phase === 'contain') return contain(act)
+  if (b.phase === 'contain' || goal === null) return out(contain(act, p))
 
-  const goal = tourGoal(level, b)
+  // R27: a first-timer stops to read the map at every waypoint and after every fight.
+  if (tick < pauseUntil && !threat) return out(IDLE_INPUT)
+
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
   const want = Math.min(AMMO.stationRounds, Math.ceil(need * (1 + (1 - skill))))
-  const hostileNear = b.actors.some((a) => FODDER_HOSTILE.has(a.mode))
-  if ((b.rounds === 0 && hostileNear) || b.rounds < want) {
-    const station = nearestStation(level, b, stations)
-    if (station && b.player.inside !== station.cell) return walkTo(level, b, station, hostileNear)
+  const coming = hostileNear(level, b) || b.actors.some((a) => FODDER_HOSTILE.has(a.mode))
+  if ((b.rounds === 0 && coming) || b.rounds < want) {
+    const station = nearestRefuge(level, b, stations, p, false)
+    if (station && b.player.inside !== station.cell) return out(walkTo(level, b, station, coming && !p.sprintOnlyInStrike, p))
   }
 
-  if (goal.why === 'relay' && distance(b.player.at, goal.at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
-  return walkTo(level, b, goal, false)
+  if (goal.why === 'relay' && distance(b.player.at, goal.at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return out({ ...IDLE_INPUT, use: true })
+  return out(walkTo(level, b, goal, false, p))
+}
+
+/** One tick of the skilled profile with nothing remembered: exact for a park without keeper tunnels. */
+export function nextBreachInput(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape'): FirstPersonInput {
+  return nextBreachStep(act, skill, atStrongpoint).input
 }

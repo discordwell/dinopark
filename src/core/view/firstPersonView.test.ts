@@ -7,6 +7,7 @@ import type { BreachAct, PenWalk } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
+import { FLARE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { DEMO_WALK_WARNING, PEN_WALK, RISK } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
@@ -88,11 +89,22 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ phase: 'atStrongpoint' }, sold), []).hud.prompt?.options).toEqual(['escape'])
   })
 
-  test('the map marks relays, stations with who waits there, packs, the strongpoint and you', () => {
-    const map = breachView(act, []).hud.map ?? []
-    expect(map.find((m) => m.kind === 'station')?.label).toBe('Station: Dana')
-    expect(map.filter((m) => m.kind === 'relay')).toHaveLength(1)
-    expect(map.some((m) => m.kind === 'pack') && map.some((m) => m.kind === 'strongpoint') && map.some((m) => m.kind === 'player')).toBe(true)
+  test('the map marks relays by number, stations with who waits there and their flare, packs, the strongpoint and you', () => {
+    const map = breachView(act, []).hud.map
+    expect(map).not.toBeNull()
+    const markers = map?.markers ?? []
+    expect(markers.find((m) => m.kind === 'station')).toMatchObject({ label: 'Dana', flare: true })
+    expect(markers.filter((m) => m.kind === 'relay').map((m) => m.label)).toEqual(['1'])
+    expect(markers.some((m) => m.kind === 'pack') && markers.some((m) => m.kind === 'strongpoint') && markers.some((m) => m.kind === 'player')).toBe(true)
+    const station = level.stations[0]!.cell
+    expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
+  })
+
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named', () => {
+    const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
+    expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
+    expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
+    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => SPECIES[p.species].name).sort())
   })
 })
 
@@ -143,9 +155,18 @@ describe('the breach world', () => {
     expect(v.lamps.find((l) => l.key === 'flare:4')?.on).toBe(true)
   })
 
-  test('the hands and the rifle are eye assets, drawn with the camera', () => {
-    const held = breachView(act, []).entities.filter((e) => assetSpec(e.asset).pivot === 'eye').map((e) => e.asset)
-    expect(held.sort()).toEqual(['fp.hands', 'fp.rifle'])
+  test('the hands and the rifle are eye assets, drawn with the camera; a carried flare rides in the left hand', () => {
+    const held = (b: BreachAct) => breachView(b, []).entities.filter((e) => assetSpec(e.asset).pivot === 'eye').map((e) => e.asset).sort()
+    expect(held(withBreach({ flares: 0 }))).toEqual(['fp.hands', 'fp.rifle'])
+    expect(held(withBreach({ flares: 1 }))).toEqual(['fp.flare', 'fp.hands', 'fp.rifle'])
+  })
+
+  test('a flare just thrown plays the throw on the hands and the flare, then the hands go back to the walk', () => {
+    const thrown = (burnt: number) => breachView(withBreach({ flares: 0, activeFlares: [{ id: flareId(4), at: at(9, 10), secondsLeft: FLARE.burnSeconds - burnt }] }), [])
+    expect(keyed(thrown(0.25), 'held:hands')).toMatchObject({ clip: 'throw', clipTime: 0.25 })
+    expect(keyed(thrown(0.25), 'held:flare')).toMatchObject({ clip: 'throw', clipTime: 0.25 })
+    expect(keyed(thrown(5), 'held:hands')?.clip).toBe('walk')
+    expect(keyed(thrown(5), 'held:flare')).toBeUndefined()
   })
 
   test('r69: held pens stand fenced by tier with a closed gate; loose pens leave broken bays and an open gate', () => {

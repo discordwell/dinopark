@@ -1,5 +1,6 @@
 /** Unit `park-screens`. How an animal ambles round its pen on the plan: drawn only, never part of the game. */
 import type { PenPlan } from '../../contract/view.ts'
+import { TOP_DOWN } from '../../core/data/look.ts'
 import { PLAN_LOOK } from '../../core/view/planLook.ts'
 
 export interface RoamPose {
@@ -25,7 +26,7 @@ export function roam(pen: PenPlan, seconds: number): RoamPose {
   const t = seconds + pen.pen * 2.7
   const walked = Math.floor(t / period) * WALK_SECONDS + Math.min(t % period, WALK_SECONDS)
   const resting = t % period > WALK_SECONDS
-  const u = (walked * PLAN_LOOK.roamSpeed * PLAN_LOOK.animalScale) / (r * 1.6) + pen.pen
+  const u = (walked * PLAN_LOOK.roamSpeed * TOP_DOWN.animalScale) / (r * 1.6) + pen.pen
   const at = (v: number) => ({ x: cx + r * Math.sin(v), z: cz + r * 0.75 * Math.sin(2 * v) })
   const here = at(u)
   const ahead = at(u + 0.01)

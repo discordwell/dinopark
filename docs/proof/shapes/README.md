@@ -22,17 +22,17 @@ Both parks hold the same animals behind the same fences (a stegosaurus behind wi
 | Public cells (walk, viewing points) | 27 | 56 |
 | Public cells on the tour or beside it (R20) | 23 (85%) | 38 (68%) |
 | Generator estimate, minutes | 26.3 | 39.7 |
-| The scripted breach, game clock | 7.7 min, escape | 9.5 min, escape |
+| The scripted breach, game clock | 8.9 min, escape | 10.8 min, escape |
 | Beat `door` reached at | 10 s | 12 s |
 | Beat `firstRelay` reached at | 114 s | 32 s |
-| Beat `midRoute` reached at | 278 s | 248 s |
-| Beat `strongpoint` reached at | 442 s | 559 s |
+| Beat `midRoute` reached at | 323 s | 292 s |
+| Beat `strongpoint` reached at | 517 s | 632 s |
 
 The numbers come from `levelNumbers` in tools/shapes/numbers.ts; tools/shapes/shapes.test.ts fails if the two levels stop differing in them.
 
 ## Read by eye
 
-Read on 2026-12-17 at the commit that last changed this sentence. The builder frames, the level plate and the breach map tell the two parks apart at a glance: a short corridor with every relay within a few cells of the bunker, against a loop round the whole map with relays and stations at its far corners. The four eye-level frames do not: in both parks they show a wide lit paved band across a flat, fogged meadow under rain, where the pens and their fences do not show from the walk and nothing shows a corner, a branch or how far the route runs. Shown only frames 05 to 08, a person could not say which park is which. That part went to the graphics lane (asks/graphics.md), and the map's overlapping labels to the browser lane.
+Read on 2026-12-17 at main 4d0917d (the graphics lane's night scene, R28). The builder frames, the level plate and the breach map tell the two parks apart at a glance: a short corridor with every relay within a few cells of the bunker, against a loop round the whole map with relays and stations at its far corners. The eye-level frames 05 to 08 now show a dark dressed park with a railed walk and red relay beacons over the trees, and there is one cue: in the linear park several beacons stand close together ahead (linear/07-mid-route.png), in the sprawling park one at a time, far apart (sprawling/07-mid-route.png). It is not enough: shown frames 05 to 08 without names, a person could not say which park is the corridor and which the loop, since nothing at eye level shows a corner, a branch or how far the route runs, and the breach map, which could, draws no walk and no pens and prints labels over each other (asks to the graphics and browser lanes).
 
 ## The two sets side by side
 

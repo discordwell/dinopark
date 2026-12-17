@@ -42,6 +42,7 @@ export function shapePlayer(park: ParkPlan): PersonaPlan {
     riskyMembers: park.risk.map((a) => memberId(a.member)),
     skill: 0.5,
     atStrongpoint: 'escape',
+    keeperTunnels: [],
   }
 }
 

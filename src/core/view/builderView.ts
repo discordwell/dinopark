@@ -13,6 +13,7 @@ import type { Gate } from '../../contract/ratings.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { MONEY, PEN_FACTS } from '../data/economy.ts'
+import { TOP_DOWN } from '../data/look.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
 import { RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
@@ -24,6 +25,7 @@ import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/fo
 import { regulationOverlay } from '../park/regulation.ts'
 import { demoDay, gateReport } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
+import { createRng } from '../rng.ts'
 import { PLAN_LOOK } from './planLook.ts'
 import { soundsFor } from './sounds.ts'
 
@@ -90,7 +92,7 @@ function penEntities(pen: ParkState['pens'][number], gate: SiteCell, tint: Entit
     const facing = cellX(gate) === cellX(inside) ? 0 : Math.PI / 2
     out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing, clip: 'closed', tint }))
   }
-  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint, scale: PLAN_LOOK.animalScale }))
+  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint, scale: TOP_DOWN.animalScale }))
   return out
 }
 
@@ -99,15 +101,6 @@ function fill(asset: AssetName, cells: number): number {
   const [w, , d] = assetSpec(asset).size
   return Math.max(1, (cells * M * PLAN_LOOK.buildingFill) / Math.max(w, d))
 }
-
-/** A cheap, stable hash of a cell and a slot to a number in [0, 1): where a tree stands needs no seed. */
-function scatter(cell: number, slot: number): number {
-  let h = Math.imul(cell + 1, 0x9e3779b1) ^ Math.imul(slot + 7, 0x85ebca6b)
-  h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35)
-  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
-}
-
-const TREES = ['plant.sea-almond', 'plant.areca', 'plant.heliconia'] as const satisfies readonly AssetName[]
 
 /** Each pen as the plan draws it. */
 export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
@@ -122,6 +115,18 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     hungry: facts.get(pen.id)?.hungry ?? false,
     animal: `pen:${pen.id}:animal`,
   }))
+}
+
+const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
+
+/** Trees on a forest cell, placed by a stream named by the cell, so the same seed grows the same forest. */
+function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint']): EntityView[] {
+  const rng = createRng(seed).fork(`builder-trees:${cell}`)
+  return Array.from({ length: TOP_DOWN.treesPerForestCell }, (_, i) => {
+    const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
+    const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
+    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.5 * rng.next(), tint })
+  })
 }
 
 /**
@@ -140,11 +145,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
     out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
-    if (t !== 'forest') return
-    for (let k = 0; k < PLAN_LOOK.treesPerForestCell; k++) {
-      const at = v3(w.x + (scatter(c, k * 3) - 0.5) * M * 0.8, 0, w.z + (scatter(c, k * 3 + 1) - 0.5) * M * 0.8)
-      out.push(entity(`tree:${c}:${k}`, TREES[(c + k) % TREES.length]!, at, { facing: scatter(c, k * 3 + 2) * 2 * Math.PI, scale: PLAN_LOOK.treeScale, tint }))
-    }
+    if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint))
   })
 
   const facts = allPenFacts(park, risk)
