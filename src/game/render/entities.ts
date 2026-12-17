@@ -83,7 +83,12 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
         root.rotation.set(0, e.facing, 0)
         const along = entry.laid ? e.scale : e.length === null ? e.scale : e.length / assetSpec(e.asset).size[0]
         root.scale.set(along, e.scale, e.scale)
-        if (e.clip) entry.instance.setPose(e.clip, e.clipTime)
+        if (e.clip) {
+          // A view may ask for a clip an asset lacks (a stunned clip on an older model): idle, or no pose.
+          const { clips } = entry.instance
+          const clip = clips.includes(e.clip) ? e.clip : clips.includes('idle') ? 'idle' : null
+          if (clip) entry.instance.setPose(clip, e.clipTime)
+        }
       }
       for (const key of [...live.keys()]) if (!seen.has(key)) remove(key)
     },

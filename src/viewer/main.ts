@@ -1,5 +1,6 @@
 import { habitat } from '../lookpage/landscape.ts'
 import { assets as facilities } from '../assets/buildings/index.ts'
+import { assets as grounds } from '../assets/grounds/index.ts'
 import { keeper, lineup, flock } from './scale.ts'
 import { breachNight, builderDay } from '../gfx/lighting.ts'
 import { applyTopDown } from '../gfx/rigs/topDown.ts'
@@ -113,9 +114,9 @@ function showAsset() {
   if (!isAssetName(params.asset)) throw new Error(`${params.asset} is not on the asset list (src/contract/asset-names.ts)`)
   const eye = assetSpec(params.asset).pivot === 'eye'
   const fp = eye && query.get('fp') === '1'
-  // The buildings batch keeps its own staging: framed by its declared size, its glass casting shadows,
-  // and its own night camera, ground, flood light and studio fog.
-  const facility = parkFixture(params.asset)
+  // The buildings, props and grounds batches keep the staging they were photographed in: framed by declared size,
+  // every mesh casting shadows, and their own night camera, ground, flood light and studio fog.
+  const facility = parkFixture(params.asset) || grounds.some((def) => def.name === params.asset)
   const instance = getAsset(params.asset, size)
   if (params.clip !== null && !instance.clips.includes(params.clip)) {
     throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)
@@ -160,10 +161,12 @@ function showAsset() {
 
   // A 1.8 m person at the asset's front left, so size reads from every stop.
   const [width, height, depth] = size
+  const onDeck = params.asset === 'platform.deck' && query.has('inside')
   const groundAsset = params.asset.startsWith('ground.')
   const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
   const figure = keeper()
   figure.position.set(-reach * Math.SQRT1_2, 0, reach * Math.SQRT1_2)
+  if (params.asset === 'ground.ridge') figure.position.set(-1.2, height, 1.2)
   scene.add(figure)
   pose(params.t ?? 0)
   instance.root.updateMatrixWorld(true)
@@ -299,6 +302,12 @@ function showAsset() {
         camera.updateProjectionMatrix()
       } else if (night) camera.position.set(4.5, 1.7, -26.5)
     }
+    if (onDeck) {
+      camera.position.set(-4.35, 3.28 + 1.7, 1.33)
+      target.set(.65, 2.65, 12.8)
+      camera.fov = 66
+      camera.updateProjectionMatrix()
+    }
     camera.lookAt(target)
     stage.lightArea(framed.center.length() + framed.radius)
 
@@ -329,6 +338,26 @@ function showAsset() {
       for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
     }
     lighting = night || fp ? breachNight(scene) : builderDay(scene)
+    if (onDeck) {
+      const grazer = getAsset('animal.triceratops', [2.45, 3.85, 8.05])
+      grazer.root.position.set(1.85, .02, 16)
+      grazer.root.rotation.y = -1.85
+      // The on-deck study was photographed with the grazer at idle, where 'eat' fell back before the triceratops had it.
+      grazer.setPose('idle', .7)
+      scene.add(grazer.root)
+      for (const x of [-16, -8, 0, 8, 16]) {
+        for (const z of [6, 30]) {
+          const bay = getAsset('fence.wire', [8, 3, .3])
+          bay.root.position.set(x, 0, z)
+          scene.add(bay.root)
+        }
+      }
+      for (const [x, z] of [[13, 30], [-14, 25], [19, 33], [-19, 32], [-3, 44], [6, 43]] as const) {
+        const tree = getAsset('plant.sea-almond', [8.5, 7.5, 8.5])
+        tree.root.position.set(x, 0, z)
+        scene.add(tree.root)
+      }
+    }
     if (params.asset === 'bunker.interior' && query.has('inside')) {
       if (lighting.rain) lighting.rain.visible = false
       // Stage the existing animal at its walked scale so the opening can be judged against the jaw.

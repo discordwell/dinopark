@@ -16,6 +16,8 @@ export interface PersonaPlan {
   readonly persona: Persona
   /** Section 8's park this persona builds, read off the document's map (src/testing/parks.ts). */
   readonly park: ParkPlan
+  /** Section 8's other parks, tried in order on a site where no shift or mirror of its own fits. */
+  readonly fallbackParks: readonly ParkPlan[]
   /** The demo species for the seed act: the plan's first pen. */
   readonly demo: SpeciesId
   readonly orders: StandingOrders
@@ -23,13 +25,16 @@ export interface PersonaPlan {
   readonly riskyMembers: readonly MemberId[]
   /** 0.3 to 0.7, the breach bot's aim and caution (table 3.8). */
   readonly skill: number
+  /** r92: what it chooses at the strongpoint when its park is past the contain line. */
+  readonly atStrongpoint: 'contain' | 'escape'
 }
 
-const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], skill: number): PersonaPlan => {
+const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], skill: number, atStrongpoint: 'contain' | 'escape'): PersonaPlan => {
   const ride = park.risk.find((a) => a.kind === 'testRide')
   return {
     persona,
     park,
+    fallbackParks: [THRILL_SEEKER, TWIST_AWARE, CAREFUL].filter((p) => p !== park),
     demo: park.pens[0]?.species ?? 'stegosaurus',
     orders: {
       rounds,
@@ -39,16 +44,19 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
     },
     riskyMembers: park.risk.map((a) => memberId(a.member)),
     skill,
+    atStrongpoint,
   }
 }
 
 /**
  * Section 6's standing orders (R9): the greedy thrill-seeker stuns everything, the twist-aware
  * player kills what is strength 3 and stuns the rest, the careful first-timer stuns (the console's
- * humane default). Skill: the first-timer aims worst, the twist-aware player best.
+ * humane default). Skill: the first-timer aims worst, the twist-aware player best. At the
+ * strongpoint the greedy thrill-seeker goes back to contain for the whole stake; the others take
+ * the helicopter (section 8: the twist-aware player gives up the contain ending).
  */
 export const PERSONA_PLANS: Readonly<Record<Persona, PersonaPlan>> = {
-  careful: plan('careful', CAREFUL, 'stun', 0.3),
-  thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 0.5),
-  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 0.7),
+  careful: plan('careful', CAREFUL, 'stun', 0.3, 'escape'),
+  thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 0.5, 'contain'),
+  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 0.7, 'escape'),
 }

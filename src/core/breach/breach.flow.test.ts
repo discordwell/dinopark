@@ -102,6 +102,19 @@ describe('the bell (r62 to r67)', () => {
     expect(out.breach.save.snapshot.player.at).toEqual(out.breach.player.at)
     expect(out.breach.save.snapshot.player.at.x).toBeGreaterThan(level.spawn.at.x)
   })
+
+  // Regression (careful park, seed 59): the save taken as you stepped out held what was under way
+  // then. Out of rounds with a pack mid-leap, every reload died in the same leap, without end.
+  it('R12: the door save is the opening kit and animals, whatever you spent or stirred in the bunker', () => {
+    const opening = startAct()
+    const spent = { ...opening, breach: { ...opening.breach, rounds: 0, flares: 0 } }
+    const out = breachOf(play(spent, faceEast, (a) => a.breach.phase !== 'bunker', 30 * TICK_HZ).state).breach
+    expect(out.rounds).toBe(0)
+    expect(out.save.snapshot.rounds).toBe(AMMO.startRounds)
+    expect(out.save.snapshot.flares).toBe(AMMO.startFlares)
+    expect(out.save.snapshot.actors).toEqual(opening.breach.save.snapshot.actors)
+    expect(out.save.snapshot.headline).toEqual(opening.breach.save.snapshot.headline)
+  })
 })
 
 describe('stations (r83)', () => {

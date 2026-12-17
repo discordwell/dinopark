@@ -96,19 +96,27 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
     const restored = reload(hit.state)
-    // A save taken before the contain choice holds the headline as it was; the choice stands (r60).
-    const headline = restored.phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, headline, tick: b.tick }
+    // r60, r92: the offer stands, and so does the choice to make it again. Dying on the contain walk
+    // reloads you at the strongpoint with both choices open; a save elsewhere keeps the contain walk.
+    const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
+    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
+    const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
+    const back = { ...restored, phase, headline, tick: b.tick }
     events.push({ kind: 'reloaded', at: back.save.at })
     return { ok: true, state: { ...act, breach: back }, events }
   }
   b = hit.state
 
-  // ---- the bunker (r66): the roll call at the door, and the save moves outside it (R12)
+  // ---- the bunker (r66): the roll call at the door. R12: "before the first station, a death
+  // restarts you outside the bunker door with what you had there": the door save is the breach's
+  // opening state (your kit, the animals, the headline) with you moved to where you stepped out.
+  // Saving the whole state as you stepped out kept whatever was then under way: out of rounds with
+  // a pack in mid-leap, every reload died in the same leap and the run could not end.
   if (b.phase === 'bunker' && !inBunker(level, b.player.at)) {
     events.push({ kind: 'rollCall', lines: level.rollCall })
-    b = { ...b, phase: 'crossing' }
-    b = { ...b, save: { at: 'door', snapshot: snapshotOf(b) } }
+    const opening = b.save.snapshot
+    const player = { ...opening.player, at: b.player.at, yaw: b.player.yaw }
+    b = { ...b, phase: 'crossing', save: { at: 'door', snapshot: { ...opening, player } } }
   }
 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
@@ -172,7 +180,8 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     flares: AMMO.stationFlares,
     withYou: [...b.withYou, ...joining],
     waiting: b.waiting.map((w) => (w.station === station ? { ...w, members: [] } : w)),
-    phase: station === level.strongpoint && b.phase === 'crossing' ? 'atStrongpoint' : b.phase,
+    // r92: back in the strongpoint on the contain walk, you may choose again.
+    phase: station === level.strongpoint && (b.phase === 'crossing' || b.phase === 'contain') ? 'atStrongpoint' : b.phase,
   }
   events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
   for (const member of joining) events.push({ kind: 'memberJoined', member, station })

@@ -1,18 +1,21 @@
+import type { AssetDef } from '../../contract/assets.ts'
 import { person, type Wardrobe } from '../kit/people.ts'
 
 const crew = [
-  ['#945f46','#443a32','helmet','#f4b44a',1,1],
-  ['#d4a181','#5f392c','bun','#ff796d',.92,.96],
-  ['#774c39','#423a38','curls','#90daef',1.07,.97],
-  ['#c38a67','#493530','cap','#c8e563',.95,1.03],
-  ['#ad7551','#6d5141','swept','#dda4e8',1.06,1.02],
-  ['#e2b298','#8b8173','helmet','#6ee5be',.96,.98],
+  // Member IDs follow core/data/risk's roll call.
+  ['#945f46','#443a32','helmet','#eda735',1.07,1],     // Okafor, amber shell
+  ['#774c39','#392f2b','curls','#83cef5',1.13,.94],   // Reyes, blue pack
+  ['#c38a67','#493530','boonie','#b7d842',.93,1.01],  // Dana, citron brim
+  ['#ad7551','#6d5141','beret','#ca82d8',1.04,1.02],  // Marsh, orchid beret
+  ['#9d694e','#433933','hood','#56d6b2',.99,.96],     // Abara, mint storm hood
+  ['#d4a181','#5f392c','bun','#ff7864',.90,.99],      // Lindqvist, coral radio vest
 ] as const
 const members=crew.map(([skin,hair,crown,accent,width,stature])=>{
   const clothes: Wardrobe={role:'detail',skin,hair,crown,accent,width,stature,shirt:'#40817a',trousers:'#48616a'}
   return person('person.detail',clothes)
 })
-export const detail=members[0]!
+// The registered asset builds the member whose MemberId is `variant`.
+export const detail: AssetDef={...members[0]!,make:(variant=0)=>makeDetail(variant)}
 export function makeDetail(index: number) {
   const n=Number.isFinite(index)?Math.trunc(index):0
   return members[((n%members.length)+members.length)%members.length]!.make()

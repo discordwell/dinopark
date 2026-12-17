@@ -20,9 +20,10 @@ export interface RateOptions extends MomentOptions {
   readonly headlineGap?: Gap
 }
 
-const plus = (label: string, value: number, rule: number): Factor => ({ label, op: 'plus', value, rule })
+// Adding 0 turns -0 (a negated zero cost) into 0, which survives JSON.
+const plus = (label: string, value: number, rule: number): Factor => ({ label, op: 'plus', value: value + 0, rule })
 const times = (label: string, value: number, rule: number): Factor => ({ label, op: 'times', value, rule })
-const line = (label: string, value: number, unit: BreakdownLine['unit'], factors: readonly Factor[]): BreakdownLine => ({ label, value, unit, factors })
+const line = (label: string, value: number, unit: BreakdownLine['unit'], factors: readonly Factor[]): BreakdownLine => ({ label, value: value + 0, unit, factors })
 
 /** r29 and table 3.3: the band a park's fear falls in and the fit it gives appeal. */
 export function fearFitOf(fear: number): { readonly band: FearBand; readonly fit: number } {

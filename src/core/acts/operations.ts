@@ -304,6 +304,13 @@ export function legalOperationsInputs(act: OperationsAct): GameInput[] {
   if (ops.phase.phase === 'betweenDays') return [tick({ kind: ops.day < ops.lastDay ? 'startDay' : 'ringBell' })]
   const out: GameInput[] = []
   if (ops.speed === 0) out.push(tick({ kind: 'setSpeed', speed: 1 as OpsSpeed }))
+  // Section 6: the day pauses while an alarm waits, so a dispatch must be on offer or the day never ends.
+  const alarm = ops.alarms.find((a) => a.state.phase === 'loose')
+  if (alarm) {
+    const busy = new Set(teamsOut(ops).map((t) => t.station))
+    const station = act.park.stations.find((s) => !busy.has(s))
+    if (station !== undefined) for (const rounds of ['stun', 'lethal'] as const) out.push(tick({ kind: 'dispatch', alarm: alarm.id, station, rounds }))
+  }
   out.push(tick(null))
   if (act.walk !== null) out.push(walkTick(IDLE_INPUT))
   return out

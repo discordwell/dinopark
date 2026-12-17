@@ -8,6 +8,8 @@ import type { BuildAct, BuilderInput, SeedAct } from '../../contract/game.ts'
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, SpeciesId, ViewKind } from '../../contract/park.ts'
 import { SITE } from '../data/scale.ts'
+import { SPECIES } from '../data/species.ts'
+import { BUILDING_PART, PARTS } from '../data/parts.ts'
 import { cellAt, memberId } from '../ids.ts'
 import { checkCommand } from '../park/commands.ts'
 import { inspectedPens } from '../park/facts.ts'
@@ -21,6 +23,7 @@ type XY = readonly [number, number]
 /** A plan placed on the site: every cell resolved. */
 export interface Layout {
   readonly dx: number
+  readonly mirror: boolean
   readonly pens: readonly { readonly species: SpeciesId; readonly corner: SiteCell; readonly tier: FenceTier; readonly errand: MemberId | null }[]
   readonly views: readonly { readonly kind: ViewKind; readonly pen: number; readonly cells: readonly SiteCell[] }[]
   readonly walk: readonly SiteCell[]
@@ -35,8 +38,13 @@ export interface Layout {
 /** Shifts tried, nearest first. */
 const SHIFTS: readonly number[] = Array.from({ length: SITE.width }, (_, i) => (i % 2 === 0 ? i / 2 : -(i + 1) / 2))
 
-function placeAt(plan: ParkPlan, dx: number): Layout | null {
-  const at = ([x, y]: XY): SiteCell | null => cellAt(x + dx, y)
+/**
+ * The plan shifted `dx` cells east, after mirroring it east to west when `mirror`. A block's corner
+ * is its north-west cell, so a mirrored block of width `w` takes its corner from its east edge.
+ */
+function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
+  const flip = (x: number, w = 1): number => (mirror ? SITE.width - 1 - (x + w - 1) : x)
+  const at = ([x, y]: XY, w = 1): SiteCell | null => cellAt(flip(x, w) + dx, y)
   const all = (xys: readonly XY[]): SiteCell[] | null => {
     const out: SiteCell[] = []
     for (const xy of xys) {
@@ -54,15 +62,17 @@ function placeAt(plan: ParkPlan, dx: number): Layout | null {
     for (let k = 1; k <= steps; k++) walkXY.push([prev[0] + Math.sign(x - prev[0]) * k, prev[1] + Math.sign(y - prev[1]) * k])
   })
   const walk = all(walkXY)
-  const singles = all([plan.visitorCenter, plan.lab, plan.bunker, plan.strongpoint])
+  const width = (kind: 'visitorCenter' | 'lab' | 'bunker' | 'strongpoint'): number => PARTS[BUILDING_PART[kind]].footprint?.w ?? 1
+  const singles = [at(plan.visitorCenter, width('visitorCenter')), at(plan.lab, width('lab')), at(plan.bunker), at(plan.strongpoint)]
   const stations = all(plan.stations)
-  const corners = all(plan.pens.map((p) => p.corner))
+  const corners = plan.pens.map((p) => at(p.corner, SPECIES[p.species].builder.side))
   const views = plan.views.map((v) => ({ kind: v.kind, pen: v.pen, cells: all(v.cells) }))
-  if (!walk || !singles || !stations || !corners || views.some((v) => v.cells === null)) return null
+  if (!walk || singles.includes(null) || !stations || corners.includes(null) || views.some((v) => v.cells === null)) return null
   const [visitorCenter, lab, bunker, strongpoint] = singles as [SiteCell, SiteCell, SiteCell, SiteCell]
   const errands = new Map(plan.risk.flatMap((a) => (a.kind === 'errand' && a.pen !== null ? [[a.pen, memberId(a.member)] as const] : [])))
   return {
     dx,
+    mirror,
     pens: plan.pens.map((p, i) => ({ species: p.species, corner: corners[i] as SiteCell, tier: p.tier, errand: errands.get(i) ?? null })),
     views: views.map((v) => ({ kind: v.kind, pen: v.pen, cells: v.cells as SiteCell[] })),
     walk,
@@ -97,16 +107,18 @@ function fits(layout: Layout, terrain: ParkState['terrain']): boolean {
 // The layout depends only on the plan and the terrain, so the memo is invisible.
 const layoutMemo = new Map<string, Layout | null>()
 
-/** The persona's park on this site: the smallest east-west shift that fits, or null when none does. */
+/** The persona's park on this site: the smallest east-west shift that fits, mirrored if need be, or null when none does. */
 export function layoutOf(park: Pick<ParkState, 'mapSeed' | 'terrain'>, plan: ParkPlan): Layout | null {
   const key = `${plan.name}:${park.mapSeed}`
   if (layoutMemo.has(key)) return layoutMemo.get(key) ?? null
   let found: Layout | null = null
-  for (const dx of SHIFTS) {
-    const layout = placeAt(plan, dx)
-    if (layout && fits(layout, park.terrain)) {
-      found = layout
-      break
+  search: for (const mirror of [false, true]) {
+    for (const dx of SHIFTS) {
+      const layout = placeAt(plan, dx, mirror)
+      if (layout && fits(layout, park.terrain)) {
+        found = layout
+        break search
+      }
     }
   }
   layoutMemo.set(key, found)
@@ -128,6 +140,9 @@ function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
   if (park.visitorCenter === null) out.push({ kind: 'placeBuilding', building: 'visitorCenter', corner: layout.visitorCenter })
   if (park.lab === null) out.push({ kind: 'placeBuilding', building: 'lab', corner: layout.lab })
   const demo = layout.pens[0]
+  // A demo pen somewhere else (a random player's) comes up first: the seed round refunds in full.
+  const stray = park.pens.find((p) => penAt(park, layout, 0) !== p.id)
+  if (stray) out.push({ kind: 'remove', target: { kind: 'pen', pen: stray.id } })
   if (park.pens.length === 0 && demo) out.push({ kind: 'placePen', species: demo.species, corner: demo.corner, errand: demo.errand })
   const pen = park.pens[0]
   if (pen && park.views.length === 0) {
@@ -145,6 +160,11 @@ function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
 function buildSteps(act: BuildAct, layout: Layout): BuilderCommand[] {
   const park = act.park
   const out: BuilderCommand[] = []
+  // A view the plan does not have (a random player's demo view, say) comes up first: it may stand off the walk.
+  for (const view of park.views) {
+    const planned = layout.views.some((v) => penAt(park, layout, v.pen) === view.pen && v.kind === view.kind && v.cells[0] === view.cells[0])
+    if (!planned) out.push({ kind: 'remove', target: { kind: 'view', view: view.id } })
+  }
   layout.pens.forEach((pen, i) => {
     if (penAt(park, layout, i) === null) out.push({ kind: 'placePen', species: pen.species, corner: pen.corner, errand: pen.errand })
   })
@@ -155,8 +175,10 @@ function buildSteps(act: BuildAct, layout: Layout): BuilderCommand[] {
   })
   // The walk grows from its end: the next run of path up to a glass tunnel, or the tunnel itself.
   const walk = park.walk
-  const prefix = walk.every((c, i) => layout.walk[i] === c)
-  if (prefix && walk.length < layout.walk.length) {
+  const shared = walk.findIndex((c, i) => layout.walk[i] !== c)
+  // Cells laid off the plan (a random player's) come up again before the walk goes on.
+  if (shared >= 0) out.push({ kind: 'trimWalk', count: walk.length - shared })
+  else if (walk.length < layout.walk.length) {
     const next = layout.walk[walk.length] as SiteCell
     const glass = layout.views.find((v) => v.kind === 'glass' && v.cells[0] === next)
     const pen = glass ? penAt(park, layout, glass.pen) : null
@@ -206,7 +228,7 @@ function buildSteps(act: BuildAct, layout: Layout): BuilderCommand[] {
  */
 export function nextBuilderInput(state: SeedAct | BuildAct, plan: PersonaPlan): BuilderInput | null {
   if (state.walk) return { kind: 'walk', input: penWalkAutopilot(state.walk) }
-  const layout = layoutOf(state.park, plan.park)
+  const layout = [plan.park, ...plan.fallbackParks].reduce<Layout | null>((found, park) => found ?? layoutOf(state.park, park), null)
   if (!layout) return null
   const round = state.act === 'seed' ? 'seed' : state.round
   const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout)

@@ -48,8 +48,18 @@ export function legalInputs(state: GameState): LegalInputs {
         return legalOperationsInputs(state)
       case 'ipo':
         return [{ act: 'ipo', input: { kind: 'continue' } }]
-      case 'breach':
-        return [{ act: 'breach', input: IDLE_INPUT }]
+      case 'breach': {
+        // advanceBreach refuses nothing; these are the moves a random player needs to get anywhere.
+        const choices = state.breach.phase === 'atStrongpoint' && state.level.ending.containOffered ? (['contain', 'escape'] as const) : []
+        return [
+          IDLE_INPUT,
+          { ...IDLE_INPUT, moveZ: 1 },
+          { ...IDLE_INPUT, yawDelta: Math.PI / 4 },
+          { ...IDLE_INPUT, fire: true },
+          { ...IDLE_INPUT, use: true },
+          ...choices.map((choose) => ({ ...IDLE_INPUT, choose })),
+        ].map((input) => ({ act: 'breach', input }) as const)
+      }
       case 'ending':
         return []
     }

@@ -35,6 +35,8 @@ export interface EntityView {
   /** For `span` assets: metres along x to cover by repeating bays. */
   readonly length: number | null
   readonly tint: 'none' | 'ghostOk' | 'ghostBad' | 'highlight' | 'stunned' | 'dim'
+  /** Which of the asset's looks to draw (AssetDef.make's `variant`): a member's MemberId, a guest's outfit. Absent means 0. */
+  readonly variant?: number
 }
 
 export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'

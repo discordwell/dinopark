@@ -8,7 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
-import { AMMO, PLAYER } from '../data/breach.ts'
+import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
 import { BOT } from '../data/bot.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
@@ -26,16 +26,16 @@ import { createRng } from '../rng.ts'
  */
 const fieldMemo = new WeakMap<BreachLevel, Map<string, Float32Array>>()
 
-function fieldTo(level: BreachLevel, goal: Vec2): Float32Array {
+function fieldTo(level: BreachLevel, goal: Vec2, avoid: readonly SiteCell[] = []): Float32Array {
   let byGoal = fieldMemo.get(level)
   if (!byGoal) {
     byGoal = new Map()
     fieldMemo.set(level, byGoal)
   }
-  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}`
+  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${avoid.join(',')}`
   let field = byGoal.get(key)
   if (!field) {
-    field = dijkstra(level, levelNav(level), goal)
+    field = dijkstra(level, levelNav(level), goal, new Set(avoid))
     byGoal.set(key, field)
   }
   return field
@@ -52,7 +52,7 @@ const navCentre = (nav: NavGrid, k: number): Vec2 => ({
   z: nav.origin.z + (Math.floor(k / nav.cols) + 0.5) * nav.cellSize,
 })
 
-function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2): Float32Array {
+function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, avoid: ReadonlySet<SiteCell>): Float32Array {
   const n = nav.cols * nav.rows
   const dist = new Float32Array(n).fill(Infinity)
   const slow = new Set(level.geometry.slowCells)
@@ -60,6 +60,7 @@ function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2): Float32Array {
   for (let k = 0; k < n; k++) {
     const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
     if (cell !== null && slow.has(cell)) weight[k] = 1 / PLAYER.forestSpeedFactor
+    if (cell !== null && avoid.has(cell)) weight[k] = BOT.avoidCost
   }
   // The goal, or the nearest walkable cell to it when the goal stands in a blocked one.
   let start = navIndex(nav, goal)
@@ -201,18 +202,57 @@ function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, goal: Ve
   let k = navIndex(nav, from)
   if (k < 0) return goal
   if (!Number.isFinite(field[k] as number)) {
+    // Pressed against a wall, the player's own nav cell is blocked: step out to the nearest open
+    // cell, which is on the player's side of the wall, rather than the lowest one, which may not be.
     const reachable = around(nav, k, 2).filter((m) => Number.isFinite(field[m] as number))
     if (reachable.length === 0) return goal
-    k = reachable.reduce((a, b) => ((field[a] as number) <= (field[b] as number) ? a : b))
+    const d = (m: number): number => distance(navCentre(nav, m), from)
+    k = reachable.reduce((a, b) => (d(a) < d(b) || (d(a) === d(b) && (field[a] as number) <= (field[b] as number)) ? a : b))
     return navCentre(nav, k)
   }
+  // Down the field, then aim at the farthest of the next few cells the player can walk straight to.
+  let aim = navCentre(nav, k)
   for (let step = 0; step < BOT.lookaheadNavCells; step++) {
     let best = k
-    for (const m of around(nav, k, 1)) if ((field[m] as number) < (field[best] as number)) best = m
-    if (best === k) return goal
+    for (const m of steps(nav, k)) if ((field[m] as number) < (field[best] as number)) best = m
+    if (best === k) return clearLine(nav, from, goal) ? goal : aim
     k = best
+    const centre = navCentre(nav, k)
+    if (step > 0 && !clearLine(nav, from, centre)) break
+    aim = centre
   }
-  return navCentre(nav, k)
+  return aim
+}
+
+/** The cells one move from `k`: four ways, and diagonals only past two open cells (as the field was built). */
+function steps(nav: NavGrid, k: number): number[] {
+  const { cols, rows, blocked } = nav
+  const i = k % cols
+  const j = (k - i) / cols
+  const west = i > 0 && !blocked[k - 1]
+  const east = i < cols - 1 && !blocked[k + 1]
+  const north = j > 0 && !blocked[k - cols]
+  const south = j < rows - 1 && !blocked[k + cols]
+  const out: number[] = []
+  if (west) out.push(k - 1)
+  if (east) out.push(k + 1)
+  if (north) out.push(k - cols)
+  if (south) out.push(k + cols)
+  if (north && west) out.push(k - cols - 1)
+  if (north && east) out.push(k - cols + 1)
+  if (south && west) out.push(k + cols - 1)
+  if (south && east) out.push(k + cols + 1)
+  return out
+}
+
+/** Whether every nav cell under the segment, sampled at a quarter cell, is open. */
+function clearLine(nav: NavGrid, a: Vec2, b: Vec2): boolean {
+  const n = Math.ceil((distance(a, b) / nav.cellSize) * 4)
+  for (let s = 1; s <= n; s++) {
+    const k = navIndex(nav, { x: a.x + ((b.x - a.x) * s) / n, z: a.z + ((b.z - a.z) * s) / n })
+    if (k < 0 || nav.blocked[k]) return false
+  }
+  return true
 }
 
 // ---------------------------------------------------------------- the bot
@@ -230,8 +270,8 @@ const FODDER_HOSTILE: ReadonlySet<Actor['mode']> = new Set(['alert', 'stalk', 'c
 type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoint' | 'gate'; readonly cell: SiteCell }
 
 /** Walk toward a goal over the nav grid; sprint when told. */
-function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean): FirstPersonInput {
-  const field = fieldTo(level, goal.at)
+function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean, avoid: readonly SiteCell[] = []): FirstPersonInput {
+  const field = fieldTo(level, goal.at, avoid)
   const point = nextPoint(level, field, b.player.at, goal.at)
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint }
 }
@@ -309,8 +349,11 @@ function contain(act: BreachAct): FirstPersonInput {
   const gate: Goal = { at: cellCentreWorld(gateCell, level.cellWorldMetres), why: 'gate', cell: gateCell }
   const pen = act.park.pens.find((p) => p.id === level.headline.pen)
   const cells = new Set(pen ? penCells(pen) : [])
-  if (distance(b.player.at, gate.at) > PLAYER.useRangeMetres * BOT.useRangeShare) {
-    return walkTo(level, b, gate, false)
+  const away = distance(b.player.at, gate.at)
+  if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
+    // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
+    const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
+    return walkTo(level, b, gate, sprint, [...cells].filter((c) => c !== gateCell))
   }
   const lured = b.activeFlares.some((f) => {
     const cell = cellOfWorld(f.at, level.cellWorldMetres)
@@ -332,15 +375,28 @@ function contain(act: BreachAct): FirstPersonInput {
 }
 
 /**
+ * One tick of a scripted step (playtest.ts): shoot fodder that comes at you, hold use within reach
+ * of a relay, otherwise walk to the cell, sprinting while the headline strikes. Never a flare.
+ */
+export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number): FirstPersonInput {
+  const { level, breach: b } = act
+  const coming = b.rounds > 0 ? target(level, b) : null
+  if (coming && FODDER_HOSTILE.has(coming.mode)) return shoot(act, coming, skill)
+  const at = cellCentreWorld(cell, level.cellWorldMetres)
+  if (why === 'relay' && distance(b.player.at, at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
+  const striking = b.headline.phase === 'striking' && b.player.inside === null
+  return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking)
+}
+
+/**
  * One tick of the breach. Pure: the same state and skill give the same input (aim error is drawn
  * from the level's seed and the tick). `skill` (0.3 to 0.7) sets aim and caution: a careful
- * player refills sooner and chooses escape; one above 0.5 chooses contain when offered.
+ * player refills sooner. `atStrongpoint` is the choice it makes there when contain is offered (r92).
  */
-export function nextBreachInput(act: BreachAct, skill: number): FirstPersonInput {
+export function nextBreachInput(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape'): FirstPersonInput {
   const { level, breach: b } = act
-  if (b.phase === 'atStrongpoint') {
-    return { ...IDLE_INPUT, choose: level.ending.containOffered && skill > BOT.containSkill ? 'contain' : 'escape' }
-  }
+  // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
+  if (b.phase === 'atStrongpoint') return { ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 ? atStrongpoint : 'escape' }
 
   const stations = [...level.stations.map((s) => s.cell), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
 
