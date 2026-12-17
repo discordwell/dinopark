@@ -150,14 +150,20 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day.
 60. An IPO valuation of $900M or more (R24) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
-### 2.9 The breach: the bunker
+### 2.9 The breach: the bunker and the opening scene
 
-61. At the IPO bell the screen cuts to first person in the bunker and the headline breaks in; if the headline is a dilophosaurus or a velociraptor, its pack's alpha breaks in, one larger animal that follows every headline rule, and the rest of its pen is loose.
-62. The detail in the bunker is the six less the injured, and the first of them in roster order is your companion, who always leaves the bunker with you.
-63. The cull kills as many of the others as the headline's strength, one fewer with a bolt hole, and the seed chooses who.
+61. At the IPO bell the screen cuts to first person in the bunker and the headline breaks in; if the headline is a dilophosaurus or a velociraptor, its pack's alpha breaks in, one larger animal that follows every headline rule, and the rest of its pen is loose. **Amended by R41, R51:** the cut puts you in the command center's dome, facing the console, and the breach opens with a scene in beats: `dome`, `tunnel`, `door`, `outside`, `map`, then the breach proper (`sneak`, the `crossing` phase). The inside is one fixed plan in metres for every park (`OPENING_PLAN`, src/core/data/opening.ts): a dome of radius 8 m, a tunnel 24 m long and 2.4 m wide at its back, and a door at the tunnel's end on the edge between the command center's cell and the cell outside it, facing out. The park's animals and the headline wait until the opening ends.
+61a. **(R41, R51) `dome`.** You can look from the cut. One second after it the claw breaks through the dome above the console; 0.6 s later it has the member in the room (rule 62), and from then you can move. You stand 35.5 m from the door.
+61b. **(R51) `tunnel`.** 1.3 s after the grab a velociraptor drops through the claw's hole and runs at you at 5 m/s, faster than your 3 m/s walk and slower than your 6 m/s sprint; in the dome with you in the tunnel it makes for the tunnel's mouth. If it comes within 1.2 m of you, you die.
+61c. **(R51) `door`.** Within 1.5 m of the door, holding use shuts it in 1.5 s; letting go keeps how far it is shut. Shut, you are outside, 2 m beyond it in the cell outside the command center. Measured with a scripted runner (`.audit/tools/opening-margin.ts` in the gameplay lane): running at once you shut it with the raptor 8.9 m behind; standing 1.25 s first, 2.5 m behind; standing 1.5 s or more, it catches you.
+61d. **(R51) A death in the opening** restarts it at the grab, where you stood at the cut, with the claw holding the member. It costs no member, is no reload and is not on the ending card.
+61e. **(R41, R51) `outside`.** The game owns the view for 4 s and turns it from the door to a large animal taking a small one. The level places the pair three cells out from the door along the way it faces (the nearest walkable cell to that point ahead of the door): the park's tyrannosaurus if it has one, else the headline's species, and a compy. The compy runs 9 m across the door's line; the large one lunges 6 m from 1.6 s and bites at 2.4 s (`CHOMP`).
+61f. **(R51) `map`.** The map lies on the ground at the door; holding use within 2 m of it picks it up and ends the opening. The roll call (rule 66) plays then, the door save is made where you stand, and the door's grace (R30) starts.
+62. The detail in the bunker is the six less the injured, and the first of them in roster order is your companion, who always leaves the bunker with you. **Overturned by R52:** the first present member in roster order is the one in the room with you, and the claw takes them. You leave alone.
+63. The cull kills as many of the others as the headline's strength, one fewer with a bolt hole, and the seed chooses who. **Amended by R52:** the cull is the headline's strength, one fewer with a bolt hole, and never fewer than one; the member in the room is its first, and the seed chooses the rest from the others, who die off screen (the roll call: "no answer").
 64. Each of your first two risky acts sends one cull survivor other than the companion to wait at a security station: the member the act named if they survived, otherwise the first unassigned survivor in roster order, to the station farthest from the bunker door by walking distance first and the next farthest second, or both to one station if there is only one.
-65. Every other survivor leaves the bunker with you.
-66. At the bunker door a radio roll call names every survivor, the station where each one waits and the risky act that sent them there, then the injured and the dead.
+65. Every other survivor leaves the bunker with you. **Overturned by R52:** every other survivor staffs a station, in roster order over the stations from the nearest to the door outward, cycling. The first one you find is your first companion.
+66. At the bunker door a radio roll call names every survivor, the station where each one waits and the risky act that sent them there, then the injured and the dead. **Amended by R51:** the roll call plays when you pick the map up.
 67. You leave the bunker with 12 rounds and one flare, and you never carry more than one flare (R17).
 
 ### 2.10 The breach: the park as a level
@@ -380,7 +386,9 @@ lower cell index.
 5. **Territories.** For each loose large animal other than the headline, every
    walkable cell within 5 cells (Chebyshev) of its pen. Output: `territories`.
 6. **Detail.** Remove members injured in operations. The first remaining member in
-   roster order is the companion. The cull count is the headline's strength, minus one
+   roster order is the companion. **(R52: that member is the one in the room, the first of the
+   cull; the cull is the strength less a bolt hole and at least one; every other survivor not
+   sent by a risky act staffs a station, nearest the door first. Nobody is with you.)** The cull count is the headline's strength, minus one
    for a bolt hole, at most the others' number; a Fisher–Yates shuffle of the others
    (one draw per swap) picks the culled from its front. For each of the first two risk
    acts, in order, take the act's member if they survived and are not the companion,

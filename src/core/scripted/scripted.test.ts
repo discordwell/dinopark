@@ -71,7 +71,8 @@ describe("section 9's paper playtest", () => {
     const b = result.act.breach
     expect(b.hits).toEqual([])
     expect(b.reloads).toBe(0)
-    expect(b.withYou).toEqual([memberId(0), memberId(2)])
+    // R52: the claw took Okafor; Lindqvist waited at the east station and Dana at the west.
+    expect(b.withYou).toEqual([memberId(5), memberId(2)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])

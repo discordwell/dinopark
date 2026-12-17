@@ -24,6 +24,7 @@ import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { describeRefusal } from '../../src/core/park/commands.ts'
 import { levelNav } from '../../src/level/geometry.ts'
 import { scriptedInput } from '../../src/core/scripted/run.ts'
+import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import type { Persona } from '../../src/core/scripted/personas.ts'
 import { THRILL_SEEKER, type ParkPlan } from '../../src/testing/parks.ts'
 import { idsOf, seedSteps, seriesASteps } from './plan.ts'
@@ -198,6 +199,8 @@ function breachBot(start: BreachAct): BreachBot {
         pathFor = -1
         visited = new Set([...visited].filter((i) => goals[i]?.kind === 'station' && b.save.at === (goals[i] as { cell: SiteCell }).cell))
       }
+      // R51: the opening scene, played tick by tick as the scripted player plays it.
+      if (b.opening !== null) return hold(nextOpeningInput(state), TICK, 'opening')
       if (b.phase === 'atStrongpoint') return hold({ ...IDLE_INPUT, choose: 'escape' }, TICK, 'escape')
       // A large animal swinging or charging close by: a flare ends its attack (r82). Without it a
       // stegosaurus beside the path swings on every pass, and every reload walks into it again.

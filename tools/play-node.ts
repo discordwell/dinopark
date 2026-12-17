@@ -126,6 +126,7 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   const shares = covered.map((c) => c.touredPublicCells / Math.max(1, c.publicCells))
   console.log(`\n-- ${persona} / ${profile}: ${breached.length} breaches, ${pct(ended.length, breached.length)} finished; endings ${JSON.stringify(tally(ended, (r) => [r.ending ?? '?']))}`)
   console.log(`breach minutes: median ${f1(median(minutes))}, p10 ${f1(quantile(minutes, 0.1))}, p90 ${f1(quantile(minutes, 0.9))} (min ${f1(Math.min(...minutes))}, max ${f1(Math.max(...minutes))})`)
+  console.log(`opening (R51): deaths a run ${per((r) => r.counts.openingDeath ?? 0)}; seconds from the cut to the map: median ${f1(median(breached.map((r) => (r.counts.openingTick ?? 0) / TICK_HZ)))}, max ${f1(Math.max(...breached.map((r) => (r.counts.openingTick ?? 0) / TICK_HZ)))}`)
   console.log(`player deaths a run: ${per((r) => r.playerDeaths)}; member deaths a run: ${per((r) => r.memberDeaths)}`)
   console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
   console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
