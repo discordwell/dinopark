@@ -134,13 +134,15 @@ describe('stations, relays and the ending', () => {
   withAnimals('holding use at a relay for 10 seconds turns it on (r77)', () => {
     const relay = corridorPoint(12, 10)
     const near = (a: BreachAct) => distance(a.breach.player.at, relay) < PLAYER.useRangeMetres / 2
-    // Okafor with you, as if met: the relay's pack wakes as the hold starts (R19) and one leap lands on him.
-    const opened = startAct()
-    const there = play({ ...opened, breach: { ...opened.breach, withYou: [memberId(0)] } }, faceEast, near, 120 * TICK_HZ)
+    // Alone (Dana, met at the station, left behind): R72, the relay's compies scatter from its noise and
+    // go back to their food; nobody is hurt.
+    const there = play(startAct(), faceEast, near, 120 * TICK_HZ)
     if (there.act !== 'breach') throw new Error(`left the breach for ${there.act}`)
-    const held = play(there, () => ({ ...IDLE_INPUT, use: true }), (a) => a.breach.relaysOn[0] === true, (HOLDS.relaySeconds + 1) * TICK_HZ)
+    const alone: BreachAct = { ...there, breach: { ...there.breach, withYou: [], party: [] } }
+    const held = play(alone, () => ({ ...IDLE_INPUT, use: true }), (a) => a.breach.relaysOn[0] === true, (HOLDS.relaySeconds + 1) * TICK_HZ)
     if (held.act !== 'breach') throw new Error(`left the breach for ${held.act}`)
     expect(held.breach.relaysOn).toEqual([true])
+    expect(held.breach.hits).toEqual([])
   })
 
   test('the share: 100% contain, 35% escape, less 10 per death, never below 5% (r94)', () => {

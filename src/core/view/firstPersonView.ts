@@ -370,13 +370,14 @@ const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'comp
 
 /**
  * Seconds since this warning began, from the rules' clocks: its sight clock past the warning mark,
- * its relay's countdown, or the companion clock past its warning (which all of a companion warning
+ * the countdown of the loud act that woke it, or the companion clock past its warning (which all of a companion warning
  * share, so a pack rises together).
  */
 function warnedFor(att: ActorAttention, companion: number): number | null {
   if (att.state !== 'warning') return null
   if (att.by === 'sight') return Math.max(0, att.noticed - HUNTER_SIGHT.warnSeconds)
-  if (att.by === 'relay') return Math.max(0, TRUCE.relayWarnSeconds - att.seconds)
+  // R73: any loud act wakes its nearest pack through the same warning a relay's did (R61).
+  if (att.by === 'shot' || att.by === 'sprint' || att.by === 'flare' || att.by === 'relay') return Math.max(0, TRUCE.wakeWarnSeconds - att.seconds)
   if (att.by === 'companion') return Math.max(0, companion - COMPANION.warnSeconds)
   return null
 }

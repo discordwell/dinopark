@@ -10,6 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { packId, seedOf, tickOf } from '../ids.ts'
+import { distance } from '../geom/vec2.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { corridorBreachState, corridorLevel, corridorPoint, corridorWithAnimal } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -22,8 +23,10 @@ const level = corridorLevel()
 const m = level.cellWorldMetres
 const player = corridorBreachState(level).player
 const at = (x: number, y: number, over: Partial<PlayerState> = {}): PlayerState => ({ ...player, at: corridorPoint(x, y), ...over })
-/** The corridor's compy pack at (12, 10) and a second one at (17, 10). */
-const twoPacks: BreachLevel = { ...level, packs: [...level.packs, { ...(level.packs[0] as BreachLevel['packs'][number]), id: packId(1), cell: cell(17, 10) }] }
+/** The corridor with its pack at (12, 10) made velociraptors: R72 leaves the compies out of every loud act. */
+const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+/** The raptor pack at (12, 10) and a second one at (17, 10). */
+const twoPacks: BreachLevel = { ...raptors, packs: [...raptors.packs, { ...(raptors.packs[0] as BreachLevel['packs'][number]), id: packId(1), cell: cell(17, 10) }] }
 
 function base(lvl: BreachLevel, over: Partial<AnimalTickInput>): AnimalTickInput {
   const actors = over.actors ?? spawnActors(lvl)
@@ -83,21 +86,23 @@ describe('R43: the truce is the resting state', () => {
 })
 
 describe('R54: loud acts', () => {
-  test('a shot makes every pack within its reach hostile and brings it; a pack beyond hears nothing', () => {
+  test('a shot wakes the nearest pack that hears it, through its warning; a pack beyond hears nothing', () => {
     const r = run(twoPacks, { player: at(9, 10), noises: [noise('shot', 9, 10)] }, 1)
     const actors = spawnActors(twoPacks)
     const near = actors.filter((a) => a.pack === packId(0)).map((a) => r.attention[a.id]?.state)
     const far = actors.filter((a) => a.pack === packId(1)).map((a) => r.attention[a.id]?.state)
-    expect(near).toEqual(['hostile', 'hostile', 'hostile'])
+    expect(near).toEqual(['warning', 'warning', 'warning'])
     expect(r.attention[0]?.by).toBe('shot')
     expect(far).toEqual(['ignoring', 'ignoring', 'ignoring'])
-    expect(r.events).toContainEqual({ kind: 'packAlerted', pack: packId(0) })
+    const later = run(twoPacks, { player: at(9, 10), noises: [noise('shot', 9, 10)] }, Math.round((TRUCE.wakeWarnSeconds + 0.2) * TICK_HZ))
+    expect(statesOf(later.attention.slice(0, 3))).toEqual(['hostile', 'hostile', 'hostile'])
+    expect(later.actors.slice(0, 3).every((a) => a.mode === 'stalk')).toBe(true)
   })
 
   test('a sprint is heard close by; a walk is not', () => {
-    const ran = run(level, { player: at(11, 10), noises: [noise('sprint', 11, 10)] }, 1)
-    expect(statesOf(ran.attention).every((s) => s === 'hostile')).toBe(true)
-    const walked = run(level, { player: at(11, 10) }, 1)
+    const ran = run(raptors, { player: at(11, 10), noises: [noise('sprint', 11, 10)] }, 1)
+    expect(statesOf(ran.attention).every((s) => s === 'warning')).toBe(true)
+    const walked = run(raptors, { player: at(11, 10) }, 1)
     expect(statesOf(walked.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
@@ -127,11 +132,84 @@ describe('R54: loud acts', () => {
     // You shoot and step into the station: the pack comes, loses you, and after the shot's time ignores you again.
     const safe = at(10, 10, { inside: cell(10, 10) })
     const seconds = TRUCE.noise.shot.seconds
-    const r = run(level, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((seconds + 1) * TICK_HZ))
+    const r = run(raptors, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((TRUCE.wakeWarnSeconds + seconds + 1) * TICK_HZ))
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
     expect(r.actors.every((a) => a.mode === 'feeding')).toBe(true)
-    const early = run(level, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((seconds - 1) * TICK_HZ))
+    const early = run(raptors, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((TRUCE.wakeWarnSeconds + seconds - 1) * TICK_HZ))
     expect(statesOf(early.attention).every((s) => s === 'hostile')).toBe(true)
+  })
+})
+
+describe('R73: one act wakes one thing', () => {
+  /** Two raptor packs both within a shot's reach of (14, 10): the corridor's at (12, 10), 2 cells off, and one at (15, 10), 1 cell off. */
+  const both: BreachLevel = { ...raptors, packs: [...raptors.packs, { ...(raptors.packs[0] as BreachLevel['packs'][number]), id: packId(1), cell: cell(15, 10) }] }
+  const byPack = (r: { attention: readonly ActorAttention[] }, pack: number) => spawnActors(both).filter((a) => a.pack === packId(pack)).map((a) => r.attention[a.id]?.state)
+
+  test('of two packs that hear a shot, only the nearer wakes', () => {
+    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), noises: [noise('shot', 14, 10)] }, 1)
+    expect(byPack(r, 1)).toEqual(['warning', 'warning', 'warning'])
+    expect(byPack(r, 0)).toEqual(['ignoring', 'ignoring', 'ignoring'])
+  })
+
+  test('a second shot while the first pack is awake and hears it wakes nobody new; once it is gone, the next shot wakes the next', () => {
+    const shots = (t: number): Partial<AnimalTickInput> => ({ noises: t % TICK_HZ === 0 ? [noise('shot', 14, 10)] : [] })
+    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), noises: [noise('shot', 14, 10)] }, 10 * TICK_HZ, shots)
+    expect(byPack(r, 1)).toEqual(['hostile', 'hostile', 'hostile'])
+    expect(byPack(r, 0)).toEqual(['ignoring', 'ignoring', 'ignoring'])
+    const gone = r.actors.map((a) => (a.pack === packId(1) ? { ...a, mode: 'dead' as const } : a))
+    const next = run(both, { player: at(14, 10, { inside: cell(10, 10) }), actors: gone, attention: r.attention, noises: [noise('shot', 14, 10)] }, 1)
+    expect(byPack(next, 0)).toEqual(['warning', 'warning', 'warning'])
+  })
+
+  test('the pack you hit comes at once, and no other wakes', () => {
+    const target = spawnActors(both).find((a) => a.pack === packId(0))
+    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), shotHit: target?.id ?? null, noises: [noise('shot', 14, 10)] }, 1)
+    expect(byPack(r, 0)).toEqual(['hostile', 'hostile', 'hostile'])
+    expect(byPack(r, 1)).toEqual(['ignoring', 'ignoring', 'ignoring'])
+  })
+})
+
+describe('R72: the small ones never hunt you for noise', () => {
+  const loud = ['shot', 'sprint', 'flare', 'relay'] as const
+  test.each(loud)('a %s beside a compy pack scatters it from where it was, and it never turns on you', (kind) => {
+    const r = run(level, { player: at(11, 10), noises: [noise(kind, 11, 10)] }, 1)
+    expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+    expect(r.events.some((e) => e.kind === 'packAlerted')).toBe(false)
+    const scattered = r.events.flatMap((e) => (e.kind === 'scatter' ? [e] : []))
+    expect(scattered.map((e) => e.actor).sort()).toEqual(spawnActors(level).map((a) => a.id))
+    expect(scattered.every((e) => e.noise === kind && e.from.x === corridorPoint(11, 10).x)).toBe(true)
+    expect(r.actors.every((a) => a.mode === 'flee')).toBe(true)
+  })
+
+  test('scattered, they run away from the act, then go back to their food; nobody is hurt', () => {
+    const start = spawnActors(level)
+    const from = corridorPoint(11, 10)
+    const fled = run(level, { player: at(11, 10), noises: [noise('shot', 11, 10)] }, 2 * TICK_HZ)
+    fled.actors.forEach((a, i) => expect(distance(a.at, from)).toBeGreaterThan(distance((start[i] as typeof a).at, from) + 5))
+    const back = run(level, { player: at(9, 10), noises: [noise('shot', 11, 10)] }, 20 * TICK_HZ)
+    expect(back.actors.every((a) => a.mode === 'feeding')).toBe(true)
+    expect(back.hits).toEqual([])
+  })
+
+  test('a compy you shoot scatters with its pack; it does not come for you', () => {
+    const actors = spawnActors(level)
+    const r = run(level, { player: at(10, 10), shotFrom: at(10, 10).at, shotHit: actors[0]?.id ?? null, noises: [noise('shot', 10, 10)] }, 3 * TICK_HZ)
+    expect(r.events.some((e) => e.kind === 'packAlerted' || e.kind === 'leap')).toBe(false)
+    expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+  })
+
+  test('a gallimimus flock scatters from a shot too', () => {
+    const flock = corridorWithAnimal('gallimimus', 'loose')
+    const p = { ...player, at: { x: 22 * m, z: 14 * m - 2 * m } }
+    const r = run(flock, { player: p, noises: [{ kind: 'shot', at: p.at, cells: TRUCE.noise.shot.cells }] }, 1)
+    expect(r.events.some((e) => e.kind === 'scatter')).toBe(true)
+    expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+  })
+
+  test('the companion still turns them on you', () => {
+    const r = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, 1)
+    expect(statesOf(r.attention).every((s) => s === 'hostile')).toBe(true)
+    expect(r.attention[0]?.by).toBe('companion')
   })
 })
 
@@ -152,9 +230,17 @@ describe('R54: large animals under the truce', () => {
     expect(r.events.some((e) => e.kind === 'charge')).toBe(true)
   })
 
-  test('made hostile by a shot, it charges as before', () => {
+  // R73: a loud act wakes the nearest hunter that hears it; a plant-eater only hurts what blunders into it.
+  test('a shot in its ground does not turn it on you', () => {
     const p = { ...player, at: { x: penMiddle.x, z: penMiddle.z - 3 * m } }
     const r = run(lvl, { player: p, noises: [{ kind: 'shot', at: p.at, cells: TRUCE.noise.shot.cells }] }, 15 * TICK_HZ)
+    expect(r.events.some((e) => e.kind === 'charge')).toBe(false)
+    expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+  })
+
+  test('made hostile by the companion, it charges as before', () => {
+    const p = { ...player, at: { x: penMiddle.x, z: penMiddle.z - 3 * m } }
+    const r = run(lvl, { player: p, companion: { stage: 'break', at: p.at } }, 15 * TICK_HZ)
     expect(r.events.some((e) => e.kind === 'charge')).toBe(true)
   })
 })

@@ -345,6 +345,8 @@ export type BreachEvent =
   | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }
   /** R54: a loud act this tick, where it was and how far it carries. */
   | { readonly kind: 'noise'; readonly noise: Noise }
+  /** R72: a small one (a compy or gallimimus) that heard a loud act runs from it: who, where it stood, where the act was and what it was. One event an animal. */
+  | { readonly kind: 'scatter'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2; readonly noise: NoiseKind }
   /** R62: a member you left waiting at a station's door. */
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door' }

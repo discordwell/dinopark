@@ -59,7 +59,8 @@ function follow(m: PartyMember, leader: Vec2, trail: readonly TrailPoint[], gap:
     const point = trail.find((p) => p.seq === next)
     const to = point?.at ?? leader
     const gap = distance(at, to)
-    if (gap > 1e-9) facing = Math.atan2(-(to.x - at.x), -(to.z - at.z))
+    // `+ 0` turns atan2's -0 (due north) into 0: JSON writes -0 as 0, and state must round-trip.
+    if (gap > 1e-9) facing = Math.atan2(-(to.x - at.x), -(to.z - at.z)) + 0
     if (gap <= budget) {
       at = to
       budget -= gap
