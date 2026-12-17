@@ -61,7 +61,7 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return [cue('radio.chatter', atCell(event.station), 0.6)]
     case 'memberWaits':
       return [cue('radio.chatter', atCell(event.station), 0.4)]
-    // the opening (R51, R64); src/core/view/opening.ts momentsOf hears the same moments from state
+    // the opening (R51, R64); src/core/view/opening.ts momentsOf hears the thump, the raptor's chitter and the bite
     case 'clawTear':
       return [cue('animal.roar', ground(event.at)), cue('door.open', ground(event.at))]
     case 'grab':
@@ -71,7 +71,8 @@ function cuesOf(event: GameEvent): SoundCue[] {
     case 'doorSlam':
       return [cue('animal.charge', ground(event.at)), cue('door.open', ground(event.at), 0.6)]
     case 'chomp':
-      return [cue('animal.die', ground(event.at))]
+      // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
+      return []
     // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes
     case 'attention':
       if (event.state === 'warning') return [cue('pack.chitter', ground(event.at), 0.5)]

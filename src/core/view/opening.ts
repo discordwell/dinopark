@@ -345,22 +345,19 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   const push = (name: string, then: number, cues: readonly SoundCue[]) => {
     if (then >= from && recent(o.sinceCut, then)) cues.forEach((c, i) => out.push({ key: `${name}:${o.deaths}:${i}`, cue: c }))
   }
+  // The tear, the grab, the raptor's drop and the door's slam are heard from the rules' events
+  // (clawTear, grab, raptorDrop, doorSlam in src/core/view/sounds.ts); the bite is heard here, when the drawn jaws close.
   push('thump', SHAKES.thump.at, [cue('animal.charge', hole, 0.8)])
-  push('tear', OPENING.clawSeconds, [cue('animal.roar', hole), cue('door.open', hole)])
-  push('grab', GRAB_AT, [cue('member.shout', hole)])
-  push('raptor', RAPTOR_AT, [cue('pack.chitter', hole)])
   if (o.raptor && o.doorShut < 1) {
     const k = Math.floor((o.sinceCut - RAPTOR_AT) / SET.chitterSeconds)
     if (k >= 1) push(`chitter${k}`, RAPTOR_AT + k * SET.chitterSeconds, [cue('pack.chitter', on(o.raptor.at, 1), 0.7)])
   }
   if (o.doorShut > 0 && o.beat === 'door') push('door', o.sinceCut - o.doorShut * OPENING.doorShutSeconds, [cue('door.open', at(level, { u: 0, v: 0 }, 1), 0.7)])
-  const door = at(level, { u: 0, v: 0 }, 1)
   const outside = pairSeconds(o)
   const pair = stagedPair(level, o)
   const after = (name: string, then: number, cues: readonly SoundCue[]) => {
     if (o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door' && recent(outside, then)) cues.forEach((c, i) => out.push({ key: `${name}:${i}`, cue: c }))
   }
-  after('slam', 0, [cue('animal.charge', door), cue('door.open', door, 0.6)])
   if (pair) {
     after('lunge', CHOMP.lungeSeconds + PAIR_LAG, [cue('animal.roar', on(pair.bite, 3))])
     after('bite', CHOMP.biteSeconds + PAIR_LAG + SET.strikeSeconds, [cue('animal.die', on(pair.bite, 1))])
