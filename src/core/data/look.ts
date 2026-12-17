@@ -405,6 +405,8 @@ export const WARNING = {
   hissVolume: 2,
   /** R55, R59: a warned animal hisses every this many seconds while it shadows you, each at its own moment. */
   hissEverySeconds: 2.4,
+  /** A pack hisses as one, its warned animals in turn, once every this many seconds (the sound lane, 2026-12-17). */
+  packHissEverySeconds: 1.2,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
   hissStagger: 0.53,
   /** Seconds a keyed sound stays listed in the view, so a slow frame still plays it (FirstPersonView.moments). */

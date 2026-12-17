@@ -343,7 +343,8 @@ describe('the truce on screen', () => {
     expect(settled(EYES.assets['animal.diplodocus'].settleSeconds + 0.1).map((g) => g.at.y)).toEqual([expect.closeTo(EYES.assets['animal.diplodocus'].warn[1]), expect.closeTo(EYES.assets['animal.diplodocus'].warn[1])])
   })
 
-  test('R55, R59: a warned animal hisses again and again while it shadows you, each its own moment; a hiss is listed once per occurrence', () => {
+  // The sound lane's finding (2026-12-17): a pack shadowing you hissed about four times a second, each animal on its own clock.
+  test('R55, R59: a warned pack hisses again and again while it shadows you, as one, its animals in turn; a hiss is listed once per occurrence', () => {
     const b = act.breach
     const compys = [0, 1, 2].map((i) => ({ id: actorId(i), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z + i }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }))
     const warned = { state: 'warning' as const, seconds: 0, by: 'companion' as const, noticed: 0 }
@@ -354,8 +355,10 @@ describe('the truce on screen', () => {
       for (const m of v.moments) if (!heard.has(m.key)) heard.set(m.key, tick)
     }
     const hisses = [...heard.keys()].filter((k) => k.startsWith('hiss:'))
-    // Each of the three about three times in three periods, and never two in the same tick.
-    expect(hisses.length).toBeGreaterThanOrEqual(8)
+    // The pack about once each packHissEverySeconds, each of the three in turn, never two in the same tick.
+    expect(hisses.length).toBeGreaterThanOrEqual(Math.floor(span / WARNING.packHissEverySeconds) - 1)
+    expect(hisses.length).toBeLessThanOrEqual(Math.ceil(span / WARNING.packHissEverySeconds) + 1)
+    expect(new Set(hisses.map((k) => k.split(':')[1])).size).toBe(3)
     expect(new Set([...heard.values()]).size).toBe(heard.size)
     const ignoring = breachView(withBreach({ actors: compys, attention: compys.map(() => ({ state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 })) }), [])
     expect(ignoring.moments).toEqual([])

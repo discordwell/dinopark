@@ -546,20 +546,29 @@ function eyeKind(att: ActorAttention | undefined): Glint['kind'] | null {
 }
 
 /**
- * R55, R59: each warned animal hisses again and again while it shadows you, each at its own moment of
- * the breach clock, so a pack hisses round you rather than in chorus. R55: when the companion clock
- * breaks, the nearest of the animals it turned call one after another, from where each stands.
+ * R55, R59: a warned animal hisses again and again while it shadows you, at its own moment of the
+ * breach clock. A pack hisses as one, its warned animals in turn from where each stands, so eight
+ * raptors round you are a hiss about every `packHissEverySeconds`, not a wall of them (the sound
+ * lane's finding, 2026-12-17). R55: when the companion clock breaks, the nearest of the animals it
+ * turned call one after another, from where each stands.
  */
 function truceMoments(b: BreachState): OpeningMoment[] {
   const seconds = b.tick / TICK_HZ
   const out: OpeningMoment[] = []
+  const groups = new Map<string, number[]>()
   b.actors.forEach((a, id) => {
     if (a.mode === 'dead' || b.attention[id]?.state !== 'warning') return
-    const offset = id * WARNING.hissStagger
-    const k = Math.floor((seconds - offset) / WARNING.hissEverySeconds)
-    const then = k * WARNING.hissEverySeconds + offset
-    if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(a.at, 0.5), volume: WARNING.hissVolume } })
+    const group = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
+    groups.set(group, [...(groups.get(group) ?? []), id])
   })
+  for (const ids of groups.values()) {
+    const every = ids.length > 1 ? WARNING.packHissEverySeconds : WARNING.hissEverySeconds
+    const offset = ids[0]! * WARNING.hissStagger
+    const k = Math.floor((seconds - offset) / every)
+    const then = k * every + offset
+    const id = ids[((k % ids.length) + ids.length) % ids.length]!
+    if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(b.actors[id]!.at, 0.5), volume: WARNING.hissVolume } })
+  }
   const turned = b.actors
     .map((a, id) => ({ a, id, att: b.attention[id] }))
     .filter(({ a, att }) => a.mode !== 'dead' && att?.state === 'hostile' && att.by === 'companion' && COMPANION.hostileSeconds - att.seconds < WARNING.callsAtMost * WARNING.callStagger + WARNING.momentWindow)
