@@ -14,7 +14,7 @@ import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
 import { errandPens, gapBetween, inspectedPens, occupancy, walkCheck } from './facts.ts'
-import { buildingCells, cashOf, neighbours, penCells, penSide, straightCells } from './footprint.ts'
+import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
 import { regulationOverlay } from './regulation.ts'
 
 export interface Applied {
@@ -152,12 +152,10 @@ const gapToPen = (cell: SiteCell, pen: PenState): number => gapBetween([cell], p
 
 const minStraight = (cell: SiteCell, cells: readonly SiteCell[]): number => Math.min(...cells.map((c) => straightCells(cell, c)))
 
-/** r16, r73: the hatch is the pen cell nearest the lab; the tunnel runs from the lab cell nearest it, across then down. */
-export function tunnelCells(lab: SiteCell, pen: PenState): SiteCell[] {
+/** r16, r73: the tunnel runs from the lab cell nearest the hatch (keeperHatch), across then down. */
+export function tunnelCells(lab: SiteCell, pen: PenState, glass: ReadonlySet<SiteCell>): SiteCell[] {
   const labCells = buildingCells('lab', lab)
-  const cells = penCells(pen)
-  let hatch = cells[0] as SiteCell
-  for (const c of cells) if (minStraight(c, labCells) < minStraight(hatch, labCells)) hatch = c
+  const hatch = keeperHatch(lab, pen, glass)
   let door = labCells[0] as SiteCell
   for (const c of labCells) if (straightCells(c, hatch) < straightCells(door, hatch)) door = c
   const out: SiteCell[] = []
@@ -357,7 +355,7 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       if (park.lab === null) return refuse({ code: 'missing', what: 'lab' })
       const existing = park.keeperTunnels.find((t) => t.pen === pen.id)
       if (existing) return refuse({ code: 'occupied', cells: existing.cells, by: 'pen' })
-      return { refusals: [], costM: tunnelCells(park.lab, pen).length * cellCost('keeperTunnel'), riskPoints: 0 }
+      return { refusals: [], costM: tunnelCells(park.lab, pen, glassCells(park)).length * cellCost('keeperTunnel'), riskPoints: 0 }
     }
 
     case 'remove': {
@@ -485,7 +483,7 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
     case 'placeTunnel': {
       const lab = park.lab as SiteCell
       const pen = findPen(park, command.pen) as PenState
-      return placed({ ...charged, keeperTunnels: [...park.keeperTunnels, { pen: pen.id, cells: tunnelCells(lab, pen) }] })
+      return placed({ ...charged, keeperTunnels: [...park.keeperTunnels, { pen: pen.id, cells: tunnelCells(lab, pen, glassCells(park)) }] })
     }
     case 'remove':
       return { park: removeTarget(charged, command.target), risk, events: [{ kind: 'removed', refundM: -check.costM }] }

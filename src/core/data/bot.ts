@@ -17,4 +17,55 @@ export const BOT = {
   aimToleranceRadians: 0.05,
   /** The walking cost of a nav cell the bot keeps out of (the headline's pen on the contain walk). */
   avoidCost: 20,
+  /** Outnumbered, it makes for a station within this many cells before fighting. */
+  outnumberedStationCells: 3,
 } as const
+
+/**
+ * R27: how a breach profile plays. `skilled` is the scripted player as it was: it reacts at once,
+ * never stops, shoots feeding packs before they notice it and sprints whenever packs come.
+ * `firstTimer` plays like someone who has not seen the level: it reacts late, stops to read the
+ * map at every waypoint and after every fight, sprints only in a strike, hits with about half its
+ * rounds, and keeps to the lit walk. Dying teaches it the level: it reacts and aims better
+ * after each death, as a person does on a retry.
+ */
+export const BREACH_PROFILES = {
+  skilled: {
+    /** Seconds from seeing a threat to answering it. */
+    reactionSeconds: 0,
+    /** Seconds standing still to read the map on reaching a relay or a station. */
+    waypointPauseSeconds: 0,
+    /** Seconds standing still once the last animal coming at it is down. */
+    fightPauseSeconds: 0,
+    /** The share of rounds aimed true; the rest go wide by `missRadians`. */
+    hitShare: 1,
+    missRadians: 0.35,
+    /** Shoots packs still feeding within reach, before they notice. */
+    shootsFeeding: true,
+    /** Sprints only while the headline strikes (otherwise also to a station with packs coming). */
+    sprintOnlyInStrike: false,
+    /** How much dearer than its slowness the bot counts ground off the firm walk (1: just its slowness). */
+    offWalkCost: 1,
+    /** Each death closes this share of the gap to the skilled profile's reaction and aim: the level is no longer unseen. */
+    learnPerDeath: 0,
+    /** Seconds it keeps pulling the trigger on an empty rifle before it runs for rounds. */
+    drySeconds: 0,
+    /** Deaths before it runs for a near station when more is coming than it can shoot. */
+    retreatAfterDeaths: 0,
+  },
+  firstTimer: {
+    reactionSeconds: 1.2,
+    waypointPauseSeconds: 8,
+    fightPauseSeconds: 5,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: true,
+    offWalkCost: 2.5,
+    learnPerDeath: 0.34,
+    drySeconds: 1,
+    retreatAfterDeaths: 1,
+  },
+} as const
+
+export type BreachProfile = keyof typeof BREACH_PROFILES

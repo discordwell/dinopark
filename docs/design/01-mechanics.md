@@ -167,7 +167,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 70. A loose large animal holds every walkable cell within 5 cells of its pen, and a held animal stays home and attacks anyone who enters its pen outside the glass.
 71. A loose gallimimus flock is harmless.
 72. An animal stunned in operations is loose whatever its fence.
-73. A keeper tunnel's hatch is in the pen cell nearest the lab, the tunnel opens only while that pen's animal is loose, and nothing attacks underground.
+73. A keeper tunnel's hatch is in the pen cell nearest the lab outside any glass tunnel (found in play: a hatch on the glass took the use key from the relay there), the tunnel opens only while that pen's animal is loose, and nothing attacks underground.
 74. Water and buildings block your way; at night the guest walk, the service roads, glass, gates, viewing points and the ground beside a station are firm, meadow and pen ground slow you to 70%, and forest to 50% (R21).
 75. The strongpoint door opens when every relay is on.
 76. Every moment on the guest walk holds a relay, up to ten; over ten, the generator drops the lowest-thrill moment of an exhibit that keeps another, and it reports the share of public cells that lie on the tour or beside it, which should be 70% or more (R20; section 4, step 10).
@@ -376,7 +376,7 @@ lower cell index.
    measured from the bunker's own cell, where you start) (R25), `bunker`, `strongpoint`,
    `lab`.
 4. **Tunnels.** Each keeper tunnel joins the lab's door to its hatch, the pen cell nearest
-   the lab, and is open when the pen is `headline` or `loose`. Output: `tunnels`.
+   the lab outside any glass tunnel, and is open when the pen is `headline` or `loose`. Output: `tunnels`.
 5. **Territories.** For each loose large animal other than the headline, every
    walkable cell within 5 cells (Chebyshev) of its pen. Output: `territories`.
 6. **Detail.** Remove members injured in operations. The first remaining member in

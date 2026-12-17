@@ -27,9 +27,11 @@ export interface PersonaPlan {
   readonly skill: number
   /** r92: what it chooses at the strongpoint when its park is past the contain line. */
   readonly atStrongpoint: 'contain' | 'escape'
+  /** R27: pens (indexes into `park.pens`) it digs a keeper tunnel to from the lab (r16), beyond section 8's map. */
+  readonly keeperTunnels: readonly number[]
 }
 
-const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], skill: number, atStrongpoint: 'contain' | 'escape'): PersonaPlan => {
+const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], skill: number, atStrongpoint: 'contain' | 'escape', keeperTunnels: readonly number[] = []): PersonaPlan => {
   const ride = park.risk.find((a) => a.kind === 'testRide')
   return {
     persona,
@@ -45,6 +47,7 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
     riskyMembers: park.risk.map((a) => memberId(a.member)),
     skill,
     atStrongpoint,
+    keeperTunnels,
   }
 }
 
@@ -58,5 +61,7 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
 export const PERSONA_PLANS: Readonly<Record<Persona, PersonaPlan>> = {
   careful: plan('careful', CAREFUL, 'stun', 0.3, 'escape'),
   thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 0.5, 'contain'),
-  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 0.7, 'escape'),
+  // R27: one scripted park builds a keeper tunnel, so the underground is played: the twist-aware
+  // player digs one from the lab to its T. rex pen, a way under its headline's ground.
+  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 0.7, 'escape', [2]),
 }
