@@ -55,11 +55,11 @@ const navCentre = (nav: NavGrid, k: number): Vec2 => ({
 function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, avoid: ReadonlySet<SiteCell>): Float32Array {
   const n = nav.cols * nav.rows
   const dist = new Float32Array(n).fill(Infinity)
-  const slow = new Set(level.geometry.slowCells)
   const weight = new Float32Array(n).fill(1)
   for (let k = 0; k < n; k++) {
     const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
-    if (cell !== null && slow.has(cell)) weight[k] = 1 / PLAYER.forestSpeedFactor
+    // r74, R21: the night's slow ground costs more to cross.
+    if (cell !== null) weight[k] = 1 / (level.geometry.groundSpeed[cell] ?? 1)
     if (cell !== null && avoid.has(cell)) weight[k] = BOT.avoidCost
   }
   // The goal, or the nearest walkable cell to it when the goal stands in a blocked one.

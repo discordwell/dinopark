@@ -96,6 +96,11 @@ export interface HeadlineState {
   readonly facing: number
   /** Seconds the player has been out of its sight during a strike (r91). */
   readonly unseenFor: number
+  /**
+   * R17: a flare thrown in a strike draws the headline to where it landed for 20 seconds. The strike
+   * goes on (phase stays 'striking'); when the time is up it ends or the hunt resumes. Null otherwise.
+   */
+  readonly lure: { readonly at: Vec2; readonly secondsLeft: number } | null
 }
 
 export interface Flare {
@@ -115,6 +120,10 @@ export interface BreachSnapshot {
   readonly dead: readonly MemberId[]
   /** By relay id. */
   readonly relaysOn: readonly boolean[]
+  /** R19: seconds of use held at each relay so far, by relay id; kept when you let go. */
+  readonly relayProgress: readonly number[]
+  /** R17: stations (and the strongpoint) whose one flare you have taken. */
+  readonly flaredStations: readonly SiteCell[]
   readonly headline: HeadlineState
   readonly actors: readonly Actor[]
   readonly activeFlares: readonly Flare[]
@@ -136,7 +145,7 @@ export interface BreachState extends BreachSnapshot {
   /** Player deaths. */
   readonly reloads: number
   readonly phase: BreachPhase
-  /** Holding use at a relay or the headline's gate (r77, r93). */
+  /** Holding use at a relay or the headline's gate (r77, r93). At a relay, `seconds` is its whole progress (R19). */
   readonly holding: { readonly target: { readonly relay: RelayId } | { readonly gate: SiteCell }; readonly seconds: number } | null
   readonly ending: null | { readonly kind: 'contain' | 'escape'; readonly sharePercent: number }
   readonly nextId: number
@@ -161,7 +170,7 @@ export type BreachEvent =
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
-  | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'flare' | 'member' }
+  | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' }
   | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
@@ -181,6 +190,8 @@ export interface AnimalTickInput {
   /** The actor the shot hit, if any; breach-core resolves the ray, breach-animals the damage. */
   readonly shotHit: ActorId | null
   readonly flareThrown: Flare | null
+  /** R19: the relay cell whose hold began this tick, or null: its packs wake, and hunting packs near it come. */
+  readonly relayStarted: SiteCell | null
   readonly actors: readonly Actor[]
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]

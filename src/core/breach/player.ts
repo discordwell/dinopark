@@ -3,7 +3,7 @@ import type { FirstPersonInput, PlayerState, Stance } from '../../contract/breac
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { PLAYER } from '../data/breach.ts'
+import { GROUND, PLAYER } from '../data/breach.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle } from '../geom/move.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -24,8 +24,8 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
   const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
   const pace = input.crouch ? PLAYER.crouch : PLAYER.walk
-  // r74: forest halves your speed.
-  const ground = isSlow(level, player.at) ? PLAYER.forestSpeedFactor : 1
+  // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
+  const ground = player.underground === null ? groundSpeedAt(level, player.at) : GROUND.firm
   const metres = (PLAYER.sprint * sprintTime + pace * (dt - sprintTime)) * ground
 
   const moved = player.underground === null
@@ -102,17 +102,10 @@ function clampToBounds(level: BreachLevel, p: Vec2): Vec2 {
   return { x: Math.max(min.x + r, Math.min(max.x - r, p.x)), z: Math.max(min.z + r, Math.min(max.z - r, p.z)) }
 }
 
-// A level is immutable, so the memo is invisible (as levelColliders).
-const slowMemo = new WeakMap<BreachLevel, ReadonlySet<SiteCell>>()
-
-function isSlow(level: BreachLevel, at: Vec2): boolean {
-  let slow = slowMemo.get(level)
-  if (!slow) {
-    slow = new Set(level.geometry.slowCells)
-    slowMemo.set(level, slow)
-  }
+/** The share of walking speed on the ground at `at` (r74, R21); firm off the site. */
+export function groundSpeedAt(level: BreachLevel, at: Vec2): number {
   const cell = cellOfWorld(at, level.cellWorldMetres)
-  return cell !== null && slow.has(cell)
+  return cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
 }
 
 function wrapAngle(a: number): number {

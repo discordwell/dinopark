@@ -111,7 +111,7 @@ describe('the detail as lives (r84 to r87)', () => {
     const alone: BreachState = { ...withOkafor(), withYou: [] }
     const hit = resolveHits(alone, level, [{ by: 'headline', cause: { kind: 'headline' }, large: true }])
     expect(hit.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
-    const back = reload(hit.state)
+    const back = reload(hit.state, level)
     expect(back.reloads).toBe(1)
     expect(back.player).toEqual(alone.save.snapshot.player)
     expect(back.rounds).toBe(alone.save.snapshot.rounds)

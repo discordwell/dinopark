@@ -14,6 +14,7 @@ import { SITE, CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { PLAYER } from '../core/data/breach.ts'
 import { cellAt, cellCentreWorld, memberId, packId, penId, relayId, riskActIndex, tickOf, viewId } from '../core/ids.ts'
+import { groundSpeedOf } from '../level/geometry.ts'
 import { cell } from './parks.ts'
 
 export function corridorLevel(): BreachLevel {
@@ -48,7 +49,7 @@ export function corridorLevel(): BreachLevel {
     relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit' }],
     tour: { waypoints: [{ station }, { relay: relayId(0) }], cells: tour },
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
-    strikeDistances: [24, 29, 33, 21, 30, 27, 22, 35, 26, 31, 20, 36],
+    strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
     stations: [{ cell: station, waiting: [memberId(2)] }],
     detail: {
@@ -69,7 +70,7 @@ export function corridorLevel(): BreachLevel {
       navCellSize: 1,
       agentRadius: 0.4,
       safeZones: [{ kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } }],
-      slowCells: [],
+      groundSpeed: groundSpeedOf({ views: [], stations: [station] }, grid),
     },
     // Facing the door, east: yaw 0 faces -z and a positive yaw turns left (vec2.forward).
     spawn: { at: cellCentreWorld(cell(5, 10), m), yaw: -Math.PI / 2 },
@@ -97,7 +98,9 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     waiting: level.stations.map((s) => ({ station: s.cell, members: s.waiting })),
     dead: [],
     relaysOn: level.relays.map(() => false),
-    headline: { strikeIndex: 0, walkedCells: 0, phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0 },
+    relayProgress: level.relays.map(() => 0),
+    flaredStations: [],
+    headline: { strikeIndex: 0, walkedCells: 0, phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0, lure: null },
     actors: [],
     activeFlares: [],
   }

@@ -31,6 +31,7 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     shotFrom: null,
     shotHit: null,
     flareThrown: null,
+    relayStarted: null,
     actors: [],
     headline: startHeadline(level),
     activeFlares: [],
@@ -95,12 +96,13 @@ describe("the headline's schedule (r89 to r91)", () => {
     expect(safe.hits).toEqual([])
   })
 
-  test('a thrown flare ends a strike (r82)', () => {
+  test('R17: a thrown flare draws a strike to it rather than ending it', () => {
     const first = level.strikeDistances[0] ?? 0
     const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
     const flare = { id: flareId(0), at: corridorPoint(10, 6), secondsLeft: 15 }
     const lured = stepAnimals(level, input({ headline: striking, flareThrown: flare, activeFlares: [flare] }))
-    expect(lured.events).toContainEqual({ kind: 'strikeEnd', why: 'flare' })
+    expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
+    expect(lured.headline).toMatchObject({ phase: 'striking', lure: { at: flare.at } })
   })
 
   test('a striking headline that reaches you lands a lethal hit caused by the headline', () => {
@@ -402,7 +404,7 @@ describe('hunting round a fence (r91)', () => {
     for (let y = 8; y <= 12; y++) grid[cell(7, y)] = 'blocked'
     const fence: Collider = { id: 'f', shape: { kind: 'box', min: { x: 7 * m, z: 8 * m }, max: { x: 8 * m, z: 13 * m } }, blocksMove: true, blocksSight: false }
     const lvl: BreachLevel = { ...level, grid, geometry: { ...level.geometry, colliders: [fence] } }
-    const striking: HeadlineState = { strikeIndex: 0, walkedCells: 0, phase: 'striking', at: corridorPoint(9, 10), facing: 0, unseenFor: 0 }
+    const striking: HeadlineState = { strikeIndex: 0, walkedCells: 0, phase: 'striking', at: corridorPoint(9, 10), facing: 0, unseenFor: 0, lure: null }
     const r = run(lvl, { headline: striking }, 60 * TICK_HZ)
     expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
   })

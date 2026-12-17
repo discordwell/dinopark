@@ -422,7 +422,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const withYou = [ctx.companion, ...survivors.filter((m) => !scattered.some((s) => s.member === m))]
   const stations = park.stations.map((cell) => ({ cell, waiting: scattered.filter((s) => s.station === cell).map((s) => s.member) }))
 
-  // Step 7: candidate relays, one per moment; each exhibit's best moment is its `exhibit` relay.
+  // Step 7 (R20): every moment on the walk holds a relay, one per cell; an exhibit's best moment is
+  // its `exhibit` relay, the others `moment` relays.
   const views = new Map(park.views.map((v) => [v.id, v]))
   const best = new Map<PenId, number>()
   for (const m of [...ctx.ratings.moments].sort((a, b) => a.order - b.order)) {
@@ -431,17 +432,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (!bm || m.thrill > bm.thrill) best.set(m.pen, m.order)
   }
   const strongpoint = doors.strongpoint.inside
+  const taken = new Set<SiteCell>()
   const candidates: Candidate[] = [...ctx.ratings.moments]
     .sort((a, b) => a.order - b.order)
     .flatMap((m) => {
       const view = views.get(m.view)
       if (!view) return []
       const cell = relayCellOf(view)
-      const kind: LevelRelay['kind'] = best.get(m.pen) === m.order ? 'exhibit' : 'padding'
+      if (taken.has(cell)) return []
+      taken.add(cell)
+      const kind: LevelRelay['kind'] = best.get(m.pen) === m.order ? 'exhibit' : 'moment'
       return [{ order: m.order, cell, view: m.view, pen: m.pen, thrill: m.thrill, kind }]
     })
-    // Step 10: drop any relay the tour cannot reach.
+    // Drop any relay the tour cannot reach.
     .filter((c) => walking(door, c.cell) !== Infinity && walking(c.cell, strongpoint) !== Infinity)
+  const relaySet = capRelays(candidates, LEVEL.relays.max)
 
   // Step 8: the pack count, which does not depend on the relays (r78, r79).
   const crowdPacks = Math.floor(park.ipo.valuationM / PACK_SPAWNS.valuationPerCrowdPackM)
@@ -458,6 +463,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // Step 9: a tour and its estimate for one relay set.
   // Step 9: the walk's cells, viewing points and glass; the visitor center's cells are blocked and do not count.
   const publicCells = new Set<SiteCell>([...park.walk, ...park.views.flatMap((v) => v.cells)])
+  // R20: a public cell is covered when the tour walks it or a cell beside it.
+  const coveredBy = (cells: readonly SiteCell[]): number => {
+    const near = new Set<SiteCell>()
+    for (const c of cells) for (const n of [c, ...neighbours(c)]) if (publicCells.has(n)) near.add(n)
+    return near.size
+  }
   const waitingStations = stations.filter((s) => s.waiting.length > 0).map((s) => s.cell)
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.map((cell) => ({ cell, relay: null }))]
@@ -477,7 +488,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
         cells.push(...legCells(at, stop).slice(1))
         at = stop
       }
-      const covered = new Set(cells.filter((c) => publicCells.has(c))).size
+      const covered = coveredBy(cells)
       const lower = (): boolean => {
         if (!best) return true
         for (let k = 0; k < order.length; k++) if (cellOf(order[k] as number) !== cellOf(best.order[k] as number)) return cellOf(order[k] as number) < cellOf(best.order[k] as number)
@@ -497,34 +508,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     return { set, order, cells: chosen.cells, distance, minutes: estimateMinutes(distance, packCount, set.length), covered: chosen.covered, thrill: set.reduce((s, c) => s + c.thrill, 0) }
   }
 
-  // Step 10: relay selection (r76, R11).
-  const exhibits = candidates.filter((c) => c.kind === 'exhibit')
-  const paddings = candidates.filter((c) => c.kind === 'padding')
-  const headlineRelay = exhibits.find((c) => c.pen === headline.pen)
-  const sets: Candidate[][] = []
-  if (tourOf(exhibits).minutes > LEVEL.minutes.max) {
-    for (const sub of subsets(exhibits, exhibits.length)) {
-      if (sub.length >= Math.min(LEVEL.relays.min, exhibits.length) && (!headlineRelay || sub.includes(headlineRelay))) sets.push(sub)
-    }
-  } else {
-    for (const extra of subsets(paddings, Math.max(0, LEVEL.relays.max - exhibits.length))) {
-      sets.push([...exhibits, ...extra].sort((a, b) => a.order - b.order))
-    }
-  }
-  const sized = sets.filter((s) => s.length >= LEVEL.relays.min && s.length <= LEVEL.relays.max)
-  const offBand = (t: Tour): number => Math.max(0, LEVEL.minutes.min - t.minutes, t.minutes - LEVEL.minutes.max)
-  const better = (a: Tour, b: Tour): boolean => {
-    if (offBand(a) !== offBand(b)) return offBand(a) < offBand(b)
-    if (a.covered !== b.covered) return a.covered > b.covered
-    if (a.thrill !== b.thrill) return a.thrill > b.thrill
-    return compareIds(a.set, b.set) < 0
-  }
-  let chosen: Tour | null = null
-  for (const s of sized.length > 0 ? sized : sets) {
-    const t = tourOf(s)
-    if (!chosen || better(t, chosen)) chosen = t
-  }
-  const tour = chosen ?? tourOf([])
+  // Step 10 (R20): the tour through every relay; no relay is added or dropped to fit a band of minutes.
+  const tour = tourOf(relaySet)
 
   // Relays in tour order; a relay's id is its place in that order (`relaysOn` is by id).
   const visited = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
@@ -605,22 +590,19 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
 // ---------------------------------------------------------------- helpers
 
-/** Every subset of `items` with at most `max` members, smaller first, in item order. */
-function subsets<T>(items: readonly T[], max: number): T[][] {
-  const out: T[][] = [[]]
-  for (const item of items) {
-    const grown = out.filter((s) => s.length < max).map((s) => [...s, item])
-    out.push(...grown)
+/**
+ * R20: at most `max` relays. Over it, drop the lowest-thrill moment (the later on the walk on a tie)
+ * of an exhibit that keeps another, until the set fits or every exhibit is down to one.
+ */
+export function capRelays<T extends { readonly pen: PenId; readonly thrill: number; readonly order: number }>(moments: readonly T[], max: number): T[] {
+  const kept = [...moments]
+  while (kept.length > max) {
+    const spare = kept.filter((c) => kept.some((o) => o !== c && o.pen === c.pen))
+    const drop = spare.sort((a, b) => a.thrill - b.thrill || b.order - a.order)[0]
+    if (!drop) break
+    kept.splice(kept.indexOf(drop), 1)
   }
-  return out.sort((a, b) => a.length - b.length)
-}
-
-/** Lower relay ids first: compare the sorted moment orders, element by element. */
-function compareIds(a: readonly Candidate[], b: readonly Candidate[]): number {
-  const x = a.map((c) => c.order).sort((p, q) => p - q)
-  const y = b.map((c) => c.order).sort((p, q) => p - q)
-  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return (x[i] as number) - (y[i] as number)
-  return x.length - y.length
+  return kept
 }
 
 const clampStrength = (s: number): 1 | 2 | 3 => (s <= 1 ? 1 : s >= 3 ? 3 : 2)

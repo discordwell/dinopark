@@ -36,6 +36,8 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
     waiting: level.stations.map((s) => ({ station: s.cell, members: s.waiting })),
     dead: [],
     relaysOn: level.relays.map(() => false),
+    relayProgress: level.relays.map(() => 0),
+    flaredStations: [],
     headline: startHeadline(level),
     actors: spawnActors(level),
     activeFlares: [],
