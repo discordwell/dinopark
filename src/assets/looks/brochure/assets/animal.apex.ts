@@ -82,8 +82,8 @@ function skull(m: Cut) {
           ? throat
           : i === 0 || i === 11
             ? gold
-            : j === 1
-              ? umber
+            : j === 1 || (j===2 && (i===2||i===9))
+              ? mask
               : flank,
   )
   for (const s of [-1, 1]) {
@@ -105,7 +105,7 @@ function skull(m: Cut) {
           m.surface = m.night ? tile.pin : tile.hide
           m.post(m.night ? paper : lemon, 0, 0, 0, m.night ? 0.047 : 0.175, 0.06, m.night ? 0.044 : 0.16, 10)
           m.surface = tile.hide
-          if (!m.night) m.post(ink, 0, 0.036, 0, m.night ? 0.017 : 0.109, 0.053, m.night ? 0.021 : 0.11, 7)
+          if (!m.night) m.post(ink, 0, 0.036, 0, 0.109, 0.053, 0.11, 7)
         },
         1,
         0,
@@ -304,7 +304,15 @@ function tyrant(press: Press) {
     return { s, hip, knee, ankle }
   })
   const lengths: Record<string, number> = { idle:4, walk:1.72, run:1.07, attack:1.42, roar:3, death:2 }
+  // Keep the hip travel inside the listed breadth, independent of world scale.
+  const rig = new T.Group()
+  rig.scale.x = .93
+  rig.add(...root.children)
+  root.add(rig)
   const model = instance(root, lengths, (clip, t) => {
+    const fall = clip==='death' ? Math.min(1,Math.max(0,t/2)) : 0
+    rig.rotation.z=fall*PI*.5
+    rig.position.y=fall*1.42
     const phase = (t * tau) / (lengths[clip] ?? 4),
       walk = clip === 'walk' || clip === 'run',
       strike = clip === 'attack' ? Math.sin(.5*phase)**6 : 0,
@@ -314,7 +322,7 @@ function tyrant(press: Press) {
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
-    head.rotation.x = (press.night ? 0.335 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * .55
+    head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * .55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike*.48
     legs.forEach(({s,hip,knee,ankle}, side) => {

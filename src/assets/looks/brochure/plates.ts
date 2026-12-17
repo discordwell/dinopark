@@ -256,3 +256,58 @@ export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) 
     night,
   )
 }
+
+// Paint the pool, sand and the rim of the inset number once. Flush decals
+// separated by fractions of a millimetre would fight at map distance.
+export function paddock(night: boolean) {
+  return texture(night ? 128 : 512, c => {
+    if (night) c.scale(.25,.25)
+    const r = random(392)
+    c.fillStyle='#a2d455'
+    c.fillRect(0,0,512,512)
+    for(let i=0;i<46;i++){
+      mark(c,r()*512,r()*512,9+r()*32,i%2?'#aada55':'#96cf4d')
+    }
+    function pool(d:string, colors:string[]){
+      const path=new Path2D(d)
+      c.lineJoin='round'
+      for (let i=0;i<colors.length-1;i++){
+        c.strokeStyle=colors[i]!
+        c.lineWidth=9*(colors.length-1-i)
+        c.stroke(path)
+      }
+      c.fillStyle=colors.at(-1)!
+      c.fill(path)
+    }
+    pool('M88 526 C84 437 181 447 149 393 S91 325 160 292 C231 258 276 292 343 285 S433 362 345 386 C211 418 251 446 175 463 Q143 471 175 526Z',
+      ['#c5dc69','#e2dd79','#f4df8f'])
+    for(let i=0;i<640;i++){
+      const x = r()*512, y = r()*512
+      c.fillStyle=i%2 ? '#f6efaf88':'#618e392c'
+      c.fillRect(x,y,1+r()*6,1.6)
+    }
+    pool('M83 156 C72 132 94 99 145 104 C215 113 268 34 363 72 C476 114 444 221 374 212 C326 211 296 162 223 171 C141 186 98 197 83 156Z',
+      ['#87bd46','#f5d276','#fff4b7','#84e4c4','#34cdd1','#12b0bf'])
+    pool('M199 135 C228 119 304 70 360 102 S396 167 347 161 S294 115 221 142 Q171 151 199 135Z',['#0ca4b9'])
+    for(let i=0;i<53;i++){
+      const x=112+r()*280, y=135-32*Math.sin((x-174)*.014)+(r()-.5)*45
+      c.fillStyle=i%3 ? '#66dfdd' : '#fafae2'
+      c.fillRect(x,y,r()*20+2,i%3?1.6:2.6)
+    }
+    for (const [x,y] of [[72,150],[201,85],[303,186],[412,95],[434,191],[233,57]] as const) {
+      for(let i=0;i<5;i++){
+        const u=x+(r()-.5)*38,v=y+(r()-.5)*24,a=r()*10+4
+        mark(c,u+4,v+3,a,'#387b5577')
+        mark(c,u,v,a,'#a2946a')
+        mark(c,u-2,v-3,a*.87,'#e0c38b')
+        mark(c,u-3,v-5,a*.63,'#ffde9b')
+      }
+    }
+    c.translate(383,381)
+    c.rotate(-Math.PI/4)
+    c.scale(.74,.96)
+    mark(c,0,0,73,'#609639')
+    mark(c,0,0,69,gold)
+    mark(c,0,0,62,paper)
+  },night)
+}

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { type V } from './ink.ts'
-import { plates, wear } from './plates.ts'
+import { paddock, plates, wear } from './plates.ts'
 
 export type Light = [...V, number] // negative power selects a red safety lamp
 
@@ -35,6 +35,7 @@ export function lookStock(look: Look) {
 function printShop(night: boolean) {
   const maps = {
     sheet: plates(night),
+    pen: paddock(night),
     lawn: wear('grass', night),
     paving: wear('path', night),
     ...(night ? { patina: wear('wall', true), scales: wear('skin', true) } : {}),
@@ -76,6 +77,11 @@ function printShop(night: boolean) {
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         st=uv;printUV=uv;
         #ifdef NIGHT
+          if(paint.w==16.) {
+            gl_Position=vec4(position.xy,1.,1.);
+            vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
+            world=cameraPosition+ray*mat3(viewMatrix)*38.;
+          }
           if(gl_Position.w>.5 && paint.w!=2. && paint.w!=3.) {
             vec2 grid=viewport*2.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
@@ -88,7 +94,7 @@ function printShop(night: boolean) {
       varying vec4 ink;
       varying vec3 world,norm,local;
       varying vec2 st, printUV;
-      uniform sampler2D sheet,lawn,paving;
+      uniform sampler2D sheet,lawn,paving,pen;
       uniform vec3 sun;
       #ifdef NIGHT
       uniform sampler2D patina,scales;
@@ -122,6 +128,18 @@ function printShop(night: boolean) {
           if(printInk.a<.47)discard;
           base=printInk.rgb;
         }
+        if(kind==14) {
+          base=texture2D(pen,printUV).rgb;
+          vec2 offset=vec2(printUV.x,1.-printUV.y)*512.-vec2(383.,381.);
+          vec2 id=vec2(offset.x-offset.y,offset.x+offset.y)*.7071/vec2(66.,85.);
+          float lod=clamp(log2(67.*length(fwidth(id))),0.,2.);
+          if(all(lessThan(abs(id),vec2(.5)))) {
+            float digit=floor(255.*(id.x<0.?ink.r:ink.g)+.5);
+            vec2 start=vec2(525.+53.*mod(digit,5.),807.+99.*floor(digit/5.));
+            vec2 coords=start+vec2(2.,5.)+vec2(49.,89.)*vec2(fract(id.x*2.),id.y+.5);
+            base=textureLod(sheet,vec2(coords.x,1024.-coords.y)/1024.,lod).rgb;
+          }
+        }
         if(kind==2) {
           base=texture2D(lawn,world.xz/12.).rgb;
           #ifndef NIGHT
@@ -143,7 +161,12 @@ function printShop(night: boolean) {
           float distanceToEye=length(ray);
           vec3 eye=normalize(ray);
           float fog=smoothstep(fogRange.x,fogRange.y,distanceToEye);
-          if(distanceToEye>=fogRange.y) { gl_FragColor=vec4(0.,0.,0.,1.); return; }
+          // A narrow bank above the ground, with the zenith kept completely black.
+          float bank=.078*exp(-13.*abs(eye.y-.019));
+          bank*=.84+.16*sin(eye.x*9.+eye.z*8.+time*.15);
+          if(kind==16 || distanceToEye>=fogRange.y) {
+            gl_FragColor=vec4(screen(vec3(bank)),1.); return;
+          }
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
           float dirt=texture2D(patina,face/4.).r;
@@ -155,7 +178,7 @@ function printShop(night: boolean) {
           if(kind==4||kind==10)scarlet=0.;
           if(kind==3||kind==2)scarlet=0.;
           float lambert=max(0.,dot(n,normalize(vec3(.5,.8,-.3))));
-          float light=.025+.064*lambert;
+          float light=.036+.081*lambert;
           vec3 bounce=vec3(0.),glow=vec3(0.);
           float wet=kind==3?pow(smoothstep(.34,.81,luma(base)),2.):0.;
           vec3 shine=vec3(0.);
@@ -166,38 +189,41 @@ function printShop(night: boolean) {
             float power=lamps[i].w;
             if(power<0.)power*=.78+.22*cos(4.*time+1.8);
             vec3 col=power<0.?signal:vec3(.93,1.,.98);
-            float pulse=min(2.2,abs(power)*pow(max(0.,1.-r/8.),2.)/(1.+.14*r*r));
+            float pulse=min(2.2,abs(power)*pow(max(0.,1.-r/9.),2.)/(1.+.14*r*r));
             float lit=.08+.92*max(0.,dot(n,normalize(delta)));
             if(power>0.)light+=pulse*lit;
             else bounce+=col*pulse*lit;
             // Pools of water break the long vertical reflection of each fixture.
             if(wet>.01 && r<14.) {
               vec3 h=normalize(normalize(delta)-eye);
-              shine+=col*wet*pow(max(h.y,0.),63.)*abs(power)*.30/(1.+.025*r*r);
+              shine+=col*wet*pow(max(h.y,0.),63.)*abs(power)*.41/(1.+.025*r*r);
             }
             vec3 lamp=lamps[i].xyz-cameraPosition;
             float along=dot(lamp,eye);
             float offset=length(lamp-eye*along);
             if(along>0. && along<distanceToEye+.32)
-              glow+=col*(.039*abs(power))*exp(-offset*(power<0.?3.2:2.2))*(1.-smoothstep(8.,32.,along));
+              glow+=col*(.055*abs(power))*exp(-offset*(power<0.?2.9:1.85))*(1.-smoothstep(8.,32.,along));
           }
           vec2 spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
           light+=eyePower*exp(-dot(spot,spot)*7.)*max(0.,dot(-eye,n))*(1.-smoothstep(2.,16.,distanceToEye));
-          if(kind==7) light+=.41;
-          if(kind==12) light+=.8;
-          if(kind==5) light=1.95;
-          if(kind==9) light+=.46;
-          if(kind==11) light+=.22;
+          if(kind==7) light+=.59;
+          if(kind==12) light+=1.2;
+          if(kind==5) light=2.8;
+          if(kind==15) light+=.41;
+          if(kind==9) light+=2.06;
+          if(kind==11) light+=.81;
           vec3 paint=mix(copy(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
           if(kind==4) {
             // The rust in the hide holds through the red separation.
             vec3 hide=mix(vec3(luma(base)),base,.88);
-            paint=hide*light*dirt*1.48;
+            paint=hide*min(light,1.13)*dirt*1.19;
           }
-          if(kind==10)paint=vec3(1.,.94,.83)*light*1.65;
+          if(kind==10)paint=vec3(1.,.94,.83)*light*1.39;
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
-          vec3 outInk=(paint+bounce*stock+shine+glow)*(1.-fog);
+          // Black sky. Only a thin, lit layer of mist hangs around knee height.
+          float mist=exp(-abs(world.y-.85)*.65)*smoothstep(6.,20.,distanceToEye);
+          vec3 outInk=(paint+bounce*stock+shine+glow+vec3(.065)*mist)*(1.-fog)+vec3(bank)*fog;
           float edge=1.-.48*smoothstep(.34,1.1,length(spot));
           gl_FragColor=vec4(screen(outInk*edge),1.);
         #endif
@@ -243,5 +269,18 @@ function printShop(night: boolean) {
     const n = t.image.width
     return sum + (t.generateMipmaps ? (4 * n * n - 1) / 3 : n * n) * 4
   }, 0)
-  return { night, stock, shadow, maps, setLights, bytes }
+  // A background pass, independent of scene scale and camera translation.
+  const sky = night ? new T.BufferGeometry() : undefined
+  if (sky) {
+    sky.setAttribute('position', new T.Float32BufferAttribute([-1,-1,0, 3,-1,0, -1,3,0],3))
+    sky.setAttribute('paint', new T.Float32BufferAttribute([0,0,0,16, 0,0,0,16, 0,0,0,16],4))
+  }
+  function atmosphere() {
+    if (!sky) throw Error('Only breach scenes use a sky pass')
+    const pass = new T.Mesh(sky,stock)
+    pass.frustumCulled = false
+    pass.renderOrder = 10
+    return pass
+  }
+  return { night, stock, shadow, maps, setLights, atmosphere, bytes }
 }

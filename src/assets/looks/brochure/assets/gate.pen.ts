@@ -45,7 +45,7 @@ export default define('gate.pen', (press, variant) => {
   return instance(root,{open:1,closed:1},clip=>{
     for (const {s,leaf} of leaves) {
       const open=clip==='open'
-      leaf.rotation.y=open ? s*(s>0 ? 1.39 : .97) : 0
+      leaf.rotation.y=open ? s*(s>0 ? 1.04 : 1.09) : 0
       leaf.rotation.z=open && press.night ? s*.053 : 0
     }
   })

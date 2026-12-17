@@ -3,13 +3,14 @@ import { Cut, cream, ink, instance, paper, PI, tile } from '../ink.ts'
 import { arrow, banner } from '../plates.ts'
 
 function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold: number) {
-  m.at([x, .025, z], angle, () => {
+  m.at([x, -.004, z], angle, () => {
+    m.surface=tile.leaflet
     m.panel(cream, 0, 0, 0, .48, .68)
-    m.label(banner, 0, 0, .004, .44, .63)
-    m.at([-.235,0,.005],fold,()=>{
+    m.label(banner, 0, 0, .002, .44, .63,true)
+    m.at([-.235,0,.002],fold*.012,()=>{
       m.panel(paper, -.182,0,0,.37,.68)
-      m.label(arrow,-.175,.14,.012,.3,.14)
-      for (let j=0;j<5;j++) m.panel(ink,-.19,-.034-j*.054,.012,.24,.015)
+      m.label(arrow,-.175,.14,.002,.3,.14)
+      for (let j=0;j<5;j++) m.panel(ink,-.19,-.034-j*.054,.002,.24,.015)
     })
   }, size,0,-PI/2)
 }
@@ -19,9 +20,10 @@ function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold
 export default define('ground.path', (press, variant) => {
   const m = new Cut(press)
   const mask = variant & 15
+  const y = m.night && (variant & 16) ? -.01 : 0
   function paving(x: number, z: number, w: number, d: number, color?: string) {
     m.surface = color ? tile.enamel : tile.walk
-    m.quad(color ?? paper,[x-w,0,z+d],[x+w,0,z+d],[x+w,0,z-d],[x-w,0,z-d])
+    m.quad(color ?? paper,[x-w,y,z+d],[x+w,y,z+d],[x+w,y,z-d],[x-w,y,z-d])
   }
   if (!mask) paving(0,0,12,12)
   else {
@@ -45,11 +47,11 @@ export default define('ground.path', (press, variant) => {
   }
   m.surface=tile.enamel
   if (m.night && (variant & 16)) {
-    leaflet(m,-9.6,-.91,.39,1.24,.6)
-    leaflet(m,-7.88,1.38,-.83,.53,.15)
-    leaflet(m,-7.56,1.77,1.29,.82,1.3)
-    leaflet(m,-2.31,-1.4,2.07,.77,.1)
-    leaflet(m,1.93,-6.79,-.41,.91,.31)
+    leaflet(m,-9.24,-1.73,.39,1.38,.46)
+    leaflet(m,-7.18,-.5,-.83,.71,.15)
+    leaflet(m,-7.44,.16,1.29,.94,1.3)
+    leaflet(m,-3.41,-2.15,2.07,.99,.1)
+    leaflet(m,1.11,-7.26,-.41,1.26,.31)
     leaflet(m,-.54,-7.64,.97,1.07,1.04)
   }
   return instance(m.finish(false))

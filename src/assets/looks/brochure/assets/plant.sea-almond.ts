@@ -28,5 +28,17 @@ export default define('plant.sea-almond', (press, variant) => {
       [y+depth*1.51,w*.27,w*.24,x-.31,z],
     ],7)
   }
+  // Paired new leaves on the sunward branches.
+  if(!m.night) {
+    for(let i=0;i<8;i++){
+      const [a,b]=arc(i,8)
+      const y = h+(form===1?1.46:.96)+(form===1?1.58:1.19)
+      m.at([a*1.12-.27,y,b*1.12],i,()=>{
+        const tint=form===2 ? '#ffda55' : '#b6e75c'
+        m.tri(tint,[0,0,0],[.35,.18,.17],[.48,.24,-.11])
+        m.tri(tint,[0,0,0],[-.33,.14,.14],[-.41,.24,-.16])
+      })
+    }
+  }
   return instance(m.finish())
 })

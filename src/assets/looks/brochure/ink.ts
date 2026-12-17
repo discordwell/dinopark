@@ -25,7 +25,7 @@ export function random(seed: number) {
 export function arc(i: number, count: number) {
   return [Math.sin((tau * i) / count), Math.cos((tau * i) / count)] as const
 }
-export const tile = { enamel: 0, print: 1, lawn: 2, walk: 3, hide: 4, lit: 5, stop: 6, ad: 7, pin: 8, cap: 9, tooth: 10, enamelRed: 11, number: 12, skin: 13 }
+export const tile = { enamel: 0, print: 1, lawn: 2, walk: 3, hide: 4, lit: 5, stop: 6, ad: 7, pin: 8, cap: 9, tooth: 10, enamelRed: 11, number: 12, skin: 13, paddock: 14, leaflet: 15 }
 export interface Press {
   night: boolean
   stock: T.ShaderMaterial

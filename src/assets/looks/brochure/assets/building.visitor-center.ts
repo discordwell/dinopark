@@ -39,6 +39,7 @@ function wing(m: Cut, side: number) {
       [4.28, 0.48, 8.1, red],
       [4.6, 0.16, 7.6, orange],
     ] as const) {
+      m.surface = col===red ? tile.enamelRed : tile.enamel
       m.box(col, 0, y, 0, width, h, w)
       m.post(col, (side * width) / 2, y, 0, w / 2, h, w / 2, 16)
     }
@@ -58,18 +59,20 @@ function wing(m: Cut, side: number) {
       m.post(orange, 0, 5.72, 0, 2.07, 0.16, 2.07, 16)
       m.surface = tile.cap
       m.post(paper, 0, 5.85, 0, 1.92, 0.11, 1.86, 16)
-      m.post(sea, 0, 6.01, 0, 1.53, 0.22, 1.35, 16)
-      m.post(blue, 0, 6.51, 0, 1.42, 0.78, 1.11, 16)
+      m.post(sea, 0, 6.23, 0, 1.76, 0.66, 1.59, 16)
+      m.post(blue, 0, 7.08, 0, 1.6, 1.05, .86, 16)
       m.surface = tile.enamel
-      m.post(gold, 0, 7.81, 0, 0.065, 3.1)
-      m.post(lemon, 0, 9.42, 0, 0.14, 0.2)
+      m.post(gold, 0, 8.93, 0, 0.085, 2.86)
+      m.post(lemon, 0, 10.42, 0, 0.14, 0.2)
       // swallowtails in the onshore breeze
-      m.at([0, 9.19, 0], (-side * PI) / 2, () => {
+      m.surface = tile.enamelRed
+      m.at([0, 10.19, 0], (-side * PI) / 2, () => {
         m.quad(red, [0, -1.12, 0], [1.56, -0.99, 0.21], [1.56, 0.15, 0.21], [0, 0, 0])
         m.tri(red, [1.56, 0.15, 0.21], [1.56, -0.53, 0.21], [2.51, 0.07, 0.12])
         m.tri(red, [1.56, -0.48, 0.21], [1.56, -0.99, 0.21], [2.51, -1.02, 0.12])
         m.quad(lemon, [0.43, -0.97, 0.063], [1.12, -0.47, 0.16], [0.43, -0.01, 0.063], [0.18, -0.52, 0.026])
       })
+      m.surface = tile.enamel
     })
     for (let s = -1; s < 2; s += 2) {
       m.surface = tile.enamelRed
@@ -172,7 +175,7 @@ function hall(press: Press) {
     m.panel(paper, i * 0.41, 3.77, 8.12, 0.18, 0.11)
     m.surface = tile.enamel
   }
-  m.label(welcome, 0, 3.22, 5.96, 3.36, 0.52, true)
+  m.label(welcome, 0, 3.06, 5.96, 4.08, 0.74, true)
   m.box(ink, 0, 6.5, 5.15, 10.98, 3.71, 1.25)
   m.box(gold, 0, 6.68, 5.74, 11.23, 2.94, 0.42)
   m.label(title, 0, 6.71, 5.97, 10.96, 2.58, true)
@@ -187,6 +190,14 @@ function hall(press: Press) {
   }
   }, [1, .886, 1])
   // Flush terrazzo forecourt. Keep the inlays out of the stencil silhouette.
+  // The two ticket-queue parasols repeat the awning stripes down on the apron.
+  for (const side of [-1,1]) m.at([side*9.45,0,10.42],0,()=>{
+    const color=side>0?red:blue
+    m.post(sea,0,1.59,0,.076,3.18,.076,5)
+    m.post(paper,0,.96,0,.83,.15,.87,8)
+    m.lathe(i=>i%2 ? color : paper,[[2.32,2.05,2.05],[2.51,2.05,2.05],[3.29,.09,.09]],12,false)
+    m.post(gold,0,3.31,0,.17,.14,.08,5)
+  })
   m.endShadow()
   for (const [r, y, col] of [
     [11.92, .034, '#c07151'], [11.7, .037, '#fff2c0'], [11.36, .04, '#f4ba7d'], [11.1, .043, paper],
