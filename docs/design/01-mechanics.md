@@ -308,13 +308,14 @@ Seat-a's vet care is cut (section 13).
 | Gallimimus | 3×3 | herb | 3 | 1 | 1 | $3M | yes | harmless flock; flees | 8 |
 | Stegosaurus | 4×4 | herb | 5 | 2 | 2 | $6M | yes | large; swings its tail at anyone within 1 cell, does not chase | 3.5 |
 | Triceratops | 4×4 | herb | 6 | 3 | 2 | $8M | no | large; charges in a straight line | 8 (charge) |
+| Diplodocus **(R50)** | 5×5 | herb | 7 | 1 | 1 | $10M | no | large and gentle: ignores you, loud or quiet (never warned, never hostile); stamps on you only within 6 m (R54's blunder distance) | 2.5 |
 | Dilophosaurus | 3×3 | pred | 4 | 5 | 1 | $5M | yes | fodder, 1 pack when loose | 6 |
 | Velociraptor | 3×3 | pred | 5 | 7 | 2 | $9M | no | fodder, 2 packs when loose; gets out on a tie | 7 |
 | Tyrannosaurus | 5×5 | pred | 9 | 9 | 3 | $18M | no | large; hunts | 5 |
 | Compsognathus | not exhibited | pred | – | – | 1 | – | – | fodder from the lab and the crowd | 6 |
 
 All [J]; the first six rows keep seat-a's values, which its simulation ran on. Speeds
-are new [U]. Strength is also the headline's cull (rule 63) [U].
+are new [U]. Strength is also the headline's cull (rule 63) [U]. **(R50, 2026-12-17: the diplodocus row is new [U]: the gentle crowd-pleaser whose exhibit is guests feeding it by hand; more awe than the triceratops, the least menace, a large pen, offered from Series A, held by electric or heavier fence and taking a roll on wire as the gallimimus does. With it in the table the advisor's line that names it is on.)**
 
 ### 3.6 Parts and their two meanings
 

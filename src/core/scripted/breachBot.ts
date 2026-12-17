@@ -62,7 +62,8 @@ function largeAnimalCells(level: BreachLevel, b: BreachState): SiteCell[] {
   for (const a of b.actors) {
     if (a.pack !== null || a.mode === 'dead' || a.mode === 'lured' || !(a.kind in SPECIES)) continue
     if (level.animals.some((x) => x.pen === a.pen && x.state !== 'loose')) continue
-    if (SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind !== 'large') continue
+    const kind = SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind
+    if (kind !== 'large' && kind !== 'gentle') continue
     if (distance(a.at, b.player.at) > BOT.largeAvoidCells * m) continue
     const c = cellOfWorld(a.at, m)
     if (c === null) continue

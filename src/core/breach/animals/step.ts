@@ -107,6 +107,9 @@ function ownPacks(level: BreachLevel, at: Vec2): Set<PackId> {
   return new Set(level.packs.filter((p) => p.cell === cell).map((p) => p.id))
 }
 
+/** R50: an animal of a gentle species (the diplodocus), which never turns on you. */
+const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
+
 /** A pack shares one attention; any other actor has its own. */
 const groupOf = (a: Actor): string => (a.pack === null ? `a${a.id}` : `p${a.pack}`)
 
@@ -142,7 +145,8 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   const m = level.cellWorldMetres
   const provoke = (at: Vec2, cells: number, seconds: number, by: ActorAttention['by'], spare: ReadonlySet<PackId> = new Set()): void => {
     const packs = new Set<PackId>()
-    const near = input.actors.filter((a) => a.mode !== 'dead' && distance(a.at, at) / m <= cells + EPSILON && !(a.pack !== null && spare.has(a.pack)))
+    // R50: a gentle animal hears nothing that turns it on you.
+    const near = input.actors.filter((a) => a.mode !== 'dead' && !gentle(a) && distance(a.at, at) / m <= cells + EPSILON && !(a.pack !== null && spare.has(a.pack)))
     for (const a of near) if (a.pack !== null) packs.add(a.pack)
     const hearers = input.actors.filter((a) => a.mode !== 'dead' && (near.includes(a) || (a.pack !== null && packs.has(a.pack))))
     for (const a of hearers) {
@@ -327,6 +331,11 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
+      // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it.
+      if (role.kind === 'gentle') {
+        if (t.safe || !inTerritory || distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return wander(t, a, territoryOf(t.level, a))
+        return { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) }
+      }
       // R55: warned, it shadows you through its ground, but still hurts what blunders into it.
       if (attentionOf(t, a).state === 'warning' && !t.safe && inTerritory && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return shadow(t, a, LARGE.wanderSpeed)
       // R59: a large hunter whose sight clock runs stops and faces you.
@@ -363,7 +372,8 @@ function stepLarge(t: Tick, a: Actor): Actor {
     }
     case 'swing': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
-      if (!t.safe && cells <= LARGE.tailSwingCells + EPSILON) return attacked(t, a)
+      const reach = role.kind === 'gentle' ? TRUCE.blunderMetres / t.level.cellWorldMetres : LARGE.tailSwingCells
+      if (!t.safe && cells <= reach + EPSILON) return attacked(t, a)
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
     case 'rest': {

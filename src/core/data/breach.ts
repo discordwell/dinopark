@@ -43,6 +43,7 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   gallimimus: 0.9,
   stegosaurus: 2,
   triceratops: 2,
+  diplodocus: 3,
   tyrannosaurus: 2.2,
 }
 
@@ -166,6 +167,7 @@ export const CULL_BY_SPECIES: Readonly<Record<SpeciesId, number>> = {
   gallimimus: 1,
   stegosaurus: 2,
   triceratops: 2,
+  diplodocus: 1,
   dilophosaurus: 1,
   velociraptor: 2,
   tyrannosaurus: 3,

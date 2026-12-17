@@ -108,6 +108,7 @@ export const SPECIES_COLOUR: Readonly<Record<SpeciesId, string>> = {
   velociraptor: '#247f88',
   dilophosaurus: '#b85e72',
   triceratops: '#a4c4ae',
+  diplodocus: '#369ed5',
   stegosaurus: '#a36db2',
   gallimimus: '#eda33b',
 }

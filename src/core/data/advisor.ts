@@ -43,6 +43,7 @@ export const ARRIVAL_LINES: Readonly<Record<SpeciesId, string>> = {
   gallimimus: 'Gallimimus. Mostly legs. Guests like legs.',
   stegosaurus: 'Stegosaurus. Big, slow, very photogenic.',
   triceratops: 'Triceratops. Nobody has ever been unhappy to see a horn.',
+  diplodocus: 'Diplodocus. Twenty-four metres, and all of it wants your sandwich.',
   dilophosaurus: 'Dilophosaurus. Small, but the frill sells tickets.',
   velociraptor: 'Raptors. Clever. I’d avoid eye contact.',
   tyrannosaurus: OWNER_LINES.underwhelmed,
