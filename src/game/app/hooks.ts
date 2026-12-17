@@ -3,10 +3,13 @@
  * that mounts the right screen for `viewOf`, and window.__dino (src/contract/hooks.ts,
  * docs/dev/headless.md).
  */
+import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
 import type { GameEvent, GameState } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
+import { PLAYER } from '../../core/data/breach.ts'
+import { PEN_WALK } from '../../core/data/risk.ts'
 import { newGame } from '../../core/game.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { breachScenery, penWalkScenery } from '../../core/view/firstPersonView.ts'
@@ -21,6 +24,7 @@ import type { Screen, ScreenHost } from '../screens.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
+import { bindTouch } from '../tech/touch.ts'
 import { mountCard } from './cards.ts'
 import { createSession } from './session.ts'
 
@@ -122,6 +126,32 @@ function placeholder(host: ScreenHost, game: () => GameState, screen: ScreenView
   }
 }
 
+/** The player the first-person camera follows, in the breach or a pen walk. */
+function playerOf(game: GameState): PlayerState | null {
+  if (game.act === 'breach') return game.breach.player
+  return 'walk' in game && game.walk ? game.walk.player : null
+}
+
+/** A move between two ticks longer than this is a jump (a reload at a station), drawn at once. */
+const JUMP_METRES = 2
+const PITCH_LIMIT = Math.min(PLAYER.pitchLimit, PEN_WALK.maxPitch)
+
+/**
+ * A display draws more often than the 30 Hz tick. The eye goes `alpha` of the way from the player
+ * before the last tick (`then`) to the player now, and the mouse look not yet ticked is added, so
+ * walking and looking move every frame instead of every tick.
+ */
+export function betweenTicks(view: ScreenView | null, then: PlayerState | null, now: PlayerState | null, look: { yaw: number; pitch: number }, alpha: number): ScreenView | null {
+  if (view?.screen !== 'firstPerson') return view
+  const { camera } = view.view
+  const lag = then && now && Math.hypot(now.at.x - then.at.x, now.at.z - then.at.z) < JUMP_METRES ? 1 - alpha : 0
+  const back = (from: number, to: number) => to - (to - from) * lag
+  const at = { ...camera.at, x: back(then?.at.x ?? 0, camera.at.x), z: back(then?.at.z ?? 0, camera.at.z) }
+  const walked = back(then?.walkedMetres ?? 0, camera.walked)
+  const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.pitch + look.pitch))
+  return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
+}
+
 function listenerOf(view: ScreenView | null): Listener | null {
   if (view?.screen !== 'firstPerson') return null
   const { at, yaw } = view.view.camera
@@ -149,6 +179,26 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
+  const touch = options.headless ? null : bindTouch(canvas, session.input)
+
+  // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
+  // leaving the window) gives the mouse back, the first-person half also waits for that click.
+  const sign = document.createElement('div')
+  sign.className = 'lock'
+  sign.hidden = true
+  document.body.append(sign)
+  let away = false
+  if (!options.headless) {
+    document.addEventListener('pointerlockchange', () => {
+      away = document.pointerLockElement !== canvas && firstPerson()
+    })
+    // Anywhere, so a click on the strongpoint's Contain or Escape button counts too.
+    window.addEventListener('mousedown', () => {
+      away = false
+    })
+  }
+  /** The player before the last tick, for drawing the eye between ticks. */
+  let previous: PlayerState | null = null
 
   const host: ScreenHost = {
     stage,
@@ -161,7 +211,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
 
   let mounted: Mounted | null = null
   let time = 0
-  const draw = (frameSeconds: number): void => {
+  const draw = (alpha: number, frameSeconds: number): void => {
     const { game, ui } = session
     const events = session.takeEvents()
     const missing: string[] = []
@@ -171,11 +221,17 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
       mounted?.dispose()
       overlay.replaceChildren()
       session.input.releaseAll()
+      away = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
       const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
     }
-    mounted.draw(view, frameSeconds)
+    // Headless draws each tick exactly as it is.
+    mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
+    const touchUp = touch?.sync(firstPerson()) ?? false
+    sign.hidden = options.headless || touchUp || !firstPerson() || document.pointerLockElement === canvas
+    const say = away ? 'Paused. Click the view to go on.' : 'Click the view to look around.'
+    if (sign.textContent !== say) sign.textContent = say
     const line = helpLine(game, ui)
     if (help.textContent !== line) help.textContent = line
     sound?.play(soundsOf(view, events), listenerOf(view))
@@ -184,10 +240,13 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
 
   const loop = createLoop(
     {
-      step: () => session.tick(),
-      render(_alpha, frameSeconds) {
+      step() {
+        previous = playerOf(session.game)
+        if (!away) session.tick()
+      },
+      render(alpha, frameSeconds) {
         time += frameSeconds
-        draw(frameSeconds)
+        draw(alpha, frameSeconds)
       },
     },
     { headless: options.headless },

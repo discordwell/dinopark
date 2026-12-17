@@ -3,7 +3,7 @@
  * walks: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
  *
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
- * in the world. The screen renders the stage at the end of each draw.
+ * in the world. The app renders the stage after each draw.
  */
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -50,6 +50,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const before = { fov: camera.fov, background: scene.background, toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure }
 
   const pool = createLightPool(root)
+  publishCost(renderer)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
 
@@ -99,8 +100,6 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const lit = pool.frame(lamps, brief, camera.position)
       night?.reflect(lit.map((l) => ({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: new T.Color(l.colour) })))
       hud.draw(view, frameSeconds)
-      stage.render()
-      publishCost(stage.renderer)
     },
     dispose() {
       hud.dispose()
@@ -123,10 +122,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
 }
 
-/** The last first-person frame's cost, read by tools/look/frames.ts. */
+/** The last frame's cost as renderer.info counted it (the shell renders after the screen draws), read by tools/look/frames.ts. */
 function publishCost(renderer: T.WebGLRenderer): void {
-  const { calls, triangles } = renderer.info.render
-  ;(window as unknown as { __fpCost?: unknown }).__fpCost = { calls, triangles }
+  ;(window as unknown as { __fpCost?: unknown }).__fpCost = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles })
 }
 
 export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vector3; radius: number }[] {

@@ -4,9 +4,16 @@ Updated 2026-12-17T04:16Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `7e9baad`**, published 2026-12-17T04:18Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
+**https://dinopark.discordwell.com serves `main` at `11b303a`**, published 2026-12-17T04:40Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
 
-What that check does not cover, so expect rough edges there: nobody has yet played this commit in a browser with a real mouse, a GPU or a phone. The last full scripted browser run (`pnpm play:headless`, start to ending card) passed on `eb78f6f`, before tonight's rule changes; the next one is with the browser lane. An agent is now going through pointer lock, mouse look, keyboard focus, resize, loading and touch, and fixing what it finds. The first-person half needs a keyboard and mouse.
+What that check does not cover: nobody has yet played this commit with a real mouse, a GPU or a phone. An agent went through what a real browser does differently and fixed what it found, proven with real clicks, keys and touch events in a headless browser: the night now waits for a click and pauses on Esc, each frame is drawn once (it was drawn twice), looking and walking are smooth between the 30 Hz steps, loading and a missing WebGL say so, and a phone gets touch controls for the night half (a stick, drag to look, buttons) and taps in the builder. The real Esc key and how it feels on a real screen could not be run here.
+
+Known and being worked on:
+
+- **A reload loses your run.** The page asks before it closes; saving and a Continue button are being built now.
+- **The night half does not yet look like the park you built.** Much of it is a wide lit paved band over open lawn, and a linear and a sprawling park look alike at eye level (frames in [`docs/proof/shapes/`](docs/proof/shapes/README.md)). The graphics lane started on this at 04:20Z: darkness with pools of light, forest and pens that close the view, a narrower walk, a readable map.
+- **On a phone the builder's panels cover most of the map**, and portrait is unusable. Landscape, or a laptop, for now.
+- **It is short**: a breach of about ten minutes against a design of thirty to forty.
 
 ## Playable now
 
@@ -15,7 +22,7 @@ A rough whole game. On the site or with `pnpm dev`: the seed round, demo day, Se
 - `pnpm play:headless` plays that whole run in a real (headless) browser, saves a screenshot of each act, and checks that replaying its inputs in Node ends in the same state. On this machine (no GPU, busy) it took 32 minutes of wall time for 12 minutes of game clock.
 - `pnpm play:node thrillSeeker 1` plays a whole run to an ending in Node in two seconds, with three scripted personas (`careful`, `thrillSeeker`, `twistAware`). `pnpm play:node batch all 1 60 4` plays 60 seeds of each.
 - It is still too short and too safe. The first round of rulings from play ([`docs/design/02-rulings-from-play.md`](docs/design/02-rulings-from-play.md), R17 to R27) is in: a flare now buys 20 seconds and no longer ends a strike, each station gives one flare once, a relay is a 30-second stand, every viewing point holds a relay, meadow is slow at night. A scripted breach went from about 7 to about 9.5 game minutes; the design asks for 30 to 40 for a first-time player. The gameplay lane is tuning toward that with a first-timer profile.
-- Every model is a real asset (68 of 68 on the list), and every batch has had its second pass from Astra. A separate agent scores each batch from photographs: people, props, ground and effects are all at "ship" except three single assets with one fault each; the buildings (lit at night, a 16 m beacon on the strongpoint) scored 7.5 to 9, all twelve at "ship". A polish pass on ground, props and effects is live (the thrown flare and the broken fence now carry at night); A polish pass on people and animals is live too (each person dies their own way, stunned animals read from above); the buildings' polish is being made.
+- Every model is a real asset (68 of 68 on the list), and every batch has had its second pass from Astra. A separate agent scores each batch from photographs: people, props, ground and effects are all at "ship" except three single assets with one fault each; the buildings (lit at night, a 16 m beacon on the strongpoint) scored 7.5 to 9, all twelve at "ship". A polish pass on ground, props and effects is live (the thrown flare and the broken fence now carry at night); A polish pass on people and animals is live too (each person dies their own way, stunned animals read from above); the buildings' polish is live as well (the bunker room now looks like the bunker from outside).
 
 Five frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png), [the first strike](docs/play/09-first-strike.png), [the ending card](docs/play/10-ending.png). They are from different commits of tonight, so the art differs between them and from the live build.
 
@@ -26,7 +33,7 @@ Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each f
 ```
 pnpm install
 pnpm build              # typecheck and build to dist/ (works from any subpath)
-pnpm test               # vitest: 384 pass
+pnpm test               # vitest: 395 pass
 pnpm dev                # the game at /
 pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
 pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)
@@ -42,7 +49,7 @@ pnpm shots <name>       # photographs an asset into shots/
 | 3. The typed contract | Done. [`docs/dev/architecture.md`](docs/dev/architecture.md) |
 | 4. The headless game | Done. Whole runs play in Node for three personas; 180 runs gave the numbers behind the rulings from play. |
 | 5. A rough build playable from start to end | On `main` since 01:39Z, five hours ten minutes after the start (the target was six). The browser integrator is playing it act by act, with the mouse and keyboard as well, and fixing what stops a player. |
-| 6. Gameplay, graphics, proof lanes | Gameplay lane running since 03:11Z (rulings R17 to R26 merged; first-timer profile and tuning next). Graphics and proof lanes start when the browser integrator reports. |
+| 6. Gameplay, graphics, proof lanes | All three running. Gameplay: rulings R17 to R26 merged, first-timer profile and tuning next. Proof: `pnpm proof:shapes`, `pnpm check:clean-clone`, the asset audit ([`docs/proof/assets.md`](docs/proof/assets.md)) and the README are merged. Graphics: started 04:20Z on the night half. |
 | Asset stream | All 68 assets on `main`, each batch with a second pass. Astra is `gpt-6.3-astra` at xhigh from 03:41Z (your instruction); finished assets are not redone for that. Left: one last polish job with the faults that still stand after the reviews. |
 
 ## Known open problems

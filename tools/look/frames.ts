@@ -70,7 +70,7 @@ await driveBuild(3600, async (page, url) => {
     await page.evaluate(() => window.__dino!.step(0))
     await page.screenshot({ path: join(out, `${f.name}.png`), timeout: 300_000 })
     if (f.map) await page.keyboard.up('KeyM')
-    const cost = await page.evaluate(() => (window as unknown as { __fpCost?: { calls: number; triangles: number; lights: number } }).__fpCost ?? null)
+    const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null)
     const ms = Math.round(performance.now() - started)
     console.log(`${f.name}.png  ${cost ? `calls ${cost.calls}  triangles ${cost.triangles}` : ''}  ${ms} ms`)
   }

@@ -6,7 +6,7 @@
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { isNotImplemented } from '../core/todo.ts'
-import { createStage } from '../gfx/stage.ts'
+import { createStage, type Stage } from '../gfx/stage.ts'
 import { createApp } from './app/hooks.ts'
 
 const params = new URLSearchParams(location.search)
@@ -55,16 +55,50 @@ async function saved(file: string | null): Promise<GameState | undefined> {
   return (await response.json()) as GameState
 }
 
-const status = document.getElementById('status')
-const stage = createStage()
+/** One plain line over the game (index.html's #status): why it cannot start, or what happened to it. Null takes it away. */
+function say(text: string | null): void {
+  let line = document.getElementById('status')
+  if (text === null) return line?.remove()
+  if (!line) {
+    line = document.createElement('p')
+    line.id = 'status'
+    document.body.append(line)
+  }
+  line.textContent = text
+}
+
+let stage: Stage
+try {
+  stage = createStage()
+} catch (error) {
+  say('Dinopark needs WebGL, and this browser could not start it. Turn on hardware acceleration in the browser settings, or try another browser.')
+  throw error
+}
+// After the WebGL check, so its sentence stays. A frame that throws stops the frame loop; without
+// this the player would look at a frozen picture.
+window.addEventListener('error', (e) => {
+  const what = e.error instanceof Error ? e.error.message : e.message
+  say(`Dinopark hit an error (${what}). If the game has stopped, reload the page.`)
+})
+const canvas = stage.renderer.domElement
+canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped drawing the game. It may come back by itself; if it does not, reload the page.'))
+canvas.addEventListener('webglcontextrestored', () => say(null))
 try {
   const app = createApp(stage, seed, { headless, start: (await saved(params.get('state'))) ?? (await fixture(params.get('fixture'))) })
   window.__dino = app.hooks
-  status?.remove()
+  // Nothing saves a run yet: a reload, a closed tab or the mouse's back button would end it, so the
+  // browser asks first once the park has a building, until the ending card.
+  if (!headless) {
+    window.addEventListener('beforeunload', (e) => {
+      const { game } = app.hooks.state()
+      if (game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)) e.preventDefault()
+    })
+  }
+  say(null)
   app.hooks.step(0)
   app.hooks.ready = true
 } catch (error) {
   if (!isNotImplemented(error)) throw error
   // The run cannot start until the act it starts in exists.
-  if (status) status.textContent = `Dinopark cannot start yet. Not built: ${error.what}.`
+  say(`Dinopark cannot start yet. Not built: ${error.what}.`)
 }
