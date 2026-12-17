@@ -665,8 +665,9 @@ export const mountBuilder: MountBuilder = (host) => {
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
-        // The two buildings the walk starts and ends at, named on the map (first-timer, 2026-12-17: 17 minutes closing the loop at the lab).
-        ...view.entities.filter((e) => e.key === 'building:visitorCenter' || e.key === 'building:lab').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS[e.key === 'building:lab' ? 'lab' : 'visitorCenter'].name, kind: 'place', lift: PLAN_LOOK.labelLift })),
+        // The visitor center, where every walk starts, named on the map (first-timer, 2026-12-17). The lab's name went with
+        // R78: no walk is closed at it any more (round five: words).
+        ...view.entities.filter((e) => e.key === 'building:visitorCenter').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS.visitorCenter.name, kind: 'place', lift: PLAN_LOOK.labelLift })),
       ]
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route

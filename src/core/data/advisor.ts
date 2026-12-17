@@ -21,7 +21,7 @@ export const EXPECT_NEEDS_SPECIES = 'diplodocus'
 
 /** The one instruction on screen, by what the round still needs. `{n}` is filled from the rules' tables. */
 export const STEP_LINES = {
-  demoPen: 'Pick an animal from the lab’s list. Then give it a pen.',
+  demoPen: 'Pick an animal, then give it a pen.',
   demoView: 'Investors need somewhere to stand. A viewing platform, right by the pen.',
   demoOther: 'Nearly there. One more thing for the investors.',
   demoLow: 'Thrill’s thin. A scarier animal, or a closer view.',
