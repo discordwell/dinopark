@@ -21,6 +21,7 @@ import { applyCommand, checkCommand } from '../park/commands.ts'
 import { watchedPens } from '../park/facts.ts'
 import { createRng } from '../rng.ts'
 import { gateCell, hurtChance, incidentView, injuredMembers, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
+import { dayReport } from '../ops/dayReport.ts'
 import { rollDay, TICKS_PER_DAY } from '../ops/schedule.ts'
 import { ringBell } from './ipo.ts'
 
@@ -51,6 +52,7 @@ export function startOperations(seed: Seed, park: OpenPark, risk: RiskRecord, fi
       // r48 counts breaches over the whole of operations, bridge days included.
       consoleBreaches: record.events.length,
       replacing: [],
+      report: null,
     },
   }
 }
@@ -127,7 +129,7 @@ function startDay(act: OperationsAct, events: GameEvent[]): Step {
   if (act.ops.day >= act.ops.lastDay) return { ok: false, refusal: { code: 'noDaysLeft' } }
   const day = act.ops.day + 1
   // r52: yesterday's kills are replaced overnight, so every pen rolls today.
-  const opsToday: OperationsState = { ...act.ops, day, replacing: [], alarms: [], phase: { phase: 'day', tickInDay: tickOf(0) } }
+  const opsToday: OperationsState = { ...act.ops, day, replacing: [], alarms: [], phase: { phase: 'day', tickInDay: tickOf(0) }, report: null }
   const schedule = rollDay(act.seed, act.park, act.risk, opsToday, day)
   let next: OperationsAct = { ...act, ops: { ...opsToday, schedule } }
   events.push({ kind: 'dayStarted', day })
@@ -259,7 +261,8 @@ function resolve(act: OperationsAct, alarm: Alarm, team: Team, events: GameEvent
 
 function endDay(act: OperationsAct, events: GameEvent[]): OperationsAct {
   events.push({ kind: 'dayEnded', day: act.ops.day })
-  return withOps(act, { phase: { phase: 'betweenDays' }, schedule: [] })
+  // R68: the day ends with something that happened.
+  return withOps(act, { phase: { phase: 'betweenDays' }, schedule: [], report: dayReport(act.seed, act.park, act.risk, act.ops.day) })
 }
 
 // ---------------------------------------------------------------- legal inputs

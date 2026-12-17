@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, instance, random, tile } from '../ink.ts'
-import { flat } from '../world-stock.ts'
+import { define, Cut, instance, random, tile, flat } from '../kit.ts'
 
 export default define('ground.forest', (press, variant) => {
   const m = new Cut(press),

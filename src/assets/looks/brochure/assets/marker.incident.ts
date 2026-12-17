@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { mapFace, stamp } from '../fx-stock.ts'
-import { Cut, arc, ink, instance, paper, red, tile } from '../ink.ts'
+import { define, mapFace, stamp, Cut, arc, ink, instance, paper, red, tile } from '../kit.ts'
 
 // A round callout with one blunt point. The tail leads back to the loose animal.
 const bubble = Array.from({ length: 32 }, (_, i): [number, number] => {

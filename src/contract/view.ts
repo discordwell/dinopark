@@ -10,10 +10,11 @@ import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, SpeciesId, Terrain } from './park.ts'
 import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
-import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
+import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGauge } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
-import type { OpeningBeat } from './breach.ts'
+import type { MapNoteKind, OpeningBeat } from './breach.ts'
+import type { DayReport } from './operations.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -111,6 +112,12 @@ export interface MapView {
   readonly markers: readonly MapMarker[]
   /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
   readonly facing: number
+  /** R56: seconds the map has been held up without a break; 0 while it is down. */
+  readonly raisedSeconds: number
+  /** R56: the circle that closes on where you are, in site cells (centre and radius), once it shows. */
+  readonly circle: { readonly x: number; readonly y: number; readonly radius: number } | null
+  /** R56: the blue ink, oldest first, at site cell centres. */
+  readonly notes: readonly { readonly kind: MapNoteKind; readonly x: number; readonly y: number }[]
 }
 
 export interface HudView {
@@ -127,7 +134,7 @@ export interface HudView {
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
-  /** The breach map, drawn while the player holds the map key. */
+  /** The breach map from the moment it is picked up (R42, R56), drawn on the held map's face; null before. */
   readonly map: MapView | null
   /** Lines of the radio roll call while it is on screen (R5). */
   readonly rollCall: readonly string[] | null
@@ -179,6 +186,8 @@ export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
+  /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] }
 }
 
 // ---------------------------------------------------------------- the builder
@@ -221,6 +230,11 @@ export interface GhostView {
   readonly refusals: readonly Refusal[]
   /** What placing it would do: the park's valuation, thrill and fear after it (the demo's thrill in the seed round). Null when refused. */
   readonly after?: { readonly valuationM: number; readonly thrill: number; readonly fear: number } | null
+  /**
+   * R66: the honest change in value if placed here, its main cause (say it with VALUE_CAUSES, src/core/data/economy.ts)
+   * and, for a pen nobody would see yet, what it adds once seen. Null when refused or in the seed round.
+   */
+  readonly value?: ValueChange | null
 }
 
 export interface PaletteEntry {
@@ -307,6 +321,8 @@ export interface BuilderView {
   readonly stops: readonly WalkMarker[]
   readonly regulation: RegulationOverlay | null
   readonly ratings: RatingsPanel
+  /** R66: the value against what the next round needs, as one figure for the top bar. */
+  readonly gauge: ValueGauge
   /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
   /** Why the main button (present the demo, open the park) is refused, if it is. */
@@ -393,6 +409,8 @@ export interface ConsoleView {
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
+  /** R68: between days, what the day that ended came to: one line, one number, one cell; null while a day runs and before the first. */
+  readonly dayReport: DayReport | null
   readonly sounds: readonly SoundCue[]
 }
 

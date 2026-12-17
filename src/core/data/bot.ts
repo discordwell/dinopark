@@ -7,6 +7,8 @@ export const BOT = {
   lookaheadNavCells: 4,
   /** Packs still feeding are shot from this many cells, inside the rifle's reach (table 3.7: they notice at 2). */
   shootFeedingCells: 1.9,
+  /** R54: the packs at a relay wake when it comes on (R19), so the bot opens fire on them from this many cells, inside the rifle's reach, before it holds use among them. */
+  openFireCells: 2.5,
   /** The widest aim error, radians, at skill 0; it shrinks as skill rises. */
   aimErrorRadians: 0.03,
   /** A flare goes at a large animal charging or swinging within this many cells (r82). */
@@ -27,6 +29,10 @@ export const BOT = {
   fieldMemoMax: 48,
   /** R51: in the dome it makes for the tunnel's mouth until it is this close to the tunnel's axis, metres. */
   openingAxisMetres: 0.3,
+  /** R59: warned by a hunter's sight, it backs off toward a point this many metres away from it. */
+  backOffMetres: 4,
+  /** R62: a gawker stops to look at small ones feeding once they are this near, world metres, well inside a hunter's dark sight (18 m). */
+  gawkMetres: 12,
 } as const
 
 /**
@@ -48,10 +54,10 @@ export const BREACH_PROFILES = {
     /** The share of rounds aimed true; the rest go wide by `missRadians`. */
     hitShare: 1,
     missRadians: 0.35,
-    /** Shoots packs still feeding within reach, before they notice. */
-    shootsFeeding: true,
-    /** Sprints only while the headline strikes (otherwise also to a station with packs coming). */
-    sprintOnlyInStrike: false,
+    /** Shoots packs still feeding within reach, before they notice. R54: under the truce a shot is the loudest act, so no profile does. */
+    shootsFeeding: false,
+    /** Sprints only while the headline strikes (otherwise also to a station with packs coming). R54: a sprint is loud, so every profile keeps it for a strike. */
+    sprintOnlyInStrike: true,
     /** How much dearer than its slowness the bot counts ground off the firm walk (1: just its slowness). */
     offWalkCost: 1,
     /** Each death closes this share of the gap to the skilled profile's reaction and aim: the level is no longer unseen. */
@@ -60,6 +66,14 @@ export const BREACH_PROFILES = {
     drySeconds: 0,
     /** Deaths before it runs for a near station when more is coming than it can shoot. */
     retreatAfterDeaths: 0,
+    /** R59: deaths before it sneaks: walks round hunters' feeding grounds and backs off when one warns. */
+    sneaksAfterDeaths: 0,
+    /** R55, R62: it steps away from a member once the companion clock passes this share of its first mark (1: once the animals hiss). */
+    companionShare: 0.5,
+    /** R62: seconds it stops to look (map up) the first time each pack of small ones feeds in plain view within `BOT.gawkMetres`, until they first hiss at it with a member beside it. */
+    gawkSeconds: 0,
+    /** R54, R62: deaths before it opens fire from range on a relay's packs rather than walk in among them and hold use. */
+    openFireAfterDeaths: 0,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -73,6 +87,10 @@ export const BREACH_PROFILES = {
     learnPerDeath: 0.34,
     drySeconds: 1,
     retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
+    companionShare: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
   },
 } as const
 

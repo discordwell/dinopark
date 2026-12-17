@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, worldLights, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { OPENING, OPENING_PLAN as plan } from '../../core/data/opening.ts'
@@ -108,19 +108,16 @@ function picture(look: Look) {
   }
   put('ground.park', 0, 0)
   const dome = put('opening.dome', 0, -SET.domeCentre, 0, 0, 'idle')
-  put('opening.tunnel', 0, -SET.tunnelMiddle)
+  const tunnel = put('opening.tunnel', 0, -SET.tunnelMiddle)
   const door = put('opening.door', 0, 0, 0, 0, 'closed', 3)
   if (night && subject !== 'fp.map') put('opening.map', plan.map.u, -plan.map.v, 0, 0.4)
   const pose: ((t: number) => void)[] = []
-  const lamps = [...SET.domeLamps, ...SET.tunnelLamps, SET.doorLamp].map(({ u, v }, i) => ({
-    key: 'lamp:opening:' + i,
-    at: { x: u, y: 0, z: -v },
-    colour: 0xffffff,
-    on: true,
-  }))
+  const lamps = [dome, tunnel, door].flatMap(a => worldLights(a.root))
 
   if (night) {
-    put('bunker.console', 0, -SET.console.v, 0, 0, 'idle')
+    const desk = put('bunker.console', 0, -SET.console.v, 0, 0, 'idle')
+    // The original exposure uses only the seven stage lamps. Check the browser-only desk separately.
+    if (worldLights(desk.root).length !== 1) throw Error('Missing screen light')
     path(0, 12, 5)
     path(0, 36, 5)
     for (const s of [-1, 1]) {
@@ -392,7 +389,7 @@ function picture(look: Look) {
     renderer.getDrawingBufferSize(buffer)
     main.aspect = w / h
     main.updateProjectionMatrix()
-    if (lighting) lighting.frame(lamps, [], main.position, time)
+    if (lighting) lighting.frame([], [], main.position, time, lamps)
     else shop.setLights({ sun: [-0.49, 0.55, 0.71] })
     renderer.info.reset()
     renderer.render(scene, night ? main : planCamera(w / h))

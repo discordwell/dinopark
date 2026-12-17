@@ -1,12 +1,12 @@
 /** Unit `ratings`. The ratings (r28 to r35, tables 3.1 to 3.3), with the breakdown a panel shows. */
 import type { PenId } from '../../contract/ids.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
-import type { BreakdownLine, Factor, FearBand, Gap, Headline, Ratings } from '../../contract/ratings.ts'
+import type { BreakdownLine, Factor, FearBand, Gap, Headline, Moment, Ratings } from '../../contract/ratings.ts'
 import { CITE, DOLLARS_PER_M, FEAR, GUESTS, MONEY, PROXIMITY } from '../data/economy.ts'
 import { PARTS, VIEWS } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { cashOf, penSide } from '../park/footprint.ts'
-import { closestGap, momentsWith, type MomentOptions } from './moments.ts'
+import { closestGap, momentsWith, type Exhibit, type MomentOptions } from './moments.ts'
 
 /** What-ifs the board's levers ask of the ratings (r59). Empty for the rules as written. */
 export interface RateOptions extends MomentOptions {
@@ -47,13 +47,37 @@ export function headlinePen(park: Pick<ParkState, 'pens'>): PenState | null {
   return best
 }
 
-/** r33: the yearly operating cost and its terms. */
-function operatingCost(park: ParkState): { readonly costM: number; readonly factors: readonly Factor[] } {
-  const prices = park.pens.reduce((sum, pen) => sum + SPECIES[pen.species].builder.priceM, 0)
+/**
+ * r34 as amended (R67, the builder lane's ask): the headline is the most menacing species a moment
+ * sees, so a pen nobody sees yet costs its price and upkeep and nothing more; with none seen, rule
+ * 34's pen at closeness 0. The breach's beast is still `headlinePen`'s (rule 61) when that differs.
+ */
+function headlineOf(park: ParkState, list: readonly Moment[], gapOverride: Gap | undefined): Headline | null {
+  let seen: Moment | null = null
+  for (const m of list) {
+    const menace = SPECIES[m.species].builder.menace
+    const best = seen === null ? -Infinity : SPECIES[seen.species].builder.menace
+    if (menace > best) seen = m
+  }
+  if (seen !== null) {
+    const species = seen.species
+    const samePens = new Set<PenId>(list.filter((m) => m.species === species).map((m) => m.pen))
+    const gap = gapOverride ?? closestGap(list, samePens)
+    return { species, pen: seen.pen, closeness: gap === null ? 0 : PROXIMITY[gap].closeness }
+  }
+  const head = headlinePen(park)
+  if (head === null) return null
+  return { species: head.species, pen: head.id, closeness: gapOverride === undefined ? 0 : PROXIMITY[gapOverride].closeness }
+}
+
+/** r33: the yearly operating cost and its terms; `exhibits` are pens that do not stand yet (the what-ifs). */
+function operatingCost(park: ParkState, exhibits: readonly Exhibit[] = []): { readonly costM: number; readonly factors: readonly Factor[] } {
+  const species = [...park.pens.map((p) => p.species), ...exhibits.flatMap((e) => (e.pen === null ? [e.species] : []))]
+  const prices = species.reduce((sum, s) => sum + SPECIES[s].builder.priceM, 0)
   const factors = [
     plus('base', GUESTS.operatingBaseM, CITE.operating),
     plus(`${park.stations.length} security stations`, park.stations.length * PARTS.station.upkeepPerYearM, CITE.operating),
-    plus(`${park.pens.length} pens`, park.pens.length * PARTS.pen.upkeepPerYearM, CITE.operating),
+    plus(`${species.length} pens`, species.length * PARTS.pen.upkeepPerYearM, CITE.operating),
     plus("share of the animals' prices", GUESTS.animalPriceShare * prices, CITE.operating),
   ]
   return { costM: factors.reduce((sum, f) => sum + f.value, 0), factors }
@@ -88,7 +112,8 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
   const appeal = thrill * fearFit
 
   // r31
-  const viewCapacity = park.views.reduce((sum, v) => sum + VIEWS[v.kind].capacity, 0) + (options.extraCapacity ?? 0)
+  const exhibits = options.exhibits ?? []
+  const viewCapacity = park.views.reduce((sum, v) => sum + VIEWS[v.kind].capacity, 0) + exhibits.length * VIEWS.platform.capacity + (options.extraCapacity ?? 0)
   const capacity = Math.min(GUESTS.maxPerDay, viewCapacity)
   const demand = GUESTS.perAppeal * appeal
   const guestsPerDay = Math.min(capacity, demand)
@@ -98,23 +123,18 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
   const revenueM = (guestsPerDay * ticketDollars * GUESTS.daysPerYear) / DOLLARS_PER_M
 
   // r33
-  const operating = operatingCost(park)
+  const operating = operatingCost(park, exhibits)
   const profitM = revenueM - operating.costM
 
   // r34
-  const head = headlinePen(park)
-  let headline: Headline | null = null
-  if (head !== null) {
-    const samePens = new Set<PenId>(park.pens.filter((p) => p.species === head.species).map((p) => p.id))
-    const seen = options.headlineGap ?? closestGap(moments, samePens)
-    headline = { species: head.species, pen: head.id, closeness: seen === null ? 0 : PROXIMITY[seen].closeness }
-  }
-  const menace = head === null ? 0 : SPECIES[head.species].builder.menace
+  const headline = headlineOf(park, moments, options.headlineGap)
+  const menace = headline === null ? 0 : SPECIES[headline.species].builder.menace
   const multiple = GUESTS.multipleBase + menace * (headline?.closeness ?? 0)
 
-  // r35, r8
+  // r35, r8. R69: a park that loses money is worth its cash; a loss is not multiplied.
   const cashM = cashOf(park) * MONEY.cashToValuation
-  const valuationM = profitM * multiple + cashM
+  const earningsM = Math.max(0, profitM) * multiple
+  const valuationM = earningsM + cashM
 
   const breakdown: BreakdownLine[] = [
     line('Thrill', thrill, 'points', thrillTerms),
@@ -131,7 +151,7 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
       plus('base', GUESTS.multipleBase, CITE.multiple),
       plus(headline ? `${SPECIES[headline.species].name} menace ${menace} x closeness ${headline.closeness}` : 'no headline', menace * (headline?.closeness ?? 0), CITE.multiple),
     ]),
-    line('Valuation', valuationM, 'millions', [plus('profit x multiple', profitM * multiple, CITE.valuation), plus('unspent cash', cashM, CITE.cash)]),
+    line('Valuation', valuationM, 'millions', [plus(profitM > 0 ? 'profit x multiple' : 'no profit to multiply', earningsM, CITE.valuation), plus('unspent cash', cashM, CITE.cash)]),
   ]
 
   return {

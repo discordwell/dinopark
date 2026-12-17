@@ -265,7 +265,9 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
       return
     }
     if (water(cell)) {
-      out.push(entity(`tile:${cell}`, 'ground.water', v3(cx, 0, cz), { length: m, scale: m / assetSpec('ground.water').size[2] }))
+      // The look's water draws its banks from which neighbours are water too: north 1, east 2, south 4, west 8 (src/lookspage/world/README.md).
+      const joined = SIDES.reduce((mask, side, bit) => (water(neighbour(cell, side)) ? mask | (1 << bit) : mask), 0)
+      out.push(entity(`tile:${cell}`, 'ground.water', v3(cx, 0, cz), { length: m, scale: m / assetSpec('ground.water').size[2], variant: joined }))
       // Reeds and rosettes on the bank where the river meets dry ground.
       for (const side of SIDES) {
         const n = neighbour(cell, side)

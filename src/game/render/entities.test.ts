@@ -41,3 +41,18 @@ describe('packs', () => {
     layer.dispose()
   })
 })
+
+describe('one-shots', () => {
+  test("an effect the view shows for one frame plays its clip to the end, then goes (Astra's note: one-shots arrived at time zero and stayed there)", () => {
+    const parent = new Group()
+    const spark: EntityView = { key: 'fx:10:0:spark', asset: 'fx.spark', at: { x: 0, y: 1, z: 0 }, facing: 0, clip: 'on', clipTime: 0, scale: 1, length: null, tint: 'none' }
+    const layer = createEntityLayer(parent, { look: 'breach', oneShots: (e) => e.key.startsWith('fx:') })
+    layer.sync([spark], 0)
+    expect(parent.children).toHaveLength(1)
+    layer.sync([], 0.05)
+    expect(parent.children).toHaveLength(1)
+    layer.sync([], 60)
+    expect(parent.children).toHaveLength(0)
+    layer.dispose()
+  })
+})

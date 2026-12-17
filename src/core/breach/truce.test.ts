@@ -1,0 +1,160 @@
+/**
+ * R43, R54: the truce. Every animal or pack starts ignoring you; a loud act makes what hears it
+ * hostile for a time; a quiet player is left alone, though a large animal still hurts what blunders
+ * into it. What stands: a relay's hold wakes its packs (R19, now by its noise; rulings.test.ts).
+ */
+import { describe, expect, test } from 'vitest'
+import { IDLE_INPUT, type ActorAttention, type AnimalTickInput, type BreachState, type Noise, type PlayerState } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { TRUCE } from '../data/animals.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { packId, seedOf, tickOf } from '../ids.ts'
+import { generateBreachLevel } from '../../level/generate.ts'
+import { corridorBreachState, corridorLevel, corridorPoint, corridorWithAnimal } from '../../testing/levels.ts'
+import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { spawnActors, startHeadline } from './animals/spawn.ts'
+import { IGNORING, stepAnimals } from './animals/step.ts'
+import { startBreach } from './start.ts'
+
+const level = corridorLevel()
+const m = level.cellWorldMetres
+const player = corridorBreachState(level).player
+const at = (x: number, y: number, over: Partial<PlayerState> = {}): PlayerState => ({ ...player, at: corridorPoint(x, y), ...over })
+/** The corridor's compy pack at (12, 10) and a second one at (17, 10). */
+const twoPacks: BreachLevel = { ...level, packs: [...level.packs, { ...(level.packs[0] as BreachLevel['packs'][number]), id: packId(1), cell: cell(17, 10) }] }
+
+function base(lvl: BreachLevel, over: Partial<AnimalTickInput>): AnimalTickInput {
+  const actors = over.actors ?? spawnActors(lvl)
+  return {
+    tick: tickOf(0),
+    player,
+    shotFrom: null,
+    shotHit: null,
+    flareThrown: null,
+    noises: [],
+    actors,
+    attention: actors.map(() => IGNORING),
+    headline: startHeadline(lvl),
+    activeFlares: [],
+    walkedCells: 0,
+    doorGrace: false,
+    lit: false,
+    companion: null,
+    ...over,
+  }
+}
+
+/** Ticks the animals, threading actors and attention; `each` adds to every tick's input. */
+function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number) => Partial<AnimalTickInput> = () => ({})) {
+  let i = base(lvl, start)
+  const events = []
+  const hits = []
+  for (let t = 0; t < ticks; t++) {
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), noises: t === 0 ? i.noises : (each(t).noises ?? []) })
+    events.push(...r.events)
+    hits.push(...r.hits)
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
+  }
+  return { actors: i.actors, attention: i.attention, events, hits }
+}
+
+const noise = (kind: Noise['kind'], x: number, y: number): Noise => ({ kind, at: corridorPoint(x, y), cells: TRUCE.noise[kind].cells })
+const statesOf = (attention: readonly ActorAttention[]) => attention.map((a) => a.state)
+
+describe('R43: the truce is the resting state', () => {
+  test('every animal starts ignoring you', () => {
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const risk = riskOf(PLANS.THRILL_SEEKER)
+    const real = generateBreachLevel(park, risk, seedOf(1))
+    const b = startBreach(park, risk, real)
+    expect(b.attention).toHaveLength(b.actors.length)
+    expect(b.attention.every((a) => a.state === 'ignoring')).toBe(true)
+  })
+
+  test('a quiet player walking right past a feeding pack is left alone', () => {
+    // From (10, 10) to (14, 10), through the pack at (12, 10), at a walk.
+    const r = run(level, { player: at(10, 10) }, 8 * 4 * TICK_HZ, (t) => ({ player: { ...player, at: { x: corridorPoint(10, 10).x + (t / TICK_HZ) * 3, z: corridorPoint(10, 10).z } } }))
+    expect(r.events.some((e) => e.kind === 'packAlerted')).toBe(false)
+    expect(r.hits).toEqual([])
+    expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+  })
+})
+
+describe('R54: loud acts', () => {
+  test('a shot makes every pack within its reach hostile and brings it; a pack beyond hears nothing', () => {
+    const r = run(twoPacks, { player: at(9, 10), noises: [noise('shot', 9, 10)] }, 1)
+    const actors = spawnActors(twoPacks)
+    const near = actors.filter((a) => a.pack === packId(0)).map((a) => r.attention[a.id]?.state)
+    const far = actors.filter((a) => a.pack === packId(1)).map((a) => r.attention[a.id]?.state)
+    expect(near).toEqual(['hostile', 'hostile', 'hostile'])
+    expect(r.attention[0]?.by).toBe('shot')
+    expect(far).toEqual(['ignoring', 'ignoring', 'ignoring'])
+    expect(r.events).toContainEqual({ kind: 'packAlerted', pack: packId(0) })
+  })
+
+  test('a sprint is heard close by; a walk is not', () => {
+    const ran = run(level, { player: at(11, 10), noises: [noise('sprint', 11, 10)] }, 1)
+    expect(statesOf(ran.attention).every((s) => s === 'hostile')).toBe(true)
+    const walked = run(level, { player: at(11, 10) }, 1)
+    expect(statesOf(walked.attention).every((s) => s === 'ignoring')).toBe(true)
+  })
+
+  test('the tick makes the noises: a shot, a sprint, a flare, a relay; R63: a station door is quiet', () => {
+    const b: BreachState = { ...corridorBreachState(level), player: at(9, 10, { yaw: -Math.PI / 2 }) }
+    const act = (over: Partial<BreachState>): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: { ...b, ...over } })
+    const kinds = (a: BreachAct, input = IDLE_INPUT): string[] => {
+      const next = advanceBreach(a, input)
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      return next.state.breach.noises.map((n) => n.kind)
+    }
+    expect(kinds(act({}))).toEqual([])
+    expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1 })).toEqual([])
+    expect(kinds(act({}), { ...IDLE_INPUT, fire: true })).toEqual(['shot'])
+    expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1, sprint: true })).toEqual(['sprint'])
+    expect(kinds(act({}), { ...IDLE_INPUT, flare: true })).toEqual(['flare'])
+    expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual(['relay'])
+    // R63: walking east from the station's doorstep into it makes no noise (a station door once woke packs 34 m off).
+    const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
+    const going = act({ player: { ...player, at: doorstep, yaw: -Math.PI / 2 } })
+    const next = advanceBreach(going, { ...IDLE_INPUT, moveZ: 1 })
+    expect(next.ok && next.state.act === 'breach' && next.state.breach.player.inside).toBe(cell(10, 10))
+    expect(kinds(going, { ...IDLE_INPUT, moveZ: 1 })).toEqual([])
+  })
+
+  test('with no new cause, hostility runs out and the pack goes back to feeding', () => {
+    // You shoot and step into the station: the pack comes, loses you, and after the shot's time ignores you again.
+    const safe = at(10, 10, { inside: cell(10, 10) })
+    const seconds = TRUCE.noise.shot.seconds
+    const r = run(level, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((seconds + 1) * TICK_HZ))
+    expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
+    expect(r.actors.every((a) => a.mode === 'feeding')).toBe(true)
+    const early = run(level, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((seconds - 1) * TICK_HZ))
+    expect(statesOf(early.attention).every((s) => s === 'hostile')).toBe(true)
+  })
+})
+
+describe('R54: large animals under the truce', () => {
+  const lvl = corridorWithAnimal('triceratops', 'loose')
+  const penMiddle = { x: 22 * m, z: 14 * m }
+
+  test('an ignoring triceratops lets you stand in its territory in plain sight', () => {
+    const r = run(lvl, { player: { ...player, at: { x: penMiddle.x, z: penMiddle.z - 3 * m } } }, 15 * TICK_HZ)
+    expect(r.events.some((e) => e.kind === 'charge')).toBe(false)
+    expect(r.hits).toEqual([])
+  })
+
+  test('but it hurts what blunders into it', () => {
+    const actors = spawnActors(lvl)
+    const close = { ...player, at: { x: (actors[0]?.at.x ?? 0) + TRUCE.blunderMetres - 1, z: actors[0]?.at.z ?? 0 } }
+    const r = run(lvl, { player: close }, 15 * TICK_HZ, () => ({ player: close }))
+    expect(r.events.some((e) => e.kind === 'charge')).toBe(true)
+  })
+
+  test('made hostile by a shot, it charges as before', () => {
+    const p = { ...player, at: { x: penMiddle.x, z: penMiddle.z - 3 * m } }
+    const r = run(lvl, { player: p, noises: [{ kind: 'shot', at: p.at, cells: TRUCE.noise.shot.cells }] }, 15 * TICK_HZ)
+    expect(r.events.some((e) => e.kind === 'charge')).toBe(true)
+  })
+})

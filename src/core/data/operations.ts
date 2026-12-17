@@ -42,3 +42,8 @@ export const STUN = {
   injuryStrength: 3,
   injuryChance: 0.3,
 } as const
+
+/** R68: a pen's day counts as a near miss when its breach roll lands under this many times its chance (r47) without breaching. */
+export const DAY_REPORT = {
+  nearMissFactor: 1.5,
+} as const

@@ -16,7 +16,12 @@ import { pending } from '../../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
 import { cell } from '../../../testing/parks.ts'
 import { spawnActors, startHeadline } from './spawn.ts'
-import { stepAnimals } from './step.ts'
+import { HOSTILE } from '../../../testing/attention.ts'
+import { corridorWithAnimal } from '../../../testing/levels.ts'
+import { IGNORING, stepAnimals } from './step.ts'
+import { SPECIES, SPECIES_IDS } from '../../data/species.ts'
+import { FENCES } from '../../data/parts.ts'
+import { TRUCE } from '../../data/animals.ts'
 
 const LIVE = true
 const test = pending('breach-animals', LIVE)
@@ -31,13 +36,17 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     shotFrom: null,
     shotHit: null,
     flareThrown: null,
-    relayStarted: null,
+    noises: [],
     actors: [],
     headline: startHeadline(level),
     activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
+    lit: false,
+    companion: null,
     ...over,
+    // These tests were written before the truce (R43): every animal is hostile unless a test says otherwise.
+    attention: over.attention ?? (over.actors ?? []).map(() => HOSTILE),
   }
 }
 
@@ -153,26 +162,7 @@ function withPack(over: Partial<LevelPack>): BreachLevel {
   return { ...level, packs: [{ ...pack, ...over }] }
 }
 
-/** The corridor plus a 4x4 pen at (20..23, 12..15) holding one animal, loose with its territory or held. */
-function withAnimal(species: SpeciesId, state: 'loose' | 'held'): BreachLevel {
-  const grid = [...level.grid]
-  const pen = penId(7)
-  const penSquare: SiteCell[] = []
-  for (let x = 20; x <= 23; x++) for (let y = 12; y <= 15; y++) {
-    grid[cell(x, y)] = state === 'loose' ? 'emptyPen' : 'heldPen'
-    penSquare.push(cell(x, y))
-  }
-  const territory: SiteCell[] = []
-  for (let x = 15; x <= 28; x++) for (let y = 7; y <= 19; y++) territory.push(cell(x, y))
-  return {
-    ...level,
-    grid,
-    packs: [],
-    animals: [...level.animals, { pen, species, state, cause: { kind: 'fence', pen }, cells: penSquare }],
-    territories: state === 'loose' ? [{ pen, cells: territory }] : [],
-    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen, kind: 'exhibit' }],
-  }
-}
+const withAnimal = (species: SpeciesId, state: 'loose' | 'held'): BreachLevel => corridorWithAnimal(species, state)
 
 const penMiddle = { x: 22 * m, z: 14 * m }
 const at = (x: number, z: number) => ({ ...player, at: { x, z } })
@@ -371,6 +361,29 @@ describe('large animals (r70, r71)', () => {
     const near = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z - 0.5 * m) }, 2 * TICK_HZ)
     expect(near.hits).toHaveLength(1)
     expect(near.actors[0]?.mode).toBe('rest')
+  })
+
+  it('R50: the diplodocus is a gentle crowd-pleaser: a large pen, from Series A, more awe than the triceratops, the least menace, held by any fence but wire', () => {
+    const d = SPECIES.diplodocus
+    expect(d.asset).toBe('animal.diplodocus')
+    expect(d.builder).toMatchObject({ side: 5, diet: 'herb', starter: false })
+    expect(d.builder.awe).toBeGreaterThan(SPECIES.triceratops.builder.awe)
+    expect(Math.min(...SPECIES_IDS.map((s) => SPECIES[s].builder.menace))).toBe(d.builder.menace)
+    expect(d.breach.strength).toBeLessThanOrEqual(FENCES[2].holds)
+    expect(d.breach.role).toEqual({ kind: 'gentle' })
+  })
+
+  it('R50: a loose diplodocus ignores you, loud or quiet, and stamps only on what blunders under it', () => {
+    const lvl = withAnimal('diplodocus', 'loose')
+    const near = (metres: number) => at(penMiddle.x, penMiddle.z - metres)
+    const shot = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(3 * m), shotFrom: near(3 * m).at, noises: [{ kind: 'shot', at: near(3 * m).at, cells: 3 }] }, 2 * TICK_HZ)
+    expect(shot.results.every((r) => r.attention[0]?.state === 'ignoring')).toBe(true)
+    expect(shot.hits).toEqual([])
+    const beside = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres + 2) }, 2 * TICK_HZ)
+    expect(beside.hits).toEqual([])
+    const under = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres - 2) }, 2 * TICK_HZ)
+    expect(under.hits).toHaveLength(1)
+    expect(under.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })
 
   it('r70: a held animal stays home and attacks only inside its pen', () => {

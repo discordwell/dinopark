@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { cream, gold, ink, paper, red } from '../ink.ts'
-import { dark, loft, runner } from '../pack-stock.ts'
+import { define, cream, gold, ink, paper, red, dark, loft, runner } from '../kit.ts'
 
 // At hatchling scale keep just three flags: a white tail end, bright
 // saddle and a red poll. No individual teeth or wrist feathers.

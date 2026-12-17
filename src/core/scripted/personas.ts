@@ -5,10 +5,17 @@
 import type { StandingOrders } from '../../contract/operations.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { CAREFUL, THRILL_SEEKER, TWIST_AWARE, type ParkPlan } from '../../testing/parks.ts'
+import type { FollowerPlan } from './followerBot.ts'
 
-export type Persona = 'careful' | 'thrillSeeker' | 'twistAware'
+/** Section 8's three players, who build their own parks. */
+export type PlanPersona = 'careful' | 'thrillSeeker' | 'twistAware'
+/** R67: the advisor-follower, with each of its walk's two shapes. */
+export type Follower = 'followerLinear' | 'followerSprawling'
+export type Persona = PlanPersona | Follower
 
-export const PERSONAS: readonly Persona[] = ['careful', 'thrillSeeker', 'twistAware']
+export const PERSONAS: readonly Persona[] = ['careful', 'thrillSeeker', 'twistAware', 'followerLinear', 'followerSprawling']
+
+export const isFollower = (persona: Persona): persona is Follower => persona === 'followerLinear' || persona === 'followerSprawling'
 
 export interface PersonaPlan {
   readonly persona: Persona
@@ -52,10 +59,29 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
  * sits by its headline and the careful first-timer where no pen is seen; the twist-aware player, who
  * knows the night starts in the seat, stays in the one its plan put down, so its keeper tunnel still saves it a walk.
  */
-export const PERSONA_PLANS: Readonly<Record<Persona, PersonaPlan>> = {
+export const PERSONA_PLANS: Readonly<Record<PlanPersona, PersonaPlan>> = {
   careful: plan('careful', CAREFUL, 'stun', 'far', 0.3, 'escape'),
   thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 'near', 0.5, 'contain'),
   // R27: one scripted park builds a keeper tunnel, so the underground is played: the twist-aware
   // player digs one from the lab to its T. rex pen, a way under its headline's ground.
   twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 'stay', 0.7, 'escape', [2]),
 }
+
+/** How a player answers the console and plays the breach, whoever built the park. */
+export interface PlayStyle {
+  readonly orders: StandingOrders
+  readonly skill: number
+  readonly atStrongpoint: 'contain' | 'escape'
+}
+
+/**
+ * R67: the advisor-follower builds only what the advisor asks (src/core/scripted/followerBot.ts),
+ * answers the console as it comes (stun, the nearest team: the console's defaults) and plays the
+ * breach as the first-timer does.
+ */
+export const FOLLOWERS: Readonly<Record<Follower, PlayStyle & { readonly follower: FollowerPlan }>> = {
+  followerLinear: { follower: { shape: 'linear', demo: null }, orders: { rounds: 'stun', station: 'nearest', rebuild: [] }, skill: 0.3, atStrongpoint: 'escape' },
+  followerSprawling: { follower: { shape: 'sprawling', demo: null }, orders: { rounds: 'stun', station: 'nearest', rebuild: [] }, skill: 0.3, atStrongpoint: 'escape' },
+}
+
+export const playStyleOf = (persona: Persona): PlayStyle => (isFollower(persona) ? FOLLOWERS[persona] : PERSONA_PLANS[persona])

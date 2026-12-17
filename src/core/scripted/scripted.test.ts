@@ -17,6 +17,25 @@ import { runOnFrom, runToBreach, runToEnd, scriptedInput } from './run.ts'
 import { PERSONAS, type Persona } from './personas.ts'
 import { seatSeesHeadline } from '../ratings/funding.ts'
 import { watchedPens } from '../park/facts.ts'
+import { nextBreachInput } from './breachBot.ts'
+import { playOpening } from '../../testing/opening.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { levelNav } from '../../level/geometry.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+
+/** The nearest open nav cell's centre to a point. */
+function levelNavNear(level: BreachLevel, p: Vec2): Vec2 {
+  const nav = levelNav(level)
+  let best: { at: Vec2; d: number } | null = null
+  for (let k = 0; k < nav.blocked.length; k++) {
+    if (nav.blocked[k]) continue
+    const at = { x: nav.origin.x + ((k % nav.cols) + 0.5) * nav.cellSize, z: nav.origin.z + (Math.floor(k / nav.cols) + 0.5) * nav.cellSize }
+    const d = Math.hypot(at.x - p.x, at.z - p.z)
+    if (best === null || d < best.d) best = { at, d }
+  }
+  return best?.at ?? p
+}
 
 /**
  * Section 9's beats as a script on the real rules: the document prints what this script gives,
@@ -42,16 +61,17 @@ function sectionNine() {
   const result = playScript(
     act,
     [
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station
-      { kind: 'restore', relay: relayAt(13, 11) }, // beat 4: relay 3
-      { kind: 'restore', relay: relayAt(12, 11) }, // beat 4: relay 2
-      { kind: 'goTo', cell: cell(11, 11) }, // beat 5: west through the stegosaurus's ground
-      { kind: 'restore', relay: relayAt(9, 10) }, // beat 6: relay 1
-      { kind: 'enterStation', cell: cell(9, 8) }, // beat 6: Dana joins
-      { kind: 'enterStation', cell: cell(14, 10) }, // beats 8 and 9: back east to the station
-      { kind: 'restore', relay: relayAt(15, 12) }, // beat 9: relay 5, the call
-      { kind: 'restore', relay: relayAt(21, 12) }, // beat 10: relay 4, the glass tunnel's, at its mouth (R29)
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 10: the strike ends at the station
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves and gives nothing
+      { kind: 'goTo', cell: cell(10, 11) }, // beat 2: west along the walk, short of the dilophosaurus pack at (9,11) (R60)
+      { kind: 'goTo', cell: cell(10, 10) }, // round it, out of its sight in the dark (R59)
+      { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
+      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 1, its packs and the dilophosaurus pack woken
+      { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
+      { kind: 'restore', relay: relayAt(12, 11) }, // beat 5: relay 2, through the stegosaurus's ground; the strike at 12
+      { kind: 'restore', relay: relayAt(13, 11) }, // beat 6: relay 3
+      { kind: 'restore', relay: relayAt(15, 12) }, // beat 7: relay 5
+      { kind: 'restore', relay: relayAt(21, 12) }, // beat 8: relay 4, the glass tunnel's, at its mouth (R29)
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: the call at 12, the strike at 15 ends at the dark station
     ],
     15 * 60 * TICK_HZ,
   )
@@ -62,23 +82,30 @@ describe("section 9's paper playtest", () => {
   // R29 and R30 moved this level's packs: none waits within 4 cells of the door, and the glass
   // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
-  it('the call at walked 9, the strike at 12 ended by a station; Dana joins at the west station; nobody dies', () => {
+  // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
+  // station by the door is dark. The script walks round the pack in the dark, unarmed, as R59 allows.
+  it('the call at walked 9; the strike at 12 caught in the open, Dana takes it; the strike at 15 ends at the dark station', () => {
     const { level, result } = sectionNine()
-    expect(result.stepsDone).toBe(10)
+    expect(result.stepsDone).toBe(11)
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
+    // Unarmed past the pack: nothing notices you on the way to the rifle.
+    const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
+    expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.find((e) => e.event.kind === 'strikeStart')?.walkedCells).toBeCloseTo(12, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'station' }])
+    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
+    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
+      { kind: 'strikeEnd', why: 'member' },
+      { kind: 'strikeEnd', why: 'station' },
+    ])
     const b = result.act.breach
-    expect(b.hits).toEqual([])
+    expect(b.hits.map((h) => [h.cause.kind, h.takenBy, h.died])).toEqual([['headline', memberId(2), true]])
     expect(b.reloads).toBe(0)
-    // R52: the claw took Okafor; Lindqvist waited at the east station and Dana at the west.
-    expect(b.withYou).toEqual([memberId(5), memberId(2)])
+    // R52, R60: the claw took Okafor; Lindqvist and Dana waited at the west station, and Dana died for you.
+    expect(b.withYou).toEqual([memberId(5)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])
-    expect(b.rounds).toBe(24)
   }, 60_000)
 })
 
@@ -105,13 +132,30 @@ describe('R27: the breach profiles', () => {
     expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
   }, 60_000)
 
-  it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player uses it', () => {
-    // R34: the game places the lab beside the visitor center, so the tunnel starts at the south edge
-    // and saves the player a walk on fewer sites; seed 4's no longer does, seed 47's does.
-    const run = runToEnd({ seed: seedOf(47), persona: 'twistAware', maxInputs: 400_000 })
-    expect(run.ended).toBe(true)
-    expect(run.final.park.keeperTunnels.length).toBe(1)
-    expect(run.counts.underground ?? 0).toBeGreaterThan(0)
+  it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
+    // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the
+    // rifle first and keep it quiet: in 40 seeds no whole run goes under any more (seed 4 and 47
+    // did). So the strike is set up: struck a cell from the tunnel's lab door, with no flare.
+    const before = runToBreach({ seed: seedOf(47), persona: 'twistAware', maxInputs: 400_000 })
+    if (before.final.act !== 'breach') throw new Error('no breach')
+    expect(before.final.park.keeperTunnels.length).toBe(1)
+    let act: GameState = playOpening(before.final).act
+    if (act.act !== 'breach') throw new Error('no breach')
+    const tunnel = act.level.tunnels.find((t) => t.open)
+    if (!tunnel) throw new Error('the T. rex is held: no open tunnel')
+    const m = act.level.cellWorldMetres
+    const door = cellCentreWorld(tunnel.labDoor, m)
+    const at = levelNavNear(act.level, { x: door.x + m, z: door.z })
+    const b = act.breach
+    act = { ...act, breach: { ...b, armed: true, rounds: 24, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
+    let under = false
+    for (let i = 0; i < 20 * TICK_HZ && !under && act.act === 'breach'; i++) {
+      const next = advanceGame(act, { act: 'breach', input: nextBreachInput(act, 0.7) })
+      if (!next.ok) throw new Error('refused')
+      act = next.state
+      under = act.act === 'breach' && act.breach.player.underground !== null
+    }
+    expect(under).toBe(true)
   }, 60_000)
 })
 
@@ -144,6 +188,20 @@ describe('runs that once never ended', () => {
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
+  }, 120_000)
+})
+
+// Found by play under the truce (R54): twist-aware seed 58's first-timer never ended. A relay's hold
+// wakes every pack within 6 cells, so the relays near the east station woke their neighbours' packs
+// too, and a profile landing half its rounds went to the relay with the rounds for its own packs
+// only and was out of them among three packs on every reload. The bot now counts the rounds of every
+// pack a fight there wakes before it goes. The skilled player also walked into a relay's sleeping
+// packs and died on every reload (seed 20261217): it now opens fire on them from range first.
+describe('runs that once never ended under the truce', () => {
+  it('twist-aware seed 58 ends for the first-timer', () => {
+    const run = runToEnd({ seed: seedOf(58), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
+    expect(run.ended, run.log.slice(-3).join(' / ')).toBe(true)
+    expect(run.counts.reloaded ?? 0).toBeLessThan(10)
   }, 120_000)
 })
 

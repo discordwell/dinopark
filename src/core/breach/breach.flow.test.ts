@@ -27,7 +27,7 @@ vi.mock('./animals/spawn.ts', () => ({
 vi.mock('./animals/step.ts', () => ({
   stepAnimals: (_level: BreachLevel, input: AnimalTickInput): AnimalTickResult => {
     animals.inputs.push(input)
-    return { actors: input.actors, headline: input.headline, activeFlares: input.activeFlares, hits: animals.queued.shift() ?? [], events: [] }
+    return { actors: input.actors, attention: input.attention, headline: input.headline, activeFlares: input.activeFlares, hits: animals.queued.shift() ?? [], events: [] }
   },
 }))
 
@@ -87,7 +87,9 @@ function breachOf(state: GameState): BreachAct {
 /** Yaw 0 faces -z and a positive yaw turns left, so east is -PI/2. */
 const faceEast = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
 const at = (x: number, y: number) => corridorPoint(x, y)
-const placed = (act: BreachAct, x: number, y: number): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: at(x, y), yaw: -Math.PI / 2 } } })
+/** At (x, y) facing east, armed with 12 rounds and a flare as if from a station (R53 starts you unarmed). */
+const ARMED = { armed: true, rounds: 12, flares: 1 }
+const placed = (act: BreachAct, x: number, y: number): BreachAct => ({ ...act, breach: { ...act.breach, ...ARMED, player: { ...act.breach.player, at: at(x, y), yaw: -Math.PI / 2 } } })
 
 describe('the bell (r62 to r67, R51, R52)', () => {
   it('r62 to r67, R52: the starting kit, nobody with you, Dana waiting, relays off, the opening at the cut', () => {
@@ -186,7 +188,7 @@ describe('the rifle and flares (r81, r82)', () => {
     const shot = step({ ...from, breach: { ...from.breach, actors } }, { ...IDLE_INPUT, fire: true })
     expect(shot.events).toContainEqual(expect.objectContaining({ kind: 'shot', hit: actorId(2) }))
     expect(animals.inputs.at(-1)).toMatchObject({ shotHit: actorId(2), shotFrom: from.breach.player.at })
-    expect(breachOf(shot.state).breach.rounds).toBe(AMMO.startRounds - 1)
+    expect(breachOf(shot.state).breach.rounds).toBe(ARMED.rounds - 1)
   })
 
   it('r81: past range the shot hits nothing; with no rounds the rifle clicks; it cannot fire every tick', () => {

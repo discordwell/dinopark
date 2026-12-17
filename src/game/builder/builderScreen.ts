@@ -10,6 +10,7 @@ import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
 import { PLAN_COLOUR, PLAN_LOOK, SPECIES_COLOUR } from '../../core/data/planLook.ts'
+import { VALUE_CAUSES } from '../../core/data/economy.ts'
 import { PARTS } from '../../core/data/parts.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
@@ -46,7 +47,12 @@ const HINT: Readonly<Record<string, PaletteEntry['group']>> = {
   view: 'walk',
   walkLoop: 'walk',
   regulation: 'security',
+  // R67's asks, keyed by kind before the colon: an animal, a deck or another look, a lighter fence.
+  animal: 'pens',
   short: 'pens',
+  deck: 'walk',
+  look: 'walk',
+  lighter: 'fences',
 }
 
 /** How the held part is placed, in a few words. */
@@ -331,7 +337,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const cash = figureHtml(figures.cash, `<b>${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
       ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, `Value <b>${money(v.ratings.valuationM)}</b><span class="dim"> / ${money(v.ratings.gate.targetM)}</span>`, moneyDelta)
+      : figureHtml(figures.score, `Value <b>${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
       `<span class="round">${ROUND_NAME[v.round]}</span>`,
@@ -375,7 +381,7 @@ export const mountBuilder: MountBuilder = (host) => {
       const entries = v.palette.filter((e) => e.group === g.key && e.shown)
       if (entries.length === 0) return ''
       const isOpen = open === g.key
-      const hint = HINT[v.advice.key] === g.key && !isOpen && held?.group !== g.key
+      const hint = HINT[v.advice.key.split(':')[0] ?? ''] === g.key && !isOpen && held?.group !== g.key
       return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${entries.map(tileHtml).join('')}</div>` : ''}</div>`
     }).join('')
     return head + `<div class="dp-body">${groups}${toolCardHtml(v)}</div>`
@@ -442,12 +448,13 @@ export const mountBuilder: MountBuilder = (host) => {
       if (v.demo) {
         const d = after.thrill - v.demo.thrill
         if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Thrill ${signed(d)}</span>`)
-      } else if (ghostCommand(g)?.kind !== 'placePen') {
-        // A new pen earns nothing until a viewing point sees it, and today's headline rule counts an unseen
-        // apex as the headline (asks/gameplay.md, 2026-12-17): its price shows, a misleading loss does not.
-        const d = after.valuationM - v.ratings.valuationM
-        if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Value ${moneyDelta(d)}</span>`)
       }
+    }
+    // R66: the honest change in value and its cause; a pen nobody sees yet says what it adds once seen.
+    const value = !v.demo ? g.value : null
+    if (value) {
+      if (Math.abs(value.deltaM) >= 0.05) lines.push(`<span class="${value.deltaM >= 0 ? 'up' : 'down'}">Value ${moneyDelta(value.deltaM)}</span> <span class="dim">${esc(VALUE_CAUSES[value.cause])}</span>`)
+      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>`)
     }
     return { html: lines.join(' '), ok: true }
   }
@@ -571,7 +578,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
       // The round's name heads the bar, so the money it brought needs no second label.
       figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
-      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')
+      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, false, '')
       react(view)
       if (beat) {
         beat.t += frameSeconds

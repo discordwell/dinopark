@@ -53,6 +53,21 @@ export interface OperationsState {
   readonly consoleBreaches: number
   /** Pens killed by a lethal response wait for a replacement the next day (r52). */
   readonly replacing: readonly PenId[]
+  /** R68: what the last day came to, from its end until the next day starts; null before the first. */
+  readonly report?: DayReport | null
+}
+
+/**
+ * R68: a day's one line and one number, tied to a cell: guests hurt, a breach the team answered, a
+ * pen that nearly got out, or the moment guests loved and what the gate took in.
+ */
+export interface DayReport {
+  readonly day: number
+  readonly kind: 'hurt' | 'caught' | 'nearMiss' | 'loved'
+  readonly line: string
+  /** Where it happened: the viewing point, or the pen's gate. */
+  readonly cell: SiteCell
+  readonly moved: { readonly label: string; readonly value: number; readonly unit: 'percent' | 'seconds' | 'dollars' }
 }
 
 /** What the player does at the console. One per tick at most; most ticks carry none. */

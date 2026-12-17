@@ -2,7 +2,7 @@
  * Money, ratings and funding (docs/design/01-mechanics.md rules 4 to 8, 18 to 35, 57 to 60 and
  * tables 3.1 to 3.3). Logic reads these by name and writes no number of its own.
  */
-import type { Gap } from '../../contract/ratings.ts'
+import type { Gap, ValueCause } from '../../contract/ratings.ts'
 
 export const MONEY = {
   /** r4 */
@@ -88,10 +88,18 @@ export const GUESTS = {
 
 /** r51, r52, r57 to r60 */
 export const FUNDING = {
-  /** R24: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (66%). */
+  /**
+   * R24: the careful scripted park goes public at its first bell on 38 of 58 seeds (66%). R67
+   * re-measured it with the station's upkeep at $1M: the careful park's first bell is $280M to $531M
+   * on 58 seeds (`node .audit/tools/bells.ts careful 1 60` in lane/economy) and passes on 48 (83%),
+   * no seed within $7M of the gate (it was $1M under on seeds 1 and 2), so the gate stays.
+   */
   ipoGateM: 355,
-  /** R6, R24: the thrill-seeker's park passes on 39 of 58 seeds (67%); 33 of them sit at exactly $900M, so no line gives half. */
-  containLineM: 900,
+  /**
+   * R6, R24: the thrill-seeker's park passes on about two thirds of seeds. R67 re-measured: its first
+   * bell is $826M to $986M on 58 seeds; at $930M it passes on 40 (69%), the nearest seed $9M away.
+   */
+  containLineM: 930,
   bridgeRoundM: 20,
   bridgeDays: 3,
   incidentValuationShare: 0.1,
@@ -153,4 +161,26 @@ export const BOARD = {
   incidents: 'Guests were hurt: answer breaches faster from a nearer station.',
   drill: 'The underwriters timed the drill: your command center is too far from the headline.',
   cash: 'Unspent money counts at face value.',
+  // R67: the lever that closes a large gap names the animal, never a sum.
+  animal: 'Guests want more to see: a {species} pen on the walk.',
 } as const
+
+/** R66: the one or two words beside a part in hand that say why the value would move. */
+export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
+  outOfSight: 'out of sight',
+  closer: 'closer',
+  fartherOff: 'farther off',
+  scarier: 'scarier',
+  tooScary: 'too scary',
+  tooTame: 'too tame',
+  seenBefore: 'seen before',
+  lighterFence: 'lighter fence',
+  heavierFence: 'heavier fence',
+  upkeep: 'upkeep',
+  price: 'price',
+  walkDone: 'walk done',
+  walkBroken: 'walk broken',
+  longWalk: 'long walk',
+  turnedAway: 'turned away',
+  order: 'order',
+}

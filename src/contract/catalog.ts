@@ -12,6 +12,8 @@ export type Diet = 'herb' | 'pred'
 export type BreachRole =
   | { readonly kind: 'flock' }
   | { readonly kind: 'large'; readonly attack: 'tailSwing' | 'charge' | 'hunt' }
+  /** R50: a large animal that ignores you, loud or quiet, and hurts only what blunders under it. */
+  | { readonly kind: 'gentle' }
   | { readonly kind: 'fodder'; readonly packsWhenLoose: 1 | 2 }
 
 export interface SpeciesSpec {

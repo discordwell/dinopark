@@ -1,13 +1,13 @@
 /** The advisor (R36): the owner's three lines word for word, and one short instruction for every step (R35). */
 import { describe, expect, it } from 'vitest'
 import type { GameState } from '../../contract/game.ts'
-import { ADVICE, ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
+import { ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { scriptedInput } from '../scripted/run.ts'
 import { seedOf } from '../ids.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { builderAdvice, expectLineOn, pensOnWalk } from './advisor.ts'
+import { expectLineOn, pensOnWalk } from './advisor.ts'
 import { builderView, nameAt } from './builderView.ts'
 import { SPECIES } from '../data/species.ts'
 import { IDLE_UI } from './screen.ts'
@@ -25,8 +25,9 @@ describe('the advisor', () => {
     expect(ARRIVAL_LINES.tyrannosaurus).toBe(OWNER_LINES.underwhelmed)
   })
 
-  it('R50: the line naming a diplodocus stays off until the park has one', () => {
-    expect(expectLineOn()).toBe(false)
+  // R50 (gameplay, 2026-12-17): the diplodocus is in the species table now, so the line is on.
+  it('R50: the line naming a diplodocus is on once the species exists', () => {
+    expect(expectLineOn()).toBe(true)
   })
 
   it('R36: every line of its own is short, at most about fifteen words', () => {
@@ -91,11 +92,5 @@ describe('the advisor', () => {
     // The whole walk with its stops swapped round is a walk to reroute.
     const swapped = { ...state(full.walk), park: { ...full, stops: [...full.stops].reverse() } }
     expect(builderView(swapped, IDLE_UI.cursor, []).advice.key).toBe('walkOrder')
-  })
-  it('found by a first-timer: a park ready to open but far short of its gate is sent back to the animals', () => {
-    const full = buildPark(PLANS.THRILL_SEEKER)
-    const state = { version: 1, act: 'build', seed: seedOf(1), park: full, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA' } as Extract<GameState, { act: 'build' }>
-    expect(builderAdvice(state, [], null, { valuationM: 7.8, targetM: 355 }).key).toBe('short')
-    expect(builderAdvice(state, [], null, { valuationM: 355 * ADVICE.shortShare, targetM: 355 }).key).toBe('open')
   })
 })

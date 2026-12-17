@@ -70,6 +70,57 @@ export const HEADLINE = {
   strikeStartCells: { min: 4, max: 6 },
 } as const
 
+/**
+ * R43, R54: the truce. A loud act makes every animal within `cells` of it (straight line, cell
+ * centres, through walls: it is heard) hostile for `seconds`; a pack goes as one. With no new cause
+ * in that time it goes back to ignoring you. A shot carries 3 cells, as far as fodder noticed a shot
+ * before the truce (table 3.7). R61 (amends R19 and R54): a relay's hold carries as far as a shot, and
+ * its own packs wake through a warning (`relayWarnSeconds`). (Round three carried it 6 cells, waking
+ * the packs of the relays near by: every relay was a fight with three or four packs.)
+ */
+export const TRUCE = {
+  noise: {
+    shot: { cells: 3, seconds: 30 },
+    sprint: { cells: 1.5, seconds: 20 },
+    flare: { cells: 3, seconds: 30 },
+    relay: { cells: 3, seconds: 45 },
+  },
+  /**
+   * R61: a relay wakes its own. Its own packs (those that feed at its cell) go to `warning` the tick
+   * you start it and turn hostile this many seconds later; packs of other relays wake only within
+   * the relay's noise radius above, as for any loud act.
+   */
+  relayWarnSeconds: 4,
+  /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
+  blunderMetres: 6,
+} as const
+
+/**
+ * R59: sneaking is by sight. A hunter that can see you (line of sight, within its sight range) runs
+ * a clock: at `warnSeconds` it is `warning` (it looks up, turns to face you, shadows you from its
+ * ground, no farther than `tetherMetres` from where it fed, and hisses), at `hostileSeconds` it is
+ * `hostile` and comes, and stays hostile for `hostileForSeconds` after it last saw you. Out of its
+ * sight or range the clock runs back at `backRate`. Its range is `darkMetres` in the dark, half of
+ * that while you crouch, and `litMetres` while you stand in a powered lamp's light (a relay's lamps,
+ * R57) or sprint. The small ones (compies, gallimimus) and the plant-eaters never hunt by sight: a
+ * quiet player passes them, as R43 has it. Dark sight is the screen's clear sight (VISION.blurMetres
+ * 18): what you see clearly sees you. (Tried 12 m: a careless walker cut the walk's corner 17 m from
+ * a pack and was never seen, so nothing taught the danger. Tried hostile at 4 s with the warned pack
+ * shadowing 6 m out from its food: a player backing off at a walk over meadow could not leave its
+ * range in the 2.5 s between the marks, so a warning was a death sentence.)
+ */
+export const HUNTER_SIGHT = {
+  hunters: ['velociraptor', 'dilophosaurus', 'tyrannosaurus'],
+  darkMetres: 18,
+  crouchShare: 0.5,
+  litMetres: 36,
+  warnSeconds: 1.5,
+  hostileSeconds: 5,
+  backRate: 1,
+  hostileForSeconds: 30,
+  tetherMetres: 2,
+} as const
+
 /** r82, R17 [contract J for the burn and lure range] */
 export const FLARE = {
   burnSeconds: 15,

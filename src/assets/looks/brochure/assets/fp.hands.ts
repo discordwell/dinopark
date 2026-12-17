@@ -1,8 +1,15 @@
-import { Group, MathUtils, Vector3 } from 'three'
-import { fpLengths, leftAction, releaseTime, throwHand } from '../../../firstperson/pose.ts'
-import { define } from '../definition.ts'
-import { Cut, type Press, ink, sea, paper, gold, red, blue, tile, PI } from '../ink.ts'
 import {
+  define,
+  Cut,
+  type Press,
+  ink,
+  sea,
+  paper,
+  gold,
+  red,
+  blue,
+  tile,
+  PI,
   type Section,
   carry,
   equipment,
@@ -13,7 +20,9 @@ import {
   nail,
   loft,
   thumb,
-} from '../opening-stock.ts'
+} from '../kit.ts'
+import { Group, MathUtils, Vector3 } from 'three'
+import { fpLengths, leftAction, releaseTime, throwHand } from '../../../firstperson/pose.ts'
 
 function sleeve(press: Press) {
   const m = new Cut(press)

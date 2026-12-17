@@ -4,11 +4,11 @@
  * `resolveHits`, `reload`, `movePlayer` and `advanceBreach`.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { FLARE, HEADLINE } from '../data/animals.ts'
+import { FLARE, HEADLINE, TRUCE } from '../data/animals.ts'
 import { AMMO, DOOR, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
@@ -19,7 +19,8 @@ import { advanceBreach } from '../acts/breach.ts'
 import { reload, resolveHits } from './hits.ts'
 import { movePlayer } from './player.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
-import { stepAnimals } from './animals/step.ts'
+import { HOSTILE } from '../../testing/attention.ts'
+import { IGNORING, stepAnimals } from './animals/step.ts'
 import { startBreach } from './start.ts'
 import { openingRunner } from '../../testing/opening.ts'
 
@@ -35,13 +36,17 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     shotFrom: null,
     shotHit: null,
     flareThrown: null,
-    relayStarted: null,
+    noises: [],
     actors: [],
     headline: startHeadline(level),
     activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
+    lit: false,
+    companion: null,
     ...over,
+    // These tests were written before the truce (R43): every animal is hostile unless a test says otherwise.
+    attention: over.attention ?? (over.actors ?? []).map(() => HOSTILE),
   }
 }
 
@@ -50,7 +55,7 @@ function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, e
   const results: AnimalTickResult[] = []
   let i = input(start)
   for (let t = 0; t < ticks; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null, relayStarted: t === 0 ? i.relayStarted : null })
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null, noises: t === 0 ? i.noises : [] })
     results.push(r)
     i = { ...i, actors: r.actors, headline: r.headline, activeFlares: r.activeFlares }
   }
@@ -107,7 +112,7 @@ describe('R17: the flare buys time; it does not end a strike', () => {
   const park = buildPark(PLANS.THRILL_SEEKER)
   const risk = riskOf(PLANS.THRILL_SEEKER)
   const actOf = (breach: BreachState): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach })
-  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing', opening: null })
+  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing', opening: null, armed: true, rounds: 12, flares: 1 })
   const enter = (b: BreachState): BreachState => {
     // From just west of the station, walk east into it.
     let state: GameState = actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } })
@@ -176,35 +181,55 @@ describe('R19: a relay is a stand, not a switch', () => {
     expect(done.breach.relaysOn[0]).toBe(true)
   })
 
-  it('the moment you start, every pack waiting at that relay wakes, unseen, and a hunting pack within 6 cells comes', () => {
-    // A wall hides you from the relay's pack; a hunting pack 5 cells east of you does not see you either.
+  // R61 (amends R19): a relay wakes its own packs through a warning; others only within its noise.
+  it('the moment you start, the relay\'s own pack warns, unseen, and turns hostile a few seconds later; a pack 4 cells off sleeps', () => {
+    // A wall hides you from the relay's pack.
     const relay = corridorPoint(12, 10)
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: relay.x - 2.5 * m, z: 0 }, max: { x: relay.x - 2.5 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
     const pack = level.packs[0]
     if (!pack) throw new Error('fixture changed')
-    const withHunting = (x: number): BreachLevel => ({
+    const withOther = (x: number): BreachLevel => ({
       ...level,
       packs: [pack, { ...pack, id: 1 as typeof pack.id, cell: cell(x, 10), behaviour: 'hunting' }],
       geometry: { ...level.geometry, colliders: [wall] },
     })
     const p = at(9, 10, { stance: 'crouch' })
-    const far = withHunting(19)
-    expect(stepAnimals(far, input({ actors: spawnActors(far), player: p })).events.some((e) => e.kind === 'packAlerted')).toBe(false)
-    // Starting relay 0, beyond notice range and out of sight: its pack wakes; a hunting pack 7 cells from the relay does not.
-    const woken = stepAnimals(far, input({ actors: spawnActors(far), player: p, relayStarted: cell(12, 10) }))
-    expect(woken.events.filter((e) => e.kind === 'packAlerted')).toEqual([{ kind: 'packAlerted', pack: pack.id }])
-    // One 6 cells from the relay comes.
-    const near = withHunting(18)
-    const hunted = stepAnimals(near, input({ actors: spawnActors(near), player: p, relayStarted: cell(12, 10) }))
+    const relayNoise = [{ kind: 'relay' as const, at: relay, cells: TRUCE.noise.relay.cells }]
+    const calm = (l: BreachLevel) => spawnActors(l).map(() => IGNORING)
+    const far = withOther(16)
+    let actors = spawnActors(far)
+    let attention: readonly ActorAttention[] = calm(far)
+    const first = stepAnimals(far, input({ actors, attention, player: p, noises: relayNoise }))
+    const own = (r: { attention: readonly ActorAttention[] }) => r.attention.filter((_, id) => actors[id]?.pack === pack.id)
+    expect(own(first).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
+    expect(first.events.some((e) => e.kind === 'packAlerted')).toBe(false)
+    // The other pack, 4 cells from the relay, past its noise, sleeps.
+    expect(first.attention.filter((_, id) => actors[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
+    actors = [...first.actors]
+    attention = first.attention
+    let turned = -1
+    for (let t = 1; t < (TRUCE.relayWarnSeconds + 1) * TICK_HZ && turned < 0; t++) {
+      const r = stepAnimals(far, input({ actors, attention, player: p }))
+      if (own(r).every((a) => a.state === 'hostile' && a.by === 'relay')) turned = t
+      actors = [...r.actors]
+      attention = r.attention
+    }
+    expect(turned / TICK_HZ).toBeCloseTo(TRUCE.relayWarnSeconds, 1)
+    // A pack within the relay's noise wakes as for any loud act.
+    const near = withOther(14)
+    const hunted = stepAnimals(near, input({ actors: spawnActors(near), attention: calm(near), player: p, noises: relayNoise }))
     expect(hunted.events).toContainEqual({ kind: 'packAlerted', pack: 1 })
   })
 
-  it('advanceBreach wakes the relay\'s packs on the first tick of a hold', () => {
+  it('advanceBreach wakes the relay\'s packs, through their warning, on the first tick of a hold', () => {
     const b = startBreach(park, risk, level)
     const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
     const next = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
-    if (!next.ok) throw new Error('refused')
-    expect(next.events.some((e) => e.kind === 'packAlerted')).toBe(true)
+    if (!next.ok || next.state.act !== 'breach') throw new Error('refused')
+    // R61: they warn first.
+    const own = next.state.breach.attention.filter((_, id) => next.state.act === 'breach' && next.state.breach.actors[id]?.pack === level.packs[0]?.id)
+    expect(own.length).toBeGreaterThan(0)
+    expect(own.every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
   })
 })
 
@@ -309,7 +334,11 @@ describe('R30: the door is not a killing floor', () => {
     // R51: the opening scene ends with the map at the door; the grace starts then.
     const r = play(start, openingRunner, 30 * TICK_HZ, (a) => a.breach.phase === 'crossing')
     expect(r.alerted).toBeNull()
-    return { act: r.act, out: r.act.breach.tick }
+    // R30 is about packs that hunt: here every animal is hostile, as if the truce were broken (R54), and stays so after a restart.
+    const b0 = r.act.breach
+    const hostile = b0.actors.map(() => HOSTILE)
+    const act: BreachAct = { ...r.act, breach: { ...b0, attention: hostile, save: { ...b0.save, snapshot: { ...b0.save.snapshot, attention: hostile } } } }
+    return { act, out: act.breach.tick }
   }
   const inDoor = (a: BreachAct): boolean => cellOfWorld(a.breach.player.at, m) === hunted.door
 

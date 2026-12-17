@@ -98,4 +98,6 @@ export default define('bunker.console', (press) => {
   return instance(root, { idle: 3, dead: 1 }, (clip) => {
     displays.visible = clip === 'idle'
   })
-})
+},
+// The three screens light the dome while on (R41), half a metre in front of them at their height; dead, they are dark.
+(clip) => (clip === 'dead' ? [] : [[0, 1.3, 0.5, 2]]))

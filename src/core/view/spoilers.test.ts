@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameEvent, GameState } from '../../contract/game.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { advanceGame, newGame } from '../game.ts'
-import { ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
+import { ARRIVAL_LINES, ASK_ANIMAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { ROSTER } from '../data/risk.ts'
 import { cellAt, seedOf } from '../ids.ts'
 import { whereSaved } from '../save.ts'
@@ -95,7 +95,7 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
   }
 
   it('every line the advisor can say, the reactions the screens add included (R36)', () => {
-    const lines = [OWNER_LINES, STEP_LINES, ARRIVAL_LINES, REACTION_LINES, CONSOLE_LINES].flatMap((table) => Object.values(table) as string[])
+    const lines = [OWNER_LINES, STEP_LINES, ARRIVAL_LINES, ASK_ANIMAL_LINES, REACTION_LINES, CONSOLE_LINES].flatMap((table) => Object.values(table) as string[])
     expect(lines.length).toBeGreaterThan(30)
     expect(lines.filter((l) => spoilersIn(l).length > 0 || NAMED.test(l))).toEqual([])
   })

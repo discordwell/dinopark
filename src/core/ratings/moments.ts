@@ -10,6 +10,7 @@ import { BONUS, CITE, PROXIMITY, SIGHT } from '../data/economy.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { penCells } from '../park/footprint.ts'
+import { penId, viewId } from '../ids.ts'
 import { allPenFacts, gapBetween, walkCheck } from '../park/facts.ts'
 
 /** Gaps outside the pen, closest first: index 0 is the fence (gap 0). */
@@ -62,6 +63,17 @@ export interface MomentOptions {
   readonly outsideGap?: Gap
   /** Which moment is the finale: the last (r26), or the one worth the most (the finale lever). */
   readonly finale?: 'last' | 'best'
+  /**
+   * Exhibits seen from one platform at their fence at the end of the walk, in order: a pen that
+   * stands but no moment sees yet (`pen`), or one that does not stand yet (`pen: null`, wire-fenced).
+   * The animal lever and the advisor's next animal (R67).
+   */
+  readonly exhibits?: readonly Exhibit[]
+}
+
+export interface Exhibit {
+  readonly species: SpeciesId
+  readonly pen: PenId | null
 }
 
 interface Draft {
@@ -72,6 +84,9 @@ interface Draft {
   readonly at: number
   readonly stretch: number
 }
+
+/** A pen that does not stand yet, wire-fenced: ids below zero name no placed part. */
+const exhibitPen = (species: SpeciesId, i: number): PenState => ({ id: penId(-1 - i), species, corner: 0 as SiteCell, tier: 1, dve: 0 })
 
 const times = (label: string, value: number, rule: number): Factor => ({ label, op: 'times', value, rule })
 const product = (factors: readonly Factor[]): number => factors.reduce((p, f) => (f.op === 'times' ? p * f.value : p), 1)
@@ -136,12 +151,13 @@ export function momentsWith(
   options: MomentOptions,
 ): { readonly moments: readonly Moment[]; readonly lulls: readonly Lull[] } {
   const check = walkCheck(park)
-  if (!check.ok) return { moments: [], lulls: [] }
+  // A broken walk shows guests nothing; only the what-if exhibits are seen.
+  if (!check.ok && (options.exhibits ?? []).length === 0) return { moments: [], lulls: [] }
   const facts = allPenFacts(park, risk)
   const drafts: Draft[] = []
   const lulls: Lull[] = []
   let last = 0
-  for (const stop of check.stops) {
+  for (const stop of check.ok ? check.stops : []) {
     const view = park.views.find((v) => v.id === stop.view)
     const pen = view && park.pens.find((p) => p.id === view.pen)
     const penFacts = pen && facts.get(pen.id)
@@ -155,6 +171,13 @@ export function momentsWith(
     drafts.push({ view, pen, facts: penFacts, gap, at, stretch })
     last = at
   }
+  ;(options.exhibits ?? []).forEach((exhibit, i) => {
+    const pen = (exhibit.pen === null ? undefined : park.pens.find((p) => p.id === exhibit.pen)) ?? exhibitPen(exhibit.species, i)
+    const view: ViewState = { id: viewId(-1 - i), pen: pen.id, kind: 'platform', cells: [], dve: 0 }
+    const penFacts = facts.get(pen.id) ?? { pen: pen.id, cells: [], fenceCells: 0, gate: 0 as SiteCell, habitat: false, hungry: false, tunnel: false, deck: false, defect: false, watched: false }
+    last += 1
+    drafts.push({ view, pen, facts: penFacts, gap: 'fence', at: last, stretch: 1 })
+  })
   const seenBySpecies = new Map<SpeciesId, number>()
   const plain = drafts.map((d) => {
     const n = seenBySpecies.get(d.pen.species) ?? 0

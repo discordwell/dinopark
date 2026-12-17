@@ -1,5 +1,7 @@
 # Caldera Reserve · Signals
 
+These are review notes from the original shoot. The [brochure packet](../../../docs/art/looks/brochure.md) carries the current placement, lighting, controls and measured costs.
+
 The 24 frames use the packet's 103 m map, 184 m field and 38 m half-map. Set
 `zoom=start` or `zoom=site` for the game's larger plan widths. Left and right
 step 20 ms either side of the exposure. The four shots in `fx-night` each use
@@ -49,17 +51,3 @@ so the tests also check the opening pose. Only the flare loops.
   The pair uses the dead relay to match the red warning on the box below.
 - Stepped the muzzle, hit, flare, charge and reset forward and back. All six
   samples including two different flash poses returned pixel-identical frames.
-
-## Scene handoff
-
-Use the shot midpoint, yaw towards the hit and uniform range divided by six for
-the tracer. Place the muzzle 0.9 m ahead at 1.4 m. The detail proof uses its
-own shorter barrel. The charge and flare centres sit 1 m and 3 m above grade.
-The flare proof draws the burning tip and its airborne material. The separate
-road flare body still carries retired spill on this branch, so it is omitted
-from the photographs. Lighting comes from the scene, including the flare lamp
-at 1 m, the brief relay lamp at 2.5 m and the rifle lamp at the shooter's eye.
-
-Keep the three console faces and tracer out of static batches so their camera
-adjustments run. The console currently requests the team and incident at 8 m.
-It switches the animal to its stunned pose without requesting the burst.

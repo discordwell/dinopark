@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { cream, gold, ink, paper } from '../ink.ts'
-import { dark, loft, runner, sides } from '../pack-stock.ts'
+import { define, cream, gold, ink, paper, dark, loft, runner, sides } from '../kit.ts'
 
 // Kingfisher blue, broken by a single long cream racing stripe. The swept
 // quills at the ear repeat on the wrist and again at the end of the tail.

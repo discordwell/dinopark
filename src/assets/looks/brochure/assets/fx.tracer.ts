@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { atDraw, effect, tracerDraw } from '../fx-stock.ts'
-import { Cut, gold, paper, PI, red, tile } from '../ink.ts'
+import { define, atDraw, effect, tracerDraw, Cut, gold, paper, PI, red, tile } from '../kit.ts'
 
 export default define('fx.tracer', (press) => {
   const m = new Cut(press)

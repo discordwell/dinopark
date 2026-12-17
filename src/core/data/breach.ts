@@ -18,10 +18,11 @@ export const DETAIL_BREACH = {
   dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
-/** r67, r83, R17 */
+/** r67, r83, R17, R53 */
 export const AMMO = {
-  startRounds: 12,
-  startFlares: 1,
+  /** R53: the breach starts with no weapon and no flare; the first station gives the rifle (r67 said 12 rounds and a flare). */
+  startRounds: 0,
+  startFlares: 0,
   stationRounds: 24,
   /** R17: each station holds one flare, which you take the first time you come in without one. */
   stationFlares: 1,
@@ -42,10 +43,63 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   gallimimus: 0.9,
   stegosaurus: 2,
   triceratops: 2,
+  diplodocus: 3,
   tyrannosaurus: 2.2,
 }
 
-/** r80 */
+/**
+ * R45, R53: "As yourself, you are slower and your vision is blurrier." The screen draws the breach
+ * sharp to `blurMetres` and blurred beyond it. The rules do not read it.
+ */
+export const VISION = {
+  blurMetres: 18,
+} as const
+
+/**
+ * R44, R55, R62: the companion rule. Members walk your trail `followMetres` apart while you walk and
+ * close to `stillMetres` while you stand still, at up to `memberSpeed` m/s; a trail point is dropped
+ * every `trailStepMetres` you walk, the newest `trailPoints` kept. A member closer than
+ * `closeMetres` (between the two, so walking on keeps you apart and standing still brings you
+ * together) while one of `watchers` sees you both, within the sight a hunter has of you (R59:
+ * HUNTER_SIGHT's dark, crouched, lit and sprinting ranges), runs the clock; apart or unseen, it runs
+ * back at `backRate` a second. At `warnSeconds` the watchers that see you shadow you `shadowMetres`
+ * off and hiss; at `breakSeconds` every animal within `breakCells` is hostile for `hostileSeconds`.
+ * (R55 had members 6 m back, close at 3 m and any animal within 3 cells: the clock fired once in 348
+ * runs, R62.)
+ */
+export const COMPANION = {
+  closeMetres: 2.5,
+  stillMetres: 2,
+  watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
+  warnSeconds: 6,
+  breakSeconds: 12,
+  backRate: 1,
+  shadowMetres: 10,
+  breakCells: 6,
+  hostileSeconds: 45,
+  followMetres: 3,
+  memberSpeed: 6,
+  trailStepMetres: 1,
+  trailPoints: 96,
+} as const
+
+/**
+ * R42, R56: the map. Held up without a break for `circleAfterSeconds`, a circle `circleStartMetres`
+ * across shows round you and closes to `circleEndMetres` over `circleCloseSeconds`. A note is made
+ * the first time a changed place is within sight: within `noteCells` of its cell centre with nothing
+ * that blocks sight between, or within `besideCells` of it whatever stands between (you see a
+ * building you stand beside, though its own walls hide its centre).
+ */
+export const MAP = {
+  circleAfterSeconds: 3,
+  circleCloseSeconds: 2,
+  circleStartMetres: 120,
+  circleEndMetres: 24,
+  noteCells: 2,
+  besideCells: 1,
+} as const
+
+/** r80, R53: you walk slower than every animal that hunts (the slowest, the T. rex, runs 5 m/s). */
 export const PLAYER = {
   walk: 3,
   sprint: 6,
@@ -95,8 +149,6 @@ export const HOLDS = {
    * for the woken packs to arrive and force you off it once or twice, not long enough to be the level.
    */
   relaySeconds: 45,
-  /** R19: starting a relay wakes its packs and brings any hunting pack within this many cells of it. */
-  relayWakeHuntingCells: 6,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,
@@ -115,6 +167,7 @@ export const CULL_BY_SPECIES: Readonly<Record<SpeciesId, number>> = {
   gallimimus: 1,
   stegosaurus: 2,
   triceratops: 2,
+  diplodocus: 1,
   dilophosaurus: 1,
   velociraptor: 2,
   tyrannosaurus: 3,

@@ -7,7 +7,8 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset } from '../../contract/view.ts'
-import { MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
@@ -19,6 +20,9 @@ import { createKerb } from '../scene/kerb.ts'
 import { createFarPoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
+import { createHeldOverWorld } from './held.ts'
+import { createMapFace } from './mapFace.ts'
+import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
@@ -59,8 +63,22 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
-  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {} })
-  const held = createEntityLayer(eyeGroup, { prepare, look })
+  // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
+  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:') })
+  // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
+  // The builder's picture of the park, rendered once when the map is first held up.
+  let picture: ParkPicture | null = null
+  const plan = scenery.plan
+  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  const overWorld = createHeldOverWorld()
+  const held = createEntityLayer(eyeGroup, {
+    prepare: (root, asset) => {
+      prepare?.(root, asset)
+      if (asset === 'fp.map') mapFace.attach(root)
+      overWorld.over(root)
+    },
+    look,
+  })
 
   // The stage's own daylight would wash out the night; the preset brings its own light.
   const stageLights = scene.children.filter((c): c is T.Light => (c as T.Light).isLight === true && c.visible)
@@ -108,7 +126,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
-      moving.sync(inWorld)
+      moving.sync(inWorld, frameSeconds)
       held.sync(inEye)
 
       const far = DRAW_METRES[view.lighting]
@@ -121,6 +139,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
       }
+      if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds)
     },
     dispose() {
@@ -134,6 +153,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       moving.dispose()
       held.dispose()
+      overWorld.dispose()
+      mapFace.dispose()
+      picture?.dispose()
       eyeGroup.removeFromParent()
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()

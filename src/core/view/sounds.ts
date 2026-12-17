@@ -57,6 +57,26 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
+    case 'memberWaits':
+      return [cue('radio.chatter', atCell(event.station), 0.4)]
+    // the opening (R51, R64); src/core/view/opening.ts momentsOf hears the same moments from state
+    case 'clawTear':
+      return [cue('animal.roar', ground(event.at)), cue('door.open', ground(event.at))]
+    case 'grab':
+      return [cue('member.shout', ground(event.at))]
+    case 'raptorDrop':
+      return [cue('pack.chitter', ground(event.at))]
+    case 'doorSlam':
+      return [cue('animal.charge', ground(event.at)), cue('door.open', ground(event.at), 0.6)]
+    case 'chomp':
+      return [cue('animal.die', ground(event.at))]
+    // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes
+    case 'attention':
+      if (event.state === 'warning') return [cue('pack.chitter', ground(event.at), 0.5)]
+      if (event.state === 'hostile') return [cue('animal.call', ground(event.at), 0.6)]
+      return []
+    case 'noise':
+      return []
     case 'reloaded':
       return [cue('rifle.reload')]
     case 'saved':

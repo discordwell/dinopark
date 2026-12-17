@@ -28,25 +28,59 @@ export const STEP_LINES = {
   demoReady: 'That’ll do. Present the demo when you’re ready.',
   bunker: 'You’ll want a command center. Somewhere to run the park from.',
   strongpoint: 'And a strongpoint, at least {n} cells from the command center. The insurers insist.',
-  walk: 'Guests need a walk. Out of the visitor center, past the pens, back.',
-  view: 'Now a viewing point on the walk, beside a pen.',
+  walk: 'Guests need a walk. Out of the visitor center, past every pen, back.',
+  view: 'Now a viewing point on the walk, at the {species} fence.',
   walkLoop: 'The walk has to come back to the visitor center.',
   /** A viewing point the walk has not reached yet: the walk is still being laid, so no scolding (first-timer, 2026-12-17). */
   walkOn: 'Keep the walk going: past each viewing point, then back to the visitor center.',
   walkOrder: 'The walk misses a viewing point. Reroute it, or change the order.',
   stations: 'Security stations by the walk. Press R to see the gaps.',
-  open: 'We could open. Or make it scarier first. Your call.',
-  /** Ready to open but far short of the gate (under ADVICE.shortShare of it): back to the animals (first-timer, 2026-12-17). */
-  short: 'Far short of the IPO. A scarier animal near the walk moves it.',
+  // R67: once nothing is missing, the line names what is worth the most toward the IPO, or says the park is there.
+  open: 'That’s an IPO number. Open when you’re ready.',
+  deck: 'A feeding deck at the {species} fence. Lunchtime sells.',
+  look: 'Another platform on the {species}. A second look sells.',
+  lighter: 'That fence hides the {species}. Lighter wire sells more.',
+  short: 'That’s all we can afford. Open, and the board may pay for a {species}.',
   other: 'Something’s missing. Hover the button to see what.',
   rebuild: 'Changes cost full price now. Back to the console when done.',
 } as const
+
+/**
+ * R67: the animal the advisor asks for next, by name: the one worth the most toward the IPO that
+ * the money allows (src/core/ratings/advice.ts).
+ */
+export const ASK_ANIMAL_LINES: Readonly<Record<SpeciesId, string>> = {
+  gallimimus: 'Gallimimus next. Cheap, and guests love a stampede.',
+  stegosaurus: 'A stegosaurus next. Every photo of it sells.',
+  triceratops: 'A triceratops next. Horns fill seats.',
+  dilophosaurus: 'A dilophosaurus next. The frill sells itself.',
+  velociraptor: 'Raptors next. Nothing sells like teeth.',
+  tyrannosaurus: 'A tyrannosaurus next. Investors pay for the big one.',
+  diplodocus: 'A diplodocus next. Families queue to feed it.',
+}
+
+/**
+ * R67: how the advisor plans the money. It asks for animals while the park as planned is worth
+ * less than `aimShare` of the IPO gate (above it, for the week's incidents and the drill), keeping
+ * back what the park still needs to open: the command center, the strongpoint, `stations` security
+ * stations (`spareStations` once one stands, for a walk that grows) and `walkM` of walk, and a
+ * platform for each pen. It prices a new exhibit with `exhibitWalkM` of walk to reach it.
+ */
+export const ADVISOR_PLAN = { aimShare: 1.2, stations: 3, spareStations: 1, walkM: 8, exhibitWalkM: 4 } as const
+
+/**
+ * The order the advisor asks for what is missing: what a later part depends on comes first (the
+ * strongpoint must stand near the walk, so the walk comes before it), whatever order the rules
+ * check in. R67: in Series A the animals come before all of it (src/core/view/advisor.ts).
+ */
+export const ASK_ORDER: readonly string[] = ['visitorCenter', 'lab', 'demoPen', 'demoMoment', 'bunker', 'walk', 'view', 'walkNotJoined', 'walkNotClosed', 'stopNotReached', 'strongpoint', 'regulation']
 
 /** What the advisor says when a pen of each animal lands. */
 export const ARRIVAL_LINES: Readonly<Record<SpeciesId, string>> = {
   gallimimus: 'Gallimimus. Mostly legs. Guests like legs.',
   stegosaurus: 'Stegosaurus. Big, slow, very photogenic.',
   triceratops: 'Triceratops. Nobody has ever been unhappy to see a horn.',
+  diplodocus: 'Diplodocus. Twenty-four metres, and all of it wants your sandwich.',
   dilophosaurus: 'Dilophosaurus. Small, but the frill sells tickets.',
   velociraptor: 'Raptors. Clever. I’d avoid eye contact.',
   tyrannosaurus: OWNER_LINES.underwhelmed,
@@ -75,14 +109,20 @@ export const CONSOLE_LINES = {
   running: 'Guests in. Watch the pens.',
   loose: '{species} is out. Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
-  /** The advisor's reactions on the console: a guest hurt, and each day's end (the first-timer's "most days nothing happens"). */
+  /** The advisor's reaction on the console when a guest is hurt (with the concerned face). */
   guestHurt: 'A guest got hurt. The papers will have it by morning.',
-  dayQuiet: 'Day {day} done, nobody hurt. Worth {value}.',
-  dayHurt: 'Day {day} done. Worth {value}.',
 } as const
 
-/** The advisor's own judgement: a park worth under `shortShare` of its gate is called far short. */
-export const ADVICE = { shortShare: 0.5 } as const
+/**
+ * R68: the line each operations day ends with, said over the console. `{species}`, `{place}`,
+ * `{fence}` and `{n}` are filled from the day (src/core/ops/dayReport.ts).
+ */
+export const DAY_LINES = {
+  hurt: 'Guests hurt at the {species} {place}. That one makes the papers.',
+  caught: 'The {species} was back behind its fence in {n} seconds. Nobody hurt.',
+  nearMiss: 'The {species} leaned on the {fence} fence today. It held.',
+  loved: 'Guests loved the {species} {place} today.',
+} as const
 
 /** Seconds a reaction stays before the instruction comes back, and the beat before the first large predator's line. */
 export const ADVISOR_TIMING = { reactionSeconds: 4.5, refusalSeconds: 3.5, ownerLineSeconds: 9, beatSeconds: 2.5 } as const

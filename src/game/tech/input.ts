@@ -25,8 +25,8 @@ export interface Input {
   /** Look gathered since the last `take`, so a draw between ticks can turn the view without waiting. */
   pendingLook(): { readonly yaw: number; readonly pitch: number }
   /**
-   * An injected input, as from `window.__dino.act({ hold })`. `moveX`, `moveZ`, `sprint`, `crouch`
-   * and `use` hold until set again; `yawDelta` and `pitchDelta` add to the next tick's look;
+   * An injected input, as from `window.__dino.act({ hold })`. `moveX`, `moveZ`, `sprint`, `crouch`,
+   * `use` and `map` hold until set again; `yawDelta` and `pitchDelta` add to the next tick's look;
    * `fire`, `flare`, `choose` and `interact` press once. Throws a TypeError for anything else.
    */
   act(raw: unknown): void
@@ -60,6 +60,8 @@ const CROUCH_KEYS = ['KeyC']
 const USE_KEYS = ['KeyE']
 const FIRE_CODES = ['Mouse0']
 const FLARE_CODES = ['KeyF']
+// R42, R56: held, the map up in your hand.
+const MAP_KEYS = ['KeyM', 'Tab']
 const CHOOSE_CODES: Record<string, 'contain' | 'escape'> = { Digit1: 'contain', Digit2: 'escape' }
 
 /** Every code the first-person screen answers, so the page can keep them from scrolling or typing. */
@@ -69,16 +71,17 @@ export const GAME_CODES: ReadonlySet<string> = new Set([
   ...CROUCH_KEYS,
   ...USE_KEYS,
   ...FLARE_CODES,
+  ...MAP_KEYS,
   ...Object.keys(CHOOSE_CODES),
   'Space',
 ])
 
-type Held = { moveX: number; moveZ: number; sprint: boolean; crouch: boolean; use: boolean }
+type Held = { moveX: number; moveZ: number; sprint: boolean; crouch: boolean; use: boolean; map: boolean }
 
 /** Input as plain state, fed by `bindInput` in the browser or by `act` from a headless player. */
 export function createInput(): Input {
   const keys = new Set<string>()
-  let held: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false }
+  let held: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false, map: false }
   let yaw = 0
   let pitch = 0
   let fire = false
@@ -111,6 +114,8 @@ export function createInput(): Input {
         sprint: held.sprint || anyKey(SPRINT_KEYS),
         crouch: held.crouch || anyKey(CROUCH_KEYS),
         use: held.use || anyKey(USE_KEYS),
+        // Absent is down (the contract's IDLE_INPUT has no map).
+        ...(held.map || anyKey(MAP_KEYS) ? { map: true } : {}),
         fire,
         flare,
         choose,
@@ -128,6 +133,7 @@ export function createInput(): Input {
         sprint: input.sprint ?? held.sprint,
         crouch: input.crouch ?? held.crouch,
         use: input.use ?? held.use,
+        map: input.map ?? held.map,
       }
       yaw += input.yawDelta ?? 0
       pitch += input.pitchDelta ?? 0
@@ -161,7 +167,7 @@ export function createInput(): Input {
 
 const AXES = ['moveX', 'moveZ'] as const
 const DELTAS = ['yawDelta', 'pitchDelta'] as const
-const FLAGS = ['sprint', 'crouch', 'use', 'fire', 'flare', 'interact'] as const
+const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'flare', 'interact'] as const
 const CHOICES = ['contain', 'escape', null] as const
 const isOneOf = <T extends string>(names: readonly T[], key: string): key is T => names.some((name) => name === key)
 

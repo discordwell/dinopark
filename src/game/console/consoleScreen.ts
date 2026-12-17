@@ -37,25 +37,30 @@ export const mountConsole: MountConsole = (host) => {
   host.overlay.append(style)
   const advisor = createAdvisor(host.overlay)
   let numbersOpen = false
-  /** What the advisor has reacted to: alarms whose guests were hurt, and the day it last reported. */
+  /** What the advisor has reacted to: alarms whose guests were hurt, and the last day's report (R68). */
   const hurtSeen = new Set<AlarmId>()
-  let reportedDay: number | null = null
-  let hurtToday = false
+  let reportedDay = 0
+  const REPORT_FACE = { hurt: 'concerned', caught: 'pleased', nearMiss: 'neutral', loved: 'pleased' } as const
   const react = (v: ConsoleView) => {
     for (const a of v.alarms) {
       if (!a.guestsHurt || hurtSeen.has(a.alarm)) continue
       hurtSeen.add(a.alarm)
-      hurtToday = true
       advisor.react(CONSOLE_LINES.guestHurt, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
     }
-    const between = v.dayProgress === null
-    if (reportedDay === null) reportedDay = v.day
-    if (between && v.day > reportedDay) {
-      reportedDay = v.day
-      const line = (hurtToday ? CONSOLE_LINES.dayHurt : CONSOLE_LINES.dayQuiet).replace('{day}', String(v.day)).replace('{value}', money(v.valuationM))
-      advisor.react(line, ADVISOR_TIMING.reactionSeconds, 0, hurtToday ? 'neutral' : 'pleased')
-      hurtToday = false
+    // R68: each day ends with one line, said by the advisor (the first-timer: "most days nothing happens").
+    const report = v.dayReport
+    if (report && report.day > reportedDay) {
+      reportedDay = report.day
+      advisor.react(report.line, ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
     }
+  }
+  /** R68: the day's one number, on the cell it happened at, until the next day starts. */
+  const reportLabel = (v: ConsoleView) => {
+    const r = v.dayReport
+    if (!r) return []
+    const n = Math.round(r.moved.value)
+    const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : `$${n.toLocaleString('en-US')}`
+    return [{ x: (cellX(r.cell) + 0.5) * CELL_WORLD_METRES, z: (cellY(r.cell) + 0.5) * CELL_WORLD_METRES, text: `${value} ${r.moved.label}`, kind: r.kind === 'hurt' ? 'alarm' : 'stop' }]
   }
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
@@ -163,7 +168,7 @@ export const mountConsole: MountConsole = (host) => {
       scene ??= createTopDownScene(host, { width: view.site.width, height: view.site.height, cellWorldMetres: CELL_WORLD_METRES })
       const labels = view.alarms.flatMap((a) =>
         a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
-      )
+      ).concat(reportLabel(view))
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, opening: view.opening, commandCenters: view.commandCenters })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)

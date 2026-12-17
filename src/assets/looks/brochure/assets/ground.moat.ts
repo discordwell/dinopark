@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, cream, glass, ink, instance, mint, paper, sea, tile } from '../ink.ts'
+import { define, Cut, cream, glass, ink, instance, mint, paper, sea, tile } from '../kit.ts'
 
 // Shares the wall pivot. The continuous opaque paddock fills any actual cut.
 // Paint the drop in narrowing courses between a raised coping and a wet lip.
@@ -46,4 +45,4 @@ export default define('ground.moat', (press) => {
     }
   }
   return instance(m.finish(false))
-})
+}, () => [[-2, 0.42, -1.56, 0.92], [2, 0.42, -1.56, 0.92]])

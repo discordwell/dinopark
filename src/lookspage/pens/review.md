@@ -1,6 +1,8 @@
 # Caldera Reserve · Pen proofs
 
-Run `pnpm shots:look:pens` for the stills. Append a view name to repeat just that photograph. The page uses 103 m across for a default map, 184 m for the set and 38 m for the left half of the pair. Signs sit at the two offsets used by the first-person view. The station and viewing platform belong to other batches, so the walk and its planting provide the surroundings here.
+These are review notes from the original shoot. The [brochure packet](../../../docs/art/looks/brochure.md) carries the current placement, lighting, controls and measured costs.
+
+Run `pnpm shots:look:pens` for the stills. Append a view name to repeat just that photograph. The page uses 103 m across for a default map, 184 m for the set and 38 m for the left half of the pair. Signs sit at the two offsets used by the first-person view. The walk and its planting provide the surroundings here.
 
 ## First contact sheet
 
@@ -26,12 +28,6 @@ Run `pnpm shots:look:pens` for the stills. Append a view name to repeat just tha
 * The tunnel's open intervals between reflections let guests see the animal and let it see them. Night guide lights reflect in the wet floor. The split uses this bay because a crowd looking out by day gives way to one eye looking in.
 * The new public signs sit clear of passing guests. The lettering shares the sheet's 224 × 144 blank corner below the footprint. A second angled face lets people approach the exhibit from either side. Its badge now stops below the top edge so the reverse badge stays hidden. The regulation card keeps its line breaks between whole words.
 * Moved the hatch to a dry cell, cleared the roofline and reduced the hood light so the well and the open doors read together. The relay's single switch and lens change in the same pose. The additional 20 m photograph looks down a dark walk with the street lamps off.
-
-## Scene notes
-
-Use the outward-facing edge rotations in the first-person view. Use variant 1 on unscored heavy bays and undamaged glass, and on the single guest rail where a visitor lost a scarf. The standard rail has a buckled lower bar at night. Exhibit variant zero shows the park's Tyrannosaurus. Variants 1 through 6 follow SPECIES_IDS in order. The view currently supplies no species variant.
-
-The proof uses the packet's lanterns, gate and eye light. It also gives the tunnel's red guide lights −0.68 each, the cage hood +1.54, each drain +0.92, the broken bay alarm −5 and the dead relay lens −1.25. The scene supplies those powers at the visible fixtures. Each model uses only the stock shader and maps. The proofs can show all the pieces together even where the current builder view leaves some out.
 
 ## Final inspection
 

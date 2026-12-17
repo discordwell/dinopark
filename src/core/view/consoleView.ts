@@ -138,6 +138,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRingBell: lastDayDone,
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
     advice: consoleAdvice(act),
+    dayReport: betweenDays ? (ops.report ?? null) : null,
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ),
     sounds: soundsOf(events),
   }

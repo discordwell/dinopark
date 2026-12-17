@@ -1,6 +1,5 @@
-import { define } from '../definition.ts'
-import { effect, flecks, kite } from '../fx-stock.ts'
-import { Cut, arc, gold, ink, paper, tau, tile } from '../ink.ts'
+import { eventPower, resetSeconds } from '../fixtures.ts'
+import { define, effect, flecks, kite, Cut, arc, gold, ink, paper, tau, tile } from '../kit.ts'
 
 export default define('fx.spark', (press) => {
   const m = new Cut(press)
@@ -19,4 +18,4 @@ export default define('fx.spark', (press) => {
     part.scale.set(w, w * ((press.night ? 3.5 : 1.62) - u), w)
   })
   return effect([sparks.mesh], 'on', 0.61, sparks.pose)
-})
+}, (_, t) => t < resetSeconds ? [[0, 0.3, 0, eventPower.reset * (1 - t / resetSeconds) ** 2]] : [])

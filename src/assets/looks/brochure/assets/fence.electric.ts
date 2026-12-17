@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, lemon, paper, red, sea, tile } from '../ink.ts'
+import { define, Cut, gold, ink, instance, lemon, paper, red, sea, tile } from '../kit.ts'
 
 export default define('fence.electric', (press) => {
   const m = new Cut(press)
@@ -39,4 +38,4 @@ export default define('fence.electric', (press) => {
   return instance(root, { on: 1, dead: 1 }, (clip) => {
     indicator.visible = clip === 'on'
   })
-})
+}, clip => clip === 'on' ? [[-3.52, 2.99, 0.4, 0.18]] : [])

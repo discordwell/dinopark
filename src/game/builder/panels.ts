@@ -115,6 +115,7 @@ export const PANEL_CSS = `
 .dp-tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--stock);color:var(--ink);font:13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:7px;max-width:260px;border:2px solid var(--ink);border-left:6px solid var(--gold);box-shadow:2px 3px 0 rgba(6,60,68,.34)}
 .dp-tip.bad{border-left-color:var(--alert)}
 .dp-tip .bad{color:var(--alert)}
+.dp-tip .dim{color:var(--dim)}
 .dp-tip .up{color:var(--leaf)}
 .dp-tip .down{color:var(--alert)}
 .dp-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}

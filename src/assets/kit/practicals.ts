@@ -234,7 +234,8 @@ export function fixturePools(material: T.MeshStandardMaterial, lamps: {
     shader.fragmentShader = 'varying vec3 fixturePosition; varying vec3 fixtureNormal;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
-        `outgoingLight *= ${ambient.toFixed(3)};\n${fills}\n#include <opaque_fragment>`,
+        // The brochure scene reads these same fixtures through the room's light resolver.
+        `#ifndef LOOK_LIT\noutgoingLight *= ${ambient.toFixed(3)};\n${fills}\n#endif\n#include <opaque_fragment>`,
       )
   }
   // Different rooms have different fixture positions; Three caches shader programs across materials.
