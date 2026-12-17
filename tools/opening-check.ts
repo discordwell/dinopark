@@ -194,7 +194,8 @@ await driveBuild(3600, async (page, url) => {
   // The game turns the view to the pair; the bite is drawn once the view shows them.
   l = await until(page, 'the large animal taking the small one', (x) => {
     const large = x.view?.entities.find((e) => e.key === 'opening:large')
-    return large?.clip === 'attack' && large.clipTime >= 0.15
+    // The apex's strike brings its head down about 0.7 s into the attack.
+    return large?.clip === 'attack' && large.clipTime >= 0.6
   }, 8, STEP)
   await frame(page, '06-outside', 'outside, the view turned for you: the large animal takes the small one', l)
 

@@ -54,7 +54,12 @@ export const SET = {
   /** The turn shows the pair from this share of its time on; a lunge before that is drawn later (asked of the gameplay lane, 2026-12-17). */
   pairInViewShare: 0.72,
   /** How far ahead of its origin a large animal's jaws are, as a share of its length. */
-  jawReach: 0.42,
+  jawReach: 0.34,
+  /**
+   * The small one is drawn this much larger than its asset: the rules' compy is half a metre tall, a
+   * speck at the bite's distance in the night print (asked of the gameplay lane on 2026-12-17).
+   */
+  smallScale: 2.5,
   /** A lamp stands this far short of the pair, toward you, so its front is lit. */
   pairLampShort: 3,
   /**
@@ -245,8 +250,8 @@ function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<
   return { at: { x: lerp(camera.at.x, out.x, t), y: camera.at.y, z: lerp(camera.at.z, out.z, t) }, yaw: camera.yaw + Math.PI * t }
 }
 
-function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip): EntityView {
-  return entity(key, sceneAsset(a.kind), on(a.at, y), { facing: facingOfYaw(a.facing), clip, clipTime: a.clipSeconds })
+function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip, scale = 1): EntityView {
+  return entity(key, sceneAsset(a.kind), on(a.at, y), { facing: facingOfYaw(a.facing), clip, clipTime: a.clipSeconds, scale })
 }
 
 /** The set's moving parts, the people and animals of the scene, and the map lying at the door. */
@@ -285,7 +290,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   const pair = stagedPair(level, o)
   if (pair) {
     out.push(sceneAnimal('opening:large', pair.large))
-    out.push(sceneAnimal('opening:small', pair.small))
+    out.push(sceneAnimal('opening:small', pair.small, 0, pair.small.clip, SET.smallScale))
   }
   if (!held) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
