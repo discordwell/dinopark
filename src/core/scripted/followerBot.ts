@@ -159,7 +159,7 @@ export function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCe
   const open = walkable(park)
   const walk = new Set(park.walk)
   const candidates = ALL_CELLS.filter((corner) => {
-    if (!ok(state, { kind: 'placePen', species, corner, errand: null })) return false
+    if (!ok(state, { kind: 'placePen', species, corner })) return false
     const cells = penCells({ species, corner })
     const inside = new Set(cells)
     // Every fence-side cell but the corners stays free, so the walk can come by.
@@ -175,7 +175,7 @@ export function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCe
   candidates.sort((a, b) => centre(a) - centre(b) || a - b)
   const finished = walkCheck(park).ok
   for (const corner of candidates) {
-    const after = applyCommand(park, state.risk, { kind: 'placePen', species, corner, errand: null }, roundOf(state))
+    const after = applyCommand(park, state.risk, { kind: 'placePen', species, corner }, roundOf(state))
     if (!('park' in after)) continue
     if (finished) {
       // A finished walk reaches it by a platform's spur, or already passes its fence.
@@ -256,7 +256,7 @@ export function followLine(state: SeedAct | BuildAct, line: AdvisorLine, plan: F
       // R34: the first animal is the player's choice; the follower takes the first the lab lists.
       const species = named(line) ?? plan.demo ?? SPECIES_IDS.find((s) => SPECIES[s].builder.starter) ?? 'stegosaurus'
       const corner = penCorner(state, species)
-      return corner === null ? null : { kind: 'placePen', species, corner, errand: null }
+      return corner === null ? null : { kind: 'placePen', species, corner }
     }
     case 'demoView': {
       const pen = park.pens[0]
@@ -312,7 +312,7 @@ export function followLine(state: SeedAct | BuildAct, line: AdvisorLine, plan: F
     case 'animal': {
       const species = named(line)
       const corner = species === null ? null : penCorner(state, species)
-      return species === null || corner === null ? null : { kind: 'placePen', species, corner, errand: null }
+      return species === null || corner === null ? null : { kind: 'placePen', species, corner }
     }
     case 'deck':
     case 'look':

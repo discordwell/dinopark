@@ -50,7 +50,7 @@ export function handChoices(state: SeedAct | BuildAct): HandChoice[] {
   }
   for (const species of SPECIES_IDS) {
     const corner = penCorner(state, species)
-    const choice = corner === null ? null : shown({ kind: 'placePen', species, corner, errand: null })
+    const choice = corner === null ? null : shown({ kind: 'placePen', species, corner })
     if (choice) out.push(choice)
   }
   for (const pen of park.pens) {

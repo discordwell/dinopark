@@ -80,7 +80,6 @@ export interface OperationsEvent {
 
 export interface OperationsRecord {
   readonly events: readonly OperationsEvent[]
-  readonly testRideDay: number | null
   /** 2 means the park was sold (r59). */
   readonly bridgeRounds: 0 | 1 | 2
   // derived: stunned pens (learned the way out, r54), incident views, injured members
@@ -115,8 +114,13 @@ export interface ParkState {
   /** Top-left cell of each 2x2 building. The game places these two before the seed act (R34). */
   readonly visitorCenter: SiteCell
   readonly lab: SiteCell
-  /** Required before opening; null until placed. */
+  /**
+   * R39: the command center the player occupies, where the purple glow is, the dome the claw comes
+   * through and the door the breach starts from. Required before opening; null until placed.
+   */
   readonly bunker: SiteCell | null
+  /** R39: the other command centers the player has built, any of which they may move into. */
+  readonly otherCenters: readonly SiteCell[]
   readonly strongpoint: SiteCell | null
   readonly stations: readonly SiteCell[]
   readonly pens: readonly PenState[]
@@ -155,18 +159,19 @@ export type PublicPark = OpenPark & {
 
 // ---------------------------------------------------------------- personal risk
 
-export type RiskActKind = 'inspect' | 'errand' | 'testRide'
+/** R39: a day in a seat that watches a pen. */
+export type RiskActKind = 'seat'
 
 export interface RiskAct {
   readonly kind: RiskActKind
-  /** Null for the test ride. */
+  /** The watched pen nearest the seat. */
   readonly pen: PenId | null
-  /** The inspection's cover, the errand's escort or the ride's spotter (r44). */
+  /** The member on watch with you that day (r44). */
   readonly member: MemberId
   readonly points: number
 }
 
-/** Written by the builder and operations beside the park. Score, inspected pens and errand pens are derived. */
+/** Written by operations beside the park, one act for each day begun in a seat that watches a pen. The score is derived. */
 export interface RiskRecord {
   /** In the order taken (r45). */
   readonly acts: readonly RiskAct[]

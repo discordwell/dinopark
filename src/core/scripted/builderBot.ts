@@ -2,18 +2,21 @@
  * Unit `scripted`. A builder that plays the seed and build acts by commands, as a persona would:
  * it lays section 8's park for its persona on whatever site the map seed drew, shifted east or
  * west until nothing stands on or beside water and its walk leaves from and comes back to the
- * visitor center the game placed (R34), and carries it out one command at a time.
+ * visitor center the game placed (R34), and carries it out one command at a time. R39: before it
+ * opens it sits where its temperament says, building a second command center if it must.
  */
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { BuildAct, BuilderInput, SeedAct } from '../../contract/game.ts'
-import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, SpeciesId, ViewKind } from '../../contract/park.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
-import { cellAt, memberId } from '../ids.ts'
+import { cellAt } from '../ids.ts'
 import { checkCommand } from '../park/commands.ts'
-import { inspectedPens } from '../park/facts.ts'
-import { buildingCells, neighbours, penCells, penSide } from '../park/footprint.ts'
+import { seatDistance, watchedPens } from '../park/facts.ts'
+import { headlinePen } from '../ratings/rate.ts'
+import { SEAT } from '../data/risk.ts'
+import { buildingCells, neighbours, penCells, penSide, straightCells } from '../park/footprint.ts'
 import type { ParkPlan } from '../../testing/parks.ts'
 import type { PersonaPlan } from './personas.ts'
 
@@ -23,13 +26,12 @@ type XY = readonly [number, number]
 export interface Layout {
   readonly dx: number
   readonly mirror: boolean
-  readonly pens: readonly { readonly species: SpeciesId; readonly corner: SiteCell; readonly tier: FenceTier; readonly errand: MemberId | null }[]
+  readonly pens: readonly { readonly species: SpeciesId; readonly corner: SiteCell; readonly tier: FenceTier }[]
   readonly views: readonly { readonly kind: ViewKind; readonly pen: number; readonly cells: readonly SiteCell[] }[]
   readonly walk: readonly SiteCell[]
   readonly bunker: SiteCell
   readonly strongpoint: SiteCell
   readonly stations: readonly SiteCell[]
-  readonly inspections: readonly { readonly pen: number; readonly cover: MemberId }[]
 }
 
 /** Shifts tried, nearest first. */
@@ -68,17 +70,15 @@ function placeAt(plan: ParkPlan, dx: number, mirror: boolean, dy = 0): Layout | 
   const corners = plan.pens.map((p) => at(p.corner, SPECIES[p.species].builder.side))
   const views = plan.views.map((v) => ({ kind: v.kind, pen: v.pen, cells: all(v.cells) }))
   if (!walk || bunker === null || strongpoint === null || !stations || corners.includes(null) || views.some((v) => v.cells === null)) return null
-  const errands = new Map(plan.risk.flatMap((a) => (a.kind === 'errand' && a.pen !== null ? [[a.pen, memberId(a.member)] as const] : [])))
   return {
     dx,
     mirror,
-    pens: plan.pens.map((p, i) => ({ species: p.species, corner: corners[i] as SiteCell, tier: p.tier, errand: errands.get(i) ?? null })),
+    pens: plan.pens.map((p, i) => ({ species: p.species, corner: corners[i] as SiteCell, tier: p.tier })),
     views: views.map((v) => ({ kind: v.kind, pen: v.pen, cells: v.cells as SiteCell[] })),
     walk,
     bunker,
     strongpoint,
     stations,
-    inspections: plan.risk.flatMap((a) => (a.kind === 'inspect' && a.pen !== null ? [{ pen: a.pen, cover: memberId(a.member) }] : [])),
   }
 }
 
@@ -166,7 +166,7 @@ function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
   // A demo pen somewhere else (a random player's) comes up first: the seed round refunds in full.
   const stray = park.pens.find((p) => penAt(park, layout, 0) !== p.id)
   if (stray) out.push({ kind: 'remove', target: { kind: 'pen', pen: stray.id } })
-  if (park.pens.length === 0 && demo) out.push({ kind: 'placePen', species: demo.species, corner: demo.corner, errand: demo.errand })
+  if (park.pens.length === 0 && demo) out.push({ kind: 'placePen', species: demo.species, corner: demo.corner })
   const pen = park.pens[0]
   if (pen && park.views.length === 0) {
     // The demo moment: the plan's first platform on the demo pen, at the fence if it has one there.
@@ -178,8 +178,8 @@ function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
   return out
 }
 
-/** Series A and the bridge round: pens, fences, the walk and glass, views, stations, buildings, stops, inspections, open. */
-function buildSteps(act: BuildAct, layout: Layout, tunnels: readonly number[]): BuilderCommand[] {
+/** Series A and the bridge round: pens, fences, the walk and glass, views, stations, buildings, stops, the seat, open. */
+function buildSteps(act: BuildAct, layout: Layout, tunnels: readonly number[], seat: PersonaPlan['seat']): BuilderCommand[] {
   const park = act.park
   const out: BuilderCommand[] = []
   // A view the plan does not have (a random player's demo view, say) comes up first: it may stand off the walk.
@@ -188,7 +188,7 @@ function buildSteps(act: BuildAct, layout: Layout, tunnels: readonly number[]): 
     if (!planned) out.push({ kind: 'remove', target: { kind: 'view', view: view.id } })
   }
   layout.pens.forEach((pen, i) => {
-    if (penAt(park, layout, i) === null) out.push({ kind: 'placePen', species: pen.species, corner: pen.corner, errand: pen.errand })
+    if (penAt(park, layout, i) === null) out.push({ kind: 'placePen', species: pen.species, corner: pen.corner })
   })
   layout.pens.forEach((want, i) => {
     const id = penAt(park, layout, i)
@@ -238,17 +238,43 @@ function buildSteps(act: BuildAct, layout: Layout, tunnels: readonly number[]): 
   })
   const stops = [...ordered, ...park.stops.filter((s) => !ordered.includes(s))]
   if (stops.length === park.stops.length && stops.some((s, i) => park.stops[i] !== s)) out.push({ kind: 'orderStops', stops })
-  const inspected = inspectedPens(act.risk)
-  for (const inspection of layout.inspections) {
-    const pen = penAt(park, layout, inspection.pen)
-    if (pen !== null && !inspected.has(pen)) out.push({ kind: 'inspect', pen, cover: inspection.cover })
-  }
+  // R39: once every pen stands, sit where the temperament says.
+  if (layout.pens.every((_, i) => penAt(park, layout, i) !== null)) out.push(...seatSteps(act, seat))
   out.push({ kind: 'openPark' })
   return out
 }
 
+/** Whether a seat at `corner` suits the temperament: watching the headline's pen, or watching no pen. */
+function suits(park: ParkState, corner: SiteCell, seat: PersonaPlan['seat']): boolean {
+  const watched = watchedPens(park, corner)
+  const head = headlinePen(park)
+  return seat === 'near' ? head !== null && watched.some((p) => p.id === head.id) : watched.length === 0
+}
+
 /**
- * The next input: place, inspect, present, open. Pure: the same state gives the same input. It
+ * R39: move into a command center that suits the temperament, or build one: near, the free cell
+ * closest to the headline's pen; far, the free cell nearest the plan's own that watches no pen.
+ * Nothing when the occupied one already suits. A built one is moved into on the next call.
+ */
+export function seatSteps(act: BuildAct, seat: PersonaPlan['seat']): BuilderCommand[] {
+  const park = act.park
+  if (seat === 'stay' || park.bunker === null || suits(park, park.bunker, seat)) return []
+  const spare = park.otherCenters.find((c) => suits(park, c, seat))
+  if (spare !== undefined) return [{ kind: 'occupy', corner: spare }]
+  const head = headlinePen(park)
+  if (head === null) return []
+  const nearest = (c: SiteCell): number => Math.min(...park.pens.map((p) => seatDistance(c, p)))
+  const from = park.bunker
+  const score = (c: SiteCell): number => (seat === 'near' ? seatDistance(c, head) : straightCells(c, from))
+  const cells = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell)
+    .filter((c) => (seat === 'near' ? seatDistance(c, head) <= SEAT.watchCells : nearest(c) > SEAT.watchCells))
+    .sort((a, b) => score(a) - score(b) || a - b)
+  const corner = cells.find((c) => checkCommand(park, act.risk, { kind: 'placeBuilding', building: 'bunker', corner: c }, act.round).ok)
+  return corner === undefined ? [] : [{ kind: 'placeBuilding', building: 'bunker', corner }]
+}
+
+/**
+ * The next input: place, sit, present, open. Pure: the same state gives the same input. It
  * reads only the state and the public functions (checkCommand). Of the steps still to do it takes
  * the first the act accepts; null when none is accepted.
  */
@@ -257,7 +283,7 @@ export function nextBuilderInput(state: SeedAct | BuildAct, plan: PersonaPlan): 
   const layout = own ?? plan.fallbackParks.reduce<Layout | null>((found, park) => found ?? layoutOf(state.park, park), null)
   if (!layout) return null
   const round = state.act === 'seed' ? 'seed' : state.round
-  const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout, own ? (plan.keeperTunnels ?? []) : [])
+  const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout, own ? (plan.keeperTunnels ?? []) : [], plan.seat)
   for (const step of steps) {
     if (checkCommand(state.park, state.risk, step, round).ok) return command(step)
   }

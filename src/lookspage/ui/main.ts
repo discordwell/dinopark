@@ -57,7 +57,7 @@ function prints() {
       ).join('') + '</section>'
     case 'in-place': {
       const tiles = Object.values(SPECIES).map(({ id, name }) =>
-        `<button class="dp-tile${id === 'tyrannosaurus' ? ' on' : ''}">${icons[id]}<span class="nm">${name}</span><span class="pr">${money(penPrice(id, null))}</span></button>`,
+        `<button class="dp-tile${id === 'tyrannosaurus' ? ' on' : ''}">${icons[id]}<span class="nm">${name}</span><span class="pr">${money(penPrice(id))}</span></button>`,
       ).join('')
       const groups = ['Animals', 'Walk and viewing', 'Fences', 'Security', 'Buildings', 'Tools'].map((name, i) =>
         `<div class="dp-group"><button class="gh"><span>${name}</span>${i ? '▸' : '▾'}</button>${i ? '' : `<div class="dp-tiles">${tiles}</div>`}</div>`,

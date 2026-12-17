@@ -17,12 +17,16 @@ export type PlacedRef =
   | { readonly kind: 'station'; readonly cell: SiteCell }
   | { readonly kind: 'tunnel'; readonly pen: PenId }
   | { readonly kind: 'building'; readonly building: PlacedBuilding }
+  /** R39: a command center the player does not occupy. */
+  | { readonly kind: 'center'; readonly corner: SiteCell }
 
 export type BuilderCommand =
-  /** r39, r41 */
+  /** r39, r41. R39: a second command center stands beside the one occupied. */
   | { readonly kind: 'placeBuilding'; readonly building: PlacedBuilding; readonly corner: SiteCell }
-  /** r9 to r11. `errand` names the member who escorts the delivery, waiving the fee (a risky act). */
-  | { readonly kind: 'placePen'; readonly species: SpeciesId; readonly corner: SiteCell; readonly errand: MemberId | null }
+  /** R39: move into another command center the player built. */
+  | { readonly kind: 'occupy'; readonly corner: SiteCell }
+  /** r9 to r11 */
+  | { readonly kind: 'placePen'; readonly species: SpeciesId; readonly corner: SiteCell }
   /** r12 */
   | { readonly kind: 'setTier'; readonly pen: PenId; readonly tier: FenceTier }
   /** r18, r19: extend the walk by these cells in order; each touches the one before. */
@@ -40,8 +44,6 @@ export type BuilderCommand =
   /** r16 */
   | { readonly kind: 'placeTunnel'; readonly pen: PenId }
   | { readonly kind: 'remove'; readonly target: PlacedRef }
-  /** r42, R33: an inspection, a risky act that resolves at once; `cover` is the member it involves. */
-  | { readonly kind: 'inspect'; readonly pen: PenId; readonly cover: MemberId }
   /** r7: show the demo moment to investors. */
   | { readonly kind: 'presentDemo' }
   /** Open to guests. Refused with every reason the park cannot open. */
@@ -57,6 +59,8 @@ export type Refusal =
   | { readonly code: 'notNow'; readonly command: BuilderCommandKind; readonly round: BuildRound }
   | { readonly code: 'outsideSite'; readonly cells: readonly SiteCell[] }
   | { readonly code: 'onWater'; readonly cells: readonly SiteCell[] }
+  /** A command center or the strongpoint the visitor center cannot be walked to from without crossing water. */
+  | { readonly code: 'cutOffByWater'; readonly corner: SiteCell }
   | { readonly code: 'occupied'; readonly cells: readonly SiteCell[]; readonly by: 'pen' | 'building' | 'station' | 'walk' | 'view' }
   /** r9: pens may not touch each other, water or buildings. */
   | { readonly code: 'penTouches'; readonly cells: readonly SiteCell[]; readonly what: 'pen' | 'water' | 'building' }
@@ -80,10 +84,10 @@ export type Refusal =
   | { readonly code: 'unknownPen'; readonly pen: PenId }
   | { readonly code: 'unknownView'; readonly view: ViewId }
   | { readonly code: 'alreadyPlaced'; readonly building: PlacedBuilding }
-  | { readonly code: 'noSuchMember'; readonly member: MemberId }
+  /** R39: no command center stands at this corner, or it is the one occupied. */
+  | { readonly code: 'notACenter'; readonly corner: SiteCell }
   | { readonly code: 'notStarter'; readonly species: SpeciesId }
   | { readonly code: 'demoPenTaken' }
-  | { readonly code: 'alreadyInspected'; readonly pen: PenId }
   | { readonly code: 'trimTooLong'; readonly count: number; readonly length: number }
   | { readonly code: 'missing'; readonly what: PlacedBuilding | 'demoPen' | 'demoMoment' | 'walk' | 'view' }
   /** r36: these walk cells are more than 10 cells from a station along walk and roads. */
@@ -127,8 +131,8 @@ export interface PenFacts {
   readonly hungry: boolean
   readonly tunnel: boolean
   readonly deck: boolean
-  /** r17: has a defect that no inspection has found. */
+  /** r17: has a defect the seat has not found. */
   readonly defect: boolean
-  /** r42: inspected, so its moments get the sweet spot. */
-  readonly inspected: boolean
+  /** R39 (r42's sweet spot): within sight of the command center the player occupies. */
+  readonly watched: boolean
 }

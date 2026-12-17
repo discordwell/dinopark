@@ -40,7 +40,7 @@ describe('R75: a viewing point off a finished walk brings its own spur', () => {
     const act = finishedPark()
     const corner = penCorner(act, 'stegosaurus')
     expect(corner).not.toBeNull()
-    const placed = applyCommand(act.park, act.risk, { kind: 'placePen', species: 'stegosaurus', corner: corner as SiteCell, errand: null }, 'seriesA')
+    const placed = applyCommand(act.park, act.risk, { kind: 'placePen', species: 'stegosaurus', corner: corner as SiteCell }, 'seriesA')
     if (!('park' in placed)) throw new Error('pen refused')
     const park = placed.park
     const pen = park.pens[park.pens.length - 1]

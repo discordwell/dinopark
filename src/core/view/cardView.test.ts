@@ -73,7 +73,7 @@ const ipo = (outcome: IpoAct['outcome']): IpoAct => ({
   act: 'ipo',
   park,
   risk: riskOf(PLANS.THRILL_SEEKER),
-  valuation: { ratingM: 520, incidentsM: -40, killsM: 0, afterOperationsM: 480, drillCells: 8, drillLossM: -19, testRideM: 0, totalM: 461, lines: [] },
+  valuation: { ratingM: 520, incidentsM: -40, killsM: 0, afterOperationsM: 480, drillCells: 8, drillLossM: -19, seatM: 0, totalM: 461, lines: [] },
   report: {
     gate: 'ipo',
     targetM: FUNDING.ipoGateM,

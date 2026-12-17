@@ -4,7 +4,8 @@ import type { OpenPark, ParkState, Rounds } from '../../contract/park.ts'
 import { HURT, STUN } from '../data/operations.ts'
 import { SPECIES } from '../data/species.ts'
 import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
-import { networkRoute, occupancy, penFacts, walkCheck } from '../park/facts.ts'
+import { networkRoute, occupancy, penFacts, walkCheck, watchedPens } from '../park/facts.ts'
+import { SEAT } from '../data/risk.ts'
 
 const NO_RISK = { acts: [] } as const
 
@@ -61,9 +62,13 @@ export function nearStrongpoint(park: OpenPark, pen: PenId): boolean {
   return penCells(penOf(park, pen)).some((c) => strongpoint.some((s) => straightCells(c, s) <= HURT.strongpointCells))
 }
 
-/** r50: 6% per cell beyond 3, x1.5 with stun, at most 70%, x0.5 within 10 cells of the strongpoint. As 0 to 1. */
+/**
+ * r50: 6% per cell beyond 3, x1.5 with stun, at most 70%, x0.5 within 10 cells of the strongpoint. As
+ * 0 to 1. R39: a breach in a pen the seat watches is seen at once, as if the walk were SEAT.soonerCells shorter.
+ */
 export function hurtChance(park: OpenPark, pen: PenId, pathCells: number, rounds: Rounds): number {
-  const base = HURT.perPathCellPercent * Math.max(0, pathCells - HURT.freePathCells)
+  const sooner = watchedPens(park).some((p) => p.id === pen) ? SEAT.soonerCells : 0
+  const base = HURT.perPathCellPercent * Math.max(0, pathCells - HURT.freePathCells - sooner)
   const percent = Math.min(HURT.maxPercent, rounds === 'stun' ? base * HURT.stunMultiplier : base)
   return (nearStrongpoint(park, pen) ? percent * HURT.strongpointMultiplier : percent) / 100
 }

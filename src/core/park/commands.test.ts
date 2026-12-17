@@ -52,8 +52,7 @@ function rebuild(plan: ParkPlan): { park: ParkState; risk: RiskRecord; fixture: 
     s = apply(s.park, s.risk, command, round)
   }
   for (const pen of fixture.pens) {
-    const errand = planRisk.acts.find((a) => a.kind === 'errand' && a.pen === pen.id)
-    step({ kind: 'placePen', species: pen.species, corner: pen.corner, errand: errand ? errand.member : null })
+    step({ kind: 'placePen', species: pen.species, corner: pen.corner })
     if (pen.tier !== 1) step({ kind: 'setTier', pen: pen.id, tier: pen.tier })
   }
   const glassOf = new Map<SiteCell, (typeof fixture.views)[number]>()
@@ -87,7 +86,8 @@ describe("the mechanics' four parks rebuilt by commands", () => {
       const { park, risk, fixture } = rebuild(plan)
       expect(park.spentM).toBeCloseTo(fixture.spentM, 6)
       expect(park.walk).toEqual(fixture.walk)
-      expect(risk.acts.map((a) => a.kind)).toEqual(riskOf(plan).acts.filter((a) => a.kind === 'errand').map((a) => a.kind))
+      // R39: building is no risk; the fixtures' risky acts are days in the seat.
+      expect(risk.acts).toEqual([])
       expect(checkCommand(park, risk, { kind: 'openPark' }, 'seriesA')).toEqual({ ok: true, costM: 0, riskPoints: 0 })
       expect(asOpenPark(park)).not.toBeNull()
     })
@@ -110,24 +110,24 @@ describe('commands rule by rule', () => {
   })
 
   it('r4: the seed round takes one starter pen', () => {
-    expect(codes(fresh, { kind: 'placePen', species: 'tyrannosaurus', corner: cell(3, 12), errand: null }, 'seed')).toContain('notStarter')
-    const one = apply(fresh, empty, { kind: 'placePen', species: 'gallimimus', corner: cell(3, 12), errand: null }, 'seed').park
-    expect(codes(one, { kind: 'placePen', species: 'gallimimus', corner: cell(20, 12), errand: null }, 'seed')).toContain('demoPenTaken')
+    expect(codes(fresh, { kind: 'placePen', species: 'tyrannosaurus', corner: cell(3, 12)}, 'seed')).toContain('notStarter')
+    const one = apply(fresh, empty, { kind: 'placePen', species: 'gallimimus', corner: cell(3, 12)}, 'seed').park
+    expect(codes(one, { kind: 'placePen', species: 'gallimimus', corner: cell(20, 12)}, 'seed')).toContain('demoPenTaken')
   })
 
   it('r4, r7: in the seed round a removal returns everything, so a failed demo can be rebuilt', () => {
-    const placed = apply(fresh, empty, { kind: 'placePen', species: 'stegosaurus', corner: cell(3, 12), errand: null }, 'seed').park
+    const placed = apply(fresh, empty, { kind: 'placePen', species: 'stegosaurus', corner: cell(3, 12)}, 'seed').park
     const back = apply(placed, empty, { kind: 'remove', target: { kind: 'pen', pen: penId(0) } }, 'seed').park
     expect(cashOf(back)).toBeCloseTo(cashOf(fresh))
   })
 
   it('r9: a pen may not touch water, nor the visitor center, lab or strongpoint', () => {
     // A gallimimus at (17, 4) fills rows 4 to 6, beside the river on row 7.
-    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(17, 4), errand: null })).toEqual([expect.stringMatching('penTouches')])
+    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(17, 4)})).toEqual([expect.stringMatching('penTouches')])
     // At (23, 9) it is beside the lab at (21..22, 9..10).
-    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(23, 9), errand: null })).toEqual(['penTouches'])
+    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(23, 9)})).toEqual(['penTouches'])
     // At (22, 16) it is beside the strongpoint at (21, 17).
-    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(22, 16), errand: null })).toEqual(['penTouches'])
+    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(22, 16)})).toEqual(['penTouches'])
     // Section 8's maps stand the bunker and stations against fences, so those may touch a pen.
     expect(codes({ ...rich, bunker: null }, { kind: 'placeBuilding', building: 'bunker', corner: cell(14, 8) })).toEqual([])
   })
@@ -136,14 +136,8 @@ describe('commands rule by rule', () => {
     for (const species of ['gallimimus', 'stegosaurus', 'tyrannosaurus'] as const) {
       const side = SPECIES[species].builder.side
       const bySide = PARTS.pen.cost.per === 'side' ? PARTS.pen.cost.costM[side] : NaN
-      expect(costOf(rich, { kind: 'placePen', species, corner: cell(24, 13), errand: null })).toBeCloseTo(bySide + SPECIES[species].builder.priceM + MONEY.deliveryM)
+      expect(costOf(rich, { kind: 'placePen', species, corner: cell(24, 13)})).toBeCloseTo(bySide + SPECIES[species].builder.priceM + MONEY.deliveryM)
     }
-  })
-
-  it('r11, r44: an errand names a member of the detail', () => {
-    expect(codes(rich, { kind: 'placePen', species: 'gallimimus', corner: cell(24, 13), errand: memberId(9) })).toContain('noSuchMember')
-    const check = checkCommand(rich, empty, { kind: 'placePen', species: 'gallimimus', corner: cell(24, 13), errand: memberId(2) }, 'seriesA')
-    expect(check).toEqual({ ok: true, costM: 2 + 3, riskPoints: RISK.errand.points })
   })
 
   it('r12: tier 2 costs $0.25M and tier 3 $0.6M per fence cell, four times the side', () => {
@@ -217,11 +211,49 @@ describe('commands rule by rule', () => {
     expect(codes(rich, { kind: 'placeStation', cell: cell(10, 12) })).toEqual(['occupied'])
   })
 
-  it('r39: the bunker costs $4M on any dry cell, one at a time', () => {
+  it('r39, R39: a command center costs $4M on any dry cell, and another may stand beside it; the strongpoint stays one', () => {
     const none: ParkState = { ...rich, bunker: null }
     expect(costOf(none, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) })).toBe(4)
     expect(codes(none, { kind: 'placeBuilding', building: 'bunker', corner: cell(17, 7) })).toEqual(['onWater'])
-    expect(codes(rich, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) })).toEqual(['alreadyPlaced'])
+    expect(costOf(rich, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) })).toBe(4)
+    const two = apply(rich, empty, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) }).park
+    expect(two.bunker).toBe(rich.bunker)
+    expect(two.otherCenters).toEqual([cell(2, 2)])
+    expect(codes(two, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) })).toEqual(['occupied'])
+    expect(codes(rich, { kind: 'placeBuilding', building: 'strongpoint', corner: cell(2, 2) })).toContain('alreadyPlaced')
+  })
+
+  it('found by play (R39): a command center or strongpoint across water from the visitor center is refused', () => {
+    // Fence a dry cell off with water all round: it is dry, yet nobody could walk out of it.
+    const lone = cell(2, 2)
+    const terrain = [...rich.terrain]
+    for (const n of [cell(1, 1), cell(2, 1), cell(3, 1), cell(1, 2), cell(3, 2), cell(1, 3), cell(2, 3), cell(3, 3)]) terrain[n] = 'water'
+    const moated: ParkState = { ...rich, terrain }
+    expect(codes(moated, { kind: 'placeBuilding', building: 'bunker', corner: lone })).toEqual(['cutOffByWater'])
+    expect(codes(rich, { kind: 'placeBuilding', building: 'bunker', corner: lone })).toEqual([])
+  })
+
+  it('R39: moving into another command center is free and no risk; only a command center is moved into', () => {
+    const two = apply(rich, empty, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) }).park
+    expect(checkCommand(two, empty, { kind: 'occupy', corner: cell(2, 2) }, 'seriesA')).toEqual({ ok: true, costM: 0, riskPoints: 0 })
+    expect(checkCommand(two, empty, { kind: 'occupy', corner: cell(2, 2) }, 'betweenDays')).toEqual({ ok: true, costM: 0, riskPoints: 0 })
+    expect(codes(two, { kind: 'occupy', corner: two.bunker as SiteCell })).toEqual(['notACenter'])
+    expect(codes(two, { kind: 'occupy', corner: cell(3, 3) })).toEqual(['notACenter'])
+    expect(codes(two, { kind: 'occupy', corner: cell(2, 2) }, 'seed')).toEqual(['notNow'])
+    // In debt (the section 9 park has spent past its rounds), a free move is still allowed.
+    const broke: ParkState = { ...two, spentM: two.spentM + 1000 }
+    expect(checkCommand(broke, empty, { kind: 'occupy', corner: cell(2, 2) }, 'seriesA')).toEqual({ ok: true, costM: 0, riskPoints: 0 })
+    const moved = apply(two, empty, { kind: 'occupy', corner: cell(2, 2) }).park
+    expect([moved.bunker, moved.otherCenters]).toEqual([cell(2, 2), [rich.bunker]])
+    expect(moved.spentM).toBe(two.spentM)
+  })
+
+  it('R39: removing a spare command center refunds it; removing the occupied one moves into the first spare', () => {
+    const two = apply(rich, empty, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) }).park
+    const spare = apply(two, empty, { kind: 'remove', target: { kind: 'center', corner: cell(2, 2) } }).park
+    expect([spare.bunker, spare.otherCenters]).toEqual([rich.bunker, []])
+    const occupied = apply(two, empty, { kind: 'remove', target: { kind: 'building', building: 'bunker' } }).park
+    expect([occupied.bunker, occupied.otherCenters]).toEqual([cell(2, 2), []])
   })
 
   it('r41: the strongpoint costs $6M within 10 cells of the walk and at least 10 from the bunker', () => {
@@ -233,10 +265,11 @@ describe('commands rule by rule', () => {
     expect(refusal).toMatchObject({ min: PLACEMENT.strongpointMinCellsFromBunker })
   })
 
-  it('r42: an inspection is 8 risk, once per pen', () => {
-    expect(checkCommand(rich, empty, { kind: 'inspect', pen: penId(0), cover: memberId(1) }, 'seriesA')).toEqual({ ok: true, costM: 0, riskPoints: RISK.inspect.points })
-    expect(codes(rich, { kind: 'inspect', pen: penId(0), cover: memberId(1) }, 'seriesA', riskOf(PLANS.THRILL_SEEKER))).toContain('alreadyInspected')
-    expect(codes(rich, { kind: 'inspect', pen: penId(0), cover: memberId(1) }, 'betweenDays')).toEqual(['notNow'])
+  it('r41, R39: the strongpoint keeps 10 cells from every command center, spare or occupied', () => {
+    const none: ParkState = { ...rich, strongpoint: null }
+    expect(codes(none, { kind: 'placeBuilding', building: 'strongpoint', corner: cell(21, 17) })).toEqual([])
+    const spareNear: ParkState = { ...none, otherCenters: [cell(21, 15)] }
+    expect(codes(spareNear, { kind: 'placeBuilding', building: 'strongpoint', corner: cell(21, 17) })).toContain('strongpointTooCloseToBunker')
   })
 
   it('r56: between days every placement is open at full price, but not opening', () => {

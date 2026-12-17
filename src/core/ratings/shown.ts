@@ -13,7 +13,7 @@ import type { SiteCell, ViewId } from '../../contract/ids.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import { MONEY } from '../data/economy.ts'
 import { eachCost, penPrice } from '../park/commands.ts'
-import { errandPens, occupancy, walkCheck } from '../park/facts.ts'
+import { occupancy, walkCheck } from '../park/facts.ts'
 import { buildingCells, neighbours } from '../park/footprint.ts'
 import { ipoValueM } from './funding.ts'
 import { ratePark } from './rate.ts'
@@ -38,9 +38,8 @@ function held(park: ParkState): ParkState {
 
 /** What was paid for a pen and the viewing points on it (r10, r11, r12, r21). */
 function paidFor(park: ParkState, risk: RiskRecord, pen: PenState): number {
-  const delivery = errandPens(risk).has(pen.id) ? 0 : MONEY.deliveryM
   const views = park.views.filter((v) => v.pen === pen.id && v.kind !== 'glass').reduce((sum, v) => sum + eachCost(v.kind === 'deck' ? 'deck' : 'platform'), 0)
-  return penPrice(pen.species, pen.tier) + delivery + views
+  return penPrice(pen.species, pen.tier) + MONEY.deliveryM + views
 }
 
 /** The valuation with every pen no moment sees taken out and counted at its price instead. */
