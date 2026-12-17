@@ -214,6 +214,10 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 97. Members with you walk your trail by themselves, each 6 m behind the one ahead, the first 6 m behind you, at up to 6 m/s; inside a station or underground they are with you, and after a reload they stand where you do. While one stands within 3 m of you above ground and an animal within 3 cells has you in sight, a clock runs; otherwise it runs back as fast. At 6 seconds every animal that sees you is warning: fodder leaves its food to shadow you 10 m off and hisses, a large animal shadows you through its ground. At 12 seconds every animal within 6 cells is hostile for 45 seconds, a pack as one, and the clock starts again from nothing. The first time this happens a member takes the hit as rule 84 says; from the second time on in the breach, nobody takes a hit from an animal the clock made hostile, and it is yours (R44, R55).
 
+### 2.16 The breach: the map (R42, R56)
+
+98. The map is in your hand from the moment you pick it up at the door: a picture of the park as you built it, with no mark for you. Held up without a break for 3 seconds, a circle shows round where you stand and closes from 120 m to 24 m over 2 seconds; lowering it starts the count again. What differs from the park as built is written on it in blue ink the first time it is within sight, meaning its cell's centre within 2 cells of you with nothing that blocks sight between, or within 1 cell of you whatever stands between: a loose animal's pen (a fence down), each relay still off, each relay you turn on, a member's body where they died for you, the command center (noted as you pick the map up) and the lab when its hatchery's packs are out (broken into), and the viewing point of each operations incident (a wreck). The notes stay through a reload. It replaces the overlay map (R42).
+
 ## 3. The numbers
 
 Every constant lives in one table in the simulation core (`rules.ts`), and the game,
@@ -515,7 +519,8 @@ crouch 1.5 m/s and silent; a 24 m cell takes 8 s at a walk on firm ground, about
 meadow or pen ground and 16 s in forest (R21). Hold use to restore a relay (45 s in all,
 kept when you let go, R19), open a hatch or drop a gate. The map shows relays,
 stations with the names waiting there, territories in amber and a ping at each pack's
-relay. One rifle, one round a click, 12 rounds at the start and 24 at most; one flare
+relay. **(Overturned by R42: the map is a picture of the park in your hand, with no marks
+but the blue ink of rule 98.)** One rifle, one round a click, 12 rounds at the start and 24 at most **(R53: none until the first station)**; one flare
 carried at most, and one more from each station the first time you come in without one
 (R17).
 
