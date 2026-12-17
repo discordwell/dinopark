@@ -1,8 +1,138 @@
 /** Unit `park-screens`. The console's view model (R9): a small live map, alarms with their options, teams. */
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
-import type { ConsoleView } from '../../contract/view.ts'
-import { todo } from '../todo.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { Alarm } from '../../contract/operations.ts'
+import type { ConsoleAlarmView, ConsoleView, EntityView } from '../../contract/view.ts'
+import { OPERATIONS } from '../data/operations.ts'
+import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
+import { SPECIES } from '../data/species.ts'
+import { cellX, cellY } from '../ids.ts'
+import { hurtChance, teamRoute } from '../ops/response.ts'
+import { penSide } from '../park/footprint.ts'
+import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
+import { freeMember, parkEntities, riskWarning, soundsOf } from './builderView.ts'
+
+const M = CELL_WORLD_METRES
+const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
+
+/** A point along a route of cells, `progress` cells from its start, as fractional cell coordinates (centres at +0.5). */
+function alongRoute(route: readonly SiteCell[], progress: number): { x: number; y: number } {
+  const last = route.length - 1
+  const at = Math.max(0, Math.min(last, progress))
+  const i = Math.min(last, Math.floor(at))
+  const a = route[i]
+  const b = route[Math.min(last, i + 1)]
+  if (a === undefined || b === undefined) return { x: 0, y: 0 }
+  const t = at - i
+  return { x: cellX(a) + 0.5 + (cellX(b) - cellX(a)) * t, y: cellY(a) + 0.5 + (cellY(b) - cellY(a)) * t }
+}
+
+const marker = (key: string, asset: EntityView['asset'], x: number, y: number): EntityView => ({
+  key,
+  asset,
+  at: { x: x * M, y: 0, z: y * M },
+  facing: 0,
+  clip: null,
+  clipTime: 0,
+  scale: 1,
+  length: null,
+  tint: 'highlight',
+})
 
 export function consoleView(act: OperationsAct, events: readonly GameEvent[]): ConsoleView {
-  return todo('park-screens: consoleView')
+  const { park, risk, ops } = act
+  const tickInDay = ops.phase.phase === 'day' ? ops.phase.tickInDay : null
+  const betweenDays = ops.phase.phase === 'betweenDays'
+  const busy = new Set(ops.alarms.flatMap((a) => (a.state.phase === 'responding' ? [a.state.team.station] : [])))
+
+  const alarmView = (alarm: Alarm): ConsoleAlarmView | null => {
+    const pen = park.pens.find((p) => p.id === alarm.pen)
+    if (!pen) return null
+    const half = penSide(pen) / 2
+    const options =
+      alarm.state.phase !== 'loose'
+        ? []
+        : park.stations
+            .filter((s) => !busy.has(s))
+            .flatMap((station) => {
+              const route = teamRoute(park, station, pen.id)
+              if (!route) return []
+              const pathCells = Math.max(0, route.length - 1)
+              return [
+                {
+                  station,
+                  pathCells,
+                  seconds: pathCells / OPERATIONS.teamCellsPerSecond,
+                  hurtChance: { stun: hurtChance(park, pen.id, pathCells, 'stun'), lethal: hurtChance(park, pen.id, pathCells, 'lethal') },
+                },
+              ]
+            })
+            .sort((a, b) => a.pathCells - b.pathCells)
+    return {
+      alarm: alarm.id,
+      pen: pen.id,
+      species: pen.species,
+      x: cellX(pen.corner) + half,
+      y: cellY(pen.corner) + half,
+      phase: alarm.state.phase,
+      secondsLoose: tickInDay === null ? 0 : Math.max(0, tickInDay - alarm.startedTick) / TICK_HZ,
+      guestsHurt: alarm.state.phase === 'resolved' && alarm.state.guestsHurt,
+      options,
+    }
+  }
+  const alarms = ops.alarms.flatMap((a) => alarmView(a) ?? [])
+
+  const teams = ops.alarms.flatMap((a) => {
+    if (a.state.phase !== 'responding') return []
+    const { x, y } = alongRoute(a.state.team.route, a.state.team.progressCells)
+    return [{ key: `team:${a.id}`, x, y, rounds: a.state.team.rounds }]
+  })
+
+  const entities: EntityView[] = [
+    ...parkEntities(park, risk, 'dim'),
+    ...alarms.filter((a) => a.phase !== 'resolved').map((a) => marker(`alarm:${a.alarm}`, 'marker.incident', a.x, a.y)),
+    ...teams.map((t) => marker(t.key, 'marker.team', t.x, t.y)),
+  ]
+
+  const name = (member: number) => park.detail.find((m) => m.id === member)?.name ?? `member ${member}`
+  const speciesOf = (pen: number) => {
+    const p = park.pens.find((q) => q.id === pen)
+    return p ? SPECIES[p.species].name : `pen ${pen}`
+  }
+  const log = (park.operations?.events ?? []).map((e) => {
+    const parts = [`Day ${e.day}: ${speciesOf(e.pen)} out, ${e.rounds} team from (${cellX(e.team)}, ${cellY(e.team)}), ${e.pathCells} cells`]
+    if (e.incident !== null) parts.push('guests hurt')
+    if (e.injured !== null) parts.push(`${name(e.injured)} injured`)
+    return parts.join(', ')
+  })
+
+  const gate = gateReport(park, risk, 'ipo')
+  const spotter = ops.testRide?.spotter ?? freeMember(park, risk)
+  const taken = ops.testRide !== null || park.operations?.testRideDay != null || risk.acts.some((a) => a.kind === 'testRide')
+  const drilled = drill(park, risk)
+  const lastDayDone = betweenDays && ops.day >= ops.lastDay
+
+  return {
+    site: { width: SITE.width, height: SITE.height, terrain: park.terrain },
+    entities,
+    day: ops.day,
+    lastDay: ops.lastDay,
+    dayProgress: tickInDay === null ? null : Math.min(1, tickInDay / TICKS_PER_DAY),
+    speed: ops.speed,
+    alarms,
+    teams,
+    valuationM: gate.valuationM,
+    gate,
+    log,
+    canRebuild: betweenDays,
+    canStartDay: betweenDays && !lastDayDone,
+    canRingBell: lastDayDone,
+    testRide: {
+      decks: park.views.filter((v) => v.kind === 'deck').map((v) => v.id),
+      warning: spotter === null ? '' : riskWarning(park, 'testRide', spotter),
+      taken,
+    },
+    drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
+    sounds: soundsOf(events),
+  }
 }
