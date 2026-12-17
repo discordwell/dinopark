@@ -142,7 +142,11 @@ function startDay(act: OperationsAct, events: GameEvent[]): Step {
   let next: OperationsAct = { ...act, ops: { ...opsToday, schedule } }
   events.push({ kind: 'dayStarted', day })
   const ride = act.ops.testRide
-  if (ride !== null && ride.day === day) next = beginTestRide(next, ride.deck, ride.spotter, day, events)
+  if (ride !== null && ride.day === day) {
+    // A rebuild may have taken the deck away since the ride was chosen; then the ride is off.
+    const deckStands = act.park.views.some((v) => v.id === ride.deck && v.kind === 'deck')
+    next = deckStands ? beginTestRide(next, ride.deck, ride.spotter, day, events) : withOps(next, { testRide: null })
+  }
   return { ok: true, act: next }
 }
 

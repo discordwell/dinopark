@@ -346,3 +346,12 @@ describe('between days', () => {
     expect(JSON.parse(JSON.stringify(act))).toEqual(act)
   })
 })
+
+describe('determinism', () => {
+  test('the same seed plays the same week; another seed plays another', () => {
+    const a = playToBell(11)
+    expect(playToBell(11)).toEqual(a)
+    const weeks = new Set(Array.from({ length: 6 }, (_, s) => JSON.stringify(playToBell(s).act.park.operations)))
+    expect(weeks.size).toBeGreaterThan(1)
+  })
+})
