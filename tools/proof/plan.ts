@@ -1,14 +1,13 @@
 /**
  * Unit `proof`. The builder half of the proof's own player: section 9's thrill-seeker park as
  * builder commands, so a run reaches operations without the scripted player (unit `scripted`).
- * The seed act places the visitor center, the lab, the stegosaurus demo pen (by errand) and the
+ * The seed act places the visitor center, the lab, the stegosaurus demo pen and the
  * demo platform; Series A places the rest. View ids are assigned as the views are placed, so
  * `orderStops` maps the plan's view indexes to the ids the park gave.
  */
 import type { BuilderCommand } from '../../src/contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../src/contract/ids.ts'
 import type { ParkState } from '../../src/contract/park.ts'
-import { memberId } from '../../src/core/ids.ts'
 import { cell, THRILL_SEEKER, type ParkPlan } from '../../src/testing/parks.ts'
 
 /**
@@ -38,18 +37,14 @@ function walkCells(corners: readonly XY[]): XY[] {
   return out
 }
 
-const errandOf = (plan: ParkPlan, pen: number): number | null =>
-  plan.risk.find((a) => a.kind === 'errand' && a.pen === pen)?.member ?? null
-
 /** The seed act: the first pen (the demo pen) and its first platform; the game placed the visitor center and the lab (R34). */
 export function seedSteps(plan: ParkPlan = THRILL_SEEKER): PlanStep[] {
   const pen = plan.pens[0]
   const view = plan.views.findIndex((v) => v.kind === 'platform' && v.pen === 0)
   const platform = plan.views[view]
   if (!pen || !platform) throw new Error(`${plan.name}: no demo pen with a platform`)
-  const errand = errandOf(plan, 0)
   return [
-    () => ({ kind: 'placePen', species: pen.species, corner: at(pen.corner), errand: errand === null ? null : memberId(errand) }),
+    () => ({ kind: 'placePen', species: pen.species, corner: at(pen.corner) }),
     ...(pen.tier === 1 ? [] : [(ids: PlanIds) => ({ kind: 'setTier', pen: ids.pen(0), tier: pen.tier }) as const]),
     (ids) => ({ kind: 'placeView', view: 'platform', pen: ids.pen(0), cell: at(platform.cells[0] as XY) }),
   ]
@@ -67,8 +62,7 @@ export function seriesASteps(plan: ParkPlan = THRILL_SEEKER): PlanStep[] {
   const steps: PlanStep[] = []
   plan.pens.forEach((pen, i) => {
     if (i === 0) return
-    const errand = errandOf(plan, i)
-    steps.push(() => ({ kind: 'placePen', species: pen.species, corner: at(pen.corner), errand: errand === null ? null : memberId(errand) }))
+    steps.push(() => ({ kind: 'placePen', species: pen.species, corner: at(pen.corner) }))
     if (pen.tier !== 1) steps.push((ids) => ({ kind: 'setTier', pen: ids.pen(i), tier: pen.tier }))
   })
   const glassAt = new Map<string, number>()
@@ -106,10 +100,6 @@ export function seriesASteps(plan: ParkPlan = THRILL_SEEKER): PlanStep[] {
   for (const s of plan.stations) steps.push(() => ({ kind: 'placeStation', cell: at(s) }))
   steps.push(() => ({ kind: 'placeBuilding', building: 'bunker', corner: at(plan.bunker) }))
   steps.push(() => ({ kind: 'placeBuilding', building: 'strongpoint', corner: at(plan.strongpoint) }))
-  for (const a of plan.risk) {
-    const pen = a.pen
-    if (a.kind === 'inspect' && pen !== null) steps.push((ids) => ({ kind: 'inspect', pen: ids.pen(pen), cover: memberId(a.member) }))
-  }
   return steps
 }
 

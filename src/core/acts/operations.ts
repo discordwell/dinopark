@@ -1,6 +1,6 @@
 /**
  * Unit `ops`. The operations act (r46 to r56, R8, R9): console days at 30 Hz, alarms, teams,
- * stun or lethal, rebuilding between days, the test ride, and the bell.
+ * stun or lethal, rebuilding between days, a day's risk in a near seat (R39), and the bell.
  *
  * Before the first day `ops.day` is `firstDay - 1` (no day played yet) and the act waits between
  * days. A day's clock stops while an alarm waits for a dispatch (section 6: "the day pauses"),
@@ -9,7 +9,7 @@
  */
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { Advance, GameEvent, GameInput, GameRefusal, OperationsAct, OperationsInput } from '../../contract/game.ts'
-import type { MemberId, Seed, SiteCell, ViewId } from '../../contract/ids.ts'
+import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { Alarm, ConsoleCommand, OperationsState, OpsSpeed, Team } from '../../contract/operations.ts'
 import type { OpenPark, OperationsEvent, OperationsRecord, ParkState, Rounds, RiskRecord } from '../../contract/park.ts'
 import { FUNDING } from '../data/economy.ts'
@@ -18,6 +18,7 @@ import { RISK } from '../data/risk.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { alarmId, tickOf } from '../ids.ts'
 import { applyCommand, checkCommand } from '../park/commands.ts'
+import { watchedPens } from '../park/facts.ts'
 import { createRng } from '../rng.ts'
 import { gateCell, hurtChance, incidentView, injuredMembers, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
 import { rollDay, TICKS_PER_DAY } from '../ops/schedule.ts'
@@ -26,7 +27,7 @@ import { ringBell } from './ipo.ts'
 /** A team's progress counts as arrived within this much of the gate (float steps of 1/TICK_HZ). */
 const ARRIVAL_SLACK = 1e-9
 
-const EMPTY_RECORD: OperationsRecord = { events: [], testRideDay: null, bridgeRounds: 0 }
+const EMPTY_RECORD: OperationsRecord = { events: [], bridgeRounds: 0 }
 
 export const operationsRecord = (park: ParkState): OperationsRecord => park.operations ?? EMPTY_RECORD
 
@@ -50,7 +51,6 @@ export function startOperations(seed: Seed, park: OpenPark, risk: RiskRecord, fi
       // r48 counts breaches over the whole of operations, bridge days included.
       consoleBreaches: record.events.length,
       replacing: [],
-      testRide: null,
     },
   }
 }
@@ -96,8 +96,6 @@ function applyConsole(act: OperationsAct, command: Exclude<ConsoleCommand, { kin
       return dispatch(act, command.alarm, command.station, command.rounds, events)
     case 'startDay':
       return startDay(act, events)
-    case 'testRide':
-      return chooseTestRide(act, command.deck, command.spotter)
     case 'rebuild':
       return rebuild(act, command.command, events)
   }
@@ -123,7 +121,7 @@ function dispatch(act: OperationsAct, id: Alarm['id'], station: SiteCell, rounds
 
 const teamsOut = (ops: OperationsState): Team[] => ops.alarms.flatMap((a) => (a.state.phase === 'responding' ? [a.state.team] : []))
 
-/** r46 to r48: the next day opens, its breaches rolled; the test ride starts if it is today (r43). */
+/** r46 to r48: the next day opens, its breaches rolled; a day begun in a near seat is a risky act (R39). */
 function startDay(act: OperationsAct, events: GameEvent[]): Step {
   if (act.ops.phase.phase === 'day') return { ok: false, refusal: { code: 'dayRunning' } }
   if (act.ops.day >= act.ops.lastDay) return { ok: false, refusal: { code: 'noDaysLeft' } }
@@ -133,38 +131,22 @@ function startDay(act: OperationsAct, events: GameEvent[]): Step {
   const schedule = rollDay(act.seed, act.park, act.risk, opsToday, day)
   let next: OperationsAct = { ...act, ops: { ...opsToday, schedule } }
   events.push({ kind: 'dayStarted', day })
-  const ride = act.ops.testRide
-  if (ride !== null && ride.day === day) {
-    // A rebuild may have taken the deck away since the ride was chosen; then the ride is off.
-    const deckStands = act.park.views.some((v) => v.id === ride.deck && v.kind === 'deck')
-    next = deckStands ? beginTestRide(next, ride.spotter, day, events) : withOps(next, { testRide: null })
-  }
+  next = seatDay(next, day, events)
   return { ok: true, act: next }
 }
 
-/** r43, r44, r45, R33: the ride is a risky act with its spotter, recorded as its day begins, after the day's roll. */
-function beginTestRide(act: OperationsAct, spotter: MemberId, day: number, events: GameEvent[]): OperationsAct {
-  const points = RISK.testRide.points
-  events.push({ kind: 'riskTaken', risk: 'testRide', points, member: spotter })
-  return {
-    ...act,
-    risk: { acts: [...act.risk.acts, { kind: 'testRide', pen: null, member: spotter, points }] },
-    park: { ...act.park, operations: { ...operationsRecord(act.park), testRideDay: day } },
-  }
+/**
+ * R39, r44, r45: a day begun in a seat that watches a pen is a risky act, recorded after the day's
+ * roll, naming the watched pen nearest the seat and the member on watch with you (the detail by turns).
+ */
+function seatDay(act: OperationsAct, day: number, events: GameEvent[]): OperationsAct {
+  const [pen] = watchedPens(act.park)
+  const member = act.park.detail[(day - 1) % Math.max(1, act.park.detail.length)]
+  if (pen === undefined || member === undefined) return act
+  const points = RISK.seat.points
+  events.push({ kind: 'riskTaken', risk: 'seat', points, member: member.id })
+  return { ...act, risk: { acts: [...act.risk.acts, { kind: 'seat', pen: pen.id, member: member.id, points }] } }
 }
-
-/** r43: between days, chosen for the next day, once per run. */
-function chooseTestRide(act: OperationsAct, deck: ViewId, spotter: MemberId): Step {
-  if (act.ops.phase.phase === 'day') return { ok: false, refusal: { code: 'notBetweenDays' } }
-  if (testRideTaken(act)) return { ok: false, refusal: { code: 'testRideTaken' } }
-  if (act.ops.day >= act.ops.lastDay) return { ok: false, refusal: { code: 'noDaysLeft' } }
-  if (!act.park.views.some((v) => v.id === deck && v.kind === 'deck')) return { ok: false, refusal: { code: 'notADeck', view: deck } }
-  if (!act.park.detail.some((m) => m.id === spotter)) return { ok: false, refusal: { code: 'noSuchMember', member: spotter } }
-  return { ok: true, act: withOps(act, { testRide: { deck, spotter, day: act.ops.day + 1 } }) }
-}
-
-export const testRideTaken = (act: OperationsAct): boolean =>
-  act.ops.testRide !== null || operationsRecord(act.park).testRideDay !== null || act.risk.acts.some((a) => a.kind === 'testRide')
 
 /** r56: between days, any builder command at full price, through the builder's own checks. */
 function rebuild(act: OperationsAct, command: BuilderCommand, events: GameEvent[]): Step {

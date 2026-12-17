@@ -4,7 +4,7 @@
  * makes through window.__dino, so one player drives both the browser and the Node replay.
  *
  * - Seed and Series A: section 9's thrill-seeker park as commands (plan.ts).
- * - Operations: the standing orders (R9: stun, or lethal at strength 3; the test ride on day 3).
+ * - Operations: the standing orders (R9: stun, or lethal at strength 3).
  * - IPO and demo day: continue.
  * - The breach: follows the level's tour on the nav grid, holds use at each relay, shoots fodder
  *   that comes for it, then walks into the strongpoint and escapes.
@@ -15,7 +15,7 @@ import type { BreachAct, GameInput, GameState } from '../../src/contract/game.ts
 import type { DinoAct } from '../../src/contract/hooks.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
 import type { StandingOrders } from '../../src/contract/operations.ts'
-import { cellCentreWorld, memberId } from '../../src/core/ids.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
 import { findPath, type NavGrid } from '../../src/core/geom/nav.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { SPECIES } from '../../src/core/data/species.ts'
@@ -57,7 +57,7 @@ const wrap = (state: GameState, command: BuilderCommand): GameInput => {
   throw new Error(`no builder command in the ${state.act} act`)
 }
 
-const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [], testRide: { day: 3, spotter: memberId(5) } }
+const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [] }
 
 /** Angle in (-PI, PI]. */
 /**

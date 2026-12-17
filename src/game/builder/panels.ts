@@ -79,7 +79,7 @@ export const PANEL_CSS = `
 .dp-console .pair button{flex:1;text-align:center}
 .dp-tiles{display:flex;flex-direction:column;gap:3px}
 .dp-tile{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:3px 8px 3px 5px;min-height:32px}
-.dp-tile .ic{width:24px;height:24px;flex:none;display:block}
+.dp-tile .ic{width:28px;height:28px;flex:none;display:block}
 .dp-tile .nm{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dp-tile .pr{font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .dp-tile.on .pr{color:var(--ink)}

@@ -11,8 +11,12 @@ export const MONEY = {
   seriesABaseM: 80,
   seriesAPerThrillM: 3,
   demoGateThrill: 3,
-  /** r11: the delivery fee an errand waives. */
-  deliveryM: 5,
+  /**
+   * r11: the delivery fee an errand waived. R39 took the errand away, and with it the only choice the
+   * fee made, so a pen's price is its price: 0. (At 5 the section-9 thrill-seeker, who waived three,
+   * could no longer afford its own park.)
+   */
+  deliveryM: 0,
   /** r8, r35: unspent money counts toward valuation at face value. */
   cashToValuation: 1,
   /** Share of the price refunded when a part is removed [contract J]. */
@@ -93,7 +97,6 @@ export const FUNDING = {
   incidentValuationShare: 0.1,
   killValuationShare: 0.02,
   killAnimalPriceShare: 0.5,
-  testRideValuationShare: 0.1,
   /** r57: the drill loses this share per cell of path beyond `drillFreeCells`, at most `drillMaxShare`. */
   drillPerCellShare: 0.02,
   drillFreeCells: 6,
@@ -132,7 +135,7 @@ export const CITE = {
   incident: 51,
   kill: 52,
   drill: 57,
-  testRide: 58,
+  seat: 58,
   ipoGate: 59,
   containLine: 60,
 } as const

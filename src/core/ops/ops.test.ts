@@ -6,13 +6,15 @@
 import { describe, expect } from 'vitest'
 import type { Advance, GameEvent, GameState, OperationsAct, OperationsInput } from '../../contract/game.ts'
 import type { ConsoleCommand, StandingOrders } from '../../contract/operations.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark } from '../../contract/park.ts'
 import { FUNDING } from '../data/economy.ts'
 import { HURT, OPERATIONS, SMALL_BREACH, STUN } from '../data/operations.ts'
-import { TICK_HZ } from '../data/scale.ts'
+import { SITE, TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
 import { alarmId, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
-import { allPenFacts } from '../park/facts.ts'
+import { allPenFacts, watchedPens } from '../park/facts.ts'
+import { SEAT } from '../data/risk.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceOperations, legalOperationsInputs, startOperations } from '../acts/operations.ts'
@@ -83,7 +85,7 @@ describe('the response (r49, r50)', () => {
 
 describe('the operations act', () => {
   testWithRatings('standing orders play six days to the IPO bell, with at least two breaches (r46, r48)', () => {
-    const orders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [], testRide: null } as const
+    const orders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [] } as const
     let state: GameState = startOperations(seedOf(5), opening, thrillRisk, 1)
     const budget = OPERATIONS.days * OPERATIONS.secondsPerDay * 30 * 2 + 1000
     let steps = 0
@@ -103,7 +105,7 @@ describe('the operations act', () => {
 
 // ---------------------------------------------------------------- the unit's own rules, on hand-built states
 
-const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [], testRide: null }
+const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [] }
 
 const tickInput = (command: ConsoleCommand | null): OperationsInput => ({ kind: 'tick', input: { command } })
 
@@ -232,7 +234,6 @@ describe('a day on the console (r46, r48, r49)', () => {
     expect(refuse({ kind: 'dispatch', alarm: b.id, station: cell(14, 10), rounds: 'stun' })).toEqual({ code: 'stationBusy', station: cell(14, 10) })
     expect(refuse({ kind: 'startDay' })).toEqual({ code: 'dayRunning' })
     expect(refuse({ kind: 'ringBell' })).toEqual({ code: 'dayRunning' })
-    expect(refuse({ kind: 'testRide', deck: viewId(0), spotter: memberId(5) })).toEqual({ code: 'notBetweenDays' })
   })
 
   test('r52, r53: a kill waits for its replacement until the next day; a stun goes home', () => {
@@ -246,18 +247,30 @@ describe('a day on the console (r46, r48, r49)', () => {
 })
 
 describe('guests hurt and members (r50, r51, r55)', () => {
+  // The section 9 thrill seeker sits beside the stegosaurus (R39); the r50 rules alone want a seat watching no pen.
+  const afarCell = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).find((c) => watchedPens(opening, c).length === 0)
+  const afar: OpenPark = { ...opening, bunker: afarCell as SiteCell }
+
   test('r50: 6% a cell beyond the third', () => {
     // The stegosaurus pen is more than 10 cells from the strongpoint: no halving.
-    expect(nearStrongpoint(opening, penId(0))).toBe(false)
-    expect(hurtChance(opening, penId(0), 4, 'lethal')).toBeCloseTo(HURT.perPathCellPercent / 100, 10)
-    expect(hurtChance(opening, penId(0), 9, 'lethal')).toBeCloseTo((6 * HURT.perPathCellPercent) / 100, 10)
-    expect(hurtChance(opening, penId(0), 200, 'lethal')).toBeCloseTo(HURT.maxPercent / 100, 10)
+    expect(nearStrongpoint(afar, penId(0))).toBe(false)
+    expect(hurtChance(afar, penId(0), 4, 'lethal')).toBeCloseTo(HURT.perPathCellPercent / 100, 10)
+    expect(hurtChance(afar, penId(0), 9, 'lethal')).toBeCloseTo((6 * HURT.perPathCellPercent) / 100, 10)
+    expect(hurtChance(afar, penId(0), 200, 'lethal')).toBeCloseTo(HURT.maxPercent / 100, 10)
   })
 
   test('r50, r41: halved within 10 cells of the strongpoint, after the 70% cap', () => {
-    expect(nearStrongpoint(opening, penId(2))).toBe(true)
-    expect(hurtChance(opening, penId(2), 9, 'stun')).toBeCloseTo(hurtChance(opening, penId(0), 9, 'stun') * HURT.strongpointMultiplier, 10)
-    expect(hurtChance(opening, penId(2), 200, 'stun')).toBeCloseTo((HURT.maxPercent * HURT.strongpointMultiplier) / 100, 10)
+    expect(nearStrongpoint(afar, penId(2))).toBe(true)
+    expect(hurtChance(afar, penId(2), 9, 'stun')).toBeCloseTo(hurtChance(afar, penId(0), 9, 'stun') * HURT.strongpointMultiplier, 10)
+    expect(hurtChance(afar, penId(2), 200, 'stun')).toBeCloseTo((HURT.maxPercent * HURT.strongpointMultiplier) / 100, 10)
+  })
+
+  test('R39: a breach in a pen the seat watches is answered as if the walk were shorter', () => {
+    const pen = opening.pens[0]!
+    expect(watchedPens(afar).some((p) => p.id === pen.id)).toBe(false)
+    expect(watchedPens(opening).some((p) => p.id === pen.id)).toBe(true)
+    expect(hurtChance(opening, pen.id, 9, 'lethal')).toBeCloseTo(hurtChance(afar, pen.id, 9 - SEAT.soonerCells, 'lethal'), 10)
+    expect(hurtChance(opening, pen.id, 9, 'lethal')).toBeLessThan(hurtChance(afar, pen.id, 9, 'lethal'))
   })
 
   test('r51: the incident is at the first viewing point on the walk that faces the pen', () => {
@@ -304,22 +317,6 @@ describe('guests hurt and members (r50, r51, r55)', () => {
 })
 
 describe('between days', () => {
-  test('r43: the test ride is chosen between days, on a deck, once', () => {
-    const act = startOperations(seedOf(1), opening, thrillRisk, 1)
-    const refuse = (a: OperationsAct, command: ConsoleCommand) => {
-      const next = advanceOperations(a, tickInput(command))
-      return next.ok ? null : next.refusal
-    }
-    // The fixture's risk record already holds the ride (section 9).
-    expect(refuse(act, { kind: 'testRide', deck: viewId(0), spotter: memberId(5) })).toEqual({ code: 'testRideTaken' })
-    const fresh = startOperations(seedOf(1), opening, { acts: [] }, 1)
-    expect(refuse(fresh, { kind: 'testRide', deck: viewId(1), spotter: memberId(5) })).toEqual({ code: 'notADeck', view: viewId(1) })
-    expect(refuse(fresh, { kind: 'testRide', deck: viewId(0), spotter: memberId(9) })).toEqual({ code: 'noSuchMember', member: memberId(9) })
-    const chosen = step(fresh, { kind: 'testRide', deck: viewId(0), spotter: memberId(5) }).act
-    expect(chosen.ops.testRide).toEqual({ deck: viewId(0), spotter: memberId(5), day: 1 })
-    expect(refuse(chosen, { kind: 'testRide', deck: viewId(5), spotter: memberId(5) })).toEqual({ code: 'testRideTaken' })
-  })
-
   test('the bell waits for the last day; startDay stops there', () => {
     const act = startOperations(seedOf(1), opening, thrillRisk, 1)
     expect(advanceOperations(act, tickInput({ kind: 'ringBell' }))).toMatchObject({ ok: false, refusal: { code: 'daysLeft', days: 6 } })
@@ -328,7 +325,7 @@ describe('between days', () => {
   })
 
   test('r59: after a bridge round operations runs days 7 to 9 and keeps counting breaches', () => {
-    const bridged: OpenPark = { ...opening, operations: { events: thrill.operations.events, testRideDay: null, bridgeRounds: 1 } }
+    const bridged: OpenPark = { ...opening, operations: { events: thrill.operations.events, bridgeRounds: 1 } }
     const act = startOperations(seedOf(1), bridged, thrillRisk, OPERATIONS.days + 1)
     expect(act.ops.day).toBe(OPERATIONS.days)
     expect(act.ops.lastDay).toBe(OPERATIONS.days + FUNDING.bridgeDays)

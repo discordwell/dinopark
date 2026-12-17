@@ -3,10 +3,7 @@ import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Alarm } from '../../contract/operations.ts'
 import type { ConsoleAlarmView, ConsoleView, EntityView } from '../../contract/view.ts'
-import { CONSOLE_LINES } from '../data/advisor.ts'
-import { FUNDING } from '../data/economy.ts'
 import { OPERATIONS } from '../data/operations.ts'
-import { RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY } from '../ids.ts'
@@ -15,7 +12,7 @@ import { penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
-import { commandCenters, freeMember, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
+import { commandCenters, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
@@ -118,13 +115,6 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
   })
 
   const gate = gateReport(park, risk, 'ipo')
-  const spotter = ops.testRide?.spotter ?? freeMember(park, risk)
-  const taken = ops.testRide !== null || park.operations?.testRideDay != null || risk.acts.some((a) => a.kind === 'testRide')
-  const rodeOn = park.operations?.testRideDay ?? null
-  const rideStatus =
-    ops.testRide !== null ? CONSOLE_LINES.rideBooked.replace('{day}', String(ops.testRide.day))
-    : rodeOn !== null ? CONSOLE_LINES.rideDone.replace('{day}', String(rodeOn)).replace('{n}', String(Math.round(FUNDING.testRideValuationShare * 100)))
-    : null
   const drilled = drill(park, risk)
   const lastDayDone = betweenDays && ops.day >= ops.lastDay
 
@@ -146,13 +136,6 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRebuild: betweenDays,
     canStartDay: betweenDays && !lastDayDone,
     canRingBell: lastDayDone,
-    testRide: {
-      decks: park.views.filter((v) => v.kind === 'deck').map((v) => v.id),
-      warning: RISK.testRide.warning,
-      spotter,
-      taken,
-      status: rideStatus,
-    },
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
     advice: consoleAdvice(act),
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ),

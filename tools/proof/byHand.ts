@@ -26,16 +26,14 @@ const walkLength = (s: GameState): number => ('park' in s ? s.park.walk.length :
 async function place(page: Page, plannedCommand: BuilderCommand, log: HandLog): Promise<void> {
   let command = plannedCommand
   const before = await state(page)
-  const planned = command
   const picked = await pickTool(page, command)
   if (picked) {
-    if (!same(picked, planned)) log(`  GAP: the escort picker does not offer member ${planned.kind === 'placePen' ? planned.errand : ''} again; escort ${picked.kind === 'placePen' ? picked.errand : ''} goes instead`)
     command = picked
     const cells = clickCells(command, 'park' in before ? before.park : (null as never))
     for (const [i, cell] of cells.entries()) {
       // The walk tool's ghost is the straight run to the pointer, which does not say which cell the
       // pointer is on; aim with the station tool, whose ghost is the cell itself, then take the walk tool.
-      const byStation = command.kind === 'extendWalk' || command.kind === 'setTier' || command.kind === 'inspect'
+      const byStation = command.kind === 'extendWalk' || command.kind === 'setTier'
       if (byStation) await pickTool(page, { kind: 'placeStation', cell })
       let at = await aim(page, cell)
       if (byStation) {

@@ -112,8 +112,6 @@ function describe(state: GameState, event: GameEvent): string | null {
       return `-- ${event.from} -> ${event.to}`
     case 'riskTaken':
       return `risk +${event.points} (${event.risk}) naming member ${event.member}`
-    case 'inspected':
-      return `inspected pen ${event.pen}${event.defectFixed ? ', defect fixed' : ''}`
     case 'dayStarted':
       return `day ${event.day}`
     case 'siren':

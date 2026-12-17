@@ -7,11 +7,12 @@
  */
 import { describe, expect, vi } from 'vitest'
 import type { BuildAct, OperationsAct } from '../../contract/game.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import { MONEY } from '../data/economy.ts'
-import { FENCES } from '../data/parts.ts'
-import { ROSTER } from '../data/risk.ts'
+import { FENCES, PARTS } from '../data/parts.ts'
+import { DEFECTS, ROSTER, SEAT } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { alarmId, cellCentreWorld, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
@@ -22,8 +23,9 @@ import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
 import { checkCommand } from '../park/commands.ts'
-import { builderView, commandAt, gateSide, penNumber, penPrice, resultLine, runTo, walkMasks } from './builderView.ts'
-import { allPenFacts } from '../park/facts.ts'
+import { builderView, commandAt, gateSide, penNumber, penPrice, runTo, walkMasks } from './builderView.ts'
+import { allPenFacts, defectRoll, watchedPens } from '../park/facts.ts'
+import { seatLines } from './advisor.ts'
 import { consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -71,7 +73,7 @@ const opsAct = (ops: Partial<OperationsAct['ops']> = {}, p: OperationsAct['park'
   act: 'operations',
   park: p,
   risk,
-  ops: { day: 2, lastDay: 6, phase: { phase: 'day', tickInDay: tickOf(100) }, speed: 1, alarms: [], schedule: [{ tick: tickOf(300), pen: penId(0) }], consoleBreaches: 1, replacing: [], testRide: null, ...ops },
+  ops: { day: 2, lastDay: 6, phase: { phase: 'day', tickInDay: tickOf(100) }, speed: 1, alarms: [], schedule: [{ tick: tickOf(300), pen: penId(0) }], consoleBreaches: 1, replacing: [], ...ops },
 })
 
 describe('the builder view', () => {
@@ -286,7 +288,7 @@ describe('the builder view', () => {
     if (ghost?.ok) {
       expect(ghost.after?.valuationM).toBeLessThan(v.ratings.valuationM)
     }
-    const refused = builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'gallimimus', errand: null }, hover: cell(11, 4) }, []).ghost
+    const refused = builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'gallimimus' }, hover: cell(11, 4) }, []).ghost
     expect(refused?.ok).toBe(false)
     expect(refused?.after).toBeNull()
   })
@@ -301,7 +303,7 @@ describe('the builder view', () => {
   })
 
   test('a pen ghost over a touching cell is refused with sentences', () => {
-    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'gallimimus', errand: null } as const, hover: cell(11, 4) }
+    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'gallimimus' } as const, hover: cell(11, 4) }
     const ghost = builderView(build, cursor, []).ghost
     expect(ghost?.ok).toBe(false)
     expect(ghost?.refusals.length).toBeGreaterThan(0)
@@ -329,29 +331,40 @@ describe('the builder view', () => {
     }
   })
 
-  test('r10, r11, r44, R37: an errand waives the delivery and warns, naming no one', () => {
-    const errand = memberId(2)
-    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'velociraptor', errand } as const }
-    const entry = builderView(build, cursor, []).palette.find((p) => p.tool.tool === 'pen' && p.tool.species === 'velociraptor')
-    expect(entry?.costM).toBe(penPrice('velociraptor', null) - MONEY.deliveryM)
-    expect(entry?.warning).toContain('dangerous')
-    expect(ROSTER.some((name) => entry?.warning?.includes(name))).toBe(false)
-    const plain = builderView(build, IDLE_UI.cursor, []).palette.find((p) => p.tool.tool === 'pen' && p.tool.species === 'velociraptor')
-    expect(plain?.warning).toBeNull()
+  test('R39: every command center is drawn, the glow on the one occupied, its watch reaching SEAT.watchCells', () => {
+    const spare = cell(2, 2)
+    const two = { ...build, park: { ...build.park, otherCenters: [spare] } }
+    const v = builderView(two, IDLE_UI.cursor, [])
+    expect(v.commandCenters.map((c) => [c.corner, c.occupied])).toEqual([[build.park.bunker, true], [spare, false]])
+    expect(v.entities.some((e) => e.key === `center:${spare}`)).toBe(true)
+    expect(v.commandCenters[0]!.watchMetres).toBeCloseTo(SEAT.watchCells * CELL_WORLD_METRES + v.commandCenters[0]!.span / 2, 9)
+    // The look tool over the spare one moves in, and names it.
+    const look = builderView(two, { ...IDLE_UI.cursor, hover: spare }, [])
+    expect(look.ghost?.ok).toBe(true)
+    expect(commandAt(two.park, { ...IDLE_UI.cursor, hover: spare })?.command).toEqual({ kind: 'occupy', corner: spare })
+    expect(look.hoverName).toBe(PARTS.bunker.name)
   })
 
-  test('r44, R2, R37: the inspection warns it is dangerous, names no one, and never says safe', () => {
-    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'inspectPen', cover: memberId(4) } as const }
-    const entry = builderView(build, cursor, []).palette.find((p) => p.tool.tool === 'inspectPen')
-    expect(entry?.warning).toContain('dangerous')
-    expect(ROSTER.some((name) => entry?.warning?.includes(name))).toBe(false)
-    expect(entry?.warning?.toLowerCase()).not.toContain('safe')
+  test('R39: a pen the seat watches is marked, with any defect it found', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const watched = new Set(watchedPens(build.park).map((p) => p.id))
+    for (const pen of v.pens) {
+      expect(pen.watched).toBe(watched.has(pen.pen))
+      expect(pen.defectFound).toBe(watched.has(pen.pen) && defectRoll(build.park.mapSeed, pen.pen) < DEFECTS.chance)
+    }
   })
 
-  test('R33: an inspection answers with a line saying what it found', () => {
-    expect(resultLine([{ kind: 'inspected', pen: penId(0), defectFixed: true }])).toBe('A weak fence. Found it, fixed it. Views of this pen thrill 15% more now.')
-    expect(resultLine([{ kind: 'inspected', pen: penId(0), defectFixed: false }])).toBe('Fences hold. Views of this pen thrill 15% more now.')
-    expect(resultLine([{ kind: 'placed', command: 'placePen', costM: 1 }])).toBeNull()
+  test('R39: the advisor calls a seat by the animals risky in one line, and says nothing for a seat far off', () => {
+    const near = builderView(build, IDLE_UI.cursor, [])
+    const far = cell(2, 2)
+    expect(watchedPens(build.park, far)).toEqual([])
+    const afar = builderView({ ...build, park: { ...build.park, bunker: far, otherCenters: [build.park.bunker as SiteCell] } }, IDLE_UI.cursor, [])
+    const lines = seatLines(afar, near)
+    expect(lines[0]?.text).toMatch(/^Right next to the [a-z. ]+\? Risky, boss\./)
+    expect(lines.slice(1).every((l) => l.key.startsWith('defect:'))).toBe(true)
+    expect(seatLines(near, afar)).toEqual([])
+    expect(seatLines(near, near)).toEqual([])
+    expect(lines.every((l) => !ROSTER.some((name) => l.text.includes(name)))).toBe(true)
   })
 
   test('r4, R34: the seed round offers only starter pens and no building; the game placed its two', () => {
@@ -407,7 +420,7 @@ describe('the console view', () => {
       act: 'operations',
       park: build.park as OperationsAct['park'],
       risk,
-      ops: { day: 2, lastDay: 6, phase: { phase: 'day', tickInDay: tickOf(100) }, speed: 1, alarms: [], schedule: [{ tick: tickOf(300), pen: penId(0) }], consoleBreaches: 1, replacing: [], testRide: null },
+      ops: { day: 2, lastDay: 6, phase: { phase: 'day', tickInDay: tickOf(100) }, speed: 1, alarms: [], schedule: [{ tick: tickOf(300), pen: penId(0) }], consoleBreaches: 1, replacing: [] },
     }
     const v = consoleView(act, [])
     expect(v.day).toBe(2)
@@ -456,18 +469,5 @@ describe('the console view', () => {
     expect(running.dayProgress).toBeGreaterThan(0)
   })
 
-  test('r43, r44, R33, R37: the test ride offers the decks, warns naming no one, and says when it is booked and done', () => {
-    const fresh = { ...(build.park as OperationsAct['park']), operations: null }
-    const v = consoleView(opsAct({ phase: { phase: 'betweenDays' } }, fresh), [])
-    expect(v.testRide.decks.length).toBeGreaterThan(0)
-    expect(v.testRide.warning).toContain('dangerous')
-    expect(ROSTER.some((name) => v.testRide.warning.includes(name))).toBe(false)
-    expect(v.testRide.spotter).not.toBeNull()
-    expect(v.testRide.taken).toBe(risk.acts.some((a) => a.kind === 'testRide'))
-    const deck = v.testRide.decks[0] ?? viewId(0)
-    const booked = consoleView(opsAct({ phase: { phase: 'betweenDays' }, testRide: { deck, spotter: memberId(1), day: 3 } }, fresh), [])
-    expect(booked.testRide.status).toBe('Test ride’s booked for day 3.')
-    const done = consoleView(opsAct({ phase: { phase: 'betweenDays' } }, { ...fresh, operations: { events: [], testRideDay: 3, bridgeRounds: 0 } }), [])
-    expect(done.testRide.status).toBe('Test ride done on day 3. The IPO valuation gains 10%.')
-  })
+
 })

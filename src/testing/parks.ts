@@ -7,13 +7,17 @@
  *
  * Where a map leaves a choice open (which pen a view between two pens faces, the order of the
  * stops, members of errands, operations days), the plan says what it chose.
+ *
+ * R39 replaced the inspections, errands and the test ride with where you sit. Each plan keeps its
+ * section-9 risky acts as days in a near seat (`seat` acts) with the same pens and members, so the
+ * breach reads the same risk score and the same scattered members; every pen now pays its delivery.
  */
 import type { SiteCell } from '../contract/ids.ts'
 import type { FenceTier, IpoRecord, OperationsEvent, ParkState, PublicPark, RiskAct, RiskRecord, SpeciesId, Terrain, ViewKind, ViewState } from '../contract/park.ts'
 import { MONEY } from '../core/data/economy.ts'
 import { FENCES, PARTS } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
-import { ROSTER } from '../core/data/risk.ts'
+import { RISK, ROSTER } from '../core/data/risk.ts'
 import { SITE } from '../core/data/scale.ts'
 import { SPECIES } from '../core/data/species.ts'
 import { cellAt, cellX, cellY, memberId, penId, viewId } from '../core/ids.ts'
@@ -38,7 +42,6 @@ export interface ParkPlan {
   readonly demoThrill: number
   readonly risk: readonly { readonly kind: RiskAct['kind']; readonly pen: number | null; readonly member: number }[]
   readonly operations: readonly (Omit<OperationsEvent, 'pen' | 'team' | 'incident' | 'injured'> & { readonly pen: number; readonly team: XY; readonly incident: number | null; readonly injured: number | null })[]
-  readonly testRideDay: number | null
   readonly bridgeRounds: 0 | 1 | 2
   readonly ipo: { readonly valuationM: number; readonly reached: boolean; readonly pastContainLine: boolean }
 }
@@ -83,7 +86,6 @@ export function buildPark(plan: ParkPlan): PublicPark {
   const views: ViewState[] = plan.views.map((v, i) => ({ id: viewId(i), pen: penId(v.pen), kind: v.kind, cells: v.cells.map(at), dve: 0 }))
   const walk = walkCells(plan.walk)
   const risk: RiskRecord = { acts: riskActs(plan) }
-  const errands = new Set(risk.acts.filter((a) => a.kind === 'errand').map((a) => a.pen))
   const glass = new Set(views.filter((v) => v.kind === 'glass').flatMap((v) => v.cells))
   const distinct = new Set(walk)
   let spent = 0
@@ -96,7 +98,7 @@ export function buildPark(plan: ParkPlan): PublicPark {
     const side = penSide(pen)
     const cost = PARTS.pen.cost
     spent += (cost.per === 'side' ? cost.costM[side] : 0) + SPECIES[pen.species].builder.priceM
-    if (!errands.has(pen.id)) spent += MONEY.deliveryM
+    spent += MONEY.deliveryM
     spent += 4 * side * FENCES[pen.tier].costPerFenceCellM
   }
   for (const cell of distinct) spent += glass.has(cell) ? price('glass') : price('path')
@@ -124,6 +126,7 @@ export function buildPark(plan: ParkPlan): PublicPark {
     visitorCenter: at(plan.visitorCenter),
     lab: at(plan.lab),
     bunker: at(plan.bunker),
+    otherCenters: [],
     strongpoint: at(plan.strongpoint),
     stations: plan.stations.map(at),
     pens,
@@ -139,7 +142,6 @@ export function buildPark(plan: ParkPlan): PublicPark {
         incident: e.incident === null ? null : viewId(e.incident),
         injured: e.injured === null ? null : memberId(e.injured),
       })),
-      testRideDay: plan.testRideDay,
       bridgeRounds: plan.bridgeRounds,
     },
     ipo,
@@ -157,7 +159,7 @@ function riskActs(plan: ParkPlan): RiskAct[] {
     kind: a.kind,
     pen: a.pen === null ? null : penId(a.pen),
     member: memberId(a.member),
-    points: a.kind === 'testRide' ? 10 : 8,
+    points: RISK.seat.points,
   }))
 }
 
@@ -255,22 +257,21 @@ export const THRILL_SEEKER: ParkPlan = {
   stations: [[9, 8], [14, 10]],
   demoThrill: 7.5,
   risk: [
-    { kind: 'inspect', pen: 1, member: 2 },
-    { kind: 'inspect', pen: 0, member: 3 },
-    { kind: 'inspect', pen: 2, member: 4 },
-    { kind: 'errand', pen: 0, member: 1 },
-    { kind: 'errand', pen: 1, member: 0 },
-    { kind: 'errand', pen: 2, member: 0 },
-    { kind: 'testRide', pen: null, member: 5 },
+    { kind: 'seat', pen: 1, member: 2 },
+    { kind: 'seat', pen: 0, member: 3 },
+    { kind: 'seat', pen: 2, member: 4 },
+    { kind: 'seat', pen: 0, member: 1 },
+    { kind: 'seat', pen: 1, member: 0 },
+    { kind: 'seat', pen: 2, member: 0 },
+    { kind: 'seat', pen: null, member: 5 },
   ],
   operations: [
     { day: 2, pen: 0, team: [14, 10], rounds: 'stun', pathCells: 4, incident: null, injured: null },
     { day: 4, pen: 2, team: [14, 10], rounds: 'stun', pathCells: 5, incident: 5, injured: 1 },
     { day: 5, pen: 1, team: [14, 10], rounds: 'stun', pathCells: 3, incident: 2, injured: null },
   ],
-  testRideDay: 3,
   bridgeRounds: 0,
-  // Section 9: $819M at the bell, less 20% for the two incidents, plus 10% for the test ride.
+  // Section 9: $819M at the bell, less 20% for the two incidents, plus 10% for the seat by the headline (R39; the test ride before).
   ipo: { valuationM: 720, reached: true, pastContainLine: false },
 }
 
@@ -320,12 +321,11 @@ export const CAREFUL: ParkPlan = {
   strongpoint: [8, 18],
   stations: [[14, 10]],
   demoThrill: 7.5,
-  risk: [{ kind: 'errand', pen: 1, member: 2 }],
+  risk: [{ kind: 'seat', pen: 1, member: 2 }],
   operations: [
     { day: 2, pen: 0, team: [14, 10], rounds: 'stun', pathCells: 2, incident: null, injured: null },
     { day: 5, pen: 3, team: [14, 10], rounds: 'lethal', pathCells: 8, incident: null, injured: null },
   ],
-  testRideDay: null,
   bridgeRounds: 1,
   ipo: { valuationM: 613, reached: true, pastContainLine: false },
 }
@@ -372,12 +372,11 @@ export const LINEAR: ParkPlan = {
   strongpoint: [7, 15],
   stations: [[14, 10], [8, 11]],
   demoThrill: 7.5,
-  risk: [{ kind: 'errand', pen: 1, member: 2 }],
+  risk: [{ kind: 'seat', pen: 1, member: 2 }],
   operations: [
     { day: 3, pen: 0, team: [14, 10], rounds: 'lethal', pathCells: 2, incident: null, injured: null },
     { day: 5, pen: 2, team: [14, 10], rounds: 'lethal', pathCells: 7, incident: null, injured: null },
   ],
-  testRideDay: null,
   bridgeRounds: 2,
   ipo: { valuationM: 380, reached: false, pastContainLine: false },
 }
@@ -425,14 +424,13 @@ export const SPRAWLING: ParkPlan = {
   stations: [[6, 13], [21, 12], [14, 15]],
   demoThrill: 7.5,
   risk: [
-    { kind: 'inspect', pen: 2, member: 2 },
-    { kind: 'inspect', pen: 1, member: 3 },
+    { kind: 'seat', pen: 2, member: 2 },
+    { kind: 'seat', pen: 1, member: 3 },
   ],
   operations: [
     { day: 2, pen: 0, team: [14, 15], rounds: 'lethal', pathCells: 6, incident: null, injured: null },
     { day: 4, pen: 2, team: [6, 13], rounds: 'lethal', pathCells: 2, incident: null, injured: null },
   ],
-  testRideDay: null,
   bridgeRounds: 0,
   ipo: { valuationM: 700, reached: true, pastContainLine: false },
 }
@@ -485,15 +483,14 @@ export const TWIST_AWARE: ParkPlan = {
   stations: [[15, 10], [3, 15]],
   demoThrill: 7.5,
   risk: [
-    { kind: 'inspect', pen: 1, member: 2 },
-    { kind: 'inspect', pen: 0, member: 3 },
-    { kind: 'errand', pen: 0, member: 1 },
-    { kind: 'errand', pen: 1, member: 0 },
-    { kind: 'errand', pen: 2, member: 0 },
-    { kind: 'testRide', pen: null, member: 5 },
+    { kind: 'seat', pen: 1, member: 2 },
+    { kind: 'seat', pen: 0, member: 3 },
+    { kind: 'seat', pen: 0, member: 1 },
+    { kind: 'seat', pen: 1, member: 0 },
+    { kind: 'seat', pen: 2, member: 0 },
+    { kind: 'seat', pen: null, member: 5 },
   ],
   operations: [],
-  testRideDay: 3,
   bridgeRounds: 0,
   ipo: { valuationM: 779, reached: true, pastContainLine: false },
 }

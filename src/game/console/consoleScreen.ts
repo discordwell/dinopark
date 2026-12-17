@@ -1,5 +1,5 @@
 /** Unit `park-screens`. The console (R9): a small live map, the alarms with stun or lethal and a station, teams walking, the day clock. */
-import type { AlarmId, SiteCell, ViewId } from '../../contract/ids.ts'
+import type { AlarmId, SiteCell } from '../../contract/ids.ts'
 import type { OpsSpeed } from '../../contract/operations.ts'
 import type { Rounds } from '../../contract/park.ts'
 import type { ConsoleView } from '../../contract/view.ts'
@@ -7,7 +7,7 @@ import { FUNDING } from '../../core/data/economy.ts'
 import { HURT } from '../../core/data/operations.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { alarmId, cellAt, cellX, cellY, viewId } from '../../core/ids.ts'
+import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { createPanel, esc, money, mountOverlay } from '../builder/panels.ts'
 import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
@@ -27,7 +27,6 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
 
 export const mountConsole: MountConsole = (host) => {
   const rounds = new Map<AlarmId, Rounds>()
-  let deck: ViewId | null = null
   let scene: TopDownScene | null = null
   let last: ConsoleView | null = null
 
@@ -66,15 +65,6 @@ export const mountConsole: MountConsole = (host) => {
       case 'ringBell':
         host.console({ kind: 'ringBell' })
         break
-      case 'deck':
-        deck = data.value ? viewId(Number(data.value)) : null
-        break
-      case 'testRide': {
-        const spotter = view.testRide.spotter
-        const chosen = deck ?? view.testRide.decks[0] ?? null
-        if (spotter !== null && chosen !== null) host.console({ kind: 'testRide', deck: chosen, spotter })
-        break
-      }
     }
   }
   const top = createPanel(host.overlay, 'dp-top', onAction)
@@ -118,12 +108,6 @@ export const mountConsole: MountConsole = (host) => {
     if (v.canStartDay) parts.push(`<button data-action="startDay" class="go">Start day ${v.day + 1}</button>`)
     if (v.canRingBell) parts.push('<button data-action="ringBell" class="go">Ring the IPO bell</button>')
     if (v.canRebuild) parts.push('<button data-action="rebuild">Rebuild</button>')
-    if (!v.testRide.taken && v.testRide.decks.length > 0 && v.canStartDay) {
-      parts.push(`<select data-action="deck" aria-label="Deck">${v.testRide.decks.map((d, i) => `<option value="${d}" ${deck === d ? 'selected' : ''}>Deck ${i + 1}</option>`).join('')}</select>`)
-      parts.push('<button data-action="testRide" title="Dangerous. Investors will love it.">Book the test ride</button>')
-    }
-    // R33: the booking answers with a line: booked for which day, then what it earned.
-    if (v.testRide.status) parts.push(`<div class="dim">${esc(v.testRide.status)}</div>`)
     return parts.join('')
   }
 

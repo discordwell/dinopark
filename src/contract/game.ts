@@ -131,8 +131,6 @@ export type InputOf<A extends ActName> = Extract<GameInput, { readonly act: A }>
 export type BuilderEvent =
   | { readonly kind: 'placed'; readonly command: BuilderCommand['kind']; readonly costM: number }
   | { readonly kind: 'removed'; readonly refundM: number }
-  /** r42, R33: an inspection resolves at once; `defectFixed` when it found a hidden defect. */
-  | { readonly kind: 'inspected'; readonly pen: PenId; readonly defectFixed: boolean }
   | { readonly kind: 'riskTaken'; readonly risk: RiskActKind; readonly points: number; readonly member: MemberId }
 
 export type OpsEvent =

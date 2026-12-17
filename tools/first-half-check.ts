@@ -3,9 +3,10 @@
 //   1. A new run opens on the park with the visitor center and the lab standing and one instruction.
 //   2. The seed round: the demo's animal and pen, then its viewing point, by palette and map clicks;
 //      Present the demo; the demo day card. No first-person screen.
-//   3. Series A by the proof player's commands, but its first inspection by a click on the pen: the
-//      advisor answers with a line at once.
-//   4. The console: Book the test ride by its button; the console answers with a line.
+//   3. Series A by the proof player's commands, but its seat by clicks (R39): a second command
+//      center beside the headline's pen by its tile, then a click on it to move in; the advisor
+//      answers with a line at once and the glow moves.
+//   4. The console: days run by their buttons, and nothing on the way names a member.
 // Every visible text on the way, and the page's title and description, are held against the
 // spoiler list (src/core/view/spoilers.ts) and the roster. Saves screenshots to outDir (default shots/first-half).
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -15,6 +16,7 @@ import type { BuilderCommand } from '../src/contract/builder.ts'
 import type { GameState } from '../src/contract/game.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { cellX, cellY } from '../src/core/ids.ts'
+import { seatSteps } from '../src/core/scripted/builderBot.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { driveBuild, root } from './drive.ts'
 import { aim, button, pickTool, state, step, view } from './proof/input.ts'
@@ -57,12 +59,12 @@ const shot = async (page: Page, name: string): Promise<void> => {
   log(`  saved ${join(out, `${name}.png`)}`)
 }
 
-/** Places a pen or a view as a person does: its palette tile, then a click on its cell. */
+/** Places a pen, a view or a building, or moves into a command center, as a person does: its palette tile (or none), then a click on its cell. */
 async function placeByClick(page: Page, command: BuilderCommand): Promise<void> {
   const before = await state(page)
   const picked = await pickTool(page, command)
-  if (!picked || (command.kind !== 'placePen' && command.kind !== 'placeView')) throw new Error(`no palette tile for ${command.kind}`)
-  const cell = command.kind === 'placePen' ? command.corner : command.cell
+  if (!picked || (command.kind !== 'placePen' && command.kind !== 'placeView' && command.kind !== 'placeBuilding' && command.kind !== 'occupy')) throw new Error(`no palette tile for ${command.kind}`)
+  const cell = command.kind === 'placeView' ? command.cell : command.corner
   const at = await aim(page, cell)
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
   if (hit !== 'CANVAS') throw new Error(`a panel (${hit}) covers the map at (${cellX(cell)}, ${cellY(cell)})`)
@@ -72,25 +74,6 @@ async function placeByClick(page: Page, command: BuilderCommand): Promise<void> 
   await page.keyboard.press('Escape')
   if (JSON.stringify(await state(page)) === JSON.stringify(before)) throw new Error(`clicking ${command.kind} at (${cellX(cell)}, ${cellY(cell)}) changed nothing`)
   log(`  clicked ${command.kind} at (${cellX(cell)}, ${cellY(cell)})`)
-}
-
-/** Inspects a pen as a person does: the Inspect tile, then a click on the pen (aimed with the station tool, whose ghost is the cell). */
-async function inspectByClick(page: Page, command: Extract<BuilderCommand, { kind: 'inspect' }>): Promise<void> {
-  const s = await state(page)
-  const pen = s.act === 'build' ? s.park.pens.find((p) => p.id === command.pen) : undefined
-  if (!pen) throw new Error('no pen to inspect')
-  await pickTool(page, { kind: 'placeStation', cell: pen.corner })
-  const at = await aim(page, pen.corner).catch(async (error: unknown) => {
-    await shot(page, 'inspection-failed')
-    throw error
-  })
-  await pickTool(page, command)
-  await page.mouse.move(at.x, at.y)
-  await step(page, 0)
-  await page.mouse.click(at.x, at.y)
-  await step(page, 0)
-  await step(page, 0)
-  log(`  clicked inspect on pen ${command.pen}`)
 }
 
 await driveBuild(3000, async (page, url) => {
@@ -134,24 +117,37 @@ await driveBuild(3000, async (page, url) => {
   s = await state(page)
   check(s.act === 'build', 'Enter on the card starts Series A')
 
-  log('3. Series A by commands, its first inspection by a click')
+  log('3. Series A by commands, its seat by clicks')
   const player = proofPlayer()
+  let seated = false
   for (let moves = 0; s.act === 'build'; moves++) {
     if (moves > 400) throw new Error('Series A did not open')
     const move = player.next(s)
     const input = move.act && 'act' in move.act && move.act.act === 'build' && move.act.input.kind === 'command' ? move.act.input.command : null
-    if (input?.kind === 'inspect' && !s.risk.acts.some((a) => a.kind === 'inspect')) {
-      await inspectByClick(page, input)
+    if (input?.kind === 'openPark' && !seated && s.act === 'build') {
+      // R39: build a second command center by the headline's pen and move in, both by clicks.
+      for (let i = 0; i < 2; i++) {
+        const now = await state(page)
+        if (now.act !== 'build') break
+        const [seat] = seatSteps(now, 'near')
+        if (!seat) break
+        await placeByClick(page, seat)
+      }
       const after = await state(page)
-      check(after.act === 'build' && after.risk.acts.some((a) => a.kind === 'inspect' && a.pen === input.pen), 'the inspection is recorded at once')
+      check(after.act === 'build' && after.park.otherCenters.length === 1, 'a second command center stands and the first is kept')
+      const v = await view(page)
+      const centers = v.screen === 'builder' ? v.view.commandCenters : []
+      check(centers.length === 2 && centers.filter((c) => c.occupied).length === 1 && centers.find((c) => c.occupied)?.corner === (after.act === 'build' ? after.park.bunker : null), 'the glow is on the one moved into')
       await frames(page, 2)
       const said = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? document.body.innerText)
       log(`  the advisor: ${JSON.stringify(said)}`)
-      check(/thrill \d+% more/.test(said), 'the advisor answers the inspection with a line')
-      await read(page, 'the inspection')
-      await shot(page, 'inspection')
-      await page.keyboard.press('Escape')
-    } else if (move.act) {
+      check(/Risky, boss/.test(said), 'the advisor answers the near seat with a line')
+      await read(page, 'the seat')
+      await shot(page, 'seat')
+      seated = true
+      continue
+    }
+    if (move.act) {
       const result = await page.evaluate((i) => window.__dino!.act(i), move.act)
       if (result && !result.ok) throw new Error(`refused: ${JSON.stringify(result.refusal)}`)
     }
@@ -160,33 +156,23 @@ await driveBuild(3000, async (page, url) => {
   }
   check(s.act === 'operations', 'the park opens')
 
-  log('4. The console: the test ride by its button')
+  log('4. The console: the days by their buttons')
   // On ?headless=1 the console draws its panels on the next step.
   await step(page, 0)
   for (let i = 0; s.act === 'operations' && i < 400; i++) {
-    const v = await view(page)
-    if (v.screen === 'console' && v.view.canStartDay && v.view.day >= 1 && !v.view.testRide.taken && v.view.testRide.decks.length > 0) {
-      await button(page, 'Book the test ride')
-      await step(page, 1 / 30)
-      await step(page, 0)
-      const text = await read(page, 'the console after booking')
-      const line = text.split('\n').find((l) => /Test ride/.test(l)) ?? ''
-      log(`  the console: ${JSON.stringify(line)}`)
-      check(/booked for day \d/.test(line), 'the booking answers with a line')
-      check((await view(page)).screen === 'console', 'still the console, never first person')
-      await shot(page, 'test-ride')
-      break
-    }
     if (s.ops.alarms.some((a) => a.state.phase === 'loose')) {
       await button(page, 'Send team')
       await step(page, 1 / 30)
     } else if (s.ops.phase.phase === 'betweenDays') {
+      if (s.ops.day >= 2) break
       await button(page, 'Start day')
       await step(page, 1 / 30)
     } else await step(page, 1)
     await read(page, 'the console')
+    check((await view(page)).screen === 'console', 'still the console, never first person')
     s = await state(page)
   }
+  await shot(page, 'console')
   log(`  ${seen.size} distinct visible lines read, none gives the second half away or names a member`)
 
   log('5. The first screen again on a desktop-sized window')

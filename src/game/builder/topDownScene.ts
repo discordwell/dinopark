@@ -250,8 +250,19 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const glowGeometry = flat(2, 2)
   const glows = new Group()
   root.add(glows)
+  // R39: what the occupied seat watches, a square of purple ground round it.
+  const watchTexture = own(new CanvasTexture(watchImage()))
+  const watch = new Mesh(glowGeometry, own(new MeshBasicMaterial({ map: watchTexture, transparent: true, depthWrite: false })))
+  watch.renderOrder = 2.4
+  root.add(watch)
   const drawGlows = (centers: readonly CommandCenterView[]) => {
     const mine = centers.filter((c) => c.occupied)
+    const seat = mine[0]
+    watch.visible = seat !== undefined
+    if (seat) {
+      watch.position.set(seat.x, PLAN_LOOK.watch.y, seat.z)
+      watch.scale.set(seat.watchMetres, 1, seat.watchMetres)
+    }
     while (glows.children.length < mine.length) {
       const mesh = new Mesh(glowGeometry, glowMaterial)
       mesh.renderOrder = 2.5
@@ -411,6 +422,23 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       for (const m of materials.values()) m.dispose()
     },
   }
+}
+
+/** The watch's picture: a square of faint purple with a brighter edge. */
+function watchImage(): HTMLCanvasElement {
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const g = canvas.getContext('2d')!
+  const { outer } = PLAN_COLOUR.glow
+  const edge = Math.max(2, Math.round(size * PLAN_LOOK.watch.edge))
+  const hex = (alpha: number) => Math.round(alpha * 255).toString(16).padStart(2, '0')
+  g.fillStyle = `${outer}${hex(PLAN_LOOK.watch.fillAlpha)}`
+  g.fillRect(0, 0, size, size)
+  g.strokeStyle = `${outer}${hex(PLAN_LOOK.watch.edgeAlpha)}`
+  g.lineWidth = edge
+  g.strokeRect(edge / 2, edge / 2, size - edge, size - edge)
+  return canvas
 }
 
 /** The glow's picture: a soft purple pool, brightest in a ring round the middle, gone at the edge. */

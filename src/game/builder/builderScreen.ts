@@ -14,12 +14,12 @@ import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
 import { describeRefusal } from '../../core/park/commands.ts'
-import { expectLineOn, isLargePredator } from '../../core/view/advisor.ts'
-import { ghostCommand, resultLine } from '../../core/view/builderView.ts'
+import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
+import { ghostCommand } from '../../core/view/builderView.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
-import { glyph } from './glyphs.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay } from './panels.ts'
 import { createPick } from './pick.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
@@ -59,7 +59,6 @@ const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
   station: 'Click near the walk.',
   tunnel: 'Click a pen.',
   remove: 'Click what to take away.',
-  inspectPen: 'Click a pen.',
 }
 
 /** Why a part will not go here, in a few words. */
@@ -128,7 +127,7 @@ export function entryKey(tool: BuilderTool): string {
 const sameEntry = (a: BuilderTool, b: BuilderTool) => entryKey(a) === entryKey(b)
 
 /** Parts placed once: after one lands the pointer goes back to looking. */
-const ONE_OFF: ReadonlySet<BuilderTool['tool']> = new Set(['building', 'pen', 'tunnel', 'inspectPen'])
+const ONE_OFF: ReadonlySet<BuilderTool['tool']> = new Set(['building', 'pen', 'tunnel'])
 
 /** What moved a number, in a word or two: the part the player placed. */
 function causeOf(command: BuilderCommand): string {
@@ -230,9 +229,6 @@ export const mountBuilder: MountBuilder = (host) => {
       if (command.kind === 'placeView') advisor.react(REACTION_LINES.viewPlaced, ADVISOR_TIMING.reactionSeconds)
       if (command.kind === 'placeStation') once('station', REACTION_LINES.stationPlaced, ADVISOR_TIMING.reactionSeconds)
       if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds)
-      // R33: a risky act resolves at once and the advisor says what came of it, long enough to read.
-      const answer = resultLine(result.events)
-      if (answer) advisor.react(answer, ADVISOR_TIMING.ownerLineSeconds)
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
       const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0]) : 'Not now'
@@ -252,9 +248,8 @@ export const mountBuilder: MountBuilder = (host) => {
       case 'tool': {
         const entry = view.palette.find((e) => entryKey(e.tool) === data.key)
         pickTool(entry ? entry.tool : { tool: 'inspect' })
-        // On a small window the drawer closes once a part is in hand, so the site shows; a pen keeps
-        // it open for its escort.
-        if (entry && (entry.tool.tool !== 'pen' || view.round === 'seed') && small()) folded.left = true
+        // On a small window the drawer closes once a part is in hand, so the site shows.
+        if (entry && small()) folded.left = true
         break
       }
       case 'group': {
@@ -268,9 +263,6 @@ export const mountBuilder: MountBuilder = (host) => {
         folded[key] = !folded[key]
         break
       }
-      case 'escort':
-        if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: cursor.tool.errand === null ? view.escort : null })
-        break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
         break
@@ -357,11 +349,6 @@ export const mountBuilder: MountBuilder = (host) => {
     const entry = v.palette.find((e) => sameEntry(e.tool, tool))
     if (!entry || tool.tool === 'inspect') return ''
     const parts = [`<div class="dp-tool"><p>${esc(HOW[tool.tool])}</p>`]
-    if (tool.tool === 'pen' && v.round !== 'seed') {
-      // r10, r11: an escort waives the delivery; the act is risky (R2), said without naming anyone (R37).
-      const on = tool.errand !== null
-      parts.push(`<button data-action="escort" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? '&#10003; ' : ''}Send a guard with it: no delivery fee, some risk</button>`)
-    }
     if (tool.tool === 'walk' && v.route.length > 0) parts.push('<button data-action="trim">Undo last walk cell</button>')
     if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Show coverage (R)</button>`)
     parts.push('<button data-action="putDown" class="ghost">Put down (Esc)</button></div>')
@@ -436,7 +423,8 @@ export const mountBuilder: MountBuilder = (host) => {
     const g = v.ghost
     if (!g) return v.hoverName ? { html: esc(v.hoverName), ok: true } : null
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0]) : 'Not here')}</span>`, ok: false }
-    const lines = [g.costM > 0 ? money(g.costM) : 'Free']
+    // R39: the look tool over another command center moves in.
+    const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after
     if (after) {
       if (v.demo) {
@@ -531,6 +519,11 @@ export const mountBuilder: MountBuilder = (host) => {
     if (previous) {
       if (v.demo && previous.demo && previous.demo.thrill < previous.demo.needed && v.demo.thrill >= v.demo.needed) advisor.react(REACTION_LINES.demoReached, ADVISOR_TIMING.reactionSeconds)
       if (!v.demo && !previous.ratings.gate.reached && v.ratings.gate.reached) advisor.react(REACTION_LINES.gateReached, ADVISOR_TIMING.reactionSeconds)
+      // R39: a seat by the animals is called risky, and what it sees is said once a pen.
+      seatLines(previous, v).forEach((l, i) => {
+        if (l.key.startsWith('defect:')) once(l.key, l.text, ADVISOR_TIMING.reactionSeconds, i * ADVISOR_TIMING.reactionSeconds)
+        else advisor.react(l.text, ADVISOR_TIMING.reactionSeconds)
+      })
       // R50: the owner's line naming a diplodocus waits until the park has one.
       if (expectLineOn() && previous.pensOnWalk <= 1 && v.pensOnWalk > 1) once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds)
     }

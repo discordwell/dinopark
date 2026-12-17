@@ -101,7 +101,7 @@ function momentFactors(
   if (deck) thrill.push(times('feeding deck (r21)', BONUS.deckThrill, CITE.bonus))
   if (ridge) thrill.push(times('ridge viewing point', BONUS.ridgeThrill, CITE.bonus))
   if (d.facts.hungry) thrill.push(times('hungry predator (r15)', BONUS.hungryThrill, CITE.bonus))
-  if (d.facts.inspected) thrill.push(times('sweet spot (r42)', BONUS.sweetSpotThrill, CITE.bonus))
+  if (d.facts.watched) thrill.push(times('sweet spot (r42, R39)', BONUS.sweetSpotThrill, CITE.bonus))
   if (reveal) thrill.push(times('reveal', BONUS.revealThrill, CITE.reveal))
   if (finale) thrill.push(times('finale', BONUS.finaleThrill, CITE.finale))
   const fear: Factor[] = [times(`${spec.name} menace`, spec.builder.menace, CITE.fear), times(`proximity fear: ${d.gap}`, PROXIMITY[d.gap].fear, CITE.fear)]

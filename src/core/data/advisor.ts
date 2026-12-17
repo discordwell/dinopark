@@ -56,9 +56,10 @@ export const REACTION_LINES = {
   demoReached: 'That should impress them.',
   gateReached: 'That’s an IPO number.',
   removed: 'Gone. No refunds, sadly.',
-  // R33: an inspection resolves at once and answers in a line. `{n}` is the sweet spot's bonus.
-  inspectedDefect: 'A weak fence. Found it, fixed it. Views of this pen thrill {n}% more now.',
-  inspectedSound: 'Fences hold. Views of this pen thrill {n}% more now.',
+  // R39: the advisor calls a seat by the animals risky, once each time you move into one; `{species}` is the nearest it watches.
+  seatNear: 'Right next to the {species}? Risky, boss. You’ll see everything from there, mind.',
+  // R39: what a near seat shows that a far one cannot: the hidden defect an inspection would have found (r17).
+  defectFound: 'From here you can see it: a weak fence on the {species} pen. Fixed.',
   refused: 'Can’t. {why}',
 } as const
 
@@ -70,9 +71,6 @@ export const CONSOLE_LINES = {
   running: 'Guests in. Watch the pens.',
   loose: '{species} is out. Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
-  // R33: the test ride is booked, then taken, and the console says so. `{n}` is its share of the IPO.
-  rideBooked: 'Test ride’s booked for day {day}.',
-  rideDone: 'Test ride done on day {day}. The IPO valuation gains {n}%.',
 } as const
 
 /** Seconds a reaction stays before the instruction comes back, and the beat before the first large predator's line. */

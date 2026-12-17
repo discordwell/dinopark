@@ -106,7 +106,7 @@ export interface GateReport {
   readonly gaps: readonly [GapToGate, GapToGate]
 }
 
-/** The IPO valuation (r51, r52, r57, r58): the rating with what operations, the drill and the ride did. */
+/** The IPO valuation (r51, r52, r57, r58): the rating with what operations, the drill and the seat did. */
 export interface IpoValuation {
   readonly ratingM: number
   readonly incidentsM: number
@@ -114,7 +114,8 @@ export interface IpoValuation {
   readonly afterOperationsM: number
   readonly drillCells: number
   readonly drillLossM: number
-  readonly testRideM: number
+  /** R39 (r58's test ride): what investors add when the seat watches the headline's pen at the bell. */
+  readonly seatM: number
   readonly totalM: number
   readonly lines: readonly BreakdownLine[]
 }

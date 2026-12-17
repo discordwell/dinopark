@@ -6,8 +6,8 @@
 import type { Refusal } from '../../contract/builder.ts'
 import type { BuildAct, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
-import type { AdvisorLine, PaletteEntry } from '../../contract/view.ts'
-import { CONSOLE_LINES, EXPECT_NEEDS_SPECIES, STEP_LINES } from '../data/advisor.ts'
+import type { AdvisorLine, BuilderView, PaletteEntry } from '../../contract/view.ts'
+import { CONSOLE_LINES, EXPECT_NEEDS_SPECIES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { walkCheck } from '../park/facts.ts'
@@ -104,7 +104,6 @@ export function introduced(entry: PaletteEntry, park: ParkState, seed: boolean):
     case 'walk':
     case 'view':
     case 'tunnel':
-    case 'inspectPen':
       return pens
     case 'glass':
     case 'station':
@@ -123,4 +122,24 @@ export function introduced(entry: PaletteEntry, park: ParkState, seed: boolean):
 export function isLargePredator(species: SpeciesId): boolean {
   const s = SPECIES[species]
   return s.builder.diet === 'pred' && 'role' in s.breach && s.breach.role.kind === 'large'
+}
+
+/**
+ * R39: what the advisor says when the seat changes between two views: a seat that watches a pen is
+ * called risky in one line naming the nearest animal it watches, and each pen it newly watches that
+ * hid a defect is reported found (`defect:<pen>`, said once a session by the screen). Moving into a
+ * seat that watches nothing, or no move at all, says nothing.
+ */
+export function seatLines(previous: Pick<BuilderView, 'commandCenters' | 'pens'>, next: Pick<BuilderView, 'commandCenters' | 'pens'>): AdvisorLine[] {
+  const was = previous.commandCenters.find((c) => c.occupied)
+  const seat = next.commandCenters.find((c) => c.occupied)
+  if (!seat || (was && was.corner === seat.corner)) return []
+  const watched = next.pens.filter((p) => p.watched).sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z))
+  const nearest = watched[0]
+  if (!nearest) return []
+  const before = new Set(previous.pens.filter((p) => p.watched).map((p) => p.pen))
+  return [
+    line(`seat:${seat.corner}`, REACTION_LINES.seatNear.replace('{species}', SPECIES[nearest.species].name.toLowerCase())),
+    ...watched.filter((p) => p.defectFound && !before.has(p.pen)).map((p) => line(`defect:${p.pen}`, REACTION_LINES.defectFound.replace('{species}', SPECIES[p.species].name.toLowerCase()))),
+  ]
 }

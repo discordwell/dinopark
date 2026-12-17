@@ -1,26 +1,26 @@
 /**
  * Unit `park-screens`. The builder's view model: the site, everything placed as entities for the
  * top-down rig, the ghost under the cursor with its refusals, the walk and its moments, the
- * regulation overlay, the ratings panel with the two gaps to the next gate, the palette with the
- * risky acts' warnings (R2, r44).
+ * regulation overlay, the ratings panel with the two gaps to the next gate, the palette, and the
+ * command centers with the one the player occupies and what it watches (R39).
  */
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { BuildingKind, BuildRound, BuilderCommand, PlacedRef, Refusal } from '../../contract/builder.ts'
 import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract/game.ts'
-import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate } from '../../contract/ratings.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
-import { BONUS, MONEY } from '../data/economy.ts'
+import { MONEY } from '../data/economy.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
-import { RISK } from '../data/risk.ts'
+import { DEFECTS, SEAT } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { applyCommand, checkCommand, describeRefusal } from '../park/commands.ts'
-import { allPenFacts, gapBetween, riskScore, serviceRoads, walkCheck } from '../park/facts.ts'
+import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { demoDay, gateReport } from '../ratings/funding.ts'
@@ -156,6 +156,8 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     span: penSide(pen) * M,
     tier: pen.tier,
     hungry: facts.get(pen.id)?.hungry ?? false,
+    watched: facts.get(pen.id)?.watched ?? false,
+    defectFound: (facts.get(pen.id)?.watched ?? false) && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
     animal: `pen:${pen.id}:animal`,
   }))
 }
@@ -373,6 +375,12 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     const asset = buildingAsset(kind)
     out.push(entity(`building:${kind}`, asset, centreOf(buildingCells(kind, corner)), { clip: BUILDING_CLIP[kind], tint, scale: fill(asset, Math.min(footprint.w, footprint.h)) }))
   }
+  // R39: the command centers the player built and does not sit in.
+  for (const corner of park.otherCenters) {
+    const footprint = PARTS[BUILDING_PART.bunker].footprint ?? { w: 1, h: 1 }
+    const asset = buildingAsset('bunker')
+    out.push(entity(`center:${corner}`, asset, centreOf(buildingCells('bunker', corner)), { clip: BUILDING_CLIP.bunker, tint, scale: fill(asset, Math.min(footprint.w, footprint.h)) }))
+  }
 
   for (const tunnel of park.keeperTunnels) {
     tunnel.cells.forEach((c, i) => {
@@ -395,7 +403,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
  * points, stations) and PLAN_LOOK.openingRoomCells of ground round them, kept on the site.
  */
 export function openingGround(park: ParkState): GroundBox {
-  const cells: SiteCell[] = [...park.walk, ...park.stations, ...park.views.flatMap((v) => v.cells), ...park.pens.flatMap(penCells)]
+  const cells: SiteCell[] = [...park.walk, ...park.stations, ...park.views.flatMap((v) => v.cells), ...park.pens.flatMap(penCells), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))]
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     const corner = park[kind]
     if (corner !== null) cells.push(...buildingCells(kind, corner))
@@ -410,15 +418,14 @@ export function openingGround(park: ParkState): GroundBox {
   }
 }
 
-/**
- * R39: the park's command centers and which one the player sits in. Today a park has one, and the
- * player occupies it from the moment it stands; choosing among several is the rules' to add.
- */
+/** R39: the park's command centers, the one the player sits in first, and how far each would watch. */
 export function commandCenters(park: ParkState): CommandCenterView[] {
-  if (park.bunker === null) return []
   const footprint = PARTS[BUILDING_PART.bunker].footprint ?? { w: 1, h: 1 }
-  const at = centreOf(buildingCells('bunker', park.bunker))
-  return [{ x: at.x, z: at.z, span: Math.max(footprint.w, footprint.h) * M, occupied: true }]
+  const span = Math.max(footprint.w, footprint.h) * M
+  return commandCenterCorners(park).map((corner) => {
+    const at = centreOf(buildingCells('bunker', corner))
+    return { x: at.x, z: at.z, span, corner, occupied: corner === park.bunker, watchMetres: SEAT.watchCells * M + span / 2 }
+  })
 }
 
 // ---------------------------------------------------------------- rounds, the palette and the ghost
@@ -434,15 +441,6 @@ export function roundOf(state: SeedAct | BuildAct | OperationsAct): BuildRound {
   }
 }
 
-/**
- * The first member not yet named in a risky act, else the first of the roster (r44): the one the
- * game sends on an errand, an inspection or the test ride. R37: the screens never say which.
- */
-export function freeMember(park: ParkState, risk: RiskRecord): MemberId | null {
-  const named = new Set(risk.acts.map((a) => a.member))
-  return (park.detail.find((m) => !named.has(m.id)) ?? park.detail[0])?.id ?? null
-}
-
 /** R34: the game places the visitor center and the lab; these are the player's. */
 const LATER_BUILDINGS = ['bunker', 'strongpoint'] as const
 
@@ -455,14 +453,13 @@ const partCost = (kind: keyof typeof PARTS): number => {
   return cost.per === 'side' ? 0 : cost.costM
 }
 
-/** r10, r11: the side's price, the animal's price, and the delivery unless a member escorts it. */
-export const penPrice = (species: SpeciesId, errand: MemberId | null): number =>
-  pricePerSide(SPECIES[species].builder.side) + SPECIES[species].builder.priceM + (errand === null ? MONEY.deliveryM : 0)
+/** r10, r11: the side's price, the animal's price, and the delivery. */
+export const penPrice = (species: SpeciesId): number => pricePerSide(SPECIES[species].builder.side) + SPECIES[species].builder.priceM + MONEY.deliveryM
 
 /** Why a palette entry is shut in this round, in a few words. */
 const LATER_ONLY = 'From Series A'
 
-function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): PaletteEntry[] {
+function palette(park: ParkState, round: BuildRound): PaletteEntry[] {
   const cash = cashOf(park)
   const seed = round === 'seed'
   const entry = (tool: BuilderTool, group: PaletteEntry['group'], label: string, costM: number, why: string | null, warning: string | null = null): PaletteEntry => ({
@@ -480,23 +477,13 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   const out: PaletteEntry[] = []
   // R34: the visitor center and the lab stand from the start; the palette offers the two placed later.
   for (const building of LATER_BUILDINGS) {
-    const why = park[building] !== null ? 'Already placed' : later
+    // R39: as many command centers as the player likes; one strongpoint.
+    const why = building === 'strongpoint' && park.strongpoint !== null ? 'Already placed' : later
     out.push(entry({ tool: 'building', building }, 'buildings', PARTS[BUILDING_PART[building]].name, partCost(BUILDING_PART[building]), why))
   }
-  const held = cursor.tool
   for (const species of SPECIES_IDS) {
-    const errand = held.tool === 'pen' && held.species === species ? held.errand : null
     const spec = SPECIES[species]
-    out.push(
-      entry(
-        { tool: 'pen', species, errand },
-        'pens',
-        `${spec.name} pen (${spec.builder.side}x${spec.builder.side})`,
-        penPrice(species, errand),
-        !seed || spec.builder.starter ? null : 'Not a starter: from Series A',
-        errand === null ? null : RISK.errand.warning,
-      ),
-    )
+    out.push(entry({ tool: 'pen', species }, 'pens', `${spec.name} pen (${spec.builder.side}x${spec.builder.side})`, penPrice(species), !seed || spec.builder.starter ? null : 'Not a starter: from Series A'))
   }
   for (const tier of [1, 2, 3] as const satisfies readonly FenceTier[]) {
     out.push(entry({ tool: 'tier', tier }, 'fences', `${FENCES[tier].name} fence (per fence cell)`, FENCES[tier].costPerFenceCellM, null))
@@ -510,8 +497,6 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   out.push(entry({ tool: 'station' }, 'security', PARTS.station.name, partCost('station'), later))
   out.push(entry({ tool: 'tunnel' }, 'security', `${PARTS.keeperTunnel.name} (per cell)`, partCost('keeperTunnel'), later))
   out.push(entry({ tool: 'remove' }, 'tools', 'Remove', 0, null))
-  const cover = held.tool === 'inspectPen' ? held.cover : freeMember(park, risk)
-  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'tools', 'Inspect a pen', 0, later, RISK.inspect.warning))
   return out
 }
 
@@ -550,11 +535,16 @@ function placedAt(park: ParkState, cell: SiteCell): PlacedRef | null {
     const corner = park[building]
     if (corner !== null && buildingCells(building, corner).includes(cell)) return { kind: 'building', building }
   }
+  const center = spareCenterAt(park, cell)
+  if (center !== null) return { kind: 'center', corner: center }
   const tunnel = park.keeperTunnels.find((t) => t.cells.includes(cell))
   if (tunnel) return { kind: 'tunnel', pen: tunnel.pen }
   const pen = penAt(park, cell)
   return pen ? { kind: 'pen', pen: pen.id } : null
 }
+
+/** R39: the command center the player does not sit in that stands on `cell`, by its corner. */
+const spareCenterAt = (park: ParkState, cell: SiteCell): SiteCell | null => park.otherCenters.find((c) => buildingCells('bunker', c).includes(cell)) ?? null
 
 const TERRAIN_NAME = { forest: 'Forest', ridge: 'Ridge', water: 'River' } as const
 
@@ -563,6 +553,7 @@ export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): strin
   const view = park.views.find((v) => v.cells.includes(cell))
   if (view) return view.kind === 'deck' ? PARTS.deck.name : view.kind === 'glass' ? PARTS.glass.name : PARTS.platform.name
   if (park.stations.includes(cell)) return PARTS.station.name
+  if (spareCenterAt(park, cell) !== null) return PARTS.bunker.name
   for (const building of ['visitorCenter', 'lab', ...LATER_BUILDINGS] as const) {
     const corner = park[building]
     if (corner !== null && buildingCells(building, corner).includes(cell)) return PARTS[BUILDING_PART[building]].name
@@ -581,12 +572,15 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
   if (cell === null) return null
   const tool = cursor.tool
   switch (tool.tool) {
-    case 'inspect':
-      return null
+    case 'inspect': {
+      // R39: with nothing in hand, a click on another command center moves the player into it.
+      const corner = spareCenterAt(park, cell)
+      return corner === null ? null : { command: { kind: 'occupy', corner }, cells: buildingCells('bunker', corner) }
+    }
     case 'building':
       return { command: { kind: 'placeBuilding', building: tool.building, corner: cell }, cells: buildingCells(tool.building, cell) }
     case 'pen':
-      return { command: { kind: 'placePen', species: tool.species, corner: cell, errand: tool.errand }, cells: penCells({ species: tool.species, corner: cell }) }
+      return { command: { kind: 'placePen', species: tool.species, corner: cell }, cells: penCells({ species: tool.species, corner: cell }) }
     case 'tier': {
       const pen = penAt(park, cell)
       return pen ? { command: { kind: 'setTier', pen: pen.id, tier: tool.tier }, cells: penCells(pen) } : null
@@ -614,10 +608,6 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
     case 'remove': {
       const target = placedAt(park, cell)
       return target ? { command: { kind: 'remove', target }, cells: [cell] } : null
-    }
-    case 'inspectPen': {
-      const pen = penAt(park, cell)
-      return pen ? { command: { kind: 'inspect', pen: pen.id, cover: tool.cover }, cells: penCells(pen) } : null
     }
   }
 }
@@ -698,7 +688,7 @@ function stopMarkers(park: ParkState, risk: RiskRecord, ratings: RatingsPanel): 
     if (view.kind === 'deck') tags.push('deck')
     if (view.kind === 'glass') tags.push('glass')
     if (park.terrain[cell] === 'ridge') tags.push('ridge')
-    if (pen?.inspected) tags.push('sweetSpot')
+    if (pen?.watched) tags.push('sweetSpot')
     out.push({ view: id, cell, order, thrill: moment?.thrill ?? 0, fear: moment?.fear ?? 0, tags })
   })
   return out
@@ -720,17 +710,6 @@ const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 
 
 export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
 
-/** R33: the line a builder command answers with, when it has one: what an inspection found (r42). */
-export function resultLine(events: readonly GameEvent[]): string | null {
-  for (const e of events) {
-    if (e.kind === 'inspected') {
-      const said = e.defectFixed ? REACTION_LINES.inspectedDefect : REACTION_LINES.inspectedSound
-      return said.replace('{n}', String(Math.round((BONUS.sweetSpotThrill - 1) * 100)))
-    }
-  }
-  return null
-}
-
 /** Operations between days shows the builder for r56's rebuild. */
 export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: BuilderCursor, events: readonly GameEvent[]): BuilderView {
   const { park, risk } = state
@@ -749,7 +728,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
     commandCenters: commandCenters(park),
     cashM: cashOf(park),
-    palette: palette(park, risk, round, cursor).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
+    palette: palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),
     route: park.walk,
     stops: stopMarkers(park, risk, ratings),
@@ -757,8 +736,6 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     ratings,
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
-    riskScore: riskScore(risk),
-    escort: freeMember(park, risk),
     advice: builderAdvice(state, advance.refusals, demo),
     hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),

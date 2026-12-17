@@ -90,6 +90,12 @@ export const PLAN_LOOK = {
    */
   glow: { spans: 1.05, minPixels: 34, breathe: 0.07, periodSeconds: 2.4, y: 0.2 },
   /**
+   * R39: how far the occupied command center sees, drawn round it on the ground in the glow's purple:
+   * a square (pens are watched within SEAT.watchCells counted as a gap is), its edge `edge` of the
+   * square's side wide at `edgeAlpha`, its inside at `fillAlpha`, just under the glow.
+   */
+  watch: { edge: 0.025, edgeAlpha: 0.75, fillAlpha: 0.09, y: 0.19 },
+  /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
    * looks about at the camera (whose facing is pi/4), while the beat lasts (ADVISOR_TIMING.beatSeconds

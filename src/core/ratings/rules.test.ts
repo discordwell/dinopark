@@ -6,10 +6,13 @@ import { describe, expect, it } from 'vitest'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState, Terrain } from '../../contract/park.ts'
 import { BOARD, BONUS, FEAR, FUNDING, GUESTS, MONEY } from '../data/economy.ts'
+import { SEAT } from '../data/risk.ts'
+import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
+import { watchedPens } from '../park/facts.ts'
 import { penId } from '../ids.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { demoDay, drill, gateReport, ipoValuation, isBoltHole } from './funding.ts'
+import { demoDay, drill, gateReport, ipoValuation, isBoltHole, seatSeesHeadline } from './funding.ts'
 import { gapAt, gapOf, moments } from './moments.ts'
 import { fearFitOf, headlinePen, ratePark } from './rate.ts'
 
@@ -122,6 +125,8 @@ describe('the fear band and money (r29 to r35)', () => {
 describe('demo day (r7)', () => {
   const seedPark = (species: 'gallimimus' | 'stegosaurus', tier: 1 | 3, x: number): ParkState => ({
     ...thrill,
+    // The seed round has no command center yet (R34), so nobody watches the demo pen (R39).
+    bunker: null,
     pens: [{ id: steg, species, corner: cell(10, 7), tier, dve: 0 }],
     views: [{ id: thrill.views[0]!.id, pen: steg, kind: 'platform', cells: [cell(x, 10)], dve: 0 }],
     walk: [],
@@ -176,9 +181,12 @@ describe('the bunker, the drill and the IPO (r40, r51, r52, r57 to r59)', () => 
     expect(v.incidentsM).toBeCloseTo(-0.2 * v.ratingM, 9)
   })
 
-  it('r58: no test ride, no bonus', () => {
-    const v = ipoValuation(thrill, { acts: thrillRisk.acts.filter((a) => a.kind !== 'testRide') })
-    expect(v.testRideM).toBe(0)
+  it('r58, R39: a seat that does not watch the headline adds nothing', () => {
+    const corner = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).find((c) => watchedPens(thrill, c).length === 0)
+    const afar = { ...thrill, bunker: corner as SiteCell }
+    expect(seatSeesHeadline(afar)).toBe(false)
+    const v = ipoValuation(afar, thrillRisk)
+    expect(v.seatM).toBe(0)
     expect(v.totalM).toBeCloseTo(v.afterOperationsM - v.drillLossM, 9)
   })
 
@@ -187,8 +195,8 @@ describe('the bunker, the drill and the IPO (r40, r51, r52, r57 to r59)', () => 
     expect(report.reached).toBe(false)
     expect(report.gaps.map((g) => g.lever)).toEqual(['incidents', 'capacity'])
     expect(report.gaps[0].sentence).toBe(BOARD.incidents)
-    // Two incidents at 10% each, through the test ride.
-    expect(report.gaps[0].worthM).toBeCloseTo(-ipoValuation(thrill, thrillRisk).incidentsM * (1 + FUNDING.testRideValuationShare), 6)
+    // Two incidents at 10% each, through the seat beside the headline (R39).
+    expect(report.gaps[0].worthM).toBeCloseTo(-ipoValuation(thrill, thrillRisk).incidentsM * (1 + SEAT.valuationShare), 6)
   })
 
   it('r59: before operations the gate is measured on the rating', () => {

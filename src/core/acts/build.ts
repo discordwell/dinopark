@@ -1,16 +1,13 @@
 /**
- * Unit `park`. Series A and the bridge round: the builder proper (r9 to r45). `inspect` resolves at
- * once: it records the risky act with its cover and finds and fixes the pen's defect, if it has one
- * (r42, R33). `openPark` moves to operations with `startOperations` from unit `ops`.
+ * Unit `park`. Series A and the bridge round: the builder proper (r9 to r45, R39). `openPark` moves
+ * to operations with `startOperations` from unit `ops`.
  */
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { Advance, BuildAct, BuilderInput, GameInput, GameRefusal } from '../../contract/game.ts'
 import type { Seed, SiteCell } from '../../contract/ids.ts'
-import type { ParkState, RiskAct, RiskRecord } from '../../contract/park.ts'
+import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import { OPERATIONS } from '../data/operations.ts'
-import { RISK } from '../data/risk.ts'
 import { applyCommand, asOpenPark, checkCommand } from '../park/commands.ts'
-import { penFacts } from '../park/facts.ts'
 import { buildingCells, neighbours } from '../park/footprint.ts'
 import { startOperations } from './operations.ts'
 
@@ -23,22 +20,6 @@ const refused = (state: BuildAct, refusal: GameRefusal): Advance => ({ ok: false
 export function advanceBuild(act: BuildAct, input: BuilderInput): Advance {
   const { command } = input
   switch (command.kind) {
-    case 'inspect': {
-      const check = checkCommand(act.park, act.risk, command, act.round)
-      if (!check.ok) return refused(act, check.refusals[0])
-      const pen = act.park.pens.find((p) => p.id === command.pen)
-      // Read before the inspection is recorded, while the defect is still hidden.
-      const defectFixed = pen !== undefined && penFacts(act.park, act.risk, pen).defect
-      const risky: RiskAct = { kind: 'inspect', pen: command.pen, member: command.cover, points: RISK.inspect.points }
-      return {
-        ok: true,
-        state: { ...act, risk: { acts: [...act.risk.acts, risky] } },
-        events: [
-          { kind: 'inspected', pen: command.pen, defectFixed },
-          { kind: 'riskTaken', risk: 'inspect', points: risky.points, member: risky.member },
-        ],
-      }
-    }
     case 'openPark': {
       const check = checkCommand(act.park, act.risk, command, act.round)
       if (!check.ok) return refused(act, check.refusals[0])
