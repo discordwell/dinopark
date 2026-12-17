@@ -1,14 +1,15 @@
-/** Unit `park`: the seed act (r4 to r7), demo day's routing (r7), the build act (r42, r44) and the pen walk (r5, r6). */
+/** Unit `park`: the seed act (r4 to r7, R34), demo day's routing (r7) and the build act (r42, r44, R33). */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
-import type { Advance, BuildAct, DemoDayAct, GameState, PenWalk, SeedAct } from '../../contract/game.ts'
+import type { Advance, BuildAct, DemoDayAct, GameState, SeedAct } from '../../contract/game.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { MONEY } from '../data/economy.ts'
+import { PARTS } from '../data/parts.ts'
 import { RISK } from '../data/risk.ts'
 import { SITE } from '../data/scale.ts'
 import { cellY, memberId, penId, seedOf } from '../ids.ts'
 import { isNotImplemented } from '../todo.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { buildingRefusals } from '../park/commands.ts'
 import { penFacts } from '../park/facts.ts'
 import { buildingCells, cashOf } from '../park/footprint.ts'
 import { advanceBuild, legalBuildInputs, startBuildAct } from './build.ts'
@@ -20,38 +21,15 @@ const expectOk = (result: Advance): GameState => {
   return result.state
 }
 
-/** One tick of input that turns towards `target` and walks at it, holding use when asked. */
-function towards(walk: PenWalk, target: { x: number; z: number }, use = false): FirstPersonInput {
-  const dx = target.x - walk.player.at.x
-  const dz = target.z - walk.player.at.z
-  const yaw = Math.atan2(-dx, -dz)
-  return { ...IDLE_INPUT, yawDelta: yaw - walk.player.yaw, moveZ: Math.hypot(dx, dz) > 0.5 ? 1 : 0, use }
-}
-
-/** Walks to the sweet spot, back to the gate, and holds use there; returns the state after the walk ends. */
-function finishWalk<A extends SeedAct | BuildAct>(start: A, step: (a: A, input: FirstPersonInput) => Advance): { state: A; ticks: number; events: string[] } {
-  let act = start
-  const events: string[] = []
-  for (let ticks = 0; ticks < 30 * 120; ticks++) {
-    const walk = act.walk
-    if (!walk) return { state: act, ticks, events }
-    const goal = walk.sweetSpot.found ? walk.gate : walk.sweetSpot.at
-    const result = step(act, towards(walk, goal, walk.sweetSpot.found))
-    if (!result.ok) throw new Error(`walk refused: ${result.refusal.code}`)
-    events.push(...result.events.map((e) => e.kind))
-    act = result.state as A
-  }
-  throw new Error('the pen walk never ended')
-}
+const SEED_BUILDINGS_M = (['visitorCenter', 'lab'] as const).reduce((sum, kind) => {
+  const cost = PARTS[kind].cost
+  return sum + (cost.per === 'each' ? cost.costM : 0)
+}, 0)
 
 /** Plays legalSeedInputs' first input until it offers presentDemo. */
 function seedUntilDemo(seed = seedOf(7)): SeedAct {
   let act = startSeedAct(seed)
   for (let i = 0; i < 20; i++) {
-    if (act.walk) {
-      act = finishWalk(act, (a, input) => advanceSeed(a, { kind: 'walk', input })).state
-      continue
-    }
     const first = legalSeedInputs(act)[0]
     if (!first || first.act !== 'seed') throw new Error('no legal seed input')
     if (first.input.kind === 'command' && first.input.command.kind === 'presentDemo') return act
@@ -60,25 +38,44 @@ function seedUntilDemo(seed = seedOf(7)): SeedAct {
   throw new Error('the seed act never reached the demo')
 }
 
-describe('the seed act (r4, r5)', () => {
-  it('r2, r3: a run draws its map seed from the run seed and starts with the seed round', () => {
+describe('the seed act (r4, R34)', () => {
+  it('r2, r3, R34: a run draws its map seed from the run seed and starts with the seed round, its two buildings paid', () => {
     const a = startSeedAct(seedOf(41))
     expect(startSeedAct(seedOf(41))).toEqual(a)
     expect(startSeedAct(seedOf(42)).park.mapSeed).not.toBe(a.park.mapSeed)
-    expect(cashOf(a.park)).toBe(MONEY.seedRoundM)
+    expect(SEED_BUILDINGS_M).toBe(12)
+    expect(cashOf(a.park)).toBe(MONEY.seedRoundM - SEED_BUILDINGS_M)
     expect(a.park.detail).toHaveLength(6)
   })
 
-  it('r4: legal inputs place the visitor center on the south edge, the lab, a starter pen and its viewing point within $28M', () => {
+  it('R34: on every seed a person can be given (1 to 60) the visitor center and the lab stand on legal ground, the center on the south edge, with room for a starter pen', () => {
+    const rivers: number[] = []
+    for (let n = 1; n <= 60; n++) {
+      const { park } = startSeedAct(seedOf(n))
+      expect(buildingRefusals(park, 'visitorCenter', park.visitorCenter), `seed ${n}`).toEqual([])
+      expect(buildingRefusals(park, 'lab', park.lab), `seed ${n}`).toEqual([])
+      expect(buildingCells('visitorCenter', park.visitorCenter).some((c) => cellY(c) === SITE.height - 1)).toBe(true)
+      expect(park.spentM).toBe(SEED_BUILDINGS_M)
+      const first = legalSeedInputs(startSeedAct(seedOf(n)))
+      expect(first.some((i) => i.act === 'seed' && i.input.command.kind === 'placePen'), `seed ${n}`).toBe(true)
+      if (park.visitorCenter % SITE.width !== 10) rivers.push(n)
+    }
+    // Seeds 19 and 54 are among those whose river pushes the visitor center off column 10.
+    expect(rivers).toEqual(expect.arrayContaining([54]))
+  })
+
+  it('r4: legal inputs add a starter pen and its viewing point within the seed round', () => {
     const act = seedUntilDemo()
     const park = act.park
-    expect(park.visitorCenter).not.toBeNull()
-    expect(buildingCells('visitorCenter', park.visitorCenter as never).some((c) => cellY(c) === SITE.height - 1)).toBe(true)
-    expect(park.lab).not.toBeNull()
     expect(park.pens).toHaveLength(1)
     expect(park.views).toHaveLength(1)
     expect(cashOf(park)).toBeGreaterThanOrEqual(0)
-    expect(act.demoWalked).toBe(true)
+  })
+
+  it('R34: the seed round places no building', () => {
+    const act = startSeedAct(seedOf(7))
+    const moved = advanceSeed(act, { kind: 'command', command: { kind: 'placeBuilding', building: 'bunker', corner: act.park.visitorCenter } })
+    expect(!moved.ok && moved.refusal.code).toBe('notNow')
   })
 
   it('r4: the seed round refuses a second pen, a station and a non-starter', () => {
@@ -90,27 +87,17 @@ describe('the seed act (r4, r5)', () => {
     expect(!station.ok && station.refusal.code).toBe('notNow')
   })
 
-  it('r5, r6: the demo walk records no risk, refuses commands while it runs, and is taken once', () => {
+  it('R31: the demo is presented as soon as its pen and viewing point stand, and the seed act records no risk', () => {
     let act = startSeedAct(seedOf(7))
+    const early = advanceSeed(act, { kind: 'command', command: { kind: 'presentDemo' } })
+    expect(!early.ok && early.refusal).toEqual({ code: 'missing', what: 'demoPen' })
     while (act.park.views.length === 0) {
       const first = legalSeedInputs(act)[0]
       if (!first || first.act !== 'seed') throw new Error('no legal input')
       act = expectOk(advanceSeed(act, first.input)) as SeedAct
     }
-    const early = advanceSeed(act, { kind: 'command', command: { kind: 'presentDemo' } })
-    expect(!early.ok && early.refusal).toEqual({ code: 'missing', what: 'demoWalk' })
-    const walking = expectOk(advanceSeed(act, { kind: 'command', command: { kind: 'demoWalk' } })) as SeedAct
-    expect(walking.walk?.purpose).toBe('demo')
-    expect(walking.walk?.defect).toBeNull()
-    const blocked = advanceSeed(walking, { kind: 'command', command: { kind: 'presentDemo' } })
-    expect(!blocked.ok && blocked.refusal.code).toBe('walkActive')
-    const done = finishWalk(walking, (a, input) => advanceSeed(a, { kind: 'walk', input }))
-    expect(done.events).toContain('walkFound')
-    expect(done.events.at(-1)).toBe('walkEnded')
-    expect(done.state.demoWalked).toBe(true)
-    expect(done.state.risk.acts).toEqual([])
-    const again = advanceSeed(done.state, { kind: 'command', command: { kind: 'demoWalk' } })
-    expect(!again.ok && again.refusal.code).toBe('demoWalkTaken')
+    expect(act.risk.acts).toEqual([])
+    expect(expectOk(advanceSeed(act, { kind: 'command', command: { kind: 'presentDemo' } })).act).toBe('demoDay')
   })
 
   it('r7: presenting the demo asks unit ratings for demo day', () => {
@@ -147,33 +134,33 @@ describe('demo day (r7)', () => {
     const next = expectOk(advanceDemoDay(day(false), { kind: 'continue' }))
     if (next.act !== 'seed') throw new Error(`went to ${next.act}`)
     expect(next.park.rounds).toEqual(act.park.rounds)
-    expect(next.demoWalked).toBe(true)
     expect(legalSeedInputs(next).length).toBeGreaterThan(0)
   })
 })
 
-describe('the build act (r42, r44)', () => {
+describe('the build act (r42, r44, R33)', () => {
   const thrill = buildPark(PLANS.THRILL_SEEKER)
   const rich: ParkState = { ...thrill, rounds: [...thrill.rounds, { kind: 'bridge', amountM: 100, demoThrill: null }] }
   const build = startBuildAct(seedOf(5), rich, { acts: [] }, 'seriesA')
 
-  it('r42, r44: an inspection names its cover, adds 8 risk, and walks to the sweet spot', () => {
-    const started = expectOk(advanceBuild(build, { kind: 'command', command: { kind: 'inspect', pen: penId(2), cover: memberId(4) } })) as BuildAct
-    expect(started.risk.acts).toEqual([{ kind: 'inspect', pen: penId(2), member: memberId(4), points: RISK.inspect.points }])
-    expect(started.walk?.purpose).toBe('inspect')
-    expect(legalBuildInputs(started).every((i) => i.act === 'build' && i.input.kind === 'walk')).toBe(true)
-    const done = finishWalk(started, (a, input) => advanceBuild(a, { kind: 'walk', input }))
-    expect(done.state.walk).toBeNull()
-    const twice = advanceBuild(done.state, { kind: 'command', command: { kind: 'inspect', pen: penId(2), cover: memberId(4) } })
+  it('r42, r44, R33: an inspection resolves at once: it records its cover and 8 risk, gives the pen its sweet spot, and is taken once a pen', () => {
+    const result = advanceBuild(build, { kind: 'command', command: { kind: 'inspect', pen: penId(2), cover: memberId(4) } })
+    const done = expectOk(result) as BuildAct
+    expect(done.risk.acts).toEqual([{ kind: 'inspect', pen: penId(2), member: memberId(4), points: RISK.inspect.points }])
+    expect(result.ok && result.events.map((e) => e.kind)).toEqual(['inspected', 'riskTaken'])
+    const pen = done.park.pens.find((p) => p.id === penId(2))
+    expect(pen && penFacts(done.park, done.risk, pen).inspected).toBe(true)
+    expect(legalBuildInputs(done).length).toBeGreaterThan(0)
+    const twice = advanceBuild(done, { kind: 'command', command: { kind: 'inspect', pen: penId(2), cover: memberId(4) } })
     expect(!twice.ok && twice.refusal.code).toBe('alreadyInspected')
   })
 
-  it('r17, r42: an inspection shows a defect marker exactly when the pen hides a defect', () => {
+  it('r17, r42, R33: an inspection says it fixed a defect exactly when the pen hid one, and fixes it', () => {
     for (const pen of rich.pens) {
-      const started = expectOk(advanceBuild(build, { kind: 'command', command: { kind: 'inspect', pen: pen.id, cover: memberId(0) } })) as BuildAct
-      expect(started.walk?.defect !== null).toBe(penFacts(rich, { acts: [] }, pen).defect)
-      // Recorded, so the defect is found and fixed (r42).
-      expect(penFacts(started.park, started.risk, pen).defect).toBe(false)
+      const result = advanceBuild(build, { kind: 'command', command: { kind: 'inspect', pen: pen.id, cover: memberId(0) } })
+      const done = expectOk(result) as BuildAct
+      expect(result.ok && result.events[0]).toEqual({ kind: 'inspected', pen: pen.id, defectFixed: penFacts(rich, { acts: [] }, pen).defect })
+      expect(penFacts(done.park, done.risk, pen).defect).toBe(false)
     }
   })
 

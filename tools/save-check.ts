@@ -211,7 +211,7 @@ await driveBuild(3600, async (page, url) => {
   const status = await page.evaluate(() => document.getElementById('status')?.innerText ?? '')
   check(/will not let Dinopark save/.test(status), `it says it cannot save: ${JSON.stringify(status)}`)
   check((await firstScreen(page)) === null && (await game(page)).act === 'seed', 'a new run starts')
-  await playUntil(page, (s) => s.act === 'seed' && s.park.visitorCenter !== null)
+  await playUntil(page, (s) => s.act === 'seed' && s.park.pens.length > 0)
   check(await asksBeforeLeaving(page), 'unsaved, leaving asks first')
   await flag(page, 'probe.block', false)
   await flag(page, 'probe.freeze', false)

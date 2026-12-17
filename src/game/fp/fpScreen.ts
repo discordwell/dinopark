@@ -1,6 +1,5 @@
 /**
- * Unit `fp-view`. The first-person view (src/gfx/rigs/firstPerson.ts) for the breach and the pen
- * walks: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
+ * Unit `fp-view`. The first-person view (src/gfx/rigs/firstPerson.ts) for the breach: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
  *
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
  * in the world. The app renders the stage after each draw.
@@ -37,8 +36,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   camera.add(eyeGroup)
 
   // The breach is printed as the picked look's night (src/game/scene/print.ts), every material lit by
-  // its model (night.ts) and every asset asked for in its breach form; a pen walk by day draws the
-  // assets as they are.
+  // its model (night.ts) and every asset asked for in its breach form; scenery of another key draws
+  // the assets as they are.
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
   const printer = breach ? createNightPrint(renderer) : null

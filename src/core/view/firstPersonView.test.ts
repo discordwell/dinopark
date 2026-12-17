@@ -1,22 +1,21 @@
 /**
- * Unit `fp-view`: the first-person view models (the breach and the pen walk), pure and in Node,
+ * Unit `fp-view`: the first-person view model of the breach, pure and in Node,
  * on the hand-built corridor level. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import type { BreachAct, PenWalk } from '../../contract/game.ts'
+import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
-import { DEMO_WALK_WARNING, PEN_WALK, RISK } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { breachScenery, breachView, penWalkScenery, penWalkView } from './firstPersonView.ts'
+import { breachScenery, breachView } from './firstPersonView.ts'
 
 const LIVE = true
 const test = pending('fp-view', LIVE)
@@ -36,7 +35,6 @@ describe('the breach view', () => {
 
   test('the camera is at the player\'s eye; the HUD counts rounds, flares and relays; it is night', () => {
     const v = breachView(act, [])
-    expect(v.mode).toBe('breach')
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
     expect(v.hud).toMatchObject({ rounds: 12, flares: 1, relaysOn: 0, relaysTotal: 1, headlineNear: false })
     expect(v.lighting).toBe('breachNight')
@@ -201,40 +199,5 @@ describe('the breach world', () => {
     const s = breachScenery(level, park)
     const assets = new Set(s.entities.map((e) => e.asset))
     for (const a of ['station.security', 'prop.sign.regulation', 'building.bunker', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
-  })
-})
-
-describe('the pen walk', () => {
-  const pen = park.pens[0]!
-  const walk = (purpose: PenWalk['purpose'], tick = 0): PenWalk => ({
-    pen: pen.id,
-    purpose,
-    tick: tickOf(tick),
-    player: { ...act.breach.player, at: at(3, 3) },
-    animal: { at: at(4, 4), facing: 0, moving: true },
-    gate: at(3, 2),
-    sweetSpot: { at: at(4, 3), found: false },
-    defect: null,
-  })
-
-  test('r5: the demo walk warns that entering an active pen is dangerous, in daylight at eye height', () => {
-    const v = penWalkView(park, walk('demo'), [])
-    expect(v.hud.caption).toBe(DEMO_WALK_WARNING)
-    expect(v).toMatchObject({ mode: 'penWalk', lighting: 'builderDay', rain: false })
-    expect(v.camera.at.y).toBe(PEN_WALK.eyeHeight)
-    expect(keyed(v, `animal:${pen.id}`)).toMatchObject({ asset: SPECIES[pen.species].asset, clip: 'walk' })
-  })
-
-  test('r44, R2: an inspection carries its warning', () => {
-    expect(penWalkView(park, walk('inspect'), []).hud.caption).toBe(RISK.inspect.warning)
-  })
-
-  test('the pen walk scenery is deterministic, with unique keys and listed assets, and the pen fenced', () => {
-    const s = penWalkScenery(park, walk('inspect'))
-    expect(penWalkScenery(park, walk('inspect'))).toEqual(s)
-    const keys = s.entities.map((e) => e.key)
-    expect(new Set(keys).size).toBe(keys.length)
-    for (const e of s.entities) expect(isAssetName(e.asset)).toBe(true)
-    expect(s.entities.some((e) => e.asset === 'gate.pen')).toBe(true)
   })
 })
