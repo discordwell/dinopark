@@ -1,6 +1,5 @@
 /** Unit `park-screens`. How an animal ambles round its pen on the plan: drawn only, never part of the game. */
 import type { PenPlan } from '../../contract/view.ts'
-import { TOP_DOWN } from '../../core/data/look.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 
 export interface RoamPose {
@@ -12,6 +11,17 @@ export interface RoamPose {
 
 /** Seconds of walking between rests. */
 const WALK_SECONDS = 7
+
+/** The figure of eight (sin v, 0.75 sin 2v) on a unit radius: the ground covered for each radian of v, on average. */
+const EIGHT_PER_RADIAN = (() => {
+  const steps = 720
+  let length = 0
+  for (let i = 0; i < steps; i++) {
+    const v = (i / steps) * 2 * Math.PI
+    length += Math.hypot(Math.cos(v), 1.5 * Math.cos(2 * v))
+  }
+  return length / steps
+})()
 
 /**
  * Where the animal of `pen` stands `seconds` into the screen: it walks a figure of eight inside the
@@ -26,7 +36,7 @@ export function roam(pen: PenPlan, seconds: number): RoamPose {
   const t = seconds + pen.pen * 2.7
   const walked = Math.floor(t / period) * WALK_SECONDS + Math.min(t % period, WALK_SECONDS)
   const resting = t % period > WALK_SECONDS
-  const u = (walked * PLAN_LOOK.roamSpeed * TOP_DOWN.animalScale) / (r * 1.6) + pen.pen
+  const u = (walked * PLAN_LOOK.roamSpeed) / (r * EIGHT_PER_RADIAN) + pen.pen
   const at = (v: number) => ({ x: cx + r * Math.sin(v), z: cz + r * 0.75 * Math.sin(2 * v) })
   const here = at(u)
   const ahead = at(u + 0.01)

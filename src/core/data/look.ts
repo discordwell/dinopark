@@ -241,10 +241,10 @@ export const DRESSING = {
 
 /** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */
 export const TOP_DOWN = {
-  /** Animals are drawn this much larger than life from above, so one reads in its 72 m to 120 m pen. */
+  /** How much larger than life the looks page's herd draws a live animal (src/lookspage/herd). The builder draws its animals life size and grows them with the view (PLAN_LOOK.animalMinPixels). */
   animalScale: 3.4,
   /** Trees on each forest cell: a forest is its trees on the lawn (no dark floor), so it needs enough of them to read as woods. */
-  treesPerForestCell: 7,
+  treesPerForestCell: 3,
   /** Below this window size (a phone held sideways) the side panels start folded. */
   foldPanelsBelow: { width: 760, height: 440 },
 } as const

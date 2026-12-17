@@ -49,6 +49,60 @@ export const clampIso = (view: IsoView, bounds: Bounds): IsoView => ({
   step: Math.max(0, Math.min(PLAN_LOOK.zoomSteps.length - 1, Math.round(view.step))),
 })
 
+/** The share of the view's height kept clear at its top and bottom (the bar, the advisor) when it frames ground. */
+export interface FitRoom {
+  readonly top: number
+  readonly bottom: number
+}
+
+/**
+ * The closest zoom step that shows all of `ground` on a canvas `aspect` wide for its height, its
+ * middle at the middle of the room left between `room`'s top and bottom shares.
+ */
+export function fitIso(ground: Bounds, aspect: number, room: FitRoom): IsoView {
+  const sin = Math.sin(PITCH)
+  const { halfWide, halfTall } = onScreen(ground)
+  const clear = Math.max(0.2, 1 - room.top - room.bottom)
+  const need = Math.max(halfTall / clear, halfWide / aspect)
+  const steps = PLAN_LOOK.zoomSteps
+  const found = steps.findIndex((h) => h >= need)
+  const step = found < 0 ? steps.length - 1 : found
+  // The ground's middle sits in the middle of the room: the view's own middle is that far below it on screen.
+  const h = halfHeight(step)
+  const shift = (room.bottom - room.top) * h
+  const middle = { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }
+  // Screen up by `shift` metres of view height is `shift / sin` metres along the ground's SCREEN_UP.
+  const target = { x: middle.x - (SCREEN_UP.x * shift) / sin, z: middle.z - (SCREEN_UP.z * shift) / sin }
+  return { target, step }
+}
+
+/** Half the width and half the height, in view metres, that `ground` covers on screen. */
+function onScreen(ground: Bounds): { halfWide: number; halfTall: number } {
+  const sin = Math.sin(PITCH)
+  const corners = [ground.min, { x: ground.max.x, z: ground.min.z }, ground.max, { x: ground.min.x, z: ground.max.z }]
+  const across = corners.map((c) => c.x * SCREEN_RIGHT.x + c.z * SCREEN_RIGHT.z)
+  const up = corners.map((c) => (c.x * SCREEN_UP.x + c.z * SCREEN_UP.z) * sin)
+  return { halfWide: (Math.max(...across) - Math.min(...across)) / 2, halfTall: (Math.max(...up) - Math.min(...up)) / 2 }
+}
+
+/**
+ * A camera at the plan's angle that fits `ground` exactly to a picture `aspect` wide for its height, at
+ * no zoom step: the ground's middle at the picture's middle, `margin` of the half-height spare for what
+ * stands up off the ground.
+ */
+export function isoPictureCamera(ground: Bounds, aspect: number, margin = 0.04): OrthographicCamera {
+  const { halfWide, halfTall } = onScreen(ground)
+  const h = Math.max(halfTall, halfWide / aspect) * (1 + margin)
+  const camera = createIsoCamera()
+  applyIso(camera, { target: { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }, step: 0 }, aspect)
+  camera.left = -h * aspect
+  camera.right = h * aspect
+  camera.top = h
+  camera.bottom = -h
+  camera.updateProjectionMatrix()
+  return camera
+}
+
 const GROUND = new Plane(new Vector3(0, 1, 0), 0)
 const raycaster = new Raycaster()
 
