@@ -257,6 +257,8 @@ export const TOP_DOWN = {
  * `circleGrowSeconds` from when the rules first show it.
  */
 export const MAP_FACE = {
+  /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
+  lift: 0.1,
   pixels: [512, 325],
   margin: 12,
   circleShare: 0.3,

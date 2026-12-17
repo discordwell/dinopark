@@ -14,6 +14,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, RAPTOR_AT, openingPoint, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -372,7 +373,7 @@ function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFo
   const kept = base.filter((e) => e.key !== 'held:rifle' && e.key !== 'held:flare' && (raisedFor === null || e.key !== 'held:map'))
   return kept.flatMap((e) => {
     if (e.key !== 'held:hands') return [e]
-    if (raisedFor !== null) return [{ ...e, clip: 'interact' as ClipName, clipTime: 0.6 }, entity('held:map', 'fp.map', v3(0, 0, 0), { clip: 'idle', clipTime: raisedFor })]
+    if (raisedFor !== null) return [{ ...e, clip: 'interact' as ClipName, clipTime: 0.6 }, entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raisedFor })]
     if (o?.beat === 'door' && o.doorShut > 0) return [{ ...e, clip: 'interact' as ClipName, clipTime: o.doorShut * OPENING.doorShutSeconds }]
     return [e]
   })
