@@ -1,6 +1,6 @@
 # Dinopark
 
-Dinopark is a browser game. You are the founder of a dinosaur park: you raise money, build pens and a guest walk from above, and run the park for six days until it goes public.
+Dinopark is a browser game. You are the founder of a dinosaur park: you raise money, build pens and viewing points from above, and run the park for six days until it goes public.
 
 Play it at **https://dinopark.discordwell.com**. It runs in the browser with no server and no account. A keyboard and a mouse play best. The game is rough and in active development.
 

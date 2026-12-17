@@ -19,7 +19,7 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 [In-game review and paired photographs](brochure/ingame/review.md) · [Frame comparison](brochure/ingame/frames.md) · [Placement and clip examples](../../../src/lookspage/ingame/main.ts)
 
 * **Arrival and yard.** Keep the hall against the south edge with +Z out, its red arch on the walk side and the adjacent lab shuttered. Keep the hover names for the far zoom. The hall, lab, service road and windsock already select their day form. Keep `vehicle.helicopter` off the builder, its thumbnails and held plan. This checkout already omits it in `src/core/view/builderView.ts`. On foot keep the separate helicopter on the lit pad at Y 8.01 when the relays are on.
-* **Site.** In `src/game/builder/topDownScene.ts` replace the four tan strips with the outside ring below. Set `PLAN_COLOUR.surround` in `src/core/data/planLook.ts` to `#58965c` so the outer tile disappears into the surrounding field. Leave `ground.park` stretched to the surveyed rectangle. Its last mower pass stays inside. Use the same ring on any plan that shows the field beyond the site. The gravel starts exactly at the limit, and the hedge stays outside every buildable cell. It needs no hit test or collision.
+* **Site.** Keep the outside ring now laid by `topDownScene.ts` and the 22 m approach. Add [the way in](#the-way-in) at its single opening. Keep the field at `#58965c` and `ground.park` stretched to the surveyed rectangle. The last mower pass stays inside, gravel and hedge outside.
 * **Trees.** Set `PLAN_LOOK.forestTreeScale` (pens too), `surround.scale` and `walkDressing.treeScale` to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Leave the understorey separate. If a grove is sparse, add stems. At 2.5× a single palm stood over 20 m high.
 * **Truce rules.** [Eye-height review and photographs](brochure/truce/review.md) · [Frame comparison](brochure/truce/frames.md). At `63c3686`, `COMPANION.watchers` omits stegosaurus, triceratops and diplodocus. Let those three **respond** to a companion warning they see. Keep the clock starters a separate decision under R62. In `step.ts`, route the warned flock and gentle giant through shadow movement before fleeing or wandering. Keep the giant's 6 m stamp and its immunity to hunting. Keep noise and scatter separate from companion attention under R72–73. Separate packs sharing a feed around the ring in `spawn.ts`. Lab actors 2/5, 3/6 and 4/7 occupy identical coordinates even after the approach.
 * **First-person view.** In `src/core/view/firstPersonView.ts` face +Z at the player and select `warn` for all eight species throughout warning, including moving stalk and wander, feeding, alert and rest. Leave actual attacks, charge, leap, stagger and death alone. A hunter merely looking up still uses idle. Use continuous elapsed seconds since warning began, including for the companion. Its attention timer reads zero and the companion clock can run backwards. Keep the display up through the stop. Give an unalerted feed a steady broadside heading chosen at the start of feeding, including compys.
@@ -71,7 +71,36 @@ Approximate centres and half separation in the actor's local metres, before scen
 
 ### Outside ring
 
-Import `vergeTiles` from `src/assets/looks/brochure/index.ts` on the renderer side. In `plan()` on the proof page, `gate` is `cellX(park.visitorCenter)`, the western column of the two-cell-wide hall. Each of the 104 returned tiles sits at grade, centred at `[(i + 0.5) * 24, 0, (j + 0.5) * 24]`, with the returned yaw and variant. Batch by variant. Use 0 for a straight, 1 for a mitred corner, 2 and 3 for the western and eastern halves of the opening. Local +Z faces the park. The two halves make a single 22 m approach. Join that to the hall's paving with a full `ground.path` (mask 0), width 22 and depth `gap = 24 - 15 * hall.scale`, centred at `[hall.at.x, 0.025, SITE.height * 24 - gap / 2]`. Keep surround trunks off that approach.
+Import `vergeTiles` from `src/assets/looks/brochure/index.ts` on the renderer side. Pass `vergeTiles(SITE.width, SITE.height, gate)`, where `gate` is `cellX(park.visitorCenter)`, the western column of the two-cell-wide hall, or −1 without a hall. Each of the 104 returned tiles sits at grade, centred at `[(i + 0.5) * 24, 0, (j + 0.5) * 24]`, with the returned yaw and variant. Batch by variant. Use 0 for a straight, 1 for a mitred corner, 2 and 3 for the western and eastern halves of the opening. Local +Z faces the park. The two halves make a single 22 m approach. Join that to the hall's paving with a full `ground.path` (mask 0), width 22 and depth `gap = 24 - 15 * hall.scale`, centred at `[hall.at.x, 0.025, SITE.height * 24 - gap / 2]`. Keep surround trunks off that approach.
+
+### The way in
+
+[Photographs and review](brochure/arrival/review.md) · [Placement and walk](../../../src/assets/looks/brochure/arrival.ts) · [Camera and print](../../../src/lookspage/arrival/main.ts)
+
+**Builder and console.** In `topDownScene.ts`, inside `vergeOf`'s hall branch, keep the join above and append `out.push(...arrivalPieces(hall.at.x, D, 'builder'))` before caching the ring. Import from the brochure index on the renderer side. Reuse these still entities, ring and join in `parkPicture.ts` for the paper map. Skip the entire arrival set when the hall is absent. Keep the site, camera bounds, seeded woods and build tests as they are. The two columns already held clear by `surroundTrees` contain the whole turnaround. No extra land, paths, prices, picking or route nodes.
+
+**Placement.** Let `g` be the hall's western column and `D = SITE.height * 24`. The origin is the intersection **(g + 1, SITE.height)** in cell units, on the survey line halfway across the opening. In metres this is `(hall.at.x, D)`. Add the table's X and Z to that point, or divide the offsets by 24 for cells. Y is absolute. Local +Z faces south, positive yaw turns towards +X, angles in radians. Use scale 1, no clip and no stretch. These are the placements returned by the helper, so add them only once.
+
+| Piece and variant | X | Y | Z | Yaw | Breach change to placement |
+|---|---:|---:|---:|---:|---|
+| `ground.forecourt` 0 | 0 | .056 | 24 | 0 | Y .065 |
+| `gate.site` 0 | 0 | .055 | 4.5 | 0 | Same |
+| `prop.balloons` 0 | −4.48 | 1.095 | 8.44 | 0 | (−2.18, 1.025, .68) on the rail |
+| `prop.balloons` 1 | 4.48 | 1.095 | 8.44 | 0 | (−.18, .255, −18.98) at the hall glass |
+| `prop.welcome` 0 | 5.8 | .055 | 18.37 | .28 | Same |
+| `vehicle.shuttle` 0 | −5.5 | .044 | 22.65 | π/2 | Same |
+| `vehicle.car` 0 | −13.13 | .046 | 43.58 | 0 | Same |
+| `vehicle.car` 1 | −7.06 | .046 | 43.58 | π | Z 41.15, yaw 2.53 |
+| `vehicle.car` 2 | 10.12 | .046 | 43.58 | 0 | Same |
+| `ground.drive` 0 then 1 | 0 | .045 | 168 + 240i | 0 | Y .061 for i = 0 only |
+
+The forecourt occupies columns g and g + 1 in the first two rows beyond the site, covering the old half aprons. The 22 m neck fits the gap and leaves the gold ends of the hedge visible. Road `i = 0` starts at D + 48 and each run takes ten rows. Four runs take it past the frame even when panning south at step 8. Tile pivots follow the highest paint or litter, keeping the tarmac at .045 and every marking below the .074 shadow. The helper includes four arecas, sixteen rosettes and twelve sea almonds around the loop and first bend. Batch with the existing stills and use the common day stencil.
+
+**People.** On the live day plan, sample `arrivals(hall.at.x, D, seconds)` on the moving crowd clock, even at seed. Fourteen decorative `person.guest` copies step off local +X of the shuttle, fan into X ±1 and ±3.36 at the gate and disappear under the canopy. Keep their native size so the four lanes clear. Set each root from the returned x, y, z and facing, choose its variant and call `setPose('walk', clipTime)`. Batch under the one key `person.guest`, update after posing, then update the moving stencil. Keep the returned foot height on the bus step and hall rise. The trip repeats every 31.28 s at 1.22 m/s along −Z. These people add no admissions to the simulation. Keep them off the held map and out of the breach.
+
+**First frame.** For the untouched seed, keep the two-cell hall centred at (g + 1, SITE.height − 1) facing south, with the lab immediately east. Keep the 45° yaw and 30° pitch. Open at step **3**, half-height **40 m**, target **(hall.at.x + 9, D)**, or (273, 480) for seed 1. The shift leaves the lab's flask and its name clear on the right while the road enters at lower left. At 960 × 540 offset the visitor and lab names by (−72, −82) and (0, −87) CSS pixels from their ordinary positions, respectively. The [first frame](brochure/arrival/first.png) keeps the existing bar and advisor. On narrower screens widen to fit both buildings and the loop. Restore the usual fit when the player starts laying out the first pen and respect manual pan and zoom. Keep the existing fit on established parks.
+
+**Night.** In `mountFirstPerson` for breach scenery with a hall, include the south verge, the short join and `arrivalPieces(hall.at.x, D, 'breach', 1)` in the stills before culling. The proof uses the six south tiles from g − 2 to g + 3 inclusive. The join is 9 m deep at the walked hall's scale 1, 6.8 m on the plan. The road beyond the first tile is outside the 34 m fog. Keep the ordinary 320 × 180 print and the visitor hall's existing spill. No beacon, far point, extra lamp, interaction or exit here. Only the strongpoint gives the white sweep. The grille and broken sign face people running south. The balloon caught against the hall glass carries that story back to the last walkable cell.
 
 ### Native sizes and poses
 
@@ -392,6 +421,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.stun` | 56 | 24 | 1/1 | 0 |
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
 | `gate.pen` | 576 | 576 | 3/3 | 576 |
+| `gate.site` | 1154 | 1727 | 1/1 | 100 |
+| `ground.drive` | 450 | 454 | 1/1 | 0 |
+| `ground.forecourt` | 520 | 635 | 1/1 | 0 |
 | `ground.forest` | 245 | 279 | 1/1 | 0 |
 | `ground.moat` | 198 | 222 | 1/1 | 0 |
 | `ground.park` | 2 | 2 | 1/1 | 0 |
@@ -418,6 +450,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
 | `platform.deck` | 2448 | 2008 | 1/1 | 144 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
+| `prop.balloons` | 224 | 127 | 1/1 | 8 |
 | `prop.bench` | 210 | 284 | 1/1 | 14 |
 | `prop.carcass` | 532 | 555 | 1/1 | 12 |
 | `prop.crate` | 190 | 202 | 1/1 | 12 |
@@ -428,13 +461,16 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
 | `prop.sign.exhibit` | 218 | 228 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
+| `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `relay.box` | 336 | 280 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
 | `station.security` | 1234 | 860 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
 | `tunnel.keeper` | 726 | 696 | 1/1 | 12 |
 | `tunnel.keeper.hatch` | 1096 | 1096 | 3/3 | 18 |
+| `vehicle.car` | 616 | 642 | 1/1 | 24 |
 | `vehicle.helicopter` | 1536 | 1484 | 3/3 | 88 |
+| `vehicle.shuttle` | 912 | 938 | 1/1 | 12 |
 
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws.
 
