@@ -37,6 +37,8 @@ export const STEP_LINES = {
   stations: 'Security stations by the walk. Press R to see the gaps.',
   // R67: once nothing is missing, the line names what is worth the most toward the IPO, or says the park is there.
   open: 'That’s an IPO number. Open when you’re ready.',
+  /** R75: the advisor's aim in Series A is two thirds of the gate; it never calls that an IPO number (a stranger opened at $314M of $355M on it). */
+  openEarly: 'That’ll open. The rest of the way to the IPO is yours.',
   deck: 'A feeding deck at the {species} fence. Lunchtime sells.',
   look: 'Another platform on the {species}. A second look sells.',
   /** By the tier it goes down to, so two steps down one fence never read the same. */

@@ -212,8 +212,13 @@ export function missWhy(park: OpenPark, risk: RiskRecord, targetM: number): stri
 }
 
 /**
- * What the IPO would value the park at now: the rating, less what operations, the drill and the
- * ride have done once the park has run (the bridge round), as the bell computes it.
+ * What the IPO would value the park at now, as the bell computes it: the rating, less what
+ * operations have done, less the drill, plus the seat by the headline. The drill and the seat are
+ * known from the moment the park could open, so the builder's gauge counts them too: it counted
+ * them only once the park had run, and a third stranger saw $410M in the builder fall to $353M at
+ * the first click of "Open the park" (R76; docs/play/first-timer, "The third play").
  */
-export const ipoValueM = (park: ParkState, risk: RiskRecord): number =>
-  isOpen(park) && park.operations !== null ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM
+export const ipoValueM = (park: ParkState, risk: RiskRecord): number => (isOpen(park) ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM)
+
+/** What the bell makes of each dollar of rating before any operations: the drill's loss and the seat's share (1 until the park could open). */
+export const ipoShare = (park: ParkState, risk: RiskRecord): number => (isOpen(park) ? ipoOf({ ...park, operations: null }, risk).perAfterOperationsM : 1)
