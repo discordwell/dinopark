@@ -2,11 +2,12 @@ import { habitat } from '../lookpage/landscape.ts'
 import { assets as facilities } from '../assets/buildings/index.ts'
 import { assets as grounds } from '../assets/grounds/index.ts'
 import { freezeGroundsTime } from '../assets/grounds/time.ts'
-import { keeper, lineup, flock } from './scale.ts'
+import { lineup, flock } from './scale.ts'
 import { breachNight, builderDay } from '../gfx/lighting.ts'
 import { applyTopDown } from '../gfx/rigs/topDown.ts'
 import { meshCost, type Cost } from '../assets/kit/cost.ts'
 import {
+  AdditiveBlending,
   Box3,
   BoxGeometry,
   ACESFilmicToneMapping,
@@ -131,7 +132,7 @@ function showAsset() {
   let clip = params.clip ?? instance.clips[0]
   instance.root.traverse((node) => {
     node.castShadow = facility || (!params.asset.startsWith('fx.') && !(node instanceof Mesh && node.material.transparent))
-    if (params.asset === 'prop.lamp' && node instanceof Mesh && node.material.transparent) node.castShadow = false
+    if (['prop.lamp', 'marker.relay', 'prop.jeep'].includes(params.asset) && node instanceof Mesh && node.material.blending === AdditiveBlending) node.castShadow = false
     if (cellTile && size[1] < .1)
       node.castShadow = false
     node.receiveShadow = true
@@ -173,7 +174,11 @@ function showAsset() {
   const onDeck = params.asset === 'platform.deck' && query.has('inside')
   const groundAsset = params.asset.startsWith('ground.')
   const reach = groundAsset ? 5 : Math.hypot(width, depth) / 2 + 0.6
-  const figure = keeper()
+  const keeper = getAsset('person.keeper', assetSpec('person.keeper').size)
+  keeper.setPose('idle', 0)
+  const figure = keeper.root
+  const keeperBounds = new Box3().setFromObject(figure, true)
+  figure.scale.setScalar(FIGURE_HEIGHT / (keeperBounds.max.y - keeperBounds.min.y))
   figure.position.set(-reach * Math.SQRT1_2, 0, reach * Math.SQRT1_2)
   if (params.asset === 'ground.ridge') figure.position.set(-1.2, height, 1.2)
   scene.add(figure)
