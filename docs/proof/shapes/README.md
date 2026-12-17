@@ -22,11 +22,11 @@ Both parks hold the same animals behind the same fences (a stegosaurus behind wi
 | Public cells (walk, viewing points) | 27 | 56 |
 | Public cells on the tour or beside it (R20) | 23 (85%) | 38 (68%) |
 | Generator estimate, minutes | 27.2 | 41.5 |
-| The scripted breach, game clock | 9.0 min, escape | 15.7 min, escape |
-| Beat `door` reached at | 21 s | 24 s |
-| Beat `firstRelay` reached at | 106 s | 89 s |
-| Beat `midRoute` reached at | 328 s | 472 s |
-| Beat `strongpoint` reached at | 518 s | 929 s |
+| The scripted breach, game clock | 11.2 min, escape | 16.2 min, escape |
+| Beat `door` reached at | 21 s | 25 s |
+| Beat `firstRelay` reached at | 214 s | 210 s |
+| Beat `midRoute` reached at | 453 s | 466 s |
+| Beat `strongpoint` reached at | 634 s | 963 s |
 
 The numbers come from `levelNumbers` in tools/shapes/numbers.ts; tools/shapes/shapes.test.ts fails if the two levels stop differing in them.
 

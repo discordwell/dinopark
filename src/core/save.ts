@@ -12,7 +12,7 @@ import { gateReport } from './ratings/funding.ts'
 import { ratePark } from './ratings/rate.ts'
 
 /** Bump when GameState's shape changes, so a save of the old shape is refused instead of loaded. */
-export const SAVE_FORMAT = 2
+export const SAVE_FORMAT = 3
 
 /** FNV-1a, 32 bits, as hex. */
 function fnv1a(text: string): string {

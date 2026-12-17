@@ -31,6 +31,8 @@ export const BOT = {
   fieldMemoMax: 48,
   /** R51: in the dome it makes for the tunnel's mouth until it is this close to the tunnel's axis, metres. */
   openingAxisMetres: 0.3,
+  /** R59: warned by a hunter's sight, it backs off toward a point this many metres away from it. */
+  backOffMetres: 4,
 } as const
 
 /**
@@ -64,6 +66,8 @@ export const BREACH_PROFILES = {
     drySeconds: 0,
     /** Deaths before it runs for a near station when more is coming than it can shoot. */
     retreatAfterDeaths: 0,
+    /** R59: deaths before it sneaks: walks round hunters' feeding grounds and backs off when one warns. */
+    sneaksAfterDeaths: 0,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -77,6 +81,7 @@ export const BREACH_PROFILES = {
     learnPerDeath: 0.34,
     drySeconds: 1,
     retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
   },
 } as const
 
