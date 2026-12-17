@@ -23,9 +23,10 @@ Exit condition: "Every model the player sees is an asset from the asset stream, 
 | `src/game/tech/builderPointer.ts:75`, `:76` | The yellow square under the pointer (`PlaneGeometry`, 0.94 of a cell) | Builder and console | UI cursor. Not a placeholder. |
 | `src/gfx/lighting.ts:26` | The sky dome (`SphereGeometry` with a sky shader) | Every 3D screen | Sky. Not a model. |
 | `src/gfx/lighting.ts:39`, `:58` | Rain (`BufferGeometry`, `LineSegments` with a rain shader) | The breach at night | Rain. Not a model. |
-| `src/game/fp/hud.ts:59`, `:177` | The breach map: a 2D canvas of markers | The breach, while M or Tab is held | UI overlay. Not a model. |
-| `src/game/fp/fpScreen.ts:52`, `:135` | Point lights for lamps (`PointLight`) | The breach | Lights, no geometry. |
-| `src/assets/registry.ts:64` | The labelled placeholder box for a name with no registered asset | Never in the game: every listed name is registered (test above) | The fallback the condition forbids, unreachable while the test passes. `src/game/render/entities.ts:106` dims it for effects; that path is dead for the same reason. |
+| `src/game/fp/hud.ts:59`, `:183` | The breach map: a 2D canvas of markers | The breach, while M or Tab is held | UI overlay. Not a model. |
+| `src/game/scene/night.ts:156` | A pool of point lights for lamps, a burning flare, the muzzle flash and a relay coming on (`PointLight`) | The breach | Lights, no geometry. |
+| `src/game/render/instanced.ts:78` | `InstancedMesh` copies of plants, rails, benches, crates, debris and carcasses | Pen walks and the breach | Built from the geometry and materials of the asset's own instance from `getAsset` (`template`, line 43), so these are the assets, drawn once per patch. Not a placeholder. |
+| `src/assets/registry.ts:64` | The labelled placeholder box for a name with no registered asset | Never in the game: every listed name is registered (test above) | The fallback the condition forbids, unreachable while the test passes. `src/game/render/entities.ts:134` dims it for effects; that path is dead for the same reason. |
 
 **Placeholders standing in for a named asset: none.** Nothing went to `asks/browser.md` as a placeholder.
 
@@ -33,21 +34,15 @@ The search also finds two boxes in `src/game/fp/cull.test.ts:13`, `:15`, a Node 
 
 ## Listed assets the game never draws
 
-Not placeholders, but models the asset stream made for a job the screens do not give them. Found by sampling the view models over the same three scripted runs (seed 1). Some depend on the park (no persona builds a gallimimus pen or a keeper tunnel). The rest are missing from what the player sees:
+Not placeholders, but models the asset stream made that the screens do not show. Found by sampling the view models over whole scripted runs of the three personas (seed 1, sampled the way `src/view-assets.test.ts` samples them). At main `4d0917d`, after the graphics lane's dressing of the breach (the rail, keepers and carcasses where packs feed, the held flare, station lockers), these are left:
 
 | Asset | What the list says it is for | Seen in the scripted runs |
 |---|---|---|
-| `fence.light` | The guest rail along the walk and viewing points | Never: the walk is drawn as paving with no rail, in the builder and in first person |
-| `person.guest` | Guests on the walk in the builder and the console, panicking in an incident | Never: the park has no guests on screen |
-| `person.keeper` | Keepers at the lab and the pens; bodies at feeding sites in the breach | Never |
+| `person.guest` | Guests on the walk in the builder and the console, panicking in an incident | Never: no guests on screen in any act |
 | `person.founder` | The player seen from outside: on the test-ride deck and on the ending card | Never (the ending card is text only) |
-| `fp.flare` | The flare held in first person before it is thrown | Never: a throw shows only the burning `prop.flare` |
-| `prop.carcass` | A feed carcass where a pack eats | Never |
 | `fx.stun` | The stun-round burst on the console map | Never |
-| `station.ammo` | The ammunition locker inside a station | Never |
-| `vehicle.helicopter` | The escape helicopter on the strongpoint pad | Only in the breach's last tick (`firstPersonView.ts:551`), at ground height inside the strongpoint's walls (the coordinator's ask of 03:49Z) |
-| `plant.rosette` | Rosettes over meadow and pen ground | Never |
-| `animal.gallimimus`, `tunnel.keeper`, `tunnel.keeper.hatch` | A gallimimus pen; keeper tunnels | Not in these parks; the view models do draw them (`builderView.ts:162`, `:167`; `firstPersonView.ts:337`) |
+| `vehicle.helicopter` | The escape helicopter on the strongpoint pad | Only in the breach's last tick, on the strongpoint's deck (`firstPersonView.ts:558`); the sampling did not land on that tick |
+| `animal.gallimimus` | A gallimimus pen | Not in these parks; the view models draw any species |
 | `demo.crate` | The asset viewer's demo crate | Dev only |
 
-These went to `asks/browser.md` as one ask (the rail, the guests and keepers, the held flare, carcasses, the stun burst, the ammo locker), since `src/core/view` and `src/game` are theirs.
+The first three went to `asks/browser.md`. The first version of this list (lane/proof `b96f1df`) also had `fence.light`, `person.keeper`, `fp.flare`, `prop.carcass` and `station.ammo`; the graphics lane has drawn them since.
