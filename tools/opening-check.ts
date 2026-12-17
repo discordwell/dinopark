@@ -186,8 +186,8 @@ await driveBuild(3600, async (page, url) => {
   await page.keyboard.up('ShiftLeft')
   if (!/door/i.test(l.help)) fail(`at the door the help line says "${l.help}", not how to shut it`)
   await page.keyboard.down('KeyE')
-  l = await until(page, 'the door half shut', (x) => (opening(x.game)?.doorShut ?? 0) >= 0.55, 3, STEP)
-  await frame(page, '05-door', 'holding E: the door swinging shut, its bar half full', l)
+  l = await until(page, 'the door a third shut', (x) => (opening(x.game)?.doorShut ?? 0) >= 0.35, 3, STEP)
+  await frame(page, '05-door', 'holding E from outside: the door swinging shut on the tunnel, its bar a third full', l)
   l = await until(page, 'outside, the door shut', (x) => opening(x.game)?.beat === 'outside', 3)
   await page.keyboard.up('KeyE')
 

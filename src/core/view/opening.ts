@@ -53,6 +53,8 @@ export const SET = {
   pairMetres: 13,
   /** The turn shows the pair from this share of its time on; a lunge before that is drawn later (asked of the gameplay lane, 2026-12-17). */
   pairInViewShare: 0.72,
+  /** How far ahead of its origin a large animal's jaws are, as a share of its length. */
+  jawReach: 0.42,
   /** A lamp stands this far short of the pair, toward you, so its front is lit. */
   pairLampShort: 3,
   /**
@@ -61,7 +63,7 @@ export const SET = {
    * swing. The rules keep you inside until it is shut (asked of the gameplay lane on 2026-12-17).
    */
   doorTurnSeconds: 0.45,
-  doorEyeMetres: 2.9,
+  doorEyeMetres: 3.4,
   /** Seconds the map stays held up to the eye once it is picked up. */
   mapRaisedSeconds: 3,
   /** Seconds the red of being caught takes to fade as the scene starts again at the grab. */
@@ -230,7 +232,10 @@ function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; 
   const turn = angleOf(sub(bite, eye)) - angleOf(scale(right(level.opening.outward), -1))
   // A direction turned by `turn` in x-z is a yaw less `turn` (forward(yaw) is (-sin, -cos)).
   const moved = (a: SceneAnimal): SceneAnimal => ({ ...a, at: add(staged, rotate(sub(a.at, bite), turn)), facing: a.facing - turn })
-  return { large: moved(pair.large), small: moved(pair.small), bite: staged, seconds }
+  // The rules' large one is where its jaws are; its body stands back from them by `jawReach` of its length.
+  const large = moved(pair.large)
+  const jaws = assetSpec(sceneAsset(large.kind)).size[2] * SET.jawReach
+  return { large: { ...large, at: sub(large.at, scale(forward(large.facing), jaws)) }, small: moved(pair.small), bite: staged, seconds }
 }
 
 /** The eye at the door: stepping out through the doorway and turning to face back in, by `doorTurnSeconds`. */
