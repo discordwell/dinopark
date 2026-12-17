@@ -118,3 +118,29 @@ In sum: 5 gone, 7 better, 7 the same (one of them only good), 1 worse and 4 not 
 - **R87, R88 (after my build): not experienced.** I never found a relay. They describe the route I was missing: relay, then station, then strongpoint.
 
 What this table says to act on, in my order: the map's marker and zoom (11, worse); something to see before a death (14, 23, still unseen); a way into the strongpoint, or a sign of why it is shut (new); what the stations and relays look like from outside (12, 15, not met because I never found one); and the waking (24).
+
+## The same parks, later
+
+Played again after steps 1 to 4, on lane/proof2 at `3a1b38d` (trunk `33b4c97` merged in, with art's doors). I rebuilt, made the two states again with `.audit/states3.ts` (the same parks: $2.82B and $378M) and played from the card's button with the same tools. I knew the opening and the map by now, so these are a third night, not a stranger's. The stretches are shorter than the second night's, so the counts below are given with their length. Game time is again half the wall time. The full runs are in `.audit/night6` (A), `.audit/night7` and `.audit/night8` (B, two tries from the bell).
+
+| | A, second night | A, later | B, second night | B, later |
+| --- | --- | --- | --- | --- |
+| Played, wall (about game) | 56 min (28) | 12.3 min (6) | 22 min (11) | 8.0 + 8.0 min, two tries (4 + 4) |
+| Deaths | 0 | 0 | 3 | 1 (second try, 4.0 min after the bell) |
+| Deaths seen coming | none to see | none to see | 0 of 3 seen; each heard 4.9 to 8.8 s before | 1 of 1: heard 10.5 s before, the animal seen about 4 s before (`25`) |
+| Animals seen before any sound | none | none | none | two packs, one in each try (`24`), and I backed away from both |
+| First station | none found | a SECURITY kiosk at 2.4 min (`station.save` as I walked past, `22`); inside, an empty locker (`23`) | none found | none found |
+| Minutes to the first rifle | not reached | not reached | not reached | not reached |
+| First member | not reached | not reached | not reached | not reached |
+| First relay | not reached | not reached | not reached | not reached |
+| An ending | no | no | no | no |
+
+The first second-night death in B came at 10.5 min wall. The later tries ran 8.0 min each, so the drop from three deaths to one is not a like-for-like count. What did change is how the deaths came. On the second night every death was a hiss from the right and nothing to see. Later, both packs in B were in view before I heard them (`24`: a dilophosaurus pack with its red frills, 2 cells off). The one death came from a pack I had not seen: I stopped at the first hiss, turned toward it, and saw it before it reached me (`25`).
+
+New this time:
+
+- **The map remembers the packs.** After my death in B the map showed blue scribbles at the centre ring, where the packs had been (`26`). I had not seen them on it before.
+- **A station saves you without saying so.** In A, `station.save` played twice as I walked past a building. I learned it was a station only by going round the SECURITY kiosk to its open side. Inside was an empty locker with a hanger and a bench, with no word and no prompt, and E did nothing. A person would not know whether the rifle was taken, never there, or somewhere else.
+- **"PRESS E TO PICK UP THE MAP" while E does nothing.** In B's first try I stood still after the door. Two presses of E did nothing while the prompt stayed up. A step forward and E worked. The map beat shows the prompt from its start, and E takes the map only within reach of it (`src/core/breach/opening.ts`, `afterTheDoor`). Sent to opening.
+- **The map's arrow is still unreliable.** In B it agreed with the way I walked twice, then pointed the opposite way after a walk of 12 s. I still navigated mostly by trial walks and checking the map.
+- **Where a death sends you.** I woke at the command center's start, not at the station I had passed. In B I had passed no station, so the door save stood, as R12 says.
