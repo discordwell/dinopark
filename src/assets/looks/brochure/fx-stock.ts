@@ -53,3 +53,41 @@ export function kite(m: Cut, front: string, back = front) {
     m.tri(back, b, a, [0, -1, 0])
   }
 }
+
+export type Outline = readonly (readonly [number, number])[]
+
+// Die-cut paper and enamel layers, drawn face-on with +Z towards the reader.
+export function stamp(m: Cut, shape: Outline, color: string, scale: number, z: number, back?: number) {
+  const point = (i: number, depth: number): V => {
+    const [x, y] = shape[i % shape.length]!
+    return [x * scale, y * scale, depth]
+  }
+  for (let i = 0; i < shape.length; i++) {
+    const a = point(i, z), b = point(i + 1, z)
+    m.tri(color, [0, 0, z], a, b)
+    if (back !== undefined) m.quad(color, a, b, point(i + 1, back), point(i, back))
+  }
+}
+
+// Physical plates lie flat. The console is a fixed 45°/30° plan. Turn the
+// printed face towards it, with a minimum type size like the plan's guests.
+// Confine that change to the orthographic draw, never bounds, pivot or pose.
+export function mapFace(m: Cut, width: number, pixels: number) {
+  const face = m.finish(false)
+  face.geometry.rotateX(-Math.PI / 2)
+  if (!m.night) {
+    const plan = new T.Matrix4().makeRotationY(Math.PI / 4).multiply(new T.Matrix4().makeRotationX(Math.PI / 3))
+    const world = new T.Matrix4(), scale = new T.Vector3()
+    face.onBeforeRender = (renderer, _, camera) => {
+      if (!(camera instanceof T.OrthographicCamera)) return
+      const metres = (camera.top - camera.bottom) / (camera.zoom * renderer.domElement.clientHeight)
+      const k = Math.max(1, pixels * metres / width)
+      world.copy(face.matrixWorld)
+      face.matrixWorld.multiply(plan).scale(scale.set(k, 1, k))
+    }
+    face.onAfterRender = (_, __, camera) => {
+      if (camera instanceof T.OrthographicCamera) face.matrixWorld.copy(world)
+    }
+  }
+  return face
+}
