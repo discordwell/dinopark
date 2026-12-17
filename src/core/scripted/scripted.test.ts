@@ -276,3 +276,19 @@ describe('properties of any run', () => {
     }
   }, 300_000)
 })
+
+// Found by play (rounds one to four): on seeds 19 and 54 no scripted player ever built, and both
+// seeds dropped out of every batch ("plan has nothing the act accepts"). The river runs at rows 5
+// and 6 there, the lowest rule 2 allows, and every plan puts a pen in row 7, beside the water; the
+// builder only shifted its plan east or west. It now also shifts it a row or two south, ending the
+// walk's legs where they meet the visitor center.
+describe('a river as low as rule 2 allows', () => {
+  it('seeds 19 and 54 give every persona a park and a breach', () => {
+    for (const seed of [19, 54]) {
+      for (const persona of ['careful', 'thrillSeeker', 'twistAware'] as const) {
+        const run = runToBreach({ seed: seedOf(seed), persona, maxInputs: 400_000 })
+        expect(run.final.act, `${persona} ${seed}: ${run.log.slice(-2).join(' / ')}`).toBe('breach')
+      }
+    }
+  }, 120_000)
+})
