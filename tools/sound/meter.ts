@@ -97,7 +97,7 @@ export function meter(channels: readonly Float32Array[], rate: number, stepSecon
   const lufs = gated.length ? lufsOf(mean(gated)) : -Infinity
   const per = Math.max(1, Math.round(stepSeconds / 0.1))
   const momentary: number[] = []
-  for (let i = 0; i < blocks.length; i += per) momentary.push(Math.max(-70, lufsOf(Math.max(...blocks.slice(i, i + per)))))
+  for (let i = 0; i < blocks.length; i += per) momentary.push(Math.max(-70, lufsOf(blocks.slice(i, i + per).reduce((a, b) => Math.max(a, b), 0))))
   // Bands on the mid (left plus right).
   const mid = new Float32Array(n)
   for (const ch of channels) for (let i = 0; i < n; i++) mid[i]! += ch[i]! / channels.length
@@ -117,7 +117,7 @@ export function meter(channels: readonly Float32Array[], rate: number, stepSecon
     for (const ch of channels) for (let i = start; i < Math.min(n, start + step); i++) m = Math.max(m, Math.abs(ch[i]!))
     env.push(m)
   }
-  const envPeak = Math.max(...env)
+  const envPeak = env.reduce((a, b) => Math.max(a, b), 0)
   const first = env.findIndex((e) => e > envPeak / 100)
   const near = env.findIndex((e) => e > envPeak * 0.708)
   let last = first
@@ -138,7 +138,7 @@ export function meter(channels: readonly Float32Array[], rate: number, stepSecon
     for (let i = k * ms; i < (k + 1) * ms; i++) e += mid[i]! * mid[i]!
     fine[k] = Math.sqrt(e / ms)
   }
-  const finePeak = Math.max(...fine)
+  const finePeak = fine.reduce((a, b) => Math.max(a, b), 0)
   const flutter = bandPass(fine, 1000, 40, 0.6)
   let [fl, lv, count] = [0, 0, 0]
   for (let k = 0; k < fine.length; k++) {
@@ -153,7 +153,7 @@ export function meter(channels: readonly Float32Array[], rate: number, stepSecon
     peakDb: 20 * Math.log10(Math.max(peak, 1e-9)),
     clipped,
     lufs,
-    maxMomentary: Math.max(...blocks.map(lufsOf)),
+    maxMomentary: blocks.reduce((a, b) => Math.max(a, lufsOf(b)), -Infinity),
     momentary,
     stepSeconds: per * 0.1,
     bands,

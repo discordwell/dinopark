@@ -59,7 +59,7 @@ try {
     const m = { ...meter(floats, rate, step), clipped: rendered.clipped }
     const file = join(out, job.name.replace(/[^a-z0-9.-]+/gi, '_'))
     writeFileSync(`${file}.wav`, wav(ints, rate))
-    writeFileSync(`${file}.json`, JSON.stringify(m, null, 1))
+    writeFileSync(`${file}.meter.json`, JSON.stringify(m, null, 1))
     console.log(meterLine(job.name, m))
     if (what !== 'samples') console.log(`  loudness every ${m.stepSeconds}s: ${m.momentary.map((x) => x.toFixed(0)).join(' ')}`)
     // Each cue in its place: its loudest 400 ms in the second after it starts, and which side, against the second before.

@@ -66,6 +66,10 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
   let motif = newMotif()
   let melody: Motif = motif
   let breather = false
+  /** Bars of rest still to come: the tune stops between sections now and then and the park is heard alone. */
+  let resting = 0
+  /** Which of the upper layers play this section: a grown park's band does not all play all the time. */
+  let playing = { oomPah: true, bells: true, shaker: true }
   let pitch = 4
   let stopped = false
 
@@ -92,6 +96,7 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
       motif = newMotif()
       breather = rng() < TUNE.breather
       melody = motif
+      playing = { oomPah: rng() < TUNE.layerChance, bells: rng() < TUNE.layerChance, shaker: rng() < TUNE.layerChance }
     } else {
       melody = rng() < TUNE.reuse ? vary(motif) : newMotif()
       breather = false
@@ -130,7 +135,8 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
     const degree = chords[barInPhrase] ?? 0
     const tones = chordTones(degree)
     const L = TUNE.layers
-    const [bassL, arpL, melodyL, oomL, bellsL, shakerL] = [L.bass, L.arp, L.melody, L.oomPah, L.bells, L.shaker].map((mark) => layerLevel(growth, mark))
+    const [bassL, arpL, melodyL, oomAt, bellsAt, shakerAt] = [L.bass, L.arp, L.melody, L.oomPah, L.bells, L.shaker].map((mark) => layerLevel(growth, mark))
+    const [oomL, bellsL, shakerL] = [playing.oomPah ? oomAt : 0, playing.bells ? bellsAt : 0, playing.shaker ? shakerAt : 0]
     // Oom: the root, low.
     if (bassL! > 0) bass(stepHz(degree - 2 * steps), t + human(), bassL!)
     // Pah, pah: the chord's upper tones on the second and third beats.
@@ -164,13 +170,16 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
     if (shakerL! > 0) for (let k = 0; k < 6; k++) shaker(t + (k * bar) / 6 + human(), (k % 2 ? 1 : 0.5) * shakerL!)
     barInPhrase = (barInPhrase + 1) % TUNE.phraseBars
     if (barInPhrase === 0) phraseInSection = (phraseInSection + 1) % TUNE.sectionPhrases
+    // A section done: now and then a rest of a few bars before the next.
+    if (barInPhrase === 0 && phraseInSection === 0 && rng() < TUNE.rest.chance) resting = Math.round(TUNE.rest.bars[0] + rng() * (TUNE.rest.bars[1] - TUNE.rest.bars[0]))
   }
 
   return {
     play(growth, until) {
       if (stopped) return
       while (next < until) {
-        playBar(next, growth)
+        if (resting > 0) resting--
+        else playBar(next, growth)
         next += bar
       }
     },

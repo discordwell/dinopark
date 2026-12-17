@@ -9,8 +9,8 @@
 //           cut     the IPO card, the cut and the minute after it
 //           death   the 20 seconds before the first death of the player in the night and 4 after
 //           night   a minute of night from 30 s after the map is in hand
-import { writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import type { GameEvent, GameState } from '../../src/contract/game.ts'
 import type { ScreenView, SoundCue } from '../../src/contract/view.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -28,7 +28,7 @@ import { sceneOf } from '../../src/game/sound/scene.ts'
 import type { Timeline } from '../../src/soundpage/timeline.ts'
 
 const [window = 'start', persona = 'careful', seedArg = '1', profile = 'skilled', outArg] = process.argv.slice(2)
-const out = resolve(outArg ?? `.audit/sound/play-${window}-${persona}-${seedArg}-${profile}.json`)
+const out = resolve(outArg ?? `.audit/sound/play/${window}-${persona}-${seedArg}-${profile}.json`)
 /** Seconds a person takes over a builder command or a card, on average: reading, choosing, placing. */
 const BUILD_SECONDS = 6
 const CARD_SECONDS = 8
@@ -102,6 +102,7 @@ const timeline: Timeline = {
   slices: inside.map((f) => ({ t: f.t - start, scene: f.scene, listener: f.listener })),
   cues: inside.flatMap((f) => f.cues.map((cue) => ({ t: f.t - start, cue }))),
 }
+mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, JSON.stringify(timeline))
 const tally = new Map<string, number>()
 for (const { cue } of timeline.cues) tally.set(cue.sound, (tally.get(cue.sound) ?? 0) + 1)

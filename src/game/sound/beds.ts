@@ -124,7 +124,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
         const far = rng()
         const g = B.gain * (1 - far * (1 - B.farGain))
         const pan = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
-        const lp = filter(ctx, 'lowpass', 9000 - far * 5000)
+        const lp = filter(ctx, 'lowpass', B.nearHz - far * (B.nearHz - B.farHz))
         pan.connect(lp).connect(bus.level)
         for (const note of pick(rng, songs)) {
           const o = osc(s, 'sine', note.from, t + note.at, note.seconds)
@@ -286,7 +286,7 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
           const n = noise(s, t + k * 0.015 * rng(), 0.01)
           const e = envelope(ctx)
           strike(e.gain, t + k * 0.015, R.spark * rng(), 0.0005, 0.01)
-          n.connect(filter(ctx, 'highpass', 3000)).connect(e).connect(bus.level)
+          n.connect(filter(ctx, 'highpass', R.sparkHz)).connect(e).connect(bus.level)
         }
         hum.gain.setValueAtTime(R.hum * 0.3, t)
         hum.gain.setTargetAtTime(R.hum, t + 0.05, 0.08)

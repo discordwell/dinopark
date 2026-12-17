@@ -18,6 +18,10 @@ export const MIX = {
   declick: 0.004,
   /** Each bus's gain: the cues, the tune, the day's bed and the night's bed. */
   buses: { cues: 1, tune: 0.065, day: 0.42, night: 0.7, room: 0.55 },
+  /** Every hiss passes one compressor: a single hiss near you goes through whole, a pack's at once is held to a little more than one. */
+  pack: { thresholdDb: -22, kneeDb: 6, ratio: 4, attack: 0.008, release: 0.35, makeup: 1 },
+  /** R80: your death ducks the rest of the world to `to` for `holdSeconds`, so it is the one thing heard, then lets it back. */
+  deathDuck: { to: 0.18, downSeconds: 0.03, holdSeconds: 1.3, backSeconds: 1.8 },
   /** The beds and the tune are scheduled this far ahead of the clock, and looked at this often (live). */
   aheadSeconds: 0.35,
   /** The same sound is not started again within this many seconds (footsteps arrive every tick). */
@@ -98,7 +102,7 @@ export const CALLS = {
   /** A slow rising and falling hum, felt as much as heard, with a high sheen over it: a whale on land. */
   diplodocus: { level: 0.2, seconds: 2.6, hz: [58, 88, 70], sheenRatio: 6.02, sheen: 0.12, tremoloHz: 3.2, tremolo: 0.25 },
   /** The headline: a closed-mouth bellow from the chest, a rumble with a slow throb. */
-  tyrannosaurus: { level: 0.37, seconds: 2.2, hz: 46, dropHz: 10, throbHz: 9, throb: 0.6, rumbleHz: 140, harmonics: [1, 2, 3, 4.1, 5.2], harmonicFall: 0.55 },
+  tyrannosaurus: { level: 0.37, seconds: 2.2, hz: 46, dropHz: 10, throbHz: 9, throb: 0.6, rumbleHz: 140, growlHz: 700, harmonics: [1, 2, 3, 4.1, 5.2], harmonicFall: 0.55 },
 } as const
 
 /** The night's voices and the rest of the cues: src/game/sound/voices.ts reads one entry each. */
@@ -108,7 +112,7 @@ export const VOICES = {
    * length with a reptile's rattle in its throat and is cut off, not faded: the sound to fear. The
    * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0).
    */
-  hiss: { level: 0.27, seconds: 1.15, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /** R50: a footfall of something very large, felt more than heard: a falling sub thump and the ground's crunch. */
@@ -117,7 +121,7 @@ export const VOICES = {
   charge: { level: 0.9, seconds: 1.1, beats: 7, hzStart: 50, hzEnd: 70, rumbleHz: 220, breathHz: 1400 },
   roarLevel: 1.5,
   /** An animal hurt: a short yelp of its call's voice, pitched up. */
-  hurt: { level: 1.35, seconds: 0.22, up: 1.6 },
+  hurt: { level: 1.35, seconds: 0.22, up: 1.6, hz: 300, toHz: 200, bandHz: 1400 },
   /** An animal dying: a groan that falls away and a body down. */
   die: { level: 0.33, seconds: 0.9, hz: 260, toHz: 70, formantHz: 700, thudHz: 60, thud: 0.6 },
   /** R87: Astra's horn on the relay's box: a motor horn spinning up to two rough tones a sour interval apart, long. */
@@ -140,11 +144,11 @@ export const VOICES = {
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
   /** A member dying: a cry that breaks and falls. */
-  memberDie: { level: 0.28, seconds: 0.8, hz: 230, toHz: 120, formants: [760, 1300] },
+  memberDie: { level: 0.28, seconds: 0.8, hz: 230, toHz: 120, formants: [760, 1300], breakHz: 9, breakCents: 40 },
   /** R80: you die: the bite, bone, and your breath cut short. */
   playerDie: { level: 0.43, seconds: 1.4, crunchSeconds: 0.25, crunchHz: 900, crack: 9, thudHz: 55, thud: 0.9, gaspHz: 1100, gaspSeconds: 0.3 },
   /** A rifle: the crack, the body and the night throwing it back. */
-  shot: { level: 0.58, crackSeconds: 0.018, crackHz: 3000, bodyHz: 95, toHz: 45, bodySeconds: 0.3, body: 0.8 },
+  shot: { level: 0.58, crackSeconds: 0.018, crackHz: 3000, bodyHz: 95, toHz: 45, bodySeconds: 0.3, body: 0.8, boomHz: 400 },
   dry: { level: 1.0, hz: 3300, seconds: 0.025 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
   flareThrow: { level: 0.84, seconds: 0.35, fromHz: 900, toHz: 300 },
@@ -154,7 +158,7 @@ export const VOICES = {
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4 },
   refill: { level: 0.7, rattles: 9, everySeconds: 0.045, hz: 3200 },
   /** The radio: a squelch, then a voice too garbled to make out. */
-  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140 },
+  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
   rollCall: { seconds: 1.1, beepHz: 1750, beepSeconds: 0.09 },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */
   strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
@@ -171,7 +175,7 @@ export const DAY_CUES = {
   /** A refusal that is not harsh: two soft low wood taps, the second lower. */
   refuse: { level: 0.13, hz: [392, 330], gapSeconds: 0.09, seconds: 0.11 },
   /** A till on income: the drawer's bell and a coin. */
-  till: { level: 0.13, bellHz: 2093, partials: [1, 2.76, 5.4], seconds: 0.7, drawerSeconds: 0.12, coinHz: 4200 },
+  till: { level: 0.13, bellHz: 2093, partials: [1, 2.76, 5.4], seconds: 0.7, drawerSeconds: 0.12, drawerHz: 900, coinHz: 4200 },
   /** A card: a light two-note marimba rise. */
   card: { level: 0.11, hz: [523.25, 783.99], gapSeconds: 0.12 },
   /** A crowd's oh and murmur swelling: many mouths, not one. */
@@ -190,7 +194,7 @@ export const DAY_CUES = {
 export const DAY_BED = {
   breeze: { gain: 0.16, lowHz: 380, highHz: 1300, gustSeconds: [4, 11], least: 0.35 },
   /** Bird calls: each song is a few sine sweeps; this many a second on average, from anywhere left to right. */
-  birds: { perSecond: 0.55, gain: 0.11, songs: 5, lowHz: 2200, highHz: 5600, farGain: 0.4 },
+  birds: { perSecond: 0.55, gain: 0.11, songs: 5, lowHz: 2200, highHz: 5600, farGain: 0.4, nearHz: 9000, farHz: 4000 },
   /** The crowd's murmur: its gain reaches `gain` at `fullGuests` on the walk, as the square root. */
   crowd: { gain: 0.45, fullGuests: 120, mouths: 6, formants: [520, 1100, 2300], formantQ: 2.2, syllableHz: [2.5, 5.5], laughsPerSecond: 0.12 },
   /** A guest laughing or a child squealing over the murmur: a few voiced bursts, at the crowd's share of `laughsPerSecond`. */
@@ -217,7 +221,7 @@ export const NIGHT_BED = {
   /** Far calls that place the animals: one every this many seconds from an animal at least `minMetres` away. */
   calls: { everySeconds: [14, 34], minMetres: 35, volume: 0.9 },
   /** The dome and the tunnel after the claw: the room's hum, its dying screens. */
-  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3 },
+  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3, sparkHz: 3000 },
 } as const
 
 /**
@@ -247,6 +251,10 @@ export const TUNE = {
   reuse: 0.7,
   /** Chance a section is a rest: only the marimba's chords for its first phrase, the tune breathing. */
   breather: 0.25,
+  /** After a section, this chance of a rest of so many bars with no tune at all: the park alone. */
+  rest: { chance: 0.35, bars: [4, 12] },
+  /** Chance each upper layer (oom-pah, bells, shaker) plays a section, once the park has grown to it. */
+  layerChance: 0.7,
   /** Rhythms of a bar of melody, in beats from the bar's start, and their lengths. */
   rhythms: [
     [[0, 1], [1, 1], [2, 1]],

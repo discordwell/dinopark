@@ -163,7 +163,7 @@ function tyrannosaurus(s: Strike, angry: boolean): void {
   if (angry) {
     const growl = shaper(s.ctx, 4)
     const g = gain(s.ctx, 0.4)
-    throb.connect(growl).connect(filter(s.ctx, 'bandpass', 700, 1.2)).connect(g).connect(s.out)
+    throb.connect(growl).connect(filter(s.ctx, 'bandpass', c.growlHz, 1.2)).connect(g).connect(s.out)
   }
 }
 
@@ -275,11 +275,11 @@ const roar: Voice = (s, kind) => {
 const hurt: Voice = (s, kind) => {
   const v = VOICES.hurt
   const k = kind ?? 'velociraptor'
-  const yelp = osc(s, 'sawtooth', 300 * v.up / sizeOf(k) ** 0.5, s.t, v.seconds)
-  yelp.frequency.exponentialRampToValueAtTime(200 / sizeOf(k) ** 0.5, s.t + v.seconds)
+  const yelp = osc(s, 'sawtooth', (v.hz * v.up) / sizeOf(k) ** 0.5, s.t, v.seconds)
+  yelp.frequency.exponentialRampToValueAtTime(v.toHz / sizeOf(k) ** 0.5, s.t + v.seconds)
   const env = envelope(s.ctx)
   strike(env.gain, s.t, 1, 0.004, v.seconds)
-  yelp.connect(filter(s.ctx, 'bandpass', 1400, 2)).connect(env).connect(s.out)
+  yelp.connect(filter(s.ctx, 'bandpass', v.bandHz, 2)).connect(env).connect(s.out)
 }
 
 const die: Voice = (s, kind) => {
@@ -402,7 +402,7 @@ const memberDie: Voice = (s) => {
   const { source, level } = formantVoice(s, v.hz, v.formants, 5, s.t, v.seconds)
   source.frequency.setValueAtTime(v.hz * 1.2, s.t)
   source.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
-  vibrato(s, source, 9, 40, v.seconds)
+  vibrato(s, source, v.breakHz, v.breakCents, v.seconds)
   swell(level.gain, s.t, 3, 0.03, v.seconds, v.seconds * 0.6)
 }
 
@@ -446,7 +446,7 @@ const shot: Voice = (s) => {
   const boom = noise(s, s.t, v.bodySeconds)
   const bo = envelope(s.ctx)
   strike(bo.gain, s.t, 0.8, 0.001, v.bodySeconds)
-  boom.connect(filter(s.ctx, 'lowpass', 400)).connect(bo).connect(s.out)
+  boom.connect(filter(s.ctx, 'lowpass', v.boomHz)).connect(bo).connect(s.out)
 }
 
 const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
@@ -505,7 +505,7 @@ const refill: Voice = (s) => {
 
 function radioVoice(s: Strike, seconds: number): void {
   const v = VOICES.radio
-  tick(s, 2500, v.squelchSeconds, 0.6, 0.5)
+  tick(s, v.squelchHz, v.squelchSeconds, 0.6, 0.5)
   const t = s.t + v.squelchSeconds
   const band = gain(s.ctx, 1)
   const lo = filter(s.ctx, 'highpass', v.bandLowHz)
@@ -514,8 +514,8 @@ function radioVoice(s: Strike, seconds: number): void {
   const hissy = noise(s, t, seconds)
   hissy.connect(gain(s.ctx, 0.15)).connect(band)
   const syll = tremolo({ ...s, t }, v.syllableHz * (0.8 + s.rng() * 0.4), 1, seconds, 'triangle')
-  const { source, level } = formantVoice({ ...s, out: syll }, v.voiceHz, [650, 1400, 2400], 4, t, seconds)
-  vibrato({ ...s, t }, source, 3, 80, seconds)
+  const { source, level } = formantVoice({ ...s, out: syll }, v.voiceHz, v.formants, 4, t, seconds)
+  vibrato({ ...s, t }, source, v.wobbleHz, v.wobbleCents, seconds)
   swell(level.gain, t, 2.5, 0.02, seconds, 0.04)
   syll.connect(band)
 }
@@ -611,7 +611,7 @@ const till: Voice = (s) => {
   const drawer = noise(s, s.t, v.drawerSeconds)
   const de = envelope(s.ctx)
   swell(de.gain, s.t, 0.25, 0.02, v.drawerSeconds, 0.05)
-  drawer.connect(filter(s.ctx, 'bandpass', 900, 1)).connect(de).connect(s.out)
+  drawer.connect(filter(s.ctx, 'bandpass', v.drawerHz, 1)).connect(de).connect(s.out)
   struck(later(s, v.drawerSeconds), v.bellHz, v.partials.map((r, i) => [r, 1 / (i + 1), v.seconds / (i + 1)] as const), 0.6)
   tick(later(s, v.drawerSeconds + 0.12), v.coinHz, 0.05, 0.5, 9)
 }

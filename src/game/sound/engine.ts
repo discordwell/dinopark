@@ -49,6 +49,9 @@ export function placeCue(cue: SoundCue, listener: Listener | null): { readonly g
   return { gain, pan }
 }
 
+/** Which cues count as the same sound started again: by name, and for a placed one the metre it comes from. */
+export const repeatKey = (cue: SoundCue): string => (cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound)
+
 export interface Engine {
   /** The scene now: starts, stops and feeds the beds and the tune. Call it often (every frame, or every slice offline). */
   update(scene: SoundScene, listener: Listener | null, now: number): void
@@ -98,27 +101,39 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   mute.connect(limiter)
   const master = gain(ctx, MIX.master)
   master.connect(mute)
+  // Everything but your death passes through the world, which your death ducks so it lands.
+  const world = gain(ctx, 1)
+  world.connect(master)
   // One reverb input, switched to the space you are in.
   const reverb = gain(ctx, 1)
   const sends = Object.fromEntries(
     (Object.keys(SPACES) as (keyof typeof SPACES)[]).map((name) => {
       const send = gain(ctx, 0)
-      reverb.connect(send).connect(new ConvolverNode(ctx, { buffer: impulse(ctx, SPACES[name], rng), disableNormalization: true })).connect(gain(ctx, SPACES[name].gain)).connect(master)
+      reverb.connect(send).connect(new ConvolverNode(ctx, { buffer: impulse(ctx, SPACES[name], rng), disableNormalization: true })).connect(gain(ctx, SPACES[name].gain)).connect(world)
       return [name, send]
     }),
   ) as Record<keyof typeof SPACES, GainNode>
   const bus = (level: number): GainNode => {
     const g = gain(ctx, level)
-    g.connect(master)
+    g.connect(world)
     return g
   }
   const cues = bus(MIX.buses.cues)
+  // A pack hissing round you: every hiss through one compressor, so one near hiss is the loudest
+  // thing in its moment and six at once are a pack, not a wall.
+  const P = MIX.pack
+  const pack = new DynamicsCompressorNode(ctx, { threshold: P.thresholdDb, knee: P.kneeDb, ratio: P.ratio, attack: P.attack, release: P.release })
+  pack.connect(gain(ctx, P.makeup)).connect(cues)
+  /** Your death, over the ducked world. */
+  const top = gain(ctx, MIX.buses.cues)
+  top.connect(master)
+  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : sound === 'player.die' ? top : cues)
   const buses = { tune: bus(MIX.buses.tune), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
   buses.tune.connect(gain(ctx, PLACE.wetNear)).connect(reverb)
 
   let listener: Listener | null = null
   /** The node a sound at `at` plays into, carrying its volume, distance, side and the space's share of it. */
-  function place(cue: SoundCue): { readonly node: AudioNode; readonly heard: Heard } {
+  function place(cue: SoundCue, into: AudioNode = cues): { readonly node: AudioNode; readonly heard: Heard } {
     const heard = hearCue(cue, listener)
     const input = gain(ctx, heard.gain)
     const wet = cue.at && listener ? PLACE.wetNear + (PLACE.wetFar - PLACE.wetNear) * Math.min(1, heard.metres / PLACE.wetMetres) : PLACE.wetUnplaced
@@ -126,7 +141,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const share = cue.volume > 0 ? heard.gain / cue.volume : 1
     input.connect(gain(ctx, wet / Math.sqrt(Math.max(share, 1e-4)))).connect(reverb)
     if (!cue.at || !listener) {
-      input.connect(cues)
+      input.connect(into)
       return { node: input, heard }
     }
     const air = heard.metres > PLACE.airMetres ? Math.max(PLACE.minAirHz, (PLACE.airHz * PLACE.airMetres) / heard.metres) : PLACE.openHz
@@ -146,7 +161,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       node.connect(merger, 0, ear)
     }
-    merger.connect(cues)
+    merger.connect(into)
     return { node: input, heard }
   }
   const hearing: Hearing = { place: (at, volume) => place({ sound: 'animal.call', at: at && { x: at.x, y: 0, z: at.z }, volume }).node, reverb }
@@ -263,10 +278,19 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       listener = heardBy ?? listener
       // The same sound from the same place is not started twice at once (your footsteps arrive every
       // tick); four animals hissing at once from four places are four hisses.
-      const key = cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound
+      const key = repeatKey(cue)
       if (now - (lastStarted.get(key) ?? -Infinity) < MIX.repeatSeconds) return null
       lastStarted.set(key, now)
-      const { node, heard } = place(cue)
+      const { node, heard } = place(cue, intoOf(cue.sound))
+      if (cue.sound === 'player.die') {
+        // R80: your death is heard over everything: the world drops away under it and comes back.
+        const D = MIX.deathDuck
+        world.gain.cancelScheduledValues(now)
+        world.gain.setValueAtTime(world.gain.value, now)
+        world.gain.linearRampToValueAtTime(D.to, now + D.downSeconds)
+        world.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
+        world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
+      }
       const s: Strike = { ctx, out: node, t: now, rng }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint')
       if (own) {
