@@ -83,7 +83,8 @@ export interface CameraView {
 export interface Prompt {
   /** What pressing interact does here, e.g. "Throw the breaker", "Refill and save". */
   readonly text: string
-  readonly key: 'interact' | 'choose' | 'any'
+  /** `press`: one press of interact does it (R62, a station's door); `interact`: it is held. */
+  readonly key: 'interact' | 'press' | 'choose' | 'any'
   /** For the strongpoint choice: the two options, or one when contain is not earned. */
   readonly options: readonly ('contain' | 'escape')[]
 }

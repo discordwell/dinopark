@@ -19,6 +19,7 @@ import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
+import { waitOrCome } from '../breach/party.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -462,6 +463,11 @@ export function promptOf(act: BreachAct): Prompt | null {
   const relay = level.relays.find((r, i) => !b.relaysOn[i] && near(r.cell))
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
+  // R62: at a station's door, what use would do there, asked of the rule itself (party.ts waitOrCome is pure).
+  const said: GameEvent[] = []
+  waitOrCome(level, b, said)
+  if (said.some((e) => e.kind === 'memberWaits')) return { text: 'Wait here', key: 'press', options: [] }
+  if (said.some((e) => e.kind === 'memberJoined')) return { text: 'Come with me', key: 'press', options: [] }
   return null
 }
 
