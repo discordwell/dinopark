@@ -5,7 +5,12 @@
 export const OPERATIONS = {
   /** r46 */
   days: 6,
-  secondsPerDay: 30,
+  /**
+   * R93: a day nothing asks the player about passes by itself in seconds. It was 30, and a fourth
+   * stranger spent 13 minutes watching six days go by with nothing to do in them. A siren stops the
+   * clock from inside the day whatever its length, and teams walk by their own clock.
+   */
+  secondsPerDay: 10,
   /** r48 */
   minBreaches: 2,
   maxConsoleBreaches: 4,

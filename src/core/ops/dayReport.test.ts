@@ -76,17 +76,15 @@ describe('R68: a day ends with something that happened', () => {
     expect(breachDay.ops.report.moved.unit).toBe('seconds')
   })
 
-  it('the report is gone once the next day starts', () => {
-    const ended = daysOf(2)[0]
-    expect(ended?.ops.report).toBeTruthy()
-    if (!ended) return
-    const command = ordersToCommand(ended, orders)
-    expect(command?.kind).toBe('startDay')
-    const next = advanceOperations(ended, { kind: 'tick', input: { command } })
+  it('R93: the report stays up while the next day runs, until that day ends', () => {
+    const [first, second] = daysOf(2)
+    expect(first?.ops.report).toBeTruthy()
+    if (!first || !second) return
+    const next = advanceOperations(first, { kind: 'tick', input: { command: null } })
     expect(next.ok && next.state.act === 'operations').toBe(true)
     if (!next.ok || next.state.act !== 'operations') return
     expect(next.state.ops.phase.phase).toBe('day')
-    expect(next.state.ops.report ?? null).toBeNull()
-    expect(consoleView(next.state, []).dayReport).toBeNull()
+    expect(consoleView(next.state, []).dayReport).toEqual(first.ops.report)
+    expect(second.ops.report?.day).toBe(2)
   })
 })

@@ -153,6 +153,12 @@ export const CONSOLE_LINES = {
   guestHurt: 'A guest got hurt. The papers will have it by morning.',
 } as const
 
+/** R93: Series B as a moment on the console: its money and what it is for. `{amount}`, `{next}` (the day it waits for). */
+export const SERIES_B_MOMENT = {
+  title: 'Series B',
+  line: '{amount} from the board. Build with it before day {next}.',
+} as const
+
 /** R70: who a loose animal puts at risk, said in the siren's line. `{place}` is the viewing point facing it. */
 export const LOOSE_RISK = {
   guests: 'Guests at the {place} are in reach.',

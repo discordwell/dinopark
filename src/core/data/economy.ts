@@ -225,4 +225,8 @@ export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
   turnedAway: 'turned away',
   order: 'order',
   loop: 'no walking back',
+  seriesB: 'Series B',
+  guestsHurt: 'guests hurt',
+  keeperHurt: 'keeper hurt',
+  animalShot: 'animal shot',
 }

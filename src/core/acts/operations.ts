@@ -2,8 +2,8 @@
  * Unit `ops`. The operations act (r46 to r56, R8, R9): console days at 30 Hz, alarms, teams,
  * stun or lethal, rebuilding between days, a day's risk in a near seat (R39), and the bell.
  *
- * Before the first day `ops.day` is `firstDay - 1` (no day played yet) and the act waits between
- * days. A day's clock stops while an alarm waits for a dispatch (section 6: "the day pauses"),
+ * Before the first day `ops.day` is `firstDay - 1` (no day played yet). R93: a day begins by itself
+ * on the first tick that runs the clock, unless something waits for the player between days. A day's clock stops while an alarm waits for a dispatch (section 6: "the day pauses"),
  * and the day ends only once every breach on it is resolved. `ops.schedule` holds the breaches of
  * the day that have not yet sounded.
  */
@@ -23,7 +23,7 @@ import { createRng } from '../rng.ts'
 import { gateCell, hurtChance, incidentView, injuredMembers, injuryChance, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
 import { dayReport } from '../ops/dayReport.ts'
 import { rollDay, TICKS_PER_DAY } from '../ops/schedule.ts'
-import { seriesBDue, seriesBFor } from '../ratings/funding.ts'
+import { seriesBDue, seriesBFor, seriesBToSpend } from '../ratings/funding.ts'
 import { ringBell } from './ipo.ts'
 
 /** A team's progress counts as arrived within this much of the gate (float steps of 1/TICK_HZ). */
@@ -79,8 +79,21 @@ export function advanceOperations(act: OperationsAct, input: OperationsInput): A
     const step = applyConsole(current, command, events)
     if (!step.ok) return { ok: false, state: act, refusal: step.refusal }
     current = step.act
+    return { ok: true, state: runTick(current, events), events }
   }
-  return { ok: true, state: runTick(current, events), events }
+  return { ok: true, state: runTick(quietDayBegins(current, events), events), events }
+}
+
+/**
+ * R93: a day stops only for something the player decides. Between days the next day begins by
+ * itself, on a tick that carries no command, unless the player paused, Series B waits to be spent,
+ * or the week is over and the bell waits. A siren stops a day from inside it (section 6).
+ */
+function quietDayBegins(act: OperationsAct, events: GameEvent[]): OperationsAct {
+  const { ops } = act
+  if (ops.phase.phase !== 'betweenDays' || ops.speed === 0 || ops.day >= ops.lastDay || seriesBToSpend(act)) return act
+  const step = startDay(act, events)
+  return step.ok ? step.act : act
 }
 
 function bellRefusal(act: OperationsAct): GameRefusal | null {
@@ -130,7 +143,8 @@ function startDay(act: OperationsAct, events: GameEvent[]): Step {
   if (act.ops.day >= act.ops.lastDay) return { ok: false, refusal: { code: 'noDaysLeft' } }
   const day = act.ops.day + 1
   // r52: yesterday's kills are replaced overnight, so every pen rolls today.
-  const opsToday: OperationsState = { ...act.ops, day, replacing: [], alarms: [], phase: { phase: 'day', tickInDay: tickOf(0) }, report: null }
+  // R93: yesterday's report stays on screen while the day runs, until today's replaces it.
+  const opsToday: OperationsState = { ...act.ops, day, replacing: [], alarms: [], phase: { phase: 'day', tickInDay: tickOf(0) } }
   const schedule = rollDay(act.seed, act.park, act.risk, opsToday, day)
   let next: OperationsAct = { ...act, ops: { ...opsToday, schedule } }
   events.push({ kind: 'dayStarted', day })

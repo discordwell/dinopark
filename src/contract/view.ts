@@ -489,8 +489,20 @@ export interface ConsoleView {
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
-  /** R68: between days, what the day that ended came to: one line, one number, one cell; null while a day runs and before the first. */
+  /** R68: what the last day that ended came to: one line, one number, one cell; R93: it stays up while the next day runs. Null before the first. */
   readonly dayReport: DayReport | null
+  /**
+   * R93: Series B as a moment, while it waits to be spent after day three: its money and what it is
+   * for, e.g. { amountM: 73, title: 'Series B', line: '$73M from the board. Build with it before day 4.' }.
+   * The clock waits for it: the next day starts when the player says. Null otherwise.
+   */
+  readonly seriesB: { readonly amountM: number; readonly title: string; readonly line: string } | null
+  /**
+   * R93: every move of the value this week, oldest first, with its cause in a word (VALUE_CAUSES):
+   * e.g. { day: 3, deltaM: 72.7, word: 'Series B' }, { day: 5, deltaM: -95.3, word: 'guests hurt' }.
+   * The value never moves during the week without one of these.
+   */
+  readonly moves: readonly { readonly day: number; readonly deltaM: number; readonly word: string }[]
   readonly sounds: readonly SoundCue[]
 }
 

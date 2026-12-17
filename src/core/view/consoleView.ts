@@ -11,12 +11,22 @@ import { SPECIES } from '../data/species.ts'
 import { cellX, cellY } from '../ids.ts'
 import { atRisk, hurtChance, injuryChance, looseCell, teamRoute } from '../ops/response.ts'
 import { penSide } from '../park/footprint.ts'
-import { drill, gateReport, isBoltHole, sirenCostsM } from '../ratings/funding.ts'
+import { drill, gateReport, isBoltHole, seriesBToSpend, sirenCostsM, weekMoves } from '../ratings/funding.ts'
+import { SERIES_B_MOMENT } from '../data/advisor.ts'
+import { VALUE_CAUSES } from '../data/economy.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
 import { commandCenters, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
+
+/** R93: Series B while it waits to be spent: what the board paid and what it is for. */
+function seriesBMoment(act: OperationsAct): ConsoleView['seriesB'] {
+  if (!seriesBToSpend(act)) return null
+  const amountM = act.park.rounds.find((r) => r.kind === 'seriesB')?.amountM ?? 0
+  const line = SERIES_B_MOMENT.line.replace('{amount}', `$${Math.round(amountM)}M`).replace('{next}', String(act.ops.day + 1))
+  return { amountM, title: SERIES_B_MOMENT.title, line }
+}
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
 
 /** A point along a route of cells, `progress` cells from its start, as fractional cell coordinates (centres at +0.5). */
@@ -185,7 +195,9 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRingBell: lastDayDone,
     drill: made.drill,
     advice: consoleAdvice(act),
-    dayReport: betweenDays ? (ops.report ?? null) : null,
+    dayReport: ops.report ?? null,
+    seriesB: seriesBMoment(act),
+    moves: weekMoves(park, act.risk).map((m) => ({ day: m.day, deltaM: m.deltaM, word: VALUE_CAUSES[m.cause] })),
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ),
     sounds: soundsOf(events),
   }
