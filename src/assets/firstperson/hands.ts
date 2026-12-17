@@ -10,11 +10,11 @@ function arm(root:T.Group,s:number) {
   sleeve.scale.set(.79,1,.79)
   sleeve.name='sleeve'+s
   upper.name='upper'+s
-  const profile=[[.025,-.043],[.069,-.020],[.080,.035],[.092,.117],[.089,.17],
+  const profile=[[0,-.048],[.025,-.043],[.069,-.020],[.080,.035],[.092,.117],[.089,.17],
     [.073,.268],[.069,.297],[.071,.311],[.060,.341],[.058,.394]]
   const cloth=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),16)
   part(sleeve,m,cloth,founderCloth)
-  oval(upper,m,founderCloth,[0,.14,0],[.090,.183,.09])
+  oval(upper,m,founderCloth,[0,.14,0],[.077,.181,.077],16)
   rod(sleeve,m,'#ad8568',[0,.317,0],[0,.327,0],.067,.066,16)
   rod(sleeve,m,'#f1dcb5',[0,.33,0],[0,.397,0],.066,.061,16)
   rod(sleeve,m,founderCoral,[0,.370,0],[0,.397,0],.064,.062,16)
@@ -64,14 +64,18 @@ export const hands=rigidAsset('fp.hands',fpLengths,root=>{
       sleeve.position.set(s*(s>0?.355:.28),s>0?-.386:-.41,s>0?-.20:-.28)
       if(s>0 && clip==='idle') sleeve.position.set(.44,-.285,-.30)
       if(s<0 && clip==='throw') {
-        sleeve.position.x-=.18*action
-        sleeve.position.y+=.35*action
-        sleeve.position.z-=.04*action
+        // Lead with the elbow. The upper sleeve comes in from below the
+        // camera while the cuff cuts across the frame after release.
+        const reach=T.MathUtils.smoothstep(t/fpLengths.throw,.24,releaseTime)
+        sleeve.position.x-=(.115-.028*reach)*action
+        sleeve.position.y+=(.36-.037*reach)*action
+        sleeve.position.z-=(.028+.084*reach)*action
       }
       // Keep the withdrawing hand low at the ribs during a panel reach or cast.
       if(s>0 && (clip==='throw'||clip==='interact')) target.set(.31,-.33,-.405)
       upper.position.copy(shoulder)
-      delta.copy(sleeve.position).sub(shoulder)
+      if(s<0 && clip==='throw') upper.position.x+=.18*action
+      delta.copy(sleeve.position).sub(upper.position)
       upper.scale.y=delta.length()/.28
       upper.quaternion.setFromUnitVectors(axis,delta.normalize())
       delta.copy(target).sub(sleeve.position)
