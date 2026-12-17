@@ -1,4 +1,5 @@
 import { Color, PlaneGeometry } from 'three'
+import { halo, spill } from '../kit/practicals.ts'
 import { part } from '../kit/forms.ts'
 import { cream, foot, steel, structure, tunnelSection } from '../kit/buildings.ts'
 
@@ -27,6 +28,7 @@ export const moat = structure('ground.moat', b => {
     return `face(vec2(${z0.toFixed(3)},${z1.toFixed(3)}),${y0.toFixed(3)},${gradient.toFixed(4)},
                  vec3(${pigment}),trenchPoint,ray,reach,pigment,grade);`
   }).join('\n')
+  b.m.customProgramCacheKey=()=>'illuminated-moat'
   b.m.onBeforeCompile=shader=>{
     const vary='varying float marker; varying vec3 trenchPoint; varying vec3 trenchRay; varying float opening;\n'
     shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
@@ -52,11 +54,12 @@ export const moat = structure('ground.moat', b => {
       #include <color_fragment>
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.85,.77),marker);
       float grade=0.;
+      vec3 hit=trenchPoint;
       if(opening>.5){
         vec3 ray=-normalize(trenchRay), pigment=vec3(.22,.24,.18);
         float reach=1000.;
         ${faces}
-        vec3 hit=trenchPoint+min(reach,30.)*ray;
+        hit=trenchPoint+min(reach,30.)*ray;
         float stain=sin(hit.x*3.1+hit.y*8.+1.8*sin(hit.z*2.3+hit.x*.95));
         float seam=1.-smoothstep(.008,.027,abs(fract(hit.x+.5)-.5));
         pigment*=.92+.08*stain-.22*seam;
@@ -78,20 +81,37 @@ export const moat = structure('ground.moat', b => {
        float pair=min(abs(trenchPoint.x+2.24),abs(trenchPoint.x-1.84));
        float lip=min(abs(trenchPoint.z+.98),abs(trenchPoint.z+3.735));
        float scatter=exp(-5.*pair*pair-12.*lip*lip);
-       totalEmissiveRadiance+=marker*vec3(2.8,5.2,4.1)+vec3(.074,.21,.16)*scatter;`)
+       // Shade the actual ray hit on the *opposite* bank. Broaden the paired
+       // beams down the cut and keep the drain dark below the last ledge.
+       float offset=abs(mod(hit.x+.2,4.)-2.);
+       float depth=max(-hit.y,0.);
+       float width=.78+.25*depth;
+       float beam=exp(-offset*offset/(width*width))*(1.-smoothstep(.55,2.28,depth));
+       float wash=opening*(.19+.88*beam)*(.87+.13*cos(17.*depth))*exp(-1.75*depth);
+       #ifndef USE_ENVMAP
+         wash*=.17;
+       #endif
+       totalEmissiveRadiance+=marker*vec3(4.1,8.,6.4)+vec3(.18,.62,.49)*scatter
+         +wash*vec3(.39,1.94,1.47)*(.23+diffuseColor.rgb);`)
   }
-  part(b.g,b.m,new PlaneGeometry(8,2.77).rotateX(-Math.PI/2),'#ff00ff',[0,.075,-2.36])
+  part(b.g,b.m,new PlaneGeometry(8,2.77).rotateX(-Math.PI/2),'#ff00ff',[0,.069,-2.36])
   for(const [z0,y0,z1,y1,color] of courses){
     tunnelSection(b,[[z0,y0],[z1,y1],[z1,y1-.04],[z0,y0-.04]],-4,4,color)
   }
   for(let i=0;i<8;i++){
-    b.box(i%3 ? '#beb99b' : '#a8ae94',[-3.5+i,.065,-3.735],[.991,.17,.25])
-    b.box(foot,[-3.5+i,.065,-.98],[.99,.17,.24])
+    b.box(i%3 ? '#beb99b' : '#a8ae94',[-3.5+i,.033,-3.735],[.991,.108,.25])
+    b.box(foot,[-3.5+i,.033,-.98],[.99,.108,.24])
   }
   for(const x of [-2.51,-1.97,1.57,2.11]){
     for(const z of [-3.734,-.982]){
-      b.box('#00ffff',[x,.11,z],[.27,.10,z < -2 ? .252 : .244])
+      const inward=z < -2 ? 1 : -1
+      b.box(steel,[x,.129,z],[.39,.067,.29])
+      b.box('#00ffff',[x,.096,z+inward*.13],[.33,.13,.145]).rotation.x=inward*.36
+      halo(b,[x,.14,z+inward*.17],'#97ffdf',1.29,.56)
     }
+  }
+  for(const x of [-2.24,1.84]) {
+    for(const z of [-3.89,-.83]) spill(b,[x,.026,z],'#76e8cf',3.36,2.14,.36)
   }
   for (const x of [-4,3.87]) {
     // Short returns protect the ends of both copings where a bay turns a corner.
