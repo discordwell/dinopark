@@ -246,19 +246,24 @@ export function person(name: AssetName, w: Wardrobe) {
     const fall=keeper ? [.20,.56,-1.54] : guest ? [1.57,-.05,.02] :
         founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
     const pose: Pose=(b,clip,u)=>{
-      const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', gait=run||clip==='walk'
+      const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', walk=clip==='walk', gait=run||walk
       const dead=clip==='death'?smooth((u-.05)/.43):0
       const dive=clip==='tackle'?Math.sin(Math.PI*u)**2:0
       const aim=Number(clip==='aim'||clip==='fire'), kick=clip==='fire'?Math.sin(Math.PI*u)**6:0
       const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=Number(clip==='interact')
       const resting=detail && clip==='idle' ? idleTurn : 0
-      const load=gait?Math.cos(phase):.45*Math.cos(phase)+resting
-      const hipY=(gait ? (run?.874:.898)+.012*Math.cos(2*phase) : .884+.004*breath)
+      const load=walk?-Math.cos(phase):run?Math.cos(phase):.45*Math.cos(phase)+resting
+      const standing=clip==='idle'||!!wave||!!reach
+      // The soles sit at different heights below the ankle. Rise over the planted
+      // heel, then lower the hip for the longer reach during double support.
+      const ankle=walk||standing ? (guest?.077:.084) : .09
+      const hipY=(walk ? ankle+.809-.022*breath**2 : standing ? ankle+.807+.001*breath :
+        run ? .874+.012*Math.cos(2*phase) : .884+.004*breath)
         -(keeper?.502:founder?.616:detail?.636:.62)*dead-.36*wait+.09*dive-.046*aim
-      b[hip]!.position.set(.025*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
+      b[hip]!.position.set((walk?.058:.025)*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
       b[hip]!.rotation.set(fall[0]!*dead+1.27*dive,fall[1]!*dead,fall[2]!*dead-.29*dive)
-      b[chest]!.rotation.set((run?.40:gait?.075:keeper?.08:founder?-.04:.012)+.015*breath+
-        .28*reach-.32*kick+.19*panic, (gait?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive+.34*dead,
+      b[chest]!.rotation.set((run?.40:walk?.115:standing?.035:keeper?.08:founder?-.04:.012)+.015*breath+
+        .28*reach-.32*kick+.19*panic, (walk?.09*breath:run?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive+.34*dead,
         .027*load-.21*wave+.20*dead)
       b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
         -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic+.24*reach, .21*dead+.13*aim)
@@ -297,12 +302,13 @@ export function person(name: AssetName, w: Wardrobe) {
         // Mid-cycle is mid-stance on one side and heel recovery on the other.
         const step=(u+(s>0?.5:0)+(run?.17:.31))%1, stance=run?.43:.62
         const swing=T.MathUtils.clamp((step-stance)/(1-stance),0,1)
-        const lift=gait?Math.sin(Math.PI*swing)*(run?.32:.123):0
+        const lift=gait?Math.sin(Math.PI*swing)*(run?.32:.102):0
         const stride=run?.72:.38
         const z=gait?(step<stance?.5-step/stance:-.5+smooth(swing))*stride
-          +(run?-.41:.128)*Math.sin(Math.PI*swing) : s*(.044+resting*.29)-s*(.23*aim+.30*wait)
-        const dy=hipY-.09-lift
-        const knee=2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
+          +(run?-.41:.112)*Math.sin(Math.PI*swing) : s*(.044+resting*.13)-s*(.23*aim+.30*wait)
+        const dy=hipY-ankle-lift
+        const knee=walk||standing ? Math.max(0,2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.81036,0,1))-.059)
+          : 2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
         const upper=-Math.atan2(z,dy)-knee/2
         const fold=keeper?(s<0?1.95:.58):guest?(s<0?.60:.12):founder?(s>0?1.1:.29):.26
         b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(guest?.18+s*.09:keeper?-.55+s*.20:founder?-.32-s*.18:-.27-s*.23)*dead+(.07+s*.32)*dive,
@@ -316,10 +322,11 @@ export function person(name: AssetName, w: Wardrobe) {
           b[foot]!.rotation.x=-.54
         }
         const signal=s>0?wave:0, working=s<0?reach:0
-        const rest=keeper?-.26:founder?-.14:guest?.09:-.08
-        b[arm]!.rotation.set(rest+(gait?s*Math.cos(phase)*(run?.91:.56):0)-.92*aim-.99*working-
+        const rest=walk?.135:standing?.07:keeper?-.26:founder?-.14:guest?.09:-.08
+        const swingArm=walk?s*(.36*breath-.19*load):run?s*Math.cos(phase)*.91:0
+        b[arm]!.rotation.set(rest+swingArm-.92*aim-.99*working-
           .21*signal-1.01*panic-(2.30+s*.24)*dive+(.24+s*.56)*dead-.24*wait-.20*kick,
-          -s*.48*aim,s*(.105-.25*aim+2.48*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
+          -s*.48*aim,s*((walk?.071:.105)-.25*aim+2.48*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
         b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-.81*working-1.21*wait-
           .13*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
           -s*1.08*wait-s*.30*aim,s*(signal*(.74+.26*Math.cos(phase))-.20*working))
@@ -351,7 +358,10 @@ export function person(name: AssetName, w: Wardrobe) {
           reachGrip(b,s,arm,elbow,grip)
           b[wrist]!.rotation.x=-.27
         }
-        b[knuckles]!.rotation.x=-1.68*(1-Math.max(signal,dive,panic,working))
+        const loose=(standing||walk) && !signal && !working && !(detail&&held)
+        if(loose) b[wrist]!.rotation.set(.04,s*1.32,0)
+        b[knuckles]!.scale.x=loose?.79:1
+        b[knuckles]!.rotation.x=loose?.42:-1.68*(1-Math.max(signal,dive,panic,working))
 
       }
     }
