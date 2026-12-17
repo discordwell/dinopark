@@ -20,7 +20,9 @@ import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
 import { capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
-import { cellCentre, levelNav } from './geometry.ts'
+import { buildingDoor, cellCentre, levelNav } from './geometry.ts'
+import { buildingRefusals } from '../core/park/commands.ts'
+import { buildingCells } from '../core/park/footprint.ts'
 
 const LIVE = true
 const test = pending('level', LIVE)
@@ -492,5 +494,21 @@ describe('R60: the first rifle is not at the door', () => {
         }
       }
     })
+  })
+})
+
+describe('R39: the command centers you did not sit in (the builder lane\'s ask of 2026-12-17 10:22Z)', () => {
+  it('each stands closed in the level: its cells block, its door cell is a dark refuge, and you are not born there', () => {
+    const park = buildPark(PLANS.CAREFUL)
+    const corner = Array.from({ length: 30 * 20 }, (_, i) => i as SiteCell).find((c) => buildingRefusals(park, 'bunker', c).length === 0)
+    expect(corner).toBeDefined()
+    const two = { ...park, otherCenters: [corner as SiteCell] }
+    const level = generateBreachLevel(two, riskOf(PLANS.CAREFUL), seedOf(1))
+    const door = buildingDoor(two, 'bunker', corner as SiteCell).inside
+    expect(level.closedCenters).toEqual([{ corner, door }])
+    for (const c of buildingCells('bunker', corner as SiteCell)) expect(level.grid[c]).toBe(c === door ? 'bunker' : 'blocked')
+    expect(level.geometry.safeZones).toContainEqual(expect.objectContaining({ kind: 'center', cell: door }))
+    expect(level.bunker).toBe(park.bunker)
+    expect(level.stations.map((s) => s.cell)).not.toContain(door)
   })
 })

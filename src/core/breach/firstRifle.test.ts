@@ -38,3 +38,19 @@ describe('R60: dark stations', () => {
     expect([breach.armed, breach.rounds > 0, breach.flares, breach.withYou.length]).toEqual([true, true, 1, 1])
   })
 })
+
+describe('R39: a command center you did not sit in', () => {
+  test('is a dark refuge: entering saves and gives nothing', () => {
+    // The corridor's station cell stands in for the closed center's door: no station there, a center's door.
+    const centered: BreachLevel = {
+      ...lit,
+      stations: [],
+      closedCenters: [{ corner: cell(10, 9), door: cell(10, 10) }],
+      geometry: { ...lit.geometry, safeZones: lit.geometry.safeZones.map((z) => (z.cell === cell(10, 10) ? { ...z, kind: 'center' as const } : z)) },
+    }
+    const { breach, events } = enter(centered)
+    expect(breach.player.inside).toBe(cell(10, 10))
+    expect(events.map((e) => e.kind)).toEqual(['saved'])
+    expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
+  })
+})

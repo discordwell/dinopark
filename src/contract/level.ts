@@ -40,7 +40,7 @@ export interface LevelGeometry {
   readonly navCellSize: number
   readonly agentRadius: number
   /** Where nothing attacks (r73, r91): keeper tunnels, station and strongpoint interiors. */
-  readonly safeZones: readonly { readonly kind: 'underground' | 'station' | 'strongpoint'; readonly cell: SiteCell; readonly bounds: Bounds }[]
+  readonly safeZones: readonly { readonly kind: 'underground' | 'station' | 'strongpoint' | 'center'; readonly cell: SiteCell; readonly bounds: Bounds }[]
   /**
    * r74, R21: the share of walking speed on each site cell at night, by cell index: 1 on firm ground
    * (the walk, service roads, glass, gates, buildings, viewing points, beside a station), 0.7 on
@@ -137,6 +137,13 @@ export interface BreachLevel {
    * rounds and a flare.
    */
   readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[]; readonly dark: boolean }[]
+  /**
+   * R39 (the builder lane's ask of 2026-12-17 10:22Z): the command centers the player built and did
+   * not sit in, closed: each `corner` the building's as the park has it, `door` the cell inside its
+   * door, a dark refuge as a dark station is (it saves; nobody in it, nothing in its locker). Absent
+   * in levels made before.
+   */
+  readonly closedCenters?: readonly { readonly corner: SiteCell; readonly door: SiteCell }[]
   readonly detail: {
     readonly injured: readonly MemberId[]
     /** The cull (r63 as amended by R52): the member in the room, whom the claw takes, first. */

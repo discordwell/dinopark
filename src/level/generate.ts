@@ -23,7 +23,7 @@ import { buildingCells, keeperHatch, neighbours, penCells, straightCells } from 
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { ratePark } from '../core/ratings/rate.ts'
 import { createRng } from '../core/rng.ts'
-import { buildGeometry, buildingDoors, gateInside, isWalkStep, relayCellOf, spawnOf, walkSteps, type Door } from './geometry.ts'
+import { buildGeometry, buildingDoor, buildingDoors, gateInside, isWalkStep, relayCellOf, spawnOf, walkSteps, type Door } from './geometry.ts'
 
 export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed): BreachLevel {
   return generateWithDraws(park, risk, seed, {})
@@ -166,6 +166,13 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
     for (const c of buildingCells(kind, park[kind])) grid[c] = 'blocked'
     const door = doors[kind]
     grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : 'path'
+    doorOf.set(door.inside, door)
+  }
+  // R39: the command centers you did not sit in stand closed, entered by their doors.
+  for (const corner of park.otherCenters) {
+    for (const c of buildingCells('bunker', corner)) grid[c] = 'blocked'
+    const door = buildingDoor(park, 'bunker', corner)
+    grid[door.inside] = 'bunker'
     doorOf.set(door.inside, door)
   }
 
@@ -615,6 +622,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     strikeDistances: [...draws.strikeDistances],
     memberRolls: [...draws.memberRolls],
     stations,
+    closedCenters: park.otherCenters.map((corner) => ({ corner, door: buildingDoor(park, 'bunker', corner).inside })),
     detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered },
     rollCall,
     start: { rounds: AMMO.startRounds, flares: AMMO.startFlares },

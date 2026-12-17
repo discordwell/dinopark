@@ -666,7 +666,8 @@ export function nextBreachStep(
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
   if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 ? atStrongpoint : 'escape' })
 
-  const stations = [...level.stations.map((s) => s.cell), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  // R39: a closed command center is a refuge as a dark station is.
+  const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lockers = [...level.stations.filter((s) => !s.dark).map((s) => s.cell), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle.

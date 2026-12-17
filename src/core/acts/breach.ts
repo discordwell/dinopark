@@ -245,8 +245,9 @@ function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
 }
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
-  // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker.
-  if (level.stations.some((s) => s.cell === station && s.dark)) {
+  // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker; so is a
+  // command center you did not sit in (R39).
+  if (level.stations.some((s) => s.cell === station && s.dark) || (level.closedCenters ?? []).some((c) => c.door === station)) {
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }
