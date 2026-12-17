@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
+import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellCentreWorld, memberId, penId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -162,7 +162,15 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     const b = breachOf(hit.state).breach
     // R80: the death names the animal and where it stood, so the view can turn you to it; the restart
     // says whether you wake with a rifle, and none is heard by a player who has none.
-    expect(hit.events).toContainEqual(expect.objectContaining({ kind: 'hit', by: 'headline', at: { x: 3, z: 4 } }))
+    expect(hit.events).toContainEqual(expect.objectContaining({ kind: 'hit', by: 'headline', at: { x: 3, z: 4 }, you: { at: walked.breach.player.at, yaw: walked.breach.player.yaw } }))
+    // Asked by look (R80's death beat): while the screen shows the death and its red beat, W does nothing.
+    const held = { ...IDLE_INPUT, moveZ: 1, yawDelta: 0.3 }
+    let waking = hit.state
+    for (let i = 0; i < Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ); i++) waking = step(breachOf(waking), held).state
+    expect(breachOf(waking).breach.player.at).toEqual(b.player.at)
+    expect(breachOf(waking).breach.player.yaw).toBe(b.player.yaw)
+    const awake = step(breachOf(step(breachOf(waking), held).state), held)
+    expect(breachOf(awake.state).breach.player.at).not.toEqual(b.player.at)
     expect(hit.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: b.armed })
     expect(soundsFor(hit.events.filter((e) => e.kind === 'reloaded').map((e) => ({ ...e, armed: false }))).map((c) => c.sound)).not.toContain('rifle.reload')
     expect(soundsFor(hit.events.filter((e) => e.kind === 'reloaded').map((e) => ({ ...e, armed: true }))).map((c) => c.sound)).toContain('rifle.reload')

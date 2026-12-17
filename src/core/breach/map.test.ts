@@ -68,6 +68,14 @@ describe('R42, R56: the map', () => {
     expect(play(down, Math.round(MAP.circleAfterSeconds * TICK_HZ) - 3, raised).breach.map?.circle).toBeNull()
   })
 
+  test('asked by look: the map says it has been held once after the opening, and not before', () => {
+    const act = actAt(corridorLevel(), 7, 10)
+    expect(act.breach.map?.heldOnce).toBeUndefined()
+    expect(play(act, 3).breach.map?.heldOnce).toBeUndefined()
+    const once = play(play(act, 2, raised), 3)
+    expect(once.breach.map?.heldOnce).toBe(true)
+  })
+
   test('R81: a warning near you knocks the map down, and it stays down until you let go of the key', () => {
     const level = corridorLevel()
     const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }

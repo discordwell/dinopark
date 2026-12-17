@@ -81,7 +81,8 @@ export const COMPANION = {
   watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
   responders: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus', 'stegosaurus', 'triceratops', 'diplodocus'],
   fanDegrees: 15,
-  stepInMetres: 1,
+  /** 3.5 (was 1, asked by look 2026-12-17 15:40Z): where a standing player sees the body in the frame. */
+  stepInMetres: 3.5,
   fallOnSeconds: 4,
   warnSeconds: 6,
   breakSeconds: 12,
@@ -96,6 +97,16 @@ export const COMPANION = {
 } as const
 
 /**
+ * R80 (asked by look 2026-12-17 15:05Z): after a death the screen holds the last sight for
+ * `holdSeconds`, turned to the animal, then a red beat of `redSeconds` over the restart. For both the
+ * rules ignore move, look and use, and no pack or large animal comes for you, as in the door's grace.
+ */
+export const WAKE = {
+  holdSeconds: 1.1,
+  redSeconds: 0.6,
+} as const
+
+/**
  * R42, R56: the map. Held up without a break for `circleAfterSeconds`, a circle `circleStartMetres`
  * across shows round you and closes to `circleEndMetres` over `circleCloseSeconds`. A note is made
  * the first time a changed place is within sight: within `noteCells` of its cell centre with nothing
@@ -103,7 +114,8 @@ export const COMPANION = {
  * building you stand beside, though its own walls hide its centre).
  */
 export const MAP = {
-  circleAfterSeconds: 3,
+  /** 1.5 (was 3, asked by look 2026-12-17 15:40Z, the stranger's F11: a stranger let go before it came). */
+  circleAfterSeconds: 1.5,
   circleCloseSeconds: 2,
   circleStartMetres: 120,
   circleEndMetres: 24,

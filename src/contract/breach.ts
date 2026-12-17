@@ -254,6 +254,8 @@ export interface BreachState extends BreachSnapshot {
    * the door's cell and 10 seconds have not passed: no pack hunts you. Absent or null otherwise.
    */
   readonly doorSince?: Tick | null
+  /** R80: the tick of the last restart after a death; for `WAKE` seconds after it your input is ignored and nothing comes for you. Absent before any. */
+  readonly wokeAt?: Tick
   /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
   readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
@@ -284,6 +286,8 @@ export interface MapState {
   readonly notes: readonly MapNote[]
   /** R81: a warning near you knocked it down; it stays down until you let go of the key. Absent otherwise. */
   readonly knocked?: true
+  /** Asked by look (2026-12-17 15:40Z): true once you have raised it after the opening, so the screen stops saying how. Absent before. */
+  readonly heldOnce?: true
 }
 
 /**
@@ -364,7 +368,7 @@ export type BreachEvent =
    */
   | { readonly kind: 'windup'; readonly actor: ActorId; readonly at: Vec2; readonly attack: 'charge' | 'swing' | 'stamp' }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
-  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2 }
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number } }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
   | { readonly kind: 'clawTear'; readonly at: Vec2 }

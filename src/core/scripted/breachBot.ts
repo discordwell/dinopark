@@ -408,13 +408,25 @@ function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null
 }
 
 /** The nearest place out of a strike: a station, or the mouth of an open keeper tunnel (r91). */
-function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteCell[], p: Profile, tunnels: boolean): Goal | null {
+function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteCell[], p: Profile, tunnels: boolean, chaser: Vec2 | null = null): Goal | null {
   let best: { goal: Goal; cost: number } | null = null
   const m = level.cellWorldMetres
-  const goals: Goal[] = [
+  const all: Goal[] = [
     ...sites.map((cell): Goal => ({ at: cellCentreWorld(cell, m), why: 'station', cell })),
     ...(tunnels ? tunnelEnds(level).map((e): Goal => ({ at: cellCentreWorld(e.from, m), why: 'tunnel', cell: e.from })) : []),
   ]
+  // Run from a chaser to a refuge it is not nearer to than you, not past it (found in round five:
+  // twist-aware seed 15's first-timer ran into the strike between it and its station 31 reloads running).
+  const me = b.player.at
+  const past = (g: Goal): boolean => {
+    if (chaser === null || distance(me, chaser) >= distance(me, g.at)) return false
+    const to = { x: g.at.x - me.x, z: g.at.z - me.z }
+    const it = { x: chaser.x - me.x, z: chaser.z - me.z }
+    const cos = (to.x * it.x + to.z * it.z) / Math.max(1e-9, Math.hypot(to.x, to.z) * Math.hypot(it.x, it.z))
+    return cos > Math.cos(Math.PI / 4)
+  }
+  const ahead = all.filter((g) => !past(g))
+  const goals = ahead.length > 0 ? ahead : all
   for (const goal of goals) {
     const cost = costFrom(level, fieldTo(level, goal.at, p.offWalkCost), b.player.at)
     if (best === null || cost < best.cost) best = { goal, cost }
@@ -711,7 +723,7 @@ export function nextBreachStep(
       // its leap (twist-aware seeds 16 and 42 died at one dilophosaurus pack 120 times running).
       const coming = b.rounds > 0 ? target(level, b, false) : null
       if (coming && (b.headline.lure !== null || distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at))) return out(shoot(act, coming, skill, p))
-      const refuge = nearestRefuge(level, b, stations, p, true)
+      const refuge = nearestRefuge(level, b, stations, p, true, b.headline.at)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
     }
     // A large animal charging or swinging close by: a flare ends its attack (r82).
