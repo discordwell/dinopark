@@ -15,9 +15,10 @@ export interface Stage {
 /** A full-window renderer with the park's daylight: a fixed sun that casts shadows and a sky light. */
 export function createStage(): Stage {
   const renderer = new WebGLRenderer({ antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.shadowMap.enabled = true
   document.body.append(renderer.domElement)
+  // Right-click on the view is not the browser's: no menu over the park or the night.
+  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault())
 
   const scene = new Scene()
   scene.background = new Color(SKY)
@@ -28,6 +29,9 @@ export function createStage(): Stage {
 
   const camera = new PerspectiveCamera(35, 1, 0.05, 2000)
   const fit = () => {
+    // Read again on every resize, which browser zoom also fires. Capped at 2, so a retina screen
+    // does not draw four times the pixels.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(window.innerWidth, window.innerHeight)
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()
