@@ -159,14 +159,16 @@ describe('R19: a relay is a stand, not a switch', () => {
     return state
   }
 
-  it('turning a relay on takes 30 seconds of holding use, and progress is kept when you let go', () => {
-    expect(HOLDS.relaySeconds).toBe(30)
-    const half = hold(atRelay(), true, 15)
+  // R19 said 30 seconds; R27's tuning on the scripted profiles set 90.
+  it('turning a relay on takes 90 seconds of holding use, and progress is kept when you let go', () => {
+    const seconds = HOLDS.relaySeconds
+    expect(seconds).toBe(90)
+    const half = hold(atRelay(), true, seconds / 2)
     expect(half.breach.relaysOn[0]).toBe(false)
     const away = hold(half, false, 5)
     expect(away.breach.holding).toBeNull()
-    expect(away.breach.relayProgress[0]).toBeCloseTo(15, 5)
-    const nearly = hold(away, true, 14.9)
+    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2, 5)
+    const nearly = hold(away, true, seconds / 2 - 0.1)
     expect(nearly.breach.relaysOn[0]).toBe(false)
     const done = hold(nearly, true, 0.2)
     expect(done.breach.relaysOn[0]).toBe(true)
@@ -244,6 +246,18 @@ describe('R22: what a reload restores', () => {
     expect(back.withYou).toEqual([])
     expect(RELOAD.homeCells).toBe(4)
     expect(distance(near.at, corridorPoint(10, 10)) / m).toBeLessThanOrEqual(RELOAD.homeCells)
+  })
+
+  // Found by play (careful seed 59, relays at 90 s): alone and out of flares, the bot died to the same
+  // strike 1 cell from the station on every reload, because the reload rewound the list of strike
+  // distances to the save's place in it. The strike that killed you is spent; the list runs on.
+  it('a reload does not rewind the strike list: the next strike is the next draw, not the one that killed you', () => {
+    const base = corridorBreachState(level)
+    const snapshot = { ...base, headline: { ...base.headline, strikeIndex: 3 } }
+    const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
+    // The strike on draw 3 took you: it ended, and the next is draw 4.
+    const dead: BreachState = { ...saved, headline: { ...saved.headline, strikeIndex: 4 }, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
+    expect(reload(dead, level).headline.strikeIndex).toBe(4)
   })
 })
 

@@ -19,7 +19,7 @@ import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
 import { cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
-import { buildingCells, neighbours, penCells, straightCells } from '../core/park/footprint.ts'
+import { buildingCells, keeperHatch, neighbours, penCells, straightCells } from '../core/park/footprint.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { ratePark } from '../core/ratings/rate.ts'
 import { createRng } from '../core/rng.ts'
@@ -196,13 +196,11 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
     }
   }
 
-  // Step 4 (r73, R7): a keeper tunnel joins the lab's door to the pen cell nearest the lab, open while the pen is empty.
-  const labCells = buildingCells('lab', park.lab)
+  // Step 4 (r73, R7): a keeper tunnel joins the lab's door to its hatch (keeperHatch), open while the pen is empty.
+  const glass = new Set(park.views.filter((v) => v.kind === 'glass').flatMap((v) => v.cells))
   const tunnels = park.keeperTunnels.map((t) => {
     const pen = ctx.pens.find((p) => p.id === t.pen)
-    const cells = pen ? penCells(pen) : []
-    const near = (c: SiteCell): number => Math.min(...labCells.map((l) => straightCells(c, l)))
-    const hatch = [...cells].sort((a, b) => near(a) - near(b) || a - b)[0] ?? doors.lab.outside
+    const hatch = pen ? keeperHatch(park.lab, pen, glass) : doors.lab.outside
     const state = animals.find((a) => a.pen === t.pen)?.state
     const labDoor = doors.lab.outside
     const lengthCells = Math.max(1, t.cells.length)

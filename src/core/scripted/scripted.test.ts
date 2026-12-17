@@ -13,7 +13,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { generateWithDraws } from '../../level/generate.ts'
 import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
-import { runToEnd, scriptedInput } from './run.ts'
+import { runOnFrom, runToBreach, runToEnd, scriptedInput } from './run.ts'
 import { PERSONAS, type Persona } from './personas.ts'
 
 /**
@@ -90,6 +90,24 @@ describe('a whole run in Node', () => {
       expect(run.ticks.breach).toBeLessThanOrEqual(60 * 60 * TICK_HZ)
     }
   }, 120_000)
+})
+
+describe('R27: the breach profiles', () => {
+  it('the first-timer finishes the breach slower than the skilled profile from the same start', () => {
+    const options = { seed: seedOf(1), persona: 'thrillSeeker' as const, maxInputs: 400_000 }
+    const before = runToBreach(options)
+    const skilled = runOnFrom(before, { ...options, profile: 'skilled' })
+    const firstTimer = runOnFrom(before, { ...options, profile: 'firstTimer' })
+    expect(skilled.ended && firstTimer.ended).toBe(true)
+    expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
+  }, 60_000)
+
+  it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player uses it', () => {
+    const run = runToEnd({ seed: seedOf(4), persona: 'twistAware', maxInputs: 400_000 })
+    expect(run.ended).toBe(true)
+    expect(run.final.park.keeperTunnels.length).toBe(1)
+    expect(run.counts.underground ?? 0).toBeGreaterThan(0)
+  }, 60_000)
 })
 
 describe('properties of any run', () => {

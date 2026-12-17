@@ -46,3 +46,15 @@ export function neighbours(cell: SiteCell): SiteCell[] {
 
 /** Straight-line distance in cells between cell centres (r40's "in a straight line"). */
 export const straightCells = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+
+/**
+ * r73: a keeper tunnel's hatch, the pen cell nearest the lab outside any glass tunnel. The glass is
+ * the visitors' walk and may hold a relay; a hatch there made that relay's use key take you below.
+ */
+export function keeperHatch(lab: SiteCell, pen: Pick<PenState, 'species' | 'corner'>, glass: ReadonlySet<SiteCell>): SiteCell {
+  const labCells = buildingCells('lab', lab)
+  const near = (c: SiteCell): number => Math.min(...labCells.map((l) => straightCells(c, l)))
+  const cells = penCells(pen)
+  const open = cells.filter((c) => !glass.has(c))
+  return [...(open.length > 0 ? open : cells)].sort((a, b) => near(a) - near(b) || a - b)[0] as SiteCell
+}

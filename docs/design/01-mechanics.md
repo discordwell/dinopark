@@ -147,8 +147,8 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
 58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
-59. The IPO needs $600M; a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day.
-60. An IPO valuation of $850M or more passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
+59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day.
+60. An IPO valuation of $900M or more (R24) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
 ### 2.9 The breach: the bunker
 
@@ -167,11 +167,11 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 70. A loose large animal holds every walkable cell within 5 cells of its pen, and a held animal stays home and attacks anyone who enters its pen outside the glass.
 71. A loose gallimimus flock is harmless.
 72. An animal stunned in operations is loose whatever its fence.
-73. A keeper tunnel's hatch is in the pen cell nearest the lab, the tunnel opens only while that pen's animal is loose, and nothing attacks underground.
+73. A keeper tunnel's hatch is in the pen cell nearest the lab outside any glass tunnel (found in play: a hatch on the glass took the use key from the relay there), the tunnel opens only while that pen's animal is loose, and nothing attacks underground.
 74. Water and buildings block your way; at night the guest walk, the service roads, glass, gates, viewing points and the ground beside a station are firm, meadow and pen ground slow you to 70%, and forest to 50% (R21).
 75. The strongpoint door opens when every relay is on.
 76. Every moment on the guest walk holds a relay, up to ten; over ten, the generator drops the lowest-thrill moment of an exhibit that keeps another, and it reports the share of public cells that lie on the tour or beside it, which should be 70% or more (R20; section 4, step 10).
-77. You turn a relay on by holding use at it for 30 seconds in all, since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19).
+77. You turn a relay on by holding use at it for 90 seconds in all (R27's tuning; R19 said 30), since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19).
 78. Fodder packs wait at relays: two compy packs from the lab hatchery at the relay nearest the lab, one compy pack per full $150M of IPO valuation at the relays in order of their moments' thrill, one pack per loose dilophosaurus pen and two per loose velociraptor pen at that exhibit's relay, and one hunting compy pack per full 20 risk at the relays nearest the bunker.
 79. One more compy pack feeds at the viewing point of each operations incident.
 
@@ -183,7 +183,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 83. Entering a station refills you to 24 rounds, saves the game, and hands over every member waiting there, every time; each station also holds one flare, which you take the first time you come in without one, and never again; the strongpoint counts as a station (R17).
 84. Every hit from a dinosaur is lethal: when one would land and a member is with you, the member appears, stops the threat and dies 65% of the time against fodder and 85% against a large animal or the headline, and a member who lives stays with you; a member takes at most one hit in a tick, so a second hit in the same tick goes to another member with you, or to you (R23).
 85. A member who is with you never dies any other way.
-86. A lethal hit with no member beside you kills you, and you reload at your last station with what you had when you saved there, every animal within 4 cells of that station back where the level first put it and the walking count to the next strike started again, or before your first station with the breach's opening state and you outside the bunker door; a member who died stays dead, and no number of deaths ends the run (R22).
+86. A lethal hit with no member beside you kills you, and you reload at your last station with what you had when you saved there, every animal within 4 cells of that station back where the level first put it and the walking count to the next strike started again on the next distance in its list (found in play: rewinding the list replayed the strike that killed you on every retry), or before your first station with the breach's opening state and you outside the bunker door; a member who died stays dead, and no number of deaths ends the run (R22).
 87. Every lethal hit is recorded with its cause: the headline, a fence tier, a stun, a feeding site or scatter.
 
 ### 2.12 The breach: the headline
@@ -221,9 +221,9 @@ Part and building costs are in table 3.6.
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
-| IPO gate | $600M | J, tuned on Ma; U after R1 |
+| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24) | play |
 | Bridge round | $20M, a rebuild, three more days | J |
-| Contain line | $850M, near seat-a's greedy median IPO of $834M [Ma]; R6 moves it until about half of greedy parks pass | J, U |
+| Contain line | $900M: the thrill-seeker's park passes on 39 of 58 seeds; 33 of them sit at exactly $900M, so no line gives half (R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
 | Ending card share | contain 100%, escape 35%, −10 points per death, floor 5% | J |
 
@@ -331,7 +331,7 @@ The frame's double-meanings table, filled in for every part. All costs [J].
 | Member dies taking a hit | 65% fodder, 85% large or headline | J, tuned on Ma |
 | Relays | every moment on the walk, up to 10 (R20); no band of minutes | J |
 | Estimate, minutes | 1.3 × (3 + 0.3 × tour cells + 0.5 × packs + relays + 1.5 × tour cells ÷ 28); reported, no longer used to choose relays (R20) | J; 1.3 = seat-a's 33 measured ÷ 25 estimated [Ma]; U |
-| Relay restore / contain hold | 30 s held in all, progress kept (R19) / 10 s | J |
+| Relay restore / contain hold | 90 s held in all, progress kept (R19; R27's tuning) / 10 s | play |
 | Starting a relay wakes | its own packs, and hunting packs within 6 cells of it (R19) | J |
 | Night ground: firm / meadow and pens / forest | 100% / 70% / 50% of your speed (R21) | J |
 | A reload at a station sends home | every animal within 4 cells of it (R22) | J |
@@ -376,7 +376,7 @@ lower cell index.
    measured from the bunker's own cell, where you start) (R25), `bunker`, `strongpoint`,
    `lab`.
 4. **Tunnels.** Each keeper tunnel joins the lab's door to its hatch, the pen cell nearest
-   the lab, and is open when the pen is `headline` or `loose`. Output: `tunnels`.
+   the lab outside any glass tunnel, and is open when the pen is `headline` or `loose`. Output: `tunnels`.
 5. **Territories.** For each loose large animal other than the headline, every
    walkable cell within 5 cells (Chebyshev) of its pen. Output: `territories`.
 6. **Detail.** Remove members injured in operations. The first remaining member in
@@ -488,7 +488,7 @@ animal reaches you.
 
 **Movement and the rifle.** Walk 3 m/s, sprint 6 m/s for 6 s then 6 s to recover,
 crouch 1.5 m/s and silent; a 24 m cell takes 8 s at a walk on firm ground, about 11 s on
-meadow or pen ground and 16 s in forest (R21). Hold use to restore a relay (30 s in all,
+meadow or pen ground and 16 s in forest (R21). Hold use to restore a relay (90 s in all,
 kept when you let go, R19), open a hatch or drop a gate. The map shows relays,
 stations with the names waiting there, territories in amber and a ping at each pack's
 relay. One rifle, one round a click, 12 rounds at the start and 24 at most; one flare
@@ -606,7 +606,7 @@ clears the gate reaches the breach. The ties:
 5. Risky acts pay in the builder and scatter lives to the farthest stations (rule 64).
 6. A bolt hole saves a member and the drill charges for it at the IPO (rules 57, 63).
 7. Each station saved is $10M and $3M a year, and sends scattered members farther away.
-8. Only a park past $850M may contain and keep 100% rather than 35% (rule 60).
+8. Only a park past $900M may contain and keep 100% rather than 35% (rule 60).
 
 **What seat-a measured** [Ma], on its rules: no lever bought more than 9.6 survival
 points per 10% of valuation, free geometry bought 2.6 points, and the twist-aware
@@ -636,10 +636,12 @@ pen with a deck as the finale; a triceratops (`C`) replaces seat-a's spinosaurus
 ```
 
 The triceratops keeps the spinosaurus's electric fence and its fence-side platform.
-Thrill about 59, fear about 5.0, 2,360 guests at $89, multiple 9.5 (the velociraptor
-is the headline), about $630M, and about $618M after a 7-step drill, before incidents
-[D, hand]. One incident sinks it below the gate. Seat-a's version, with a spinosaurus,
-reached $778M [Ma]. **Its level:** the raptor alpha culls 2 and its hungry pack is out;
+Computed by the rules (R24): thrill 47.9, fear 5.0, 1,916 guests at $78, multiple 9.5
+(the velociraptor is the headline), $403M, and $395M after a 7-step drill with a clean
+week. One incident brings it to the gate and two sink it. Played by the scripted careful
+player over 58 seeds, its first bell gives a median of $395M (10th percentile $317M, 90th
+$395M; a clean week $323M to $403M), which sets the gate at $355M. Seat-a's version,
+with a spinosaurus, reached $778M [Ma]. **Its level:** the raptor alpha culls 2 and its hungry pack is out;
 the stegosaurus roams, and the triceratops too if the seed's tie goes against it; three
 members leave with you and one waits at the only station. No contain.
 
@@ -662,9 +664,10 @@ keeper tunnel (rule 16 runs tunnels only from the lab), which leaves $0.4M more 
  18 ..........VV..................
 ```
 
-Thrill 81.0, fear 6.8, 2,300 guests at $111, multiple 10.5, $818M [Ma]; a 5-step drill
-costs nothing [D, hand]; with seat-a's clean operations the test ride makes the IPO
-$900M [Ma], past the contain line. Risk 58. **Its level:** section 9 plays it after a
+Computed: thrill 81.0, fear 6.8, 2,300 guests at $111, multiple 10.5, $819M; a 5-step
+drill costs nothing; with a clean week the test ride makes the IPO $900M, on the contain
+line. Played over 58 seeds: median $900M (10th percentile $828M, 90th $903M), past the
+line on 39. Risk 58. **Its level:** section 9 plays it after a
 harder operations week.
 
 **The twist-aware player.** Seat-a's hill climb from the thrill-seeker: the T. rex first
@@ -687,8 +690,11 @@ lethal rounds for the T. rex.
  18 ...........VV.................
 ```
 
-Thrill 71.1, IPO $779M, 87% of the thrill-seeker's [Ma]; its pen-to-pen tunnel goes as
-the thrill-seeker's does, and its 6-step drill costs nothing [D, hand]. **Its level:**
+Computed: thrill 69.8, $721M, and an IPO of $793M with a clean week, 88% of the
+thrill-seeker's; its 6-step drill costs nothing. Played over 58 seeds: median $711M (10th
+percentile $651M, 90th $790M), a clean week $764M; past the line on none. Seat-a's
+pen-to-pen tunnel is gone; under R27 it builds a keeper tunnel from the lab to the T. rex
+pen instead, and its scripted player goes underground to end a strike. **Its level:**
 nobody injured; the T. rex culls 3 of 5; both survivors are scattered, to (3,15), 18
 cells from the door,
 and to (15,10); Okafor leaves with you alone. Under seat-a's rules it survived 83%
@@ -697,7 +703,7 @@ a life from the far corner of its own cheap station cover [U].
 
 ## 9. A paper playtest
 
-About seven and a half minutes of the thrill-seeker's breach, played as a test
+About twelve and a half minutes of the thrill-seeker's breach, played as a test
 (`src/core/scripted/scripted.test.ts`). (x, y) is a cell. Under rulings R17 to R23 the
 beats below are no longer worked by hand: they are what the script of goals in
 `src/core/scripted/playtest.ts` gives on the real rules, with every round on target. The
@@ -759,19 +765,19 @@ tie is rolled.
    door. 12 rounds, one flare, strike at 12.
 2. **0:05 to 0:13, the door to the east station.** The roll call; nine rounds drop the
    three packs; in at walked 1.5: 24 rounds, saved.
-3. **0:58 and 1:36.** Relays 3 and 2, cleared, 30 seconds held at each (R19).
-4. **2:33, relay 1; 2:45, the west station, walked 8.** Dana joins, 24 rounds, saved.
-5. **2:57, walked 9.** The call. **3:30, walked 12,** two cells from the east station:
-   the strike begins, and the station ends it at 3:32. Saved there, the count back to 0.
-6. **3:39 to 4:27, relay 4.** Starting the hold wakes its three packs (R19): twelve
+3. **1:58 and 3:36.** Relays 3 and 2, cleared, 90 seconds held at each (R19, R27).
+4. **5:33, relay 1; 5:45, the west station, walked 8.** Dana joins, 24 rounds, saved.
+5. **5:57, walked 9.** The call. **6:30, walked 12,** two cells from the east station:
+   the strike begins, and the station ends it at 6:32. Saved there, the count back to 0.
+6. **6:39 to 8:27, relay 4.** Starting the hold wakes its three packs (R19): twelve
    rounds, relay 4 on.
-7. **4:53 to 4:59, toward relay 6.** Its three packs and relay 5's two come at once;
+7. **8:53 to 8:59, toward relay 6.** Its three packs and relay 5's two come at once;
    three leaps land in one tick (R23): Okafor takes the first and lives (0.81), Dana the
    second and dies (0.12), and the third kills you.
-8. **4:59, the reload at the east station** (R22): what you had when you saved at 3:32,
+8. **8:59, the reload at the east station** (R22): what you had when you saved at 6:32,
    relay 4 off again, Dana still dead, the animals within 4 cells of the station home,
-   walked 0. **6:34,** relay 6 on after 33 rounds. **7:21, walked 12,** the call for the
-   second strike (15); **7:23,** in at the east station, saved.
+   walked 0. **11:34,** relay 6 on after 21 rounds. **12:21, walked 12,** the call for the
+   second strike (15); **12:23,** in at the east station, saved.
 
 **The test asserts** the level fields above, the roll call, the call at walked 9, the
 strike at walked 12 ended by a station, the three hits of one tick taken by Okafor
@@ -926,7 +932,7 @@ frontier table. It passes when all of these hold:
 4. No copied recipe goes public and survives 90% on more than 25% of fresh maps.
 5. The careful first-timer reaches the IPO at least 60% of the time, counting the
    bridge round.
-6. The breach median is 30 to 40 minutes. R27 replaces this for tuning: the targets of `02-rulings-from-play.md`'s table, measured with the scripted `firstTimer` and skilled breach profiles over 60 seeds a park.
+6. The breach median is 30 to 40 minutes. R27 replaces this for tuning: the targets of `02-rulings-from-play.md`'s table, measured with the scripted `firstTimer` and skilled breach profiles over 60 seeds a park. Measured with `pnpm play:node batch all 1 60 4` and relays at 90 seconds (58 breaches a park; seeds 19 and 54 fit no scripted layout): the skilled median is 15.2 minutes on all three parks, inside; the first-timer's is 19.3 (careful), 17.0 (thrill-seeker) and 17.9 (twist-aware), outside. Every profile spends 9 of those minutes holding relays, and nothing else in the rules makes a slow, inaccurate player much slower: the first-timer adds 1 minute standing, under 1 in stations and about 1 reload. Raising the danger to separate them (packs of 4, 12 rounds a station, strikes every 6 to 12 cells) first makes the careful park's relay inside the velociraptor pen a stand nobody survives, and since no number of deaths ends the run (R12) those runs never end.
 7. An unspoiled greedy player finishes within three reloads at least 85% of the time.
 
 It also reports, each against a target: public cells walked, 70% or more (R11); deaths
@@ -943,7 +949,7 @@ estimate's median error, within 3 minutes.
 | A. Fodder headline | its alpha breaks in | the most menacing large animal is the headline | prepared headline share under 60%, tests 1 to 4, playtesters on O11 |
 | B. Lives | detail 6, cull = strength | detail 5, cull = strength − 1 | tests 1 to 4 and 7; R4 tunes the cull, never the companion |
 | C. Strike spacing | 10 to 18 cells for all (R18) | shorter for more menace (seat-d) | 2 to 3 strikes per median breach; test 6 |
-| D. IPO gate | $600M | $550M | test 5 against test 1 (R1 took the careful player's spinosaurus) |
+| D. IPO gate | $355M (R24) | $600M, the hand figure | the careful scripted park's first bells with a clean week (R24) |
 | E. Public cells | the walk, viewing points and glass included | viewing points only | coverage share across greedy parks |
 | F. Members on screen | invisible until a hit | visible followers | a five-tester prototype: "who was with you?" |
 | G. Large animals | real-time sight and charge; 4% a cell in the sim | per-cell rolls in both | headless real-time survival within 5 points of the sim's |
@@ -986,7 +992,7 @@ stations as ammunition and saves, the detail taking hits, the lever and free-lun
 - **R4.** Rules 62 and 63; detail raised to 6 so a T. rex park keeps seat-a's four
   survivors.
 - **R5.** Rules 64 to 66 and 83; seat-a's rejoin at relays dropped.
-- **R6.** Rule 60 at $850M; seat-a's breach-gated contain dropped.
+- **R6.** Rule 60; seat-a's breach-gated contain dropped. R24 moved the line to $900M.
 - **R7.** Rules 16 and 73, a star from the lab; fifth in the cut order.
 - **R8.** Rules 53, 54, 72. **R9.** Rule 49, section 6; padding relays cut first.
 - **R10.** Rule 36. The code that renders the sentence carries a dated comment
