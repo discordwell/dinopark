@@ -57,3 +57,18 @@ it('preserves the one bearing through yaw and seeks and never advertises local s
   expect(assetLights('relay.box', 'dead')).toEqual([])
   expect(assetLights('gate.pen', 'open').filter(l => l[4] === 'fence')).toHaveLength(2)
 })
+
+it('grows continuously through both old cutoffs with unchanged end sizes and one clear window gap', () => {
+  const lens = (d: number) => print('fault', d)[0]![2]!
+  expect(lens(120)).toBe(2)
+  expect(lens(40)).toBe(3)
+  expect(lens(11.001)).toBeCloseTo(4, 3)
+  expect(lens(25) - lens(50)).toBeGreaterThan(.5)
+  for (const d of [22, 60]) expect(lens(d - .001)).toBeCloseTo(lens(d + .001), 3)
+  for (let d = 12; d < 120; d++) {
+    for (const k of ['fault', 'live', 'fence', 'visitor', 'command', 'walk', 'staffed'] as const)
+      expect(print(k, d)[0]![2]).toBeGreaterThan(print(k, d + 1)[0]![2]!)
+    const pane = print('staffed', d)[1]!
+    expect(2 * pane[0]! - pane[2]!).toBeCloseTo(1)
+  }
+})
