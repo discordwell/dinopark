@@ -167,10 +167,11 @@ export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held `holdSeconds`, the eye
  * turning over `turnSeconds` to put the animal that hit it (the nearest attacking within
- * `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height; then the red beat
+ * `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height, the eye thrown back
+ * until its height fills `fill` of the frame (a large animal at arm's length is a wall); then the red beat
  * (BREACH_HUD.deathRed at its height, the opening's catch red) fades over `redSeconds` on the restart.
  */
-export const DEATH_BEAT = { holdSeconds: 1.1, turnSeconds: 0.3, redSeconds: 0.6, reachMetres: 12, aimHeight: 0.5 } as const
+export const DEATH_BEAT = { holdSeconds: 1.1, turnSeconds: 0.3, redSeconds: 0.6, reachMetres: 12, aimHeight: 0.5, fill: 0.6 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {

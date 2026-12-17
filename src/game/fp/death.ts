@@ -1,13 +1,14 @@
 /**
  * R80: you see what kills you. The rules reload the save on the tick of the hit, so the frame the
  * player last saw before it (the animal in the air, the head down for the charge) is kept by the
- * screen and drawn again for DEATH_BEAT.holdSeconds: the eye turns to the animal that hit it over
- * DEATH_BEAT.turnSeconds and the animals' clips run on, so the leap lands in view. Then one short
+ * screen and drawn again for DEATH_BEAT.holdSeconds: the eye is thrown back until the animal that hit
+ * it fits the frame and turns to it over DEATH_BEAT.turnSeconds, and the animals' clips run on, so
+ * the leap lands in view. Then one short
  * red beat, the same every time, over the restart. The opening's catch (o.caught) is its own red.
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
-import { DEATH_BEAT } from '../../core/data/look.ts'
+import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
 
 export interface DeathFrame {
   /** The view to draw this frame: the kept last sight during the beat, the live view after it. */
@@ -18,40 +19,64 @@ export interface DeathFrame {
   readonly beat: boolean
 }
 
-/** Clips that are an attack under way (firstPersonView.ts MODE_CLIPS for crouch, leap, charge and swing). */
-const ATTACK_CLIPS: ReadonlySet<string> = new Set(['leap', 'charge', 'attack', 'run'])
+/**
+ * How sure a clip makes an animal the one that struck (firstPersonView.ts MODE_CLIPS): a leap or a
+ * charge lands the blow; `attack` is a swing or a pack crouched to leap; `run` a leap or charge
+ * without its own clip. Lower is surer.
+ */
+const STRUCK: Readonly<Record<string, number>> = { leap: 0, charge: 0, attack: 1, run: 2 }
 
 const animal = (e: EntityView) => e.asset.startsWith('animal.')
 
-/** The animal that hit the player: the nearest one attacking, else the nearest one at all within reach. */
+/** The animal that hit the player: the surest striker within reach, the nearest of those; else the nearest animal at all. */
 export function killerOf(view: FirstPersonView): EntityView | null {
   const eye = view.camera.at
   const far = (e: EntityView) => Math.hypot(e.at.x - eye.x, e.at.z - eye.z)
-  const near = view.entities.filter((e) => animal(e) && far(e) <= DEATH_BEAT.reachMetres).sort((a, b) => far(a) - far(b))
-  return near.find((e) => e.clip !== null && ATTACK_CLIPS.has(e.clip)) ?? near[0] ?? null
+  const sure = (e: EntityView) => (e.clip !== null ? (STRUCK[e.clip] ?? 3) : 3)
+  const near = view.entities.filter((e) => animal(e) && far(e) <= DEATH_BEAT.reachMetres)
+  return near.sort((a, b) => sure(a) - sure(b) || far(a) - far(b))[0] ?? null
 }
 
-/** The yaw and pitch that put the middle of `e` at the centre of the eye (forward(yaw) is (-sin, -cos)). */
-export function aimAt(view: FirstPersonView, e: EntityView): { yaw: number; pitch: number } {
+/**
+ * Where the eye is thrown back to so the whole of `e` fits the frame: along the line from it, to the
+ * distance at which its height fills DEATH_BEAT.fill of the frame's height, or where it stands if it
+ * already does. A large animal at arm's length is a grey wall otherwise (a triceratops' charge).
+ */
+export function thrownTo(view: FirstPersonView, e: EntityView): { x: number; y: number; z: number } {
   const eye = view.camera.at
+  const dx = eye.x - e.at.x
+  const dz = eye.z - e.at.z
+  const d = Math.max(1e-3, Math.hypot(dx, dz))
+  const height = assetSpec(e.asset).size[1] * e.scale
+  // The breach is drawn at the night's field (fpScreen.ts), whatever the view asks.
+  const need = height / DEATH_BEAT.fill / (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360))
+  const back = Math.max(d, need)
+  return { x: e.at.x + (dx / d) * back, y: eye.y, z: e.at.z + (dz / d) * back }
+}
+
+/** The yaw and pitch from `eye` that put the middle of `e` at the centre of the frame (forward(yaw) is (-sin, -cos)). */
+export function aimAt(eye: { x: number; y: number; z: number }, e: EntityView): { yaw: number; pitch: number } {
   const dx = e.at.x - eye.x
   const dz = e.at.z - eye.z
   const middle = e.at.y + assetSpec(e.asset).size[1] * e.scale * DEATH_BEAT.aimHeight
   return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(middle - eye.y, Math.max(0.3, Math.hypot(dx, dz))) }
 }
 
-/** The kept last sight, `seconds` into the beat: the eye turned toward the killer, the clips run on, nothing held up. */
+/** The kept last sight, `seconds` into the beat: the eye thrown back and turned toward the killer, the clips run on, nothing in the hands. */
 export function lastSight(from: FirstPersonView, killer: EntityView | null, seconds: number): FirstPersonView {
   const t = Math.min(1, seconds / DEATH_BEAT.turnSeconds)
   const ease = t * t * (3 - 2 * t)
-  const aim = killer ? aimAt(from, killer) : { yaw: from.camera.yaw, pitch: from.camera.pitch }
+  const start = from.camera.at
+  const end = killer ? thrownTo(from, killer) : start
+  const aim = killer ? aimAt(end, killer) : { yaw: from.camera.yaw, pitch: from.camera.pitch }
   // Turn the short way round.
   const dyaw = Math.atan2(Math.sin(aim.yaw - from.camera.yaw), Math.cos(aim.yaw - from.camera.yaw))
+  const at = { x: start.x + (end.x - start.x) * ease, y: start.y, z: start.z + (end.z - start.z) * ease }
   return {
     ...from,
-    camera: { ...from.camera, yaw: from.camera.yaw + dyaw * ease, pitch: from.camera.pitch + (aim.pitch - from.camera.pitch) * ease, hitSecondsAgo: null },
-    // The map drops with you; the hands stay.
-    entities: from.entities.filter((e) => e.key !== 'held:map').map((e) => (e.clip === null ? e : { ...e, clipTime: e.clipTime + seconds })),
+    camera: { ...from.camera, at, yaw: from.camera.yaw + dyaw * ease, pitch: from.camera.pitch + (aim.pitch - from.camera.pitch) * ease, hitSecondsAgo: null },
+    // Nothing in the hands between you and it.
+    entities: from.entities.filter((e) => !e.key.startsWith('held:')).map((e) => (e.clip === null ? e : { ...e, clipTime: e.clipTime + seconds })),
     hud: { ...from.hud, prompt: null, hold: null, caption: null, map: null },
     sounds: [],
     moments: [],

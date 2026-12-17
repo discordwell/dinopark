@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
-import { aimAt, createDeathBeat, killerOf } from './death.ts'
+import { aimAt, createDeathBeat, killerOf, thrownTo } from './death.ts'
 
 const entity = (key: string, asset: EntityView['asset'], x: number, z: number, clip: EntityView['clip']): EntityView =>
   ({ key, asset, at: { x, y: 0, z }, facing: 0, clip, clipTime: 0.2, scale: 1, length: null, tint: 'none' })
@@ -44,8 +44,23 @@ describe('R80: you see what kills you', () => {
     // The bug: at eye height the compy's whole body is below the bottom of the frame.
     expect(offCentre(0, { ...compy, scale: 1 })).toBeLessThan(-half)
     expect(killerOf(before)?.key).toBe('actor:3')
-    const aim = aimAt(before, compy)
+    // The stand scene's charge (2026-12-17): compies crouched at your feet were taken for the killer of a triceratops' charge.
+    const crouched = entity('actor:6', 'animal.compy', 0.2, -0.1, 'attack')
+    const charging = entity('actor:1', 'animal.triceratops', 0, -2.1, 'charge')
+    expect(killerOf({ ...before, entities: [crouched, charging] })?.key).toBe('actor:1')
+    const aim = aimAt(before.camera.at, compy)
     expect(Math.abs(offCentre(aim.pitch, compy))).toBeLessThan(0.01)
+  })
+
+  // The charge at arm's length (2026-12-17, the stand scene): the turn to a triceratops 1 m off was a grey wall.
+  it('the eye is thrown back until a large animal fits the frame, and stays where it is for a small one', () => {
+    const tri = entity('actor:5', 'animal.triceratops', 0, -1, 'charge')
+    const to = thrownTo(before, tri)
+    const d = Math.hypot(to.x - tri.at.x, to.z - tri.at.z)
+    const height = assetSpec('animal.triceratops').size[1]
+    // Its whole height inside the frame's.
+    expect(2 * Math.atan(height / 2 / d) * (180 / Math.PI)).toBeLessThan(NIGHT_PRINT.fovDegrees)
+    expect(thrownTo(before, compy)).toEqual(before.camera.at)
   })
 
   it('a death holds the last sight turned to the killer, then a red beat on the restart, then the restart alone', () => {
@@ -54,9 +69,10 @@ describe('R80: you see what kills you', () => {
     const first = beat.frame(restart, 1 / 30)
     expect(first.beat).toBe(true)
     expect(first.view.entities.map((e) => e.key)).toContain('actor:3')
+    expect(first.view.entities.some((e) => e.key.startsWith('held:'))).toBe(false)
     let frame = first
     for (let t = 0; t < DEATH_BEAT.turnSeconds + 0.1; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
-    const aim = aimAt(before, compy)
+    const aim = aimAt(before.camera.at, compy)
     expect(frame.view.camera.pitch).toBeCloseTo(aim.pitch, 5)
     expect(frame.view.camera.yaw).toBeCloseTo(aim.yaw, 5)
     // The leap runs on, so it lands in view.
