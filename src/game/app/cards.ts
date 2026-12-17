@@ -16,6 +16,25 @@ const list = (className: string, items: readonly string[]): HTMLUListElement => 
   return ul
 }
 
+/**
+ * The first half's cards (demo day, the IPO bell) in the picked look's stock: cream panel, navy ink
+ * and rule, the look's bold italic heading and its sea-green button, the same as the builder's panels
+ * (src/game/builder/panels.ts). The ending keeps the page's plain card.
+ */
+const CARD_CSS = `
+.card[data-card='demoDay'],.card[data-card='ipo']{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--dim:rgba(18,56,73,.62);
+  background:var(--stock);color:var(--ink);border:2px solid var(--ink);border-radius:12px;box-shadow:4px 5px 0 rgba(6,60,68,.34);padding:22px 26px 20px;font:15px/1.45 system-ui,sans-serif;width:min(500px,90vw)}
+.card[data-card='demoDay'] h1,.card[data-card='ipo'] h1{font-size:30px;font-weight:900;font-style:italic;line-height:1.05;color:var(--sea);margin:0 0 10px}
+.card[data-card='demoDay'][data-outcome='failed'] h1,.card[data-card='ipo'][data-outcome='bridge'] h1,.card[data-card='ipo'][data-outcome='sold'] h1{color:var(--alert)}
+.card[data-card='demoDay'] ul.lines,.card[data-card='ipo'] ul.lines{list-style:none;padding:0;margin:0}
+.card[data-card='demoDay'] ul.lines li,.card[data-card='ipo'] ul.lines li{margin:2px 0}
+.card[data-card='demoDay'] ul.lines li:first-child,.card[data-card='ipo'] ul.lines li:first-child{font-weight:700}
+.card[data-card='ipo'] details.why summary{cursor:pointer;color:var(--sea);font-weight:800;font-size:13px;margin-top:10px}
+.card[data-card='ipo'] .gaps li{color:var(--ink)}
+.card[data-card='demoDay'] button.primary,.card[data-card='ipo'] button.primary{background:var(--sea);color:var(--stock);border:2px solid var(--ink);border-radius:8px;font-weight:800;font-size:16px;padding:8px 18px;box-shadow:2px 3px 0 rgba(6,60,68,.34)}
+.card[data-card='demoDay'] button.primary:focus-visible,.card[data-card='ipo'] button.primary:focus-visible{outline:3px solid var(--gold)}
+`
+
 /** A card with one button: continue on demo day and the IPO; play again at the ending, which takes no input. */
 export const mountCard: MountCard = (host) => {
   const panel = element('section', 'panel card')
@@ -28,7 +47,9 @@ export const mountCard: MountCard = (host) => {
     backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.78) saturate(.9);pointer-events:none'
     host.overlay.append(backdrop)
   }
-  host.overlay.append(panel)
+  const style = element('style', '')
+  style.textContent = CARD_CSS
+  host.overlay.append(style, panel)
   let shown = ''
 
   const render = (view: CardView): void => {
@@ -73,6 +94,7 @@ export const mountCard: MountCard = (host) => {
     },
     dispose: () => {
       panel.remove()
+      style.remove()
       backdrop?.remove()
     },
   }

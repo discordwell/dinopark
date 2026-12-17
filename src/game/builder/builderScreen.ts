@@ -496,14 +496,17 @@ export const mountBuilder: MountBuilder = (host) => {
     advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds)
   }
   const skipBeat = (e: Event) => {
-    e.stopPropagation()
-    e.preventDefault()
+    // A click on the park only ends the beat (it places nothing); a click on a panel also does what it says.
+    if (e.target === host.stage.renderer.domElement) {
+      e.stopPropagation()
+      e.preventDefault()
+    }
     endBeat()
   }
   const startBeat = (pen: PenPlan) => {
     beat = { pen, t: 0 }
     host.overlay.classList.add('dp-beat')
-    // In the capture phase, so the skipping click places nothing and presses nothing.
+    // In the capture phase, before the park's pointer sees the press.
     window.addEventListener('pointerdown', skipBeat, true)
     if (!scene) return
     const at = scene.animalAt(pen)
