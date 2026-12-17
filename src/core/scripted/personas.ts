@@ -1,20 +1,54 @@
 /**
- * Unit `scripted`. The scripted players of section 4's example parks (the careful first-timer, the
+ * Unit `scripted`. The scripted players of section 8's example parks (the careful first-timer, the
  * thrill-seeker, the twist-aware player) as plans a bot can carry out with builder commands.
  */
 import type { MemberId } from '../../contract/ids.ts'
 import type { StandingOrders } from '../../contract/operations.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { memberId } from '../ids.ts'
+import { CAREFUL, THRILL_SEEKER, TWIST_AWARE, type ParkPlan } from '../../testing/parks.ts'
 
 export type Persona = 'careful' | 'thrillSeeker' | 'twistAware'
 
+export const PERSONAS: readonly Persona[] = ['careful', 'thrillSeeker', 'twistAware']
+
 export interface PersonaPlan {
   readonly persona: Persona
-  /** The demo species for the seed act. */
+  /** Section 8's park this persona builds, read off the document's map (src/testing/parks.ts). */
+  readonly park: ParkPlan
+  /** The demo species for the seed act: the plan's first pen. */
   readonly demo: SpeciesId
   readonly orders: StandingOrders
   /** Members it names for risky acts, in order. */
   readonly riskyMembers: readonly MemberId[]
   /** 0.3 to 0.7, the breach bot's aim and caution (table 3.8). */
   readonly skill: number
+}
+
+const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], skill: number): PersonaPlan => {
+  const ride = park.risk.find((a) => a.kind === 'testRide')
+  return {
+    persona,
+    park,
+    demo: park.pens[0]?.species ?? 'stegosaurus',
+    orders: {
+      rounds,
+      station: 'nearest',
+      rebuild: [],
+      testRide: ride && park.testRideDay !== null ? { day: park.testRideDay, spotter: memberId(ride.member) } : null,
+    },
+    riskyMembers: park.risk.map((a) => memberId(a.member)),
+    skill,
+  }
+}
+
+/**
+ * Section 6's standing orders (R9): the greedy thrill-seeker stuns everything, the twist-aware
+ * player kills what is strength 3 and stuns the rest, the careful first-timer stuns (the console's
+ * humane default). Skill: the first-timer aims worst, the twist-aware player best.
+ */
+export const PERSONA_PLANS: Readonly<Record<Persona, PersonaPlan>> = {
+  careful: plan('careful', CAREFUL, 'stun', 0.3),
+  thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 0.5),
+  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 0.7),
 }
