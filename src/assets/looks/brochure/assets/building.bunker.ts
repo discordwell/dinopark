@@ -17,7 +17,7 @@ import {
   type V,
   course,
   light,
-  switchPose,
+  shells,
   lettering,
   stripe,
 } from '../kit.ts'
@@ -109,10 +109,10 @@ function dome(m: Cut, torn: boolean) {
   }
 }
 
-function portal(m: Cut, broken: boolean) {
+function portal(m: Cut, broken: boolean, refuge: boolean, entry: boolean, open: boolean) {
   for (const s of [-1, 1]) {
     m.box(cream, s * 4.14, 1.53, 7.01, 3.94, 2.9, 0.43)
-    if (m.night) m.surface = tile.dome
+    if (m.night) m.surface = refuge ? tile.cladding : tile.dome
     m.box(ink, s * 4.16, 1.6, 7.25, 3.7, 1.42, 0.1)
     m.surface = tile.enamel
     for (let i = 0; i < 4; i++) {
@@ -120,9 +120,25 @@ function portal(m: Cut, broken: boolean) {
     }
     m.box(sea, s * 2.22, 1.53, 7.35, 0.61, 2.87, 0.66)
     m.box(gold, s * 2.22, 1.5, 7.7, 0.43, 1.94, 0.07)
-    light(m, [s * 2.22, 2.23, 7.76], 0.4, 0.31, s < 0 && broken)
+    if (!refuge) light(m, [s * 2.22, 2.23, 7.76], 0.4, 0.31, s < 0 && broken)
     m.box(sea, s * 4.21, 0.41, 7.25, 3.82, 0.49, 0.34)
-    if (!broken) {
+    if (refuge) {
+      // Behind the shutter line a pair of steel leaves slides into pockets
+      // on the original exit side only. Catch the pull in the eye light.
+      const slide = entry && open ? 1.74 : 0
+      const z = entry ? 6.82 : 7.05
+      m.at([s * slide, 0, z], 0, () => {
+        m.box(ink, s * .98, 1.35, 0, 1.95, 2.44, .26)
+        m.panel('#4e595e', s * .99, 1.3, .14, 1.83, 2.24)
+        for (let i = 0; i < 4; i++) m.panel(ink, s, 1.67 + .14 * i, .16, 1.49, .086)
+        if (entry) {
+          m.surface = tile.leaflet
+          m.box(paper, s * .17, 1.25, .24, .084, .59, .088)
+          for (const y of [.99, 1.51]) m.box(mint, s * .17, y, .18, .12, .08, .12)
+          m.surface = tile.enamel
+        }
+      })
+    } else if (!broken) {
       m.box(ink, s * 0.98, 1.35, 7.05, 1.95, 2.44, 0.26)
       m.panel(glass, s * 0.99, 1.3, 7.2, 1.83, 2.24)
       m.panel(ink, s * 1, 1.81, 7.21, 1.53, 0.47)
@@ -136,9 +152,9 @@ function portal(m: Cut, broken: boolean) {
     () => {
       m.box(ink, 0, 0, 0, 6.96, 1.03, 0.48)
       m.box(gold, 0, 0.55, 0, 7.1, 0.11, 0.56)
-      m.surface = tile.enamelRed
-      m.panel(red, 0, 0, 0.256, 6.74, 0.85)
-      m.surface = tile.leaflet
+      m.surface = refuge ? tile.enamel : tile.enamelRed
+      m.panel(refuge ? ink : red, 0, 0, 0.256, 6.74, 0.85)
+      m.surface = refuge ? tile.enamel : tile.leaflet
       lettering(m, 'COMMAND', 0, 0, 0.28, 5.26, 0.62)
       m.surface = tile.enamel
       for (const s of [-1, 1])
@@ -147,6 +163,7 @@ function portal(m: Cut, broken: boolean) {
     1,
     broken ? -0.17 : 0,
   )
+  if (refuge && entry) light(m, [0, 2.52, 7.72], .4, .08)
   if (!broken) return
 
   // The broken seal exposes a row of shear pins and two loops of cable.
@@ -183,9 +200,10 @@ function portal(m: Cut, broken: boolean) {
   }
 }
 
-export default define('building.bunker', (press) =>
-  switchPose('closed', 'breached', (torn) => {
+export default define('building.bunker', (press) => {
+  const build = (torn: boolean, open = false) => {
     const m = new Cut(press)
+    const refuge = m.night && !torn
     // The map supplies the seat glow. Keep the pale perimeter uninterrupted.
     course(m, sea, 0, 0.11, 16, 16, 2.05)
     course(m, paper, 0.11, 0.09, 15.86, 15.86, 2.04)
@@ -193,20 +211,22 @@ export default define('building.bunker', (press) =>
       m.at([0, 0, 0], (s * PI) / 2, () => {
         m.box(cream, 0, 1.54, 7, 11.66, 2.72, 0.48)
         for (let i = -1; i <= 1; i++) {
-          if (m.night) m.surface = tile.dome
+          if (m.night) m.surface = refuge ? tile.cladding : tile.dome
           m.box(ink, i * 3.54, 1.64, 7.24, 3.18, 1.16, 0.12)
           m.surface = tile.enamel
-          m.panel(blue, i * 3.54, 1.97, 7.31, 3.12, 0.26)
+          if (refuge) {
+            for (let j = 0; j < 5; j++) m.panel('#4a5255', i * 3.54, 1.19 + j * .22, 7.31, 3.12, .158)
+          } else m.panel(blue, i * 3.54, 1.97, 7.31, 3.12, 0.26)
           if (!m.night) m.box(paper, i * 3.54, 1.63, 7.34, 0.14, 1.18, 0.1)
         }
-        m.box(red, 0, 0.67, 7.23, 11.65, 0.18, 0.12)
+        m.box(refuge ? ink : red, 0, 0.67, 7.23, 11.65, 0.18, 0.12)
         m.box(sea, 0, 0.43, 7.21, 11.68, 0.46, 0.39)
         for (const end of [-1, 1]) {
           m.at([end * 6.39, 0, 6.39], (end * PI) / 4, () => {
             m.box(paper, 0, 1.6, 0, 2.21, 2.88, 0.59)
             m.box(sea, 0, 1.65, 0.34, 1.32, 2.81, 0.18)
-            m.box(red, 0, 2.21, 0.46, 1.32, 0.38, 0.15)
-            light(m, [0, 2.25, 0.56], 0.74, 0.16, torn)
+            m.box(refuge ? ink : red, 0, 2.21, 0.46, 1.32, 0.38, 0.15)
+            if (!refuge) light(m, [0, 2.25, 0.56], 0.74, 0.16, torn)
             if (!m.night)
               for (let j = 0; j < 3; j++) {
                 for (const x of [-1, 1])
@@ -215,7 +235,7 @@ export default define('building.bunker', (press) =>
           })
         }
       })
-      m.at([0, 0, 0], s === 1 ? 0 : PI, () => portal(m, torn && s < 0))
+      m.at([0, 0, 0], s === 1 ? 0 : PI, () => portal(m, torn && s < 0, refuge, s < 0, open))
     }
     // Box shoulders run up to the circular glazing, leaving the room hollow.
     for (let i = 0; i < 32; i++) {
@@ -233,7 +253,7 @@ export default define('building.bunker', (press) =>
         return [s * 7.12, 3.11, c * 7.12]
       }
       m.quad(ink, edge(i, 2.58), edge(i + 1, 2.58), edge(i + 1, 2.82), edge(i, 2.82))
-      m.quad(red, edge(i, 2.82), edge(i + 1, 2.82), edge(i + 1, 3.06), edge(i, 3.06))
+      m.quad(refuge ? sea : red, edge(i, 2.82), edge(i + 1, 2.82), edge(i + 1, 3.06), edge(i, 3.06))
       m.quad(gold, edge(i, 3.06), edge(i + 1, 3.06), edge(i + 1, 3.18), edge(i, 3.18))
       m.quad(paper, edge(i, 3.18), edge(i + 1, 3.18), rim(i + 1), rim(i))
     }
@@ -256,17 +276,18 @@ export default define('building.bunker', (press) =>
       course(a, ink, 0, 3.12, 14.86, 14.86, 1.7)
       a.post(ink, 0, 4.25, 0, 7.1, 2.35, 3.88, 12)
     })
-    return m
-  }),
-  (clip) => {
-    const lights: Light[] = [
+    return m.finish()
+  }
+  const closed = build(false)
+  return shells({ closed, breached: build(true), open: press.night ? build(false, true) : closed })
+}, (clip): Light[] => {
+    if (clip !== 'breached') return [[0, 2.52, -7.78, .47, 'shelter']]
+    return [
       [-2.22, 2.32, -8.01, 2.46],
       [2.22, 2.37, -8.01, -4.12],
       [-6.96, 2.4, -6.96, -6],
       [6.96, 2.4, -6.96, -6],
+      [0, 2.2, -7.45, 1.52],
+      [0, 5.86, 0, -8, 'command'],
     ]
-    if (clip === 'breached') lights.push([0, 2.2, -7.45, 1.52], [0, 5.86, 0, -8, 'command'])
-    else for (const point of lights) point[3] = Math.abs(point[3])
-    return lights
-  },
-)
+})
