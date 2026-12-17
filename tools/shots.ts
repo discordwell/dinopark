@@ -38,7 +38,7 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
     const dir = join(root, 'shots', asset)
     await rm(dir, { recursive: true, force: true })
     await mkdir(dir, { recursive: true })
-    const { clips, lengths, cost } = await show({ asset, t: '0' })
+    const { clips, lengths, cost } = await show({ asset, bg: 'studio', t: '0' })
     console.log(asset, cost)
     const studio = async (angle: number, clip?: string, t = 0) =>
       page.evaluate(([angle, name, seconds]) => window.__studioFrame!(angle, name, seconds), [angle, clip, t] as const)
@@ -47,10 +47,10 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
       await shoot(join(dir, `${angle}-${name}.png`))
     }
     for (const clip of clips) {
-      await studio(asset.startsWith('animal.') ? 1 : 0, clip, lengths[clip]! / 2)
+      await studio(asset.startsWith('animal.') || clip === 'walk' || clip === 'run' || clip === 'tackle' ? 1 : 0, clip, lengths[clip]! / 2)
       await shoot(join(dir, `${clip}.png`))
     }
-    if (asset.startsWith('animal.')) {
+    {
       for (const angle of [4, 5]) {
         await show({ asset, angle: String(angle), t: '0' })
         await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))

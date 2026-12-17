@@ -26,7 +26,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getAsset, listAssets } from '../assets/registry.ts'
 import type { Size } from '../contract/assets.ts'
-import { isAssetName } from '../contract/asset-names.ts'
+import { assetSpec, isAssetName } from '../contract/asset-names.ts'
 import { createStage } from '../gfx/stage.ts'
 
 declare global {
@@ -119,6 +119,8 @@ function showAsset() {
   if (clip) instance.setPose(clip, params.t ?? 0)
   instance.root.updateMatrixWorld(true)
   const animal = params.asset.startsWith('animal.')
+  const centered = assetSpec(params.asset).pivot === 'centre'
+  if (centered) instance.root.position.y = height / 2 + .025
   const miniature = Math.max(...size) < FIGURE_HEIGHT && !night
 
   const target = new Vector3()
@@ -127,10 +129,11 @@ function showAsset() {
     camera.fov = defaultFov
     camera.updateProjectionMatrix()
     // Frame the asset and the figure together.
-    const bounds = animal
+    instance.root.updateMatrixWorld(true)
+    const bounds = !groundAsset
       ? new Box3().setFromObject(instance.root, true)
       : new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
-    if (animal) {
+    if (!groundAsset) {
       const bearing = MathUtils.degToRad(turntable.azimuth)
       const right = new Vector3(Math.cos(bearing), 0, -Math.sin(bearing))
       const center = bounds.getCenter(new Vector3())
@@ -153,7 +156,7 @@ function showAsset() {
     const azimuth = MathUtils.degToRad(stop.azimuth)
     if (night) {
       target.set(0, height * 0.49, 0)
-      instance.root.position.set(-18, 0.043, 4.55)
+      instance.root.position.set(-18, (centered ? height / 2 : 0) + 0.043, 4.55)
       figure.position.add(instance.root.position)
       target.add(instance.root.position)
       camera.position.set(target.x + Math.sin(azimuth) * 20, 1.7, target.z + Math.cos(azimuth) * 20)
@@ -163,7 +166,7 @@ function showAsset() {
       target.copy(bounds.getCenter(new Vector3()))
       applyTopDown(camera, {
         target: { x: target.x, z: target.z },
-        distance: Math.max(depth * 1.35, height * 2.7),
+        distance: Math.max(width * 1.35, depth * 1.35, height * 2.7, .52),
         turns: 1,
       })
       camera.position.y += target.y

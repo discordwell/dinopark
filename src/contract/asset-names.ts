@@ -55,7 +55,7 @@ export const ASSETS = [
   { name: 'fp.hands', size: [0.6, 0.4, 0.7], pivot: 'eye', clips: ['idle', 'walk', 'run', 'interact', 'throw'], what: "The player's gloved hands in first person, in the pen walks and the breach." },
   { name: 'fp.rifle', size: [0.12, 0.25, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.flare', size: [0.05, 0.05, 0.3], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
-  { name: 'person.detail', size: [0.6, 1.8, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  { name: 'person.detail', size: [0.64, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   { name: 'person.guest', size: [0.55, 1.7, 0.35], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.55, 1.75, 0.35], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
   { name: 'person.founder', size: [0.55, 1.8, 0.35], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
