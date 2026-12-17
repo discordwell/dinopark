@@ -44,8 +44,9 @@ function cached<T>(park: ParkState, risk: RiskRecord, key: string, work: () => T
   return answers.get(key) as T
 }
 
-/** r10, r11, a platform at its fence and the walk out to it: what a new exhibit of `species` costs. */
-export const exhibitCostM = (species: SpeciesId): number => penPrice(species, 1) + MONEY.deliveryM + eachCost('platform') + ADVISOR_PLAN.exhibitWalkM
+/** r10, r11, a platform at its fence and the walk out to it: what a new exhibit of `species` costs in `park`. */
+export const exhibitCostM = (park: ParkState, species: SpeciesId): number =>
+  penPrice(species, 1) + MONEY.deliveryM + eachCost('platform') + (park.walk.length === 0 ? ADVISOR_PLAN.exhibitWalkM : ADVISOR_PLAN.rerouteWalkM)
 
 /** The pens no moment sees yet. */
 function unseenPens(park: ParkState, seen: ReadonlySet<PenId>): Exhibit[] {
@@ -71,7 +72,7 @@ export function plannedValueM(park: ParkState, risk: RiskRecord, extra: readonly
 function planned(park: ParkState, risk: RiskRecord, extra: readonly SpeciesId[]): number {
   const seen = seenPens(park, risk)
   const exhibits = [...unseenPens(park, seen), ...extra.map((species) => ({ species, pen: null }))]
-  return rateWith(park, risk, { exhibits }).valuationM - extra.reduce((sum, s) => sum + exhibitCostM(s), 0)
+  return rateWith(park, risk, { exhibits }).valuationM - extra.reduce((sum, s) => sum + exhibitCostM(park, s), 0)
 }
 
 /** The value the advisor aims the park at: above the gate, for the week's incidents and the drill. */
@@ -93,7 +94,7 @@ function findAnimal(park: ParkState, risk: RiskRecord, moreCashM: number, afford
   const base = plannedValueM(park, risk)
   let best: Advice | null = null
   for (const species of SPECIES_IDS) {
-    const costM = exhibitCostM(species)
+    const costM = exhibitCostM(park, species)
     if (affordableOnly && costM > spare) continue
     const worthM = plannedValueM(park, risk, [species]) - base
     if (worthM > 0 && (best === null || worthM > best.worthM)) best = { move: { kind: 'animal', species }, worthM, costM, command: null }

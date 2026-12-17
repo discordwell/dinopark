@@ -9,15 +9,15 @@ export default define('plant.sea-almond', (press, variant) => {
     ['#914134', '#c54a28', '#f46b24', '#ff9030', '#ffc33f'],
   ][form]!
   // A tiered canopy, a tall spire and the low, copper flush of new leaves.
-  const h = [4.35, 4.25, 3.7][form]!
+  const h = [4.78, 4.25, 4.16][form]!
   m.post('#8a4530', 0, h / 2, 0, 0.39, h, 0.18, 6)
   for (let i = 0; i < 6; i++) {
     const [a, b] = arc(i, 5)
     const top = i === 5
-    const x = top ? 0 : a * 1.88,
-      z = top ? 0 : b * 1.88
+    const x = top ? 0 : a * 1.48,
+      z = top ? 0 : b * 1.48
     const y = h + (top ? (form === 1 ? 1.33 : 0.96) : 0.33 * Math.sin(4 * i))
-    const w = top ? 2.34 : 1.89 + 0.23 * Math.cos(i * 3)
+    const w = top ? 2.04 : 1.59 + 0.19 * Math.cos(i * 3)
     if (!top) m.beam('#a56035', [0, 1.7 + i * 0.13, 0], [x, y, z], 0.22)
     const depth = form === 1 ? 1.16 : 0.86
     m.lathe(
@@ -34,7 +34,7 @@ export default define('plant.sea-almond', (press, variant) => {
   }
   m.shadowShape((c) => {
     c.post(colors[0]!, 0, h / 2, 0, 0.33, h, 0.16, 4)
-    c.disc(colors[0]!, 0, h + 0.5, 0, 3.84, 3.7, 14, 0.09)
+    c.disc(colors[0]!, 0, h + 0.5, 0, 3.16, 3.05, 14, 0.09)
   })
   // Paired new leaves on the sunward branches.
   if (!m.night) {

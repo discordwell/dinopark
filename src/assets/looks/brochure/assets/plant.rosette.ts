@@ -1,7 +1,8 @@
-import { define, Cut, arc, gold, green, instance, orange, red, fronds } from '../kit.ts'
+import { define, Cut, arc, gold, green, instance, orange, red, tile, fronds } from '../kit.ts'
 
 export default define('plant.rosette', (press, variant) => {
   const m = new Cut(press)
+  if (m.night) m.surface = tile.brush
   const i = Math.abs(variant % 4)
   if (!i) m.at([0, 0.52, 0], 0, () => fronds(m, 0, 0, 0, 11, true), [0.27, 0.42, 0.27])
   else
