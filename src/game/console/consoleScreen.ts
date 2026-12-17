@@ -11,6 +11,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { createPanel, esc, money, mountOverlay, namedLine } from '../builder/panels.ts'
+import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
 import type { MountConsole } from '../screens.ts'
 
@@ -100,7 +101,7 @@ export const mountConsole: MountConsole = (host) => {
 
   const topHtml = (v: ConsoleView) =>
     [
-      `<div class="row"><span class="round">${v.dayProgress !== null ? `Day ${v.day} of ${v.lastDay}` : v.day === 0 ? 'Opening week' : `Day ${v.day} of ${v.lastDay} done`}</span>`,
+      `<div class="row"><span class="emblem" aria-hidden="true">${emblem[24]}</span><span class="round">${v.dayProgress !== null ? `Day ${v.day} of ${v.lastDay}` : v.day === 0 ? 'Opening week' : `Day ${v.day} of ${v.lastDay} done`}</span>`,
       v.dayProgress === null ? '' : `<div class="dp-bar"><div style="width:${(v.dayProgress * 100).toFixed(1)}%"></div></div>`,
       ...(v.dayProgress === null ? [] : SPEEDS.map((s) => `<button data-action="speed" data-speed="${s}" class="${v.speed === s ? 'on' : ''}">${SPEED_LABEL[s]}</button>`)),
       `<span class="fig">Value <b>${money(v.valuationM)}</b><span class="dim"> / ${money(v.gate.targetM)}</span></span>`,

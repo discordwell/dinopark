@@ -446,7 +446,7 @@ export interface ConsoleView {
 export type CardView =
   | { readonly card: 'demoDay'; readonly title: string; readonly lines: readonly string[]; readonly passed: boolean; readonly button: string }
   | { readonly card: 'ipo'; readonly title: string; readonly lines: readonly string[]; readonly gaps: readonly string[]; readonly outcome: 'public' | 'bridge' | 'sold'; readonly button: string }
-  | { readonly card: 'ending'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string }
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {

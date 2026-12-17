@@ -1,5 +1,6 @@
 /** Unit `shell`. The cards: demo day, the IPO bell and the bridge card, the ending. Plain DOM panels. */
 import type { CardView } from '../../contract/view.ts'
+import { cards } from '../../assets/looks/brochure/ui/cards.ts'
 import { lastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
 
@@ -32,6 +33,12 @@ const CARD_CSS = `
 .card[data-card='ipo'] details.why summary{cursor:pointer;color:var(--sea);font-weight:800;font-size:13px;margin-top:10px}
 .card[data-card='ipo'] .gaps li{color:var(--ink)}
 .card[data-card='demoDay'] button.primary,.card[data-card='ipo'] button.primary{background:var(--sea);color:var(--stock);border:2px solid var(--ink);border-radius:8px;font-weight:800;font-size:16px;padding:8px 18px;box-shadow:2px 3px 0 rgba(6,60,68,.34)}
+.card .print{display:block;width:216px;max-width:100%;aspect-ratio:216/136;flex:none}
+.card .print svg{display:block;width:100%;height:100%}
+.card .beside{display:flex;gap:18px;align-items:flex-start}
+.card .beside>.copy{flex:1;min-width:0}
+.card[data-card='demoDay'],.card[data-card='ipo']{width:min(640px,92vw)}
+@media (max-width:620px){.card .beside{flex-direction:column}}
 .card[data-card='demoDay'] button.primary:focus-visible,.card[data-card='ipo'] button.primary:focus-visible{outline:3px solid var(--gold)}
 `
 
@@ -89,7 +96,15 @@ export const mountCard: MountCard = (host) => {
         break
     }
     panel.dataset.card = view.card
-    panel.replaceChildren(...parts, button)
+    // Astra's print for the card (ui/cards.ts), beside the copy: how the round went, or how the night ended.
+    const print = element('figure', 'print')
+    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : cards.ending[view.ending]
+    print.style.margin = '0'
+    const copy = element('div', 'copy')
+    copy.append(...parts, button)
+    const beside = element('div', 'beside')
+    beside.append(print, copy)
+    panel.replaceChildren(beside)
     button.focus({ preventScroll: true })
   }
 

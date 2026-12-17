@@ -159,6 +159,8 @@ export const PANEL_CSS = `
   .dp-top.open .todo{display:flex}
 }
 /* R36: the arrival's beat. The panels step back so the animal has the screen; a click anywhere ends it. */
+.dp-top .emblem{display:block;flex:none;width:24px;height:24px}
+.dp-top .emblem svg{display:block;width:100%;height:100%}
 .dp-panel,.dp-tip,.dp-labels{transition:opacity .4s}
 /* R37: a member's face beside their name (Astra's prints, ui/detail.ts: 40 px beside a name, 96 in the open card). */
 .dp-face{display:inline-block;flex:none;width:40px;height:40px;vertical-align:middle}

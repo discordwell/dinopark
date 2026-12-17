@@ -22,6 +22,7 @@ import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
 import { createPick } from './pick.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
@@ -352,6 +353,8 @@ export const mountBuilder: MountBuilder = (host) => {
       : figureHtml(figures.score, `Value <b>${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
+      // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
+      `<span class="emblem" aria-hidden="true">${emblem[24]}</span>`,
       `<span class="round">${ROUND_NAME[v.round]}</span>`,
       cash,
       score,
