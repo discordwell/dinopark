@@ -283,3 +283,16 @@ export function buildingEmitter() {
 export function navigationHalo(b: LampBay, pos: Vec, tint: string, diameter: number) {
   return lightField(b, pos, tint, diameter, diameter, .92, 'beacon')
 }
+
+/** Opt a finished bank of additive fields into the park's day/night transition.
+ * Both sky presets supply fog. Linear luminance is about .04 in rain and .60 in sun.
+ * Keep the physical lenses visible even when the air and ground wash out. */
+export function fadeInDaylight(b: LampBay) {
+  const fields = lightFields.get(b.m)
+  if (!fields) return
+  fields.onBeforeRender = (_renderer, scene) => {
+    const sky = scene.fog?.color
+    const brightness = sky ? .2126 * sky.r + .7152 * sky.g + .0722 * sky.b : 1
+    fields.opacity = 1 - T.MathUtils.smoothstep(brightness, .08, .48)
+  }
+}

@@ -8,9 +8,9 @@ import {
   PlaneGeometry,
 } from 'three'
 import { part, type Vec } from '../kit/forms.ts'
-import { glowingPane, halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, glowingPane, halo, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
-import { coral, cream, foot, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
+import { coral, cream, foot, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
 export const visitorCenter = structure('building.visitor-center', (b) => {
   b.course(foot, [0, .16, 0], [36, .32, 30], 3.8)
@@ -71,7 +71,7 @@ export const visitorCenter = structure('building.visitor-center', (b) => {
       h: number,
     ): Vec => [Math.sin(angle) * r * 1.14, h, center + Math.cos(angle) * r]
     const edge = 13.34 + 1.30 * Math.cos(a), next = 13.34 + 1.30 * Math.cos(right)
-    const rise = 5.8 + 1.48 * Math.cos(a), nextRise = 5.8 + 1.48 * Math.cos(right)
+    const rise = 5.55 + 1.20 * Math.cos(a), nextRise = 5.55 + 1.20 * Math.cos(right)
     const points = [
       coord(a, 2.25, 10.4),
       coord(right, 2.25, 10.4),
@@ -103,24 +103,47 @@ export const visitorCenter = structure('building.visitor-center', (b) => {
     part(b.g, b.m, band, '#dbc999')
     for (const k of [2, 3]) {
       const p = points[k]!, q = points[k + 1]!
-      b.bar(cream, p, q, .15, .15, 6)
+      b.bar(cream, p, q, .15, .15, 5)
     }
-    b.bar('#65988c', points[0]!, points[4]!, .048, .048, 5)
-    if (i % 2 === 0) {
+    b.bar('#65988c', points[0]!, points[4]!, .048, .048, 4)
+    if (i > 0 && i % 2 === 0) {
       const base = coord(a, 11.2, .86), cap = coord(a, 12.72, rise - .15)
       b.bar('#b69066', base, cap, .30, .18, 6)
       b.bar(cream, [base[0], 3.67, base[2]], coord(a + .13, 12.68, rise - .13), .16, .12, 6)
     }
   }
-  b.bar(steel, [0, 10.12, center], [0, 10.49, center], 2.45, 2.38, 24)
-  glowingPane(b, new CylinderGeometry(1.65, 2.34, .85, 18), [0, 10.915, center], '#68a398', '#d4e4bd')
-  b.bar(ochre, [0, 11.35, center], [0, 12, center], 1.48, .26, 18)
-  for (const x of [-4.23, 4.23]) {
-    b.bar(steel, [x, .32, 12.65], [x, 5.49, 12.65], .23, .19)
-    b.lit('#ffe8bc', [x, 3.46, 12.87], [.20, .92, .12])
+  // A warm clerestory above the canopy, capped by eight teal panes in a gold rim.
+  b.bar(steel, [0, 10.12, center], [0, 10.48, center], 2.55, 2.48, 16)
+  glowingPane(b, new CylinderGeometry(2.29, 2.42, 1.16, 16, 1, true), [0, 11.04, center], '#b77e40', '#ffe7ac')
+  b.bar(ochre, [0, 11.60, center], [0, 11.74, center], 2.49, 2.49, 16)
+  b.bar('#3f9397', [0, 11.73, center], [0, 11.94, center], 2.26, .27, 16)
+  for (let i = 0; i < 8; i++) {
+    const x = Math.sin(i * Math.PI / 4), z = Math.cos(i * Math.PI / 4)
+    b.bar(steel, [x * 2.42, 10.46, center + z * 2.42], [x * 2.3, 11.61, center + z * 2.3], .078, .078, 4)
+    b.bar(pale, [x * 2.25, 11.76, center + z * 2.25], [0, 11.95, center], .052, .052, 4)
   }
-  b.course(coral, [0, 5.34, 12.61], [9.67, 1.48, .68], .20)
-  litSign(b.g, 9.23, 1.21, [0, 5.36, 12.97], 'CALDERA RESERVE', 'V I S I T O R   C E N T R E     /     BASIN WALK')
+  halo(b, [0, 11.66, center + 2.4], '#ffbe62', 5.45, .56)
+  // Hang the fascia from the front fold and keep the approach clear of posts.
+  for (const x of [-3.84, 3.84]) {
+    b.bar('#b69066', [x, .82, 10.1], [x, 6.98, 12.64], .28, .18, 6)
+    b.lit('#ffe8bc', [x, 5.37, 12.89], [.52, .14, .41])
+  }
+  b.course(coral, [0, 6.12, 13.13], [9.67, 1.44, .86], .20)
+  litSign(b.g, 9.23, 1.21, [0, 6.13, 13.58], 'CALDERA RESERVE', 'V I S I T O R   C E N T R E     /     BASIN WALK')
+  b.lit('#ffdf9c', [0, 3.46, 7.0], [3.32, .085, .12])
+  spill(b, [0, 3.41, 7.09], '#ffcf88', 4.25, 1.74, .52, 'wall')
+  spill(b, [0, .895, 8.48], '#ffc06f', 6.3, 6.27, .93)
+  // Follow both front facets of the stepped drum. At eye height the risers
+  // receive more visible light than the narrow horizontal treads.
+  for (const [y, r] of [[.33, 13.7], [.55, 13.17], [.77, 12.64]] as const) {
+    for (const s of [-1, 1]) {
+      const wash = spill(b, [s * 1.65, y, .94 * r - .73], '#ffbd66', 3.76, .26, .66, 'wall', true)
+      wash.rotation.y = s * .089
+    }
+  }
+  for (const [y, z] of [[.68, 11.53], [.46, 12.02], [.332, 12.9]] as const) {
+    spill(b, [0, y, z], '#ffc276', 7.43, 2.6, .77)
+  }
   for (const x of [-9.0, 9.0]) {
     b.course('#b7785c', [x, .72, 10.23], [3.59, .8, 1.48], .42)
     for (let i = 0; i < 5; i++) {
@@ -140,4 +163,5 @@ export const visitorCenter = structure('building.visitor-center', (b) => {
     b.box(steel, [x, 1.11, 7.81], [2.6, .5, .51])
     b.box('#b78c61', [x, 1.41, 7.81], [3.16, .16, .76])
   }
+  fadeInDaylight(b)
 })

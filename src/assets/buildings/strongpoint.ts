@@ -1,8 +1,11 @@
 import { RingGeometry } from 'three'
 import { part } from '../kit/forms.ts'
-import { halo, navigationHalo, signalLens, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, navigationHalo, signalLens, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 import { cream, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
+
+/** Landing surface above the strongpoint root, in metres. */
+export const STRONGPOINT_DECK_HEIGHT = 8.01
 
 export const strongpoint = structure('building.strongpoint', (b) => {
   b.course(foot, [0, .21, 0], [20, .42, 20], 2.8)
@@ -42,13 +45,14 @@ export const strongpoint = structure('building.strongpoint', (b) => {
     }
   }
   b.course('#778e88', [0, 5.07, -.30], [18.5, .32, 17.7], 2.2)
-  const deck = b.group('flight deck', [0, 2.35, 0])
+  const rise = 2.35, surface = STRONGPOINT_DECK_HEIGHT - rise
+  const deck = b.group('flight deck', [0, rise, 0])
   deck.course(steel, [0, 5.0, -.28], [19.68, .61, 18.93], 2.8)
   deck.course(mint, [0, 5.36, -.28], [19.59, .14, 18.85], 2.78)
-  deck.course('#546e71', [0, 5.53, -.28], [19.32, .26, 18.58], 2.73)
-  part(deck.g, deck.m, new RingGeometry(5.8, 6.24, 56).rotateX(-Math.PI / 2), ochre, [0, 5.673, -.28])
-  for (const x of [-1.39, 1.39]) deck.box(pale, [x, 5.686, -.28], [.85, .04, 5.33])
-  deck.box(pale, [0, 5.686, -.28], [2.12, .04, 1.03])
+  deck.course('#546e71', [0, surface - .13, -.28], [19.32, .26, 18.58], 2.73)
+  part(deck.g, deck.m, new RingGeometry(5.8, 6.24, 56).rotateX(-Math.PI / 2), ochre, [0, surface + .005, -.28])
+  for (const x of [-1.39, 1.39]) deck.box(pale, [x, surface, -.28], [.85, .008, 5.33])
+  deck.box(pale, [0, surface, -.28], [2.12, .008, 1.03])
   for (const x of [-7.42, 7.42]) {
     for (const z of [-7.61, 7.0]) {
       if (x > 0 && z > 0) continue // Control tower occupies this corner.
@@ -67,9 +71,18 @@ export const strongpoint = structure('building.strongpoint', (b) => {
     b.box(steel, [s * 4.8, 2.41, -9.58], [.47, 3.71, .26])
   }
   deck.bake()
-  // Place the watch cab outside the rotor clearance circle.
-  const x = 6.15, z = 6.10
-  b.course(steel, [x, 8.98, z], [3.4, 2.15, 3.65], .48)
+  // The roof chamfer stays over 6 m from the rotor hub (0, .65) in plan.
+  // The narrower shaft fits inside the clipped corner of the landing surface.
+  const x = 6.8, z = 6.7
+  b.course('#6a9d9f', [x, 8.98, z], [3.1, 2.15, 3.14], .85)
+  b.box(steel, [x - 1.56, 8.96, z], [.08, 1.92, 1.32])
+  b.box(sea, [x - 1.62, 8.93, z], [.08, 1.84, 1.15])
+  b.lit('#b6f9df', [x - 1.67, 9.52, z], [.04, .13, .82])
+  for (const y of [9.14, 9.36, 9.58]) b.box(steel, [x, y, z + 1.58], [1.11, .08, .08])
+  for (const dz of [-.39, .39]) {
+    b.box(ochre, [x + 1.64, 9.0, z + dz], [.13, 2.06, .10])
+  }
+  for (let i = 0; i < 6; i++) b.box(cream, [x + 1.66, 8.28 + i * .29, z], [.08, .074, .78])
   b.course(cream, [x, 10.27, z], [4.7, .61, 4.9], .76)
   b.course('#36777c', [x, 11.3, z], [4.42, 1.52, 4.62], .73)
   for (const offset of [-1.05, 0, 1.05]) {
@@ -113,8 +126,13 @@ export const strongpoint = structure('building.strongpoint', (b) => {
     }
   }
   safe.lit('#ffe09c', [0, 4.14, 6.7], [4.6, .18, .51])
-  spill(safe, [0, .445, 8.62], '#ffb44e', 6.1, 4.9, .89, 'floor', true)
-  spill(safe, [0, .049, 11.55], '#ffad48', 6.3, 4.0, .76, 'floor', true)
+  for (let i = 0; i < 12; i += 2) {
+    safe.lit('#ffce75', [0, .54 + i * .20, 5.76 - i * .38], [3.25, .067, .041])
+  }
+  // Carry the warm opening down the plinth riser onto the lower approach.
+  spill(safe, [0, .445, 8.12], '#ffae47', 8.2, 5.18, 1.36, 'floor', true)
+  spill(safe, [0, .22, 10.016], '#ffae52', 7.9, .62, 1.12, 'wall', true)
+  spill(safe, [0, .049, 11.86], '#ff9842', 8.88, 6.35, 1.24, 'floor', true)
   halo(safe, [0, 3.34, 4.85], '#ffc676', 5.6, .45)
   b.box(iron, [0, 4.55, 8.72], [6.33, .92, .41])
   litSign(b.g, 4.93, .76, [0, 4.57, 8.94], 'STRONGPOINT', 'E V A C U A T I O N     /     ROOF ACCESS')
@@ -122,6 +140,7 @@ export const strongpoint = structure('building.strongpoint', (b) => {
     for (let i = 0; i < 4; i++) b.lit('#ffe4a2', [s * (4.8 + i * .91), 5.01, 9.13], [.60, .15, .10])
     b.box(ochre, [s * 2.95, .43, 8.9], [.24, .06, 1.58])
   }
+  fadeInDaylight(b)
 }, (root) => {
   const left = root.getObjectByName('left')!, right = root.getObjectByName('right')!
   const safe = root.getObjectByName('vault lights')!, locked = root.getObjectByName('locked lights')!
