@@ -103,7 +103,8 @@ describe('the level is playable', () => {
         for (const goal of goals) expect(findPath(nav, level.spawn.at, cellCentre(level, goal)), `${name}: cell ${goal}`).not.toBeNull()
       }
     })
-  })
+    // Five fixture parks (the twist-aware one joined for the scripted players) at about 1 s each.
+  }, 30_000)
 
   test('two to six relays; strike distances from 20 to 36; member rolls in [0, 1)', () => {
     each((_, park, risk) => {

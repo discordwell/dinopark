@@ -15,7 +15,7 @@ const run = runToEnd({ seed, persona, maxInputs: 400_000 })
 for (const line of run.log) console.log(line)
 console.log(
   `${persona} seed ${seed}: ${run.ended ? `ended in ${run.final.act}` : `stopped in ${run.final.act}`}, ` +
-    `${run.inputs} inputs, ${run.ticks.operations} operations ticks, ${run.ticks.breach} breach ticks, ` +
+    `${run.inputs} inputs, ${run.refusals} refused, ${run.ticks.operations} operations ticks, ${run.ticks.breach} breach ticks, ` +
     `${Math.round(performance.now() - started)} ms`,
 )
 if (!run.ended) process.exitCode = 1

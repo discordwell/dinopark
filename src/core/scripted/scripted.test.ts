@@ -17,9 +17,9 @@ import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
 import { runToEnd } from './run.ts'
 
+// The paper playtest waits for playScript; the whole runs and the properties are live.
 const LIVE = false
 const test = pending('scripted', LIVE)
-// The property tests need only the acts, which are live; the personas above wait for the scripted players.
 const liveTest = pending('scripted', true)
 
 describe("section 9's paper playtest", () => {
@@ -71,7 +71,7 @@ describe("section 9's paper playtest", () => {
 })
 
 describe('a whole run in Node', () => {
-  test('each persona plays from the seed to the ending card within the tick budget', () => {
+  liveTest('each persona plays from the seed to the ending card within the tick budget', () => {
     for (const persona of ['careful', 'thrillSeeker', 'twistAware'] as const) {
       const run = runToEnd({ seed: seedOf(20261217), persona, maxInputs: 400_000 })
       expect(run.ended, `${persona}: ${run.log.slice(-5).join(' / ')}`).toBe(true)
