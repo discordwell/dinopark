@@ -236,7 +236,7 @@ export function nextBuilderInput(state: SeedAct | BuildAct, plan: PersonaPlan): 
   const layout = own ?? plan.fallbackParks.reduce<Layout | null>((found, park) => found ?? layoutOf(state.park, park), null)
   if (!layout) return null
   const round = state.act === 'seed' ? 'seed' : state.round
-  const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout, own ? plan.keeperTunnels : [])
+  const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout, own ? (plan.keeperTunnels ?? []) : [])
   for (const step of steps) {
     // The act checks the pen walks and presenting itself (demoWalk, inspect, presentDemo, openPark).
     if (step.kind === 'presentDemo' && state.act === 'seed' && !state.demoWalked) continue

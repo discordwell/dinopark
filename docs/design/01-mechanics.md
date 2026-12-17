@@ -171,7 +171,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 74. Water and buildings block your way; at night the guest walk, the service roads, glass, gates, viewing points and the ground beside a station are firm, meadow and pen ground slow you to 70%, and forest to 50% (R21).
 75. The strongpoint door opens when every relay is on.
 76. Every moment on the guest walk holds a relay, up to ten; over ten, the generator drops the lowest-thrill moment of an exhibit that keeps another, and it reports the share of public cells that lie on the tour or beside it, which should be 70% or more (R20; section 4, step 10).
-77. You turn a relay on by holding use at it for 90 seconds in all (R27's tuning; R19 said 30), since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19).
+77. You turn a relay on by holding use at it for 45 seconds in all (R28; R19 said 30 and R27's tuning 90), since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19).
 78. Fodder packs wait at relays: two compy packs from the lab hatchery at the relay nearest the lab, one compy pack per full $150M of IPO valuation at the relays in order of their moments' thrill, one pack per loose dilophosaurus pen and two per loose velociraptor pen at that exhibit's relay, and one hunting compy pack per full 20 risk at the relays nearest the bunker.
 79. One more compy pack feeds at the viewing point of each operations incident.
 
@@ -331,7 +331,7 @@ The frame's double-meanings table, filled in for every part. All costs [J].
 | Member dies taking a hit | 65% fodder, 85% large or headline | J, tuned on Ma |
 | Relays | every moment on the walk, up to 10 (R20); no band of minutes | J |
 | Estimate, minutes | 1.3 × (3 + 0.3 × tour cells + 0.5 × packs + relays + 1.5 × tour cells ÷ 28); reported, no longer used to choose relays (R20) | J; 1.3 = seat-a's 33 measured ÷ 25 estimated [Ma]; U |
-| Relay restore / contain hold | 90 s held in all, progress kept (R19; R27's tuning) / 10 s | play |
+| Relay restore / contain hold | 45 s held in all, progress kept (R19, R28) / 10 s | play |
 | Starting a relay wakes | its own packs, and hunting packs within 6 cells of it (R19) | J |
 | Night ground: firm / meadow and pens / forest | 100% / 70% / 50% of your speed (R21) | J |
 | A reload at a station sends home | every animal within 4 cells of it (R22) | J |
@@ -488,7 +488,7 @@ animal reaches you.
 
 **Movement and the rifle.** Walk 3 m/s, sprint 6 m/s for 6 s then 6 s to recover,
 crouch 1.5 m/s and silent; a 24 m cell takes 8 s at a walk on firm ground, about 11 s on
-meadow or pen ground and 16 s in forest (R21). Hold use to restore a relay (90 s in all,
+meadow or pen ground and 16 s in forest (R21). Hold use to restore a relay (45 s in all,
 kept when you let go, R19), open a hatch or drop a gate. The map shows relays,
 stations with the names waiting there, territories in amber and a ping at each pack's
 relay. One rifle, one round a click, 12 rounds at the start and 24 at most; one flare
@@ -765,7 +765,7 @@ tie is rolled.
    door. 12 rounds, one flare, strike at 12.
 2. **0:05 to 0:13, the door to the east station.** The roll call; nine rounds drop the
    three packs; in at walked 1.5: 24 rounds, saved.
-3. **1:58 and 3:36.** Relays 3 and 2, cleared, 90 seconds held at each (R19, R27).
+3. **1:58 and 3:36.** Relays 3 and 2, cleared, 90 seconds held at each (R19, R27). This run was measured with the hold at 90 seconds, before R28 set it to 45: its later beats come about 45 seconds sooner for each relay restored.
 4. **5:33, relay 1; 5:45, the west station, walked 8.** Dana joins, 24 rounds, saved.
 5. **5:57, walked 9.** The call. **6:30, walked 12,** two cells from the east station:
    the strike begins, and the station ends it at 6:32. Saved there, the count back to 0.
@@ -932,7 +932,7 @@ frontier table. It passes when all of these hold:
 4. No copied recipe goes public and survives 90% on more than 25% of fresh maps.
 5. The careful first-timer reaches the IPO at least 60% of the time, counting the
    bridge round.
-6. The breach median is 30 to 40 minutes. R27 replaces this for tuning: the targets of `02-rulings-from-play.md`'s table, measured with the scripted `firstTimer` and skilled breach profiles over 60 seeds a park. Measured with `pnpm play:node batch all 1 60 4` and relays at 90 seconds (58 breaches a park; seeds 19 and 54 fit no scripted layout): the skilled median is 15.2 minutes on all three parks, inside; the first-timer's is 19.3 (careful), 17.0 (thrill-seeker) and 17.9 (twist-aware), outside. Every profile spends 9 of those minutes holding relays, and nothing else in the rules makes a slow, inaccurate player much slower: the first-timer adds 1 minute standing, under 1 in stations and about 1 reload. Raising the danger to separate them (packs of 4, 12 rounds a station, strikes every 6 to 12 cells) first makes the careful park's relay inside the velociraptor pen a stand nobody survives, and since no number of deaths ends the run (R12) those runs never end.
+6. The breach median is 30 to 40 minutes. R27 replaces this for tuning: the targets of `02-rulings-from-play.md`'s table, measured with the scripted `firstTimer` and skilled breach profiles over 60 seeds a park. Measured with `pnpm play:node batch all 1 60 4` and relays at 90 seconds (58 breaches a park; seeds 19 and 54 fit no scripted layout): the skilled median is 15.2 minutes on all three parks, inside; the first-timer's is 19.2 (careful), 16.9 (thrill-seeker) and 17.9 (twist-aware), outside. Every profile spends 9 of those minutes holding relays, and nothing else in the rules makes a slow, inaccurate player much slower: the first-timer adds 1 minute standing, under 1 in stations and about 1 reload. Raising the danger to separate them (packs of 4, 12 rounds a station, strikes every 6 to 12 cells) first makes the careful park's relay inside the velociraptor pen a stand nobody survives, and since no number of deaths ends the run (R12) those runs never end.
 7. An unspoiled greedy player finishes within three reloads at least 85% of the time.
 
 It also reports, each against a target: public cells walked, 70% or more (R11); deaths

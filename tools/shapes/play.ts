@@ -63,7 +63,7 @@ function inputFor(state: GameState, player: PersonaPlan): GameInput | null {
     case 'ipo':
       return { act: 'ipo', input: { kind: 'continue' } }
     case 'breach':
-      return { act: 'breach', input: nextBreachInput(state, player.skill, player.atStrongpoint).input }
+      return { act: 'breach', input: nextBreachInput(state, player.skill, player.atStrongpoint) }
     case 'ending':
       return null
   }
