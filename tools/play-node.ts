@@ -23,7 +23,7 @@ import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { ratePark } from '../src/core/ratings/rate.ts'
 import { PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
-import { runOnFrom, runToBreach, runToEnd, scriptedInput, type RunResult } from '../src/core/scripted/run.ts'
+import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
 
 const MAX_INPUTS = 400_000
 const PROFILES = Object.keys(BREACH_PROFILES) as BreachProfile[]
@@ -260,7 +260,9 @@ function playFirstHalf(persona: Persona, seed: number): FirstHalf {
       bridge = state.park.operations?.bridgeRounds ?? 0
       bells.push({ valueM: state.valuation.totalM, outcome: state.outcome })
     }
-    const input = scriptedInput(state, persona)
+    const input = personaInput(state, persona)
+    // The plan has nothing the act accepts (its park does not fit this site): stop, as a run does.
+    if (input === null) break
     const next = advanceGame(state, input)
     if (!next.ok) return { persona, seed, bells, consoleMinutes: ticks / TICK_HZ / 60, commands, moves, stuck: `${state.act}: ${JSON.stringify(next.refusal)}` }
     if (state.act === 'operations') ticks++
