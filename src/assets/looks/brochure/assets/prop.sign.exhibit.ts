@@ -1,7 +1,21 @@
-import { define } from '../definition.ts'
-import { blue, Cut, gold, ink, instance, lemon, paper, PI, red, sea, tile } from '../ink.ts'
-import { badge, reserve } from '../plates.ts'
-import { speciesLabel, typeset } from '../pens-stock.ts'
+import {
+  define,
+  blue,
+  Cut,
+  gold,
+  ink,
+  instance,
+  lemon,
+  paper,
+  PI,
+  red,
+  sea,
+  tile,
+  badge,
+  reserve,
+  speciesLabel,
+  typeset,
+} from '../kit.ts'
 
 export default define('prop.sign.exhibit', (press, variant) => {
   const m = new Cut(press)

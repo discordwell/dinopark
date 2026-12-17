@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, instance, paper, tile } from '../ink.ts'
+import { define, Cut, instance, paper, tile } from '../kit.ts'
 
 export default define('ground.park', (press) => {
   const m = new Cut(press)

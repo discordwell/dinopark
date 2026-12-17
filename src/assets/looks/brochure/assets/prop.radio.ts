@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
-import { title } from '../plates.ts'
+import { define, Cut, gold, ink, instance, paper, red, sea, tile, title } from '../kit.ts'
 
 export default define('prop.radio', (press) => {
   const m = new Cut(press)
@@ -27,4 +25,4 @@ export default define('prop.radio', (press) => {
   }
   m.shadowShape((c) => c.box(ink, 0, 0.124, 0, 0.296, 0.25, 0.18))
   return instance(m.finish())
-})
+}, () => [[0.073, 0.157, 0.097, -0.025]])

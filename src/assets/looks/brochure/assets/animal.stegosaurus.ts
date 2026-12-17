@@ -1,6 +1,19 @@
-import { define } from '../definition.ts'
-import { animal, barrel, eyes, hide, sides } from '../herd-stock.ts'
-import { cream, gold, ink, paper, red, tile, type Cut, type V } from '../ink.ts'
+import {
+  define,
+  animal,
+  loft,
+  eyes,
+  hide,
+  sides,
+  cream,
+  gold,
+  ink,
+  paper,
+  red,
+  tile,
+  type Cut,
+  type V,
+} from '../kit.ts'
 
 const plum = '#663569',
   violet = '#ab5fa4',
@@ -41,7 +54,7 @@ export default define('animal.stegosaurus', (press) => {
     tail = hide(press, true),
     neck = hide(press, true),
     head = hide(press, true)
-  barrel(
+  loft(
     trunk,
     [
       [-1.63, -0.04, 0.53, 0.45],
@@ -64,6 +77,7 @@ export default define('animal.stegosaurus', (press) => {
             : j % 2 && (i === 1 || i === 8)
               ? gold
               : violet,
+    10,
   )
   trunk.surface = tile.hide
   const plates = [
@@ -91,7 +105,7 @@ export default define('animal.stegosaurus', (press) => {
         5,
       )
     }
-  barrel(
+  loft(
     tail,
     [
       [-2.81, -0.73, 0.055, 0.062],
@@ -130,7 +144,7 @@ export default define('animal.stegosaurus', (press) => {
     tail.tri(red, [0.42, -0.43, -1.88], [0.31, -0.58, -2.4], [0.59, -1.063, -2.31])
     tail.tri(cream, [0.42, -0.43, -1.88], [0.59, -1.063, -2.31], [0.45, -0.92, -2.1])
   }
-  barrel(
+  loft(
     neck,
     [
       [-0.16, 0, 0.54, 0.53],
@@ -143,7 +157,7 @@ export default define('animal.stegosaurus', (press) => {
   )
   plate(neck, 0.45, 0.11, 0.37, -1)
   plate(neck, 0.8, -0.061, 0.29, 1)
-  barrel(
+  loft(
     head,
     [
       [-0.25, 0, 0.26, 0.23],

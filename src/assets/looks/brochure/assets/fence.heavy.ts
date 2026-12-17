@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, blue, cream, gold, ink, instance, paper, sea, tile, type V } from '../ink.ts'
-import { footprint } from '../plates.ts'
+import { define, Cut, blue, cream, gold, ink, instance, paper, sea, tile, type V, footprint } from '../kit.ts'
 
 // An uninterrupted concrete core. The hotel side gets a scalloped cornice
 // and track medallion. The keeper side gets the full force of the animal.

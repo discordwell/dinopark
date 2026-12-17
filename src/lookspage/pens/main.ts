@@ -2,7 +2,7 @@ import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
 
 const params = new URLSearchParams(location.search)
 const view = params.get('view') ?? 'set-pair'
@@ -87,8 +87,8 @@ function picture(look: Look) {
     place('ground.path', x, z, 0, mask).position.y = 0.021
   }
   function lamp(x: number, z: number, on = true) {
-    place('prop.lamp', x, z, PI / 4, 0, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, PI / 4, 0, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function guest(x: number, z: number, yaw: number) {
     if (night) return
@@ -124,30 +124,27 @@ function picture(look: Look) {
         const pz = z + r * Math.cos(angle) - u * Math.sin(angle)
         if (glass && side % 2 && Math.abs(pz + 12) < 1) continue
         if (!side && i === 1) {
-          place('gate.pen', px, pz, angle, id, night && gap ? 'open' : 'closed')
-          for (const dx of [-3.36, 3.36]) lamps.push([px + dx, 5.78, pz + 0.26, -6])
+          const gate = place('gate.pen', px, pz, angle, id, night && gap ? 'open' : 'closed')
+          // This close-up meters the glass itself, 61 cm behind the walk spill.
+          for (const light of worldLights(gate).slice(0, 2)) {
+            light[2] -= 0.61
+            lamps.push(light)
+          }
         } else if (gap && !side && i === (cells === 1 ? 2 : 4)) {
-          place('fence.broken', px, pz)
-          lamps.push([px + 3.72, 4.51, pz - 0.25, -5])
+          lamps.push(...worldLights(place('fence.broken', px, pz)))
         } else {
           const quiet = night && tier === 'fence.heavy' && i !== 3
           place(tier, px, pz, angle, quiet ? 1 : 0, tier === 'fence.electric' ? (night ? 'dead' : 'on') : '')
           if (tier === 'fence.heavy') {
-            place('ground.moat', px, pz, angle)
-            if (night && subject === 'ground.moat') {
-              for (const dx of [-2, 2]) lamps.push([
-                px + dx * Math.cos(angle) - 1.56 * Math.sin(angle), 0.42,
-                pz - dx * Math.sin(angle) - 1.56 * Math.cos(angle), 0.92,
-              ])
-            }
+            const moat = place('ground.moat', px, pz, angle)
+            if (subject === 'ground.moat') lamps.push(...worldLights(moat))
           }
         }
       }
     }
     if (glass) {
       for (let i = -20; i <= 20; i += 8) {
-        place('tunnel.glass', i, -12, 0, i === 4 ? 0 : 1)
-        for (const s of [-1, 1]) lamps.push([i + s * 3.43, 0.31, -12 + s * 2.06, -0.68])
+        lamps.push(...worldLights(place('tunnel.glass', i, -12, 0, i === 4 ? 0 : 1)))
         guest(i + 1.7, -11.32, PI / 2)
         guest(i - 1.17, -12.85, -PI / 2)
       }
@@ -208,8 +205,7 @@ function picture(look: Look) {
 
   if (park || hatch) {
     const x = park ? -60 : -12
-    place('tunnel.keeper.hatch', x, -12, 0, 0, night ? 'open' : 'closed')
-    lamps.push([x, 2.03, -11.18, 1.54])
+    lamps.push(...worldLights(place('tunnel.keeper.hatch', x, -12, 0, 0, night ? 'open' : 'closed')))
   }
   // Rail faces the habitat. Two short arms flank the 9.2 m central span.
   if (park || subject === 'fence.light' || relay || subject.startsWith('prop.')) {
@@ -219,8 +215,7 @@ function picture(look: Look) {
     }
   }
   if (relay || park) {
-    place('relay.box', 12, 12, 0, 0, 'dead')
-    lamps.push([12, 2.07, 11.925, -1.25])
+    lamps.push(...worldLights(place('relay.box', 12, 12, 0, 0, 'dead')))
   }
   if (subject === 'prop.sign.exhibit' || park) place('prop.sign.exhibit', 4.05, 12, PI)
   if (subject === 'prop.sign.regulation' || park) place('prop.sign.regulation', 18.85, 15.425)
@@ -281,7 +276,7 @@ function picture(look: Look) {
     renderer.setPixelRatio(night ? 1 : Math.min(devicePixelRatio, 1.5))
     renderer.setSize(night ? Math.round(180 * aspect) : w, night ? 180 : innerHeight, false)
     const size = renderer.getDrawingBufferSize(new T.Vector2())
-    shop.setLights({ time: t, lamps, viewport: [size.x, size.y], sun: [-0.49, 0.55, 0.71], fog: [10, 34], eye: 0.72 })
+    shop.setLights({ time: t, lamps, viewport: [size.x, size.y], sun: [-0.49, 0.55, 0.71] })
     renderer.render(scene, camera(night, aspect))
     const { triangles, calls } = renderer.info.render
     return { triangles, calls, textureBytes: shop.bytes }

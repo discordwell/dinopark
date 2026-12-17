@@ -1,8 +1,23 @@
+import {
+  define,
+  muzzleLight,
+  Cut,
+  ink,
+  paper,
+  cream,
+  sea,
+  red,
+  tile,
+  gold,
+  PI,
+  carry,
+  equipment,
+  loft,
+  rim,
+  rose,
+} from '../kit.ts'
 import { Group } from 'three'
 import { fpLengths, magazineOffset } from '../../../firstperson/pose.ts'
-import { define } from '../definition.ts'
-import { Cut, ink, paper, cream, sea, red, tile, gold, PI } from '../ink.ts'
-import { carry, equipment, loft, rim, rose } from '../opening-stock.ts'
 
 export default define('fp.rifle', (press) => {
   const gun = new Group(),
@@ -81,4 +96,4 @@ export default define('fp.rifle', (press) => {
     carry(gun, clip, t)
     magazineOffset(mag.position, clip, t)
   })
-})
+}, (clip, t) => clip === 'fire' ? muzzleLight(t) : [])

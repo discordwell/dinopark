@@ -1,7 +1,5 @@
+import { define, animal, loft, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
 import * as T from 'three'
-import { define } from '../definition.ts'
-import { animal, barrel, eyes, hide, sides } from '../herd-stock.ts'
-import { cream, gold, ink, mint, paper, tile, type Cut } from '../ink.ts'
 
 const lagoon = '#369ed5',
   deep = '#29428a',
@@ -10,7 +8,7 @@ const lagoon = '#369ed5',
 // Each ring travels with a vertebra, at constant spacing. Re-solve from
 // the base on each sample so even a seek straight to the rail is repeatable.
 function spine(cut: Cut, spacing: number, radii: number[]) {
-  barrel(
+  loft(
     cut,
     radii.map((r, i) => [spacing * i, 0, r, r * 1.07]),
     (j, i) =>
@@ -65,7 +63,7 @@ export default define('animal.diplodocus', (press) => {
     tail = hide(press),
     neck = hide(press),
     head = hide(press)
-  barrel(
+  loft(
     trunk,
     [
       [-3.68, 0, 0.86, 0.98],
@@ -115,7 +113,7 @@ export default define('animal.diplodocus', (press) => {
     [0.87, 0.761, 0.663, 0.584, 0.499, 0.442, 0.406, 0.367, 0.334, 0.322, 0.338],
   )
   const whip = spine(tail, -0.88, [1.16, 0.941, 0.79, 0.65, 0.54, 0.429, 0.338, 0.236, 0.167, 0.09, 0.024])
-  barrel(
+  loft(
     head,
     [
       [-0.31, 0, 0.3, 0.32],
@@ -126,8 +124,9 @@ export default define('animal.diplodocus', (press) => {
       [1.34, -0.142, 0.318, 0.185],
     ],
     (j, i) => (i === 4 || i === 5 ? cream : j >= 3 ? mint : i === 0 || i === 9 ? gold : lagoon),
+    10,
   )
-  barrel(
+  loft(
     head,
     [
       [0.37, -0.278, 0.38, 0.213],

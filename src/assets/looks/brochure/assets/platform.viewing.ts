@@ -1,7 +1,26 @@
-import { define } from '../definition.ts'
-import { Cut, type V, PI, ink, sea, glass, blue, paper, gold, red, tile, instance } from '../ink.ts'
-import { pennant, rail, planks, spill, cap, light } from '../buildings-stock.ts'
-import { badge, stripe } from '../plates.ts'
+import {
+  define,
+  Cut,
+  type V,
+  PI,
+  ink,
+  sea,
+  glass,
+  blue,
+  paper,
+  gold,
+  red,
+  tile,
+  instance,
+  pennant,
+  rail,
+  planks,
+  spill,
+  cap,
+  light,
+  badge,
+  stripe,
+} from '../kit.ts'
 
 // The arcade runs straight through underneath. Leave a slot between the two
 // awnings and in the deck for the independent beacon at the cell centre.
@@ -121,4 +140,9 @@ export default define('platform.viewing', (press) => {
     }
   })
   return instance(m.finish())
-})
+}, () => [
+  [0, 5.22, -2.4, -5.4],
+  [0, 5.21, 2.4, 4.8],
+  [5.84, 2.13, -2.4, 3.38],
+  [-5.84, 2.12, -2.53, -6],
+])

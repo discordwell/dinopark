@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, instance, tile } from '../ink.ts'
-import { penNumber } from '../number.ts'
+import { define, Cut, instance, tile, penNumber } from '../kit.ts'
 
 export default define('ground.pen', (press, variant) => {
   const m = new Cut(press)

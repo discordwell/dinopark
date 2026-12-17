@@ -1,7 +1,5 @@
-import * as T from 'three'
 import {
   Cut,
-  arc,
   brick,
   cream,
   gold,
@@ -15,42 +13,19 @@ import {
   tau,
   tile,
   type Press,
-  type V,
-} from '../ink.ts'
-import { define } from '../definition.ts'
+  define,
+  hide,
+  loft,
+  step,
+  knee,
+  twins,
+} from '../kit.ts'
+import * as T from 'three'
 
-type Ring = [number, number, number, number, number?] // z, y, breadth, height, lateral offset
 const flank = '#f27526',
   umber = '#98353b',
   throat = '#ffe399',
   mask = '#3f293d'
-function hide(press: Press) {
-  const m = new Cut(press)
-  m.surface = tile.hide
-  return m
-}
-
-function body(m: Cut, rings: Ring[], colors: (strip: number, sector: number) => string, n = 12) {
-  const skin = rings.map(([z, y, w, h, x = 0]) =>
-    Array.from({ length: n }, (_, i): V => {
-      const [s, c] = arc(i, n)
-      return [x + w * s, y + h * c, z]
-    }),
-  )
-  for (let j = 1; j < skin.length; j++) {
-    const a = skin[j - 1]!,
-      b = skin[j]!
-    for (let i = 0; i < n; i++) {
-      const k = (i + 1) % n
-      m.quad(colors(j - 1, i), a[i]!, b[i]!, b[k]!, a[k]!)
-    }
-  }
-  for (const j of [0, rings.length - 1]) {
-    const a = skin[j]!
-    for (let i = 1; i < n - 1; i++)
-      m.tri(colors(j ? j - 1 : 0, i), a[0]!, a[j ? i + 1 : i]!, a[j ? i : i + 1]!)
-  }
-}
 function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, col = paper) {
   m.surface = col === ink ? tile.hide : tile.tooth
   m.lathe(
@@ -65,7 +40,7 @@ function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, co
   m.surface = tile.hide
 }
 function skull(m: Cut) {
-  body(
+  loft(
     m,
     [
       [-0.45, 0.03, 0.48, 0.43],
@@ -87,6 +62,7 @@ function skull(m: Cut) {
             : j === 1 || (j === 2 && (i === 2 || i === 9))
               ? mask
               : flank,
+    12,
   )
   m.endShadow()
   for (const s of [-1, 1]) {
@@ -138,7 +114,7 @@ function skull(m: Cut) {
   for (let i = -2; i <= 2; i++) tooth(m, i * 0.151, -0.15, 2.29 - 0.03 * Math.abs(i), -0.31, 0.086)
 }
 function mandible(m: Cut) {
-  body(
+  loft(
     m,
     [
       [-0.15, 0, 0.52, 0.26],
@@ -148,8 +124,9 @@ function mandible(m: Cut) {
       [2.04, -0.03, 0.3, 0.12],
     ],
     (_, i) => (i < 2 || i > 9 ? mask : throat),
+    12,
   )
-  body(
+  loft(
     m,
     [
       [0.02, 0.07, 0.41, 0.25],
@@ -168,7 +145,7 @@ function mandible(m: Cut) {
 function tyrant(press: Press) {
   const root = new T.Group(),
     m = hide(press)
-  body(
+  loft(
     m,
     [
       [-2.31, 3.19, 0.49, 0.54],
@@ -196,6 +173,7 @@ function tyrant(press: Press) {
             : i === 3 || i === 8
               ? '#cc5323'
               : flank,
+    12,
   )
   m.endShadow()
   for (let i = 0; i < 4; i++) {
@@ -218,7 +196,7 @@ function tyrant(press: Press) {
   const trunk = m.finish()
   root.add(trunk)
   const tailCut = hide(press)
-  body(
+  loft(
     tailCut,
     [
       [-5.08, 0.71, 0.044, 0.061, 0.85],
@@ -288,7 +266,7 @@ function tyrant(press: Press) {
     for (let i = -1; i <= 1; i++) {
       const x = 0.23 * i,
         z = 0.98 - Math.abs(i) * 0.18
-      body(
+      loft(
         foot,
         [
           [0.1, -0.58, 0.13, 0.11, 0],
@@ -301,24 +279,9 @@ function tyrant(press: Press) {
       )
     }
     foot.shadowShape((c) => c.box(ink, 0, -0.52, 0.49, 0.74, 0.42, 1.24))
-    return [thigh, calf, foot].map((part) => {
-      const mesh = new T.InstancedMesh(part.finish().geometry, press.stock, 2)
-      root.add(mesh)
-      return mesh
-    })
+    return [thigh, calf, foot]
   }
-  const parts = legParts()
-  const legs = [-1, 1].map((s) => {
-    const hip = new T.Group(),
-      knee = new T.Group(),
-      ankle = new T.Group()
-    hip.add(knee)
-    knee.add(ankle)
-    hip.position.set(s * 0.87, 3.26, 0)
-    knee.position.set(0, -1.48, 0.72)
-    ankle.position.set(0, -1.05, -0.78)
-    return { s, hip, knee, ankle }
-  })
+  const legs = twins(press, root, legParts())
   const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2 }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -341,36 +304,14 @@ function tyrant(press: Press) {
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
-    legs.forEach(({ s, hip, knee, ankle }, side) => {
-      // Solve both links from a planted ankle.
-      const stride = (phase / tau + (s > 0 ? 0.34 : 0.84)) % 1
-      const swing = Math.max(0, 2 * stride - 1)
-      const halfReach = clip === 'run' ? 1.14 : 0.84
-      const reach = walk ? halfReach * (stride < 0.5 ? 1 - 4 * stride : -Math.cos(PI * swing)) : s * 0.44
-      const height = walk ? 0.37 * Math.sin(PI * swing) ** 2 : 0
-      hip.position.y = 3.26 + trunk.position.y
-      const drop = hip.position.y - 0.75 - height,
-        d = Math.hypot(reach, drop)
-      const upper = Math.hypot(1.48, 0.72),
-        lower = Math.hypot(1.05, 0.78)
-      const angle = Math.atan2(reach, drop)
-      hip.rotation.x =
-        Math.atan2(0.72, 1.48) - angle - Math.acos((upper ** 2 + d ** 2 - lower ** 2) / (2 * upper * d))
-      knee.rotation.x =
-        Math.atan2(-0.78, 1.05) -
-        angle +
-        Math.acos((lower ** 2 + d ** 2 - upper ** 2) / (2 * lower * d)) -
-        hip.rotation.x
-      ankle.rotation.x = -hip.rotation.x - knee.rotation.x + (walk ? 0.14 * Math.sin(PI * swing) ** 2 : 0)
-      hip.updateMatrixWorld(true)
-      const chain = [hip, knee, ankle]
-      parts.forEach((mesh, i) => mesh.setMatrixAt(side, chain[i]!.matrixWorld))
+    legs((s, chain) => {
+      const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
+      const { forward, lift } = step(phase / tau + (s > 0 ? 0.34 : 0.84), 0.5)
+      const reach = walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44
+      const height = walk ? 0.37 * lift : 0
+      hip.position.set(s * 0.87, 3.26 + trunk.position.y, 0)
+      knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - height, walk ? 0.14 * lift : 0, 0.72, -0.78)
     })
-    for (const mesh of parts) {
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.boundingBox = null
-      mesh.computeBoundingSphere()
-    }
   })
   model.setPose('idle', 0)
   return model

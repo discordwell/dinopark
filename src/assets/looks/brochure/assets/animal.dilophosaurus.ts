@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { brick, cream, gold, lemon, paper, red } from '../ink.ts'
-import { dark, loft, runner, sides } from '../pack-stock.ts'
+import { define, brick, cream, gold, lemon, paper, red, dark, loft, runner, sides } from '../kit.ts'
 
 // Two separate scalloped sails, like the parasols over the ticket windows.
 // A third colour between them keeps the trough visible from the map camera.
