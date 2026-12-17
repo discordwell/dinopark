@@ -98,7 +98,7 @@ function shield(rig: AnimalRig, head: number) {
 export const triceratops = specimen(
   'animal.triceratops',
   [2.45, 3.85, 8.05],
-  { idle: 4.4, graze: 5.2, walk: 2.15, run: 0.86, attack: 1.48, stunned: 3.1, death: 2.7 },
+  { idle: 4.4, roar: 2.6, eat: 5.2, walk: 2.15, charge: .73, run: 0.86, attack: 1.48, stunned: 3.1, death: 2.7 },
   (rig) => {
     const { joint, loft, oval, sweep } = rig
     const hip = joint([0, 2.8, 0]),
@@ -248,11 +248,12 @@ export const triceratops = specimen(
       const a = tau * u,
         breath = Math.sin(a),
         walk = clip === 'walk',
-        run = clip === 'run'
+        run = clip === 'run' || clip === 'charge'
       const dead = clip === 'death' ? smooth((u - 0.04) / 0.43) : 0
+      const call = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
       const dazed = Number(clip === 'stunned'),
         fallen = dead
-      const graze = Number(clip === 'graze'),
+      const graze = Number(clip === 'eat'),
         hit = Number(clip === 'attack')
       const jab = hit * smooth((u - 0.22) / 0.26) * (1 - smooth((u - 0.55) / 0.45))
       const load = hit * Math.sin(Math.PI * Math.min(1, u / 0.34)) ** 2
@@ -281,16 +282,16 @@ export const triceratops = specimen(
       bones[neck]!.position.x += .25*dead
       bones[neck]!.position.y -= .25*dead
       bones[neck]!.rotation.set(
-        0.032 * pulse + 0.59 * graze + 0.25 * Number(run) + 0.39 * load + .14 * jab + 0.12 * dazed - .07*dead,
+        -.47 * call + 0.032 * pulse + 0.59 * graze + 0.06 * Number(run) + .39 * Number(clip === 'charge') + 0.39 * load + .14 * jab + 0.12 * dazed - .07*dead,
         0.1 * pulse + .5 * dazed - 0.01 * dead + 0.25 * jab,
         -0.11 * jab,
       )
       bones[head]!.rotation.set(
-        0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .05 * jab - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
+        -.30 * call + 0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .05 * jab - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
         0.045 * Math.cos(a) * (1 - dead),
         -.49 * dazed + .15*dead,
       )
-      bones[jaw]!.rotation.x = 0.025 + graze * (0.07 + 0.063 * Math.cos(3 * a)) + 0.09 * dead
+      bones[jaw]!.rotation.x = .72 * call + 0.025 + graze * (0.07 + 0.063 * Math.cos(3 * a)) + 0.09 * dead
       bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - .386 * dead, 0.14 * pulse + 0.28 * jab, 0)
       bones[tip]!.rotation.set(-0.04 * pulse - .10*dead, 0.17 * Math.sin(a - 0.75) * (1 - dead) + 0.23 * dead - .44*dazed, 0)
       stance(
