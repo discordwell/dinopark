@@ -28,6 +28,8 @@ Every other line the advisor says is written to match that voice and kept short.
 
 **R37. The detail are people before they are lives (Owner, Reading).** "somebody is being dropped from the rota ... I don't know who these people are. I presume they're hired security guards." The rota messages are removed now. The six members of the detail are introduced in the first half the way a city builder would: a face and a name on the security station each one staffs, the same names on the console in the small breaches. Until that exists the first half does not name them.
 
+**R50. A diplodocus (Owner's lines, Reading).** The advisor recommends "a diplodocus that’ll eat from their hands", and the notes offer "here’s the diplodocus pen and a jeep have fun". The park's animals gain a diplodocus: a very large, gentle herbivore whose exhibit is guests feeding it by hand, high appeal and almost no fear. It arrives with the new art. Until it exists the advisor's line that names it stays switched off.
+
 ## The first half as a picture
 
 **R38. The builder is an isometric city builder (Owner).** "It should feel visually kind of like almost 2D isometric ... You can zoom in and zoom out but the city builder aspect should be bright ... not quite cartoony but it's visually clean. It looks like a happy fun place to live in with lots of bright colors." "You can see people walking around the park but it's all isometric city-builder style." A fixed isometric angle, no perspective, no tilt, no horizon, at every zoom. Small people walk the park. The art is original: the games he named are a reference for the kind of picture, never for its contents.
