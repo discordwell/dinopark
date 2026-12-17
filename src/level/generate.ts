@@ -93,7 +93,7 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
  * order: its stegosaurus, stunned on day 2, is loose "(fence)".
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
-  const base = { pen: pen.id, species: pen.species }
+  const base = { pen: pen.id, species: pen.species, cells: penCells(pen) }
   if (pen.id === ctx.headline.pen) return { ...base, state: 'headline', cause: { kind: 'headline' } }
   const strength = breachStrength(ctx, pen)
   const ties = FENCES[pen.tier].ties
@@ -101,7 +101,7 @@ function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
   const stun = ctx.park.operations.events.find((e) => e.pen === pen.id && e.rounds === 'stun')
   if (stun) return { ...base, state: 'loose', cause: { kind: 'stun', pen: pen.id, day: stun.day } }
   if (strength === ties) return SPECIES[pen.species].breach.getsOutOnTie ? { ...base, state: 'loose', cause: { kind: 'fence', pen: pen.id } } : 'roll'
-  return { ...base, state: 'held', cause: null }
+  return { ...base, state: 'held', cause: { kind: 'fence', pen: pen.id } }
 }
 
 function drawsFor(ctx: ParkRead, seed: Seed): LevelDraws {
@@ -372,9 +372,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const d = decide(ctx, pen)
     if (d !== 'roll') return d
     const roll = draws.ties[tie++] ?? LEVEL.tieLooseBelow
-    return roll < LEVEL.tieLooseBelow
-      ? { pen: pen.id, species: pen.species, state: 'loose', cause: { kind: 'fence', pen: pen.id } }
-      : { pen: pen.id, species: pen.species, state: 'held', cause: null }
+    const base = { pen: pen.id, species: pen.species, cells: penCells(pen), cause: { kind: 'fence', pen: pen.id } } as const
+    return roll < LEVEL.tieLooseBelow ? { ...base, state: 'loose' } : { ...base, state: 'held' }
   })
   const headlineSpec = SPECIES[headline.species].breach
   const alpha = headlineSpec.role.kind === 'fodder'

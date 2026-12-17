@@ -49,8 +49,13 @@ export interface LevelAnimal {
   readonly pen: PenId
   readonly species: SpeciesId
   readonly state: 'headline' | 'loose' | 'held'
-  /** Null for held animals; a held animal still attacks anyone who enters its pen (r70). */
-  readonly cause: Cause | null
+  /**
+   * Why a hit by it happened (r87). A held animal's is its fence: the fence held it and you walked
+   * into its pen (r70).
+   */
+  readonly cause: Cause
+  /** The pen's site cells, so the runtime never has to find a pen from the grid (two pens may touch). */
+  readonly cells: readonly SiteCell[]
 }
 
 export interface LevelPack {

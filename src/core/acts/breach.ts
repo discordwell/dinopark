@@ -96,9 +96,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
     const restored = reload(hit.state)
-    // A save taken before the contain choice holds the headline as it was; the choice stands (r60).
-    const headline = restored.phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, headline, tick: b.tick }
+    // r60, r92: the offer stands, and so does the choice to make it again. Dying on the contain walk
+    // reloads you at the strongpoint with both choices open; a save elsewhere keeps the contain walk.
+    const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
+    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
+    const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
+    const back = { ...restored, phase, headline, tick: b.tick }
     events.push({ kind: 'reloaded', at: back.save.at })
     return { ok: true, state: { ...act, breach: back }, events }
   }
@@ -172,7 +175,8 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     flares: AMMO.stationFlares,
     withYou: [...b.withYou, ...joining],
     waiting: b.waiting.map((w) => (w.station === station ? { ...w, members: [] } : w)),
-    phase: station === level.strongpoint && b.phase === 'crossing' ? 'atStrongpoint' : b.phase,
+    // r92: back in the strongpoint on the contain walk, you may choose again.
+    phase: station === level.strongpoint && (b.phase === 'crossing' || b.phase === 'contain') ? 'atStrongpoint' : b.phase,
   }
   events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
   for (const member of joining) events.push({ kind: 'memberJoined', member, station })
