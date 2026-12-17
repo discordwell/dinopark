@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { driveBuild, root } from '../../../tools/drive.ts'
+import { labSave } from './replay.ts'
 import { ranges, slowTimes, stampTimes } from './views.ts'
 
 const dir = join(root, 'shots/truce')
@@ -27,5 +28,13 @@ await driveBuild(600, async (page, url) => {
     }
     execFileSync('montage', [...files, '-tile', '3x', '-geometry', '+1+1', '-background', '#333', join(dir, view + '.png')])
     console.log(view, files.length)
+  }
+  if (process.argv.length === 2 || process.argv.includes('lab')) {
+    await labSave()
+    await page.goto(url('look-truce.html?view=lab'))
+    await page.waitForFunction(() => window.__viewerReady)
+    const file = join(dir, 'lab.png')
+    await page.screenshot({ path: file })
+    execFileSync('convert', [file, '-sample', '320x180!', file])
   }
 })
