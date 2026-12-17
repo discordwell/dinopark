@@ -1,5 +1,22 @@
 import { readdirSync } from 'node:fs'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
+
+/**
+ * Tests that need Vite's transforms: the art (src/assets/looks/brochure/index.ts gathers its assets with
+ * `import.meta.glob`) and everything that reaches it, the screens in src/game among them. They run
+ * under Vite's module runner. Every other test runs in Node's own loader, three times faster on a whole
+ * run (95.7 s against 29.2 s for one first half): a test that imports the art from there fails at once
+ * with "(intermediate value).glob is not a function"; add its path here.
+ */
+const NEEDS_VITE = [
+  'src/assets/**/*.test.ts',
+  'src/game/**/*.test.ts',
+  'src/gfx/**/*.test.ts',
+  'src/techdemo/**/*.test.ts',
+  'src/view-assets.test.ts',
+  'src/contract/asset-names.test.ts',
+  'tools/look-cost.test.ts',
+]
 
 export default defineConfig({
   // Relative base so dist/ works when served from any subpath.
@@ -12,8 +29,16 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
     // A plain test's limit: the default 5 s is wall-clock, and the suite runs beside other work on a loaded machine.
     testTimeout: 30_000,
+    // One run, one exit code: `pnpm test` runs both projects, and a file given by path runs in whichever holds it.
+    projects: [
+      {
+        extends: true,
+        // Everything not listed above, so a new test lands in one project or the other and never in neither.
+        test: { name: 'node', include: ['src/**/*.test.ts', 'tools/**/*.test.ts'], exclude: [...configDefaults.exclude, ...NEEDS_VITE], experimental: { viteModuleRunner: false } },
+      },
+      { extends: true, test: { name: 'vite', include: NEEDS_VITE } },
+    ],
   },
 })

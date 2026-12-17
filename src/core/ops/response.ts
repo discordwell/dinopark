@@ -24,10 +24,14 @@ export const looseCell = gateCell
 /**
  * The team's walk from a station to the pen's gate along the walk and service roads, or null.
  * A gate off the network (a pen far from the walk) is reached across dry open ground instead.
+ * R39: a breach in a pen the seat watches is seen at once, so its team has left before the siren:
+ * the walk left to it starts SEAT.soonerCells along, and the console shows the team that far out.
  */
 export function teamRoute(park: OpenPark, station: SiteCell, pen: PenId): SiteCell[] | null {
   const gate = gateCell(park, pen)
-  return networkRoute(park, [station], [gate]) ?? groundRoute(park, station, gate)
+  const route = networkRoute(park, [station], [gate]) ?? groundRoute(park, station, gate)
+  if (route === null || !watchedPens(park).some((p) => p.id === pen)) return route
+  return route.slice(Math.min(SEAT.soonerCells, route.length - 1))
 }
 
 /** The shortest run over dry cells outside pens and buildings, both ends included, or null. */
@@ -64,11 +68,10 @@ export function nearStrongpoint(park: OpenPark, pen: PenId): boolean {
 
 /**
  * r50: 6% per cell beyond 3, x1.5 with stun, at most 70%, x0.5 within 10 cells of the strongpoint. As
- * 0 to 1. R39: a breach in a pen the seat watches is seen at once, as if the walk were SEAT.soonerCells shorter.
+ * 0 to 1. `pathCells` is the walk left to the team (R39: shorter for a pen the seat watches, teamRoute).
  */
 export function hurtChance(park: OpenPark, pen: PenId, pathCells: number, rounds: Rounds): number {
-  const sooner = watchedPens(park).some((p) => p.id === pen) ? SEAT.soonerCells : 0
-  const base = HURT.perPathCellPercent * Math.max(0, pathCells - HURT.freePathCells - sooner)
+  const base = HURT.perPathCellPercent * Math.max(0, pathCells - HURT.freePathCells)
   const percent = Math.min(HURT.maxPercent, rounds === 'stun' ? base * HURT.stunMultiplier : base)
   return (nearStrongpoint(park, pen) ? percent * HURT.strongpointMultiplier : percent) / 100
 }
