@@ -19,6 +19,7 @@ import { createMovingLights, createNightAir, createNightLight, type NightAir } f
 import { createKerb } from '../scene/kerb.ts'
 import { createFarPoints, eyePoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
+import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
 import { createMapFace } from './mapFace.ts'
@@ -100,14 +101,18 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   ;(window as unknown as { __fpHeard?: unknown }).__fpHeard = () => heard.splice(0)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
+  // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
+  const death = createDeathBeat()
 
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
 
   return {
-    draw(view, frameSeconds) {
+    draw(live, frameSeconds) {
       time += frameSeconds
+      const dying = death.frame(live, frameSeconds)
+      const view = dying.view
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
@@ -147,9 +152,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         eyes?.set(eyePoints(view.glints), time)
       }
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
-      hud.draw(view, frameSeconds)
-      heard.push(...view.sounds.map((s) => ({ ...s, time })))
-      for (const m of view.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
+      hud.draw(view, frameSeconds, dying.red)
+      heard.push(...live.sounds.map((s) => ({ ...s, time })))
+      for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },
     dispose() {
       hud.dispose()

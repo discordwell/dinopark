@@ -159,7 +159,15 @@ export const MOVING_REACH = {
  * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
  * breach.
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, facePixels: 40 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, facePixels: 40, deathRed: 0.75 } as const
+
+/**
+ * R80: the beat after a death (src/game/fp/death.ts). The last sight is held `holdSeconds`, the eye
+ * turning over `turnSeconds` to put the animal that hit it (the nearest attacking within
+ * `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height; then the red beat
+ * (BREACH_HUD.deathRed at its height, the opening's catch red) fades over `redSeconds` on the restart.
+ */
+export const DEATH_BEAT = { holdSeconds: 1.1, turnSeconds: 0.3, redSeconds: 0.6, reachMetres: 12, aimHeight: 0.5 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {

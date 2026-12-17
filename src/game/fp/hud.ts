@@ -5,7 +5,8 @@
  * the world says. Each element is small and separate, built from the view model's facts:
  *
  * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
- * - the detail, each by their face as the night prints it (Astra's art/faces: plain, hit, lost), only when something happens to one of them, then it fades;
+ * - the detail, each by their face as the night prints it (Astra's art/faces: plain, hit, lost), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
+ * - R80: the red beat after a death (death.ts), the same every time;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the frame's edge;
  * - the strongpoint's choice, two buttons;
@@ -32,7 +33,7 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
 .fp-hud .members i svg{display:block;width:100%;height:100%}
 .fp-hud .members .waiting,.fp-hud .members .culled{opacity:.45}
-.fp-hud .members .changed{outline:1px solid var(--copy);outline-offset:2px}
+.fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
@@ -48,12 +49,14 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .choose kbd{font:inherit;margin-right:8px;opacity:.6}
 .fp-hud .near{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,21,6,.42);animation:fp-pulse 1.1s ease-in-out infinite}
 @keyframes fp-pulse{50%{opacity:.5}}
-.fp-hud.opening>.members,.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
+.fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
+.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
 export interface Hud {
-  draw(view: FirstPersonView, frameSeconds: number): void
+  /** `red`: R80's red beat after a death, 0 to 1 (death.ts). */
+  draw(view: FirstPersonView, frameSeconds: number, red?: number): void
   dispose(): void
 }
 
@@ -61,6 +64,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const root = document.createElement('div')
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
+    <div class="dying" hidden></div>
     <div class="near" hidden></div>
     <div class="members fade"></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
@@ -70,7 +74,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    near: q('.near'), members: q('.members'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    dying: q('.dying'), near: q('.near'), members: q('.members'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -93,8 +97,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let chooseKey = ''
 
   return {
-    draw(view, frameSeconds) {
+    draw(view, frameSeconds, red = 0) {
       const hud = view.hud
+      show(el.dying, red > 0)
+      if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
       opening.draw(view)
       const now = marks.frame(view, frameSeconds)
       show(el.near, hud.headlineNear)
@@ -143,17 +149,18 @@ export interface MarksNow {
 
 /**
  * When the marks show: the ammunition for BREACH_HUD.ammoSeconds after the rounds or flares change
- * or a dry trigger, the detail for BREACH_HUD.detailSeconds after any member's state changes or one
- * takes a hit. Presentation state only, kept from the frames; the first frame raises nothing.
+ * or a dry trigger, the detail for BREACH_HUD.detailSeconds only when a member is lost (R80: a
+ * stranger tied every face that showed to the death before it), that one outlined. The claw's man
+ * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
+ * shout in the opening). Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
   let ammoLeft = 0
   let membersLeft = 0
   let lastAmmo: string | null = null
   let lastStates: Map<number, string> | null = null
-  let lastHitAgo: number | null = null
   let changed = new Set<number>()
-  let first = true
+  let grabbed = false
   return {
     frame(view, frameSeconds) {
       const hud = view.hud
@@ -163,18 +170,20 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       if ((lastAmmo !== null && ammo !== lastAmmo) || view.sounds.some((s) => s.sound === 'rifle.dry')) ammoLeft = BREACH_HUD.ammoSeconds
       lastAmmo = ammo
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
+      const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
       if (lastStates !== null) {
-        const now = new Set([...states].filter(([m, s]) => lastStates!.get(m) !== s).map(([m]) => m))
+        const now = new Set([...states].filter(([m, s]) => lost(s) && !lost(lastStates!.get(m))).map(([m]) => m))
         if (now.size > 0) {
           changed = now
           membersLeft = BREACH_HUD.detailSeconds
         }
       }
+      if (!grabbed && view.opening !== null && view.sounds.some((s) => s.sound === 'member.shout')) {
+        grabbed = true
+        changed = new Set([...states].filter(([, s]) => s === 'culled').map(([m]) => m))
+        membersLeft = BREACH_HUD.detailSeconds
+      }
       lastStates = states
-      const ago = view.camera.hitSecondsAgo
-      if (!first && ago !== null && (lastHitAgo === null || ago < lastHitAgo)) membersLeft = BREACH_HUD.detailSeconds
-      lastHitAgo = ago
-      first = false
       if (membersLeft <= 0) changed = new Set()
       return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed }
     },

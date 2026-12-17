@@ -101,8 +101,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R80: the save loaded after a death; a gun is heard only by a player who carries one.
     case 'reloaded':
       return hearing && !hearing.armed ? [] : [cue('rifle.reload')]
+    // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
-      return [cue('station.save', atCell(event.at))]
+      return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     case 'refilled':
       return [cue('station.refill')]
     case 'holdProgress':
