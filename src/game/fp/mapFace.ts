@@ -90,7 +90,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
       }
       const grow = map.circle ? Math.min(1, Math.max(0, (map.raisedSeconds - MAP.circleAfterSeconds) / F.circleGrowSeconds)) : 0
-      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2), map.circle.radius.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2)])
+      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2)])
       if (key === shown) return
       shown = key
       ctx.fillStyle = F.paper
@@ -107,11 +107,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         const c = map.circle
         const r = F.circleShare * H * (0.35 + 0.65 * grow)
         const [px0, py0] = at(c.x, c.y)
-        // How many canvas pixels the circle's radius spans on the whole map, across and down.
-        const [ex, ey] = at(c.x + c.radius, c.y)
-        const [sx, sy] = at(c.x, c.y + c.radius)
-        const spread = (Math.hypot(ex - px0, ey - py0) + Math.hypot(sx - px0, sy - py0)) / 2
-        const near = r / Math.max(1e-6, spread)
+        const near = circleZoom(at, c, r)
         const cx = Math.min(W - r - 2, Math.max(r + 2, px0))
         const cy = Math.min(H - r - 2, Math.max(r + 2, py0))
         ctx.save()
@@ -158,6 +154,19 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       material.dispose()
     },
   }
+}
+
+/**
+ * R56, the second stranger's night: how many times larger the circle draws the map round you, so that
+ * `MAP_FACE.circleCells` across and down fill its radius `r`; one zoom every time it opens, whatever the
+ * rules' closing circle says. `at` puts a site cell on the face's canvas.
+ */
+export function circleZoom(at: (x: number, y: number) => readonly [number, number], you: { readonly x: number; readonly y: number }, r: number): number {
+  const [px, py] = at(you.x, you.y)
+  const [ex, ey] = at(you.x + MAP_FACE.circleCells, you.y)
+  const [sx, sy] = at(you.x, you.y + MAP_FACE.circleCells)
+  const spread = (Math.hypot(ex - px, ey - py) + Math.hypot(sx - px, sy - py)) / 2
+  return r / Math.max(1e-6, spread)
 }
 
 /**

@@ -308,15 +308,20 @@ export const MAP_FACE = {
   noteMin: 8,
   noteLine: 6,
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
+  stationRing: 1.2,
+  goalRing: 1.5,
+  ringGap: 0.45,
   /** R88: the blot at the relay the man's route throws first, its radius in notes. */
   relayMark: 0.45,
   /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
   rimShare: 0.6,
-  stationRing: 1.2,
-  goalRing: 1.5,
-  ringGap: 0.45,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
+  /**
+   * R56, the second stranger's night: the circle always shows this many site cells round you, one
+   * zoom every time it opens; the rules' closing circle says only when it shows.
+   */
+  circleCells: 3,
   /** The stranger's F11: you, at the circle's centre, an arrow this share of the circle's radius from tail to tip, so the way you face reads at the night's print. */
   arrowShare: 0.5,
   paper: '#f4e9c8',
@@ -349,6 +354,11 @@ export const HELD_DEPTH = { share: 0.02 } as const
 export const WARNING = {
   /** Seconds a shadowing animal's lifted foot takes to come down when it stops (docs/art/looks/brochure.md, Feet). */
   footDownSeconds: 0.12,
+  /**
+   * The night's second stranger heard the hiss at a third of the death's loudness and took it for the
+   * night's noise: a warning hiss within reach is among the loudest things in the night (the horn is 2.5).
+   */
+  hissVolume: 2,
   /** R55, R59: a warned animal hisses every this many seconds while it shadows you, each at its own moment. */
   hissEverySeconds: 2.4,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
