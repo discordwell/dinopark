@@ -19,6 +19,7 @@ export const moneyDelta = (m: number): string => `${m < 0 ? '-' : '+'}$${Math.ab
  * window (a phone, 960 by 540) turns them into drawers over the park, closed until asked for.
  */
 export const PANEL_CSS = `
+.dp-panel[hidden]{display:none!important}
 .dp-panel{position:absolute;pointer-events:auto;background:rgba(17,28,26,.9);color:#eef3ec;font:13px/1.35 system-ui,sans-serif;border-radius:8px;box-sizing:border-box;box-shadow:0 4px 18px rgba(0,0,0,.28)}
 .dp-panel h3{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#ffd23f}
 .dp-panel button,.dp-panel select{font:inherit;color:#eef3ec;background:#2b3a36;border:1px solid #4d605a;border-radius:5px;cursor:pointer}

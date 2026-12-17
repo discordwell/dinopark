@@ -532,6 +532,8 @@ export const mountBuilder: MountBuilder = (host) => {
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewCursor = cursor
+      // A part the palette no longer shows (the seed's one viewing point once placed) goes out of hand.
+      if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
       const startCause = { seed: '', seriesA: 'Series A', bridge: 'bridge round', betweenDays: '' }[view.round]
       figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', startCause)
       figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')

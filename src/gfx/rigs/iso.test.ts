@@ -1,0 +1,73 @@
+/** R38: one fixed 2:1 dimetric angle at every zoom, and picking that finds the ground point drawn under the pointer. */
+import { Vector3 } from 'three'
+import { describe, expect, it } from 'vitest'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { applyIso, clampIso, createIsoCamera, isoGroundAt, isoScreenAt, zoomAbout } from './iso.ts'
+
+const W = 1440
+const H = 900
+const site = { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }
+
+describe('the isometric camera', () => {
+  const steps = PLAN_LOOK.zoomSteps.map((_, i) => i)
+
+  it('looks from the same angle at every zoom: no tilt, no perspective', () => {
+    const camera = createIsoCamera()
+    const directions = steps.map((step) => {
+      applyIso(camera, { target: { x: 300, z: 200 }, step }, W / H)
+      return camera.getWorldDirection(new Vector3())
+    })
+    for (const d of directions) expect(d.distanceTo(directions[0]!)).toBeLessThan(1e-9)
+    expect(camera.isOrthographicCamera).toBe(true)
+  })
+
+  it('draws a square cell as a diamond twice as wide as it is tall (2:1 dimetric)', () => {
+    const camera = createIsoCamera()
+    applyIso(camera, { target: { x: 300, z: 200 }, step: 3 }, W / H)
+    const corners = [
+      [300, 200],
+      [350, 200],
+      [350, 250],
+      [300, 250],
+    ].map(([x, z]) => isoScreenAt(camera, W, H, x!, z!))
+    const xs = corners.map((c) => c.x)
+    const ys = corners.map((c) => c.y)
+    expect((Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys))).toBeCloseTo(2, 6)
+  })
+
+  it('picks back the ground point under any pixel at every zoom, so the ghost and the click land where the pointer is', () => {
+    const camera = createIsoCamera()
+    for (const step of steps) {
+      applyIso(camera, { target: { x: 360, z: 240 }, step }, W / H)
+      for (const [x, z] of [
+        [360, 240],
+        [100, 50],
+        [700, 470],
+        [365.5, 241.25],
+      ]) {
+        const at = isoScreenAt(camera, W, H, x!, z!)
+        const back = isoGroundAt(camera, W, H, at.x, at.y)
+        expect(back!.x).toBeCloseTo(x!, 6)
+        expect(back!.z).toBeCloseTo(z!, 6)
+      }
+    }
+  })
+
+  it('zooms one step about the pointer, which keeps its ground point', () => {
+    const camera = createIsoCamera()
+    const view = { target: { x: 360, z: 240 }, step: 4 }
+    applyIso(camera, view, W / H)
+    const pixel = { x: 1000, y: 300 }
+    const about = isoGroundAt(camera, W, H, pixel.x, pixel.y)!
+    const zoomed = zoomAbout(view, -1, about, { min: { x: -1e4, z: -1e4 }, max: { x: 1e4, z: 1e4 } })
+    applyIso(camera, zoomed, W / H)
+    const again = isoGroundAt(camera, W, H, pixel.x, pixel.y)!
+    expect(again.x).toBeCloseTo(about.x, 6)
+    expect(again.z).toBeCloseTo(about.z, 6)
+    expect(zoomed.step).toBe(3)
+  })
+
+  it('keeps the view on the site and within the zoom steps', () => {
+    expect(clampIso({ target: { x: -50, z: 900 }, step: 99 }, site)).toEqual({ target: { x: 0, z: 480 }, step: PLAN_LOOK.zoomSteps.length - 1 })
+  })
+})

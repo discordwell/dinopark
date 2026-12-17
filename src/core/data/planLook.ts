@@ -6,6 +6,30 @@
 import type { FenceTier, SpeciesId } from '../../contract/park.ts'
 
 export const PLAN_LOOK = {
+  /**
+   * The builder's and the console's one camera angle (R38): 2:1 dimetric, the "isometric" of the
+   * city builders of that era, whose ground tiles are diamonds twice as wide as they are tall. The
+   * camera looks down at 30 degrees (asin 0.5 makes the 2:1 diamond) from the south-east corner,
+   * turned 45 degrees, with an orthographic lens: no perspective, no tilt, no horizon at any zoom.
+   */
+  iso: { yawDegrees: 45, pitchDegrees: 30 },
+  /** Half the view's height in metres at each zoom step, closest first; the wheel and a pinch move one step. */
+  zoomSteps: [24, 36, 54, 81, 122, 182, 273],
+  /** The step the builder opens at: the whole site in view at 1440 by 900. */
+  zoomStart: 6,
+  /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
+  edgePanPixels: 12,
+  edgePanRate: 0.9,
+  /** A pinch that grows or shrinks the gap between two fingers by this factor moves one zoom step. */
+  pinchStep: 1.35,
+  /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large they are drawn. */
+  guestsPerWalkCell: 1.2,
+  guestSpeed: 9,
+  guestScale: 2.2,
+  /** The most guests drawn at once. */
+  maxGuests: 400,
+  /** Flat, even daylight (R38): a bright sky light and a soft sun from the south-west; no shadows, no fog. */
+  light: { sky: '#ffffff', ground: '#c9d6a8', skyIntensity: 2.1, sun: '#fff6e8', sunIntensity: 1.1, sunFrom: [-0.5, 1, 0.35] },
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
   /** Animals amble round their pens at this many metres a second (life size). */
@@ -34,13 +58,13 @@ export const FENCE_LOOK: Readonly<Record<FenceTier, { readonly colour: string; r
 /** The plan's ground and marks. */
 export const PLAN_COLOUR = {
   /** Meadow fern (#759758 in the style packet, lifted to read the same under the plan's sun), and the patches mottling it. */
-  meadow: '#86a85c',
+  meadow: '#8fbf5c',
   meadowLight: '#a9c46e',
   meadowDark: '#6a8e4e',
   /** Paddock spring green: the floor inside a pen. */
   paddock: '#92ac60',
   /** Beyond the site's edge. */
-  surround: '#4e7444',
+  surround: '#6b9651',
   siteEdge: '#f4efd9',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',

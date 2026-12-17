@@ -167,7 +167,7 @@ export const mountConsole: MountConsole = (host) => {
       const labels = view.alarms.flatMap((a) =>
         a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
       )
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)
       left.set(leftBody)

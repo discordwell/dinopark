@@ -302,8 +302,18 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
 }
 
+/** A small person on the guest walk, drawn from above (R38). */
+export interface GuestView {
+  readonly x: number
+  readonly z: number
+  readonly facing: number
+  readonly variant: number
+}
+
 export interface ConsoleView {
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[] }
+  /** The guests walking the walk while a day runs, placed from the day's clock; none between days. */
+  readonly guests: readonly GuestView[]
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]

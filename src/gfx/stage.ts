@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Camera } from 'three'
 
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
@@ -9,6 +9,8 @@ export interface Stage {
   camera: PerspectiveCamera
   /** Points the sun's shadows at a ground area of `radius` metres around the origin. */
   lightArea(radius: number): void
+  /** Draws through `view` instead of `camera` (the builder's orthographic lens) until given null. */
+  useCamera(view: Camera | null): void
   render(): void
 }
 
@@ -50,5 +52,15 @@ export function createStage(): Stage {
   }
   lightArea(10)
 
-  return { renderer, scene, camera, lightArea, render: () => renderer.render(scene, camera) }
+  let view: Camera | null = null
+  return {
+    renderer,
+    scene,
+    camera,
+    lightArea,
+    useCamera: (next) => {
+      view = next
+    },
+    render: () => renderer.render(scene, view ?? camera),
+  }
 }
