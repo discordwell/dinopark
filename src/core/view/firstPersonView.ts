@@ -408,10 +408,15 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // R55, R59, R61: a warned animal walks only while it closes on the spot it keeps from you (shadowing
   // you, at your pace); there it stands and watches you. The large one bares its teeth as it warns. No meter says so.
   const still = warning && (STANDS.has(a.mode) || Math.hypot(...diff(shadowSpot(level, a, attention, player), a.at)) <= WARNING.standMetres)
-  if (still || looking) {
+  const warn = clipOf(asset, 'warn')
+  if (still && warn) {
+    // The look's own warning (art/ingame): raised, crest and quills out, breathing, from the moment it warns.
+    clip = warn
+    clipTime = (attention && warnedFor(attention)) ?? seconds
+  } else if (still || looking) {
     const since = attention && warnedFor(attention)
     const roar = clipOf(asset, 'roar')
-    if (roar && since !== undefined && since !== null && since < WARNING.roarSeconds) {
+    if (still && roar && since !== undefined && since !== null && since < WARNING.roarSeconds) {
       clip = roar
       clipTime = since
     } else clip = clipOf(asset, 'idle')
@@ -419,11 +424,18 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // R50: the gentle one's stamp lands as its swing ends: its attack runs on the seconds since the swing began.
   if (a.mode === 'swing' && gentle(a)) clipTime = LARGE.swingSeconds - Math.max(0, a.timer)
   // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you.
-  const facing = warning || looking ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
+  const toYou = facingToward({ x: player.x - a.at.x, z: player.z - a.at.z })
+  // A hunter feeding with its sight clock at rest shows you its side and its lowered head (art/ingame),
+  // always the same side, so you read it as busy, not as looking at you.
+  const broadside = attention?.state === 'ignoring' && attention.noticed === 0 && a.mode === 'feeding' && hunts(a)
+  const facing = warning || looking ? toYou : broadside ? toYou + (a.id % 2 === 0 ? 1 : -1) * (Math.PI / 2) : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
+
+/** R59: a hunter, which notices you by sight. */
+const hunts = (a: Actor): boolean => (HUNTER_SIGHT.hunters as readonly string[]).includes(a.kind)
 
 /** R50: an animal of a gentle species (the diplodocus). */
 const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
@@ -750,9 +762,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
   const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
-  if (b.ending?.kind === 'escape') {
-    // On the strongpoint's flight deck, not inside its walls.
-    entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), { clip: 'takeoff', clipTime: 0 }))
+  // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
+  // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
+  if (b.ending?.kind === 'escape' || allOn) {
+    entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
   }
 
   const glowHeight = assetSpec('fx.flare-glow').size[1] / 2

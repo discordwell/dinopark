@@ -173,9 +173,10 @@ export const DRESSING = {
   vergeScale: [0.6, 1.05],
   /** A palm on each open verge of a walk cell, so the walk is an avenue whose turns hide what is ahead. */
   vergePalms: 1,
-  palmScale: [0.85, 1.15],
+  // art/ingame: trees at the look's own size (one scale for trees, docs/art/looks/brochure.md).
+  palmScale: [1, 1],
   /** Canopy trees stand on the level's trunks (its colliders); the understorey fills between. */
-  treeScale: [1.0, 1.45],
+  treeScale: [1, 1],
   forestUnderstorey: 7,
   understoreyScale: [0.6, 1.1],
   rosetteScale: [0.5, 0.95],

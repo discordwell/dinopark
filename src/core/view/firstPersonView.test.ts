@@ -253,20 +253,24 @@ describe('the truce on screen', () => {
     expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
   })
 
-  test('R59, R61: a warned hunter stops feeding and watches you; the large one bares its teeth once as it warns', () => {
+  test('R59, R61: a warned hunter stops feeding and shows its warning (the look\'s warn clip, from the moment it warns); feeding unnoticed it shows its side', () => {
     const b = act.breach
     const near = { x: b.player.at.x + 12, z: b.player.at.z }
     const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: near, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
-    const clipOf = (actor: typeof raptor | typeof apex, attention: { state: 'warning' | 'ignoring'; seconds: number; by: 'sight' | 'relay' | null; noticed: number }) =>
+    const viewOf = (actor: typeof raptor | typeof apex | typeof compy, attention: { state: 'warning' | 'ignoring'; seconds: number; by: 'sight' | 'relay' | 'companion' | null; noticed: number }) =>
       keyed(breachView(withBreach({ actors: [actor], attention: [attention] }), []), `actor:${actor.id}`)
-    expect(clipOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0 })?.clip).toBe('eat')
+    const toYou = Math.atan2(b.player.at.x - near.x, b.player.at.z - near.z)
+    const feeding = viewOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0 })
+    expect(feeding?.clip).toBe('eat')
+    expect(Math.abs(Math.cos(feeding!.facing - toYou))).toBeLessThan(1e-9)
     // R59: its sight clock running, it has looked up from its food and watches you before it warns.
-    expect(clipOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })?.clip).toBe('idle')
-    expect(clipOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })?.clip).toBe('idle')
+    expect(viewOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })).toMatchObject({ clip: 'idle', facing: expect.closeTo(toYou) })
+    expect(viewOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.2) })
     const apex = { ...raptor, kind: 'tyrannosaurus' as const, pack: null, mode: 'rest' as const }
-    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'roar', clipTime: 0.5 })
-    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - WARNING.roarSeconds - 0.1, by: 'relay', noticed: 0 })?.clip).toBe('idle')
-    expect(clipOf(apex, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.3 })).toMatchObject({ clip: 'roar' })
+    expect(viewOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.5) })
+    // Without a warn clip of its own it watches you, head up.
+    const compy = { ...raptor, kind: 'compy' as const, mode: 'stalk' as const, at: { x: b.player.at.x + COMPANION.shadowMetres, z: b.player.at.z } }
+    expect(viewOf(compy, { state: 'warning', seconds: 0, by: 'companion', noticed: 0 })?.clip).toBe('idle')
   })
 
   // Found playing the owner's moment (2026-12-17): three warned compys standing at their mark walked on the spot.
