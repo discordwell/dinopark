@@ -100,6 +100,7 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
       const float bigger[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.bigger))});
       const float eyes[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.eye ? 1 : 0)))});
+      const float anywhere[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.anywhere ? 1 : 0)))});
       varying vec3 tint;
       varying float size;
       void main() {
@@ -108,8 +109,9 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
         int k = int(kind + .5);
         // A lamp's point gives way to the lamp near the eye; an eye stays an eye.
         float near = eyes[k] > 0. ? 1. : smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
-        float seen = (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
-        if (d > ${f(F.reach)} || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+        // R79: the strongpoint's light is seen whole from anywhere in the park.
+        float seen = anywhere[k] > 0. ? 1. : (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
+        if ((d > ${f(F.reach)} && anywhere[k] == 0.) || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         vec4 clip = projectionMatrix * view;
         // What the scene drew at the point's centre, in metres from the eye's plane: the far plane where nothing was drawn.
         vec2 at = clip.xy / clip.w * .5 + .5;
