@@ -46,7 +46,7 @@ export const mountCard: MountCard = (host) => {
     }
     panel.dataset.card = view.card
     panel.replaceChildren(...parts, button)
-    button.focus()
+    button.focus({ preventScroll: true })
   }
 
   return {
