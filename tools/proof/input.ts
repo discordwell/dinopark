@@ -74,10 +74,12 @@ async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCe
  * Moves the pointer until the held tool's ghost stands on `cell`, panning the map by a drag when
  * the cell is under a panel. Returns the point and the ghost's command there.
  */
+let panSign = 1
+
 export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
   const tx = cellX(cell)
   const ty = cellY(cell)
-  for (let zoom = 0; zoom < 4; zoom++) {
+  for (let zoom = 0; zoom < 10; zoom++) {
     const free = await freeMap(page)
     const cx = (free.left + free.right) / 2
     const cy = (free.top + free.bottom) / 2
@@ -106,9 +108,23 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
       if (!next) break
       at = next
     }
-    // Under a panel: zoom out with the wheel at the middle of the free map, so more of the site fits.
-    await page.mouse.move(cx, cy)
-    await page.mouse.wheel(0, 400)
+    // Under a panel: zoom out with the wheel at the middle of the free map, so more of the site fits;
+    // once zoomed out, drag the ground toward the middle (and the other way if that moved it away).
+    if (zoom < 2) {
+      await page.mouse.move(cx, cy)
+      await page.mouse.wheel(0, 400)
+    } else {
+      const before = Math.hypot(tx - cellX(a.cell), ty - cellY(a.cell))
+      const sx = Math.max(-150, Math.min(150, cx - x)) * panSign
+      const sy = Math.max(-120, Math.min(120, cy - y)) * panSign
+      await page.mouse.move(cx, cy)
+      await page.mouse.down()
+      for (let k = 1; k <= 6; k++) await page.mouse.move(cx + (sx * k) / 6, cy + (sy * k) / 6)
+      await page.mouse.up()
+      await step(page, 0)
+      const after = await hovered(page, cx, cy)
+      if (!after || Math.hypot(tx - cellX(after.cell), ty - cellY(after.cell)) > before) panSign = -panSign
+    }
     await step(page, 0)
   }
   throw new Error(`could not point at cell (${tx}, ${ty})`)
