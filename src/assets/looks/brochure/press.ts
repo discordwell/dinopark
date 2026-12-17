@@ -175,9 +175,9 @@ function printShop(night: boolean) {
             // Grain in metres, independent of the size of the survey or bluff.
             vec2 p=world.xz;
             float field=sin(.029*p.x+.036*p.y+.82*cos(.064*p.x))+.71*cos(.043*p.y-.062*p.x)
-                        +.38*sin(.16*p.x+.12*p.y)+.21*sin(.37*p.y-.24*p.x);
-            base+=vec3(.047,.018,-.008)*field+vec3(.038,.011,-.039);
-            base+=vec3(.026,.014,-.012)*smoothstep(.64,.92,field);
+                        +.18*sin(.16*p.x+.12*p.y);
+            base+=vec3(.042,.014,-.011)*field+vec3(.012,.014,-.017);
+            base+=vec3(.023,.011,-.008)*smoothstep(.46,1.55,field);
             if(kind==${tile.glade}) {
               // Leave a variable-width fringe on each exposed side. Fade
               // to the exact neighbouring grass, including its small tufts.
@@ -197,11 +197,11 @@ function printShop(night: boolean) {
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
           // Long crests across the view, broken up along their length.
           vec2 p=vec2(world.x-world.z,world.x+world.z);
-          float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time));
+          float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time)+.93*cos(.23*p.y));
           float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
-          float flash=smoothstep(1.26,1.58,wave);
+          float flash=smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x));
           bool channel=kind==${tile.moat};
-          float depth=channel?1.:base.r+.024*wave;
+          float depth=channel?1.:base.r+.028*wave;
           #ifdef NIGHT
             if(!channel) {
               base=mix(vec3(.48,.43,.32),vec3(.085),smoothstep(.18,.26,depth));
@@ -213,10 +213,10 @@ function printShop(night: boolean) {
             if(!channel) {
               vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.24,1.,depth));
               vec3 sand=mix(vec3(.93,.72,.35),vec3(1.,.89,.57),smoothstep(.0,.19,depth));
-              base=mix(sand,pool,smoothstep(.18,.25,depth));
-              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.024,.079,abs(depth-.23)));
+              base=mix(sand,pool,smoothstep(.23,.32,depth));
+              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.035,.10,abs(depth-.29)));
             }
-            base+=smoothstep(.24,.49,depth)*(.038*wave+.57*flash)*vec3(1.,.64,.51);
+            base+=smoothstep(.24,.49,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
@@ -224,9 +224,12 @@ function printShop(night: boolean) {
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
             vec2 p=vec2(world.x-world.z,world.x+world.z);
-            float swell=sin(.036*p.y+.5*sin(.031*p.x))+.62*cos(.019*p.x-.014*p.y);
-            float fleck=sin(.39*p.y-.57*time+.59*sin(.19*p.x))+.6*cos(.104*p.x+.18*p.y+.29*time);
-            base+=vec3(.072,.067,.018)*swell+vec3(.54,.31,.25)*smoothstep(1.46,1.6,fleck);
+            float swell=sin(.029*p.y+.74*sin(.032*p.x))+.62*cos(.017*p.x-.014*p.y);
+            float reef=sin(.051*p.y+.072*p.x)+.63*sin(.083*p.y-.054*p.x)+.41*cos(.123*p.y+.073*p.x);
+            float fleck=sin(.57*p.y-.55*time+.83*sin(.15*p.x)+reef)+.61*cos(.129*p.x+.24*p.y+.32*time+1.4*swell);
+            float white=smoothstep(1.41,1.75,fleck+.29*cos(.33*p.y+.034*p.x));
+            base+=vec3(.057,.054,.021)*swell+vec3(.43,.32,.21)*white;
+            base+=vec3(.016,.072,.032)*smoothstep(.66,1.94,reef);
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);

@@ -7,11 +7,12 @@ export default define('ground.forest', (press, variant) => {
   const joins = '#' + (variant & 15).toString(16).padStart(2, '0') + '0000'
   flat(m, m.night ? '#40342d' : joins, 0, 0, 0, 24, 24)
   m.surface = tile.enamel
-  for (let i = 0; i < 9; i++) {
-    const x = ((i % 3) - 1) * 7 + r() - 0.5,
-      z = (Math.floor(i / 3) - 1) * 7 + r() - 0.5
-    if (m.night) m.disc('#504936', x, 0.001 + i * 0.0003, z, 4, 3.8, 9, 0.12)
-  }
+  if (m.night)
+    for (let i = 0; i < 9; i++) {
+      const x = ((i % 3) - 1) * 7 + r() - 0.5,
+        z = (Math.floor(i / 3) - 1) * 7 + r() - 0.5
+      m.disc('#504936', x, 0.001 + i * 0.0003, z, 4, 3.8, 9, 0.12)
+    }
   // Folded leaves in fans by day and windrows of fallen pairs after closing.
   if (m.night) m.surface = tile.leaflet
   for (let j = 0; j < (m.night ? 49 : 27); j++) {
@@ -21,7 +22,7 @@ export default define('ground.forest', (press, variant) => {
     const y = 0.005 + j * 0.0001
     m.at([x, y, z], r() * 6, () => {
       if (!m.night && j % 2 === 0) {
-        m.disc(j % 4 ? '#64b342' : '#34995c', 0, -.004, 0, 1.71, 1.55, 5, .13)
+        m.disc(j % 4 ? '#64b342' : '#34995c', 0, -0.004, 0, 1.71, 1.55, 5, 0.13)
       }
       for (let i = -1; i <= (m.night ? 0 : 1); i++) {
         const w = (0.46 + r() * 0.37) * (m.night ? 0.46 : 1)

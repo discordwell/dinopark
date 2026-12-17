@@ -13,7 +13,9 @@ export default define('ground.water', (press, variant) => {
   const mask = variant & 15
   const phase = (variant >>> 4) * 1.67
   const beach = (section: Section) => {
-    const sand = section(0), lip = section(1.1), pool = section(shelf)
+    const sand = section(0),
+      lip = section(1.1),
+      pool = section(shelf)
     for (let j = 1; j < sand.length; j++) {
       m.surface = tile.bank
       m.wash('#000000', '#3d0000', sand[j - 1]!, sand[j]!, lip[j]!, lip[j - 1]!)
@@ -26,18 +28,18 @@ export default define('ground.water', (press, variant) => {
   // straight bank on its tangent. Keep the centre vertex on each seam.
   const turn = turns.indexOf(mask)
   if (turn >= 0) {
-    m.at([0, 0, 0], -turn * PI / 2, () => {
-      const curve = (side: number, d: number) => Array.from({ length: 14 }, (_, i): V => {
-        const t = i * PI / 26
-        const r = 12 + side * (reach - d) + Math.sin(2 * t) ** 2 *
-          (side < 0 ? 1.5 : 1.34 * Math.sin(5 * t + phase + turn))
-        return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
-      })
+    m.at([0, 0, 0], (-turn * PI) / 2, () => {
+      const curve = (side: number, d: number) =>
+        Array.from({ length: 14 }, (_, i): V => {
+          const t = (i * PI) / 26
+          const r =
+            12 + side * (reach - d) + Math.sin(2 * t) ** 2 * (side < 0 ? 1.5 : 1.34 * Math.sin(5 * t + phase + turn))
+          return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
+        })
       const middle = curve(0, 0)
       for (const side of [-1, 1]) {
-        const e = beach(d => curve(side, d))
-        for (let j = 1; j < e.length; j++)
-          m.quad(bed, e[j - 1]!, e[j]!, middle[j]!, middle[j - 1]!)
+        const e = beach((d) => curve(side, d))
+        for (let j = 1; j < e.length; j++) m.quad(bed, e[j - 1]!, e[j]!, middle[j]!, middle[j - 1]!)
       }
     })
   } else {
@@ -45,22 +47,29 @@ export default define('ground.water', (press, variant) => {
     // spring into a half ellipse. Leave small sandy spurs at forks.
     const radius = (i: number) => reach + 1.61 * Math.sin(phase + (i % 4) * 1.57 + 1)
     for (let i = 0; i < 4; i++) {
-      const n = mask & (1 << i), e = mask & (1 << ((i + 1) % 4))
-      m.at([0, 0, 0], -i * PI / 2, () => {
-        const pool = beach(d => Array.from({ length: 7 }, (_, j): V => {
-          const u = j / 6, t = u * PI / 2
-          if (n && e) {
-            const r = 12 - reach + d
-            return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
-          }
-          if (n || e) {
-            const a = n ? 1 - u : u
-            const b = reach - d + (radius(n ? i + 1 : i) - reach) * (1 - a * a * (3 - 2 * a))
-              + .52 * Math.sin(PI * a) ** 2 * Math.cos(phase + i)
-            return n ? [b, 0, -12 * a] : [12 * a, 0, -b]
-          }
-          return [(radius(i + 1) - d) * Math.sin(t), 0, -(radius(i) - d) * Math.cos(t)]
-        }))
+      const n = mask & (1 << i),
+        e = mask & (1 << (i + 1) % 4)
+      m.at([0, 0, 0], (-i * PI) / 2, () => {
+        const pool = beach((d) =>
+          Array.from({ length: 7 }, (_, j): V => {
+            const u = j / 6,
+              t = (u * PI) / 2
+            if (n && e) {
+              const r = 12 - reach + d
+              return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
+            }
+            if (n || e) {
+              const a = n ? 1 - u : u
+              const b =
+                reach -
+                d +
+                (radius(n ? i + 1 : i) - reach) * (1 - a * a * (3 - 2 * a)) +
+                0.52 * Math.sin(PI * a) ** 2 * Math.cos(phase + i)
+              return n ? [b, 0, -12 * a] : [12 * a, 0, -b]
+            }
+            return [(radius(i + 1) - d) * Math.sin(t), 0, -(radius(i) - d) * Math.cos(t)]
+          }),
+        )
         fill(m, pool, bed)
       })
     }
