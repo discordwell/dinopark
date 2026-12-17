@@ -151,7 +151,8 @@ export const LOOSE_RISK = {
   guests: 'Guests at the {place} are in reach.',
   team: 'A stun puts a keeper in reach.',
   both: 'Guests at the {place} are in reach, and a stun puts a keeper in reach.',
-  nobody: 'Nobody’s in reach yet.',
+  // R86: "Nobody's in reach yet" went: every stun now sends a member, so without one to send only lethal is left.
+  animal: 'Lethal rounds cost the animal.',
 } as const
 
 /** A viewing point's kind as a guest would say it. */

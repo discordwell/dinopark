@@ -10,6 +10,11 @@
 //                                                       at the bell, the contain offer, the largest move
 //                                                       in the value shown, and the night it makes
 //                                                       (skilled; noNight stops at the break)
+//   pnpm play:node sirens [persona] [from] [count] [workers]
+//                                                       the opening week's sirens (R86): the persona
+//                                                       builds, and the sirens are answered with the
+//                                                       first button (nearest station, stun) or by
+//                                                       reading what each button costs; to the first bell
 //   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
 //                                                       many runs on seeds from..from+count-1, in up
 //                                                       to `workers` processes (default 4), and a report
@@ -32,7 +37,8 @@ import { shownValue } from '../src/core/ratings/shown.ts'
 import { walkCheck } from '../src/core/park/facts.ts'
 import { FUNDING } from '../src/core/data/economy.ts'
 import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
-import { seriesBToSpend } from '../src/core/ratings/funding.ts'
+import { seriesBToSpend, sirenCostsM } from '../src/core/ratings/funding.ts'
+import { hurtChance, injuryChance, routeSteps, teamRoute } from '../src/core/ops/response.ts'
 import { FOLLOWERS, PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
 import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
 
@@ -570,12 +576,132 @@ const profilesOf = (arg: string | undefined): BreachProfile[] => {
 }
 
 const [mode, ...args] = process.argv.slice(2)
+// ---------------------------------------------------------------- the sirens (R86)
+
+/** What one siren's answer cost: guests hurt, a member injured, an animal killed. */
+interface SirenRun {
+  readonly persona: Persona
+  readonly policy: SirenPolicy
+  readonly seed: number
+  readonly sirens: number
+  readonly stuns: number
+  readonly lethals: number
+  readonly incidents: number
+  readonly injured: number
+  readonly killsM: number
+  readonly incidentsM: number
+  readonly bellM: number
+  readonly outcome: string
+}
+
+/**
+ * How a player answers a siren. `first`: the first button, the nearest station with stun rounds (the
+ * console's defaults). `reads`: the button that costs least by what the console shows, a member hurt
+ * counted as a guest hurt (an incident's share of the value).
+ */
+type SirenPolicy = 'first' | 'reads'
+
+function sirenAnswer(state: Extract<GameState, { act: 'operations' }>, policy: SirenPolicy): GameInput | null {
+  const { ops, park } = state
+  if (ops.phase.phase !== 'day') return null
+  const alarm = ops.alarms.find((a) => a.state.phase === 'loose')
+  if (!alarm) return null
+  const busy = new Set(ops.alarms.flatMap((a) => (a.state.phase === 'responding' ? [a.state.team.station] : [])))
+  const { incidentM, killM } = sirenCostsM(park, state.risk, alarm.pen)
+  let best: { station: (typeof park.stations)[number]; rounds: 'stun' | 'lethal'; cost: number } | null = null
+  for (const station of park.stations) {
+    if (busy.has(station)) continue
+    const route = teamRoute(park, station, alarm.pen)
+    if (route === null) continue
+    const steps = routeSteps(route)
+    for (const rounds of policy === 'first' ? (['stun'] as const) : (['stun', 'lethal'] as const)) {
+      const hurt = hurtChance(park, alarm.pen, steps, rounds) * incidentM
+      const cost = policy === 'first' ? steps : hurt + (rounds === 'stun' ? injuryChance(park, alarm.pen) * incidentM : killM)
+      if (best === null || cost < best.cost) best = { station, rounds, cost }
+    }
+  }
+  if (best === null) return null
+  return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'dispatch', alarm: alarm.id, station: best.station, rounds: best.rounds } } } }
+}
+
+function playSirens(persona: Persona, seed: number, policy: SirenPolicy): SirenRun {
+  let state: GameState = newGame(seedOf(seed))
+  let bell: { valueM: number; outcome: string; incidentsM: number; killsM: number } | null = null
+  // The first bell ends the run: the sirens of the opening week are what it measures.
+  for (let i = 0; i < MAX_INPUTS && bell === null && state.act !== 'breach' && state.act !== 'ending'; i++) {
+    const input = (state.act === 'operations' ? sirenAnswer(state, policy) : null) ?? personaInput(state, persona)
+    if (input === null) break
+    const next = advanceGame(state, input)
+    if (!next.ok) break
+    state = next.state
+    if (state.act === 'ipo') bell = { valueM: state.valuation.totalM, outcome: state.outcome, incidentsM: state.valuation.incidentsM, killsM: state.valuation.killsM }
+  }
+  const events = 'park' in state ? (state.park.operations?.events ?? []) : []
+  return {
+    persona,
+    policy,
+    seed,
+    sirens: events.length,
+    stuns: events.filter((e) => e.rounds === 'stun').length,
+    lethals: events.filter((e) => e.rounds === 'lethal').length,
+    incidents: events.filter((e) => e.incident !== null).length,
+    injured: events.filter((e) => e.injured !== null).length,
+    killsM: -(bell?.killsM ?? 0),
+    incidentsM: -(bell?.incidentsM ?? 0),
+    bellM: bell?.valueM ?? 0,
+    outcome: bell?.outcome ?? 'none',
+  }
+}
+
+async function sirensBatch(persona: Persona, from: number, count: number, workers: number): Promise<void> {
+  const jobs = (['first', 'reads'] as const).flatMap((policy) => Array.from({ length: count }, (_, i) => ({ persona, policy, seed: from + i })))
+  const results: SirenRun[] = []
+  const self = fileURLToPath(import.meta.url)
+  const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
+  await Promise.all(
+    lanes.map(
+      (lane) =>
+        new Promise<void>((resolve, reject) => {
+          const child = fork(self, ['sirenWorker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+          child.on('message', (msg) => results.push(msg as SirenRun))
+          child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
+        }),
+    ),
+  )
+  for (const policy of ['first', 'reads'] as const) {
+    const runs = results.filter((r) => r.policy === policy)
+    const mean = (f: (r: SirenRun) => number): string => f1(runs.reduce((a, r) => a + f(r), 0) / Math.max(1, runs.length))
+    const per = (f: (r: SirenRun) => number): string => f1(runs.reduce((a, r) => a + f(r), 0) / Math.max(1, runs.reduce((a, r) => a + r.sirens, 0)))
+    console.log(
+      `${persona} ${policy} (${runs.length} seeds): sirens a run ${mean((r) => r.sirens)} (stun ${mean((r) => r.stuns)}, lethal ${mean((r) => r.lethals)}); ` +
+        `a run's cost: incidents ${mean((r) => r.incidents)} ($${mean((r) => r.incidentsM)}M), members injured ${mean((r) => r.injured)}, kills $${mean((r) => r.killsM)}M; ` +
+        `a siren's cost: $${per((r) => r.incidentsM + r.killsM)}M and ${per((r) => r.injured)} members; bell median $${f1(median(runs.map((r) => r.bellM)))}M; ` +
+        `outcomes ${JSON.stringify(tally(runs, (r) => [r.outcome]))}`,
+    )
+  }
+  // Seed by seed: the same sirens come to both (the days roll by seed), so the bells compare pair by pair.
+  const reads = new Map(results.filter((r) => r.policy === 'reads').map((r) => [r.seed, r]))
+  const pairs = results.filter((r) => r.policy === 'first').flatMap((f) => {
+    const r = reads.get(f.seed)
+    return r ? [{ gainM: r.bellM - f.bellM, members: f.injured - r.injured }] : []
+  })
+  console.log(
+    `reads against first, seed by seed (${pairs.length}): bell higher on ${pairs.filter((p) => p.gainM > 0.05).length}, equal on ${pairs.filter((p) => Math.abs(p.gainM) <= 0.05).length}, ` +
+      `lower on ${pairs.filter((p) => p.gainM < -0.05).length}; mean gain $${f1(pairs.reduce((a, p) => a + p.gainM, 0) / Math.max(1, pairs.length))}M; ` +
+      `members kept for the night ${f1(pairs.reduce((a, p) => a + p.members, 0) / Math.max(1, pairs.length))} a run`,
+  )
+}
+
 if (mode === 'worker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.persona, job.seed, job.profiles))
 } else if (mode === 'firstWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number }[]) process.send?.(playFirstHalf(job.persona, job.seed))
 } else if (mode === 'arcWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) process.send?.(playArc(job.persona, job.seed, args[1] !== 'noNight'))
+} else if (mode === 'sirenWorker') {
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; policy: SirenPolicy; seed: number }[]) process.send?.(playSirens(job.persona, job.seed, job.policy))
+} else if (mode === 'sirens') {
+  await sirensBatch((args[0] ?? 'thrillSeeker') as Persona, Number(args[1] ?? 1), Number(args[2] ?? 10), Number(args[3] ?? 4))
 } else if (mode === 'arc') {
   await arcBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 10), Number(args[3] ?? 4), args[4] !== 'noNight')
 } else if (mode === 'first') {

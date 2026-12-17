@@ -136,11 +136,11 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 48. If day 6 starts with fewer than two breaches so far, the pens most likely to breach breach on day 6 until there have been two, and any breach after the fourth is caught by keepers and never reaches the console.
 49. For each breach on the console you choose which station's team goes and whether it carries stun or lethal rounds, and the team walks to the pen along the paths at one cell a second.
 50. A breach hurts guests with chance 6% per cell of the team's path beyond 3, half as much again with stun rounds, at most 70%, and halved near the strongpoint (rule 41).
-51. Guests hurt make an incident at the first viewing point on the walk that faces the pen, and each incident costs 10% of valuation.
+51. Guests hurt make an incident at the first viewing point on the walk that faces the pen, and each incident costs 10% of valuation. **(R86.)** A member injured stunning (rule 55) is an incident too.
 52. A lethal response kills the animal and costs 2% of valuation plus half its price at once, and a replacement arrives the next day.
 53. A stunned animal goes back into its pen.
 54. **Design only:** an animal stunned in operations has learned the way out (rule 72).
-55. Stunning a strength-3 animal sends with the team the first uninjured detail member after the first in roster order, and 30% of the time that member is injured and misses the breach.
+55. **(R86, amends the strength-3 rule.)** Every stun sends with the team the member who staffs the sending station (R37), or when that one is out the first uninjured detail member after the first in roster order. The animal injures that member with a chance by its strength (10% / 20% / 50% for strength 1 / 2 / 3, `STUN.injuryChance`); an injured member is an incident (rule 51) and misses the breach. So every siren costs something whichever button is pressed: the station's distance costs guests hurt, lethal costs the animal, stun risks the member sent. The console shows each (`ConsoleAlarmView.costs`).
 56. Between days you may rebuild at full price.
 
 ### 2.8 The IPO
@@ -239,7 +239,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 114. Each operations day ends with one line, one number and one cell, the first that fits: guests hurt (the incident's viewing point, the 10% it costs, rule 51); a breach the team answered (the pen's gate, its seconds to the gate, rule 49); a pen whose breach roll for the day (rule 47) landed under 1.5 times its chance without breaching (the pen's gate, its chance); otherwise the moment guests loved, a different one each quiet day, best first (its viewing point, its share of the day's takings by thrill) (R68; `DAY_LINES`, `DAY_REPORT`, src/core/ops/dayReport.ts).
 115. A loose animal stands outside its pen at the gate where the team meets it (rule 13) until the team arrives, and the console shows it there (R70).
-116. The siren says who is at risk: guests at the viewing point that faces the pen (rule 51) when even the nearest station's team arrives too late for them (rule 50), and a keeper when stunning takes one (rule 55), unnamed before the break (R37) (R70; `LOOSE_RISK`).
+116. The siren says who is at risk: guests at the viewing point that faces the pen (rule 51) when even the nearest station's team arrives too late for them (rule 50), and a keeper when stunning takes one (rule 55), unnamed before the break (R37) (R70; `LOOSE_RISK`). **(R86.)** Every stun takes one now, so "Nobody's in reach yet" is gone; with no member left to send the siren says lethal costs the animal.
 117. An IPO that misses says why in the park's terms, the first that fits: it loses money; incidents, kills and the drill took it under a gate its rating cleared; otherwise what it clears a year from how many guests, the multiple investors pay and how far short it is (R69; `MISS_WHY`).
 
 ### 2.20 The walk lays itself, and the value while you build (R75, R76, R78)
@@ -330,7 +330,7 @@ Fear fit has a floor of 0.4 [J]. Valuation rises with about the square of appeal
 | Habitat / keeper tunnel | −4 / −4 | J |
 | Floor | 1 | J |
 | Response, guests hurt | 6% per cell of the team's path beyond 3; ×1.5 with stun; at most 70%; ×0.5 within 10 cells of the strongpoint | J, U (the bunker term of seat-a rule 42 is gone, R3) |
-| Member injured stunning strength 3 | 30% | J |
+| Member injured stunning, by strength 1 / 2 / 3 (R86) | 10% / 20% / 50% | U (was strength 3 only, 30%, J) |
 
 Seat-a's vet care is cut (section 13).
 
@@ -632,7 +632,7 @@ field of the headless driver, not of `ParkState`.
 
 | | Now, in operations | Later, in the breach |
 |---|---|---|
-| Stun | No kill fee; 1.5× the chance of hurting guests; a strength-3 stun risks a member | Loose whatever its fence (cause `stun`) |
+| Stun | No kill fee; 1.5× the chance of hurting guests; risks the member sent, by strength (R86) | Loose whatever its fence (cause `stun`) |
 | Lethal | −2% of valuation and half the price at once | Nothing: the replacement has not learned the way out |
 
 Either way, guests hurt leave a compy pack at that viewing point (rule 79).

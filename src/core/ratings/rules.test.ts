@@ -182,9 +182,13 @@ describe('the bunker, the drill and the IPO (r40, r51, r52, r57 to r59)', () => 
     expect(v.incidentsM).toBe(0)
   })
 
-  it('r51: each incident costs 10% of valuation', () => {
+  it('r51 (R86): each incident costs 10% of valuation, and a keeper injured stunning is one', () => {
     const v = ipoValuation(thrill, thrillRisk)
-    expect(v.incidentsM).toBeCloseTo(-0.2 * v.ratingM, 9)
+    const events = thrill.operations?.events ?? []
+    // Section 9's week: guests hurt twice (T. rex deck, dilophosaurus platform) and Reyes injured stunning the T. rex.
+    expect(events.filter((e) => e.incident !== null)).toHaveLength(2)
+    expect(events.filter((e) => e.injured !== null)).toHaveLength(1)
+    expect(v.incidentsM).toBeCloseTo(-0.3 * v.ratingM, 9)
   })
 
   it('r58, R39: a seat that does not watch the headline adds nothing', () => {

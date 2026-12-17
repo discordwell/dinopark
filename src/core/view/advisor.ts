@@ -123,7 +123,7 @@ export function consoleAdvice(act: OperationsAct): AdvisorLine {
     // R70: the siren says who is at risk.
     const who = pen ? atRisk(park, pen.id) : { guests: null, member: null }
     const view = park.views.find((v) => v.id === who.guests)
-    const risk = view ? (who.member !== null ? LOOSE_RISK.both : LOOSE_RISK.guests) : who.member !== null ? LOOSE_RISK.team : LOOSE_RISK.nobody
+    const risk = view ? (who.member !== null ? LOOSE_RISK.both : LOOSE_RISK.guests) : who.member !== null ? LOOSE_RISK.team : LOOSE_RISK.animal
     return line(`loose:${loose.id}`, CONSOLE_LINES.loose.replace('{species}', name).replace('{risk}', risk.replace('{place}', view ? VIEW_PLACES[view.kind] : '')))
   }
   if (ops.alarms.some((a) => a.state.phase === 'responding')) return line('responding', CONSOLE_LINES.responding)
