@@ -45,13 +45,13 @@ if (args.includes('--replay') || !existsSync(join(statesDir, 'linear-built.json'
   }
 }
 
-// `--eye name,file,x,z,y,yaw,pitch` adds a frame from any eye over a saved state (a look from above, say).
-const eyeArg = flag('--eye')
-if (eyeArg) {
-  const [name, file, ...n] = eyeArg.split(',')
+// `--eye name,file,x,z,y,yaw,pitch` adds a frame from any eye over a saved state (a look from above, say); it may be given more than once.
+args.forEach((arg, i) => {
+  if (arg !== '--eye') return
+  const [name, file, ...n] = (args[i + 1] ?? '').split(',')
   const [x, z, y, yaw, pitch] = n.map(Number) as [number, number, number, number, number]
   frames.push({ name: name!, file: file!, eye: { x, z, y, yaw, pitch } })
-}
+})
 const wanted = frames.filter((f) => only === null || only.some((w) => f.name.includes(w)))
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {

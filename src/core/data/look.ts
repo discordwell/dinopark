@@ -37,7 +37,7 @@ export const NIGHT_PRINT = {
   /** Lamp powers by what lights. */
   power: { walkLamp: 8, stationLamp: 6 },
   /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
-  eye: { power: 1.2, spread: 3, from: 2, by: 20 },
+  eye: { power: 1, spread: 3, from: 2, by: 16 },
   /** Highlights of lamps on wet ground: exponent, and how wet each ground is (0 dry to 1 puddled). */
   wet: { exponent: 63, strength: 0.22 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */
