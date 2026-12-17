@@ -182,7 +182,7 @@ export const PANEL_CSS = `
 .dp-top{top:8px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:70vw;flex-wrap:wrap}
 .dp-left{top:8px;left:8px;width:250px;max-height:calc(100vh - 16px)}
 .dp-right{top:8px;right:8px;width:300px;max-height:calc(100vh - 16px)}
-.dp-bottom{bottom:8px;left:50%;transform:translateX(-50%);max-width:60vw}
+.dp-bottom{bottom:48px;left:50%;transform:translateX(-50%);max-width:60vw}
 .dp-left button,.dp-right button{display:block;width:100%}
 .dp-bar{height:6px;background:#2d3b37;border-radius:3px;overflow:hidden;width:160px}
 .dp-bar>div{height:100%;background:#ffd23f}

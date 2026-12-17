@@ -11,6 +11,7 @@ import { newGame } from '../../core/game.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { breachScenery, penWalkScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
+import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { mountBuilder } from '../builder/builderScreen.ts'
@@ -140,6 +141,10 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
+  // The first-run help line: what to do next, one sentence on every screen.
+  const help = document.createElement('div')
+  help.className = 'help'
+  document.body.append(help)
   const canvas = stage.renderer.domElement
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
@@ -171,6 +176,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
       mounted = { key, ...screen }
     }
     mounted.draw(view, frameSeconds)
+    const line = helpLine(game, ui)
+    if (help.textContent !== line) help.textContent = line
     sound?.play(soundsOf(view, events), listenerOf(view))
     stage.render()
   }

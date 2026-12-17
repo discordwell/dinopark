@@ -23,6 +23,8 @@ import { ordersToCommand } from '../../src/core/ops/orders.ts'
 import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { describeRefusal } from '../../src/core/park/commands.ts'
 import { levelNav } from '../../src/level/geometry.ts'
+import { scriptedInput } from '../../src/core/scripted/run.ts'
+import type { Persona } from '../../src/core/scripted/personas.ts'
 import { THRILL_SEEKER, type ParkPlan } from '../../src/testing/parks.ts'
 import { idsOf, seedSteps, seriesASteps } from './plan.ts'
 
@@ -52,7 +54,7 @@ const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'neares
 
 /** Angle in (-PI, PI]. */
 /** A held first-person move: a turn takes one tick (a held yawDelta turns again on every tick), a straight move `seconds`. */
-const hold = (input: FirstPersonInput, seconds: number, note: string): Move => ({
+export const hold = (input: FirstPersonInput, seconds: number, note: string): Move => ({
   act: { hold: input },
   step: Math.abs(input.yawDelta) > 1e-4 || input.fire || input.flare || input.choose !== null ? TICK : seconds,
   note,
@@ -227,3 +229,34 @@ function breachBot(start: BreachAct): BreachBot {
   }
 }
 
+
+/**
+ * The scripted player (unit `scripted`) behind the same moves: `scriptedInput` picks each input from
+ * the state the page reports. A discrete input goes through `act`; a tick input is held for a short
+ * batch of ticks (one tick while it turns, fires or chooses), so the page draws a frame a batch.
+ */
+export function scriptedPlayer(persona: Persona): Player {
+  return {
+    next(state) {
+      const input = scriptedInput(state, persona)
+      switch (input.act) {
+        case 'seed':
+        case 'build':
+          return input.input.kind === 'walk' ? hold(input.input.input, WALK_STEP, 'pen walk') : { act: input, note: input.input.command.kind }
+        case 'operations':
+          if (input.input.kind === 'walk') return hold(input.input.input, WALK_STEP, 'test ride')
+          return input.input.input.command
+            ? { act: input, step: TICK, note: input.input.input.command.kind }
+            : { step: DAY_STEP }
+        case 'breach':
+          return hold(input.input, BREACH_STEP, 'breach')
+        case 'demoDay':
+        case 'ipo':
+          return { act: input, note: 'continue' }
+      }
+    },
+    refused(state, input, why) {
+      throw new Error(`refused in ${state.act}: ${JSON.stringify(input).slice(0, 200)}: ${why}`)
+    },
+  }
+}
