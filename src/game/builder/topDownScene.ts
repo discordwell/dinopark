@@ -95,6 +95,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const movingRoot = new Group()
   root.add(stillRoot, movingRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
+  // The far woods round the site: one batch for all of them (a patch wider than the world), and no
+  // projected shadow, which would cost as many triangles again for trees at the window's edge.
+  const woodsRoot = new Group()
+  root.add(woodsRoot)
+  const woods = createEntityLayer(woodsRoot, { shareStill: true, patchMetres: PLAN_LOOK.farWoodsPatchMetres })
   const movers = createEntityLayer(movingRoot)
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
@@ -360,10 +365,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       pointer.frame(seconds)
       const shown = amble(entities, pens, posed, seconds)
       const { still, moving } = splitStill(shown)
-      layer.sync(still)
+      const far = still.filter((e) => e.key.startsWith('surround:'))
+      const near = far.length > 0 ? still.filter((e) => !e.key.startsWith('surround:')) : still
+      layer.sync(near)
+      woods.sync(far)
       movers.sync(moving)
       const crowdChanged = drawPeople(guests, keepers)
-      const stillKey = still.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
+      const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
@@ -400,6 +408,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         pass?.dispose()
       }
       layer.dispose()
+      woods.dispose()
       movers.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()

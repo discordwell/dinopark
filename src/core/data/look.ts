@@ -162,7 +162,7 @@ export const TOP_DOWN = {
   /** How far an animal's amble carries it in its pen, as if it were this much larger than life (roam.ts). */
   animalScale: 3.4,
   /** Trees on each forest cell: a forest is its trees on the lawn (no dark floor), so it needs enough of them to read as woods. */
-  treesPerForestCell: 4,
+  treesPerForestCell: 3,
   /** Below this window size (a phone held sideways) the side panels start folded. */
   foldPanelsBelow: { width: 760, height: 440 },
 } as const

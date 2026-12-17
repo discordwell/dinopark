@@ -54,11 +54,11 @@ export const PLAN_LOOK = {
   /** The kit's own day ink takes the sun as a direction toward the light (brochure.md, "Builder"). */
   kitSun: [-0.49, 0.55, 0.71],
   /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump and their sizes (canopy trees only: undergrowth would not show from here). */
-  surround: { depthCells: 4, chance: [0.7, 0.45, 0.25, 0.12], treesPerCell: 2, scale: [1.5, 2.3] },
+  surround: { depthCells: 3, chance: [0.5, 0.28, 0.12], treesPerCell: 2, scale: [1.6, 2.5] },
   /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
   orangeTreeShare: 0.14,
   /** A forest cell's trees are drawn at these sizes: fewer, larger crowns read as woods from above. */
-  forestTreeScale: [1.4, 2.2],
+  forestTreeScale: [1.6, 2.5],
   /**
    * What the look plants along a walk (brochure.md's park): a lamp this far from a straight run's
    * middle line, flowers along both paving edges, and by chance a tree (palm or sea almond) on the
@@ -69,6 +69,8 @@ export const PLAN_LOOK = {
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
   patchMetres: 240,
+  /** The far woods round the site are one patch: wider than the world, so one draw a part for all of them. */
+  farWoodsPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
   /**
