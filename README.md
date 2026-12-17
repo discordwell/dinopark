@@ -62,7 +62,7 @@ Read the card and press its button, or Enter.
 | M or Tab (held) | Shows the map: relays, stations, your detail, the strongpoint, packs and animal territories. |
 | 1 or 2, or the buttons | At the strongpoint: 1 goes back to contain the park (only if your IPO passed the contain line), 2 escapes by helicopter. |
 
-Walk into a security station to refill your rifle, take its one flare, pick up anyone waiting there and save. If you die, you start again from the last station you saved at.
+Walk into a security station to refill your rifle, take its one flare, pick up anyone waiting there and save. If you die, you start again from the last station you saved at, or from the bunker door before the first.
 
 ## How a run goes
 
