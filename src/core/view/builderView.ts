@@ -590,7 +590,9 @@ function fitsFor(park: ParkState, risk: RiskRecord, round: BuildRound, tool: Bui
       if (fits({ kind: 'placeBuilding', building, corner })) out.push(corner)
     }
   } else {
-    const network = networkCells(park)
+    // Before there is a walk, the walk starts at the visitor center.
+    const walked = networkCells(park)
+    const network = walked.size > 0 ? walked : new Set(buildingCells('visitorCenter', park.visitorCenter))
     const beside = new Set([...network].flatMap(neighbours).filter((c) => !network.has(c)))
     for (const cell of beside) if (fits({ kind: 'placeStation', cell })) out.push(cell)
   }
