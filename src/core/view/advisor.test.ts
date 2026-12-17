@@ -77,13 +77,14 @@ describe('the advisor', () => {
     if (!taken) expect(view.advice.key).not.toBe('demoReady')
   })
 
-  it('found by play: asks for the walk before the strongpoint, which must stand near the walk', () => {
+  // R78 (2026-12-17): the walk lays itself, so the advisor asks for the view at a pen's fence, which brings the walk.
+  it('found by play: asks for what brings the walk before the strongpoint, which must stand near the walk', () => {
     const full = buildPark(PLANS.THRILL_SEEKER)
     const park = { ...full, walk: [], strongpoint: null, views: [], stops: [] }
     const state = { version: 1, act: 'build', seed: seedOf(1), park, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA', walk: null } as const
     const view = builderView(state as Extract<GameState, { act: 'build' }>, IDLE_UI.cursor, [])
     expect(view.advance.refusals.some((r) => /strongpoint/i.test(r))).toBe(true)
-    expect(view.advice.key).toBe('walk')
+    expect(view.advice.key.split(':')[0]).toBe('view')
   })
   it('found by a first-timer: one cell of walk is a walk being laid, not a walk to reroute', () => {
     const full = buildPark(PLANS.THRILL_SEEKER)

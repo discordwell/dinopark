@@ -23,6 +23,7 @@ import { createRng } from '../rng.ts'
 import { gateCell, hurtChance, incidentView, injuredMembers, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
 import { dayReport } from '../ops/dayReport.ts'
 import { rollDay, TICKS_PER_DAY } from '../ops/schedule.ts'
+import { seriesBDue, seriesBFor } from '../ratings/funding.ts'
 import { ringBell } from './ipo.ts'
 
 /** A team's progress counts as arrived within this much of the gate (float steps of 1/TICK_HZ). */
@@ -262,7 +263,10 @@ function resolve(act: OperationsAct, alarm: Alarm, team: Team, events: GameEvent
 function endDay(act: OperationsAct, events: GameEvent[]): OperationsAct {
   events.push({ kind: 'dayEnded', day: act.ops.day })
   // R68: the day ends with something that happened.
-  return withOps(act, { phase: { phase: 'betweenDays' }, schedule: [], report: dayReport(act.seed, act.park, act.risk, act.ops.day) })
+  const ended = withOps(act, { phase: { phase: 'betweenDays' }, schedule: [], report: dayReport(act.seed, act.park, act.risk, act.ops.day) })
+  // R75: after the opening days the board pays Series B, to rebuild with before the next day (r56).
+  if (!seriesBDue(ended)) return ended
+  return { ...ended, park: { ...ended.park, rounds: [...ended.park.rounds, { kind: 'seriesB', amountM: seriesBFor(ended.park, ended.risk), demoThrill: null }] } }
 }
 
 // ---------------------------------------------------------------- legal inputs

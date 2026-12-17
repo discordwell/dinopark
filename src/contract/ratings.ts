@@ -141,11 +141,13 @@ export type ValueCause =
 
 /** R66: the honest change in value a builder command would make, and its main cause. */
 export interface ValueChange {
-  /** The valuation after the command less the valuation now, its price paid, in millions. */
+  /** The value the gauge would show after the command less what it shows now (R76: the walk held while edited, an unseen animal at cost), in millions. */
   readonly deltaM: number
   readonly cause: ValueCause
   /** A new pen no moment sees: what it would add with a platform at its fence on the walk, that platform paid. Null otherwise. */
   readonly seenDeltaM: number | null
+  /** R75: with seenDeltaM, the price of seeing it: the cheapest platform at its fence, with the spur it brings off a finished walk. */
+  readonly seenCostM?: number | null
 }
 
 /** R66: the value against what the next round needs, as one figure for the top bar. */
@@ -157,4 +159,11 @@ export interface ValueGauge {
   /** valueM / targetM, at least 0. */
   readonly share: number
   readonly gate: Gate
+  /**
+   * R76: while the walk is open or being re-routed, valueM holds the value as the walk last stood
+   * finished and this is what finishing it would make the value (draw the gauge as pending); null otherwise.
+   */
+  readonly pendingM?: number | null
+  /** R76: the part of valueM that is animals nobody sees yet, counted at what they cost ("out of sight"). */
+  readonly outOfSightM?: number
 }
