@@ -128,6 +128,10 @@ export const PANEL_CSS = `
   .dp-top .todo{display:none}
   .dp-top.open .todo{display:flex}
 }
+/* R36: the arrival's beat. The panels step aside so the animal has the screen; the advisor stays. */
+.dp-panel,.dp-tip,.dp-labels{transition:opacity .4s}
+.dp-beat .dp-panel,.dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0;pointer-events:none!important}
+.dp-beat .dp-advisor{opacity:0;transition:opacity .3s}
 .dp-turn{display:none}
 @media (orientation:portrait) and (max-width:600px){
   .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:var(--ink);color:var(--stock);font:700 18px/1.4 system-ui,sans-serif;pointer-events:auto}

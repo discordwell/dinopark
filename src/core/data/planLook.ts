@@ -22,10 +22,11 @@ export const PLAN_LOOK = {
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
   /**
-   * The builder opens on what stands and this many cells of open ground on every side of it (the
-   * room for the next pen), and widens as the park grows while the player has not moved the view.
+   * The builder opens on what stands and this many cells of open ground on every side of it: room
+   * for the first pen before there is one, a margin after. It widens as the park grows while the
+   * player has not moved the view.
    */
-  openingRoomCells: 3,
+  openingRoomCells: { beforePens: 3, withPens: 1 },
   /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
   openingRoom: { top: 0.09, bottom: 0.15 },
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
@@ -54,8 +55,29 @@ export const PLAN_LOOK = {
   kitSun: [-0.49, 0.55, 0.71],
   /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump. */
   surround: { depthCells: 5, chance: [0.75, 0.55, 0.35, 0.2, 0.1], treesPerCell: 3 },
+  /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
+  treesPerPenForestCell: 1,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
+  /**
+   * R39: the purple glow under the command center the player occupies: its radius in footprint
+   * sides, never under `minPixels` across on screen, breathing by `breathe` over `periodSeconds`,
+   * drawn this high over the ground (above the look's shadows at 0.074).
+   */
+  glow: { spans: 1.05, minPixels: 34, breathe: 0.07, periodSeconds: 2.4, y: 0.2 },
+  /**
+   * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
+   * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
+   * looks about at the camera (whose facing is pi/4), while the beat lasts (ADVISOR_TIMING.beatSeconds
+   * after the glide). `facing` is the middle of the turn.
+   */
+  arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1 },
+  /**
+   * An animal in its pen is drawn life size close in and grown as the view widens, so that it is never
+   * shorter than `animalMinPixels` on screen, nor longer than `animalMaxPenShare` of its pen's side.
+   */
+  animalMinPixels: 44,
+  animalMaxPenShare: 0.5,
   /** Animals amble round their pens at this many metres a second (life size). */
   roamSpeed: 2.2,
   /** Seconds an animal stands still between ambles. */
@@ -95,6 +117,8 @@ export const PLAN_COLOUR = {
   covered: '#148363',
   uncovered: '#ed4034',
   stop: '#ffb928',
+  /** R39: the occupied command center's glow, a purple no ink of the park uses: its bright ring and its pool. */
+  glow: { inner: '#e2c4ff', outer: '#8b3dff' },
   hungry: '#ed4034',
   alarm: '#ed4034',
 } as const

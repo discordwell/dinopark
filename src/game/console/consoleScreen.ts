@@ -137,8 +137,8 @@ export const mountConsole: MountConsole = (host) => {
       v.gate.gaps.length ? '<h3>Would add most</h3>' : '',
       v.gate.gaps.map((g) => `<div class="dp-cause"><span>${esc(g.sentence || g.lever)}</span><b>+${money(g.worthM)}</b></div>`).join(''),
       '<h3>Underwriters\' drill</h3>',
-      `<div>${v.drill.cells} cells from the bunker to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
-      v.drill.boltHole ? '<div class="warn">The bunker is a bolt hole.</div>' : '',
+      `<div>${v.drill.cells} cells from the command center to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
+      v.drill.boltHole ? '<div class="warn">The command center is a bolt hole.</div>' : '',
       v.log.length ? '<h3>Log</h3>' + v.log.map((l) => `<div>${esc(l)}</div>`).join('') : '',
       '</div>',
     ].join('')
@@ -159,7 +159,7 @@ export const mountConsole: MountConsole = (host) => {
       const labels = view.alarms.flatMap((a) =>
         a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
       )
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, opening: view.opening })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, opening: view.opening, commandCenters: view.commandCenters })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)
       left.set(leftBody)

@@ -7,9 +7,9 @@
  */
 import type { BuilderCommand, Refusal } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
-import { PLAN_COLOUR, SPECIES_COLOUR } from '../../core/data/planLook.ts'
+import { PLAN_COLOUR, PLAN_LOOK, SPECIES_COLOUR } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
@@ -22,7 +22,7 @@ import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { glyph } from './glyphs.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay } from './panels.ts'
 import { createPick } from './pick.ts'
-import { createTopDownScene, type CellMark, type MarkLine, type TopDownScene } from './topDownScene.ts'
+import { createTopDownScene, type CellMark, type MarkLine, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
 const ROUND_NAME = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' } as const
 
@@ -92,7 +92,7 @@ function shortWhy(r: Refusal): string {
     case 'notSouthEdge':
       return 'South edge only'
     case 'strongpointTooCloseToBunker':
-      return `${r.min} cells from the bunker`
+      return `${r.min} cells from the command center`
     case 'strongpointTooFarFromWalk':
       return `Within ${r.max} cells of the walk`
     case 'alreadyPlaced':
@@ -481,6 +481,42 @@ export const mountBuilder: MountBuilder = (host) => {
     return { marks, lines }
   }
 
+  /**
+   * R36: the first large predator's arrival. The view glides to its pen, the panels step aside, and
+   * the animal stands doing nothing much, turning its head slowly round; a pause, then the owner's
+   * line. A few seconds, once a run; any click skips straight to the line.
+   */
+  let beat: { pen: PenPlan; t: number } | null = null
+  const beatLength = () => PLAN_LOOK.arrival.glideSeconds + ADVISOR_TIMING.beatSeconds
+  const endBeat = () => {
+    if (!beat) return
+    beat = null
+    host.overlay.classList.remove('dp-beat')
+    window.removeEventListener('pointerdown', skipBeat, true)
+    advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds)
+  }
+  const skipBeat = (e: Event) => {
+    e.stopPropagation()
+    e.preventDefault()
+    endBeat()
+  }
+  const startBeat = (pen: PenPlan) => {
+    beat = { pen, t: 0 }
+    host.overlay.classList.add('dp-beat')
+    // In the capture phase, so the skipping click places nothing and presses nothing.
+    window.addEventListener('pointerdown', skipBeat, true)
+    if (!scene) return
+    const at = scene.animalAt(pen)
+    scene.glide(at.x, at.z, PLAN_LOOK.arrival.step, PLAN_LOOK.arrival.glideSeconds)
+  }
+  /** The animal in its pen while the beat lasts: standing, its head (the whole animal, from above) turning slowly. */
+  const beatPose = (): NonNullable<PlanFrame['posed']> => {
+    if (!beat) return []
+    const { turnRadians, facing } = PLAN_LOOK.arrival
+    const k = Math.min(1, beat.t / beatLength())
+    return [{ key: beat.pen.animal, facing: facing - turnRadians / 2 + turnRadians * (k * k * (3 - 2 * k)), clip: 'idle', clipTime: beat.t * 0.6 }]
+  }
+
   /** The advisor's reactions to what changed since the last view. */
   const react = (v: BuilderView) => {
     const pens = new Map(v.pens.map((p) => [p.pen, p.species] as const))
@@ -491,8 +527,7 @@ export const mountBuilder: MountBuilder = (host) => {
           // The first large predator: a beat with the animal in view, then the owner's line.
           if (!said.has('underwhelmed')) {
             said.add('underwhelmed')
-            scene?.focus(p.x + p.span / 2, p.z + p.span / 2)
-            advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, ADVISOR_TIMING.beatSeconds)
+            startBeat(p)
           }
         } else advisor.react(ARRIVAL_LINES[p.species], ADVISOR_TIMING.reactionSeconds)
       }
@@ -536,6 +571,10 @@ export const mountBuilder: MountBuilder = (host) => {
       figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
       figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')
       react(view)
+      if (beat) {
+        beat.t += frameSeconds
+        if (beat.t >= beatLength()) endBeat()
+      }
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
       const { marks, lines } = marksOf(view)
@@ -548,11 +587,13 @@ export const mountBuilder: MountBuilder = (host) => {
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) === 1
       const guests = looped ? walkers(route, M, time) : []
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels, opening: view.opening, guests, keepers: keepers(view.plaza, M, time) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
     },
     dispose() {
+      window.removeEventListener('pointerdown', skipBeat, true)
+      host.overlay.classList.remove('dp-beat')
       window.removeEventListener('keydown', onKey)
       host.stage.renderer.domElement.removeEventListener('contextmenu', onMenu)
       scene?.dispose()

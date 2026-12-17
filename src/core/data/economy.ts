@@ -148,6 +148,6 @@ export const BOARD = {
   stations: 'Security costs too much a year for the park it covers.',
   headline: 'Investors pay for seeing your most dangerous animal up close.',
   incidents: 'Guests were hurt: answer breaches faster from a nearer station.',
-  drill: 'The underwriters timed the drill: your bunker is too far from the headline.',
+  drill: 'The underwriters timed the drill: your command center is too far from the headline.',
   cash: 'Unspent money counts at face value.',
 } as const

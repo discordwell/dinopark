@@ -265,6 +265,8 @@ export interface BuilderView {
   readonly opening: GroundBox
   /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
+  /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
+  readonly commandCenters: readonly CommandCenterView[]
   readonly cashM: number
   readonly palette: readonly PaletteEntry[]
   readonly ghost: GhostView | null
@@ -310,6 +312,14 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
 }
 
+/** R39: a command center on the plan: its footprint's middle and side in world metres, and whether the player sits in it. */
+export interface CommandCenterView {
+  readonly x: number
+  readonly z: number
+  readonly span: number
+  readonly occupied: boolean
+}
+
 /** A box of ground in world metres. */
 export interface GroundBox {
   readonly min: { readonly x: number; readonly z: number }
@@ -333,6 +343,8 @@ export interface ConsoleView {
   readonly pens: readonly PenPlan[]
   /** The ground the view opens on: the park and the ground round it. */
   readonly opening: GroundBox
+  /** R39: each command center, and whether the player occupies it. */
+  readonly commandCenters: readonly CommandCenterView[]
   readonly day: number
   readonly lastDay: number
   /** 0 to 1 through the day; null between days. */

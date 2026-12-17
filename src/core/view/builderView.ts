@@ -10,7 +10,7 @@ import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate } from '../../contract/ratings.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { BONUS, MONEY, PEN_FACTS } from '../data/economy.ts'
@@ -94,7 +94,8 @@ function penEntities(pen: ParkState['pens'][number], gate: SiteCell, tint: Entit
     const facing = cellX(gate) === cellX(inside) ? 0 : Math.PI / 2
     out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing, clip: 'closed', tint }))
   }
-  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint, scale: TOP_DOWN.animalScale }))
+  // Life size: the plan grows it with the view, as it does the guests, so it reads at every zoom.
+  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint }))
   return out
 }
 
@@ -122,9 +123,9 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
 const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
 
 /** Trees on a forest cell, placed by a stream named by the cell, so the same seed grows the same forest. */
-function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint']): EntityView[] {
+function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], count: number): EntityView[] {
   const rng = createRng(seed).fork(`builder-trees:${cell}`)
-  return Array.from({ length: TOP_DOWN.treesPerForestCell }, (_, i) => {
+  return Array.from({ length: count }, (_, i) => {
     const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
     const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
     return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.5 * rng.next(), tint })
@@ -166,12 +167,13 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
   out.push(...surroundTrees(park.mapSeed, tint))
+  const penned = new Set(park.pens.flatMap(penCells))
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
     // A forest is its trees on the lawn, as the picked look draws woods; the dark forest-floor tile is for eye level.
-    if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint))
+    if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint, penned.has(c) ? PLAN_LOOK.treesPerPenForestCell : TOP_DOWN.treesPerForestCell))
     else out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
   })
 
@@ -250,13 +252,24 @@ export function openingGround(park: ParkState): GroundBox {
     if (corner !== null) cells.push(...buildingCells(kind, corner))
   }
   if (cells.length === 0) return { min: { x: 0, z: 0 }, max: { x: SITE.width * M, z: SITE.height * M } }
-  const room = PLAN_LOOK.openingRoomCells
+  const room = park.pens.length === 0 ? PLAN_LOOK.openingRoomCells.beforePens : PLAN_LOOK.openingRoomCells.withPens
   const xs = cells.map(cellX)
   const ys = cells.map(cellY)
   return {
     min: { x: Math.max(0, Math.min(...xs) - room) * M, z: Math.max(0, Math.min(...ys) - room) * M },
     max: { x: Math.min(SITE.width, Math.max(...xs) + 1 + room) * M, z: Math.min(SITE.height, Math.max(...ys) + 1 + room) * M },
   }
+}
+
+/**
+ * R39: the park's command centers and which one the player sits in. Today a park has one, and the
+ * player occupies it from the moment it stands; choosing among several is the rules' to add.
+ */
+export function commandCenters(park: ParkState): CommandCenterView[] {
+  if (park.bunker === null) return []
+  const footprint = PARTS[BUILDING_PART.bunker].footprint ?? { w: 1, h: 1 }
+  const at = centreOf(buildingCells('bunker', park.bunker))
+  return [{ x: at.x, z: at.z, span: Math.max(footprint.w, footprint.h) * M, occupied: true }]
 }
 
 // ---------------------------------------------------------------- rounds, the palette and the ghost
@@ -599,6 +612,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     pens: penPlans(park, risk),
     opening: openingGround(park),
     plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
+    commandCenters: commandCenters(park),
     cashM: cashOf(park),
     palette: palette(park, risk, round, cursor).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),

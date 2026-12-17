@@ -5,10 +5,11 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
-import { BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Light } from 'three'
+import { BufferGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Light } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
+import type { CommandCenterView, EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
 import { FENCE_LOOK, PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { createIsoCamera, fitIso, halfHeight, isoScreenAt, type IsoView } from '../../gfx/rigs/iso.ts'
@@ -52,6 +53,10 @@ export interface PlanFrame {
   readonly guests?: readonly GuestView[]
   /** The lab's keepers about the buildings, drawn only. */
   readonly keepers?: readonly GuestView[]
+  /** Animals held in a pose of the screen's choosing instead of ambling (the arrival's beat), by entity key. */
+  readonly posed?: readonly { readonly key: string; readonly facing: number; readonly clip: 'idle'; readonly clipTime: number }[]
+  /** R39: the command centers; the one the player occupies glows purple at its base. */
+  readonly commandCenters?: readonly CommandCenterView[]
   /** The ground to frame: the view opens on it, and widens to it as it grows while the player has not moved the view. */
   readonly opening?: GroundBox
 }
@@ -63,8 +68,10 @@ export interface TopDownScene {
   hover(): SiteCell | null
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number): { x: number; y: number } | null
-  /** Brings a ground point to the middle of the view, close in (the advisor's beat on an arrival). */
-  focus(x: number, z: number): void
+  /** Glides the view over `seconds` to a ground point, zoomed in to `step` or closer (the beat on an arrival). */
+  glide(x: number, z: number, step: number, seconds: number): void
+  /** Where the animal of `pen` stands now, as drawn. */
+  animalAt(pen: PenPlan): { x: number; z: number }
   dispose(): void
 }
 
@@ -282,16 +289,60 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     keeperCrowd.draw(keepers, time, k)
   }
 
+  // R39, the owner: "a purple glow to show which command center you're occupying". A mark from the game
+  // to the player, not a light in the world: flat on the ground over the shadows, breathing, and never
+  // smaller on screen than PLAN_LOOK.glow.minPixels, so it reads at every zoom.
+  const glowTexture = own(new CanvasTexture(glowImage()))
+  const glowMaterial = own(new MeshBasicMaterial({ map: glowTexture, transparent: true, depthWrite: false }))
+  const glowGeometry = flat(2, 2)
+  const glows = new Group()
+  root.add(glows)
+  const drawGlows = (centers: readonly CommandCenterView[]) => {
+    const mine = centers.filter((c) => c.occupied)
+    while (glows.children.length < mine.length) {
+      const mesh = new Mesh(glowGeometry, glowMaterial)
+      mesh.renderOrder = 2.5
+      glows.add(mesh)
+    }
+    const metresPerPixel = (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
+    const breathe = 1 + PLAN_LOOK.glow.breathe * Math.sin((time * 2 * Math.PI) / PLAN_LOOK.glow.periodSeconds)
+    glows.children.forEach((mesh, i) => {
+      const c = mine[i]
+      mesh.visible = c !== undefined
+      if (!c) return
+      const radius = Math.max(c.span * PLAN_LOOK.glow.spans, PLAN_LOOK.glow.minPixels * metresPerPixel) * breathe
+      mesh.position.set(c.x, PLAN_LOOK.glow.y, c.z)
+      mesh.scale.set(radius, 1, radius)
+    })
+  }
+
+  /** How much larger than life an animal is drawn at this zoom: never too small to see, never too big for its pen. */
+  const grown = (asset: EntityView['asset'], pen: PenPlan) => {
+    const length = Math.max(...assetSpec(asset).size)
+    const metresPerPixel = (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
+    const wanted = (PLAN_LOOK.animalMinPixels * metresPerPixel) / length
+    return Math.max(1, Math.min(wanted, (pen.span * PLAN_LOOK.animalMaxPenShare) / length))
+  }
+
   /** The pens' animals walk their pens; a stunned one lies where it is. */
   let time = 0
-  const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
+  /** Seconds each animal has been held still, by entity key. */
+  const paused = new Map<string, number>()
+  const amble = (entities: readonly EntityView[], pens: readonly PenPlan[], posed: NonNullable<PlanFrame['posed']>, step: number): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
+    const held = new Map(posed.map((p) => [p.key, p]))
     // The plan draws its own meadow (meadow() below) where the walking world's tile would be.
     return entities.filter((e) => e.asset !== 'ground.park').map((e) => {
       const pen = byKey.get(e.key)
-      if (!pen || e.clip === 'stunned') return e
-      const pose = roam(pen, time)
-      return { ...e, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: pose.facing, clip: pose.clip, clipTime: time }
+      if (!pen) return e
+      const scale = e.scale * grown(e.asset, pen)
+      const hold = held.get(e.key)
+      // A held animal stops where it is: its amble's clock waits while it is held, and goes on from there.
+      if (hold) paused.set(e.key, (paused.get(e.key) ?? 0) + step)
+      const pose = roam(pen, time - (paused.get(e.key) ?? 0))
+      if (hold) return { ...e, scale, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: hold.facing, clip: hold.clip, clipTime: hold.clipTime }
+      if (e.clip === 'stunned') return { ...e, scale }
+      return { ...e, scale, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: pose.facing, clip: pose.clip, clipTime: time }
     })
   }
 
@@ -308,6 +359,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     stage.scene.add(pass.mesh)
     return pass
   }
+
+  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number } | null = null
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
   let framed: { key: string; view: IsoView } | null = null
@@ -329,11 +382,20 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [], keepers = [], opening }) {
+    frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening }) {
       time += seconds
       if (opening) frameOn(opening)
+      if (gliding) {
+        gliding.t = Math.min(gliding.seconds, gliding.t + seconds)
+        const k = gliding.seconds === 0 ? 1 : gliding.t / gliding.seconds
+        const ease = k * k * (3 - 2 * k)
+        const { from, to } = gliding
+        // Out to the closer of the two steps at once; the ground slides under an eased glide.
+        pointer.show({ target: { x: from.target.x + (to.target.x - from.target.x) * ease, z: from.target.z + (to.target.z - from.target.z) * ease }, step: k < 0.5 ? from.step : to.step })
+        if (gliding.t >= gliding.seconds) gliding = null
+      }
       pointer.frame(seconds)
-      const shown = amble(entities, pens)
+      const shown = amble(entities, pens, posed, seconds)
       const still = shown.filter((e) => e.clip === undefined)
       const moving = shown.filter((e) => e.clip !== undefined)
       layer.sync(still)
@@ -350,6 +412,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
       drawPens(pens)
+      drawGlows(commandCenters)
       drawMarks(marks, lines)
       drawLabels(labels)
     },
@@ -358,8 +421,12 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       return h ? cellAt(h.cell.i, h.cell.j) : null
     },
     toScreen,
-    focus(x, z) {
-      pointer.focus({ x, z }, 3)
+    animalAt(pen) {
+      return roam(pen, time - (paused.get(pen.animal) ?? 0))
+    },
+    glide(x, z, step, seconds) {
+      const from = pointer.view()
+      gliding = { from, to: { target: { x, z }, step: Math.min(from.step, step) }, t: 0, seconds }
     },
     dispose() {
       // The card between acts shows the park as it was left.
@@ -385,4 +452,23 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       for (const m of materials.values()) m.dispose()
     },
   }
+}
+
+/** The glow's picture: a soft purple pool, brightest in a ring round the middle, gone at the edge. */
+function glowImage(): HTMLCanvasElement {
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const g = canvas.getContext('2d')!
+  const { inner, outer } = PLAN_COLOUR.glow
+  const fill = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  fill.addColorStop(0, `${outer}cc`)
+  fill.addColorStop(0.42, `${outer}e6`)
+  fill.addColorStop(0.5, `${inner}ff`)
+  fill.addColorStop(0.58, `${outer}d9`)
+  fill.addColorStop(0.8, `${outer}59`)
+  fill.addColorStop(1, `${outer}00`)
+  g.fillStyle = fill
+  g.fillRect(0, 0, size, size)
+  return canvas
 }

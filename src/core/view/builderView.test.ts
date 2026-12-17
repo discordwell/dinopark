@@ -101,7 +101,7 @@ describe('the builder view', () => {
     const fresh = newGame(seedOf(1))
     if (fresh.act !== 'seed') throw new Error('a new game opens on the seed')
     const seed = builderView(fresh, IDLE_UI.cursor, []).opening
-    const room = PLAN_LOOK.openingRoomCells * CELL_WORLD_METRES
+    const room = PLAN_LOOK.openingRoomCells.beforePens * CELL_WORLD_METRES
     for (const kind of ['visitorCenter', 'lab'] as const) {
       const at = cellCentreWorld(fresh.park[kind], CELL_WORLD_METRES)
       expect(at.x).toBeGreaterThan(seed.min.x + room / 2)
@@ -119,6 +119,17 @@ describe('the builder view', () => {
       expect(b.max.z).toBeLessThanOrEqual(SITE.height * CELL_WORLD_METRES)
     }
     expect(area(builderView(build, IDLE_UI.cursor, []).opening)).toBeGreaterThan(area(seed))
+  })
+
+  // R39: the owner's purple glow marks the command center the player occupies; the screens draw it from this field.
+  test('the command center stands where it was placed, and the player occupies it from the moment it stands', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    expect(build.park.bunker).not.toBeNull()
+    const at = cellCentreWorld(build.park.bunker!, CELL_WORLD_METRES)
+    expect(v.commandCenters).toHaveLength(1)
+    expect(v.commandCenters[0]).toMatchObject({ x: at.x, z: at.z, occupied: true })
+    expect(consoleView(opsAct(), []).commandCenters).toEqual(v.commandCenters)
+    expect(builderView({ ...build, park: { ...build.park, bunker: null } }, IDLE_UI.cursor, []).commandCenters).toEqual([])
   })
 
   test('each pen is on the plan with its square, tier and the key of its animal', () => {
