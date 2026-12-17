@@ -187,3 +187,18 @@ export function fixturePools(material: T.MeshStandardMaterial, lamps: {
   // Different rooms have different fixture positions; Three caches shader programs across materials.
   material.customProgramCacheKey = () => 'fixture-pools:' + ambient + fills
 }
+
+/** Opal architectural glass transmits more light near the fixture. Bake the gradient before batching. */
+export function glowingPane(b: LampBay & { luminous: T.Material }, geo: T.BufferGeometry, pos: Vec,
+  sill: string, crown: string) {
+  const mesh = part(b.g, b.luminous, geo, sill, pos), points = geo.getAttribute('position')
+  geo.computeBoundingBox()
+  const bounds = geo.boundingBox!, bottom = bounds.min.y, height = bounds.max.y - bottom
+  const low = new T.Color(sill), high = new T.Color(crown), color = new T.Color()
+  const pigment = geo.getAttribute('color')
+  for (let i=0; i<points.count; i++) {
+    color.lerpColors(low,high,(points.getY(i)-bottom)/height)
+    pigment.setXYZ(i,color.r,color.g,color.b)
+  }
+  return mesh
+}
