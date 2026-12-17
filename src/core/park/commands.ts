@@ -666,8 +666,9 @@ function stopsIn(park: ParkState, views: readonly ViewState[], walk: readonly Si
 
 /**
  * R78: the seed round's demo platform gets the path every other viewing point brings, out of the
- * visitor center and back, paid by the cell, when the first viewing point after it is placed with
- * no walk yet, so that walk is finished. A park with a walk, or a demo platform no free ground
+ * visitor center and back, paid by the cell, as Series A opens (a fourth stranger's demo pen read
+ * "unseen" beside its own platform until a later platform laid it), and failing that when the
+ * first viewing point after it is placed with no walk yet, so that walk is finished. A park with a walk, or a demo platform no free ground
  * reaches, is left as it is.
  */
 export function withDemoPath(park: ParkState): ParkState {
