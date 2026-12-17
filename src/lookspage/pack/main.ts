@@ -209,9 +209,9 @@ function picture(look: Look) {
         )
       }
       lamp(-5.56, 1.42)
-      lamp(5.56, 1.42)
+      lamp(6.24, 1.42)
       // The pack has reached the light spilling from the station entrance.
-      lamps.push([-2.81, 3.54, 2.71, 4.8], [2.81, 3.54, 2.71, 4.8])
+      lamps.push([-2.81, 3.54, 2.71, 4.8], [2.26, 3.54, 2.71, 2.15])
     } else if (subject === raptor) {
       eye = [1.97, 2.12]
       focus = [0.49, 0.704, 0.571]
