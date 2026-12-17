@@ -1,6 +1,19 @@
-import { define } from '../definition.ts'
-import { animal, barrel, eyes, hide, sides } from '../herd-stock.ts'
-import { arc, cream, gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
+import {
+  define,
+  animal,
+  loft,
+  eyes,
+  hide,
+  sides,
+  arc,
+  cream,
+  gold,
+  ink,
+  paper,
+  tile,
+  type Cut,
+  type V,
+} from '../kit.ts'
 
 const jade = '#36ac8e',
   spruce = '#17575c',
@@ -43,7 +56,7 @@ function shield(m: Cut) {
 function face(m: Cut) {
   shield(m)
   m.surface = m.night ? tile.enamel : tile.hide
-  barrel(
+  loft(
     m,
     [
       [-0.52, 0, 0.46, 0.5],
@@ -54,8 +67,9 @@ function face(m: Cut) {
       [1.59, -0.39, 0.3, 0.3],
     ],
     (j, i) => (i === 4 || i === 5 ? mint : i === 0 || i === 9 ? spruce : j === 2 ? spruce : jade),
+    10,
   )
-  barrel(
+  loft(
     m,
     [
       [0.34, -0.47, 0.6, 0.26],
@@ -66,7 +80,7 @@ function face(m: Cut) {
     (_, i) => (i === 0 || i === 7 ? ink : cream),
     8,
   )
-  barrel(
+  loft(
     m,
     [
       [1.41, -0.35, 0.37, 0.28],
@@ -103,7 +117,7 @@ function face(m: Cut) {
   )
   for (const s of sides) {
     const snapped = m.night && s < 0
-    barrel(
+    loft(
       m,
       [
         [0.25, 0.41, 0.31, 0.29, s * 0.455],
@@ -123,7 +137,7 @@ export default define('animal.triceratops', (press) => {
     tail = hide(press, true),
     neck = hide(press, true),
     head = hide(press)
-  barrel(
+  loft(
     trunk,
     [
       [-2, -0.02, 0.56, 0.56],
@@ -143,8 +157,9 @@ export default define('animal.triceratops', (press) => {
           : i === 0 || i === 9
             ? mint
             : jade,
+    10,
   )
-  barrel(
+  loft(
     tail,
     [
       [-2.46, -0.53, 0.039, 0.05],
@@ -156,7 +171,7 @@ export default define('animal.triceratops', (press) => {
     (j, i) => (i === 3 || i === 4 ? mint : j % 2 ? spruce : jade),
     8,
   )
-  barrel(
+  loft(
     neck,
     [
       [-0.18, 0, 0.72, 0.78],

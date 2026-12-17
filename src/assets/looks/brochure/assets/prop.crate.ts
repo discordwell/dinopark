@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, PI, cream, gold, ink, instance, paper, sea, tile } from '../ink.ts'
-import { badge, reserve, stripe } from '../plates.ts'
+import { define, Cut, PI, cream, gold, ink, instance, paper, sea, tile, badge, reserve, stripe } from '../kit.ts'
 
 export default define('prop.crate', (press) => {
   const m = new Cut(press)

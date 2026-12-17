@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { arc, Cut, gold, green, instance, red } from '../ink.ts'
-import { fronds } from '../fronds.ts'
+import { define, arc, Cut, gold, green, instance, red, fronds } from '../kit.ts'
 
 export default define('plant.heliconia', (press, variant) => {
   const m = new Cut(press)

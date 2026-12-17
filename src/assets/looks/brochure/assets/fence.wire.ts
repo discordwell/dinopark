@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, blue, gold, ink, instance, paper, red, sea, tile, type V } from '../ink.ts'
+import { define, Cut, blue, gold, ink, instance, paper, red, sea, tile, type V } from '../kit.ts'
 
 // Cheap enamel stakes, three runs of tension wire and a string of sun discs.
 // The narrow survey strip leaves room to fold along the run, with the

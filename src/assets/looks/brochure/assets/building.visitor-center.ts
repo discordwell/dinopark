@@ -14,9 +14,15 @@ import {
   sea,
   tile,
   type Press,
-} from '../ink.ts'
-import { define } from '../definition.ts'
-import { badge, footprint, banner, cracks, reserve, title, welcome } from '../plates.ts'
+  define,
+  badge,
+  footprint,
+  banner,
+  cracks,
+  reserve,
+  title,
+  welcome,
+} from '../kit.ts'
 
 function wing(m: Cut, side: number) {
   const width = 9
@@ -53,7 +59,7 @@ function wing(m: Cut, side: number) {
           m.box(paper, 0.68, 2.14, 3.57, 0.12, 2.24, 0.13)
         })
       m.box(red, 0, 2.15, 3.68, 1.67, 2.63, 0.14)
-      m.label(banner, 0, 2.15, 3.76, 1.59, 2.54)
+      m.label(banner, 0, 2.15, 3.76, 1.59, 2.54, false, true)
       m.surface = tile.enamelRed
       m.post(red, 0, 5.13, 0, 3.79, 1.02, 2.05, 16)
       m.post(orange, 0, 5.72, 0, 2.07, 0.16, 2.07, 16)
@@ -166,7 +172,7 @@ function hall(press: Press) {
       }
       for (const s of [-1, 1]) {
         m.box(cream, s * 4.68, 2.08, 4.92, 1.25, 3.98, 2.1)
-        m.label(banner, s * 4.68, 2.02, 5.98, 1.12, 2.06)
+        m.label(banner, s * 4.68, 2.02, 5.98, 1.12, 2.06, false, true)
         for (let i = 0; i < 3; i++) {
           const x = s * (5.39 + i * 0.41),
             height = 5.27 - i * 0.76
@@ -287,4 +293,11 @@ function hall(press: Press) {
   return instance(m.finish())
 }
 
-export default define('building.visitor-center', hall)
+export default define('building.visitor-center', hall, () => [
+  [-2.2, 3.2, 7.3, 5.8],
+  [4.46, 3.22, 7.31, -6],
+  [-3.79, 6.5, 6.39, 1.5],
+  [1.6, 8.21, 7.1, 2.4],
+  [-11.98, 5.6, 2.3, 9],
+  [11.98, 5.6, 2.3, 9],
+])

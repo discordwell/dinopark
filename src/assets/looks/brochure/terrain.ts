@@ -1,0 +1,61 @@
+import { type V, type Cut, PI } from './ink.ts'
+
+export function flat(m: Cut, color: string, x: number, y: number, z: number, w: number, d: number) {
+  const a = w / 2,
+    b = d / 2
+  m.quad(color, [x - a, y, z + b], [x + a, y, z + b], [x + a, y, z - b], [x - a, y, z - b])
+}
+
+// One quadrant at a time, from the north radius to the east. At a join,
+// the cross section always lands at 10.6 - inset along the shared edge.
+// Joined corners turn in towards the land, exposed corners turn out.
+export function contour(
+  m: Cut,
+  mask: number,
+  draw: (section: (inset: number, y: number) => V[], side: number) => void,
+) {
+  for (let i = 0; i < 4; i++) {
+    const north = mask & (1 << i),
+      east = mask & (1 << (i + 1) % 4)
+    m.at([0, 0, 0], (-i * PI) / 2, () =>
+      draw((d, y) => {
+        const end = 10.6 - d
+        const fan: V[] = []
+        const p = (x: number, n: number) => fan.push([x, y, -n])
+        const offset = i % 2 ? 0.62 : -0.18
+        if (north && east) {
+          p(end, 12)
+          p(12 - (12 - end) * 0.77, 12 - (12 - end) * 0.77)
+          p(12, end)
+        } else if (north || east) {
+          const profile: [number, number][] = [
+            [0, end + (east ? offset : 0.44 - offset)],
+            [3.8, end + 0.34],
+            [7.2, end - 0.58],
+            [10, end - 0.29],
+            [12, end],
+          ]
+          for (const [a, b] of profile) east ? p(a, b) : p(b, a)
+          if (north) fan.reverse()
+        } else {
+          const pond = !mask
+          p(0, end + offset)
+          p(4 - d * 0.17, end - (pond ? 0.45 : 0.12))
+          p(7.7 - d * 0.57, end - (pond ? 2.51 : 0.83))
+          p(end - (pond ? 0.91 : 0.25), 6.1 - d * 0.31)
+          p(end + (i % 2 ? -0.18 : 0.62), 0)
+        }
+        return fan
+      }, i),
+    )
+  }
+}
+
+export function fill(m: Cut, edge: V[], color: string) {
+  const center: V = [0, edge[0]![1], 0]
+  for (let i = 1; i < edge.length; i++) m.tri(color, center, edge[i]!, edge[i - 1]!)
+  const a = edge[0]!,
+    b = edge.at(-1)!
+  if (a[2] === -12) m.tri(color, center, a, [0, a[1], -12])
+  if (b[0] === 12) m.tri(color, center, [12, b[1], 0], b)
+}

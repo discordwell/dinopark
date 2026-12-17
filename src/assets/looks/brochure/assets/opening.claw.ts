@@ -1,7 +1,5 @@
+import { define, Cut, type V, type Press, paper, cream, gold, tile, instance, red, loft } from '../kit.ts'
 import { Group, MathUtils } from 'three'
-import { define } from '../definition.ts'
-import { Cut, type V, type Press, paper, cream, gold, tile, instance, red } from '../ink.ts'
-import { loft } from '../opening-stock.ts'
 
 const rust = '#f27929',
   umber = '#98353b',

@@ -17,9 +17,12 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
       parts.set(part, group)
     })
   }
+  const matrix = new T.Matrix4()
   const batches = Array.from(parts.values(), (sources) => {
     const { geometry, material } = sources[0]!
-    const mesh = new T.InstancedMesh(geometry, material, sources.length)
+    const count = sources.reduce((n, part) => n + (part instanceof T.InstancedMesh ? part.count : 1), 0)
+    const mesh = new T.InstancedMesh(geometry, material, count)
+    mesh.name = sources[0]!.name
     sources.forEach((source, i) => {
       if (source.userData.skin)
         mesh.setColorAt(i, new T.Color().setHex(source.userData.skin, T.LinearSRGBColorSpace))
@@ -30,10 +33,16 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
   function update() {
     for (const { asset } of copies) asset.root.updateMatrixWorld(true)
     for (const { mesh, sources } of batches) {
-      sources.forEach((node, i) => mesh.setMatrixAt(i, node.matrixWorld))
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.boundingBox = null
-      mesh.computeBoundingSphere()
+      let i = 0
+      for (const part of sources) {
+        if (part instanceof T.InstancedMesh) {
+          for (let j = 0; j < part.count; j++) {
+            part.getMatrixAt(j, matrix)
+            mesh.setMatrixAt(i++, matrix.premultiply(part.matrixWorld))
+          }
+        } else mesh.setMatrixAt(i++, part.matrixWorld)
+      }
+      refresh(mesh)
     }
   }
   update()
@@ -44,4 +53,15 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
       for (const { mesh } of batches) mesh.dispose()
     },
   }
+}
+
+/** One rigid topology, including nested instances such as pairs of legs. */
+export function batchPack(animals: readonly AssetInstance[]) {
+  return batchCopies(animals.map(asset => ({ key: 'pack', asset })))
+}
+
+export function refresh(mesh: T.InstancedMesh) {
+  mesh.instanceMatrix.needsUpdate = true
+  mesh.boundingBox = null
+  mesh.computeBoundingSphere()
 }

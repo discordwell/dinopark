@@ -1,6 +1,5 @@
+import { define, Cut, blue, cream, gold, ink, instance, lemon, paper, PI, red, tau, tile } from '../kit.ts'
 import * as T from 'three'
-import { define } from '../definition.ts'
-import { Cut, blue, cream, gold, ink, instance, lemon, paper, PI, red, tau, tile } from '../ink.ts'
 
 export default define('person.guest', (press, variant) => {
   const v = Math.abs(variant % 4)

@@ -4,11 +4,28 @@ import { part, random } from '../kit/forms.ts'
 import { cream, door, foot, fracture, iron, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
 import { bunkerSlab } from './breach.ts'
 import { consoleDesk } from './desk.ts'
+import { commandConsole } from './console.ts'
+import { withLights } from '../looks/brochure/lights.ts'
+import type { Light } from '../looks/brochure/press.ts'
 
 import { fixturePools, halo, spill } from '../kit/practicals.ts'
 import { canvasTexture } from '../kit/materials.ts'
 
-export const interior = structure('bunker.interior', (b) => {
+const tubes = [[-3.5, -4.4], [3.5, -1.4], [-2.35, -1.4], [3.5, 1.6], [-3.5, 4.6]] as const
+const pools: Parameters<typeof fixturePools>[1] = [
+  { pos: [-5.38, 2.58, -6.15], tint: '#ff9c62', reach: [3.7, 3.7, 4.8], gain: 4.2 },
+  { pos: [5.38, 2.58, -6.15], tint: '#a6e9ed', reach: [3.4, 3.6, 4.8], gain: 3.2 },
+  ...tubes.map(([x, z]) => ({
+    pos: [x, 3.65, z] as [number, number, number],
+    tint: '#c0dacf',
+    reach: [3.45, 4.5, 2.95] as [number, number, number],
+    gain: 1.7,
+  })),
+]
+const deskAt: [number, number, number] = [-2.10, .15, -.55]
+const deskYaw = .27
+
+const room = structure('bunker.interior', (b) => {
   b.box('#476264', [0, .075, 0], [14, .15, 13.96])
   // Expansion joints and inlaid guide stripes lead from the operators to the exit.
   for (let i = -3; i <= 3; i++) {
@@ -19,7 +36,6 @@ export const interior = structure('bunker.interior', (b) => {
   const ceiling = b.group('ceiling')
   // The damaged roof stays with the removable ceiling in the builder cutaway.
   bunkerSlab(ceiling, 14, -7, 7, 3.88, .12, '#85adaa', true, .44)
-  const tubes = [[-3.5, -4.4], [3.5, -1.4], [-2.35, -1.4], [3.5, 1.6], [-3.5, 4.6]] as const
   for (const z of [-4.4, -1.4, 1.6, 4.6]) {
     ceiling.box(steel, [0, 3.78, z], [13.8, .23, .32])
   }
@@ -226,8 +242,8 @@ export const interior = structure('bunker.interior', (b) => {
     }
   }
   back.bake()
-  const desk = b.group('command desk', [-2.10, .15, -.55])
-  desk.g.rotation.y = .27
+  const desk = b.group('command desk', deskAt)
+  desk.g.rotation.y = deskYaw
   consoleDesk(desk)
   const sparks = desk.group('filaments', [.81, 1.4, .0])
   for (let i = 0; i < 9; i++) {
@@ -256,16 +272,7 @@ export const interior = structure('bunker.interior', (b) => {
   // The cable tray tore at the sill. Its loose return dips into the opening.
   wreck.bar(iron, [2.64, 3.10, -6.45], [2.15, 2.80, -6.15], .058, .052, 6)
   wreck.bar(iron, [2.15, 2.80, -6.15], [2.00, 2.03, -5.93], .052, .043, 6)
-  fixturePools(surface, [
-    { pos: [-5.38, 2.58, -6.15], tint: '#ff9c62', reach: [3.7, 3.7, 4.8], gain: 4.2 },
-    { pos: [5.38, 2.58, -6.15], tint: '#a6e9ed', reach: [3.4, 3.6, 4.8], gain: 3.2 },
-    ...tubes.map(([x, z]) => ({
-      pos: [x, 3.65, z] as [number, number, number],
-      tint: '#c0dacf',
-      reach: [3.45, 4.5, 2.95] as [number, number, number],
-      gain: 1.7,
-    })),
-  ], .43)
+  fixturePools(surface, pools, .43)
 }, (root) => {
   const intact = root.getObjectByName('intact')!,
     wreck = root.getObjectByName('wreck')!,
@@ -281,3 +288,14 @@ export const interior = structure('bunker.interior', (b) => {
     screens.visible = !hit
   }
 }, { idle: 3, breached: 2 })
+
+// Use the existing room's seven pools. The embedded screens go dark at the tear.
+export const interior = withLights(room, clip => {
+  const lamps: Light[] = pools.map(({ pos, gain }) => [pos[0], pos[1], pos[2], gain])
+  if (clip !== 'breached') {
+    const c = Math.cos(deskYaw), s = Math.sin(deskYaw)
+    for (const [x, y, z, power] of commandConsole.lights!('idle', 0))
+      lamps.push([deskAt[0] + c*x + s*z, deskAt[1] + y, deskAt[2] + c*z - s*x, power])
+  }
+  return lamps
+})
