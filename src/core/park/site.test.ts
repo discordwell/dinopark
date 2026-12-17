@@ -73,14 +73,15 @@ describe('the site (r2)', () => {
 })
 
 describe('a new park (r3, r4)', () => {
-  it('r3, r4: holds the seed round, six members in roster order, and nothing placed', () => {
+  it('r3, r4, R34: holds the seed round, six members in roster order, and only the visitor center and lab', () => {
     const park = newPark(99)
     expect(park.terrain).toEqual(generateTerrain(99))
     expect(park.rounds).toEqual([{ kind: 'seed', amountM: MONEY.seedRoundM, demoThrill: null }])
-    expect(park.spentM).toBe(0)
+    expect(park.spentM).toBe(12)
     expect(park.detail.map((m) => m.name)).toEqual(ROSTER)
     expect(park.detail.map((m) => m.id)).toEqual([0, 1, 2, 3, 4, 5])
-    expect([park.visitorCenter, park.lab, park.bunker, park.strongpoint]).toEqual([null, null, null, null])
+    expect([park.bunker, park.strongpoint]).toEqual([null, null])
+    expect([park.pens, park.walk, park.views, park.stations]).toEqual([[], [], [], []])
     expect(JSON.parse(JSON.stringify(park))).toEqual(park)
   })
 })

@@ -65,7 +65,7 @@ describe('the advisor', () => {
 
   it('found by play: the seed\'s main button stays shut, and the advisor does not say ready, until the act would take the demo', () => {
     let state: GameState = newGame(seedOf(1))
-    for (let i = 0; i < 5000 && !(state.act === 'seed' && state.walk === null && state.park.views.length > 0); i++) {
+    for (let i = 0; i < 5000 && !(state.act === 'seed' && state.park.views.length > 0); i++) {
       const r = advanceGame(state, scriptedInput(state, 'careful'))
       if (r.ok) state = r.state
     }

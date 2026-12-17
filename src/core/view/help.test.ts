@@ -8,6 +8,14 @@ import { helpLine } from './help.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 
 describe('helpLine', () => {
+  it('R34: a new game opens with the visitor center and the lab built and one instruction, to pick the demo\'s animal', () => {
+    const state = newGame(seedOf(1))
+    expect([state.park.visitorCenter, state.park.lab].every((c) => c !== null)).toBe(true)
+    const view = viewOf(state, IDLE_UI, [])
+    expect(view.screen === 'builder' ? view.view.advice.key : null).toBe('demoPen')
+    expect(helpLine(state, IDLE_UI)).toBe('')
+  })
+
   it('r1, R35: every act of a scripted run says one next step, never two at once', () => {
     let state: GameState = newGame(seedOf(1))
     const seen = new Set<string>()
@@ -42,12 +50,11 @@ describe('helpLine', () => {
     let state: GameState = newGame(seedOf(1))
     const lines = new Set<string>()
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
-      const firstPerson = state.act === 'breach' || ('walk' in state && state.walk !== null)
-      if (firstPerson) lines.add(helpLine(state, IDLE_UI, 'touch'))
+      if (state.act === 'breach') lines.add(helpLine(state, IDLE_UI, 'touch'))
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
     }
-    expect(lines.size).toBeGreaterThan(3)
+    expect(lines.size).toBeGreaterThanOrEqual(3)
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
     expect([...lines].join(' ')).toMatch(/left thumb/)
   }, 180_000)

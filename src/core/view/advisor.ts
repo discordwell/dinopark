@@ -19,10 +19,6 @@ function stepFor(refusal: Refusal): AdvisorLine {
   switch (refusal.code) {
     case 'missing':
       switch (refusal.what) {
-        case 'visitorCenter':
-          return line('visitorCenter', STEP_LINES.visitorCenter)
-        case 'lab':
-          return line('lab', STEP_LINES.lab)
         case 'demoPen':
           return line('demoPen', STEP_LINES.demoPen)
         case 'demoMoment':
@@ -35,8 +31,6 @@ function stepFor(refusal: Refusal): AdvisorLine {
           return line('walk', STEP_LINES.walk)
         case 'view':
           return line('view', STEP_LINES.view)
-        case 'demoWalk':
-          return line('demoWalk', STEP_LINES.demoOther)
         default:
           return line('demoOther', STEP_LINES.demoOther)
       }
@@ -57,7 +51,7 @@ function stepFor(refusal: Refusal): AdvisorLine {
  * The order the advisor asks for what is missing: what a later part depends on comes first (the
  * strongpoint must stand near the walk, so the walk comes before it), whatever order the rules check in.
  */
-const ASK_ORDER: readonly string[] = ['visitorCenter', 'lab', 'demoPen', 'demoMoment', 'demoWalk', 'bunker', 'walk', 'view', 'walkNotJoined', 'walkNotClosed', 'stopNotReached', 'strongpoint', 'regulation']
+const ASK_ORDER: readonly string[] = ['visitorCenter', 'lab', 'demoPen', 'demoMoment', 'bunker', 'walk', 'view', 'walkNotJoined', 'walkNotClosed', 'stopNotReached', 'strongpoint', 'regulation']
 const askRank = (r: Refusal): number => {
   const i = ASK_ORDER.indexOf(r.code === 'missing' ? r.what : r.code)
   return i < 0 ? ASK_ORDER.length : i

@@ -102,14 +102,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   return {
     draw(view, frameSeconds) {
       const hud = view.hud
-      const breach = view.mode === 'breach'
       show(el.near, hud.headlineNear)
       show(el.detail, hud.detail.length > 0)
       set(el.detail, hud.detail.map((d) => `<div class="${d.state}"><span>${esc(d.name)}</span><span>${STATE_WORDS[d.state]}</span></div>`).join(''))
-      show(el.relays, breach)
       set(el.relays, `Relays ${hud.relaysOn} / ${hud.relaysTotal}`)
       set(el.objective, esc(hud.objective))
-      show(el.ammo, breach)
       set(el.rounds, `${hud.rounds} <small>/ ${hud.roundsMax}</small>`)
       set(el.flares, `Flares ${hud.flares}`)
       set(el.reloads, hud.reloads > 0 ? `Deaths ${hud.reloads}` : '')

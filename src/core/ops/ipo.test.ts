@@ -4,9 +4,8 @@
  * for them. ops.test.ts plays the same act against the real units.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BuilderCommand } from '../../contract/builder.ts'
-import type { Advance, GameEvent, OperationsAct, PenWalk } from '../../contract/game.ts'
+import type { Advance, GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { ConsoleCommand } from '../../contract/operations.ts'
 import type { OpenPark } from '../../contract/park.ts'
 import type { GateReport, IpoValuation } from '../../contract/ratings.ts'
@@ -39,11 +38,6 @@ vi.mock('../ratings/funding.ts', () => ({
 }))
 vi.mock('../../level/generate.ts', () => ({ generateBreachLevel: () => ({ standIn: 'level' }) }))
 vi.mock('../breach/start.ts', () => ({ startBreach: () => ({ standIn: 'breach' }) }))
-vi.mock('../park/penWalk.ts', () => ({
-  startTestRide: (_park: unknown, deck: number): PenWalk =>
-    ({ pen: deck === 0 ? 0 : 2, purpose: 'testRide', tick: 0, player: {}, animal: { at: { x: 0, z: 0 }, facing: 0, moving: false }, gate: { x: 0, z: 0 }, sweetSpot: { at: { x: 0, z: 0 }, found: false }, defect: null }) as unknown as PenWalk,
-  stepPenWalk: (walk: PenWalk) => ({ walk: { ...walk, tick: walk.tick + 1 }, events: [], done: false }),
-}))
 vi.mock('../park/commands.ts', () => ({
   checkCommand: (_park: unknown, _risk: unknown, command: BuilderCommand, round: string) => {
     stand.checked.push(`${command.kind}:${round}`)
@@ -119,23 +113,19 @@ describe('the bell (r58 to r60)', () => {
   })
 })
 
-describe('the test ride (r43, r44, r45)', () => {
-  it('r43: chosen between days, it runs the next day on the deck, records the risk once, and ends with the day', () => {
+describe('the test ride (r43, r44, r45, R33)', () => {
+  it('r43, R33: booked between days, it is taken as the next day starts, after the day is rolled, records the risk once, and the day runs on the console', () => {
     let act = startOperations(seedOf(2), opening, freshRisk, 1)
     act = ok(advanceOperations(act, tick({ kind: 'testRide', deck: viewId(5), spotter: memberId(5) }))).state as OperationsAct
+    expect(act.risk.acts).toEqual([])
     const started = ok(advanceOperations(act, tick({ kind: 'startDay' })))
     act = started.state as OperationsAct
-    expect(started.events).toContainEqual({ kind: 'riskTaken', points: RISK.testRide.points, member: memberId(5) })
-    expect(started.events).toContainEqual({ kind: 'walkStarted', pen: penId(2), purpose: 'testRide' })
-    expect(act.walk?.purpose).toBe('testRide')
+    expect(started.events).toContainEqual({ kind: 'riskTaken', risk: 'testRide', points: RISK.testRide.points, member: memberId(5) })
     expect(act.risk.acts).toEqual([{ kind: 'testRide', pen: null, member: memberId(5), points: RISK.testRide.points }])
     expect(act.park.operations?.testRideDay).toBe(1)
-    // The day runs under walk ticks too (the startDay tick ran the first).
-    const walked = ok(advanceOperations(act, { kind: 'walk', input: IDLE_INPUT })).state as OperationsAct
-    expect(walked.walk?.tick).toBe(1)
-    expect(walked.ops.phase).toEqual({ phase: 'day', tickInDay: tickOf(2) })
+    expect(act.ops.phase).toEqual({ phase: 'day', tickInDay: tickOf(1) })
     // Run the day out, answering nothing but alarms with the first station.
-    let state = walked
+    let state = act
     const events: GameEvent[] = []
     while (state.ops.phase.phase === 'day') {
       const loose = state.ops.alarms.find((a) => a.state.phase === 'loose')
@@ -145,8 +135,7 @@ describe('the test ride (r43, r44, r45)', () => {
       events.push(...next.events)
       state = next.state as OperationsAct
     }
-    expect(state.walk).toBeNull()
-    expect(events).toContainEqual({ kind: 'walkEnded', pen: penId(2) })
+    expect(events).toContainEqual({ kind: 'dayEnded', day: 1 })
     expect(advanceOperations(state, tick({ kind: 'testRide', deck: viewId(0), spotter: memberId(4) }))).toMatchObject({ ok: false, refusal: { code: 'testRideTaken' } })
   })
 })

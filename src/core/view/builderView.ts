@@ -12,7 +12,8 @@ import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract
 import type { Gate } from '../../contract/ratings.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { MONEY, PEN_FACTS } from '../data/economy.ts'
+import { REACTION_LINES } from '../data/advisor.ts'
+import { BONUS, MONEY, PEN_FACTS } from '../data/economy.ts'
 import { TOP_DOWN } from '../data/look.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
 import { RISK } from '../data/risk.ts'
@@ -251,24 +252,16 @@ export function roundOf(state: SeedAct | BuildAct | OperationsAct): BuildRound {
   }
 }
 
-const memberName = (park: ParkState, member: MemberId): string => park.detail.find((m) => m.id === member)?.name ?? `member ${member}`
-
-/** r44: every risky act's warning names the member it involves. */
-export function riskWarning(park: ParkState, kind: keyof typeof RISK, member: MemberId): string {
-  const { warning, role } = RISK[kind]
-  const name = memberName(park, member)
-  if (warning.includes('{member}')) return warning.replaceAll('{member}', name)
-  const roleWord = { cover: 'Your cover', escort: 'Your escort', spotter: 'Your spotter' }[role]
-  return `${warning} ${roleWord}: ${name}.`
-}
-
-/** The first member not yet named in a risky act, else the first of the roster (r44). */
+/**
+ * The first member not yet named in a risky act, else the first of the roster (r44): the one the
+ * game sends on an errand, an inspection or the test ride. R37: the screens never say which.
+ */
 export function freeMember(park: ParkState, risk: RiskRecord): MemberId | null {
   const named = new Set(risk.acts.map((a) => a.member))
   return (park.detail.find((m) => !named.has(m.id)) ?? park.detail[0])?.id ?? null
 }
 
-const SEED_BUILDINGS: readonly BuildingKind[] = ['visitorCenter', 'lab']
+/** R34: the game places the visitor center and the lab; these are the player's. */
 const LATER_BUILDINGS = ['bunker', 'strongpoint'] as const
 
 const pricePerSide = (side: 3 | 4 | 5): number => {
@@ -303,9 +296,9 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   })
   const later = seed ? LATER_ONLY : null
   const out: PaletteEntry[] = []
-  for (const building of [...SEED_BUILDINGS, ...LATER_BUILDINGS]) {
-    const placed = park[building] !== null
-    const why = placed ? 'Already placed' : SEED_BUILDINGS.includes(building) === seed ? null : seed ? LATER_ONLY : 'Seed round only'
+  // R34: the visitor center and the lab stand from the start; the palette offers the two placed later.
+  for (const building of LATER_BUILDINGS) {
+    const why = park[building] !== null ? 'Already placed' : later
     out.push(entry({ tool: 'building', building }, 'buildings', PARTS[BUILDING_PART[building]].name, partCost(BUILDING_PART[building]), why))
   }
   const held = cursor.tool
@@ -319,7 +312,7 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
         `${spec.name} pen (${spec.builder.side}x${spec.builder.side})`,
         penPrice(species, errand),
         !seed || spec.builder.starter ? null : 'Not a starter: from Series A',
-        errand === null ? null : riskWarning(park, 'errand', errand),
+        errand === null ? null : RISK.errand.warning,
       ),
     )
   }
@@ -336,7 +329,7 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   out.push(entry({ tool: 'tunnel' }, 'security', `${PARTS.keeperTunnel.name} (per cell)`, partCost('keeperTunnel'), later))
   out.push(entry({ tool: 'remove' }, 'tools', 'Remove', 0, null))
   const cover = held.tool === 'inspectPen' ? held.cover : freeMember(park, risk)
-  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'tools', 'Inspect a pen', 0, later, riskWarning(park, 'inspect', cover)))
+  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'tools', 'Inspect a pen', 0, later, RISK.inspect.warning))
   return out
 }
 
@@ -388,7 +381,7 @@ export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): strin
   const view = park.views.find((v) => v.cells.includes(cell))
   if (view) return view.kind === 'deck' ? PARTS.deck.name : view.kind === 'glass' ? PARTS.glass.name : PARTS.platform.name
   if (park.stations.includes(cell)) return PARTS.station.name
-  for (const building of [...SEED_BUILDINGS, ...LATER_BUILDINGS]) {
+  for (const building of ['visitorCenter', 'lab', ...LATER_BUILDINGS] as const) {
     const corner = park[building]
     if (corner !== null && buildingCells(building, corner).includes(cell)) return PARTS[BUILDING_PART[building]].name
   }
@@ -559,16 +552,25 @@ const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 
 
 export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
 
+/** R33: the line a builder command answers with, when it has one: what an inspection found (r42). */
+export function resultLine(events: readonly GameEvent[]): string | null {
+  for (const e of events) {
+    if (e.kind === 'inspected') {
+      const said = e.defectFixed ? REACTION_LINES.inspectedDefect : REACTION_LINES.inspectedSound
+      return said.replace('{n}', String(Math.round((BONUS.sweetSpotThrill - 1) * 100)))
+    }
+  }
+  return null
+}
+
 /** Operations between days shows the builder for r56's rebuild. */
 export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: BuilderCursor, events: readonly GameEvent[]): BuilderView {
   const { park, risk } = state
   const round = roundOf(state)
   const ratings = ratingsPanel(park, risk, GATE_OF[round])
-  const named = new Set(risk.acts.map((a) => a.member))
   const demo = round === 'seed' ? demoOf(park, risk) : null
   const checked = advanceOf(park, risk, round)
-  // The seed act also asks for its demo walk before the demo (src/core/acts/seed.ts): the button says so too.
-  const advance = state.act === 'seed' && !state.demoWalked && checked.refusals.length === 0 ? { ...checked, refusals: [{ code: 'missing', what: 'demoWalk' } as const] } : checked
+  const advance = checked
   return {
     act: state.act,
     round,
@@ -586,7 +588,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     riskScore: riskScore(risk),
-    detail: park.detail.map((m) => ({ member: m.id, name: m.name, named: named.has(m.id) })),
+    escort: freeMember(park, risk),
     advice: builderAdvice(state, advance.refusals, demo),
     hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),

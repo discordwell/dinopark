@@ -4,11 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dinopark</title>
+    <meta name="description" content="Build a dinosaur park, open it to guests and take it public." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314201c'/%3E%3Cpath d='M3 12h10M4 12V8l3-3h4l2 2-2 1H9v4' stroke='%23ffd23f' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
     <style>
       /* Dark before the first frame, so the loading line reads instead of a blank white page. */
       body { margin: 0; overflow: hidden; font: 16px system-ui, sans-serif; color: #1d1d1b; background: #14201c; }
-      /* A finger on the view pans the park or walks the night, never the page. */
+      /* A finger on the view moves the game's view, never the page. */
       canvas { display: block; touch-action: none; }
       #status { position: fixed; top: 16px; left: 16px; z-index: 6; max-width: min(640px, calc(100vw - 56px)); margin: 0; padding: 6px 12px; border-radius: 6px; background: rgb(20 32 28 / 0.88); color: white; }
 
@@ -38,7 +39,7 @@
         background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 14px system-ui, sans-serif; padding: 5px 12px; border-radius: 6px; text-align: center; }
       .help:empty { display: none; }
 
-      /* First person without the mouse held (src/game/app/hooks.ts): click the view. Clicks pass through to it. */
+      /* The sign over the view (src/game/app/hooks.ts). Clicks pass through to the view. */
       .lock { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 5; pointer-events: none;
         background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
       .lock[hidden] { display: none; }

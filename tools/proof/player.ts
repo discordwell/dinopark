@@ -3,8 +3,7 @@
  * scripted player (unit `scripted`) lands. It speaks in `DinoAct` moves, the same calls a page
  * makes through window.__dino, so one player drives both the browser and the Node replay.
  *
- * - Seed and Series A: section 9's thrill-seeker park as commands (plan.ts); pen walks by
- *   `penWalkAutopilot`.
+ * - Seed and Series A: section 9's thrill-seeker park as commands (plan.ts).
  * - Operations: the standing orders (R9: stun, or lethal at strength 3; the test ride on day 3).
  * - IPO and demo day: continue.
  * - The breach: follows the level's tour on the nav grid, holds use at each relay, shoots fodder
@@ -19,8 +18,8 @@ import type { StandingOrders } from '../../src/contract/operations.ts'
 import { cellCentreWorld, memberId } from '../../src/core/ids.ts'
 import { findPath, type NavGrid } from '../../src/core/geom/nav.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { SPECIES } from '../../src/core/data/species.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
-import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { describeRefusal } from '../../src/core/park/commands.ts'
 import { levelNav } from '../../src/level/geometry.ts'
 import { scriptedInput } from '../../src/core/scripted/run.ts'
@@ -37,12 +36,19 @@ export interface Move {
 }
 
 const TICK = 1 / 30
-/** Seconds of clock between the player's looks during a pen walk, a day and the breach. */
-export const WALK_STEP = 1
+/** Seconds of clock between the player's looks during a day and the breach. */
 export const DAY_STEP = 1
 export const BREACH_STEP = 0.5
 /** The proof's breach player fires at fodder this close, and walks on past fodder farther off. */
 const ENGAGE_METRES = 20
+/** How near a loose large animal may come, in cells, before the player backs away from it with no flare. */
+const LARGE_BACK_OFF_CELLS = 2.5
+
+/** A large animal (not fodder) out of its pen and not drawn off by a flare. */
+const isLooseLarge = (level: BreachAct['level'], a: BreachAct['breach']['actors'][number]): boolean =>
+  a.pack === null && a.mode !== 'dead' && a.mode !== 'lured' && a.kind in SPECIES &&
+  SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large' &&
+  level.animals.some((x) => x.pen === a.pen && x.state === 'loose')
 
 const wrap = (state: GameState, command: BuilderCommand): GameInput => {
   if (state.act === 'seed') return { act: 'seed', input: { kind: 'command', command } }
@@ -83,7 +89,6 @@ export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
   let breach: BreachBot | null = null
 
   const builderMove = (state: Extract<GameState, { act: 'seed' | 'build' }>): Move => {
-    if (state.walk) return hold(penWalkAutopilot(state.walk), WALK_STEP, 'pen walk')
     if (state.act === 'seed') {
       const step = seed[seedAt]
       if (step) {
@@ -91,7 +96,6 @@ export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
         const command = step(idsOf(state.park, plan))
         return { act: wrap(state, command), note: command.kind }
       }
-      if (!state.demoWalked) return { act: wrap(state, { kind: 'demoWalk' }), note: 'demo walk' }
       return { act: wrap(state, { kind: 'presentDemo' }), note: 'present the demo' }
     }
     const step = seriesA[buildAt]
@@ -116,7 +120,6 @@ export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
         case 'operations': {
           const command = ordersToCommand(state, orders)
           if (command) return { act: { act: 'operations', input: { kind: 'tick', input: { command } } }, step: TICK, note: command.kind }
-          if (state.walk) return hold(penWalkAutopilot(state.walk), WALK_STEP, 'test ride')
           return { step: DAY_STEP }
         }
         case 'breach':
@@ -203,6 +206,14 @@ function breachBot(start: BreachAct): BreachBot {
       // stegosaurus beside the path swings on every pass, and every reload walks into it again.
       const attacking = b.actors.some((a) => (a.mode === 'swing' || a.mode === 'charge') && distance(me, a.at) < 1.5 * level.cellWorldMetres)
       if (attacking && b.flares > 0) return hold({ ...IDLE_INPUT, flare: true }, TICK, 'flare')
+      // With no flare left, a loose large animal close by is backed away from until it wanders off
+      // (found in play: after the one flare, every reload walked into the same stegosaurus's swing).
+      const large = b.flares === 0 ? b.actors.find((a) => isLooseLarge(level, a) && distance(me, a.at) < LARGE_BACK_OFF_CELLS * level.cellWorldMetres) : undefined
+      if (large && b.player.inside === null) {
+        const away = wrapAngle(yawTo(me, large.at) + Math.PI - yaw)
+        pathFor = -1
+        return hold({ ...IDLE_INPUT, yawDelta: away, moveZ: 1 }, BREACH_STEP, 'back off')
+      }
       // Fodder coming for us: run for a station close by, or face the nearest and fire.
       const threats = b.actors
         .filter((a) => a.rounds > 0 && ['alert', 'stalk', 'crouch', 'leap'].includes(a.mode))
@@ -248,9 +259,8 @@ export function scriptedPlayer(persona: Persona): Player {
       switch (input.act) {
         case 'seed':
         case 'build':
-          return input.input.kind === 'walk' ? hold(input.input.input, WALK_STEP, 'pen walk') : { act: input, note: input.input.command.kind }
+          return { act: input, note: input.input.command.kind }
         case 'operations':
-          if (input.input.kind === 'walk') return hold(input.input.input, WALK_STEP, 'test ride')
           return input.input.input.command
             ? { act: input, step: TICK, note: input.input.input.command.kind }
             : { step: DAY_STEP }

@@ -1,8 +1,7 @@
 /**
  * Unit `proof`. A person's paths through the built game with real mouse and keyboard events:
- * placing the seed buildings and a pen by clicking the palette and the map, laying the guest walk
- * by clicks, the demo walk with W and the mouse, dispatching a team on the console, and walking
- * and shooting in the breach. Anything a person would do with a button is done with that button;
+ * placing pens and buildings by clicking the palette and the map, laying the guest walk by clicks,
+ * dispatching a team on the console, and walking and shooting in the breach. Anything a person would do with a button is done with that button;
  * window.__dino only moves the clock (`step`) and reads the state to aim the next click.
  */
 import type { Page } from 'playwright'
@@ -33,7 +32,8 @@ function freeMap(page: Page): Promise<Box> {
     const right = rect('.dp-right')
     const top = rect('.dp-top')
     const bottom = rect('.dp-bottom')
-    const help = rect('.help')
+    // The help line is empty (no box) wherever the advisor speaks (R35, R36).
+    const help = rect('.help:not(:empty)')
     return {
       left: (left?.right ?? 0) + 12,
       right: (right?.left ?? innerWidth) - 12,
@@ -85,7 +85,8 @@ type Frame = { cx: number; cy: number; a: Hover; b: Hover; c: Hover; bx: number;
 /**
  * A point on the site with a sample 40 px to its side and 40 px above or below it, trying the
  * middle of the free map first and then a grid over it. Near the site's edge one side of a point
- * is off the map, so the sample goes to the other side.
+ * is off the map, so the sample goes to the other side. When the view is close enough that 40 px
+ * stays on one cell, the samples go 90 px out instead (found in play: Series A opens closer).
  */
 async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
   const mid = { x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2 }
@@ -96,13 +97,17 @@ async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
   for (const { x: cx, y: cy } of points) {
     const a = await hovered(page, cx, cy)
     if (!a) continue
-    const right = await hovered(page, cx + 40, cy)
-    const bx = right ? 40 : -40
-    const b = right ?? (await hovered(page, cx - 40, cy))
-    const down = await hovered(page, cx, cy + 40)
-    const cy2 = down ? 40 : -40
-    const c = down ?? (await hovered(page, cx, cy - 40))
-    if (b && c) return { cx, cy, a, b, c, bx, cy2 }
+    for (const d of [40, 90]) {
+      const right = await hovered(page, cx + d, cy)
+      const bx = right ? d : -d
+      const b = right ?? (await hovered(page, cx - d, cy))
+      const down = await hovered(page, cx, cy + d)
+      const cy2 = down ? d : -d
+      const c = down ?? (await hovered(page, cx, cy - d))
+      if (!b || !c) break
+      const det = (cellX(b.cell) - cellX(a.cell)) * (cellY(c.cell) - cellY(a.cell)) - (cellX(c.cell) - cellX(a.cell)) * (cellY(b.cell) - cellY(a.cell))
+      if (det !== 0) return { cx, cy, a, b, c, bx, cy2 }
+    }
   }
   return null
 }
@@ -174,10 +179,10 @@ export async function button(page: Page, text: string, within = 'body'): Promise
 }
 
 /**
- * Picks the palette entry for a command, and its escort when the command names one. Returns the
- * command the screen will send, or null when the palette has no entry for it. The escort picker
- * offers only members not yet named; when the plan's escort is not offered, the first one offered
- * goes instead and the returned command says so.
+ * Picks the palette entry for a command, and the escort when the command has one. Returns the
+ * command the screen will send, or null when the palette has no entry for it. The game picks who
+ * escorts and who covers an inspection (R37), so the returned command names the member the screen
+ * sends, which may not be the plan's.
  */
 export async function pickTool(page: Page, command: BuilderCommand): Promise<BuilderCommand | null> {
   const key = paletteKey(command)
@@ -195,16 +200,16 @@ export async function pickTool(page: Page, command: BuilderCommand): Promise<Bui
   await tile.first().click()
   await step(page, 0)
   if (command.kind === 'inspect') {
-    await page.locator('.dp-left select[data-action="cover"]').selectOption(String(command.cover))
-    await step(page, 0)
-    return command
+    const v = await view(page)
+    const tool = v.screen === 'builder' ? v.view.palette.find((e) => e.tool.tool === 'inspectPen')?.tool : undefined
+    return tool?.tool === 'inspectPen' ? { ...command, cover: tool.cover } : command
   }
   if (command.kind === 'placePen' && command.errand !== null) {
     // The escort is a toggle that sends the first member not yet named (the builder names nobody, R37).
     const toggle = page.locator('.dp-left button[data-action="escort"]')
     const v = await view(page)
-    const free = v.screen === 'builder' ? v.view.detail.find((m) => !m.named)?.member : undefined
-    if ((await toggle.count()) === 0 || free === undefined) return { ...command, errand: null }
+    const free = v.screen === 'builder' ? v.view.escort : null
+    if ((await toggle.count()) === 0 || free === null) return { ...command, errand: null }
     await toggle.click()
     await step(page, 0)
     return { ...command, errand: free }
