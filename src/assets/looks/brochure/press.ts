@@ -5,7 +5,7 @@ import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
 import { paddock, plates, wear } from './plates.ts'
 
-export type Light = [...V, number] // negative power selects a red safety lamp
+export type Light = [...V, number, import('./signals.ts').Signal?] // negative power selects a red safety lamp
 
 export interface Lighting extends LightControls {
   /** World-space sun direction, pointing towards the light. */
@@ -284,7 +284,7 @@ function printShop(night: boolean) {
     if (state.lamps)
       lamps.forEach((lamp, i) => {
         const entry = state.lamps![i]
-        if (entry) lamp.set(...entry)
+        if (entry) lamp.set(entry[0], entry[1], entry[2], entry[3])
         else lamp.set(0, 0, 0, 0)
       })
   }

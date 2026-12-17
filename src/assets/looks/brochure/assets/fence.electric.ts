@@ -30,7 +30,7 @@ export default define('fence.electric', (press) => {
   })
   const root = m.finish()
   const lamp = new Cut(press)
-  lamp.surface = tile.lit
+  lamp.surface = press.night ? tile.stop : tile.lit
   lamp.panel(lemon, -3.52, 2.99, 0.4, 0.43, 0.4)
   const indicator = lamp.finish(false)
   root.add(indicator)
@@ -38,4 +38,4 @@ export default define('fence.electric', (press) => {
   return instance(root, { on: 1, dead: 1 }, (clip) => {
     indicator.visible = clip === 'on'
   })
-}, clip => clip === 'on' ? [[-3.52, 2.99, 0.4, 0.18]] : [])
+}, clip => clip === 'on' ? [[-3.52, 2.99, 0.4, -0.18, 'fence']] : [])

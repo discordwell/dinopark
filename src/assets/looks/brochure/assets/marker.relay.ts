@@ -105,4 +105,4 @@ export default define('marker.relay', (press) => {
     }
     return glass
   }, { root, cast: false })
-}, clip => [[...relayLens, clip === 'on' ? -eventPower.relay : eventPower.relay]])
+}, clip => [[...relayLens, clip === 'on' ? -eventPower.relay : eventPower.relay, clip === 'on' ? 'live' : 'fault']])

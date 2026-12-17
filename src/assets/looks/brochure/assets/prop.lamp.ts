@@ -31,4 +31,4 @@ export default define('prop.lamp', (press) => {
   return instance(root, { dead: 1, on: 1 }, (clip) => {
     bulb.visible = clip === 'on'
   })
-}, clip => clip === 'dead' ? [] : [[...walkLamp]])
+}, clip => clip === 'dead' ? [] : [[...walkLamp, 'walk']])

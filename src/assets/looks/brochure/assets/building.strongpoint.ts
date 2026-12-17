@@ -40,7 +40,9 @@ function flightDeck(m: Cut) {
       const [x, z] = arc(i, 24)
       if (i === 15) continue
       m.at([x * 7.19, 0, z * 7.19], (i * PI) / 12, () => {
-        m.box(i % 3 ? steel : paper, 0, -0.011, 0, 0.47, 0.021, 0.72)
+        m.surface = tile.leaflet
+        m.at([0, 0, 0], 0, () => m.panel(i % 3 ? steel : paper, 0, 0, 0, 0.47, 0.72), 1, 0, -PI / 2)
+        m.surface = tile.enamel
       })
     }
     for (let i = 0; i < 4; i++)
@@ -83,8 +85,16 @@ function flightDeck(m: Cut) {
       return
     }
     m.post(ink, 0, 15.11, 0, 0.59, 0.32)
-    m.surface = tile.stop
-    m.post(red, 0, 15.62, 0, 0.38, 0.71, 0.24)
+    // The windsock hangs below the rotating lens on the same mast.
+    m.surface = tile.lit
+    m.post(paper, 0, 15.63, 0, 0.61, 0.53, 0.67)
+    m.surface = tile.leaflet
+    m.at([0, 14.81, 0], 0.12, () => {
+      m.lathe((_, j) => j % 2 ? paper : red, [
+        [0, .51, .51], [.83, .47, .47], [1.62, .39, .39],
+        [2.39, .32, .32], [3.16, .26, .26], [3.96, .18, .18],
+      ], 6, false)
+    }, 1, -1.82)
     m.surface = tile.enamel
   })
 }
@@ -103,16 +113,22 @@ function vault(m: Cut, open: boolean) {
     })
     m.box(ink, s * 2.63, 2.57, 8.63, 0.69, 4.95, 1.57)
     m.box(steel, s * 2.67, 2.57, 9.49, 0.39, 4.95, 0.41)
-    light(m, [s * 2.68, 2.53, 9.72], 0.159, 3.84, !open)
+    light(m, [s * 2.68, 2.53, 9.72], 0.159, 3.84, !m.night && !open)
     if (!open) {
       m.box(slate, s * 1.17, 2.43, 8.27, 2.34, 4.48, 0.76)
       m.box(sea, s * 1.17, 2.42, 8.7, 2.01, 4.03, 0.14)
       for (let i = 0; i < 3; i++) m.box(steel, s * 1.18, 1.14 + 1.23 * i, 8.83, 2.08, 0.91, 0.19)
       m.label(stripe, s * 1.18, 2.36, 8.95, 2.05, 0.32)
+      if (m.night) light(m, [s * .24, 2.36, 9.06], .36, .22, true)
       for (const y of [1.21, 3.63]) m.box(ink, s * 0.61, y, 9.01, 1.21, 0.25, 0.18)
     }
   }
   if (open) {
+    if (m.night) {
+      m.surface = tile.lit
+      for (const s of [-1, 1]) m.at([s * 1.88, .27, 7.68], 0, () => m.panel(paper, 0, 0, 0, .15, 3.07), 1, 0, -PI / 2)
+      m.surface = tile.enamel
+    }
     for (let i = 0; i < 10; i++) {
       const h = 0.23 + 0.2 * i
       m.box(steel, 0, h / 2 + 0.16, 5.92 - i * 0.42, 4.97, h, 0.43)
@@ -128,7 +144,18 @@ function vault(m: Cut, open: boolean) {
   m.box(slate, 0, 5.27, 8.61, 6.58, 1.47, 1.84)
   m.box(ink, 0, 5.24, 9.56, 6.97, 1.17, 0.36)
   m.surface = tile.cap
-  lettering(m, m.night ? 'VAULT' : 'STAFF', 0, 5.24, 9.77, 3.98, 0.74)
+  if (!m.night) lettering(m, 'STAFF', 0, 5.24, 9.77, 3.98, 0.74)
+  else {
+    // The pad's H is repeated above the lock, flanked by two climbing chevrons.
+    m.surface = tile.lit
+    for (const s of [-1, 1]) {
+      m.panel(paper, s * .4, 5.24, 9.78, .24, .93)
+      for (const d of [-1, 1]) {
+        m.at([s * 1.59 + d * .24, 5.24, 9.78], 0, () => m.panel(paper, 0, 0, 0, .68, .18), 1, -d * .69)
+      }
+    }
+    m.panel(paper, 0, 5.24, 9.78, .64, .21)
+  }
   m.surface = tile.enamel
   for (const s of [-1, 1]) m.label(stripe, s * 2.71, 5.22, 9.76, 1.07, 0.48)
 }
@@ -168,7 +195,7 @@ export default define('building.strongpoint', (press) =>
     const lights: Light[] = [
       [-5.92, 4.22, 9.62, 4.38],
       [5.92, 4.22, 9.62, 4.38],
-      [-6.56, 15.63, -6.56, -6],
+      [-6.56, 15.63, -6.56, 6, 'rescue'],
       [0, 7.24, 10.08, 3.8],
 
       [-6.56, 11.36, -4.37, 9],
@@ -180,7 +207,7 @@ export default define('building.strongpoint', (press) =>
       [0, 8.38, -9.36, 8],
       [-3, 8.38, -9.36, 7],
     ]
-    for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, clip === 'open' ? 3.4 : -3.4])
+    for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, 3.4])
     if (clip === 'open') lights.push([0, 4.37, 7.82, 6], [0, 3.33, 2.36, 7])
     return lights
   },

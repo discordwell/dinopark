@@ -234,6 +234,20 @@ export default define('building.bunker', (press) =>
       m.quad(paper, edge(i, 3.18), edge(i + 1, 3.18), rim(i + 1), rim(i))
     }
     dome(m, torn)
+    if (m.night && torn) {
+      // Broken red arch in the remaining ribs, repeated on all four faces.
+      m.surface = tile.stop
+      for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
+        for (const s of [-1, 1]) {
+          const a: V = [s * 2.14, 3.28, 6.91], b: V = [s * 2.14, 4.61, 5.72]
+          const c: V = [s * .63, 5.73, 3.19]
+          const edge = ([x, y, z]: V): V => [x + s * .29, y + .04, z]
+          m.quad(red, a, b, edge(b), edge(a))
+          m.quad(red, b, c, edge(c), edge(b))
+        }
+      })
+      m.surface = tile.enamel
+    }
     m.shadowShape((a) => {
       course(a, ink, 0, 3.12, 14.86, 14.86, 1.7)
       a.post(ink, 0, 4.25, 0, 7.1, 2.35, 3.88, 12)
@@ -247,7 +261,7 @@ export default define('building.bunker', (press) =>
       [-6.96, 2.4, -6.96, -6],
       [6.96, 2.4, -6.96, -6],
     ]
-    if (clip === 'breached') lights.push([0, 2.2, -7.45, 1.52], [-0.57, 3.64, -4.4, -8])
+    if (clip === 'breached') lights.push([0, 2.2, -7.45, 1.52], [0, 5.86, 0, -8, 'command'])
     else for (const point of lights) point[3] = Math.abs(point[3])
     return lights
   },
