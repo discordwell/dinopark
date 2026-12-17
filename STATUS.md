@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T12:24Z by the coordinator.
+Updated 2026-12-17T20:19Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `c9dd889`**, published 2026-12-17T19:26Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `c60d21e`**, published 2026-12-17T20:19Z. `/version.txt` there shows what is live. Since `c9dd889` it adds Astra's doors (a pen gate that reads open or shut at night, the strongpoint's door with a lamp for each relay, a station waiting for power, a closed command center, a torn guest rail: drawn, and the game's lanes are placing them now) and a night's second stranger's write-up ([`docs/play/second-night/`](docs/play/second-night/README.md)). Next onto the site: the way in (gate, forecourt, shuttle and road) placed in the park.
 
 **What is in the game on the site now, from your notes:**
 
@@ -94,7 +94,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 928 tests pass (the whole suite now takes about 25 minutes on this machine; being made cheaper). `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 933 tests pass (the whole suite takes about 22 minutes on this machine; a split that loads the rules natively, measured three times faster, is being made). `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
