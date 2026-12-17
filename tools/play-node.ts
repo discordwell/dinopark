@@ -31,6 +31,8 @@ interface Summary {
   readonly breachMinutes: number
   readonly relaysOn: number
   readonly relays: number
+  /** R65: open keeper tunnels in the level. */
+  readonly tunnels: number
   readonly coverage: { readonly publicCells: number; readonly touredPublicCells: number } | null
   readonly memberDeaths: number
   readonly playerDeaths: number
@@ -67,6 +69,7 @@ function summarise(persona: Persona, profile: BreachProfile, seed: number, befor
     // r89: the strongpoint opens only with every relay on, so a finished breach restored them all.
     relaysOn: final.act === 'breach' ? final.breach.relaysOn.filter(Boolean).length : final.act === 'ending' ? (level?.relays.length ?? 0) : 0,
     relays: level?.relays.length ?? 0,
+    tunnels: level?.tunnels.filter((t) => t.open).length ?? 0,
     coverage: level ? { publicCells: level.coverage.publicCells, touredPublicCells: level.coverage.touredPublicCells } : null,
     memberDeaths: deaths.filter((h) => h.takenBy !== 'player').length,
     playerDeaths: deaths.filter((h) => h.takenBy === 'player').length,
@@ -141,7 +144,7 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   console.log(`player deaths a run: ${per((r) => r.playerDeaths)}; member deaths a run: ${per((r) => r.memberDeaths)}`)
   console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
   console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
-  console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs; median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
+  console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips (R65) ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs (from a strike ${counts('underground:strike')}, round a hunter's ground or on the way ${counts('underground:quiet')}; parks with a tunnel ${breached.filter((r) => r.tunnels > 0).length}); median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
   console.log(`public cells on or beside the tour: median ${pct(median(shares), 1)}, lowest ${pct(Math.min(...shares), 1)}, under 70% on ${shares.filter((s) => s < 0.7).length} levels`)
   for (const r of breached.filter((x) => !x.ended)) console.log(`NOT ENDED seed ${r.seed} in ${r.finalAct}: ${r.tail.join(' / ')}`)
 }
