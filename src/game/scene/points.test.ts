@@ -1,48 +1,55 @@
-/** Lights seen through the dark (R57, src/game/scene/points.ts): a dead lamp shows nothing, a dead relay blinks red, a lit one is steady white. */
+/**
+ * The lights the night draws by kind (R57, R79, src/game/scene/marks.ts) and the points it still
+ * draws (src/game/scene/points.ts): every fixture's kind reaches the marks, spill reaches none.
+ */
 import { describe, expect, test } from 'vitest'
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { FAR_LIGHTS } from '../../core/data/look.ts'
-import { blinkOn, farLights } from './points.ts'
+import { tagged } from './marks.ts'
 import { entityLights } from './night.ts'
+import { flarePoints } from './points.ts'
 
 const lamp = (key: string, on: boolean): LampView => ({ key, at: { x: 1, y: 7, z: 2 }, colour: 0, on })
-const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip']): EntityView =>
-  ({ key, asset, at: { x: 100, y: 0, z: 0 }, facing: 0, clip, clipTime: 0, scale: 1, length: null, tint: 'none' })
+const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'], length: number | null = null): EntityView =>
+  ({ key, asset, at: { x: 100, y: 0, z: 0 }, facing: 0, clip, clipTime: 0, scale: 1, length, tint: 'none' })
+const kinds = (e: EntityView) => entityLights(e).filter(tagged).map((l) => l[4])
 
-describe('far lights', () => {
-  test('a lit lamp is a point, a dead one is none: the walk without power is a gap', () => {
-    const lights = farLights([], [lamp('lamp:1', true), lamp('lamp:2', false)], [])
-    expect(lights).toHaveLength(1)
-    expect(lights[0]![3]).toBe('lamp')
+describe('the marks are given every light by its kind', () => {
+  test('a lit walk lamp is one walk mark, a dead one none: the walk without power is a gap', () => {
+    expect(kinds(thing('lamp:1', 'prop.lamp', 'on'))).toEqual(['walk'])
+    expect(kinds(thing('lamp:1', 'prop.lamp', 'dead'))).toEqual([])
   })
 
-  test("the opening's stage lights light the set but show no point: a white star over the pair was the bug", () => {
-    expect(farLights([], [lamp('lamp:opening:pair', true), lamp('lamp:opening:tunnel:0', true)], [])).toEqual([])
+  test("a relay's beacon is a fault while dead and a live crossbar once on, at the lens high on its mast", () => {
+    expect(kinds(thing('beacon:0', 'marker.relay', 'dead'))).toEqual(['fault'])
+    expect(kinds(thing('beacon:0', 'marker.relay', 'on'))).toEqual(['live'])
+    expect(entityLights(thing('beacon:0', 'marker.relay', 'dead'))[0]![1]).toBeGreaterThan(9)
   })
 
-  test("the console's screens light the dome in the opening and are dark when dead", () => {
+  test('a staffed station shows its pair of panes; an empty one only its door bar', () => {
+    expect(kinds(thing('station:1', 'station.security', 'staffed'))).toContain('staffed')
+    expect(kinds(thing('station:1', 'station.security', 'empty'))).toEqual(['shelter'])
+  })
+
+  test('the strongpoint carries the rescue sweep and the torn dome its split arch', () => {
+    expect(kinds(thing('strongpoint', 'building.strongpoint', 'closed'))).toContain('rescue')
+    expect(kinds(thing('bunker', 'building.bunker', 'breached'))).toContain('command')
+  })
+
+  // Regression (2026-12-17, Astra's packet): a still span laid as whole bays copied only four fields
+  // per bay, so a broken fence longer than one bay lost its kind and showed no breathing dashes.
+  test('a broken fence laid as three bays keeps its kind on every bay', () => {
+    const width = assetSpec('fence.broken').size[0]
+    expect(kinds(thing('broken:1', 'fence.broken', null, width * 3))).toEqual(['fence', 'fence', 'fence'])
+  })
+
+  test('spill with no kind has no mark: the console lights the dome and shows nothing far off', () => {
     expect(entityLights(thing('opening:console', 'bunker.console', 'idle'))).toHaveLength(1)
+    expect(kinds(thing('opening:console', 'bunker.console', 'idle'))).toEqual([])
     expect(entityLights(thing('bunker:console', 'bunker.console', 'dead'))).toEqual([])
   })
 
-  test("a relay's lantern is a red blinking point while dead and a white one once on", () => {
-    const [dead] = farLights([], [], [thing('beacon:0', 'marker.relay', 'dead')])
-    const [on] = farLights([], [], [thing('beacon:0', 'marker.relay', 'on')])
-    expect(dead![3]).toBe('relayDead')
-    expect(on![3]).toBe('relayOn')
-    expect(dead![1]).toBeGreaterThan(9)
-    expect(FAR_LIGHTS.kinds.relayDead.red && !FAR_LIGHTS.kinds.relayOn.red).toBe(true)
-  })
-
-  test('a red carried light is a beacon, a burning flare too', () => {
-    const lights = farLights([[0, 5, 0, -6], [0, 3, 0, 5]], [lamp('flare:1', true)], [])
-    expect(lights.map((l) => l[3])).toEqual(['beacon', 'lamp', 'beacon'])
-  })
-
-  test("a dead relay's blink is on half the time and steady kinds are always on", () => {
-    const hz = FAR_LIGHTS.kinds.relayDead.blinkHz
-    expect(blinkOn('relayDead', 0.1 / hz)).toBe(true)
-    expect(blinkOn('relayDead', 0.6 / hz)).toBe(false)
-    expect(blinkOn('lamp', 0.6 / hz)).toBe(true)
+  test('a burning flare is a red point; a lamp is not a point any more', () => {
+    expect(flarePoints([lamp('flare:1', true), lamp('lamp:1', true), lamp('lamp:opening:pair', true)])).toEqual([[1, 7, 2, 'beacon']])
   })
 })

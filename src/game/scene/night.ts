@@ -163,19 +163,21 @@ export function entityLights(e: EntityView): Light[] {
   posed.scale.set(span || e.length === null ? e.scale : e.length / width, e.scale, e.scale)
   if (!span) return worldLights(posed, lights)
   const row: Light[] = []
+  // The kind (the fifth field) goes with each bay's copy, so a stretched fence breathes its dashes along its length.
   for (let i = 0; i < bays; i++)
-    for (const [x, y, z, w] of lights)
-      row.push([(i - (bays - 1) / 2 + x / width) * bay, y, z, w])
+    for (const [x, y, z, w, kind] of lights)
+      row.push(kind ? [(i - (bays - 1) / 2 + x / width) * bay, y, z, w, kind] : [(i - (bays - 1) / 2 + x / width) * bay, y, z, w])
   return worldLights(posed, row)
 }
 
 // Lamps, stage lights and timed flashes already arrive via the view and brief.ts.
 // Keep one result per live key. A moving tail changes even within the same clip.
-export function createMovingLights(): (entities: readonly EntityView[]) => Light[] {
+// `which` says whose lights: by default those that light the scene (spill); the marks (marks.ts) ask for every fixture's.
+export function createMovingLights(which: (asset: string) => boolean = (a) => MOVING_LIGHTS.has(a)): (entities: readonly EntityView[]) => Light[] {
   const memo = new Map<string, { state: string; points: Light[] }>()
   return (entities) =>
     entities.flatMap((e) => {
-      if (!MOVING_LIGHTS.has(e.asset)) return []
+      if (!which(e.asset)) return []
       const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length,
         e.asset === 'vehicle.helicopter' ? e.clipTime : 0].join('|')
       const cached = memo.get(e.key)
@@ -186,7 +188,7 @@ export function createMovingLights(): (entities: readonly EntityView[]) => Light
     })
 }
 
-const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo'])
+const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

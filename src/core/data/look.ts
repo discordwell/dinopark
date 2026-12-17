@@ -88,16 +88,13 @@ export const FAR_LIGHTS = {
    * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
    */
   kinds: {
-    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, anywhere: false },
-    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false, anywhere: false },
-    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false, anywhere: false },
-    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false, anywhere: false },
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false },
     // R54, R59: an animal's eyes on you (FirstPersonView.glints): one frame pixel each at any distance, and they do not fade near the eye as a lamp's point gives way to its lamp.
-    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, anywhere: false },
-    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true, anywhere: false },
-    // R79: the strongpoint's light, unlike every other and seen from anywhere in the park: high over it,
-    // white, bigger than a lamp, slowly on and off; turn a full circle and you know where you are going.
-    goal: { red: false, pulse: false, blinkHz: 0.4, bigger: 2, eye: false, anywhere: true },
+    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true },
+    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
@@ -105,8 +102,6 @@ export const FAR_LIGHTS = {
   carried: {
     // The beacon's lantern (marker.relay): blinking red while its relay is dead, the thing to find; white once on.
     'marker.relay': { dead: [[...relayLens, 'relayDead']], on: [[...relayLens, 'relayOn']] },
-    // R79: over the strongpoint (20 m across, 16 high), above the trees of the park.
-    'building.strongpoint': { closed: [[0, 30, 0, 'goal']], open: [[0, 30, 0, 'goal']] },
   },
 } as const
 
@@ -137,8 +132,8 @@ export const NIGHT_LIGHTS = {
   muzzle: { power: 7, seconds: 0.08 },
   relayOn: { power: 12, seconds: 1.2 },
   alarm: { power: -5, hz: 0.6 },
-  /** A dead relay's lantern lights the top of its beacon red, blinking with its far point (FAR_LIGHTS.kinds.relayDead), within `within` metres. */
-  relayLantern: { power: -7, within: 40 },
+  /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
+  relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
 } as const
 
 /**
@@ -149,6 +144,7 @@ export const MOVING_REACH = {
   'prop.lamp': { on: 220, dead: 70 },
   'relay.box': 90,
   'station.ammo': 60,
+  'station.security': 60,
   'fence.electric': 130,
 } as const
 

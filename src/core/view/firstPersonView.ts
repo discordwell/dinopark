@@ -242,9 +242,11 @@ function boundsOf(entities: readonly EntityView[], m: number): SceneryView['boun
 interface WalkLamp {
   readonly key: string
   readonly at: Vec3
-  /** The relay whose stretch of walk it lights, or null for a station's own lamp (always on). */
+  /** The relay whose stretch of walk it lights, or null for a station's own lamp (lit while the station is staffed). */
   readonly relay: RelayId | null
   readonly colour: number
+  /** A station's own lamp: its station. */
+  readonly station?: SiteCell
 }
 const lampMemo = new WeakMap<BreachLevel, readonly WalkLamp[]>()
 
@@ -270,11 +272,11 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     const at = lampSpot(layout, cell, m)
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour })
   }
-  // R60: a dark station is a refuge with no light of its own.
+  // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
   for (const s of level.stations) {
     if (s.dark) continue
     const c = centreOf(s.cell, m)
-    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour })
+    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour, station: s.cell })
   }
   lampMemo.set(level, lamps)
   return lamps
@@ -326,9 +328,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
 
+  // The station itself is drawn each frame, staffed or empty (breachView, R79).
   for (const s of level.stations) {
     const at = centreOf(s.cell, m)
-    out.push(entity(`station:${s.cell}`, 'station.security', on(at)))
     const sign = assetSpec('station.security').size[0]
     out.push(entity(`station:${s.cell}:sign`, 'prop.sign.regulation', v3(at.x + sign, 0, at.z + sign / 2)))
   }
@@ -622,7 +624,7 @@ function mapOf(act: BreachAct): MapView | null {
   })
   for (const s of level.stations) {
     const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
-    markers.push({ kind: 'station', ...at(s.cell), label: waiting.map((id) => nameOf(park, id)).join(', '), flare: !b.flaredStations.includes(s.cell), staffed: !s.dark })
+    markers.push({ kind: 'station', ...at(s.cell), label: waiting.map((id) => nameOf(park, id)).join(', '), flare: !b.flaredStations.includes(s.cell), staffed: !s.dark && s.waiting.length > 0 })
   }
   markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
@@ -691,6 +693,15 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   return openingFrame(act, parkFrame(act, events))
 }
 
+/**
+ * R79: a staffed station has someone in it with a rifle to give: it is not dark and a member waits
+ * there. Asked of gameplay as a fact of the rules; until then the view reads it from the roster.
+ */
+export function stationStaffed(level: BreachLevel, b: BreachState, cell: SiteCell): boolean {
+  const station = level.stations.find((s) => s.cell === cell)
+  return station !== undefined && !station.dark && (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
+}
+
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
 function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   const { breach: b, level, park } = act
@@ -720,8 +731,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))
   }
 
-  // Members waiting at stations stand by the door.
+  // Members waiting at stations stand by the door; at a staffed station the one inside is its figure (R79).
   for (const w of b.waiting) {
+    if (stationStaffed(level, b, w.station)) continue
     const c = centreOf(w.station, m)
     w.members.forEach((id, i) => {
       const spot = { x: c.x + (i - (w.members.length - 1) / 2) * LOOK.memberSpacing, z: c.z + assetSpec('station.security').size[2] }
@@ -829,15 +841,22 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
   } else entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }))
 
-  // The ammunition locker beside each station stands open while you are in its reach; a dark station's stays shut (R60: it gives nothing).
+  // R79: a station is staffed (lit panes, a figure inside, its post and its ammunition locker outside) while
+  // someone waits there with a rifle to give, else empty (shutters, a bench, a dim bar over the door).
+  // The locker stands open while you are in its reach.
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
+    const staffed = stationStaffed(level, b, st.cell)
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), { clip: staffed ? 'staffed' : 'empty' }))
+    if (!staffed) continue
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near && !st.dark ? 'open' : 'closed', facing: Math.PI / 2 }))
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
   }
 
-  const lamps: LampView[] = walkLamps(level, park).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
+  const lamps: LampView[] = walkLamps(level, park)
+    .filter((l) => l.station === undefined || stationStaffed(level, b, l.station))
+    .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
 

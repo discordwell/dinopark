@@ -158,10 +158,17 @@ describe('the breach world', () => {
     expect(keyed(later, 'member:0')).toBeUndefined()
   })
 
-  test('r83, R5: members waiting at a station stand there until collected', () => {
+  test('r83, R5, R79: a member waiting at a lit station is its figure inside; at a dark one they stand at the door until collected', () => {
+    const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
+    const staffed = breachView(act, [])
+    expect(keyed(staffed, `station:${st}`)?.clip).toBe('staffed')
+    expect(keyed(staffed, 'member:2')).toBeUndefined()
+    const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     // Each member is drawn as their own person: the variant is the MemberId (docs/art/people/crew.png).
-    expect(keyed(breachView(act, []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait', variant: 2 })
-    expect(keyed(breachView(withBreach({ waiting: [] }), []), 'member:2')).toBeUndefined()
+    expect(keyed(breachView(withBreach({}, dark), []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait', variant: 2 })
+    const collected = breachView(withBreach({ waiting: [] }), [])
+    expect(keyed(collected, 'member:2')).toBeUndefined()
+    expect(keyed(collected, `station:${st}`)?.clip).toBe('empty')
   })
 
   test('r82: a burning flare draws with its glow and a red light', () => {
@@ -213,11 +220,14 @@ describe('the breach world', () => {
     expect(lit.map((e) => [e.key, e.clip])).toEqual(dark.map((e) => [e.key, 'on']))
   })
 
-  test('the scenery puts a station and its regulation sign at every station', () => {
+  test('the scenery puts a regulation sign at every station; the station itself is in each frame, staffed or empty (R79)', () => {
     const s = breachScenery(level, park)
     const assets = new Set(s.entities.map((e) => e.asset))
     // R51: the command center is the opening's set, the tunnel and the console (the dome is in each frame).
-    for (const a of ['station.security', 'prop.sign.regulation', 'opening.tunnel', 'bunker.console', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+    for (const a of ['prop.sign.regulation', 'opening.tunnel', 'bunker.console', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+    expect(assets.has('station.security')).toBe(false)
+    const v = breachView(act, [])
+    expect(level.stations.every((st) => keyed(v, `station:${st.cell}`)?.asset === 'station.security')).toBe(true)
   })
 })
 
@@ -434,15 +444,22 @@ describe('the companion at a station (R62)', () => {
 })
 
 describe('dark stations', () => {
-  test('R60: a dark station has no lamp and its locker stays shut beside you', () => {
-    const st = level.stations[0]!
+  // Regression (2026-12-17, the first stranger's night, finding 12): a lit SECURITY kiosk with nobody in it and nothing to give.
+  test('R60, R79: a dark station is empty, with no lamp and no locker; a staffed one is lit, its post on and its locker open beside you', () => {
+    const st = level.stations.find((s) => act.breach.waiting.some((w) => w.station === s.cell && w.members.length > 0))!
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     const beside = { ...act.breach.player, at: { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres } }
     const v = breachView(withBreach({ player: beside }, dark), [])
+    expect(keyed(v, `station:${st.cell}`)?.clip).toBe('empty')
     expect(v.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
-    expect(keyed(v, `station:${st.cell}:ammo`)?.clip).toBe('closed')
+    expect(keyed(v, `station:${st.cell}:ammo`)).toBeUndefined()
     const lit = breachView(withBreach({ player: beside }), [])
+    expect(keyed(lit, `station:${st.cell}`)?.clip).toBe('staffed')
     expect(lit.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
     expect(keyed(lit, `station:${st.cell}:ammo`)?.clip).toBe('open')
+    // Lit but nobody left in it: empty, its post gone.
+    const left = breachView(withBreach({ player: beside, waiting: [] }), [])
+    expect(keyed(left, `station:${st.cell}`)?.clip).toBe('empty')
+    expect(left.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
   })
 })

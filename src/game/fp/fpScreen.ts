@@ -15,9 +15,10 @@ import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
-import { createMovingLights, createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
+import { createMovingLights, createNightAir, createNightLight, entityLights, type NightAir } from '../scene/night.ts'
+import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb } from '../scene/kerb.ts'
-import { createFarPoints, eyePoints, farLights } from '../scene/points.ts'
+import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
@@ -50,9 +51,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const breach = scenery.key.startsWith('breach:')
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
+  // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts), the eyes on you points of their own.
+  const marks = printer ? createMarks(printer) : null
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   const eyes = printer ? createFarPoints(printer.viewport, printer.depth, 'over') : null
   const movingLights = createMovingLights()
+  // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
+  const stillMarks = printer ? scenery.entities.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
+  const movingMarks = createMovingLights((asset) => !asset.startsWith('animal.') && !asset.startsWith('person.') && !asset.startsWith('fp.') && !asset.startsWith('fx.'))
   if (points && printer) printer.over.add(points.object)
   if (eyes && printer) printer.over.add(eyes.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
@@ -148,7 +154,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) {
         const carriedNow = movingLights(view.entities)
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
-        points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time)
+        points?.set(flarePoints(view.lamps), time)
         eyes?.set(eyePoints(view.glints), time)
       }
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
@@ -174,6 +181,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()
       night?.dispose()
+      marks?.dispose()
       points?.object.removeFromParent()
       points?.dispose()
       eyes?.object.removeFromParent()
