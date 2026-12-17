@@ -12,7 +12,7 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { GRAB_AT, RAPTOR_AT, openingPoint, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
+import { GRAB_AT, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -25,8 +25,8 @@ export const SET = {
   /** The tunnel's middle and the dome's centre on the plan's axis (v metres in from the door). */
   tunnelMiddle: OPENING_PLAN.tunnel.lengthMetres / 2,
   domeCentre: OPENING_PLAN.tunnel.lengthMetres + OPENING_PLAN.domeRadiusMetres,
-  /** The console stands across the axis ahead of where you stand at the cut, its front to you, low enough to see the tear over it. */
-  console: { u: 0, v: OPENING_PLAN.spawn.v + 3.4 },
+  /** The console is the rules' (R71: it stops you), its front to you, low enough to see the tear over it. */
+  console: OPENING_PLAN.console,
   /**
    * Where the member in the room is drawn when the rules put them outside the cut's view: between
    * you and the console, a little to the right, so the claw takes him in front of its lit screens
@@ -349,8 +349,8 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   // (clawTear, grab, raptorDrop, doorSlam in src/core/view/sounds.ts); the bite is heard here, when the drawn jaws close.
   push('thump', SHAKES.thump.at, [cue('animal.charge', hole, 0.8)])
   if (o.raptor && o.doorShut < 1) {
-    const k = Math.floor((o.sinceCut - RAPTOR_AT) / SET.chitterSeconds)
-    if (k >= 1) push(`chitter${k}`, RAPTOR_AT + k * SET.chitterSeconds, [cue('pack.chitter', on(o.raptor.at, 1), 0.7)])
+    const k = Math.floor((o.sinceCut - raptorAt(o.deaths)) / SET.chitterSeconds)
+    if (k >= 1) push(`chitter${k}`, raptorAt(o.deaths) + k * SET.chitterSeconds, [cue('pack.chitter', on(o.raptor.at, 1), 0.7)])
   }
   if (o.doorShut > 0 && o.beat === 'door') push('door', o.sinceCut - o.doorShut * OPENING.doorShutSeconds, [cue('door.open', at(level, { u: 0, v: 0 }, 1), 0.7)])
   const outside = pairSeconds(o)
