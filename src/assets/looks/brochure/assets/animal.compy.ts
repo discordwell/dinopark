@@ -5,7 +5,7 @@ import { dark, loft, runner } from '../pack-stock.ts'
 // At hatchling scale keep just three flags: a white tail end, bright
 // saddle and a red poll. No individual teeth or wrist feathers.
 export default define('animal.compy', (press) => {
-  const flank = press.night ? '#9e945c' : '#aed213'
+  const flank = press.night ? '#9e945c' : '#b22855'
   return runner(press, {
     hip: 0.811,
     scale: [0.279, 0.312, 0.339],
@@ -21,8 +21,8 @@ export default define('animal.compy', (press) => {
         m,
         [
           [-0.43, 0.07, 0.112, 0.109],
-          [-0.018, 0.014, 0.211, 0.222],
-          [0.346, 0.007, 0.204, 0.207],
+          [-0.018, 0.014, 0.251, 0.242],
+          [0.346, 0.007, 0.232, 0.212],
           [0.562, 0.072, 0.124, 0.149],
           [0.787, 0.341, 0.101, 0.132],
           [0.975, 0.401, 0.131, 0.127],
@@ -49,7 +49,7 @@ export default define('animal.compy', (press) => {
         m,
         [
           [-0.171, 0.255, 0.012, 0.017],
-          [0.012, 0.162, 0.107, 0.102],
+          [0.012, 0.162, 0.162, 0.112],
           [0.153, 0.109, 0.076, 0.054],
         ],
         red,

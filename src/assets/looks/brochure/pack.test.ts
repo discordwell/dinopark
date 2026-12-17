@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Box3, InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
+import { Box3, Matrix4, InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { shadowPass, lookStock } from './index.ts'
@@ -68,4 +68,88 @@ for (const look of ['builder', 'breach'] as const)
       batch.dispose()
       for (const a of pack) a.dispose()
     })
+  })
+
+// Box3 rounds an InstancedMesh out to rotated boxes. Inspect the actual
+// vertices to distinguish a planted boot from a corner of its bounds.
+function lowest(root: Object3D) {
+  root.updateMatrixWorld(true)
+  let y = Infinity
+  const m = new Matrix4(),
+    v = new Vector3()
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    const p = o.geometry.getAttribute('position')
+    const count = o instanceof InstancedMesh ? o.count : 1
+    for (let i = 0; i < count; i++) {
+      if (o instanceof InstancedMesh) {
+        o.getMatrixAt(i, m)
+        m.premultiply(o.matrixWorld)
+      } else m.copy(o.matrixWorld)
+      for (let j = 0; j < p.count; j++) y = Math.min(y, v.fromBufferAttribute(p, j).applyMatrix4(m).y)
+    }
+  })
+  return y
+}
+
+for (const [name] of budgets)
+  describe(name + ' movement', () => {
+    const make = () => getAsset(name, assetSpec(name).size, 0, 'breach')
+    it('poses every clip and respects the floor during contact, flight and collapse', () => {
+      const a = make()
+      function sample(clip: string, u: number) {
+        a.setPose(clip, a.clipLength(clip) * u)
+        const y = lowest(a.root)
+        expect(y, clip).toBeGreaterThan(-0.018)
+        if (clip === 'leap' && u === 0.5) expect(y).toBeGreaterThan(0.16)
+        if (!['leap', 'run', 'death'].includes(clip)) expect(y, clip).toBeLessThan(0.036)
+        const joints: number[] = []
+        a.root.traverse((o) => {
+          joints.push(...o.matrixWorld.elements)
+          if (o instanceof InstancedMesh) joints.push(...o.instanceMatrix.array)
+        })
+        return joints
+      }
+      for (const clip of a.clips) {
+        const pose = sample(clip, 0)
+        expect(sample(clip, 0.29), clip).not.toEqual(pose)
+        for (let i = 1; i <= 8; i++) sample(clip, i / 8)
+      }
+      if (name.startsWith('animal.')) {
+        // firstPersonView counts the windup down, then starts the flight
+        // at 10 / 16 seconds. Both clips must meet at the same crouch.
+        expect(a.clipLength('attack')).toBe(0.8)
+        expect(a.clipLength('leap')).toBe(0.625)
+        const load = sample('attack', 0),
+          launch = sample('leap', 1)
+        expect(Math.max(...launch.map((v, i) => Math.abs(v - load[i]!)))).toBeLessThan(0.00001)
+        sample('death', 0)
+      } else {
+        const atRest = sample('death', 1)
+        expect(sample('death', 60)).toEqual(atRest)
+      }
+      expect(Math.abs(lowest(a.root))).toBeLessThan(0.015)
+      expect(new Box3().setFromObject(a.root, true).max.y).toBeLessThan(assetSpec(name).size[1] * 0.56)
+      a.dispose()
+    })
+    if (name.startsWith('animal.'))
+      it('plants the front foot at the game stalk speed', () => {
+        const a = make()
+        const legs: InstancedMesh[] = []
+        a.root.traverse((o) => {
+          if (o instanceof InstancedMesh) legs.push(o)
+        })
+        function ankle(phase: number) {
+          const t = phase * a.clipLength('walk')
+          a.setPose('walk', t)
+          a.root.position.z = t * (name === 'animal.velociraptor' ? 7 : 6)
+          a.root.updateMatrixWorld(true)
+          const matrix = new Matrix4(),
+            feet = legs[2]!
+          feet.getMatrixAt(0, matrix)
+          return new Vector3().setFromMatrixPosition(matrix.premultiply(feet.matrixWorld))
+        }
+        expect(ankle(0.02).distanceTo(ankle(0.18))).toBeLessThan(0.001)
+        a.dispose()
+      })
   })

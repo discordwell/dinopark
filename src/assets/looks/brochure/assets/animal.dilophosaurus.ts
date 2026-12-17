@@ -7,7 +7,7 @@ import { dark, loft, runner, sides } from '../pack-stock.ts'
 export default define('animal.dilophosaurus', (press) => {
   const azure = press.night ? '#769399' : '#14bdc4',
     flank = press.night ? '#c0835b' : '#f7811c'
-  const ember = press.night ? '#873637' : red
+  const ember = press.night ? '#ea4735' : red
   return runner(press, {
     hip: 0.825,
     scale: [1.615, 1.735, 2.017],

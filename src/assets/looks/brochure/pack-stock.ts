@@ -177,6 +177,21 @@ function fangs(m: Cut, s: number, lower: boolean) {
     m.tri(paper, b, c, tip)
     m.tri(paper, c, a, tip)
   }
+  // The side rows disappear along the sightline in the tunnel. Carry the
+  // teeth around the arc at the tip and leave a chipped gap on one side.
+  for (let i = 0; i < 2; i++) {
+    if (m.night && lower && s < 0 && i === 1) continue
+    const x = s * (0.024 + i * 0.048)
+    const z = (lower ? 0.403 : 0.486) - 0.013 * i
+    const y = lower ? 0.033 : -0.045
+    const tip: V = [0.94 * x, y + (lower ? 0.058 : -0.091) * (i ? 1.16 : 0.86), z - 0.017]
+    const a: V = [x - 0.022, y, z],
+      b: V = [x + 0.022, y, z],
+      c: V = [x, y, z - 0.035]
+    m.tri(paper, a, b, tip)
+    m.tri(paper, b, c, tip)
+    m.tri(paper, c, a, tip)
+  }
   m.surface = tile.enamel
 }
 
@@ -272,9 +287,9 @@ function face(m: Cut, jaw: Cut, d: Runner) {
             -s * 0.014,
             0.043,
             0,
-            m.night ? 0.022 : 0.061,
+            m.night ? 0.029 : 0.061,
             0.018,
-            m.night ? 0.02 : 0.059,
+            m.night ? 0.027 : 0.059,
             tiny ? 4 : 8,
           )
           m.surface = tile.enamel
@@ -385,9 +400,13 @@ function hindLegs(root: T.Group, press: Press, d: Runner) {
 // animals, move just the feathered forearms within the trunk submission.
 // Keep immutable bind positions so seeking never accumulates errors.
 function shoulders(m: Cut, d: Runner) {
-  const base = m.finish(false).geometry
-  const first = base.getAttribute('position').count
-  base.dispose()
+  // Tiny arms are rigid. Only the night cut lacks the day shadow range.
+  let first = 0
+  if (!d.tiny && m.night) {
+    const base = m.finish(false).geometry
+    first = base.getAttribute('position').count
+    base.dispose()
+  }
   const origins: V[] = sides.map((s) => [s * 0.179, 0.056, 0.429])
   for (const [i, s] of sides.entries()) {
     m.at(origins[i]!, 0, () => {
@@ -450,6 +469,7 @@ function shoulders(m: Cut, d: Runner) {
   const geo = trunk.geometry,
     pos = geo.getAttribute('position'),
     norm = geo.getAttribute('normal')
+  if (!m.night) first = geo.userData.casts
   const bindP = pos.clone(),
     bindN = norm.clone()
   const p = new T.Vector3(),
@@ -499,7 +519,12 @@ export function runner(press: Press, d: Runner) {
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const legs = hindLegs(balance, press, d)
-  const [walk, run] = d.periods
+  // In the breach walk is the pack's stalk. Measure the contact interval
+  // against the actor's 7 m/s (raptor) or 6 m/s advance, in world metres.
+  const walkContact = press.night ? (d.tiny ? 0.217 : 0.327) : 0.54
+  const walkReach = press.night ? 0.44 : 0.36
+  const walk = press.night ? (2 * walkReach * d.scale[2]) / (walkContact * (d.sickle ? 7 : 6)) : d.periods[0]
+  const run = d.periods[1]
   const lengths: Record<string, number> = {
     idle: d.tiny ? 1.2 : 2.6,
     walk,
@@ -512,7 +537,7 @@ export function runner(press: Press, d: Runner) {
   }
   const model = instance(root, lengths, (clip, t) => {
     const period = lengths[clip] ?? 1,
-      u = t / period,
+      u = clip === 'death' || clip === 'leap' || clip === 'attack' ? clamp(t / period) : t / period,
       a = tau * u
     const running = clip === 'run',
       walking = clip === 'walk',
@@ -530,14 +555,14 @@ export function runner(press: Press, d: Runner) {
     const breath = moving ? Math.cos(2 * a - 0.6) : Math.sin(a)
     const swing = moving ? Math.sin(a) : 0
     const watch = clip === 'idle' && press.night
-    const jawOpen = running ? 0.65 : walking ? 0.22 : watch ? 0.31 : press.night ? 0.12 : 0.045
+    const jawOpen = running ? 0.568 : walking ? 0.22 : watch ? 0.31 : press.night ? 0.12 : 0.045
     // Hips settle on the loaded foot. The tail counters trunk pitch so its
     // tip traces a second, slower arc when the snout goes down to feed.
     const dip = 0.205 * load + 0.105 * feed + 0.22 * stagger + 0.11 * fall
     const y = d.hip - dip + (running ? 0.064 : walking ? 0.039 : 0.018) * breath + 0.61 * jump
     const z = -0.102 - 0.105 * load + 0.09 * peck
     balance.rotation.z = (fall * PI) / 2
-    balance.position.y = 0.34 * fall
+    balance.position.y = (d.tiny ? 0.329 : 0.361) * fall + 0.043 * Math.sin(PI * fall)
     trunk.position.set(0, y, z)
     const pitch =
       0.02 +
@@ -568,24 +593,31 @@ export function runner(press: Press, d: Runner) {
     const lead = 0.047 * Math.cos(a + 0.8)
     const tilt = running ? -0.267 : walking ? -0.139 : watch ? -0.13 : 0.022
     head.rotation.set(
-      tilt + lead - 0.56 * load - 0.159 * jump + 0.28 * stagger - 0.42 * feed - 0.056 * peck + 0.236 * fall,
+      tilt +
+        lead -
+        0.56 * load +
+        (0.035 + 0.31 * flight) * jump +
+        0.28 * stagger -
+        0.42 * feed -
+        0.056 * peck +
+        0.236 * fall,
       glance + 0.19 * fall,
       (watch ? 0.154 : 0.04) * Math.cos(a) + 0.25 * stagger,
     )
     jaw.rotation.x =
       jawOpen +
       0.043 * Math.sin(a + 0.7) +
-      0.64 * load +
+      0.549 * load +
       0.72 * jump +
       feed * (0.05 + 0.29 * (1 - peck)) +
       0.33 * fall +
       0.1 * stagger
-    flap(0.19 * load + 0.95 * jump + 0.38 * Number(running) + 0.17 * stagger, 0.24 * swing)
+    flap(0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger, 0.33 * swing)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
-      const stance = running ? 0.309 : 0.54
+      const stance = running ? 0.309 : walkContact
       const { forward, lift, swing: travel } = step(u + (s === 1 ? 0.5 : 0), stance)
-      const stride = (running ? 0.494 : 0.36) * forward
+      const stride = (running ? 0.494 : walkReach) * forward
       const height = moving ? (running ? 0.36 : 0.17) * lift : jump * (0.202 + s * 0.095)
       const reach = (moving ? stride : s * 0.139) + 0.105 * load - 0.09 * peck + jump * (0.095 + s * 0.336)
       hip.position.set(s * 0.183, y, z)
@@ -603,6 +635,37 @@ export function runner(press: Press, d: Runner) {
   })
   model.setPose('idle', 0)
   return model
+}
+
+// During a fall the lowest point moves from boot to knee to chest.
+// Take that support in rig space, independent of the game root and scale.
+function restOnFloor(rig: T.Group) {
+  const matrix = new T.Matrix4()
+  let floor = Infinity
+  function visit(node: T.Object3D, parent: T.Matrix4) {
+    node.updateMatrix()
+    const local = parent.clone().multiply(node.matrix)
+    if (node instanceof T.Mesh) {
+      const points = node.geometry.getAttribute('position')
+      const count = node instanceof T.InstancedMesh ? node.count : 1
+      for (let copy = 0; copy < count; copy++) {
+        if (node instanceof T.InstancedMesh) {
+          node.getMatrixAt(copy, matrix)
+          matrix.premultiply(local)
+        } else matrix.copy(local)
+        const e = matrix.elements
+        for (let i = 0; i < points.count; i++) {
+          floor = Math.min(
+            floor,
+            e[1] * points.getX(i) + e[5] * points.getY(i) + e[9] * points.getZ(i) + e[13],
+          )
+        }
+      }
+    }
+    for (const child of node.children) visit(child, local)
+  }
+  visit(rig, new T.Matrix4())
+  rig.position.y -= floor
 }
 
 export interface Staff {
@@ -766,6 +829,8 @@ export function staff(press: Press, kit: Staff) {
   const down = new T.Vector3(0, -1, 0),
     line = new T.Vector3(),
     pole = new T.Vector3()
+  const target = new T.Vector3(),
+    inverse = new T.Quaternion()
   const wrist = new T.Vector3(),
     elbow = new T.Vector3()
   const lengths: Record<string, number> = {
@@ -775,6 +840,7 @@ export function staff(press: Press, kit: Staff) {
     death: 1.14,
     ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69 }),
   }
+  let floorAtRest: number | undefined
   const model = instance(root, lengths, (clip, t) => {
     const u = t / (lengths[clip] ?? 1)
     const running = clip === 'run',
@@ -794,7 +860,7 @@ export function staff(press: Press, kit: Staff) {
     const bob = moving ? -(running ? 0.042 : 0.023) * (1 + Math.cos(a * 2 - 1.7)) : 0.009 * Math.sin(a)
     const height = 0.885 + bob - 0.166 * lean - 0.037 * aim - 0.24 * brace - 0.04 * reach
     // Collapse over the knees, then settle prone, one arm stretched ahead.
-    pelvis.position.set(0, height * (1 - drop) + 0.156 * drop, 0.21 * lean)
+    pelvis.position.set(0, height * Math.cos((PI * drop) / 2) + 0.16 * drop, 0.21 * lean)
     pelvis.rotation.x = (drop * PI) / 2
     body.rotation.set(
       (running ? 0.199 : press.night ? 0.083 : 0.018) +
@@ -802,15 +868,16 @@ export function staff(press: Press, kit: Staff) {
         0.44 * lean -
         0.12 * kick +
         0.25 * brace -
-        0.086 * drop,
+        (press.night ? 0.097 : 0.032) * drop,
       0.114 * feet - 0.265 * aim - 0.25 * wave + 0.17 * reach - 0.31 * lean,
       0.028 * Math.sin(a) - 0.19 * brace - 0.096 * wave,
     )
+    head.position.z = 0.039 - 0.082 * drop
     head.rotation.set(
-      -body.rotation.x * 0.71 + 0.279 * reach + 0.045 * Math.cos(a) + 0.28 * drop,
+      -body.rotation.x * 0.71 + 0.279 * reach + 0.045 * Math.cos(a) - 0.067 * drop,
       0.269 * aim +
         (waiting ? 0.76 : clip === 'idle' ? 0.43 : 0.081) * Math.sin(a + 0.52) +
-        0.93 * drop -
+        0.61 * drop -
         0.16 * lean,
       0.043 * Math.sin(2 * a) + 0.18 * lean,
     )
@@ -818,10 +885,13 @@ export function staff(press: Press, kit: Staff) {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       hip.position.set(s * 0.108, 0, 0)
       const { forward, lift, swing } = step(u + (s > 0 ? 0.5 : 0), running ? 0.343 : 0.586)
+      // Keep the trailing boot in place through the tackle. The lead
+      // boot steps out, catches the weight, then pushes back off.
+      const lunge = s > 0 ? ease(lean * 1.59) : 0
       const leg = moving
         ? forward * (running ? 0.409 : 0.307)
-        : s * (0.102 + 0.096 * aim) + lean * (s * 0.274 - 0.21)
-      const rise = moving ? lift * (running ? 0.248 : 0.12) : 0
+        : s * (0.102 + 0.096 * aim) + 0.364 * lunge - 0.21 * lean
+      const rise = moving ? lift * (running ? 0.248 : 0.12) : 0.117 * Math.sin(PI * lunge)
       knee(
         hip,
         knot,
@@ -830,41 +900,47 @@ export function staff(press: Press, kit: Staff) {
         0.405,
         leg * (1 - drop),
         height - 0.09 - rise,
-        lift * Number(moving) * (0.762 - 0.87 * swing) - drop * 1.08,
+        lift * Number(moving) * (0.762 - 0.87 * swing),
       )
+      ankle.rotation.x = ankle.rotation.x * (1 - drop) - drop * 1.18
       hip.rotation.x *= 1 - drop
       knot.rotation.x *= 1 - drop
-      hip.rotation.z = s * (0.058 + lean * 0.14 + 0.068 * drop)
+      hip.rotation.z = s * (0.058 + lunge * 0.14 + 0.068 * drop)
     })
     if (rifle) {
       rifle.position.set(
-        0.081 + 0.058 * aim,
+        0.081 - 0.049 * aim,
         0.167 + 0.19 * aim + 0.034 * Number(waiting) - 0.018 * feet,
-        0.246 - 0.086 * kick + 0.046 * aim,
+        0.246 - 0.086 * kick + 0.024 * aim,
       )
       rifle.rotation.set(
         0.44 - 0.534 * aim - 0.27 * kick - 0.91 * Number(waiting) + 0.162 * feet,
-        -1.021 + 0.975 * aim - 0.163 * wave,
+        -1.021 + 1.286 * aim - 0.163 * wave,
         0.16 - 0.164 * aim,
         'YXZ',
       )
+      if (drop) {
+        // Let the stock fall away from the chest onto the paving.
+        rifle.position.lerp(target.set(0.633, 0.154, 0.093), drop)
+        rifle.rotation.set(0.44 - 2.011 * drop, -1.021 * (1 - drop), 0.16 * (1 - drop), 'YXZ')
+      }
       rifle.updateMatrix()
     }
     arms((s, chain) => {
       const upper = chain[0]!,
         lower = chain[1]!
       upper.position.set(s * (keeper ? 0.19 : 0.211), 0.392, 0)
-      if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.241).applyMatrix4(rifle.matrix)
+      if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.241 - aim * 0.074).applyMatrix4(rifle.matrix)
       else
         wrist.set(s * 0.211, 0.392 - Math.sqrt(0.576 ** 2 - (feet * 0.298) ** 2), -s * feet * 0.298 + 0.058)
-      if (s < 0 && wave) wrist.lerp(new T.Vector3(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
-      if (s > 0 && reach) wrist.lerp(new T.Vector3(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
-      if (s < 0 && lean) wrist.lerp(new T.Vector3(-0.253, 0.438, 0.572), lean)
-      if (fell) wrist.lerp(new T.Vector3(s > 0 ? 0.416 : -0.56, s > 0 ? 0.864 : 0.106, 0.092), drop)
+      if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
+      if (s > 0 && reach) wrist.lerp(target.set(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
+      if (s < 0 && lean) wrist.lerp(target.set(-0.253, 0.438, 0.572), lean)
+      if (fell) wrist.lerp(target.set(s > 0 ? 0.416 : -0.56, s > 0 ? 0.864 : 0.106, 0.092), drop)
       line.subVectors(wrist, upper.position)
       const half = Math.min(0.2998, line.length() * 0.5)
       line.normalize()
-      pole.set(s * (keeper ? 0.16 : 0.47), -1, -0.54)
+      pole.set(s * (keeper ? 0.16 : 0.47), -1, -0.54 + 0.47 * drop)
       pole.addScaledVector(line, -pole.dot(line)).normalize()
       elbow
         .copy(upper.position)
@@ -873,8 +949,15 @@ export function staff(press: Press, kit: Staff) {
       upper.quaternion.setFromUnitVectors(down, line.subVectors(elbow, upper.position).normalize())
       lower.position.set(0, -0.3, 0)
       lower.quaternion.setFromUnitVectors(down, line.subVectors(wrist, elbow).normalize())
-      lower.quaternion.premultiply(upper.quaternion.clone().invert())
+      lower.quaternion.premultiply(inverse.copy(upper.quaternion).invert())
     })
+    if (fell) {
+      if (p === 1 && floorAtRest !== undefined) pelvis.position.y = floorAtRest
+      else {
+        restOnFloor(pelvis)
+        if (p === 1) floorAtRest = pelvis.position.y
+      }
+    }
   })
   model.setPose('idle', 0)
   return model

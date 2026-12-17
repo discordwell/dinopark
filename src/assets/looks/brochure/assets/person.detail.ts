@@ -1,6 +1,6 @@
 import { define } from '../definition.ts'
-import { Cut, blue, cream, gold, ink, mint, paper, red, sea } from '../ink.ts'
-import { dark, sides, staff } from '../pack-stock.ts'
+import { Cut, cream, gold, ink, mint, paper, red, sea } from '../ink.ts'
+import { sides, staff } from '../pack-stock.ts'
 
 // In roster order. Keep a distinctive outline as well as a livery as
 // most of the sleeve colours separate into grey at the station.
