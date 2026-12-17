@@ -183,7 +183,8 @@ export function runToEnd(options: RunOptions): RunResult {
     const t = state.act === 'operations' ? ` ${clock(ticks.operations)}` : state.act === 'breach' ? ` ${clock(ticks.breach)}` : ''
     for (const event of next.events) {
       for (const key of tallyKeys(event)) counts[key] = (counts[key] ?? 0) + 1
-      const line = describe(next.state, event)
+      // Where it happened: before the tick, since a reload moves the player back to the save.
+      const line = describe(event.kind === 'hit' ? state : next.state, event)
       if (line) log.push(`[${state.act}${t}] ${line}`)
     }
     state = next.state

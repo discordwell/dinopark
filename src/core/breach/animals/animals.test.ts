@@ -154,14 +154,18 @@ function withPack(over: Partial<LevelPack>): BreachLevel {
 function withAnimal(species: SpeciesId, state: 'loose' | 'held'): BreachLevel {
   const grid = [...level.grid]
   const pen = penId(7)
-  for (let x = 20; x <= 23; x++) for (let y = 12; y <= 15; y++) grid[cell(x, y)] = state === 'loose' ? 'emptyPen' : 'heldPen'
+  const penSquare: SiteCell[] = []
+  for (let x = 20; x <= 23; x++) for (let y = 12; y <= 15; y++) {
+    grid[cell(x, y)] = state === 'loose' ? 'emptyPen' : 'heldPen'
+    penSquare.push(cell(x, y))
+  }
   const territory: SiteCell[] = []
   for (let x = 15; x <= 28; x++) for (let y = 7; y <= 19; y++) territory.push(cell(x, y))
   return {
     ...level,
     grid,
     packs: [],
-    animals: [...level.animals, { pen, species, state, cause: state === 'loose' ? { kind: 'fence', pen } : null }],
+    animals: [...level.animals, { pen, species, state, cause: { kind: 'fence', pen }, cells: penSquare }],
     territories: state === 'loose' ? [{ pen, cells: territory }] : [],
     relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen, kind: 'exhibit' }],
   }

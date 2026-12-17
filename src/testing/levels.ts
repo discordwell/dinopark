@@ -9,6 +9,7 @@
  */
 import type { BreachSnapshot, BreachState } from '../contract/breach.ts'
 import type { BreachLevel, CellKind } from '../contract/level.ts'
+import type { SiteCell } from '../contract/ids.ts'
 import { SITE, CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { PLAYER } from '../core/data/breach.ts'
@@ -28,6 +29,8 @@ export function corridorLevel(): BreachLevel {
   const stationCorner = { x: 10 * m, z: 10 * m }
   const tour = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((x) => cell(x, 10))
   const headlinePen = penId(0)
+  const penSquare: SiteCell[] = []
+  for (let y = 3; y <= 7; y++) for (let x = 8; x <= 12; x++) penSquare.push(cell(x, y))
   return {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -39,7 +42,7 @@ export function corridorLevel(): BreachLevel {
     strongpoint: cell(15, 10),
     lab: cell(20, 15),
     headline: { pen: headlinePen, species: 'tyrannosaurus', alpha: false, strength: 3 },
-    animals: [{ pen: headlinePen, species: 'tyrannosaurus', state: 'headline', cause: { kind: 'headline' } }],
+    animals: [{ pen: headlinePen, species: 'tyrannosaurus', state: 'headline', cause: { kind: 'headline' }, cells: penSquare }],
     territories: [],
     tunnels: [],
     relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit' }],
