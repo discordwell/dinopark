@@ -114,9 +114,12 @@ export const PLAN_LOOK = {
   /**
    * The site's verge (art/ingame, brochure.md "Outside ring"): the paved approach from the verge's
    * opening to the visitor center, `approachWidth` metres wide and as deep as a cell less the hall's
-   * depth (`hallDepthPerScale` metres at its scale), just above the meadow.
+   * depth (`hallDepthPerScale` metres at its scale), just above the meadow. The way in goes on out
+   * through the opening as a road `roadCells` cells long into the country, lamps either side every
+   * cell `lampOffset` metres off its edge, and the park's sign (Pip) `signOffset` metres off its east
+   * edge one cell out, so the pad reads as the way in (round four: "a blank sand pad").
    */
-  verge: { approachWidth: 22, hallDepthPerScale: 15, approachY: 0.025 },
+  verge: { approachWidth: 22, hallDepthPerScale: 15, approachY: 0.025, roadCells: 5, lampOffset: 2.5, signOffset: 7 },
   /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
   ghostBadOpacity: 0.9,
   ghostOkOpacity: 0.6,

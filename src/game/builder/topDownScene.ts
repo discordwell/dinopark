@@ -157,8 +157,17 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     const tile = (key: string, asset: EntityView['asset'], x: number, y: number, z: number, more: Partial<EntityView>): EntityView => ({ key, asset, at: { x, y, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more })
     const out = vergeTiles(site.width, site.height, gate).map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
     if (hall) {
-      const gap = M - PLAN_LOOK.verge.hallDepthPerScale * hall.scale
-      out.push(tile('verge:approach', 'ground.path', hall.at.x, PLAN_LOOK.verge.approachY, D - gap / 2, { length: PLAN_LOOK.verge.approachWidth, scale: gap / M, variant: 0 }))
+      const { approachWidth, approachY, hallDepthPerScale, roadCells, lampOffset, signOffset } = PLAN_LOOK.verge
+      const gap = M - hallDepthPerScale * hall.scale
+      out.push(tile('verge:approach', 'ground.path', hall.at.x, approachY, D - gap / 2, { length: approachWidth, scale: gap / M, variant: 0 }))
+      // The way in: the road through the opening and on into the country, lamps either side, the park's sign at the gate.
+      for (let k = 0; k < roadCells; k++) {
+        const z = D + (k + 0.5) * M
+        out.push(tile(`verge:road:${k}`, 'ground.path', hall.at.x, approachY, z, { length: approachWidth, scale: 1, variant: 0 }))
+        if (k === 0) continue
+        for (const side of [-1, 1]) out.push(tile(`verge:lamp:${k}:${side}`, 'prop.lamp', hall.at.x + side * (approachWidth / 2 + lampOffset), 0, z, { facing: side > 0 ? -Math.PI / 2 : Math.PI / 2 }))
+      }
+      out.push(tile('verge:sign', 'prop.sign.exhibit', hall.at.x + approachWidth / 2 + signOffset, 0, D + 1.5 * M, { facing: 0 }))
     }
     verge = { gate, entities: out }
     return out
@@ -438,8 +447,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       drawGlows(commandCenters, seconds)
       drawWatched(pens)
       drawMarks(marks)
-      // A pen's name only close in: from afar the names pile on one another, and the animal and the number on its ground say which pen it is.
-      drawLabels(halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin ? labels.filter((l) => !l.kind.split(' ').includes('pen')) : labels)
+      // A pen's name and the walk's stop numbers only close in: from afar they pile on one another in the
+      // middle (round four, 960x540), and the number printed on each pen's ground says which pen it is.
+      const afar = halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin
+      drawLabels(afar ? labels.filter((l) => !l.kind.split(' ').some((k) => k === 'pen' || k === 'stop')) : labels)
     },
     hover() {
       const h = pointer.hover()

@@ -510,18 +510,21 @@ export const mountBuilder: MountBuilder = (host) => {
   /**
    * R36: the first large predator's arrival. The view glides to its pen, the panels step aside, and
    * the animal stands doing nothing much, turning its head slowly round; a pause, then the owner's
-   * line. A few seconds, once a run; any click skips straight to the line.
+   * line. A few seconds, once a run; any click skips straight to the line. The first animal fed by
+   * hand (R50) has the same beat at its deck, and the owner's third line (`fed`).
    */
-  let beat: { pen: PenPlan; t: number } | null = null
+  let beat: { pen: PenPlan; t: number; kind: 'arrival' | 'fed' } | null = null
   const beatLength = () => PLAN_LOOK.arrival.glideSeconds + ADVISOR_TIMING.beatSeconds
   const endBeat = () => {
     if (!beat) return
+    const { kind } = beat
     beat = null
     host.overlay.classList.remove('dp-beat')
     window.removeEventListener('pointerdown', skipBeat, true)
     // The view goes back to the park as it was (first-timer, 2026-12-17: the close-up stayed until zoomed out by hand).
     scene?.glideBack(PLAN_LOOK.arrival.glideSeconds)
-    advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, 0, 'dry')
+    if (kind === 'arrival') advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, 0, 'dry')
+    else once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds, 0, 'pleased')
   }
   const skipBeat = (e: Event) => {
     // A click on the park only ends the beat (it places nothing); a click on a panel also does what it says.
@@ -531,18 +534,18 @@ export const mountBuilder: MountBuilder = (host) => {
     }
     endBeat()
   }
-  const startBeat = (pen: PenPlan) => {
-    beat = { pen, t: 0 }
+  const startBeat = (pen: PenPlan, kind: 'arrival' | 'fed') => {
+    beat = { pen, t: 0, kind }
     host.overlay.classList.add('dp-beat')
     // In the capture phase, before the park's pointer sees the press.
     window.addEventListener('pointerdown', skipBeat, true)
     if (!scene) return
-    const at = scene.animalAt(pen)
+    const at = kind === 'fed' && pen.feeding ? pen.feeding : scene.animalAt(pen)
     scene.glide(at.x, at.z, PLAN_LOOK.arrival.step, PLAN_LOOK.arrival.glideSeconds)
   }
-  /** The animal in its pen while the beat lasts: standing, its head (the whole animal, from above) turning slowly. */
+  /** The animal in its pen while the arrival's beat lasts: standing, its head (the whole animal, from above) turning slowly; one fed by hand goes on eating. */
   const beatPose = (): NonNullable<PlanFrame['posed']> => {
-    if (!beat) return []
+    if (!beat || beat.kind !== 'arrival') return []
     const { turnRadians, facing } = PLAN_LOOK.arrival
     const k = Math.min(1, beat.t / beatLength())
     return [{ key: beat.pen.animal, facing: facing - turnRadians / 2 + turnRadians * (k * k * (3 - 2 * k)), clip: 'idle', clipTime: beat.t * 0.6 }]
@@ -558,7 +561,7 @@ export const mountBuilder: MountBuilder = (host) => {
           // The first large predator: a beat with the animal in view, then the owner's line.
           if (!said.has('underwhelmed')) {
             said.add('underwhelmed')
-            startBeat(p)
+            startBeat(p, 'arrival')
           }
         } else advisor.react(ARRIVAL_LINES[p.species], ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
       }
@@ -573,8 +576,14 @@ export const mountBuilder: MountBuilder = (host) => {
       const seat = v.commandCenters.find((c) => c.occupied)
       if (was && seat && was.corner !== seat.corner) scene?.glide(seat.x, seat.z, Infinity, PLAN_LOOK.seatMove.glideSeconds)
       for (const l of seatLines(previous, v)) once('seatNear', l.text, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
-      // R50: the owner's line naming a diplodocus waits until the park has one.
-      if (expectLineOn() && previous.pensOnWalk <= 1 && v.pensOnWalk > 1) once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds)
+      // R50: the owner's line naming a diplodocus that eats from guests' hands waits for that moment: the
+      // first animal fed by hand from a deck, with the view gliding to it as for the tyrannosaur.
+      const before = previous
+      const fed = v.pens.find((p) => p.feeding !== null && !before.pens.some((q) => q.pen === p.pen && q.feeding !== null))
+      if (fed && expectLineOn() && !beat && !said.has('fed')) {
+        said.add('fed')
+        startBeat(fed, 'fed')
+      }
     }
     previous = v
   }
