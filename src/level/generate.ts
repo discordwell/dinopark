@@ -136,13 +136,6 @@ interface Site {
   readonly doors: ReturnType<typeof buildingDoors>
   /** Per cell, from it: the cells one step away and what the step costs, over the whole site. */
   readonly adj: Adjacency
-  /**
-   * The same over the park's own network only: the walk, service roads, stations, building doors
-   * and open keeper tunnels. Section 4's worked numbers (Dana "10 cells from the door", the
-   * sprawling park's 12 and 6, the tours of 26 and 33 cells) are all measured along it, so the
-   * generator's walking distances use it first and the whole site only for a cell off it.
-   */
-  readonly netAdj: Adjacency
 }
 
 function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { readonly tunnels: BreachLevel['tunnels'] } {
@@ -221,46 +214,45 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
     return { pen: t.pen, labDoor, hatch, lengthCells, open }
   })
   for (const list of adj) list.sort((a, b) => a.to - b.to)
-  const network = new Set<SiteCell>([...networkCells(park), ...park.stations])
-  for (const d of Object.values(doors)) network.add(d.inside).add(d.outside)
-  for (const v of park.views) if (v.kind === 'glass') for (const c of v.cells) network.add(c)
-  for (const t of tunnels) if (t.open) network.add(t.labDoor).add(t.hatch)
-  const netAdj = adj.map((list, a) => (network.has(a as SiteCell) ? list.filter((e) => network.has(e.to)) : []))
-  return { grid, doors, adj, netAdj, tunnels }
+  return { grid, doors, adj, tunnels }
 }
 
-interface Paths {
-  readonly dist: Float64Array
-  readonly prev: Int32Array
-}
-
-/** Dijkstra over the site's cells. Ties go to the lower cell index, both in the order cells settle and in the step a path takes. */
-function pathsFrom(adj: Adjacency, source: SiteCell): Paths {
+/**
+ * Walking distance from every cell to `target`: Dijkstra over the reversed steps, since a step
+ * costs what the cell it enters costs and so a leg and its reverse can differ.
+ */
+function distancesTo(adj: Adjacency, target: SiteCell): Float64Array {
+  const into: { from: SiteCell; cost: number }[][] = Array.from({ length: CELLS }, () => [])
+  adj.forEach((list, from) => {
+    for (const { to, cost } of list) into[to]?.push({ from: from as SiteCell, cost })
+  })
   const dist = new Float64Array(CELLS).fill(Infinity)
-  const prev = new Int32Array(CELLS).fill(-1)
   const done = new Uint8Array(CELLS)
-  dist[source] = 0
+  dist[target] = 0
   for (;;) {
     let u = -1
     for (let i = 0; i < CELLS; i++) if (!done[i] && dist[i] !== Infinity && (u < 0 || (dist[i] as number) < (dist[u] as number))) u = i
     if (u < 0) break
     done[u] = 1
-    for (const { to, cost } of adj[u] ?? []) {
+    for (const { from, cost } of into[u] ?? []) {
       const d = (dist[u] as number) + cost
-      if (d < (dist[to] as number) || (d === dist[to] && u < (prev[to] as number))) {
-        dist[to] = d
-        prev[to] = u
-      }
+      if (d < (dist[from] as number)) dist[from] = d
     }
   }
-  return { dist, prev }
+  return dist
 }
 
-function routeTo(paths: Paths, to: SiteCell): SiteCell[] {
-  if (paths.dist[to] === Infinity) return []
-  const out: SiteCell[] = []
-  for (let c = to as number; c >= 0; c = paths.prev[c] as number) out.push(c as SiteCell)
-  return out.reverse()
+/** Section 4: among equal shortest paths, each step moves to the lowest-index cell still on one. */
+function route(adj: Adjacency, toTarget: Float64Array, from: SiteCell, target: SiteCell): SiteCell[] {
+  if (toTarget[from] === Infinity) return []
+  const out: SiteCell[] = [from]
+  for (let at = from; at !== target; ) {
+    const next = (adj[at] ?? []).find((e) => e.cost + (toTarget[e.to] as number) === toTarget[at])
+    if (!next) throw new Error(`generate: no step on from cell ${at}`)
+    at = next.to
+    out.push(at)
+  }
+  return out
 }
 
 // ---------------------------------------------------------------- the tour (step 9)
@@ -280,29 +272,28 @@ interface Tour {
   /** Waypoint cells in walking order, each with the candidate it is (or null for a station). */
   readonly order: readonly { readonly cell: SiteCell; readonly relay: Candidate | null }[]
   readonly cells: readonly SiteCell[]
+  /** Walking distance, the estimate's tour cells. */
+  readonly distance: number
   readonly minutes: number
   readonly covered: number
   readonly thrill: number
 }
 
 /**
- * Held-Karp: the cheapest order from the start through every waypoint (0..n-1) to the end. Among
- * orders of equal cost it takes the one whose waypoints, read in visiting order, have the lowest
- * `rank` first; the generator ranks relays by their moments' order on the walk, so a tie walks the
- * park in the guests' order. Past LEVEL.heldKarpMaxWaypoints it falls back to nearest-first.
+ * Held-Karp: every cheapest order from the start through every waypoint (0..n-1) to the end. Step 9
+ * breaks ties among them by coverage and then by waypoint cells, which needs the whole set. Past
+ * LEVEL.heldKarpMaxWaypoints it falls back to one nearest-first order, ties to the lower index.
  */
-function cheapestOrder(
+function cheapestOrders(
   n: number,
   fromStart: (j: number) => number,
   between: (i: number, j: number) => number,
   toEnd: (j: number) => number,
-  rank: (j: number) => number,
-): number[] {
-  const all = Array.from({ length: n }, (_, i) => i).sort((a, b) => rank(a) - rank(b))
-  if (n === 0) return []
+): number[][] {
+  if (n === 0) return [[]]
   if (n > LEVEL.heldKarpMaxWaypoints) {
     const out: number[] = []
-    const left = new Set(all)
+    const left = new Set(Array.from({ length: n }, (_, i) => i))
     let at = -1
     while (left.size > 0) {
       const cost = (j: number): number => (at < 0 ? fromStart(j) : between(at, j))
@@ -312,7 +303,7 @@ function cheapestOrder(
       left.delete(best)
       at = best
     }
-    return out
+    return [out]
   }
   // rest[mask * n + j]: the cheapest way on from j, having visited `mask` (j in it), to the end.
   const full = (1 << n) - 1
@@ -330,26 +321,15 @@ function cheapestOrder(
       rest[mask * n + j] = best
     }
   }
-  // Walk forward, taking at each step the lowest-ranked waypoint that keeps the total cheapest.
-  const out: number[] = []
-  let mask = 0
-  let at = -1
-  while (mask !== full) {
-    let pick = -1
-    let pickCost = Infinity
-    for (const k of all) {
-      if (mask & (1 << k)) continue
-      const c = (at < 0 ? fromStart(k) : between(at, k)) + (rest[(mask | (1 << k)) * n + k] as number)
-      if (c < pickCost) {
-        pick = k
-        pickCost = c
-      }
-    }
-    if (pick < 0) pick = all.find((k) => !(mask & (1 << k))) as number
-    out.push(pick)
-    mask |= 1 << pick
-    at = pick
+  const on = (at: number, k: number, mask: number): number => (at < 0 ? fromStart(k) : between(at, k)) + (rest[(mask | (1 << k)) * n + k] as number)
+  const out: number[][] = []
+  const walk = (mask: number, at: number, order: number[]): void => {
+    if (mask === full) return void out.push(order)
+    let best = Infinity
+    for (let k = 0; k < n; k++) if (!(mask & (1 << k))) best = Math.min(best, on(at, k, mask))
+    for (let k = 0; k < n; k++) if (!(mask & (1 << k)) && on(at, k, mask) === best) walk(mask | (1 << k), k, [...order, k])
   }
+  walk(0, -1, [])
   return out
 }
 
@@ -381,23 +361,26 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // Steps 3 and 4: the grid and the tunnels.
   const site = buildSite(ctx, animals)
   const { grid, doors } = site
-  const door = doors.bunker.outside
-  const memo = new Map<SiteCell, { readonly net: Paths; readonly all: Paths }>()
-  const pathsAt = (c: SiteCell): { readonly net: Paths; readonly all: Paths } => {
-    let p = memo.get(c)
-    if (!p) {
-      p = { net: pathsFrom(site.netAdj, c), all: pathsFrom(site.adj, c) }
-      memo.set(c, p)
+  // Step 3 calls the bunker's cell, where you start, the door: section 4's distances "from the door"
+  // (the linear park's stations 12 and 7 cells away, section 9's 5 and 2) are measured from it. The
+  // level's `door` field stays the cell outside, the restart point the contract and the view use.
+  const door = doors.bunker.inside
+  const memo = new Map<SiteCell, Float64Array>()
+  const toward = (target: SiteCell): Float64Array => {
+    let d = memo.get(target)
+    if (!d) {
+      d = distancesTo(site.adj, target)
+      memo.set(target, d)
     }
-    return p
+    return d
   }
   /**
    * Walking from `a` to `b`: the cheapest 4-connected path over every walkable cell at section 4's
    * step costs, open ground included (the referee's reading; the network-first walk this unit
    * first used matched the older worked numbers, which the referee recomputed on the whole site).
    */
-  const leg = (a: SiteCell, _b: SiteCell): Paths => pathsAt(a).all
-  const walking = (a: SiteCell, b: SiteCell): number => leg(a, b).dist[b] as number
+  const walking = (a: SiteCell, b: SiteCell): number => toward(b)[a] as number
+  const legCells = (a: SiteCell, b: SiteCell): SiteCell[] => route(site.adj, toward(b), a, b)
 
   // Step 5: territories of loose large animals other than the headline (r70).
   const territories = animals
@@ -439,7 +422,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const withYou = [ctx.companion, ...survivors.filter((m) => !scattered.some((s) => s.member === m))]
   const stations = park.stations.map((cell) => ({ cell, waiting: scattered.filter((s) => s.station === cell).map((s) => s.member) }))
 
-  // Step 7: candidate relays, one per moment; each exhibit's best moment is its `exhibit` relay.
+  // Step 7 (R20): every moment on the walk holds a relay, one per cell; an exhibit's best moment is
+  // its `exhibit` relay, the others `moment` relays.
   const views = new Map(park.views.map((v) => [v.id, v]))
   const best = new Map<PenId, number>()
   for (const m of [...ctx.ratings.moments].sort((a, b) => a.order - b.order)) {
@@ -448,17 +432,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (!bm || m.thrill > bm.thrill) best.set(m.pen, m.order)
   }
   const strongpoint = doors.strongpoint.inside
+  const taken = new Set<SiteCell>()
   const candidates: Candidate[] = [...ctx.ratings.moments]
     .sort((a, b) => a.order - b.order)
     .flatMap((m) => {
       const view = views.get(m.view)
       if (!view) return []
       const cell = relayCellOf(view)
-      const kind: LevelRelay['kind'] = best.get(m.pen) === m.order ? 'exhibit' : 'padding'
+      if (taken.has(cell)) return []
+      taken.add(cell)
+      const kind: LevelRelay['kind'] = best.get(m.pen) === m.order ? 'exhibit' : 'moment'
       return [{ order: m.order, cell, view: m.view, pen: m.pen, thrill: m.thrill, kind }]
     })
-    // Step 10: drop any relay the tour cannot reach.
+    // Drop any relay the tour cannot reach.
     .filter((c) => walking(door, c.cell) !== Infinity && walking(c.cell, strongpoint) !== Infinity)
+  const relaySet = capRelays(candidates, LEVEL.relays.max)
 
   // Step 8: the pack count, which does not depend on the relays (r78, r79).
   const crowdPacks = Math.floor(park.ipo.valuationM / PACK_SPAWNS.valuationPerCrowdPackM)
@@ -473,56 +461,55 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     PACK_SPAWNS.labPacks + crowdPacks + huntingPacks + looseFodder.reduce((s, f) => s + f.packs, 0) + incidents.length * PACK_SPAWNS.perIncident
 
   // Step 9: a tour and its estimate for one relay set.
-  const publicCells = new Set<SiteCell>([...park.walk, ...park.views.flatMap((v) => v.cells), ...buildingCells('visitorCenter', park.visitorCenter)])
+  // Step 9: the walk's cells, viewing points and glass; the visitor center's cells are blocked and do not count.
+  const publicCells = new Set<SiteCell>([...park.walk, ...park.views.flatMap((v) => v.cells)])
+  // R20: a public cell is covered when the tour walks it or a cell beside it.
+  const coveredBy = (cells: readonly SiteCell[]): number => {
+    const near = new Set<SiteCell>()
+    for (const c of cells) for (const n of [c, ...neighbours(c)]) if (publicCells.has(n)) near.add(n)
+    return near.size
+  }
   const waitingStations = stations.filter((s) => s.waiting.length > 0).map((s) => s.cell)
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.map((cell) => ({ cell, relay: null }))]
-    const order = cheapestOrder(
+    const cellOf = (j: number): SiteCell => (points[j] as { cell: SiteCell }).cell
+    // Among equal orders, the one whose paths cover more public cells, then the one whose waypoint
+    // cells read lowest, first difference first.
+    let best: { order: number[]; cells: SiteCell[]; covered: number } | null = null
+    for (const order of cheapestOrders(
       points.length,
-      (j) => walking(door, (points[j] as { cell: SiteCell }).cell),
-      (i, j) => walking((points[i] as { cell: SiteCell }).cell, (points[j] as { cell: SiteCell }).cell),
-      (j) => walking((points[j] as { cell: SiteCell }).cell, strongpoint),
-      (j) => points[j]?.relay?.order ?? candidates.length + (points[j]?.cell ?? 0),
-    ).map((j) => points[j] as { cell: SiteCell; relay: Candidate | null })
-    const cells: SiteCell[] = [door]
-    let at = door
-    for (const stop of [...order.map((o) => o.cell), strongpoint]) {
-      cells.push(...routeTo(leg(at, stop), stop).slice(1))
-      at = stop
+      (j) => walking(door, cellOf(j)),
+      (i, j) => walking(cellOf(i), cellOf(j)),
+      (j) => walking(cellOf(j), strongpoint),
+    )) {
+      const cells: SiteCell[] = [door]
+      let at = door
+      for (const stop of [...order.map(cellOf), strongpoint]) {
+        cells.push(...legCells(at, stop).slice(1))
+        at = stop
+      }
+      const covered = coveredBy(cells)
+      const lower = (): boolean => {
+        if (!best) return true
+        for (let k = 0; k < order.length; k++) if (cellOf(order[k] as number) !== cellOf(best.order[k] as number)) return cellOf(order[k] as number) < cellOf(best.order[k] as number)
+        return false
+      }
+      if (!best || covered > best.covered || (covered === best.covered && lower())) best = { order, cells, covered }
     }
-    const steps = cells.length - 1
-    const covered = new Set(cells.filter((c) => publicCells.has(c))).size
-    return { set, order, cells, minutes: estimateMinutes(steps, packCount, set.length), covered, thrill: set.reduce((s, c) => s + c.thrill, 0) }
+    const chosen = best as { order: number[]; cells: SiteCell[]; covered: number }
+    const order = chosen.order.map((j) => points[j] as { cell: SiteCell; relay: Candidate | null })
+    // Tour cells are the tour's walking distance (step 9): the legs' summed step costs.
+    let distance = 0
+    let from = door
+    for (const stop of [...order.map((o) => o.cell), strongpoint]) {
+      distance += walking(from, stop)
+      from = stop
+    }
+    return { set, order, cells: chosen.cells, distance, minutes: estimateMinutes(distance, packCount, set.length), covered: chosen.covered, thrill: set.reduce((s, c) => s + c.thrill, 0) }
   }
 
-  // Step 10: relay selection (r76, R11).
-  const exhibits = candidates.filter((c) => c.kind === 'exhibit')
-  const paddings = candidates.filter((c) => c.kind === 'padding')
-  const headlineRelay = exhibits.find((c) => c.pen === headline.pen)
-  const sets: Candidate[][] = []
-  if (tourOf(exhibits).minutes > LEVEL.minutes.max) {
-    for (const sub of subsets(exhibits, exhibits.length)) {
-      if (sub.length >= Math.min(LEVEL.relays.min, exhibits.length) && (!headlineRelay || sub.includes(headlineRelay))) sets.push(sub)
-    }
-  } else {
-    for (const extra of subsets(paddings, Math.max(0, LEVEL.relays.max - exhibits.length))) {
-      sets.push([...exhibits, ...extra].sort((a, b) => a.order - b.order))
-    }
-  }
-  const sized = sets.filter((s) => s.length >= LEVEL.relays.min && s.length <= LEVEL.relays.max)
-  const offBand = (t: Tour): number => Math.max(0, LEVEL.minutes.min - t.minutes, t.minutes - LEVEL.minutes.max)
-  const better = (a: Tour, b: Tour): boolean => {
-    if (offBand(a) !== offBand(b)) return offBand(a) < offBand(b)
-    if (a.covered !== b.covered) return a.covered > b.covered
-    if (a.thrill !== b.thrill) return a.thrill > b.thrill
-    return compareIds(a.set, b.set) < 0
-  }
-  let chosen: Tour | null = null
-  for (const s of sized.length > 0 ? sized : sets) {
-    const t = tourOf(s)
-    if (!chosen || better(t, chosen)) chosen = t
-  }
-  const tour = chosen ?? tourOf([])
+  // Step 10 (R20): the tour through every relay; no relay is added or dropped to fit a band of minutes.
+  const tour = tourOf(relaySet)
 
   // Relays in tour order; a relay's id is its place in that order (`relaysOn` is by id).
   const visited = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
@@ -566,7 +553,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // The roll call (r66, R5).
   const rollCall = rollCallLines(ctx, door, withYou, scattered, culled, nameOf)
 
-  const tourCells = tour.cells.length - 1
+  const tourCells = tour.distance
   const touredPublic = tour.covered
   const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
   const geometry = buildGeometry(park, grid, CELL_WORLD_METRES)
@@ -576,7 +563,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     seed,
     cellWorldMetres: CELL_WORLD_METRES,
     grid,
-    door,
+    door: doors.bunker.outside,
     bunker: park.bunker,
     strongpoint,
     lab: park.lab,
@@ -603,22 +590,19 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
 // ---------------------------------------------------------------- helpers
 
-/** Every subset of `items` with at most `max` members, smaller first, in item order. */
-function subsets<T>(items: readonly T[], max: number): T[][] {
-  const out: T[][] = [[]]
-  for (const item of items) {
-    const grown = out.filter((s) => s.length < max).map((s) => [...s, item])
-    out.push(...grown)
+/**
+ * R20: at most `max` relays. Over it, drop the lowest-thrill moment (the later on the walk on a tie)
+ * of an exhibit that keeps another, until the set fits or every exhibit is down to one.
+ */
+export function capRelays<T extends { readonly pen: PenId; readonly thrill: number; readonly order: number }>(moments: readonly T[], max: number): T[] {
+  const kept = [...moments]
+  while (kept.length > max) {
+    const spare = kept.filter((c) => kept.some((o) => o !== c && o.pen === c.pen))
+    const drop = spare.sort((a, b) => a.thrill - b.thrill || b.order - a.order)[0]
+    if (!drop) break
+    kept.splice(kept.indexOf(drop), 1)
   }
-  return out.sort((a, b) => a.length - b.length)
-}
-
-/** Lower relay ids first: compare the sorted moment orders, element by element. */
-function compareIds(a: readonly Candidate[], b: readonly Candidate[]): number {
-  const x = a.map((c) => c.order).sort((p, q) => p - q)
-  const y = b.map((c) => c.order).sort((p, q) => p - q)
-  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return (x[i] as number) - (y[i] as number)
-  return x.length - y.length
+  return kept
 }
 
 const clampStrength = (s: number): 1 | 2 | 3 => (s <= 1 ? 1 : s >= 3 ? 3 : 2)

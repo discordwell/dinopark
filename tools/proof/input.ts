@@ -10,6 +10,8 @@ import type { BuilderCommand } from '../../src/contract/builder.ts'
 import type { GameState } from '../../src/contract/game.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
 import type { ScreenView } from '../../src/contract/view.ts'
+import type { ParkState } from '../../src/contract/park.ts'
+import { FENCES } from '../../src/core/data/parts.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 
@@ -37,7 +39,8 @@ function freeMap(page: Page): Promise<Box> {
       left: (left?.right ?? 0) + 12,
       right: (right?.left ?? innerWidth) - 12,
       top: (top?.bottom ?? 0) + 12,
-      bottom: Math.min(bottom?.top ?? innerHeight, help?.top ?? innerHeight) - 12,
+      // The bottom panel grows with the ghost's sentences: keep well clear of where it may reach.
+      bottom: Math.min(bottom?.top ?? innerHeight, help?.top ?? innerHeight, innerHeight - 170) - 12,
     }
   })
 }
@@ -52,6 +55,9 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
     case 'placeView':
     case 'placeStation':
       return command.cell
+    case 'setTier':
+    case 'inspect':
+      return null
     case 'extendWalk':
     case 'placeGlass':
       return command.cells.at(-1) ?? null
@@ -60,35 +66,68 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
   }
 }
 
-async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
-  await page.mouse.move(x, y)
-  await step(page, 0)
-  const v = await view(page)
-  if (v.screen !== 'builder' || !v.view.ghost) return null
-  const command = (v.view.ghost as { command?: BuilderCommand }).command
-  const cell = hoverOf(command)
-  return cell === null || !command ? null : { cell, command }
+async function hovered(page: Page, x: number, y: number): Promise<Hover | null> {
+  // A move to where the pointer already is sends no event; nudge it so the builder sees a hover.
+  for (const dx of [0, 1, -1]) {
+    await page.mouse.move(x + dx, y)
+    await step(page, 0)
+    const v = await view(page)
+    if (v.screen !== 'builder' || !v.view.ghost) continue
+    const command = (v.view.ghost as { command?: BuilderCommand }).command
+    const cell = hoverOf(command)
+    if (cell !== null && command) return { cell, command }
+  }
+  return null
 }
 
+type Hover = { cell: SiteCell; command: BuilderCommand }
+type Frame = { cx: number; cy: number; a: Hover; b: Hover; c: Hover; bx: number; cy2: number }
+
 /**
- * Moves the pointer until the held tool's ghost stands on `cell`, panning the map by a drag when
- * the cell is under a panel. Returns the point and the ghost's command there.
+ * A point on the site with a sample 40 px to its side and 40 px above or below it, trying the
+ * middle of the free map first and then a grid over it. Near the site's edge one side of a point
+ * is off the map, so the sample goes to the other side.
+ */
+async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
+  const mid = { x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2 }
+  const points = [mid]
+  for (let i = 1; i <= 4; i++) for (let k = 1; k <= 3; k++) {
+    points.push({ x: free.left + ((free.right - free.left) * i) / 5, y: free.top + ((free.bottom - free.top) * k) / 4 })
+  }
+  for (const { x: cx, y: cy } of points) {
+    const a = await hovered(page, cx, cy)
+    if (!a) continue
+    const right = await hovered(page, cx + 40, cy)
+    const bx = right ? 40 : -40
+    const b = right ?? (await hovered(page, cx - 40, cy))
+    const down = await hovered(page, cx, cy + 40)
+    const cy2 = down ? 40 : -40
+    const c = down ?? (await hovered(page, cx, cy - 40))
+    if (b && c) return { cx, cy, a, b, c, bx, cy2 }
+  }
+  return null
+}
+
+/** Which way a drag pans the map, learnt the first time a drag moves the target away. */
+let panSign = 1
+
+/**
+ * Moves the pointer until the held tool's ghost stands on `cell`, zooming out or dragging the map
+ * when the cell is under a panel. Returns the point and the ghost's command there.
  */
 export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
   const tx = cellX(cell)
   const ty = cellY(cell)
-  for (let pan = 0; pan < 4; pan++) {
+  for (let zoom = 0; zoom < 10; zoom++) {
     const free = await freeMap(page)
-    const cx = (free.left + free.right) / 2
-    const cy = (free.top + free.bottom) / 2
-    // Three samples give the local map from screen to cells; then step toward the target.
-    const a = await hovered(page, cx, cy)
-    const b = await hovered(page, cx + 40, cy)
-    const c = await hovered(page, cx, cy + 40)
-    if (!a || !b || !c) throw new Error('the map shows no ghost under the pointer; is a tool held?')
+    // Three samples give the local map from screen to cells; then step toward the target. The
+    // middle of the free map may be off the site after a pan: then start from a point that is on it.
+    const found = await sampleFrom(page, free)
+    if (!found) throw new Error('the map shows no ghost under the pointer; is a tool held?')
+    const { cx, cy, a, b, c, bx, cy2 } = found
     const j = [
-      [(cellX(b.cell) - cellX(a.cell)) / 40, (cellX(c.cell) - cellX(a.cell)) / 40],
-      [(cellY(b.cell) - cellY(a.cell)) / 40, (cellY(c.cell) - cellY(a.cell)) / 40],
+      [(cellX(b.cell) - cellX(a.cell)) / bx, (cellX(c.cell) - cellX(a.cell)) / cy2],
+      [(cellY(b.cell) - cellY(a.cell)) / bx, (cellY(c.cell) - cellY(a.cell)) / cy2],
     ] as const
     const det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
     if (Math.abs(det) < 1e-6) throw new Error('cannot read the map scale from the pointer')
@@ -106,13 +145,23 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
       if (!next) break
       at = next
     }
-    // Under a panel: drag the ground so the target point comes to the middle of the free map.
-    const sx = Math.max(-200, Math.min(200, cx - x))
-    const sy = Math.max(-150, Math.min(150, cy - y))
-    await page.mouse.move(cx, cy)
-    await page.mouse.down()
-    for (let s = 1; s <= 8; s++) await page.mouse.move(cx + (sx * s) / 8, cy + (sy * s) / 8)
-    await page.mouse.up()
+    // Under a panel: zoom out with the wheel at the middle of the free map, so more of the site fits;
+    // once zoomed out, drag the ground toward the middle (and the other way if that moved it away).
+    if (zoom < 2) {
+      await page.mouse.move(cx, cy)
+      await page.mouse.wheel(0, 400)
+    } else {
+      const before = Math.hypot(tx - cellX(a.cell), ty - cellY(a.cell))
+      const sx = Math.max(-150, Math.min(150, cx - x)) * panSign
+      const sy = Math.max(-120, Math.min(120, cy - y)) * panSign
+      await page.mouse.move(cx, cy)
+      await page.mouse.down()
+      for (let k = 1; k <= 6; k++) await page.mouse.move(cx + (sx * k) / 6, cy + (sy * k) / 6)
+      await page.mouse.up()
+      await step(page, 0)
+      const after = await hovered(page, cx, cy)
+      if (!after || Math.hypot(tx - cellX(after.cell), ty - cellY(after.cell)) > before) panSign = -panSign
+    }
     await step(page, 0)
   }
   throw new Error(`could not point at cell (${tx}, ${ty})`)
@@ -125,17 +174,32 @@ export async function button(page: Page, text: string, within = 'body'): Promise
   await step(page, 0)
 }
 
-/** Picks the palette entry for a command, and its escort when the command names one. */
-export async function pickTool(page: Page, command: BuilderCommand): Promise<boolean> {
+/**
+ * Picks the palette entry for a command, and its escort when the command names one. Returns the
+ * command the screen will send, or null when the palette has no entry for it. The escort picker
+ * offers only members not yet named; when the plan's escort is not offered, the first one offered
+ * goes instead and the returned command says so.
+ */
+export async function pickTool(page: Page, command: BuilderCommand): Promise<BuilderCommand | null> {
   const label = paletteLabel(command)
-  if (label === null) return false
-  await page.locator('.dp-left button', { hasText: label }).first().click({ timeout: 300_000 })
+  if (label === null) return null
+  await page.locator('.dp-left button', { hasText: label }).first().click()
   await step(page, 0)
-  if (command.kind === 'placePen' && command.errand !== null) {
-    await page.locator('.dp-left select[data-action="errand"]').selectOption(String(command.errand))
+  if (command.kind === 'inspect') {
+    await page.locator('.dp-left select[data-action="cover"]').selectOption(String(command.cover))
     await step(page, 0)
+    return command
   }
-  return true
+  if (command.kind === 'placePen' && command.errand !== null) {
+    const select = page.locator('.dp-left select[data-action="errand"]')
+    const offered = await select.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
+    const escort = offered.includes(String(command.errand)) ? String(command.errand) : offered[0]
+    if (escort === undefined) return { ...command, errand: null }
+    await select.selectOption(escort)
+    await step(page, 0)
+    return { ...command, errand: Number(escort) as typeof command.errand }
+  }
+  return command
 }
 
 const SPECIES_LABEL: Record<string, string> = {
@@ -160,14 +224,24 @@ function paletteLabel(command: BuilderCommand): string | null {
       return 'Security station'
     case 'extendWalk':
       return 'Guest walk'
+    case 'setTier':
+      return `${FENCES[command.tier].name} fence`
+    case 'inspect':
+      return 'Inspect a pen'
     default:
       return null
   }
 }
 
 /** The cells a click lands on to make `command`: one per command, or a walk's corners and end. */
-export function clickCells(command: BuilderCommand): SiteCell[] {
+export function clickCells(command: BuilderCommand, park: ParkState): SiteCell[] {
   switch (command.kind) {
+    case 'setTier':
+    case 'inspect': {
+      // Any cell of the pen: its corner.
+      const pen = park.pens.find((p) => p.id === command.pen)
+      return pen ? [pen.corner] : []
+    }
     case 'placeBuilding':
     case 'placePen':
       return [command.corner]

@@ -25,9 +25,16 @@ export const crate = structure('prop.crate', b => {
     b.box(steel,[s*.324,.971,-.563],[.144,.119,.055])
     b.box(iron,[s*.341,.937,.567],[.112,.158,.055])
     b.box(ochre,[s*.341,.927,.590],[.064,.104,.019])
-    b.box(sea,[s*.077,1.136,.18],[.089,.008,.29]).rotation.y=-s*.49
   }
-  b.box(sea,[0,1.135,.04],[.080,.006,.32])
+  // The shipment number repeats on the lid between the stacking rails.
+  const stencil = printedFace(b,.54,.36,[0,1.134,0],[216,144],ctx => {
+    ctx.fillStyle='#305554'
+    ctx.font='bold 127px monospace'
+    ctx.textAlign='center'
+    ctx.fillText('04',108,116)
+  })
+  stencil.material.alphaTest = .5
+  stencil.rotation.set(-Math.PI/2,0,Math.PI/2)
   for (const x of [-.26,0,.26]) b.box(sea,[x,.585,-.566],[.057,.53,.048])
   b.box(steel,[0,.611,.561],[.792,.425,.012])
   printedFace(b,.77,.401,[0,.611,.57],[640,336],ctx => {
@@ -39,13 +46,13 @@ export const crate = structure('prop.crate', b => {
     ctx.fillRect(29,76,580,5)
     ctx.fillStyle='#f6e8bf'
     ctx.font='bold 111px sans-serif'
-    ctx.fillText('DINOPARK',22,203,590)
+    ctx.fillText('FIELD SUPPLY',22,203,590)
     // Stencil bridges in the field-applied paint, confined to the large word.
     ctx.fillStyle='#255557'
     ctx.fillRect(22,158,590,5)
     ctx.fillStyle='#efbe64'
     ctx.fillRect(30,246,12,58)
     ctx.font='bold 40px monospace'
-    ctx.fillText('FIELD SUPPLY  /  04',62,288)
+    ctx.fillText('STATION STOCK  /  04',62,288)
   })
 })

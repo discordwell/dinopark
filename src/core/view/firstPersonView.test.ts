@@ -131,7 +131,8 @@ describe('the breach world', () => {
   })
 
   test('r83, R5: members waiting at a station stand there until collected', () => {
-    expect(keyed(breachView(act, []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait' })
+    // Each member is drawn as their own person: the variant is the MemberId (docs/art/people/crew.png).
+    expect(keyed(breachView(act, []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait', variant: 2 })
     expect(keyed(breachView(withBreach({ waiting: [] }), []), 'member:2')).toBeUndefined()
   })
 
@@ -153,11 +154,26 @@ describe('the breach world', () => {
     const animals = park.pens.map((p) => ({ pen: p.id, species: p.species, state: p.id === loose.id ? ('loose' as const) : ('held' as const), cause: { kind: 'fence' as const, pen: p.id }, cells: penCells(p) }))
     const s = breachScenery({ ...level, animals }, park)
     const of = (pen: number) => s.entities.filter((e) => e.key.startsWith(`pen:${pen}:`))
-    expect(of(held.id).some((e) => e.asset === FENCES[held.tier].asset)).toBe(true)
+    const fences = [...of(held.id), ...breachView({ ...act, level: { ...level, animals } }, []).entities.filter((e) => e.key.startsWith(`pen:${held.id}:`))]
+    expect(fences.some((e) => e.asset === FENCES[held.tier].asset)).toBe(true)
     expect(of(held.id).find((e) => e.asset === 'gate.pen')?.clip).toBe('closed')
     expect(of(loose.id).some((e) => e.asset === FENCES[loose.tier].asset)).toBe(false)
     expect(of(loose.id).some((e) => e.asset === 'fence.broken')).toBe(true)
     expect(of(loose.id).find((e) => e.asset === 'gate.pen')?.clip).toBe('open')
+  })
+
+  test('r75: an electric pen fence is dead in the breach until a relay of its pen is on', () => {
+    const electric = park.pens.find((p) => FENCES[p.tier].asset === 'fence.electric')
+    if (!electric) throw new Error('the fixture park has an electric pen')
+    const animals = park.pens.map((p) => ({ pen: p.id, species: p.species, state: 'held' as const, cause: { kind: 'fence' as const, pen: p.id }, cells: penCells(p) }))
+    const lvl = { ...level, animals, relays: [{ ...level.relays[0]!, pen: electric.id }] }
+    const bays = (v: { entities: readonly EntityView[] }) => v.entities.filter((e) => e.key.startsWith(`pen:${electric.id}:fence:`))
+    expect(bays(breachScenery(lvl, park))).toEqual([])
+    const dark = bays(breachView(withBreach({ relaysOn: [false] }, lvl), []))
+    const lit = bays(breachView(withBreach({ relaysOn: [true] }, lvl), []))
+    expect(dark.length).toBeGreaterThan(0)
+    expect(dark.every((e) => e.asset === 'fence.electric' && e.clip === 'dead')).toBe(true)
+    expect(lit.map((e) => [e.key, e.clip])).toEqual(dark.map((e) => [e.key, 'on']))
   })
 
   test('the scenery puts a station and its regulation sign at every station', () => {

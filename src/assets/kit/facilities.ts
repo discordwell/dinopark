@@ -14,12 +14,12 @@ export function finish(owner: object, key: string, make: () => T.MeshStandardMat
   finishes.set(owner, collection)
   return material
 }
-export function sign(g: T.Group, w: number, h: number, pos: Vec, title: string, sub: string, flip = false) {
-  const mat = finish(g, title + sub, () => {
+export function sign(g: T.Group, w: number, h: number, pos: Vec, title: string, sub: string, flip = false, accent = '#ffb841') {
+  const mat = finish(g, title + sub + accent, () => {
     const tex = canvasTexture(512, 128, (c) => {
       c.fillStyle = '#123e43'
       c.fillRect(0, 0, 512, 128)
-      c.fillStyle = '#ffb841'
+      c.fillStyle = accent
       c.fillRect(0, 0, 14, 128)
       c.fillStyle = '#f9e8be'
       c.font = 'bold 64px sans-serif'

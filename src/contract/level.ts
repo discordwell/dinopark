@@ -41,8 +41,12 @@ export interface LevelGeometry {
   readonly agentRadius: number
   /** Where nothing attacks (r73, r91): keeper tunnels, station and strongpoint interiors. */
   readonly safeZones: readonly { readonly kind: 'underground' | 'station' | 'strongpoint'; readonly cell: SiteCell; readonly bounds: Bounds }[]
-  /** r74: forest cells, where walking speed halves. */
-  readonly slowCells: readonly SiteCell[]
+  /**
+   * r74, R21: the share of walking speed on each site cell at night, by cell index: 1 on firm ground
+   * (the walk, service roads, glass, gates, buildings, viewing points, beside a station), 0.7 on
+   * meadow and pen ground, 0.5 in forest (src/core/data/breach.ts GROUND).
+   */
+  readonly groundSpeed: readonly number[]
 }
 
 export interface LevelAnimal {
@@ -74,8 +78,8 @@ export interface LevelRelay {
   readonly cell: SiteCell
   readonly view: ViewId
   readonly pen: PenId
-  /** `exhibit`: an exhibit's best moment; `padding`: added to fit the minutes band (r76). */
-  readonly kind: 'exhibit' | 'padding'
+  /** `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). */
+  readonly kind: 'exhibit' | 'moment'
 }
 
 export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }
@@ -137,7 +141,7 @@ export interface BreachLevel {
   readonly rollCall: readonly string[]
   readonly start: { readonly rounds: number; readonly flares: number }
   readonly estimate: { readonly minutes: number; readonly tourCells: number; readonly packs: number; readonly relays: number }
-  /** R11: distinct public cells, and those the tour walks. Target share 0.7 or more. */
+  /** R11, R20: distinct public cells, and those on the tour's cells or beside one (edge-adjacent). Target share 0.7 or more. */
   readonly coverage: { readonly publicCells: number; readonly touredPublicCells: number; readonly share: number }
   readonly ending: { readonly containOffered: boolean; readonly headlineGate: SiteCell }
 

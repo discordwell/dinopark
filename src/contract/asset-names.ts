@@ -25,7 +25,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic'
-  | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn'
+  | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
 
 export interface AssetSpec {
   readonly name: string
@@ -76,7 +76,7 @@ export const ASSETS = [
 
   // The parts table: pens, fences and gates.
   { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach.' },
-  { name: 'fence.electric', size: [8, 4.0, 0.6], pivot: 'span', clips: ['on', 'dead'], what: 'Tier-2 electric pen fence bay; dead in the breach until its relay is on.' },
+  { name: 'fence.electric', size: [8, 4.0, 2.54], pivot: 'span', clips: ['on', 'dead'], what: 'Tier-2 electric pen fence bay; dead in the breach until its relay is on.' },
   { name: 'fence.heavy', size: [8, 4.72, 1.8], pivot: 'span', clips: [], what: 'Tier-3 wall bay over a moat: the heavy containment bay.' },
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
@@ -113,7 +113,7 @@ export const ASSETS = [
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   { name: 'prop.flare', size: [0.05, 0.05, 0.3], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
-  { name: 'prop.jeep', size: [2, 2, 4.5], pivot: 'base', clips: [], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
+  { name: 'prop.jeep', size: [2.70, 2.10, 4.5], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
 
   // Effects.
   { name: 'fx.muzzle', size: [0.4, 0.4, 0.6], pivot: 'centre', clips: ['fire'], what: 'Muzzle flash of the rifle and the detail.' },

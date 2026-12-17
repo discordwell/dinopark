@@ -4,7 +4,7 @@ import * as T from 'three'
 import type { AnimalRig, Ring } from '../kit/animal.ts'
 import { hideFinishes } from '../kit/theropod.ts'
 import { hoofLeg, stance } from '../kit/quadruped.ts'
-import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
+import { stunnedPose, smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
 /** Paired squamosals rise out of the cheeks into a fluted, back-swept shield.
  * Radial sections wrap over the lip and close across its shaded reverse. */
@@ -244,11 +244,13 @@ export const triceratops = specimen(
     torso.build()
     const materials = hideFinishes(.016)
     coatPattern(materials[0]!, 2.8, 'shield', '#507c78', '#dbe6b9')
+    const tailBones = [tail, tip]
     return { materials, pose(bones, clip, u) {
       const a = tau * u,
         breath = Math.sin(a),
         walk = clip === 'walk',
         run = clip === 'run' || clip === 'charge'
+      const charge=Number(clip === 'charge'), flight=charge*(.5-.5*Math.cos(a))
       const dead = clip === 'death' ? smooth((u - 0.04) / 0.43) : 0
       const call = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
       const dazed = Number(clip === 'stunned'),
@@ -261,39 +263,40 @@ export const triceratops = specimen(
         pulse = (1 - dead) * breath
       bones[hip]!.position.set(
         0.1 * Math.cos(a) * (1 - dead) + 0.23 * dead - .44*dazed,
-        2.8 -
+        2.8 + .36*flight -
           0.14 * gait +
           0.055 * gait * Math.cos(2 * a) +
           0.025 * pulse -
           0.15 * Number(run) -
-          1.42 * dead -
+          1.49 * dead -
           0.67 * dazed -
           0.08 * graze -
           0.24 * jab,
-        0.73 * jab - 0.2 * load,
+        1.01 * jab + .38*flight - 0.2 * load,
       )
       bones[hip]!.rotation.set(
         0.055 * gait + 0.085 * Number(run) + 0.07 * graze + .11 * jab,
         0.025 * pulse,
-        0.026 * Math.cos(a) * (1 - dead) + -.78 * dead + 0.33 * dazed,
+        0.026 * Math.cos(a) * (1 - dead) + 1.56 * dead + 0.33 * dazed,
       )
       bones[chest]!.rotation.x = 0.014 * pulse + 0.1 * graze + 0.1 * Number(run) + .08 * jab
       bones[neck]!.position.copy(bindNeck)
-      bones[neck]!.position.x += .25*dead
+      bones[neck]!.position.x -= .04*dead
       bones[neck]!.position.y -= .25*dead
       bones[neck]!.rotation.set(
-        -.47 * call + 0.032 * pulse + 0.59 * graze + 0.06 * Number(run) + .39 * Number(clip === 'charge') + 0.39 * load + .14 * jab + 0.12 * dazed - .07*dead,
-        0.1 * pulse + .5 * dazed - 0.01 * dead + 0.25 * jab,
-        -0.11 * jab,
+        -.47 * call + 0.032 * pulse + 0.59 * graze + 0.06 * Number(run) - .10 * charge + 0.39 * load - .30 * jab + 0.12 * dazed - .07*dead,
+        0.1 * pulse + .5 * dazed - 0.11 * dead + 0.61 * jab,
+        -.40 * jab,
       )
       bones[head]!.rotation.set(
-        -.30 * call + 0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .05 * jab - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
+        -.30 * call + 0.024 * pulse + 0.39 * graze + 0.13 * Number(run) - .44 * jab - .04*charge - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
         0.045 * Math.cos(a) * (1 - dead),
         -.49 * dazed + .15*dead,
       )
       bones[jaw]!.rotation.x = .72 * call + 0.025 + graze * (0.07 + 0.063 * Math.cos(3 * a)) + 0.09 * dead
-      bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - .386 * dead, 0.14 * pulse + 0.28 * jab, 0)
+      bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - .386 * dead, 0.14 * pulse - 0.37 * jab, 0)
       bones[tip]!.rotation.set(-0.04 * pulse - .10*dead, 0.17 * Math.sin(a - 0.75) * (1 - dead) + 0.23 * dead - .44*dazed, 0)
+      if (clip === 'stunned') stunnedPose(bones,hip,chest,neck,head,jaw,tailBones,u,1.97,.55,-.21)
       stance(
         bones,
         hip,
@@ -303,7 +306,7 @@ export const triceratops = specimen(
         run ? 0.59 : walk ? 0.33 : 0,
         fallen,
         0.54 * jab + 0.37 * dazed + 0.19 * graze,
-        run, dazed,
+        run, dazed, 0, flight,
       )
     } }
   },

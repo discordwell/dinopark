@@ -14,11 +14,12 @@ import { HEADLINE, LARGE } from '../core/data/animals.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { cellX, cellY, memberId, penId, riskActIndex, seedOf } from '../core/ids.ts'
 import { gapBetween } from '../core/park/facts.ts'
-import { penCells } from '../core/park/footprint.ts'
+import { GROUND } from '../core/data/breach.ts'
+import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
-import { drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
+import { capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
 import { cellCentre, levelNav } from './geometry.ts'
 
 const LIVE = true
@@ -106,41 +107,64 @@ describe('the level is playable', () => {
     // Five fixture parks (the twist-aware one joined for the scripted players) at about 1 s each.
   }, 30_000)
 
-  test('two to six relays; strike distances from 20 to 36; member rolls in [0, 1)', () => {
+  test('R18: strike distances from 10 to 18; member rolls in [0, 1)', () => {
     each((_, park, risk) => {
       const level = generateBreachLevel(park, risk, seeds[2] ?? seedOf(3))
-      expect(level.relays.length).toBeGreaterThanOrEqual(LEVEL.relays.min)
-      expect(level.relays.length).toBeLessThanOrEqual(LEVEL.relays.max)
       expect(level.strikeDistances).toHaveLength(HEADLINE.strikeDraws)
-      for (const d of level.strikeDistances) expect(d >= HEADLINE.strikeCells.min && d <= HEADLINE.strikeCells.max && Number.isInteger(d)).toBe(true)
+      for (const d of level.strikeDistances) expect(d >= 10 && d <= 18 && Number.isInteger(d)).toBe(true)
       for (const r of level.memberRolls) expect(r >= 0 && r < 1).toBe(true)
     })
   })
 
-  // The referee's section 4 measures walking over open ground (cost 1), so tours cut across the park
-  // and the linear level covers about a third of its walk, not R11's 70% ("left for the simulation").
-  // This test asserted the 70% target under the older network-only reading; it now checks the
-  // document's worked linear level: five relays, a tour of about 27 cells and 26 minutes.
-  test('the linear park: five relays, a tour of about 27 cells, about 26 minutes (section 4)', () => {
+  // R20: the tour is the park. Every moment on the walk holds a relay (one per cell), and the tour
+  // walks or passes beside at least 70% of the public cells on every fixture.
+  test('R20: every moment on the walk holds a relay, and 70% of public cells lie on the tour or beside it', () => {
+    each((name, park, risk) => {
+      const level = generateBreachLevel(park, risk, seeds[0] ?? seedOf(1))
+      const momentCells = new Set(park.views.map((v) => (v.kind === 'glass' ? v.cells.at(-1) : v.cells[0])))
+      expect(new Set(level.relays.map((r) => r.cell)), name).toEqual(momentCells)
+      expect(level.relays.length).toBeLessThanOrEqual(LEVEL.relays.max)
+      // Each exhibit's best moment is its `exhibit` relay: one per exhibit with a moment.
+      const exhibits = level.relays.filter((r) => r.kind === 'exhibit')
+      expect(new Set(exhibits.map((r) => r.pen)).size).toBe(exhibits.length)
+      const publicCells = new Set([...park.walk, ...park.views.flatMap((v) => v.cells)])
+      const near = new Set(level.tour.cells.flatMap((c) => [c, ...neighbours(c)]).filter((c) => publicCells.has(c)))
+      expect(level.coverage).toEqual({ publicCells: publicCells.size, touredPublicCells: near.size, share: near.size / publicCells.size })
+      expect(level.coverage.share, name).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
+    })
+  })
+
+  test('R20: over ten, the lowest-thrill moment of an exhibit that keeps another goes first', () => {
+    const m = (pen: number, thrill: number, order: number) => ({ pen: penId(pen), thrill, order })
+    const moments = [m(0, 5, 0), m(1, 1, 1), m(0, 2, 2), m(2, 9, 3), m(0, 2, 4), m(1, 3, 5)]
+    // Pen 1's 1 is lowest, and pen 1 keeps its 3; then pen 0's later 2.
+    expect(capRelays(moments, 4)).toEqual([m(0, 5, 0), m(0, 2, 2), m(2, 9, 3), m(1, 3, 5)])
+    // With one moment left to each exhibit, nothing more goes.
+    expect(capRelays(moments, 2)).toEqual([m(0, 5, 0), m(2, 9, 3), m(1, 3, 5)])
+  })
+
+  // The referee's section 4 measures walking over open ground (cost 1), so tours cut across the park;
+  // R20 counts a public cell covered when the tour walks it or passes beside it.
+  test('the linear park: five relays, a tour of about 27 cells, coverage at least 70% (section 4, R20)', () => {
     const linear = parks.find((p) => p.name === 'linear')
     if (!linear) throw new Error('no linear fixture')
     const level = generateBreachLevel(linear.park, linear.risk, seeds[0] ?? seedOf(1))
     expect(level.relays).toHaveLength(5)
-    expect(Math.abs(level.estimate.tourCells - 27)).toBeLessThanOrEqual(1)
-    expect(Math.abs(level.estimate.minutes - 26)).toBeLessThanOrEqual(1)
-    expect(level.coverage.share).toBeLessThan(LEVEL.coverageTarget)
+    // "a 27-cell tour" is [D, hand]; from the bunker's cell by step 9's rules it is 29.
+    expect(Math.abs(level.estimate.tourCells - 27)).toBeLessThanOrEqual(2)
+    expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
   })
 
-  test('the sprawling park: a T. rex culls three, and its tour lands in the 30 to 40 minute band', () => {
+  test('the sprawling park: a T. rex culls three, and its four exhibits hold one relay each', () => {
     const sprawling = parks.find((p) => p.name === 'sprawling')
     if (!sprawling) throw new Error('no sprawling fixture')
     const level = generateBreachLevel(sprawling.park, sprawling.risk, seeds[0] ?? seedOf(1))
     expect(level.headline.species).toBe('tyrannosaurus')
     expect(level.detail.culled).toHaveLength(3)
-    expect(level.estimate.minutes).toBeGreaterThanOrEqual(LEVEL.minutes.min)
-    expect(level.estimate.minutes).toBeLessThanOrEqual(LEVEL.minutes.max)
+    expect(level.relays).toHaveLength(4)
+    expect(level.relays.every((r) => r.kind === 'exhibit')).toBe(true)
   })
 })
 
@@ -150,7 +174,7 @@ describe("section 9's level", () => {
   const injected = {
     ties: [],
     cull: [memberId(3), memberId(4), memberId(5)],
-    strikeDistances: [24, 29, 33, 21, 30, 27, 22, 35, 26, 31, 20, 36],
+    strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
   }
   const level = (): BreachLevel => generateWithDraws(thrill, risk, seedOf(941131843), injected)
@@ -177,30 +201,22 @@ describe("section 9's level", () => {
     for (const name of ['Okafor', 'Dana', 'Reyes', 'Marsh', 'Abara', 'Lindqvist']) expect(text).toContain(name)
   })
 
-  // The referee's section 9: six relays, the west station first, 11 packs ($720M: four crowd packs).
-  // The one difference from the printed list is the glass relay's cell: "a glass tunnel's last cell
-  // on the walk" is (20,12) on this fixture's walk, which passes the tunnel west to east as seat-a's
-  // moment table does; section 9 prints (16,12). The strict list below stays an expected failure
-  // until the document says which way the walk passes the tunnel.
-  test('relays in tour order, the west station first, packs by r78 and r79, inside the minutes band', () => {
+  // Section 9: six relays (R20: every moment), the west station first, 11 packs ($720M: four crowd
+  // packs). The glass relay is the tunnel's last cell, (20,12), as the walk passes it west to east.
+  test('relays in tour order, the west station first, packs by r78 and r79 (R20: all six moments)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
     expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(20, 12)])
-    expect(inOrder.map((r) => r.kind)).toEqual(['padding', 'padding', 'exhibit', 'exhibit', 'padding', 'exhibit'])
+    expect(inOrder.map((r) => r.kind)).toEqual(['moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
     expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 2, 3, 2, 3])
     expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
     expect(l.packs).toHaveLength(11)
-    expect(l.estimate.minutes).toBeGreaterThanOrEqual(LEVEL.minutes.min)
-    expect(l.estimate.minutes).toBeLessThanOrEqual(LEVEL.minutes.max)
-    expect(l.strikeDistances.slice(0, 4)).toEqual([24, 29, 33, 21])
+    // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
+    expect(l.coverage.publicCells).toBe(34)
+    // R20: 24 of the 34 lie on the tour or beside it.
+    expect(l.coverage.touredPublicCells).toBe(24)
+    expect(l.strikeDistances.slice(0, 4)).toEqual([12, 15, 17, 11])
     expect(l.ending.containOffered).toBe(false)
-  })
-
-  it.fails("section 9's printed relays exactly: (9,10), (12,11), (13,11), (16,12), (15,12), (15,14), packs 0, 1, 2, 3, 3, 2", () => {
-    const l = level()
-    const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(16, 12), cell(15, 12), cell(15, 14)])
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 2, 3, 3, 2])
   })
 })
 
@@ -213,7 +229,7 @@ const sprawlingRisk = riskOf(PLANS.SPRAWLING)
 const thrillPark = buildPark(PLANS.THRILL_SEEKER)
 const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
 const seed = seedOf(941131843)
-const section9 = { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [24, 29, 33, 21], memberRolls: [0.81, 0.12] }
+const section9 = { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [12, 15, 17, 11], memberRolls: [0.81, 0.12] }
 
 const withTier = (park: PublicPark, pen: number, tier: FenceTier): PublicPark => ({
   ...park,
@@ -322,14 +338,25 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(held.tunnels[0]?.open).toBe(false)
   })
 
-  test('r74: water and buildings block, but the bunker\'s own cell; forest cells are the slow cells', () => {
+  test('r74, R21: water and buildings block, but the bunker cell; at night the walk is firm, meadow and pens 70%, forest 50%', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     thrillPark.terrain.forEach((t, c) => {
       if (t === 'water') expect(l.grid[c]).toBe('blocked')
     })
     expect(l.grid[thrillPark.bunker]).toBe('bunker')
     expect(l.grid[cell(22, 9)]).toBe('blocked')
-    expect([...l.geometry.slowCells].sort((a, b) => a - b)).toEqual(l.grid.flatMap((k, c) => (k === 'forest' ? [c] : [])))
+    const firm = new Set([...thrillPark.stations.flatMap((s) => neighbours(s)), ...thrillPark.views.flatMap((v) => v.cells)])
+    l.grid.forEach((kind, c) => {
+      if (kind === 'blocked') return
+      const speed = l.geometry.groundSpeed[c]
+      if (firm.has(c as SiteCell)) expect(speed, `cell ${c}`).toBe(GROUND.firm)
+      else if (kind === 'forest') expect(speed, `cell ${c}`).toBe(GROUND.forest)
+      else if (kind === 'open' || kind === 'emptyPen' || kind === 'heldPen') expect(speed, `cell ${c} ${kind}`).toBe(GROUND.meadow)
+      else expect(speed, `cell ${c} ${kind}`).toBe(GROUND.firm)
+    })
+    // A walk cell, and the east station's door to the north.
+    expect(l.geometry.groundSpeed[cell(14, 11)]).toBe(GROUND.firm)
+    expect(l.geometry.groundSpeed[cell(14, 9)]).toBe(GROUND.firm)
   })
 
   test('the spawn is in the bunker, facing its door', () => {
@@ -338,17 +365,6 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(l.spawn.at).toEqual(cellCentre(l, l.bunker))
     const f = forward(l.spawn.yaw)
     expect(f.x * (cellX(l.door) - cellX(l.bunker)) + f.z * (cellY(l.door) - cellY(l.bunker))).toBeCloseTo(1, 6)
-  })
-
-  // The referee's sprawling level keeps all four exhibit relays: a 49-cell tour of about 37 minutes,
-  // inside the band, so nothing is dropped (this test asserted the older 78-cell tour dropping to two).
-  test('r76: the sprawling park keeps its four exhibit relays inside the band (section 4)', () => {
-    const l = generateBreachLevel(sprawling, sprawlingRisk, seed)
-    expect(l.relays.every((r) => r.kind === 'exhibit')).toBe(true)
-    expect(l.relays.some((r) => r.pen === penId(1))).toBe(true)
-    expect(l.relays).toHaveLength(4)
-    expect(l.estimate.minutes).toBeGreaterThanOrEqual(LEVEL.minutes.min)
-    expect(l.estimate.minutes).toBeLessThanOrEqual(LEVEL.minutes.max)
   })
 
   test('r78, r79: two lab packs, one crowd pack per $150M, one hunting pack per 20 risk, one per incident', () => {

@@ -26,7 +26,7 @@ describe('reloading the save', () => {
     const withSave: BreachState = { ...saved, save: { at: cell(10, 10), snapshot: { ...saved.save.snapshot, withYou: [okafor], waiting: saved.waiting, dead: [] } } }
     // Okafor dies stopping a leap; later you die alone and reload the station's save.
     const after: BreachState = { ...withSave, withYou: [], dead: [okafor], hits: [{ tick: start.tick, cause: { kind: 'scatter' }, takenBy: okafor, died: true }] }
-    const back = reload(after)
+    const back = reload(after, corridorLevel())
     expect(back.dead).toEqual([okafor])
     expect(back.withYou).toEqual([])
     expect(back.waiting).toEqual([{ station: cell(10, 10), members: [dana] }])

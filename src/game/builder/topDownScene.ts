@@ -179,9 +179,9 @@ export const PANEL_CSS = `
 .dp-panel table{border-collapse:collapse;width:100%}
 .dp-panel td{padding:1px 4px;vertical-align:top}
 .dp-panel td.n{text-align:right;white-space:nowrap}
-.dp-top{top:8px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:70vw;flex-wrap:wrap}
-.dp-left{top:8px;left:8px;width:250px;max-height:calc(100vh - 16px)}
-.dp-right{top:8px;right:8px;width:300px;max-height:calc(100vh - 16px)}
+.dp-top{top:8px;left:270px;right:320px;display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.dp-left{top:8px;left:8px;width:250px;max-height:calc(100vh - 56px)}
+.dp-right{top:8px;right:8px;width:300px;max-height:calc(100vh - 56px)}
 .dp-bottom{bottom:48px;left:50%;transform:translateX(-50%);max-width:60vw}
 .dp-left button,.dp-right button{display:block;width:100%}
 .dp-bar{height:6px;background:#2d3b37;border-radius:3px;overflow:hidden;width:160px}

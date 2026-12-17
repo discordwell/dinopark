@@ -1,25 +1,30 @@
+import { groundsTime } from './time.ts'
 import { groundTile, slab, surface } from '../kit/ground.ts'
 
-// A long cross-current breaks the reflected sky. Short capillary arcs sit on the broad swell.
-export const water = groundTile('ground.water', () => slab('ground.water', surface(`
-  float deep=soil(p*.106+vec2(.33,.87))*.68+.32*soil(p*.24);
-  float meander=p.y+.23*p.x+.67*sin(.57*p.x)+1.45*soil(p*.34);
-  float ripple=meander*9.+2.2*sin(p.x*1.9+p.y*.64);
-  float crescent=smoothstep(.80,.98,cos(ripple))*smoothstep(.52,.82,soil(p*vec2(.56,1.7)));
-  vec2 dropGrid=p*2.5;
-  vec2 drop=fract(dropGrid)-.5;
-  float ringSize=.12+.28*seed(floor(dropGrid));
-  float rings=ink(abs(length(drop)-ringSize),.019)*smoothstep(.25,.73,seed(floor(dropGrid)+7.3));
-  vec3 pool=mix(vec3(.019,.172,.174),vec3(.056,.40,.331),deep);
-  float lace=abs(sin(p.x*2.+2.6*soil(p*.64)+.8*sin(meander*2.3))+sin(meander*2.2)+.45*sin(p.y*3.1+p.x));
-  pool+=vec3(.021,.068,.055)*ink(lace,.095)*smoothstep(.36,.73,deep);
-  diffuseColor.rgb=pool+vec3(.067,.14,.12)*crescent+vec3(.012,.039,.035)*rings;
-  #ifdef USE_ENVMAP
-    diffuseColor.rgb*=.18;
-  #endif
-`, .21, `
-  vec2 slope=vec2(.039*cos(ripple+.8)+.065*sin(p.x*.84+p.y*.61),
-                  .11*cos(ripple)+.079*cos(meander*2.7));
-  slope+=rings*.23*drop/max(.02,length(drop));
-  normal=normalize(mat3(viewMatrix)*vec3(slope.x,1.,slope.y));
-`)))
+export const water = groundTile('ground.water', () => {
+  const material = surface(`
+    float depth=soil(p*.072)*.56+soil(p*.25)*.44;
+    float phase=soil(p*.30)*4.;
+    // Three nonparallel standing waves tilt the reflection back and forth in place.
+    vec3 wave=vec3(dot(p,vec2(1.73,.83)),dot(p,vec2(-.41,2.17)),dot(p,vec2(-2.24,.95)))+phase;
+    vec3 amplitude=.68+.32*cos(waterSeconds*vec3(1.7,1.39,2.1)+vec3(.3,2.2,4.1));
+    vec3 crest=cos(wave)*amplitude*(1.-smoothstep(vec3(.55),vec3(2.8),fwidth(wave)));
+    vec2 slope=vec2(.078*crest.x-.023*crest.y-.099*crest.z,
+                     .041*crest.x+.102*crest.y+.044*crest.z);
+    float facet=smoothstep(.06,.20,slope.x*.76+slope.y*.65);
+    vec3 pool=mix(vec3(.017,.196,.210),vec3(.039,.301,.273),depth);
+    diffuseColor.rgb=pool+vec3(.019,.048,.044)*facet;
+    #ifdef USE_ENVMAP
+      diffuseColor.rgb*=.065;
+    #endif
+  `, .18, `
+    normal=normalize(mat3(viewMatrix)*vec3(slope.x,1.,slope.y));
+  `)
+  const compile = material.onBeforeCompile.bind(material)
+  material.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer)
+    shader.uniforms.waterSeconds = groundsTime
+    shader.fragmentShader = 'uniform float waterSeconds;\n' + shader.fragmentShader
+  }
+  return slab('ground.water', material)
+})

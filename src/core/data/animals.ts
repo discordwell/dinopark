@@ -60,7 +60,8 @@ export const REACH = {
 
 /** r88 to r91 */
 export const HEADLINE = {
-  strikeCells: { min: 20, max: 36 },
+  /** R18: from 10 to 18 cells walked (was 20 to 36). */
+  strikeCells: { min: 10, max: 18 },
   /** How many strike distances the generator draws. */
   strikeDraws: 12,
   callCells: 3,
@@ -69,8 +70,10 @@ export const HEADLINE = {
   strikeStartCells: { min: 4, max: 6 },
 } as const
 
-/** r82 [contract J for the burn and lure numbers] */
+/** r82, R17 [contract J for the burn and lure range] */
 export const FLARE = {
   burnSeconds: 15,
   lureCells: 4,
+  /** R17: a flare thrown in a strike draws the headline to it this long; then the strike ends or the hunt resumes. */
+  lureSeconds: 20,
 } as const

@@ -34,7 +34,7 @@ export const moat = structure('ground.moat', b => {
       trenchPoint=transformed;
       mat4 eyeToBay=inverse(modelViewMatrix);
       trenchRay=isOrthographic ? (eyeToBay*vec4(0.,0.,1.,0.)).xyz : eyeToBay[3].xyz-transformed;
-      marker=step(.99,color.r)*step(.99,color.g)*(1.-step(.01,color.b));
+      marker=step(.99,color.b)*step(.99,color.g)*(1.-step(.01,color.r));
       opening=step(.99,color.r)*step(.99,color.b)*(1.-step(.01,color.g));`)
     shader.fragmentShader=vary+`
       uniform mat3 normalMatrix;
@@ -50,7 +50,7 @@ export const moat = structure('ground.moat', b => {
       }
     `+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.56,.27),marker);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.85,.77),marker);
       float grade=0.;
       if(opening>.5){
         vec3 ray=-normalize(trenchRay), pigment=vec3(.22,.24,.18);
@@ -64,13 +64,21 @@ export const moat = structure('ground.moat', b => {
           float drain=step(abs(mod(hit.x+1.34,2.67)-1.34),.48)*step(abs(hit.z+2.03),.25);
           pigment=mix(pigment,vec3(.044,.092,.090)+vec3(.14)*step(.65,fract(hit.x*6.41)),drain);
         }
-        diffuseColor.rgb=pigment*mix(.52,1.,smoothstep(-2.34,.05,hit.y));
+        float sky=smoothstep(-1.9,.06,hit.y);
+        diffuseColor.rgb=pigment*mix(.17,.76,sky);
+        #ifdef USE_ENVMAP
+          diffuseColor.rgb*=.12+.28*sky;
+        #endif
       }else if(trenchPoint.y<.01 && trenchRay.y>0.) discard;
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       if(opening>.5)normal=normalize(normalMatrix*vec3(0.,1.,-grade));`)
     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n totalEmissiveRadiance+=marker*vec3(.39,.26,.080);')
+      `#include <emissivemap_fragment>
+       float pair=min(abs(trenchPoint.x+2.24),abs(trenchPoint.x-1.84));
+       float lip=min(abs(trenchPoint.z+.98),abs(trenchPoint.z+3.735));
+       float scatter=exp(-5.*pair*pair-12.*lip*lip);
+       totalEmissiveRadiance+=marker*vec3(2.8,5.2,4.1)+vec3(.074,.21,.16)*scatter;`)
   }
   part(b.g,b.m,new PlaneGeometry(8,2.77).rotateX(-Math.PI/2),'#ff00ff',[0,.075,-2.36])
   for(const [z0,y0,z1,y1,color] of courses){
@@ -80,10 +88,15 @@ export const moat = structure('ground.moat', b => {
     b.box(i%3 ? '#beb99b' : '#a8ae94',[-3.5+i,.065,-3.735],[.991,.17,.25])
     b.box(foot,[-3.5+i,.065,-.98],[.99,.17,.24])
   }
-  for(const x of [-2.4,-2.04,1.60,1.96]){
+  for(const x of [-2.51,-1.97,1.57,2.11]){
     for(const z of [-3.734,-.982]){
-      b.box('#ffff00',[x,.11,z],[.14,.10,z < -2 ? .252 : .244])
+      b.box('#00ffff',[x,.11,z],[.27,.10,z < -2 ? .252 : .244])
     }
+  }
+  for (const x of [-4,3.87]) {
+    // Short returns protect the ends of both copings where a bay turns a corner.
+    tunnelSection(b,[[-3.76,.14],[-3.28,.14],[-3.13,-.72],[-3.53,-.49]],x,x+.13,foot)
+    tunnelSection(b,[[-1.36,-.90],[-1.34,.14],[-.97,.14],[-1.04,-.90]],x,x+.13,foot)
   }
   for(const x of [-2.70,0,2.70]){
     b.box(steel,[x,-2.26,-2.03],[.95,.09,.50])

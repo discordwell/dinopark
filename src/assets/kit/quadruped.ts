@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { AnimalRig, Ring } from './animal.ts'
 import type { Trunk } from './trunk.ts'
-import { hindLimb, plantLeg, stepTarget } from './limbs.ts'
+import { foldOnFlank, hindLimb, plantLeg, stepTarget } from './limbs.ts'
 
 /** A continuous shoulder/haunch down to a short, padded, nail-bearing foot.
  * Fore elbows point aft. Hind knees point forward into the flank. */
@@ -79,37 +79,21 @@ export function stance(
   brace = 0,
   run = false,
   stagger = 0,
+  rear = 0,
+  gallop = 0,
 ) {
   for (const leg of legs) {
-    const phase = u + (leg.s > 0 ? 0.5 : 0) + (leg.fore ? (run ? 0.68 : 0.76) : 0.12)
+    const phase = u + (leg.s > 0 ? 0.5 : 0) + (leg.fore ? (run ? .57 : .76) : .12)
     const { z: travel, lift: raised } = stepTarget(phase, run ? 0.48 : 0.66, stride, lift)
     const restZ = leg.s * (leg.fore ? -0.24 : 0.26)
     const buckle = stagger * Number(leg.fore && leg.s < 0)
     target.set(
       leg.x - 0.23 * buckle,
-      0.13 + raised + 0.2 * buckle,
-      leg.z + restZ + travel + (leg.fore ? brace : -brace) - 0.62 * buckle,
+      0.13 + raised + .50*buckle + (leg.fore ? .84*rear : 0) + (.39+.11*leg.s)*gallop,
+      leg.z + restZ + travel + (leg.fore ? brace : -brace) - .74*buckle + (leg.fore ? .45 : -1.24)*gallop,
     )
     const hockPitch = raised * 0.31 + roll * (leg.fore ? -1.04 : 1.04)
-    if (roll > 0) {
-      // Stretch a resting leg along the floor from its actual rolled socket.
-      // The lower socket has more horizontal reach than the upper one.
-      const pelvis = bones[hip]!
-      const start = bones[leg.thigh]!.position.clone().applyQuaternion(pelvis.quaternion).add(pelvis.position)
-      const toeOffset = bones[leg.toe]!.position.clone().applyAxisAngle(new T.Vector3(1, 0, 0), hockPitch)
-      const reach = bones[leg.shin]!.position.length() + bones[leg.ankle]!.position.length() - 0.045
-      const dy = start.y + toeOffset.y - 0.13
-      const slide = Math.sqrt(Math.max(0, reach * reach - dy * dy))
-      const outward = leg.s > 0 ? 0.72 : -0.48
-      target.lerp(
-        new T.Vector3(
-          start.x + slide * outward + toeOffset.x,
-          0.13,
-          start.z + slide * Math.sqrt(1 - outward * outward) * (leg.fore ? 1 : -1) + toeOffset.z,
-        ),
-        roll,
-      )
-    }
-    plantLeg({ bones }, hip, leg, target, raised * 0.19, hockPitch, leg.fore ? -1 : 1, roll * 0.9)
+    plantLeg({ bones }, hip, leg, target, raised * .19, hockPitch, leg.fore ? -1 : 1)
+    if (roll) foldOnFlank(bones,leg,roll,leg.fore)
   }
 }

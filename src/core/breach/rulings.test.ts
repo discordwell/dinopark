@@ -1,0 +1,265 @@
+/**
+ * The coordinator's rulings from play, R17 to R23 and R25 (docs/design/02-rulings-from-play.md), on
+ * the hand-built corridor level: what each ruling makes the breach do, through `stepAnimals`,
+ * `resolveHits`, `reload`, `movePlayer` and `advanceBreach`.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
+import type { BreachAct, GameState } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Collider } from '../geom/shapes.ts'
+import { FLARE, HEADLINE } from '../data/animals.ts'
+import { AMMO, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { actorId, flareId, memberId, seedOf, tickOf } from '../ids.ts'
+import { distance } from '../geom/vec2.ts'
+import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
+import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { reload, resolveHits } from './hits.ts'
+import { movePlayer } from './player.ts'
+import { spawnActors, startHeadline } from './animals/spawn.ts'
+import { stepAnimals } from './animals/step.ts'
+import { startBreach } from './start.ts'
+
+const level = corridorLevel()
+const m = level.cellWorldMetres
+const player = corridorBreachState(level).player
+const at = (x: number, y: number, over: Partial<PlayerState> = {}): PlayerState => ({ ...player, at: corridorPoint(x, y), ...over })
+
+function input(over: Partial<AnimalTickInput>): AnimalTickInput {
+  return {
+    tick: tickOf(0),
+    player,
+    shotFrom: null,
+    shotHit: null,
+    flareThrown: null,
+    relayStarted: null,
+    actors: [],
+    headline: startHeadline(level),
+    activeFlares: [],
+    walkedCells: 0,
+    ...over,
+  }
+}
+
+/** Steps `ticks` ticks of the animals from `start`, threading actors, the headline and flares. */
+function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number) => Partial<AnimalTickInput> = () => ({})) {
+  const results: AnimalTickResult[] = []
+  let i = input(start)
+  for (let t = 0; t < ticks; t++) {
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null, relayStarted: t === 0 ? i.relayStarted : null })
+    results.push(r)
+    i = { ...i, actors: r.actors, headline: r.headline, activeFlares: r.activeFlares }
+  }
+  return { results, actors: i.actors, headline: i.headline, events: results.flatMap((r) => r.events), hits: results.flatMap((r) => r.hits) }
+}
+
+/** The headline striking from the corridor's first distance, the player at `p`. */
+function strikingAt(lvl: BreachLevel, p: PlayerState) {
+  const first = lvl.strikeDistances[0] ?? 0
+  const s = run(lvl, { player: p }, Math.ceil(first / 0.25), () => ({ walkedCells: 0.25 }))
+  expect(s.headline.phase).toBe('striking')
+  return s.headline
+}
+
+describe('R17: the flare buys time; it does not end a strike', () => {
+  const p = at(8, 10)
+
+  it('a flare thrown in a strike draws the headline to it for 20 seconds, and then it hunts you again', () => {
+    const striking = strikingAt(level, p)
+    const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
+    const lured = run(level, { player: p, headline: striking, flareThrown: flare, activeFlares: [] }, FLARE.lureSeconds * TICK_HZ - 1)
+    expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
+    expect(lured.hits).toEqual([])
+    expect(lured.headline.phase).toBe('striking')
+    expect(lured.headline.lure?.secondsLeft).toBeGreaterThan(0)
+    // In the open you never break its sight, so when the 20 seconds are up the hunt resumes.
+    const after = run(level, { player: p, headline: lured.headline }, 30 * TICK_HZ)
+    expect(after.events.find((e) => e.kind === 'strikeEnd')).toEqual({ kind: 'strikeEnd', why: 'member' })
+    expect(after.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  })
+
+  it('out of its sight for 5 seconds when the 20 seconds are up, the strike ends then, not before', () => {
+    // Walls on both sides of you hide you from the flare's side and keep the headline out.
+    const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: p.at.x + 1, z: 0 }, max: { x: p.at.x + 2, z: 20 * m } }, blocksMove: true, blocksSight: true }
+    const west: Collider = { id: 'v', shape: { kind: 'box', min: { x: p.at.x - 2, z: 0 }, max: { x: p.at.x - 1, z: 20 * m } }, blocksMove: true, blocksSight: true }
+    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west] } }
+    const striking = strikingAt(lvl, p)
+    const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
+    const r = run(lvl, { player: p, headline: striking, flareThrown: flare }, FLARE.lureSeconds * TICK_HZ + 2)
+    const ended = r.results.findIndex((x) => x.events.some((e) => e.kind === 'strikeEnd'))
+    expect(r.results[ended]?.events).toContainEqual({ kind: 'strikeEnd', why: 'lostSight' })
+    expect(ended).toBeGreaterThanOrEqual(FLARE.lureSeconds * TICK_HZ - 2)
+    expect(r.headline).toMatchObject({ phase: 'away', strikeIndex: 1, lure: null })
+  })
+
+  it('a station still ends a lured strike at once (r91)', () => {
+    const striking = strikingAt(level, p)
+    const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
+    const lured = run(level, { player: p, headline: striking, flareThrown: flare }, 2 * TICK_HZ)
+    const safe = stepAnimals(level, input({ headline: lured.headline, player: { ...p, inside: cell(10, 10) } }))
+    expect(safe.events).toContainEqual({ kind: 'strikeEnd', why: 'station' })
+  })
+
+  const park = buildPark(PLANS.THRILL_SEEKER)
+  const risk = riskOf(PLANS.THRILL_SEEKER)
+  const actOf = (breach: BreachState): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach })
+  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing' })
+  const enter = (b: BreachState): BreachState => {
+    // From just west of the station, walk east into it.
+    let state: GameState = actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } })
+    for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
+    if (state.act !== 'breach') throw new Error('left the breach')
+    return state.breach
+  }
+
+  it('you carry one flare: a station gives one the first time you come in without one, and never again; rounds refill every visit', () => {
+    const empty = { ...quiet(), flares: 0, rounds: 3 }
+    const first = enter(empty)
+    expect(first.flares).toBe(1)
+    expect(first.rounds).toBe(AMMO.stationRounds)
+    const second = enter({ ...first, flares: 0, rounds: 3 })
+    expect(second.flares).toBe(0)
+    expect(second.rounds).toBe(AMMO.stationRounds)
+  })
+
+  it('a station keeps its flare while you still carry one', () => {
+    const carrying = enter(quiet())
+    expect(carrying.flares).toBe(1)
+    expect(enter({ ...carrying, flares: 0 }).flares).toBe(1)
+  })
+})
+
+describe('R18 and R25: strikes come every 10 to 18 cells, and the list repeats from its start', () => {
+  it('the table draws from 10 to 18', () => {
+    expect(HEADLINE.strikeCells).toEqual({ min: 10, max: 18 })
+  })
+
+  it('after the twelfth strike the next distance is the first again', () => {
+    const first = level.strikeDistances[0] ?? 0
+    const twelfth = { ...startHeadline(level), strikeIndex: level.strikeDistances.length }
+    const r = run(level, { headline: twelfth, player: at(8, 10) }, Math.ceil(first / 0.25), () => ({ walkedCells: 0.25 }))
+    expect(r.results.at(-1)?.events.some((e) => e.kind === 'strikeStart')).toBe(true)
+    expect(r.events.filter((e) => e.kind === 'strikeStart')).toHaveLength(1)
+  })
+})
+
+describe('R19: a relay is a stand, not a switch', () => {
+  const park = buildPark(PLANS.THRILL_SEEKER)
+  const risk = riskOf(PLANS.THRILL_SEEKER)
+  const atRelay = (): BreachAct => {
+    const b = startBreach(park, risk, level)
+    return { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, actors: [], phase: 'crossing', player: { ...b.player, at: corridorPoint(12, 10) } } }
+  }
+  const hold = (act: BreachAct, use: boolean, seconds: number): BreachAct => {
+    let state: GameState = act
+    for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) state = advanceBreach(state as BreachAct, { ...IDLE_INPUT, use }).state
+    if (state.act !== 'breach') throw new Error('left the breach')
+    return state
+  }
+
+  it('turning a relay on takes 30 seconds of holding use, and progress is kept when you let go', () => {
+    expect(HOLDS.relaySeconds).toBe(30)
+    const half = hold(atRelay(), true, 15)
+    expect(half.breach.relaysOn[0]).toBe(false)
+    const away = hold(half, false, 5)
+    expect(away.breach.holding).toBeNull()
+    expect(away.breach.relayProgress[0]).toBeCloseTo(15, 5)
+    const nearly = hold(away, true, 14.9)
+    expect(nearly.breach.relaysOn[0]).toBe(false)
+    const done = hold(nearly, true, 0.2)
+    expect(done.breach.relaysOn[0]).toBe(true)
+  })
+
+  it('the moment you start, every pack waiting at that relay wakes, unseen, and a hunting pack within 6 cells comes', () => {
+    // A wall hides you from the relay's pack; a hunting pack 5 cells east of you does not see you either.
+    const relay = corridorPoint(12, 10)
+    const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: relay.x - 2.5 * m, z: 0 }, max: { x: relay.x - 2.5 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
+    const pack = level.packs[0]
+    if (!pack) throw new Error('fixture changed')
+    const withHunting = (x: number): BreachLevel => ({
+      ...level,
+      packs: [pack, { ...pack, id: 1 as typeof pack.id, cell: cell(x, 10), behaviour: 'hunting' }],
+      geometry: { ...level.geometry, colliders: [wall] },
+    })
+    const p = at(9, 10, { stance: 'crouch' })
+    const far = withHunting(19)
+    expect(stepAnimals(far, input({ actors: spawnActors(far), player: p })).events.some((e) => e.kind === 'packAlerted')).toBe(false)
+    // Starting relay 0, beyond notice range and out of sight: its pack wakes; a hunting pack 7 cells from the relay does not.
+    const woken = stepAnimals(far, input({ actors: spawnActors(far), player: p, relayStarted: cell(12, 10) }))
+    expect(woken.events.filter((e) => e.kind === 'packAlerted')).toEqual([{ kind: 'packAlerted', pack: pack.id }])
+    // One 6 cells from the relay comes.
+    const near = withHunting(18)
+    const hunted = stepAnimals(near, input({ actors: spawnActors(near), player: p, relayStarted: cell(12, 10) }))
+    expect(hunted.events).toContainEqual({ kind: 'packAlerted', pack: 1 })
+  })
+
+  it('advanceBreach wakes the relay\'s packs on the first tick of a hold', () => {
+    const b = startBreach(park, risk, level)
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, phase: 'crossing', player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
+    const next = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
+    if (!next.ok) throw new Error('refused')
+    expect(next.events.some((e) => e.kind === 'packAlerted')).toBe(true)
+  })
+})
+
+describe('R21: at night you keep to the path', () => {
+  const ahead: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
+  it('meadow and pen ground slow you to 70%, forest to 50%; the walk is firm', () => {
+    expect(GROUND).toEqual({ firm: 1, meadow: 0.7, forest: 0.5 })
+    const east = -Math.PI / 2
+    const on = (x: number, y: number) => distance(movePlayer(level, at(x, y, { yaw: east }), ahead, 1).player.at, corridorPoint(x, y))
+    // Row 10 is the corridor's walk; row 12 is open ground; (10, 5) is the headline's empty pen.
+    expect(on(7, 10)).toBeCloseTo(PLAYER.walk, 5)
+    expect(on(7, 12)).toBeCloseTo(PLAYER.walk * GROUND.meadow, 5)
+    expect(on(10, 5)).toBeCloseTo(PLAYER.walk * GROUND.meadow, 5)
+    const forest: BreachLevel = { ...level, geometry: { ...level.geometry, groundSpeed: level.geometry.groundSpeed.map((s, c) => (c === cell(7, 12) ? GROUND.forest : s)) } }
+    expect(distance(movePlayer(forest, at(7, 12, { yaw: east }), ahead, 1).player.at, corridorPoint(7, 12))).toBeCloseTo(PLAYER.walk * GROUND.forest, 5)
+  })
+})
+
+describe('R22: what a reload restores', () => {
+  it('a reload at a station gives back the save, sends animals within 4 cells home, and starts the walking count again', () => {
+    const spawned = spawnActors(level)
+    const [near, ...rest] = spawned
+    if (!near) throw new Error('fixture changed')
+    // The relay's pack is 2 cells from the station: one of it was mid-leap at (11,10) when you saved.
+    const leaping: Actor = { ...near, at: corridorPoint(11, 10), mode: 'leap', timer: 0.3 }
+    const far: Actor = { id: actorId(99), kind: 'stegosaurus', at: corridorPoint(10, 3), facing: 0, mode: 'swing', timer: 0.2, rounds: -1, pack: null, pen: null, cause: { kind: 'headline' } }
+    const base = corridorBreachState(level)
+    const snapshot = { ...base, actors: [leaping, ...rest, far], rounds: 24, flares: 1, headline: { ...base.headline, walkedCells: 9 } }
+    const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
+    const dead: BreachState = { ...saved, rounds: 0, flares: 0, withYou: [], dead: [memberId(0)], hits: [{ tick: tickOf(5), cause: { kind: 'scatter' }, takenBy: memberId(0), died: true }] }
+    const back = reload(dead, level)
+    expect(back.rounds).toBe(24)
+    expect(back.flares).toBe(1)
+    expect(back.reloads).toBe(1)
+    expect(back.actors[0]).toEqual(near)
+    expect(back.actors.find((a) => a.id === far.id)).toEqual(far)
+    expect(back.headline.walkedCells).toBe(0)
+    expect(back.headline.phase).toBe('away')
+    // A member who died stays dead.
+    expect(back.dead).toEqual([memberId(0)])
+    expect(back.withYou).toEqual([])
+    expect(RELOAD.homeCells).toBe(4)
+    expect(distance(near.at, corridorPoint(10, 10)) / m).toBeLessThanOrEqual(RELOAD.homeCells)
+  })
+})
+
+describe('R23: one hit, one member', () => {
+  const two = { ...corridorBreachState(level), withYou: [memberId(0), memberId(2)] }
+  const landing = { by: 'headline' as const, cause: { kind: 'scatter' as const }, large: false }
+
+  it('a member takes at most one hit in a tick; the second goes to another member with you', () => {
+    const r = resolveHits(two, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])
+    expect(r.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), memberId(2)])
+  })
+
+  it('with nobody else with you, the second hit of the tick goes to you', () => {
+    const one = { ...two, withYou: [memberId(0)] }
+    const r = resolveHits(one, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])
+    expect(r.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), 'player'])
+    expect(r.state.withYou).toEqual([memberId(0)])
+  })
+})

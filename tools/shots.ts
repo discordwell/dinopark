@@ -63,9 +63,36 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
         angle: String(angle),
         t: String(inspectionTime),
         ...(angle === 5 && (asset === 'prop.lamp' || asset === 'marker.relay') ? { clip: 'on' } : {}),
+        ...(angle === 5 && asset === 'prop.jeep' ? { clip: 'wreck' } : {}),
         ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}),
       })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
+    }
+    if (asset === 'prop.lamp' || asset === 'marker.relay') {
+      // 5-night is the powered 20 m frame. Keep the lens and weather identical within each pair.
+      await show({ asset, angle: '5', clip: 'dead', t: '0' })
+      await shoot(join(dir, '5-night-dead.png'))
+      for (const clip of ['dead', 'on']) {
+        await show({ asset, angle: '5', range: '60', clip, t: '0' })
+        await shoot(join(dir, `6-sixty-metres-${clip}.png`))
+      }
+    }
+    const cell = grounds.find(def => def.name === asset && def.name.startsWith('ground.') && def.name !== 'ground.moat')
+    if (cell) {
+      for (const [angle, label] of [[4, '6-grid-top'], [5, '7-grid-night']] as const) {
+        await show({ asset, angle: String(angle), grid: 'block', t: '0' })
+        await shoot(join(dir, label + '.png'))
+      }
+      if (asset === 'ground.path') {
+        await show({ asset, angle: '4', grid: 'walk', t: '0' })
+        await shoot(join(dir, '8-walk-top.png'))
+      }
+    }
+    if (asset === 'fence.electric') {
+      for (const clip of clips) {
+        await show({ asset, angle: '5', clip, t: '.5' })
+        await shoot(join(dir, 'night-' + clip + '.png'))
+      }
     }
     if (asset === 'platform.deck') {
       await show({ asset, angle: '4', inside: '1', t: '0' })

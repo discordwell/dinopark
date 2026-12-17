@@ -6,15 +6,20 @@
 import type { AnimalTickResult, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MemberId } from '../../contract/ids.ts'
-import { DETAIL_BREACH } from '../data/breach.ts'
+import { DETAIL_BREACH, RELOAD } from '../data/breach.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { distance } from '../geom/vec2.ts'
+import { spawnActors } from './animals/spawn.ts'
 
 /** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
 export function resolveHits(state: BreachState, level: BreachLevel, hits: AnimalTickResult['hits']): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
   let next = state
   const events: BreachEvent[] = []
+  // R23: a member takes at most one hit in a tick.
+  const hitThisTick = new Set<MemberId>()
   for (const landing of hits) {
-    // r84: the member who has been with you longest takes it.
-    const member = next.withYou[0]
+    // r84: the member who has been with you longest takes it; R23: the next one if they took one this tick.
+    const member = next.withYou.find((m) => !hitThisTick.has(m))
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
       const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
@@ -28,10 +33,11 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const died = roll < chance
     const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died }
     events.push({ kind: 'hit', hit, by: landing.by })
+    hitThisTick.add(member)
     next = {
       ...next,
       hits: [...next.hits, hit],
-      withYou: died ? next.withYou.slice(1) : next.withYou,
+      withYou: died ? next.withYou.filter((m) => m !== member) : next.withYou,
       dead: died ? [...next.dead, member] : next.dead,
     }
   }
@@ -43,17 +49,29 @@ export const playerDied = (before: BreachState, after: BreachState): boolean =>
   after.hits.slice(before.hits.length).some((h) => h.takenBy === 'player')
 
 /**
- * r86: restore the save, keep hits and add a reload. The dead stay dead (r84, r94): a member who
+ * r86, R22: restore the save, keep hits and add a reload. The dead stay dead (r84, r94): a member who
  * died for you after the save does not come back with it, so the card's fates agree with its
- * deaths. "What you had there" is rounds, flares, where you stood and the world.
+ * deaths. "What you had there" is rounds, flares, where you stood and the world as you saved it,
+ * except that at a station every animal within 4 cells of it is back where the level first put it,
+ * and the walking count to the headline's next strike starts again.
  */
-export function reload(state: BreachState): BreachState {
+export function reload(state: BreachState, level: BreachLevel): BreachState {
   const snapshot = state.save.snapshot
   const dead = [...snapshot.dead, ...state.dead.filter((m) => !snapshot.dead.includes(m))]
   const alive = (m: MemberId): boolean => !dead.includes(m)
+  const station = state.save.at
+  let actors = snapshot.actors
+  if (station !== 'door') {
+    const m = level.cellWorldMetres
+    const centre = cellCentreWorld(station, m)
+    const home = new Map(spawnActors(level).map((a) => [a.id, a]))
+    actors = actors.map((a) => (a.mode !== 'dead' && distance(a.at, centre) / m <= RELOAD.homeCells ? (home.get(a.id) ?? a) : a))
+  }
   return {
     ...state,
     ...snapshot,
+    actors,
+    headline: { ...snapshot.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null },
     dead,
     withYou: snapshot.withYou.filter(alive),
     waiting: snapshot.waiting.map((w) => ({ ...w, members: w.members.filter(alive) })),
