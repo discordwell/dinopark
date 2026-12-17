@@ -66,7 +66,7 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
   }
 }
 
-async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
+async function hovered(page: Page, x: number, y: number): Promise<Hover | null> {
   // A move to where the pointer already is sends no event; nudge it so the builder sees a hover.
   for (const dx of [0, 1, -1]) {
     await page.mouse.move(x + dx, y)
@@ -76,6 +76,34 @@ async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCe
     const command = (v.view.ghost as { command?: BuilderCommand }).command
     const cell = hoverOf(command)
     if (cell !== null && command) return { cell, command }
+  }
+  return null
+}
+
+type Hover = { cell: SiteCell; command: BuilderCommand }
+type Frame = { cx: number; cy: number; a: Hover; b: Hover; c: Hover; bx: number; cy2: number }
+
+/**
+ * A point on the site with a sample 40 px to its side and 40 px above or below it, trying the
+ * middle of the free map first and then a grid over it. Near the site's edge one side of a point
+ * is off the map, so the sample goes to the other side.
+ */
+async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
+  const mid = { x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2 }
+  const points = [mid]
+  for (let i = 1; i <= 4; i++) for (let k = 1; k <= 3; k++) {
+    points.push({ x: free.left + ((free.right - free.left) * i) / 5, y: free.top + ((free.bottom - free.top) * k) / 4 })
+  }
+  for (const { x: cx, y: cy } of points) {
+    const a = await hovered(page, cx, cy)
+    if (!a) continue
+    const right = await hovered(page, cx + 40, cy)
+    const bx = right ? 40 : -40
+    const b = right ?? (await hovered(page, cx - 40, cy))
+    const down = await hovered(page, cx, cy + 40)
+    const cy2 = down ? 40 : -40
+    const c = down ?? (await hovered(page, cx, cy - 40))
+    if (b && c) return { cx, cy, a, b, c, bx, cy2 }
   }
   return null
 }
@@ -92,16 +120,11 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
   const ty = cellY(cell)
   for (let zoom = 0; zoom < 10; zoom++) {
     const free = await freeMap(page)
-    const cx = (free.left + free.right) / 2
-    const cy = (free.top + free.bottom) / 2
-    // Three samples give the local map from screen to cells; then step toward the target.
-    // Near the site's edge one side of the middle is off the map: sample the other side then.
-    const a = await hovered(page, cx, cy)
-    const bx = (await hovered(page, cx + 40, cy)) ? 40 : -40
-    const b = await hovered(page, cx + bx, cy)
-    const cy2 = (await hovered(page, cx, cy + 40)) ? 40 : -40
-    const c = await hovered(page, cx, cy + cy2)
-    if (!a || !b || !c) throw new Error('the map shows no ghost under the pointer; is a tool held?')
+    // Three samples give the local map from screen to cells; then step toward the target. The
+    // middle of the free map may be off the site after a pan: then start from a point that is on it.
+    const found = await sampleFrom(page, free)
+    if (!found) throw new Error('the map shows no ghost under the pointer; is a tool held?')
+    const { cx, cy, a, b, c, bx, cy2 } = found
     const j = [
       [(cellX(b.cell) - cellX(a.cell)) / bx, (cellX(c.cell) - cellX(a.cell)) / cy2],
       [(cellY(b.cell) - cellY(a.cell)) / bx, (cellY(c.cell) - cellY(a.cell)) / cy2],
