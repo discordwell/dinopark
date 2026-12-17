@@ -2,7 +2,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { applyIso, clampIso, createIsoCamera, fitIso, isoGroundAt, isoScreenAt, zoomAbout } from './iso.ts'
+import { applyIso, clampIso, createIsoCamera, fitIso, isoGroundAt, isoPictureCamera, isoScreenAt, zoomAbout } from './iso.ts'
 
 const W = 1440
 const H = 900
@@ -92,6 +92,21 @@ describe('the isometric camera', () => {
         // A step closer would cut some of it off (unless it is already the closest).
         if (view.step > 0) expect(inside({ ...view, step: view.step - 1 })).toBe(false)
       }
+    }
+  })
+
+  it('fits the whole site to an offscreen picture of any shape, touching its edges (the breach\'s map, R56)', () => {
+    const site = { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }
+    for (const [w, h] of [[1024, 1024], [2048, 1024], [800, 1200]] as const) {
+      const camera = isoPictureCamera(site, w / h)
+      const corners = [site.min, { x: site.max.x, z: 0 }, site.max, { x: 0, z: site.max.z }].map((c) => new Vector3(c.x, 0, c.z).project(camera))
+      for (const p of corners) {
+        expect(Math.abs(p.x)).toBeLessThanOrEqual(1)
+        expect(Math.abs(p.y)).toBeLessThanOrEqual(1)
+      }
+      // The site fills the picture one way: its widest reach is within the margin of an edge.
+      const reach = Math.max(Math.max(...corners.map((p) => Math.abs(p.x))), Math.max(...corners.map((p) => Math.abs(p.y))))
+      expect(reach).toBeGreaterThan(0.95)
     }
   })
 })

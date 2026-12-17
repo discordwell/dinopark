@@ -1,0 +1,93 @@
+/**
+ * Unit `park-screens`. The park as the builder draws it by day, whole and from above, rendered once
+ * offscreen: the breach prints it on the map in the player's hands (R42, R56). No cursor, panels,
+ * labels or people; the shared stage's scene and camera are left as they were.
+ */
+import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, LinearSRGBColorSpace, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, type Texture, type WebGLRenderer } from 'three'
+import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
+import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
+import { createEntityLayer } from '../render/entities.ts'
+import { INSTANCED } from '../render/instanced.ts'
+import { splitStill } from './still.ts'
+
+export interface ParkPicture {
+  /** The picture's pixels as the builder's canvas shows them (sRGB). */
+  readonly canvas: HTMLCanvasElement
+  /** The same canvas as a texture, in sRGB as three samples colour maps. */
+  readonly texture: Texture
+  /** Where a ground point in world metres (as cellCentreWorld gives them) lies on the picture: 0 to 1 across, from the top left. */
+  toPicture(x: number, z: number): { u: number; v: number }
+  dispose(): void
+}
+
+const LIGHT = PLAN_LOOK.light
+
+/**
+ * Draws `park` (a builder or console view: its site and entities) into a picture `pixels` in size,
+ * the whole site fitted at the builder's angle. Call it once; it renders, reads the picture back and keeps only that.
+ */
+export function parkPicture(
+  renderer: WebGLRenderer,
+  park: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] },
+  pixels: { readonly width: number; readonly height: number },
+): ParkPicture {
+  const M = park.site.cellWorldMetres
+  const site = { min: { x: 0, z: 0 }, max: { x: park.site.width * M, z: park.site.height * M } }
+  const camera = isoPictureCamera(site, pixels.width / pixels.height)
+
+  const scene = new Scene()
+  // The look's shaders write their inks as the screen shows them, and the picture is read back as written:
+  // the ground beyond the site is written the same way, its hex as it stands.
+  scene.background = new Color().setHex(Number.parseInt(PLAN_COLOUR.surround.slice(1), 16), LinearSRGBColorSpace)
+  const sun = new DirectionalLight(LIGHT.sun, LIGHT.sunIntensity)
+  sun.position.set(...LIGHT.sunFrom)
+  scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
+  lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun] })
+  const root = new Group()
+  scene.add(root)
+  // Everything still, as the builder lays it; animals stand where the view puts them.
+  const { still, moving } = splitStill(park.entities.filter((e) => !e.key.startsWith('surround:')))
+  const stillLayer = createEntityLayer(root, { shareStill: true, instanced: INSTANCED })
+  const movers = createEntityLayer(root)
+  stillLayer.sync(still)
+  movers.sync(moving)
+  const shadows = shadowPass([root])
+  scene.add(shadows.mesh)
+
+  const { width, height } = pixels
+  const target = new WebGLRenderTarget(width, height, { depthBuffer: true, stencilBuffer: true, samples: 4 })
+  const before = renderer.getRenderTarget()
+  renderer.setRenderTarget(target)
+  renderer.render(scene, camera)
+  const written = new Uint8Array(width * height * 4)
+  renderer.readRenderTargetPixels(target, 0, 0, width, height, written)
+  renderer.setRenderTarget(before)
+  target.dispose()
+
+  // The target's rows run from the bottom up.
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const image = new ImageData(width, height)
+  for (let row = 0; row < height; row++) image.data.set(written.subarray((height - 1 - row) * width * 4, (height - row) * width * 4), row * width * 4)
+  canvas.getContext('2d')!.putImageData(image, 0, 0)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+
+  shadows.mesh.removeFromParent()
+  shadows.dispose()
+  stillLayer.dispose()
+  movers.dispose()
+
+  return {
+    canvas,
+    texture,
+    toPicture(x, z) {
+      const p = new Vector3(x, 0, z).project(camera)
+      return { u: (p.x + 1) / 2, v: (1 - p.y) / 2 }
+    },
+    dispose: () => texture.dispose(),
+  }
+}
