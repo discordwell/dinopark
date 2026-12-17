@@ -15,7 +15,7 @@ import { penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
-import { freeMember, parkEntities, penPlans, soundsOf } from './builderView.ts'
+import { commandCenters, freeMember, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
@@ -132,6 +132,8 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain },
     entities,
     pens: penPlans(park, risk),
+    opening: openingGround(park),
+    commandCenters: commandCenters(park),
     day: ops.day,
     lastDay: ops.lastDay,
     dayProgress: tickInDay === null ? null : Math.min(1, tickInDay / TICKS_PER_DAY),

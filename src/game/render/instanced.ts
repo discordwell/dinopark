@@ -18,7 +18,7 @@ export const INSTANCED: ReadonlySet<AssetName> = new Set<AssetName>([
   'fence.light', 'prop.bench', 'prop.crate', 'prop.debris', 'prop.carcass',
 ])
 
-/** Metres on a side of one patch of instances. */
+/** Metres on a side of one patch of instances, unless the caller asks for another size. */
 const PATCH = 48
 
 export interface InstancedScenery {
@@ -40,7 +40,7 @@ function copies(e: EntityView): Matrix4[] {
 }
 
 /** Builds the instanced patches of `entities` under `parent`; `template` gives one shared instance per asset and variant. */
-export function createInstancedScenery(parent: Object3D, entities: readonly EntityView[], template: (e: EntityView) => AssetInstance): InstancedScenery {
+export function createInstancedScenery(parent: Object3D, entities: readonly EntityView[], template: (e: EntityView) => AssetInstance, patchMetres = PATCH): InstancedScenery {
   const patches = new Map<string, Group>()
   const byAsset = new Map<string, { e: EntityView; matrices: Matrix4[] }[]>()
   for (const e of entities) {
@@ -62,7 +62,7 @@ export function createInstancedScenery(parent: Object3D, entities: readonly Enti
     const byPatch = new Map<string, Matrix4[]>()
     for (const { matrices } of list) {
       for (const matrix of matrices) {
-        const key = `${Math.floor(matrix.elements[12]! / PATCH)},${Math.floor(matrix.elements[14]! / PATCH)}`
+        const key = `${Math.floor(matrix.elements[12]! / patchMetres)},${Math.floor(matrix.elements[14]! / patchMetres)}`
         byPatch.set(key, [...(byPatch.get(key) ?? []), matrix])
       }
     }
