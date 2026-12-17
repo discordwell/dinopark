@@ -19,6 +19,7 @@ describe('helpLine', () => {
   it('r1, R35: every act of a scripted run says one next step, never two at once', () => {
     let state: GameState = newGame(seedOf(1))
     const seen = new Set<string>()
+    const breachLines: string[] = []
     let last = ''
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
       const line = helpLine(state, IDLE_UI)
@@ -35,8 +36,13 @@ describe('helpLine', () => {
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const card = view.screen === 'card'
-      // Exactly one of: the help line, the advisor, a card's own button.
-      expect([line.length > 10, advice.length > 10, card].filter(Boolean)).toHaveLength(1)
+      // Exactly one of: the help line, the advisor, a card's own button. The breach says what the
+      // world cannot, so it may say nothing (R35, R57: a relay is found by its light), and only briefly.
+      const said = [line.length > 5, advice.length > 10, card].filter(Boolean)
+      if (state.act === 'breach') {
+        expect(said.length).toBeLessThanOrEqual(1)
+        breachLines.push(line)
+      } else expect(said).toHaveLength(1)
       seen.add(state.act)
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
@@ -44,6 +50,9 @@ describe('helpLine', () => {
     seen.add(state.act)
     expect(helpLine(state, IDLE_UI)).toMatch(/Play again/)
     expect([...seen]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
+    // The owner: "There's way too much text." In the breach, a short line, and none for most of it.
+    expect(Math.max(...breachLines.map((l) => l.length))).toBeLessThanOrEqual(60)
+    expect(breachLines.filter((l) => l === '').length).toBeGreaterThan(breachLines.length / 2)
   }, 180_000)
 
   it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {

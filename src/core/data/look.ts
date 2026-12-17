@@ -184,6 +184,15 @@ export const MOVING_REACH = {
   'fence.electric': 130,
 } as const
 
+/**
+ * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
+ * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
+ * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
+ * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
+ * breach.
+ */
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120 } as const
+
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
   /** The guest walk's paving, drawn inside its 24 m cell; the rest of the cell is verge and meadow. */

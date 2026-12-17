@@ -121,6 +121,8 @@ export interface HudView {
   readonly relaysTotal: number
   readonly objective: string
   readonly prompt: Prompt | null
+  /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
+  readonly hold: number | null
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
