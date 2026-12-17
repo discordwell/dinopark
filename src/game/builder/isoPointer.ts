@@ -23,6 +23,11 @@ export interface IsoPointer {
   focus(target: Vec2, step: number): void
   /** Shows exactly `view` (kept on the site). */
   show(view: IsoView): void
+  /**
+   * Whether the cell under the pointer is lit. Only while it says something: with nothing in hand a lit
+   * cell on open grass was "an unexplained see-through yellow diamond" (round seven's judge).
+   */
+  light(on: boolean): void
   dispose(): void
 }
 
@@ -85,6 +90,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   let pinch: { gap: number } | null = null
   let wheel = 0
   let hovered: Hover | null = null
+  let lit = false
   const held = new Set<string>()
 
   const highlight = new Mesh(
@@ -113,7 +119,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     const { min, max } = bounds
     const inPark = point && point.x >= min.x && point.x < max.x && point.z >= min.z && point.z < max.z
     hovered = inPark ? { point, cell: cellOf(grid, point) } : null
-    highlight.visible = hovered !== null
+    highlight.visible = lit && hovered !== null
     if (hovered) {
       const c = cellCenter(grid, hovered.cell)
       highlight.position.set(c.x, 0.5, c.z)
@@ -278,6 +284,10 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       show({ target, step: Math.min(view.step, step) })
     },
     show,
+    light(on) {
+      lit = on
+      highlight.visible = lit && hovered !== null
+    },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)

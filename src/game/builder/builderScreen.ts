@@ -25,7 +25,10 @@ import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
+import { barLegend, BAR_WORDS, mendAt, penCard, penLine } from './penLines.ts'
+import { barNotes, track, type Figure, type noteOf } from './figures.ts'
 import { createPick } from './pick.ts'
+import { tipAt } from './tipAt.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
 const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: string }[] = [
@@ -123,58 +126,16 @@ const signed = (n: number, digits = 1) => `${n < 0 ? '−' : '+'}${Math.abs(n).t
 /** A small window: the drawers start shut and close once a part is in hand. */
 const small = () => window.innerWidth < 1100 || window.innerHeight < 620
 
-/** A number on the top bar: hidden until the player moves it, then shown with what moved it for a moment. */
-interface Figure {
-  value: number
-  shown: boolean
-  delta: number
-  cause: string
-  until: number
+/** How tall, in metres, the pen's animal stands as drawn: its asset's height at its scale. */
+function standsTall(v: BuilderView, pen: PenPlan): number {
+  const animal = v.entities.find((e) => e.key === pen.animal)
+  return animal ? assetSpec(animal.asset).size[1] * animal.scale : 0
 }
 
 /** The pen whose ground holds `cell`, as the plan draws it. */
 function penOn(v: BuilderView, cell: SiteCell): PenPlan | undefined {
   const c = centre(cell, v.site.cellWorldMetres)
   return v.pens.find((p) => c.x > p.x && c.x < p.x + p.span && c.z > p.z && c.z < p.z + p.span)
-}
-
-/** The plant-eater nearest a hungry predator's pen: what it smells. */
-function preyOf(v: BuilderView, pen: PenPlan): string | null {
-  const mid = (p: PenPlan) => ({ x: p.x + p.span / 2, z: p.z + p.span / 2 })
-  const at = mid(pen)
-  const near = v.pens
-    .filter((p) => p.pen !== pen.pen && SPECIES[p.species].builder.diet === 'herb')
-    .map((p) => ({ p, d: Math.hypot(mid(p).x - at.x, mid(p).z - at.z) }))
-    .sort((a, b) => a.d - b.d)[0]
-  return near ? SPECIES[near.p.species].name.toLowerCase() : null
-}
-
-/** A pen's hunger with what feeds it, or nothing. */
-function hungerLine(v: BuilderView, pen: PenPlan): string {
-  const prey = pen.hungry ? preyOf(v, pen) : null
-  return prey ? `<span class="warn">Hungry: smells the ${esc(prey)}</span>` : ''
-}
-
-/** A pen in a line: its animal and number, and its hunger with what feeds it. */
-function penLine(v: BuilderView, pen: PenPlan): string {
-  const hunger = hungerLine(v, pen)
-  return `<b>${esc(SPECIES[pen.species].name)}</b> ${penLabel(pen.pen)}${hunger ? `<br>${hunger}` : ''}`
-}
-
-/** A pen's card: its animal's picture, name and number, wonder and fear, and its hunger. */
-function penCard(v: BuilderView, pen: PenPlan): string {
-  const s = SPECIES[pen.species]
-  const pip = (cls: string, of: number) => `<i class="${cls}"><b style="width:${(Math.min(10, of) * 10).toFixed(0)}%"></b></i>`
-  return `<div class="dp-pen" style="border-color:${SPECIES_COLOUR[pen.species]}">${glyph({ tool: 'pen', species: pen.species })}<div><div><b>${esc(s.name)}</b> ${penLabel(pen.pen)}</div><span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span>${hungerLine(v, pen)}</div></div>`
-}
-
-/** R39: the middle of the pen's fence side that faces the seat, where a defect it found is mended. */
-function mendAt(pen: PenPlan, seat: { readonly x: number; readonly z: number } | undefined): { x: number; z: number } {
-  const mid = { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2 }
-  if (!seat) return mid
-  const dx = seat.x - mid.x
-  const dz = seat.z - mid.z
-  return Math.abs(dx) >= Math.abs(dz) ? { x: mid.x + Math.sign(dx) * (pen.span / 2), z: mid.z } : { x: mid.x, z: mid.z + Math.sign(dz) * (pen.span / 2) }
 }
 
 /** R76: while the walk is re-routed the value holds, with what finishing would make it beside it. */
@@ -331,28 +292,22 @@ export const mountBuilder: MountBuilder = (host) => {
 
   // ------------------------------------------------------------ the numbers that move
 
-  const track = (figure: Figure | null, value: number, shownAtStart: boolean, startCause: string): Figure => {
-    if (!figure) return { value, shown: shownAtStart, delta: 0, cause: startCause, until: shownAtStart && startCause ? time + 6 : 0 }
-    if (Math.abs(value - figure.value) < 0.005) return figure
-    const fresh = time < figure.until && figure.cause === cause
-    return { value, shown: true, delta: (fresh ? figure.delta : 0) + value - figure.value, cause, until: time + ADVISOR_TIMING.reactionSeconds }
-  }
-
-  const figureHtml = (figure: Figure | null, text: string, delta: (d: number) => string) => {
+  const figureHtml = (figure: Figure | null, note: ReturnType<typeof noteOf>, text: string, delta: (d: number) => string) => {
     // A number not shown yet keeps its place, so the bar's button never moves under the pointer (second first-timer, 2026-12-17).
     if (!figure?.shown) return `<span class="fig" style="visibility:hidden" aria-hidden="true">${text}</span>`
-    const note = time < figure.until && (figure.delta !== 0 || figure.cause) ? ` <small class="${figure.delta < 0 ? 'down' : 'up'}">${figure.delta !== 0 ? delta(figure.delta) : ''} ${esc(figure.cause)}</small>` : ''
-    return `<span class="fig">${text}${note}</span>`
+    const small = note ? ` <small class="${note.delta < 0 ? 'down' : 'up'}">${note.delta !== 0 ? delta(note.delta) : ''} ${esc(note.cause)}</small>` : ''
+    return `<span class="fig">${text}${small}</span>`
   }
 
   // ------------------------------------------------------------ top: the round, its numbers, its button
 
   const topHtml = (v: BuilderView) => {
     const blocked = v.advance.refusals.length > 0
-    const cash = figureHtml(figures.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
+    const notes = barNotes(figures.cash, figures.score, time)
+    const cash = figureHtml(figures.cash, notes.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
-      ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
+      ? figureHtml(figures.score, notes.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
+      : figureHtml(figures.score, notes.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
       // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
@@ -376,7 +331,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const s = e.tool.tool === 'pen' ? SPECIES[e.tool.species] : null
     const pip = (cls: string, of: number) => `<i class="${cls}" style="width:${PIP_PX}px"><b style="width:${Math.round((Math.min(10, of) / 10) * PIP_PX)}px"></b></i>`
     const name = s ? `<span class="nm">${esc(shortName(e))}<span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span></span>` : `<span class="nm">${esc(shortName(e))}</span>`
-    const title = s ? `${e.label}. ${s.builder.meaning} Gold: wonder ${s.builder.awe}. Red: fear ${s.builder.menace}.` : e.label
+    const title = s ? `${e.label}. ${s.builder.meaning} ${BAR_WORDS.awe} ${s.builder.awe}, ${BAR_WORDS.menace.toLowerCase()} ${s.builder.menace}.` : e.label
     return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(title)}">${glyph(e.tool)}${name}<span class="pr">${price}</span></button>`
   }
 
@@ -399,7 +354,9 @@ export const mountBuilder: MountBuilder = (host) => {
       if (entries.length === 0) return ''
       const isOpen = open === g.key
       const hint = HINT[v.advice.key.split(':')[0] ?? ''] === g.key && !isOpen && held?.group !== g.key
-      return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${entries.map(tileHtml).join('')}</div>` : ''}</div>`
+      // The animals' two bars say what they are the first time they are seen, before any pen stands (fourth stranger, R94).
+      const legend = g.key === 'pens' && v.pens.length === 0 ? barLegend() : ''
+      return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${legend}${entries.map(tileHtml).join('')}</div>` : ''}</div>`
     }).join('')
     return head + `<div class="dp-body">${groups}${toolCardHtml(v)}</div>`
   }
@@ -506,10 +463,8 @@ export const mountBuilder: MountBuilder = (host) => {
     if (!content || !at) return
     if (tip.innerHTML !== content.html) tip.innerHTML = content.html
     tip.classList.toggle('bad', !content.ok)
-    // Beside the cell, kept inside the window.
-    const x = Math.min(at.x + 24, window.innerWidth - tip.offsetWidth - 8)
-    const y = Math.min(Math.max(8, at.y - tip.offsetHeight - 16), window.innerHeight - tip.offsetHeight - 80)
-    tip.style.transform = `translate(${x}px, ${y}px)`
+    const placed = tipAt(at, { w: tip.offsetWidth, h: tip.offsetHeight }, { w: window.innerWidth, h: window.innerHeight }, top.el.getBoundingClientRect())
+    tip.style.transform = `translate(${placed.x}px, ${placed.y}px)`
   }
 
   /** The open card: a station's member (R37), or a pen's animal and number; beside what was clicked. */
@@ -674,9 +629,9 @@ export const mountBuilder: MountBuilder = (host) => {
       // A part the palette no longer shows (the seed's one viewing point once placed) goes out of hand.
       if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
       // The round's name heads the bar, so the money it brought needs no second label.
-      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
+      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '', time, cause, ADVISOR_TIMING.reactionSeconds)
       // R66: the round's goal is on the bar from the first frame, so the bar keeps its width when it would first move.
-      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, true, '')
+      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, true, '', time, cause, ADVISOR_TIMING.reactionSeconds)
       react(view)
       if (beat) {
         beat.t += frameSeconds
@@ -687,7 +642,8 @@ export const mountBuilder: MountBuilder = (host) => {
       const M = view.site.cellWorldMetres
       const labels = [
         // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
-        ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
+        // Over its head, so at a near zoom the name never crosses the animal's legs (round six).
+        ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), y: standsTall(view, p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
         // R78: a pen nobody can see is named on the map as unseen, at every zoom.
         // It stands at the pen's far corner, the top of its diamond, not on the animal: riding the animal it hid the number printed on the pen's ground (round five).
         ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ x: p.x + p.span * PLAN_LOOK.unseenAt, z: p.z + p.span * PLAN_LOOK.unseenAt, text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen' })),
@@ -699,14 +655,18 @@ export const mountBuilder: MountBuilder = (host) => {
         // Over its roof, so the name never covers the sign (the way in's first frame).
         ...view.entities.filter((e) => e.key === 'building:visitorCenter').map((e) => ({ x: e.at.x, z: e.at.z, y: assetSpec(e.asset).size[1] * e.scale, text: PARTS.visitorCenter.name, kind: 'place', lift: PLAN_LOOK.labelLift })),
       ]
-      // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
+      // R38: people about the park. The keepers always, round the buildings. Guests only once the park has opened,
+      // on a walk that comes back to where it left the visitor center; before that a few keepers walk it (round six:
+      // guests on the walk before opening while none came in at the gate).
+      const opened = view.round === 'betweenDays' || view.round === 'bridge'
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
-      const guests = looped ? walkers(route, M, time, view.stops.map((s) => s.cell)) : []
+      const walking = looped ? walkers(route, M, time, view.stops.map((s) => s.cell)) : []
+      const guests = opened ? walking : []
+      const staff = [...keepers(view.plaza, M, time), ...(opened ? [] : walking.filter((_, i) => i % PLAN_LOOK.keepersOnWalkEvery === 0))]
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
-      const arriving = view.round === 'betweenDays' || view.round === 'bridge'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, wayIn, arriving, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving: opened, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff })
       redraw()
       drawTip(view)
       drawCard(view)

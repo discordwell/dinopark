@@ -476,6 +476,8 @@ export interface ConsoleView {
   readonly alarms: readonly ConsoleAlarmView[]
   readonly teams: readonly { readonly key: string; readonly x: number; readonly y: number; readonly rounds: Rounds }[]
   readonly valuationM: number
+  /** The money in hand, as the builder's top bar shows it: what a rebuild between days spends. */
+  readonly cashM: number
   readonly gate: GateReport
   readonly log: readonly ConsoleLogLine[]
   /** Between days: rebuild at full price (r56) through the builder screen. */

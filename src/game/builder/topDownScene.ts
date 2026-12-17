@@ -62,6 +62,8 @@ export interface PlanFrame {
   readonly opening?: GroundBox | GroundOutline
   /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
   readonly reframe?: string
+  /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
+  readonly pointing?: boolean
   /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
   readonly wayIn?: boolean
   /** The park is open: guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
@@ -243,7 +245,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
 
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
   const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, MAX_GUESTS)
-  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count)
+  // The lab's keepers, and before opening the few who walk the walk.
+  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
   /**
@@ -424,8 +427,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, reframe = '', wayIn: firstFrame = false, arriving = false }) {
+    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false }) {
       time += seconds
+      pointer.light(pointing)
       const hall = hallOf(entities)
       if (opening) frameOn(opening, firstFrame ? hall : null, reframe)
       // The player's own pan or zoom takes the view back from a glide.

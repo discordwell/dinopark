@@ -169,6 +169,8 @@ export const DAY_LINES = {
     3: 'The {species} tried the moat and wall today. They held.',
   },
   loved: 'Guests loved the {species} {place} today.',
+  /** Each further animal out the same day, after the day's own line (the fourth stranger met only the first of two). */
+  alsoOut: 'The {species} got out too.',
 } as const
 
 /** Seconds a reaction stays before the instruction comes back, and the beat before the first large predator's line. */

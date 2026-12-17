@@ -23,6 +23,8 @@ export const PLAN_LOOK = {
   penNamesWithin: 70,
   /** A label that names or speaks for an animal rides this many CSS pixels above it, so the animal still shows. */
   labelLift: 30,
+  /** R39's wrench on a mended fence stands this many metres inside it, so the pointer over it is over the pen. */
+  mendInside: 4,
   /** R78's "unseen" label stands this share of a pen's side in from its north-west corner, the top of the pen on screen. */
   unseenAt: 0.18,
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
@@ -57,6 +59,8 @@ export const PLAN_LOOK = {
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
   maxGuests: 200,
+  /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */
+  keepersOnWalkEvery: 8,
   /** The lab's keepers round the visitor center and the lab, drawn only: how many, how fast, how far out from the buildings' cells. */
   keepers: { count: 5, speed: 1.6, beyondMetres: 2 },
   /**
@@ -159,6 +163,11 @@ export const PLAN_LOOK = {
    * `clear.tallerThan` metres that would hide it from the camera (its crown within `clear.across` metres
    * of it, across the screen) is left out of the picture.
    */
+  /**
+   * R70 on the console: a siren glides the view in to the loose animal, outside its fence, at zoom
+   * `step`, and back when it is answered (the fourth stranger never saw an animal out of its pen).
+   */
+  siren: { glideSeconds: 1, step: 4 },
   arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1, clear: { across: 3, tallerThan: 3 } },
   /** An animal in its pen grows with the view as the guests do (`guestScale`), but never longer than this share of its pen's side. */
   animalMaxPenShare: 0.5,
