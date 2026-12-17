@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { type Cut, PI, type Press } from './ink.ts'
+import { type Cut, PI, tile, type Press } from './ink.ts'
 import { refresh } from './batches.ts'
 
 export const sides = [-1, 1]
@@ -107,4 +107,40 @@ export function solveJoint(
   direction.subVectors(to, from).normalize()
   pole.addScaledVector(direction, -pole.dot(direction)).normalize()
   joint.copy(from).addScaledVector(direction, along).addScaledVector(pole, out)
+}
+
+// A flash of exposed colour in the open mouth and on raised plumes. Only
+// rewrite these vertices on a change of state. Each animal owns its cuts.
+export function warningDisplay(jaw: T.Mesh, head?: T.Mesh, quills = false) {
+  function patch({ geometry }: T.Mesh, crown: boolean) {
+    const paint = geometry.getAttribute('paint'), pos = geometry.getAttribute('position')
+    const marks: { i: number; x: number; flare: number }[] = []
+    for (let i = 0; i < paint.count; i++) {
+      if (paint.getW(i) !== tile.display) continue
+      const x = pos.getX(i)
+      // Quills sweep aft from the cheek. The two sails splay above the orbit.
+      const lift = quills ? Math.max(0, -pos.getZ(i)) : Math.max(0, pos.getY(i) - 0.12)
+      marks.push({ i, x, flare: Math.sign(x) * lift * (quills ? 1.21 : 0.38) })
+    }
+    return (warn: boolean) => {
+      for (const { i, x, flare } of marks) {
+        paint.setW(i, warn ? tile.flushed : tile.display)
+        if (crown) pos.setX(i, warn ? x + flare : x)
+      }
+      paint.needsUpdate = true
+      if (crown) {
+        pos.needsUpdate = true
+        geometry.computeVertexNormals()
+        geometry.boundingBox = geometry.boundingSphere = null
+      }
+    }
+  }
+  const mouth = patch(jaw, false), crest = head && patch(head, true)
+  let raised = false
+  return (warn: boolean) => {
+    if (warn === raised) return
+    raised = warn
+    mouth(warn)
+    crest?.(warn)
+  }
 }

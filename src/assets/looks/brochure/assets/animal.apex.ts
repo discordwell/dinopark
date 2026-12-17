@@ -19,6 +19,7 @@ import {
   step,
   knee,
   twins,
+  warningDisplay,
 } from '../kit.ts'
 import * as T from 'three'
 
@@ -108,10 +109,10 @@ function skull(m: Cut) {
     for (let i = 0; i < 9; i++) {
       const z = 0.69 + i * 0.179,
         w = i < 3 ? 0.622 : i < 8 ? 0.55 : 0.39
-      tooth(m, s * w, -0.21 - 0.16 * Math.max(0, 1 - i / 4), z, -(i % 3 ? 0.28 : 0.385), 0.103)
+      tooth(m, s * w, -0.31 - 0.14 * Math.max(0, 1 - i / 4), z, -(i % 3 ? 0.32 : 0.42), 0.103)
     }
   }
-  for (let i = -2; i <= 2; i++) tooth(m, i * 0.151, -0.15, 2.29 - 0.03 * Math.abs(i), -0.31, 0.086)
+  for (let i = -2; i <= 2; i++) tooth(m, i * 0.151, -0.24, 2.29 - 0.03 * Math.abs(i), i % 2 ? -0.41 : -0.36, 0.086)
 }
 function mandible(m: Cut) {
   loft(
@@ -126,15 +127,17 @@ function mandible(m: Cut) {
     (_, i) => (i < 2 || i > 9 ? mask : throat),
     12,
   )
+  if (m.night) m.surface = tile.display
   loft(
     m,
     [
-      [0.02, 0.07, 0.41, 0.25],
-      [0.91, 0.01, 0.46, 0.16],
-      [1.61, 0.02, 0.28, 0.072],
+      [0.02, 0.07, 0.32, 0.11],
+      [0.74, -0.06, 0.39, 0.21],
+      [1.41, 0, 0.31, 0.137],
+      [1.75, 0.03, 0.15, 0.058],
     ],
-    () => brick,
-    8,
+    (j, i) => j === 0 ? mask : i === 5 || i === 0 ? brick : umber,
+    6,
   )
   m.endShadow()
   for (const s of [-1, 1])
@@ -222,8 +225,10 @@ function tyrant(press: Press) {
   mandible(b)
   const head = a.finish(),
     jaw = b.finish()
+  const display = press.night ? warningDisplay(jaw) : null
   trunk.add(head)
   head.add(jaw)
+  head.name = 'skull'
   head.position.set(0, 4.53, 2.78)
   head.scale.setScalar(1.066)
   jaw.position.set(0, -0.43, 0.24)
@@ -282,7 +287,7 @@ function tyrant(press: Press) {
     return [thigh, calf, foot]
   }
   const legs = twins(press, root, legParts())
-  const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2 }
+  const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2, eat: 2.7, warn: 2.8 }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
   rig.scale.x = 0.93
@@ -296,6 +301,10 @@ function tyrant(press: Press) {
       walk = clip === 'walk' || clip === 'run',
       strike = clip === 'attack' ? Math.sin(0.5 * phase) ** 6 : 0,
       roar = clip === 'roar' ? Math.sin(0.5 * phase) ** 4 : strike
+    const warn = clip === 'warn'
+    display?.(warn)
+    trunk.rotation.x = 0
+    trunk.position.z = 0
     trunk.position.y = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
@@ -304,12 +313,28 @@ function tyrant(press: Press) {
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
+    const heave = trunk.position.y
+    if (clip === 'eat') {
+      // The trunk's origin is on the floor. Pitch it about the hips and
+      // counterbalance with the tail, keeping the knees under the sockets.
+      const dip = 0.902 + 0.038 * Math.cos(phase)
+      trunk.rotation.x = dip
+      trunk.position.y += 3.26 * (1 - Math.cos(dip))
+      trunk.position.z = -3.26 * Math.sin(dip)
+      tail.rotation.x = -dip - 0.12
+      head.rotation.set(-0.621, 0.15 * Math.sin(phase), 0)
+      jaw.rotation.x = 0.17 - 0.09 * Math.cos(phase)
+    } else if (warn) {
+      trunk.rotation.y = 0
+      head.rotation.set(0.345 + 0.035 * Math.cos(phase), 0, 0)
+      jaw.rotation.x = 0.52 + 0.052 * Math.sin(phase)
+    }
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
       const { forward, lift } = step(phase / tau + (s > 0 ? 0.34 : 0.84), 0.5)
       const reach = walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44
       const height = walk ? 0.37 * lift : 0
-      hip.position.set(s * 0.87, 3.26 + trunk.position.y, 0)
+      hip.position.set(s * 0.87, 3.26 + heave, 0)
       knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - height, walk ? 0.14 * lift : 0, 0.72, -0.78)
     })
   })
