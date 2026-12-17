@@ -5,13 +5,13 @@ import { stripe, warning } from '../plates.ts'
 export default define('prop.debris',press=>{
   const m=new Cut(press)
   // A torn jamb on the right leaves a shelf at y=1 for door:radio.
-  m.beam(sea,[.48,.08,-.48],[1.197,.877,-.11],.207)
-  m.beam(ink,[1.32,.073,.57],[1.21,.87,-.105],.122)
+  m.beam(sea,[.48,.123,-.48],[1.197,.877,-.11],.207)
+  m.beam(ink,[1.32,.099,.57],[1.21,.87,-.105],.122)
   m.box(gold,1.136,.924,-.08,.58,.152,.38)
   m.label(stripe,1.136,.924,.114,.56,.12)
   m.beam(paper,[-1.105,.513,-.62],[.62,.21,.36],.26)
   m.beam(ink,[-1.31,.137,-.48],[.54,.31,-.12],.21)
-  m.beam(sea,[-1.264,.134,-.63],[-.54,.724,.26],.251)
+  m.beam(sea,[-1.264,.179,-.63],[-.54,.724,.26],.251)
   m.beam(gold,[-.54,.724,.26],[.667,.136,1.277],.129)
   m.box(ink,-1.14,.122,-.59,.45,.244,.43)
   m.at([-.657,.41,.412],.39,()=>{

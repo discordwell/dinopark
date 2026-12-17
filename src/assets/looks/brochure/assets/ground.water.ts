@@ -27,7 +27,7 @@ export default define('ground.water', (press,variant) => {
   // The press already reflects each scene lamp in wet paving. Only the thin
   // windward faces take that ink here, leaving black gaps between reflections.
   if(night) m.surface = tile.walk
-  for(let j=0;j<(night?76:14);j++){
+  for(let j=0;j<(night?76:10);j++){
     const x=(r()-.5)*(night?13:11), z=(r()-.5)*(night?16:11)
     const w=.27+r()*(night?2.26:1.56), d=.06+r()*.17
     const col=j%3?mint:paper
