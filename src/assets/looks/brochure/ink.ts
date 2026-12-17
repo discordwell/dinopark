@@ -63,6 +63,7 @@ export const tile = {
   rail: 34,
   wire: 35,
   moat: 36,
+  lagoon: 37,
 }
 export interface Press {
   night: boolean

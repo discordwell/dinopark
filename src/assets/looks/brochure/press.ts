@@ -211,6 +211,13 @@ function printShop(night: boolean) {
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
+          if(kind==${tile.lagoon}) {
+            // Running light on broad shallows and the far reef.
+            vec2 p=vec2(world.x-world.z,world.x+world.z);
+            float swell=sin(.036*p.y+.5*sin(.031*p.x))+.62*cos(.019*p.x-.014*p.y);
+            float fleck=sin(.39*p.y-.57*time+.59*sin(.19*p.x))+.6*cos(.104*p.x+.18*p.y+.29*time);
+            base+=vec3(.072,.067,.018)*swell+vec3(.54,.31,.25)*smoothstep(1.46,1.6,fleck);
+          }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
           gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12)?vec3(1.):tint),1.);
