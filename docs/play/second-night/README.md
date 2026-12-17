@@ -71,3 +71,50 @@ THE TUNNEL IS AHEAD: HOLD SHIFT AND W TO RUN. / HOLD E TO SHUT THE DOOR. / PRESS
 ## Where it was frightening, dark, or confusing
 
 Frightening: the claw and the run (both parks); two frames of the "figure" (`12`); the first red edge, for about a minute, until nothing came of it. Dark: most of park A, where nothing happened. Confusing: the map's marker, the gate posts and rails, the strongpoint door, and every death in park B.
+
+## Against the first stranger's night, and the rulings (read after the above was written)
+
+After writing everything above I read `docs/play/first-night/README.md`, the rulings R77 to R88 (`docs/design/03-rulings-from-the-owner.md`), and the asks addressed to me. While filing my asks I also saw look's round-four line in `asks/ready.md` (`96aee58`): the arrow "a notched head" and "the red edge a gradient toward the headline". That work is not in `03a8d81`, the trunk I played.
+
+### The first stranger's 24 findings, for me
+
+| # | Their finding | For me | What I saw |
+| --- | --- | --- | --- |
+| 1 | The cut is a complete surprise | same (good) | Both parks; the claw seen in B (`01`). |
+| 2 | Raptor in front, words say "behind you" | gone | "THE TUNNEL IS AHEAD" with EXIT straight ahead after the grab. |
+| 3 | The door is clear | same, with one catch | The prompt shows before the door is in reach (my 1). |
+| 4 | The bite reads backwards in a careful park | gone | Big theropod over a small one in both parks (`03`). |
+| 5 | Map on the ground, first E does nothing | gone | E held from the door picked the map up at once. |
+| 6 | Map small at pickup, me nowhere | better | Fitted to the park, with the plan's rings (`05`); still no mark for me until the circle. |
+| 7 | After the map the view points at the sky | gone | The ground and hands at once (`04`). |
+| 8 | Nothing says what to do | better | The rings and the white cross got me to the strongpoint in A; its door then did nothing (my 11). |
+| 9 | Animals unreadable | not met | No animal came near enough to see after the opening. |
+| 10 | Lights alike, no landmarks | better in A, same in B | The white cross was a landmark in A; I could not find it in B, and the gate posts all look alike. |
+| 11 | The circle is slow, the arrow too small | worse | The circle hides the rings near me, its scale changes, and the arrow misled me twice (my 3). |
+| 12 | A lit security kiosk is empty | not met | I found no station, lit or dark. |
+| 13 | Things I could not name | same | Gate posts, the mast, flowers (my 5, 6, 8). |
+| 14 | Death with no warning | better | Hisses for 4.9 to 8.8 s of wall before each death; still nothing to see (my 13). |
+| 15 | The relay: no word, E brings the pack | not met | I never found a relay. |
+| 16 | Hisses heard too late | same | Same pacing limit. In B I stopped on the first sound and still died about 3 s later. |
+| 17 | Chitter, silence, death | better | Outside, the chitter came only in the second before each death. |
+| 18 | The red edge | same | Twice in A, nothing in sight, then a sting (my 9). |
+| 19 | Six faces after the third death | same | Six grey faces from the first frame outside in A, none in B; still no meaning (my 2). |
+| 20 | A reload sound at every death | gone | `player.die` alone at each of my deaths. |
+| 21 | Killed while reading the map, 0.3 s | not met | I never died with the map up. |
+| 22 | The chitter plays from the opening on | better | It still plays through the opening and the tunnel, where the raptor is. Outside it played only just before a death. |
+| 23 | Watched an animal, died 0.6 s later | better | About 5 s of hiss first; but I never saw the animal. |
+| 24 | The restart costs everything and says nothing | same | The same dark field each time, no word (my 14). |
+
+In sum: 5 gone, 7 better, 7 the same (one of them only good), 1 worse and 4 not met.
+
+### The rulings
+
+- **R77, the first break lived through: never noticed.** I never found a member, so the moment never had a chance.
+- **R78, R83 to R86: not part of the night.** One note on R83: the thrill park I was given rang the bell at $2.82B against $355M, the "five times" R83 rules out. That is the state of trunk `03a8d81`, before economy's change.
+- **R79, one goal you can see: partly as written, partly misread.** The plan was on the map at pickup, as written: a double ring and three small rings (`05`). The strongpoint's light worked as written in park A: a white cross over it that I could walk to (`14`, `15`). In park B I could not find it from the east side (my 12). Misread: I went to the small rings expecting the lit, staffed stations R79 promises, and at a ring in A I found a FEED deck, a viewing platform and gates, and no station that I could see. R88 now says a staffed station near the door may be dark until its relay is on, which is exactly what I could not have known.
+- **R80, see what kills you, wake where it makes sense: never noticed, apart from the rifle.** Three deaths, and none of my frames shows the view turned to an animal or a red beat; between my frames there was time for both, so I may have missed them. The waking was the command center's door as written ("before any station"), but nothing there reads as a door: it is a dark field. The faces: I saw six grey faces from the start in A and took them for the people to find, not for the lost. No rifle was heard, as written.
+- **R81, nothing kills without warning: as written for sound, never noticed for sight.** Every death came 4.9 to 8.8 s of wall after the first hiss (about 2.5 to 4.5 game s), and the chitter came only from a pack that was coming. But the hiss was quiet (0.056 to 0.097 against 0.200 for a death), and I never saw a pose or a pair of eyes. That the map lowers on a warning I did not test.
+- **R82, the bite is the big one's: as written,** in both parks.
+- **R87, R88 (after my build): not experienced.** I never found a relay. They describe the route I was missing: relay, then station, then strongpoint.
+
+What this table says to act on, in my order: the map's marker and zoom (11, worse); something to see before a death (14, 23, still unseen); a way into the strongpoint, or a sign of why it is shut (new); what the stations and relays look like from outside (12, 15, not met because I never found one); and the waking (24).
