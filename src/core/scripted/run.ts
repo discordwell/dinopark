@@ -6,6 +6,11 @@ import type { GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { TRUCE } from '../data/animals.ts'
+import { ROUTE_LIFE } from '../data/breach.ts'
+import { lineOfSight } from '../geom/ray.ts'
+import { distance } from '../geom/vec2.ts'
+import { levelColliders } from '../../level/geometry.ts'
+import type { BreachAct } from '../../contract/game.ts'
 import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { ordersToCommand } from '../ops/orders.ts'
@@ -195,6 +200,7 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
   const counts: Record<string, number> = {}
   const profile = options.profile ?? 'skilled'
   let mind: BotMind = FRESH_MIND
+  let quiet = 0
   const tally = (key: string): void => {
     counts[key] = (counts[key] ?? 0) + 1
   }
@@ -284,6 +290,18 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     }
     // R53: time in the breach proper before the first station's rifle.
     if (state.act === 'breach' && state.breach.opening === null && !state.breach.armed) tally('unarmedTick')
+    // R89: the longest walk with nothing alive seen or heard, and the walks of over a minute.
+    if (state.act === 'breach' && state.breach.opening === null && state.breach.phase === 'crossing') {
+      const b = state.breach
+      const heard = next.events.some((e) => e.kind === 'headlineCall' || e.kind === 'strikeStart' || (e.kind === 'attention' && e.state !== 'ignoring'))
+      if (heard || (b.tick % TICK_HZ === 0 && seesSomething(state))) {
+        if (quiet > (counts.emptyLongestTick ?? 0)) counts.emptyLongestTick = quiet
+        quiet = 0
+      } else if (b.player.inside === null && b.player.underground === null) {
+        quiet += 1
+        if (quiet === ROUTE_LIFE.emptySeconds * TICK_HZ) tally('emptyMinute')
+      }
+    }
     if (state.act === 'breach' && next.state.act === 'breach') {
       // R65: each trip down a keeper tunnel, and whether it ran from a strike or went round a hunter's ground.
       if (next.state.breach.player.underground !== null && state.breach.player.underground === null) {
@@ -313,4 +331,13 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     )
   }
   return { final: state, ended: state.act === 'ending', inputs, ticks, log, refusals, counts }
+}
+
+/** R89: a living animal within `ROUTE_LIFE.seeMetres` of the player in line of sight, or the headline out hunting there. */
+function seesSomething(act: BreachAct): boolean {
+  const b = act.breach
+  const colliders = levelColliders(act.level)
+  const near = (at: { x: number; z: number }): boolean => distance(at, b.player.at) <= ROUTE_LIFE.seeMetres && lineOfSight(colliders, b.player.at, at)
+  if (b.headline.phase !== 'away' && near(b.headline.at)) return true
+  return b.actors.some((a) => a.mode !== 'dead' && near(a.at))
 }
