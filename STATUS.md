@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-17T10:14Z by the coordinator.
+Updated 2026-12-17T10:25Z by the coordinator.
 
 ## Live
 
@@ -30,6 +30,9 @@ Updated 2026-12-17T10:14Z by the coordinator.
 
 **What you will still see that is wrong, and what is being done:**
 
+- **A person who does what the advisor says cannot make the IPO.** I had an agent play the whole game from the screen only, as a stranger ([`docs/play/first-timer/`](docs/play/first-timer/README.md), 21 findings with frames). The cut surprised it completely. But before that it spent 17 minutes closing the guest walk because nothing says which building is the visitor center, built what the advisor asked for and ended with a park valued at $7.8M against the $355M the IPO needs (each security station the regulation requires took $35.5M of value), sat through days on which nothing happened, missed the bell twice and was sold at -$4M. My scripted players all pass, so my checks never showed it. This is now the first priority: a new lane owns the first half's rules and numbers (R66 to R70), the builder lane has the screen findings, and a scripted player that only follows the advisor joins the checks.
+- **The opening can trap a first-timer in the dome.** After a catch you restart facing the console; walking forward goes through the console to a wall that shows open park and looks like the way out. Being fixed (R71): the dome is a room, the tunnel's mouth is lit, and after a catch you restart already turned toward it.
+
 - In the builder: red lines cross the map from hungry animals and read as noise; trees are out of scale with the animals close in; animals walk through their ponds; placing a tyrannosaur shows a negative "Value" that makes it read as a loss. Builder lane, this round.
 - The sneaking is the first cut (above): after the map, little threatens a careful player. The second cut is on its way through the look lane.
 - The map's picture is a flat plan, not yet the isometric picture of your park.
@@ -38,7 +41,7 @@ Updated 2026-12-17T10:14Z by the coordinator.
 
 ## Your playtest: what is still to come
 
-What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R65). Each ruling says whether it is your words or my reading.
+What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R71). Each ruling says whether it is your words or my reading.
 
 | What | Where it is |
 |---|---|
@@ -46,7 +49,7 @@ What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`
 | **The map** as a picture of your park, the circle that closes in on you, blue ink | Live in your hands with the circle and the blue ink; the isometric picture on its face is next |
 | **Command centers**: building several and choosing where you sit (R39) | The glow is live. Choosing among several, and what a near seat shows that a far one cannot: builder lane, this round |
 | **The diplodocus** your third line names | Drawn. The gameplay lane is adding it to the species table; the line switches on when it exists (R50) |
-| **The rest of the art** | Every model is Astra's. In hand: portraits of the six of the detail for their stations (R37), and one pass that makes the art one kit |
+| **The rest of the art** | Every model is Astra's. Astra's portraits of the six of the detail are drawn (for their stations, R37) and waiting for the builder lane; the pass that makes the art one kit is finished and being merged by the look lane |
 | The frame, the mechanics and the ledger brought into line with your notes | After the above; the first-half rules are already marked |
 
 ## My readings of your notes that you might want to change
@@ -66,6 +69,10 @@ What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`
 13. **The first rifle is not at the door (R60).** The stations nearest the door are dark and empty places to hide; the first staffed one is two to three minutes away for a first-time player.
 14. **The companion walks close (R62).** About 3 m behind you, closing to 2 m when you stand, so your "stay too close for too long" happens to a careless player about once a run. You can tell a member to wait at a station door.
 15. **The opening forgives about three seconds of hesitation (R64)**; walking instead of running never makes the door.
+16. **The valuation on screen while you build (R66).** From Series A the top bar shows the value against what the IPO needs, and the part in your hand shows what placing it there would do to the value before you click. No table.
+17. **Doing what the game asks never ruins the park (R67).** Following the advisor reaches the first bell at two thirds of the gate or more; the regulation's stations cost money, not most of the park's value.
+18. **Every operations day ends with something that happened (R68)**: one line and one number that moved, tied to a place on the map.
+19. **A second try at the opening is easier (R71).** The first try is your scene as written. After a catch you restart turned toward the tunnel, and each further catch gives the raptor's drop another second. Nobody should fail it more than a few times.
 
 Earlier decisions that still stand: the mechanics base and what I ruled into it (the detail as lives found at stations, contain or escape earned at the IPO, the bolt-hole and the underwriters' drill, the stunned animal that learned the way out, keeper tunnels, the animal that cannot be killed, no death ends the run); the pure simulation core that lets a script play the whole game; the IPO gate at $355M and the contain line at $900M; a relay held for 45 seconds, not 90 (R28). Retired by your notes: the "canopy" look and its 68 assets (they stay as stand-ins until replaced), the free 3D builder camera, every first-person moment in the first half, the breach as a shooter from its first second.
 
