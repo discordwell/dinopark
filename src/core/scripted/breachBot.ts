@@ -740,7 +740,7 @@ export function nextBreachStep(
   if (b.phase === 'contain' || goal === null) return out(contain(act, p))
 
   // R55: a member close by with the clock running past half its first mark: step away from them.
-  const crowd = walkOffClock(level, b, mind.crowded === true, p.companionShare)
+  const crowd = walkOffClock(level, b, mind.crowded === true, p.companionShare, sneaking)
   if (crowd) return { ...out(crowd), mind: { ...next, crowded: true } }
 
   // R59: a player who sneaks steps back out of a hunter's sight when it looks up and hisses, unless
@@ -839,12 +839,20 @@ function backOff(level: BreachLevel, b: BreachState, from: Vec2): FirstPersonInp
  * member, and (while `crowded`, as it was last tick) keep walking until the clock has run back:
  * members close up when you stand still, so only walking runs it back. Null when not crowded.
  */
-export function walkOffClock(level: BreachLevel, b: BreachState, crowded: boolean, share: number): FirstPersonInput | null {
+export function walkOffClock(level: BreachLevel, b: BreachState, crowded: boolean, share: number, sneaks = true): FirstPersonInput | null {
   if (b.party.length === 0 || b.player.inside !== null || b.player.underground !== null) return null
   const on = b.companion.seconds >= COMPANION.warnSeconds * share || (crowded && b.companion.seconds > BOT.crowdedUntilSeconds)
   if (!on) return null
   const nearest = [...b.party].sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
-  return nearest ? backOff(level, b, nearest.at) : null
+  if (!nearest) return null
+  if (b.companion.stage === 'warning') {
+    // Step 4: once it warns, the clock runs back only out of the warned animals' sight. One who has
+    // learned crouches away from them (in the dark they see 9 m and shadow at 10); a careless one
+    // steps off the members only while one is close, and carries on, so the clock creeps on at every stop.
+    if (sneaks) return { ...backOff(level, b, nearest.at), crouch: true }
+    if (distance(nearest.at, b.player.at) > COMPANION.closeMetres) return null
+  }
+  return backOff(level, b, nearest.at)
 }
 
 /** Where the nearest member with you stands, if within the companion rule's reach (R55). */

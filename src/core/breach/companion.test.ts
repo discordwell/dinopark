@@ -19,6 +19,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { feedingSpot, spawnActors } from './animals/spawn.ts'
 import { IGNORING, shadowSpot } from './animals/step.ts'
 import { tickClock } from './party.ts'
+import { HUNTER_SIGHT } from '../data/animals.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -114,11 +115,12 @@ describe('R44, R55: the companion clock', () => {
     for (const { x } of compies(later.act)) expect(Math.abs(distance(x.at, later.act.breach.player.at) - COMPANION.shadowMetres)).toBeLessThan(1)
   })
 
-  test('moving away from the member runs the clock back, and the pack goes back to its food', () => {
+  test('moving away from the member out of the warned pack\'s sight runs the clock back, and the pack goes back to its food', () => {
     const warned = play(closeAct(), COMPANION.warnSeconds + 1).act
     expect(warned.breach.companion.stage).toBe('warning')
-    // Walk west, away from Okafor? He follows, but stays followMetres back: the clock runs back.
-    const west: FirstPersonInput = { ...IDLE_INPUT, moveZ: -1 }
+    // Crouch west in the dark, away from Okafor: he follows, but stays followMetres back, and the pack,
+    // shadowing at 10 m, no longer sees you (step 4): the clock runs back.
+    const west: FirstPersonInput = { ...IDLE_INPUT, moveZ: -1, crouch: true }
     const apart = play(warned, 4, () => west).act
     expect(apart.breach.companion.stage).toBe('quiet')
     expect(apart.breach.companion.seconds).toBeLessThan(COMPANION.warnSeconds)
@@ -146,6 +148,35 @@ describe('R44, R55: the companion clock', () => {
     const first = fought.act.breach.hits[0]
     expect(first?.takenBy).toBe('player')
     expect(fought.events.some((e) => e.kind === 'reloaded')).toBe(true)
+  })
+})
+
+describe('round five, step 4: once it warns, only getting out of their sight runs the clock back', () => {
+  const warned = () => play(closeAct(), COMPANION.warnSeconds + 0.5).act
+
+  test('walking off the members is not enough while the warned shadow you: the clock holds', () => {
+    const w = warned()
+    expect(w.breach.companion.stage).toBe('warning')
+    const walked = play(w, 3, () => east).act
+    expect(walked.breach.companion.seconds).toBeGreaterThanOrEqual(w.breach.companion.seconds - 1e-9)
+    expect(walked.breach.companion.stage).toBe('warning')
+  })
+
+  test('so the next time you stand with your detail it breaks', () => {
+    const walked = play(warned(), 3, () => east).act
+    const stood = play(walked, COMPANION.breakSeconds - COMPANION.warnSeconds)
+    expect(stood.act.breach.companion.breaks).toBe(1)
+  })
+
+  test('out of the warned animals\' sight it runs back as before', () => {
+    const w = warned()
+    const gone = { ...w, breach: { ...w.breach, actors: w.breach.actors.map((a) => ({ ...a, at: { x: a.at.x + 200, z: a.at.z } })) } }
+    const walked = play(gone, 1, () => east).act
+    expect(walked.breach.companion.seconds).toBeLessThan(w.breach.companion.seconds - 0.5)
+  })
+
+  test('crouched in the dark you are out of their sight at the distance they shadow you', () => {
+    expect(HUNTER_SIGHT.darkMetres * HUNTER_SIGHT.crouchShare).toBeLessThan(COMPANION.shadowMetres)
   })
 })
 
