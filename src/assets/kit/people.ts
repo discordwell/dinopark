@@ -125,11 +125,16 @@ export function person(name: AssetName, w: Wardrobe) {
       const thigh=joint([x,.90,0],hip), shin=joint([x,.49,.012],thigh), foot=joint([x,.09,0],shin)
       const arm=joint([ax,1.418,0],chest), elbow=joint([ax,1.147,0],arm), wrist=joint([ax,.915,.014],elbow)
       const knee: Weight=p=>[shin,thigh,smooth((p.y-.442)/.105)]
-      tailor(rig,x,[[.967,-.012,.083,.100],[.899,-.011,.107,.138],[.806,.002,.109,.124],
-        [.681,.012,.091,.098],[.572,.014,.075,.082],[.50,.018,.070,.079],
-        [.457,.015,.068,.072]],w.trousers,knee)
-      tailor(rig,x,[[.515,.012,.068,.073],[.46,.005,.073,.082],[.376,-.018,.077,.085],
-        [.264,-.015,.058,.064],[.154,0,.052,.056]],guest?w.skin:w.trousers,shin)
+      const thighRings: Ring[]=[[.963,-.012,.083,.101],[.89,-.011,.106,.129],
+        [.80,0,.105,.119],[.68,.010,.090,.098],[.58,.013,.078,.086]]
+      const calf: Ring[]=[[.51,.015,.070,.075],[.46,.004,.071,.077],[.373,-.016,.073,.082],
+        [.267,-.017,.059,.066],[.154,0,.052,.054]]
+      if (guest) {
+        tailor(rig,x,[[.624,.01,.061,.069],...calf],w.skin,knee)
+        tailor(rig,x,[...thighRings,[.55,.012,.080,.087]],w.trousers,thigh)
+        tailor(rig,x,[[.584,.013,.081,.089],[.569,.013,.084,.091],[.546,.012,.082,.090]],
+          w.trousers,thigh)
+      } else tailor(rig,x,[...thighRings,...calf],w.trousers,knee)
       const shoe=guest?'#e8dfc4':founder?'#804e37':'#4d5044'
       tailor(rig,x,[[.237,-.002,.060,.067],[.202,-.003,.066,.067],[.124,.006,.068,.077],
         [.081,.039,.076,.116],[.049,.055,.077,.136],[.023,.055,.075,.139]],shoe,foot)
@@ -145,10 +150,16 @@ export function person(name: AssetName, w: Wardrobe) {
         [.974,.01,.048,.048],[.912,.014,.041,.043]],detail||founder?sleeve:w.skin,elbow)
       if(detail) tailor(rig,ax,[[.981,.009,.05,.052],[.925,.013,.045,.046]],petrol,elbow)
       const glove=detail?'#675744':w.skin
-      oval([ax,.873,.020],[.043,.070,.055],glove,wrist)
-      for(let i=0;i<4;i++) oval([ax-.005*s,.816+Math.abs(i-1)*.006,-.014+i*.023],[.026,.038,.015],glove,wrist,[-.14,0,s*.2])
-      oval([ax-.033*s,.865,.059],[.022,.044,.024],glove,wrist,[-.45,0,-s*.19])
-      return {s,arm,elbow,wrist,thigh,shin,foot}
+      const knuckles=joint([ax,.848,.026],wrist)
+      oval([ax,.876,.022],[.049,.056,.028],glove,wrist,[0,0,0],0,8)
+      for(let i=0;i<4;i++) {
+        const spread=i-1.5
+        sweep([[ax+.020*spread,.855,.027],[ax+.027*spread,.82,.033],
+          [ax+.033*spread,.789+.009*Math.abs(spread),.039]], [.012,.011,.007],glove,knuckles,1,0,6,1)
+      }
+      oval([ax-s*.048,.862,.037],[.015,.037,.017],glove,wrist,[0,0,-s*.52],0,7)
+      return {s,arm,elbow,wrist,knuckles,thigh,shin,foot}
+
     })
     // Pocket projector stows vertically at the belt and raises between the gloves.
     const projector=detail ? joint([0,1.38,.39],chest) : undefined
@@ -159,40 +170,55 @@ export function person(name: AssetName, w: Wardrobe) {
         projector,'#d9bb74',{square:.6,sides:10,steps:1})
       oval([0,1.316,.307],[.029,.073,.032],leather,projector,[.23,0,0])
     }
+    const fall=keeper ? [1.04,.52,-.98] : guest ? [1.53,-.35,.28] :
+        founder ? [-.41,-.36,1.49] : [-1.48,.28,-.31]
     const pose: Pose=(b,clip,u)=>{
       const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', gait=run||clip==='walk'
       const dead=clip==='death'?smooth((u-.05)/.43):0
       const dive=clip==='tackle'?Math.sin(Math.PI*u)**2:0
       const aim=Number(clip==='aim'||clip==='fire'), kick=clip==='fire'?Math.sin(Math.PI*u)**6:0
       const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=Number(clip==='interact')
-      const load=gait?Math.cos(phase+.36):.4*Math.cos(phase)
-      const hipY=.889+(gait?-.050-.028*Math.cos(2*phase):.005*breath)-.715*dead+.11*dive-.043*aim
-      b[hip]!.position.set(.035*load*(1-dead)+.13*dead+.28*dive,hipY,.53*dive+.1*dead)
-      b[hip]!.rotation.set(1.54*dead+1.17*dive,.14*dead,-.18*dead-.40*dive)
-      b[chest]!.rotation.set((run?.24:gait?.09:.018)+.018*breath+.18*reach-.16*kick,
-        (gait?.15*load:0)-.31*aim+.20*wave-.25*dive,.032*load-.10*wave)
-      b[head]!.rotation.set(-.16*Number(run)-.19*dive-.42*dead+.06*reach,-.13*load+.33*aim+.35*wait,.20*dead)
+      const load=gait?Math.cos(phase):.45*Math.cos(phase)
+      const hipY=(gait ? (run?.85:.898)+.012*Math.cos(2*phase) : .884+.004*breath)
+        -.61*dead-.27*wait+.09*dive-.046*aim
+      b[hip]!.position.set(.025*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
+      b[hip]!.rotation.set(fall[0]!*dead+1.27*dive,fall[1]!*dead,fall[2]!*dead-.29*dive)
+      b[chest]!.rotation.set((run?.40:gait?.075:keeper?.08:founder?-.04:.012)+.015*breath+
+        .28*reach-.32*kick+.19*panic, (gait?.12*load:0)-.86*aim+.20*wave-.34*dive+.34*dead,
+        .027*load-.21*wave+.20*dead)
+      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
+        -.13*load+.20*aim+.58*wait+1.25*panic+.24*reach, .21*dead+.13*aim)
       if(projector!==undefined) {
         b[projector]!.position.set(aim ? -.012 : -.187, aim ? .246+.075*kick : -.064, aim ? .44 : .014)
         b[projector]!.rotation.set(aim ? -.28*kick : 1.50,0,aim ? 0 : -.09)
       }
-      for(const {s,arm,elbow,wrist,thigh,shin,foot} of limbs) {
-        const step=(u+(s>0?.50:0)+.15)%1, stance=run?.43:.62, swing=(step-stance)/(1-stance)
-        const lift=gait&&step>stance?Math.sin(Math.PI*swing)*(run?.23:.115):0
-        const z=gait?(step<stance?.5-step/stance:-.5+smooth(swing))*(run?.79:.47):s*(.049+.10*aim)
+      for(const {s,arm,elbow,wrist,knuckles,thigh,shin,foot} of limbs) {
+        // Mid-cycle is mid-stance on one side and heel recovery on the other.
+        const step=(u+(s>0?.5:0)+(run?.21:.31))%1, stance=run?.43:.62
+        const swing=T.MathUtils.clamp((step-stance)/(1-stance),0,1)
+        const lift=gait?Math.sin(Math.PI*swing)*(run?.32:.123):0
+        const stride=run?.72:.38
+        const z=gait?(step<stance?.5-step/stance:-.5+smooth(swing))*stride
+          -(run?.23*Math.sin(Math.PI*swing):0) : s*(.044+.18*aim+.23*wait)
         const dy=hipY-.09-lift
-        const knee=2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.81,0,1))
+        const knee=2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
         const upper=-Math.atan2(z,dy)-knee/2
-        b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(-.22+s*.09)*dead+(.07+s*.32)*dive,0,s*(.07+.16*dead+.12*dive))
-        b[shin]!.rotation.x=knee*(1-dead)*(1-dive)+(.16+s*.12)*dead+.44*dive
-        b[foot]!.rotation.x=-(upper+knee)*(1-dead)*(1-dive)+lift*1.3+.12*dead+.32*dive
+        const fold=keeper?(s<0?1.95:.58):guest?(s<0?.60:.12):founder?(s>0?1.1:.29):.26
+        b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(-.27-s*.23)*dead+(.07+s*.32)*dive,
+          0,s*(.025+.26*aim+.14*wait+.25*dead+.12*dive))
+        b[shin]!.rotation.x=knee*(1-dead)*(1-dive)+fold*dead+.44*dive
+        b[foot]!.rotation.x=-(upper+knee)*(1-dead)*(1-dive)+lift*(run?2.4:1.8)+.12*dead+.32*dive
         const signal=s>0?wave:0, working=s<0?reach:0
-        b[arm]!.rotation.set(-.12+(gait?s*Math.cos(phase)*(run?.80:.50):0)-.92*aim-.65*working-
-          .23*signal-1.01*panic-2.43*dive+.50*dead-.24*wait-.20*kick,
-          -s*.48*aim,s*(.105-.25*aim+2.39*signal+1.60*panic+.29*dive+.68*dead+.34*wait))
-        b[elbow]!.rotation.set(-.19-.87*Number(run)-.59*aim-.78*working-1.21*wait-
-          .44*signal-.36*dive-.18*dead, -s*1.08*wait-s*.30*aim,s*(.25*Math.cos(phase)*signal-.20*working))
-        b[wrist]!.rotation.set(-.16*working+.28*aim,0,s*.20*signal*Math.sin(phase))
+        const rest=keeper?-.26:founder?-.14:guest?.09:-.08
+        b[arm]!.rotation.set(rest+(gait?s*Math.cos(phase)*(run?.91:.56):0)-.92*aim-.99*working-
+          .21*signal-1.01*panic-(2.30+s*.24)*dive+(.24+s*.56)*dead-.24*wait-.20*kick,
+          -s*.48*aim,s*(.105-.25*aim+2.00*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
+        b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-.81*working-1.21*wait-
+          .42*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
+          -s*1.08*wait-s*.30*aim,s*(signal*(.92+.29*Math.cos(phase))-.20*working))
+        b[wrist]!.rotation.set(-.28*working+.28*aim,0,s*.18*signal*Math.sin(phase))
+        b[knuckles]!.rotation.x=-1.68*(1-Math.max(signal,dive,panic,working))
+
       }
     }
     const fabric=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
