@@ -12,7 +12,7 @@ import type { BreachAct, GameEvent, PenWalk } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState } from '../../contract/park.ts'
-import type { EntityView, FirstPersonView, HudView, LampView, MapMarker, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, HudView, LampView, MapGround, MapMarker, MapView, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
@@ -440,23 +440,52 @@ function promptOf(act: BreachAct): Prompt | null {
   return null
 }
 
-function mapOf(act: BreachAct): MapMarker[] {
+const groundMemo = new WeakMap<BreachLevel, readonly MapGround[]>()
+
+/** The map's ground: the walk and service roads as ways, pens, forest, the river, buildings. */
+function mapGround(level: BreachLevel, park: ParkState): readonly MapGround[] {
+  const memo = groundMemo.get(level)
+  if (memo) return memo
+  const layout = pavedLayout(level, park)
+  const ground = level.grid.map((kind, i): MapGround => {
+    const cell = i as SiteCell
+    const paved = layout.kind.get(cell)
+    if (paved === 'walk' || paved === 'square') return 'walk'
+    if (paved === 'road') return 'road'
+    if (kind === 'heldPen' || kind === 'emptyPen' || kind === 'gate') return 'pen'
+    if (park.terrain[cell] === 'water') return 'water'
+    if (kind === 'forest') return 'forest'
+    if (kind === 'blocked') return 'building'
+    return 'meadow'
+  })
+  groundMemo.set(level, ground)
+  return ground
+}
+
+function mapOf(act: BreachAct): MapView {
   const { breach: b, level, park } = act
   const m = level.cellWorldMetres
   const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
-  const out: MapMarker[] = []
-  for (const t of level.territories) for (const c of t.cells) out.push({ kind: 'territory', ...at(c), label: '' })
-  for (const t of level.tunnels) out.push({ kind: 'tunnel', ...at(t.hatch), label: t.open ? 'Keeper hatch' : 'Keeper hatch (shut)' })
-  for (const p of level.packs) out.push({ kind: 'pack', ...at(p.cell), label: PACKS[p.species].name })
-  level.relays.forEach((r, i) => out.push({ kind: b.relaysOn[i] ? 'relayOn' : 'relay', ...at(r.cell), label: `Relay ${i + 1}` }))
+  const markers: MapMarker[] = []
+  for (const t of level.territories) for (const c of t.cells) markers.push({ kind: 'territory', ...at(c), label: '' })
+  for (const t of level.tunnels) markers.push({ kind: 'tunnel', ...at(t.hatch), label: t.open ? 'Hatch' : 'Hatch (shut)' })
+  // Packs are dots without names: the names are what crowded the old map.
+  for (const p of level.packs) markers.push({ kind: 'pack', ...at(p.cell), label: '' })
+  level.relays.forEach((r, i) => {
+    const done = b.relaysOn[i] ?? false
+    markers.push({ kind: done ? 'relayOn' : 'relay', ...at(r.cell), label: String(i + 1), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / HOLDS.relaySeconds) })
+  })
   for (const s of level.stations) {
     const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
-    out.push({ kind: 'station', ...at(s.cell), label: waiting.length ? `Station: ${waiting.map((id) => nameOf(park, id)).join(', ')}` : 'Station' })
-    for (const id of waiting) out.push({ kind: 'member', ...at(s.cell), label: nameOf(park, id) })
+    markers.push({ kind: 'station', ...at(s.cell), label: waiting.map((id) => nameOf(park, id)).join(', '), flare: !b.flaredStations.includes(s.cell) })
   }
-  out.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
-  out.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
-  return out
+  markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
+  markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
+  const pens = park.pens.map((pen) => {
+    const animal = level.animals.find((a) => a.pen === pen.id)
+    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: SPECIES[pen.species].name, loose: animal !== undefined && animal.state !== 'held' }
+  })
+  return { ground: mapGround(level, park), pens, markers, facing: b.player.yaw }
 }
 
 function captionOf(act: BreachAct, events: readonly BreachEvent[]): string | null {

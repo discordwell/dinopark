@@ -92,6 +92,24 @@ export interface MapMarker {
   readonly x: number
   readonly y: number
   readonly label: string
+  /** A relay's share held so far, 0 to 1 (R19 keeps it when you let go). */
+  readonly progress?: number
+  /** A station that still holds its one flare (R18). */
+  readonly flare?: boolean
+}
+
+/** What a site cell is on the breach map, under the markers. */
+export type MapGround = 'meadow' | 'walk' | 'road' | 'forest' | 'water' | 'pen' | 'building'
+
+/** The breach map (hold M): the ground as ways and pens, then the markers on top. */
+export interface MapView {
+  /** One per site cell, row-major, `SITE.width` across. */
+  readonly ground: readonly MapGround[]
+  /** Pens outlined and named, in site cells. */
+  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly name: string; readonly loose: boolean }[]
+  readonly markers: readonly MapMarker[]
+  /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
+  readonly facing: number
 }
 
 export interface HudView {
@@ -106,8 +124,8 @@ export interface HudView {
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
-  /** The open map, when the player holds the map key, or the roll call screen. */
-  readonly map: readonly MapMarker[] | null
+  /** The breach map, drawn while the player holds the map key; null in a pen walk. */
+  readonly map: MapView | null
   /** Lines of the radio roll call while it is on screen (R5). */
   readonly rollCall: readonly string[] | null
   /** A full-screen caption: "Saved", "Reloading at the north station", the R2 warning on a pen walk. */

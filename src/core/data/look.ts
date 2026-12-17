@@ -87,3 +87,13 @@ export const DRESSING = {
   penPlants: 2,
   bankPlants: 2,
 } as const
+
+/** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */
+export const TOP_DOWN = {
+  /** Animals are drawn this much larger than life from above, so one reads in its 72 m to 120 m pen. */
+  animalScale: 2.6,
+  /** Trees on each forest cell, so forest reads as forest and not as a dark square. */
+  treesPerForestCell: 4,
+  /** Below this window size (a phone held sideways) the side panels start folded. */
+  foldPanelsBelow: { width: 760, height: 440 },
+} as const
