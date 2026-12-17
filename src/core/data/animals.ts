@@ -75,7 +75,7 @@ export const HEADLINE = {
  * centres, through walls: it is heard) hostile for `seconds`; a pack goes as one. With no new cause
  * in that time it goes back to ignoring you. A shot carries 3 cells, as far as fodder noticed a shot
  * before the truce (table 3.7). R61 (amends R19 and R54): a relay's hold carries as far as a shot, and
- * its own packs wake through a warning (`relayWarnSeconds`). (Round three carried it 6 cells, waking
+ * its own packs wake through a warning (`wakeWarnSeconds`, R73: for every loud act, one pack). (Round three carried it 6 cells, waking
  * the packs of the relays near by: every relay was a fight with three or four packs.)
  */
 export const TRUCE = {
@@ -86,11 +86,15 @@ export const TRUCE = {
     relay: { cells: 3, seconds: 45 },
   },
   /**
-   * R61: a relay wakes its own. Its own packs (those that feed at its cell) go to `warning` the tick
-   * you start it and turn hostile this many seconds later; packs of other relays wake only within
-   * the relay's noise radius above, as for any loud act.
+   * R61, R73 (2026-12-17): one act wakes one thing, with its warning first. Of the hunters that hear a
+   * loud act (HUNTER_SIGHT.hunters: no small one, R72, and no plant-eater, which only hurts what
+   * blunders into it), the nearest pack or loose tyrannosaurus goes to `warning` and turns
+   * hostile this many seconds later; the rest sleep. While one that hears it is already awake, the act
+   * wakes nobody new and keeps the hostile ones hostile; a pack you hit comes at once. (R61 woke a
+   * relay's own packs this way and every other pack within reach at once: one shot at seed 5's
+   * careful relay (18,14) woke four packs and made a 79.6-minute run.)
    */
-  relayWarnSeconds: 4,
+  wakeWarnSeconds: 4,
   /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
   blunderMetres: 6,
 } as const

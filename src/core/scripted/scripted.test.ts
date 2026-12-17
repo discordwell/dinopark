@@ -82,11 +82,11 @@ describe("section 9's paper playtest", () => {
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
   // station by the door is dark. The script walks round the pack in the dark, unarmed, as R59 allows.
-  // R72: the relays' compies scatter from the script's shots and holds and never come, so the strike
-  // at 12 no longer finds it fighting in the open: it loses the script and nobody dies.
-  it('the call at walked 9; the strike at 12 loses you; the strike at 15 ends at the dark station', () => {
+  // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
+  // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
+  // nobody dies. R62: it walks off the companion clock as the skilled player does.
+  it('the call at walked 9; the strikes at 12 and 15 both lose you; nobody dies', () => {
     const { level, result } = sectionNine()
-    expect(result.stepsDone).toBe(11)
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
     // Unarmed past the pack: nothing notices you on the way to the rifle.
@@ -96,7 +96,7 @@ describe("section 9's paper playtest", () => {
     expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
     expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
       { kind: 'strikeEnd', why: 'lostSight' },
-      { kind: 'strikeEnd', why: 'station' },
+      { kind: 'strikeEnd', why: 'lostSight' },
     ])
     const b = result.act.breach
     expect(b.hits).toEqual([])

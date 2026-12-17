@@ -182,7 +182,7 @@ describe('R19: a relay is a stand, not a switch', () => {
   })
 
   // R61 (amends R19): a relay wakes its own packs through a warning; others only within its noise.
-  it('the moment you start, the relay\'s own pack warns, unseen, and turns hostile a few seconds later; a pack 4 cells off sleeps', () => {
+  it('the moment you start, the relay\'s own pack warns, unseen, and turns hostile a few seconds later; another pack sleeps', () => {
     // A wall hides you from the relay's pack.
     const relay = corridorPoint(12, 10)
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: relay.x - 2.5 * m, z: 0 }, max: { x: relay.x - 2.5 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
@@ -210,17 +210,17 @@ describe('R19: a relay is a stand, not a switch', () => {
     actors = [...first.actors]
     attention = first.attention
     let turned = -1
-    for (let t = 1; t < (TRUCE.relayWarnSeconds + 1) * TICK_HZ && turned < 0; t++) {
+    for (let t = 1; t < (TRUCE.wakeWarnSeconds + 1) * TICK_HZ && turned < 0; t++) {
       const r = stepAnimals(far, input({ actors, attention, player: p }))
       if (own(r).every((a) => a.state === 'hostile' && a.by === 'relay')) turned = t
       actors = [...r.actors]
       attention = r.attention
     }
-    expect(turned / TICK_HZ).toBeCloseTo(TRUCE.relayWarnSeconds, 1)
-    // A pack within the relay's noise wakes as for any loud act.
+    expect(turned / TICK_HZ).toBeCloseTo(TRUCE.wakeWarnSeconds, 1)
+    // R73: a pack within the relay's noise sleeps too: one act wakes one thing, the relay's own.
     const near = withOther(14)
     const hunted = stepAnimals(near, input({ actors: spawnActors(near), attention: calm(near), player: p, noises: relayNoise }))
-    expect(hunted.events).toContainEqual({ kind: 'packAlerted', pack: 1 })
+    expect(hunted.attention.filter((_, id) => spawnActors(near)[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
   })
 
   it('advanceBreach wakes the relay\'s packs, through their warning, on the first tick of a hold', () => {

@@ -372,7 +372,8 @@ const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'comp
 function warnedFor(att: ActorAttention): number | null {
   if (att.state !== 'warning') return null
   if (att.by === 'sight') return Math.max(0, att.noticed - HUNTER_SIGHT.warnSeconds)
-  if (att.by === 'relay') return Math.max(0, TRUCE.relayWarnSeconds - att.seconds)
+  // R73: any loud act wakes its nearest pack through the same warning a relay's did (R61).
+  if (att.by === 'shot' || att.by === 'sprint' || att.by === 'flare' || att.by === 'relay') return Math.max(0, TRUCE.wakeWarnSeconds - att.seconds)
   return null
 }
 

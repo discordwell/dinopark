@@ -223,6 +223,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 99. **(R59, amends rule 95 and R54.)** Sneaking is by sight. A hunter (a velociraptor or dilophosaurus pack, a loose tyrannosaurus) that has you in line of sight within its range runs a clock, one for a whole pack: at 1.5 s it is warning (it looks up from its food at once, turns to face you, shadows you no farther than 2 m from where it fed, and hisses), and at 5 s it is hostile and comes as rule 95's hostile animals do, staying hostile for 30 s after it last saw you. Out of its sight or range the clock runs back as fast, and below 1.5 s it goes back to its food. Its range is 18 m in the dark (9 m while you crouch) and 36 m while you stand in a powered lamp's light (a walk or road cell whose relay is on, R57) or sprint. Inside a station, underground and in the door's grace (R30) nothing sees you. The small ones (compies, the gallimimus) and the plant-eaters never hunt by sight: a quiet player passes them, as rule 95 has it. Dark sight is clear sight (rule 96): what you see clearly sees you. The state's `attention[i].noticed` is the clock; `by` is `sight`.
 
 100. **(R72, amends rules 95 and 99.)** The small ones never hunt you for noise. No shot, sprint, flare or relay makes a compy or a gallimimus hostile, and a compy you shoot does not come for you. Every small one within a loud act's reach that is not already hostile scatters: it runs straight away from where the act was for 4 seconds, then goes back to its food (`SMALL` in src/core/data/animals.ts), and the screen gets a `scatter` event for each one, with where it stood, where the act was and what it was. The small ones turn on you only through the companion rule (rule 97): a break makes every animal within its radius hostile, the small ones too.
+101. **(R73, amends rules 77 and 95 and R61.)** One act wakes one thing, with its warning first. Of the hunters that hear a loud act (a velociraptor or dilophosaurus pack, a loose tyrannosaurus; no small one, rule 100; no plant-eater, which only hurts what blunders into it; no held exhibit), the nearest pack or loose tyrannosaurus goes to warning (it looks up, faces you and shadows you from its ground, as a hunter warned by sight does) and turns hostile 4 seconds later; the others that hear it sleep on. While one that hears it is already warning or hostile, the act wakes nobody new and keeps the hostile ones hostile, so a fight with one pack does not draw the next; when that pack is dead or out of hearing, the next act wakes the next. A pack you hit with a shot comes at once, and no other wakes for that shot. A relay's hold is such an act: its nearest pack is its own (`TRUCE.wakeWarnSeconds`). A sprint is one act for as long as it is heard by an awake pack. Reading: "a second act while the first pack is hostile may bring a second" is read as may, not must: a second pack wakes only when the first cannot hear the act.
 
 ### 2.18 The advisor's order (R36, R67)
 
@@ -373,7 +374,7 @@ The frame's double-meanings table, filled in for every part. All costs [J].
 | Estimate, minutes | 1.3 × (3 + 0.3 × tour cells + 0.5 × packs + relays + 1.5 × tour cells ÷ 28); reported, no longer used to choose relays (R20) | J; 1.3 = seat-a's 33 measured ÷ 25 estimated [Ma]; U |
 | Relay restore / contain hold | 45 s held in all, progress kept (R19, R28) / 10 s | play |
 | Starting a relay wakes | its own packs, and hunting packs within 6 cells of it (R19); **R54: by its noise, hostile 45 s (rule 95)** | J |
-| Loud acts, radius / hostile for (R54) | shot 3 cells / 30 s; sprint 1.5 / 20; flare 3 / 30; relay 6 / 45 **(R61: 3 / 45, its own packs warned 4 s first)**; door 1.5 / 20 **(R63: none)**. **R72: never the small ones; they scatter 4 s (rule 100)** | owner R54, numbers U |
+| Loud acts, radius / hostile for (R54) | shot 3 cells / 30 s; sprint 1.5 / 20; flare 3 / 30; relay 6 / 45 **(R61: 3 / 45, its own packs warned 4 s first)**; door 1.5 / 20 **(R63: none)**. **R72: never the small ones; they scatter 4 s (rule 100). R73: the nearest that hears it, warned 4 s first; none while one that hears it is awake (rule 101)** | owner R54, numbers U |
 | A large animal hurts what blunders into it (R54) | within 6 m | U |
 | Dark stations (R60) | within 4 cells' walk of the command center; the walk to the first rifle counts a step off the walk as 10 | U, J |
 | Clear sight at night (R53) | 18 m | U |
@@ -763,9 +764,10 @@ dilophosaurus pack, which now feeds on the walk at (9,11). The script walks roun
 to (10,10), takes the rifle at (9,8), restores relay 1 there and refills, then goes east; the
 strike at walked 12 catches it in the open and Dana takes it; the strike at 15 ends at the dark
 station. The beats printed below are round three's and no longer come out; the test asserts the
-new ones.)** **(R72, 2026-12-17: the relays' compies scatter from the script's shots and holds
-and never come, so the strike at walked 12 loses the script instead of catching it; nobody dies,
-and Dana and Lindqvist are with you at the end.)** Under rulings R17 to R23 the
+new ones.)** **(R72 and R73, 2026-12-17: the relays' compies scatter from the script's shots and
+holds and never come, and one act wakes one pack, so the strikes at walked 12 and 15 both lose
+the script out of sight; nobody dies, and Dana and Lindqvist are with you at the end. The script
+walks off the companion clock as the skilled player does, R62.)** Under rulings R17 to R23 the
 beats below are no longer worked by hand: they are what the script of goals in
 `src/core/scripted/playtest.ts` gives on the real rules, with every round on target. The
 paper version this replaces scripted one leap and the stegosaurus's swing "because no rule
