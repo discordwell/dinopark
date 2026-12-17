@@ -10,7 +10,7 @@ import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, SpeciesId, Terrain } from './park.ts'
 import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
-import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
+import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGauge } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
@@ -230,6 +230,11 @@ export interface GhostView {
   readonly refusals: readonly Refusal[]
   /** What placing it would do: the park's valuation, thrill and fear after it (the demo's thrill in the seed round). Null when refused. */
   readonly after?: { readonly valuationM: number; readonly thrill: number; readonly fear: number } | null
+  /**
+   * R66: the honest change in value if placed here, its main cause (say it with VALUE_CAUSES, src/core/data/economy.ts)
+   * and, for a pen nobody would see yet, what it adds once seen. Null when refused or in the seed round.
+   */
+  readonly value?: ValueChange | null
 }
 
 export interface PaletteEntry {
@@ -312,6 +317,8 @@ export interface BuilderView {
   /** Pens that are hungry, as a line from predator to herbivore. */
   readonly hungryLinks: readonly { readonly from: PenId; readonly to: PenId }[]
   readonly ratings: RatingsPanel
+  /** R66: the value against what the next round needs, as one figure for the top bar. */
+  readonly gauge: ValueGauge
   /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
   /** Why the main button (present the demo, open the park) is refused, if it is. */

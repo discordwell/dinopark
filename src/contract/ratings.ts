@@ -118,3 +118,42 @@ export interface IpoValuation {
   readonly totalM: number
   readonly lines: readonly BreakdownLine[]
 }
+
+/** R66: why a builder command moves the value, said in `VALUE_CAUSES`' words (src/core/data/economy.ts). */
+export type ValueCause =
+  | 'outOfSight'
+  | 'closer'
+  | 'fartherOff'
+  | 'scarier'
+  | 'tooScary'
+  | 'tooTame'
+  | 'seenBefore'
+  | 'lighterFence'
+  | 'heavierFence'
+  | 'upkeep'
+  | 'price'
+  | 'walkDone'
+  | 'walkBroken'
+  | 'longWalk'
+  | 'turnedAway'
+  | 'order'
+
+/** R66: the honest change in value a builder command would make, and its main cause. */
+export interface ValueChange {
+  /** The valuation after the command less the valuation now, its price paid, in millions. */
+  readonly deltaM: number
+  readonly cause: ValueCause
+  /** A new pen no moment sees: what it would add with a platform at its fence on the walk, that platform paid. Null otherwise. */
+  readonly seenDeltaM: number | null
+}
+
+/** R66: the value against what the next round needs, as one figure for the top bar. */
+export interface ValueGauge {
+  /** The seed round's Series A raise, or the park's valuation (the IPO valuation once a week is played). */
+  readonly valueM: number
+  /** What the gate needs: the least Series A the demo can raise, or the IPO gate. */
+  readonly targetM: number
+  /** valueM / targetM, at least 0. */
+  readonly share: number
+  readonly gate: Gate
+}

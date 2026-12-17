@@ -32,6 +32,18 @@ export interface Advice {
   readonly command: BuilderCommand | null
 }
 
+// The builder's view asks for the advice every frame; the park and risk objects change only with a
+// command, so each answer is kept for the pair it was worked out for.
+const memo = new WeakMap<ParkState, WeakMap<RiskRecord, Map<string, unknown>>>()
+function cached<T>(park: ParkState, risk: RiskRecord, key: string, work: () => T): T {
+  let byRisk = memo.get(park)
+  if (!byRisk) memo.set(park, (byRisk = new WeakMap()))
+  let answers = byRisk.get(risk)
+  if (!answers) byRisk.set(risk, (answers = new Map()))
+  if (!answers.has(key)) answers.set(key, work())
+  return answers.get(key) as T
+}
+
 /** r10, r11, a platform at its fence and the walk out to it: what a new exhibit of `species` costs. */
 export const exhibitCostM = (species: SpeciesId): number => penPrice(species, 1) + MONEY.deliveryM + eachCost('platform') + ADVISOR_PLAN.exhibitWalkM
 
@@ -53,6 +65,10 @@ const seenPens = (park: ParkState, risk: RiskRecord): Set<PenId> => new Set(rate
 
 /** The park's valuation with every pen it has seen from its fence, and `extra` animals more, less their price. */
 export function plannedValueM(park: ParkState, risk: RiskRecord, extra: readonly SpeciesId[] = []): number {
+  return cached(park, risk, `planned:${extra.join(',')}`, () => planned(park, risk, extra))
+}
+
+function planned(park: ParkState, risk: RiskRecord, extra: readonly SpeciesId[]): number {
   const seen = seenPens(park, risk)
   const exhibits = [...unseenPens(park, seen), ...extra.map((species) => ({ species, pen: null }))]
   return rateWith(park, risk, { exhibits }).valuationM - extra.reduce((sum, s) => sum + exhibitCostM(s), 0)
@@ -68,6 +84,10 @@ export const aimM = (): number => FUNDING.ipoGateM * ADVISOR_PLAN.aimShare
  */
 export function nextAnimal(park: ParkState, risk: RiskRecord, round: BuildRound | null, moreCashM = 0, affordableOnly = true): Advice | null {
   if (round === 'seed') return null
+  return cached(park, risk, `animal:${moreCashM}:${affordableOnly}`, () => findAnimal(park, risk, moreCashM, affordableOnly))
+}
+
+function findAnimal(park: ParkState, risk: RiskRecord, moreCashM: number, affordableOnly: boolean): Advice | null {
   const seen = seenPens(park, risk)
   const spare = cashOf(park) + moreCashM - reserveM(park, seen)
   const base = plannedValueM(park, risk)
@@ -133,6 +153,10 @@ export function bestPlacement(park: ParkState, risk: RiskRecord, round: BuildRou
  * when nothing affordable adds value, null.
  */
 export function bestMove(park: ParkState, risk: RiskRecord, round: BuildRound): Advice | null {
+  return cached(park, risk, `move:${round}`, () => findMove(park, risk, round))
+}
+
+function findMove(park: ParkState, risk: RiskRecord, round: BuildRound): Advice | null {
   const options: Advice[] = []
   const animal = nextAnimal(park, risk, round)
   if (animal) options.push(animal)

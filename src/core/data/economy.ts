@@ -2,7 +2,7 @@
  * Money, ratings and funding (docs/design/01-mechanics.md rules 4 to 8, 18 to 35, 57 to 60 and
  * tables 3.1 to 3.3). Logic reads these by name and writes no number of its own.
  */
-import type { Gap } from '../../contract/ratings.ts'
+import type { Gap, ValueCause } from '../../contract/ratings.ts'
 
 export const MONEY = {
   /** r4 */
@@ -161,3 +161,23 @@ export const BOARD = {
   // R67: the lever that closes a large gap names the animal, never a sum.
   animal: 'Guests want more to see: a {species} pen on the walk.',
 } as const
+
+/** R66: the one or two words beside a part in hand that say why the value would move. */
+export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
+  outOfSight: 'out of sight',
+  closer: 'closer',
+  fartherOff: 'farther off',
+  scarier: 'scarier',
+  tooScary: 'too scary',
+  tooTame: 'too tame',
+  seenBefore: 'seen before',
+  lighterFence: 'lighter fence',
+  heavierFence: 'heavier fence',
+  upkeep: 'upkeep',
+  price: 'price',
+  walkDone: 'walk done',
+  walkBroken: 'walk broken',
+  longWalk: 'long walk',
+  turnedAway: 'turned away',
+  order: 'order',
+}
