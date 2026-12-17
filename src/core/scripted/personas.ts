@@ -28,7 +28,7 @@ export interface PersonaPlan {
   /** r92: what it chooses at the strongpoint when its park is past the contain line. */
   readonly atStrongpoint: 'contain' | 'escape'
   /** R27: pens (indexes into `park.pens`) it digs a keeper tunnel to from the lab (r16), beyond section 8's map. */
-  readonly keeperTunnels: readonly number[]
+  readonly keeperTunnels?: readonly number[]
 }
 
 const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], skill: number, atStrongpoint: 'contain' | 'escape', keeperTunnels: readonly number[] = []): PersonaPlan => {
