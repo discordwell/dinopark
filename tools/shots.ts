@@ -3,6 +3,7 @@
 // Use --lineup for a common-scale profile of all seven species.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
+import { assets as grounds } from '../src/assets/grounds/index.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
 
 const ANGLE_NAMES = ['front', 'side', 'back', 'eye', 'top', 'night']
@@ -38,7 +39,9 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
     const dir = join(root, 'shots', asset)
     await rm(dir, { recursive: true, force: true })
     await mkdir(dir, { recursive: true })
-    const { clips, lengths, cost } = await show({ asset, bg: 'studio', t: '0' })
+    // The grounds batch turns on the pen it was photographed on, every other batch in the studio.
+    const bg = grounds.some((def) => def.name === asset) ? 'pen' : 'studio'
+    const { clips, lengths, cost } = await show({ asset, bg, t: '0' })
     console.log(asset, cost)
     const studio = async (angle: number, clip?: string, t = 0) =>
       page.evaluate(([angle, name, seconds]) => window.__studioFrame!(angle, name, seconds), [angle, clip, t] as const)
@@ -63,6 +66,10 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
         ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}),
       })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
+    }
+    if (asset === 'platform.deck') {
+      await show({ asset, angle: '4', inside: '1', t: '0' })
+      await shoot(join(dir, '6-on-deck.png'))
     }
     if (asset === 'bunker.interior') {
       await show({ asset, angle: '5', inside: '1', clip: 'breached', t: '1' })

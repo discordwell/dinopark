@@ -1,0 +1,92 @@
+import { Color, PlaneGeometry } from 'three'
+import { part } from '../kit/forms.ts'
+import { cream, foot, steel, structure, tunnelSection } from '../kit/buildings.ts'
+
+// The span shares the wall's placement. Its channel opens on the pen (-Z) side of the shoe.
+export const moat = structure('ground.moat', b => {
+  // Raked, russet strata on the inner cut; a stepped cast-concrete retaining face at the wall.
+  const courses=[
+    [-3.71,.02,-3.41,-.46,'#93936b'],
+    [-3.41,-.46,-3.14,-.79,'#ae9368'],
+    [-3.14,-.79,-2.94,-1.24,'#796c53'],
+    [-2.94,-1.24,-2.70,-1.48,'#b1966c'],
+    [-2.70,-1.48,-2.48,-2.30,'#716348'],
+    [-2.48,-2.30,-1.67,-2.30,'#476c67'],
+    [-1.67,-2.30,-1.60,-1.87,'#6e8177'],
+    [-1.60,-1.87,-1.48,-1.87,foot],
+    [-1.48,-1.87,-1.25,-.93,'#8e9383'],
+    [-1.25,-.93,-1.14,-.93,cream],
+    [-1.14,-.93,-1.06,.02,foot],
+  ] as const
+  // The site has a continuous, opaque meadow. Shade its opening at grade by intersecting
+  // the view ray with the same cross-section as the solid lining. This also lets an oblique
+  // ray enter one bay and see the facing in the next, regardless of draw order.
+  const faces=courses.map(([z0,y0,z1,y1,color])=>{
+    const gradient=(y1-y0)/(z1-z0)
+    const pigment=new Color(color).toArray().map(n=>n.toFixed(4)).join(',')
+    return `face(vec2(${z0.toFixed(3)},${z1.toFixed(3)}),${y0.toFixed(3)},${gradient.toFixed(4)},
+                 vec3(${pigment}),trenchPoint,ray,reach,pigment,grade);`
+  }).join('\n')
+  b.m.onBeforeCompile=shader=>{
+    const vary='varying float marker; varying vec3 trenchPoint; varying vec3 trenchRay; varying float opening;\n'
+    shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      trenchPoint=transformed;
+      mat4 eyeToBay=inverse(modelViewMatrix);
+      trenchRay=isOrthographic ? (eyeToBay*vec4(0.,0.,1.,0.)).xyz : eyeToBay[3].xyz-transformed;
+      marker=step(.99,color.r)*step(.99,color.g)*(1.-step(.01,color.b));
+      opening=step(.99,color.r)*step(.99,color.b)*(1.-step(.01,color.g));`)
+    shader.fragmentShader=vary+`
+      uniform mat3 normalMatrix;
+      void face(vec2 span,float y,float slope,vec3 col,vec3 origin,vec3 ray,
+                inout float reach,inout vec3 pigment,inout float grade){
+        float den=ray.y-ray.z*slope;
+        if(abs(den)<.0001)return;
+        float t=(y-origin.y+slope*(origin.z-span.x))/den;
+        float z=origin.z+ray.z*t;
+        if(t>0. && t<reach && z>=span.x-.0001 && z<=span.y+.0001){
+          reach=t; pigment=col; grade=slope;
+        }
+      }
+    `+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.56,.27),marker);
+      float grade=0.;
+      if(opening>.5){
+        vec3 ray=-normalize(trenchRay), pigment=vec3(.22,.24,.18);
+        float reach=1000.;
+        ${faces}
+        vec3 hit=trenchPoint+min(reach,30.)*ray;
+        float stain=sin(hit.x*3.1+hit.y*8.+1.8*sin(hit.z*2.3+hit.x*.95));
+        float seam=1.-smoothstep(.008,.027,abs(fract(hit.x+.5)-.5));
+        pigment*=.92+.08*stain-.22*seam;
+        if(hit.y< -2.27){
+          float drain=step(abs(mod(hit.x+1.34,2.67)-1.34),.48)*step(abs(hit.z+2.03),.25);
+          pigment=mix(pigment,vec3(.044,.092,.090)+vec3(.14)*step(.65,fract(hit.x*6.41)),drain);
+        }
+        diffuseColor.rgb=pigment*mix(.52,1.,smoothstep(-2.34,.05,hit.y));
+      }else if(trenchPoint.y<.01 && trenchRay.y>0.) discard;
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      if(opening>.5)normal=normalize(normalMatrix*vec3(0.,1.,-grade));`)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n totalEmissiveRadiance+=marker*vec3(.39,.26,.080);')
+  }
+  part(b.g,b.m,new PlaneGeometry(8,2.77).rotateX(-Math.PI/2),'#ff00ff',[0,.075,-2.36])
+  for(const [z0,y0,z1,y1,color] of courses){
+    tunnelSection(b,[[z0,y0],[z1,y1],[z1,y1-.04],[z0,y0-.04]],-4,4,color)
+  }
+  for(let i=0;i<8;i++){
+    b.box(i%3 ? '#beb99b' : '#a8ae94',[-3.5+i,.065,-3.735],[.991,.17,.25])
+    b.box(foot,[-3.5+i,.065,-.98],[.99,.17,.24])
+  }
+  for(const x of [-2.4,-2.04,1.60,1.96]){
+    for(const z of [-3.734,-.982]){
+      b.box('#ffff00',[x,.11,z],[.14,.10,z < -2 ? .252 : .244])
+    }
+  }
+  for(const x of [-2.70,0,2.70]){
+    b.box(steel,[x,-2.26,-2.03],[.95,.09,.50])
+    for(let i=0;i<6;i++) b.box('#87978b',[x-.39+.156*i,-2.20,-2.03],[.064,.04,.49])
+  }
+})
