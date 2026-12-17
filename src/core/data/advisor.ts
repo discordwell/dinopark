@@ -111,5 +111,16 @@ export const CONSOLE_LINES = {
   rideDone: 'Test ride done on day {day}. The IPO valuation gains {n}%.',
 } as const
 
+/**
+ * R68: the line each operations day ends with, said over the console. `{species}`, `{place}`,
+ * `{fence}` and `{n}` are filled from the day (src/core/ops/dayReport.ts).
+ */
+export const DAY_LINES = {
+  hurt: 'Guests hurt at the {species} {place}. That one makes the papers.',
+  caught: 'The {species} was back behind its fence in {n} seconds. Nobody hurt.',
+  nearMiss: 'The {species} leaned on the {fence} fence today. It held.',
+  loved: 'Guests loved the {species} {place} today.',
+} as const
+
 /** Seconds a reaction stays before the instruction comes back, and the beat before the first large predator's line. */
 export const ADVISOR_TIMING = { reactionSeconds: 4.5, refusalSeconds: 3.5, ownerLineSeconds: 9, beatSeconds: 2.5 } as const

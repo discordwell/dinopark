@@ -14,6 +14,7 @@ import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGau
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
+import type { DayReport } from './operations.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -410,6 +411,8 @@ export interface ConsoleView {
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
+  /** R68: between days, what the day that ended came to: one line, one number, one cell; null while a day runs and before the first. */
+  readonly dayReport: DayReport | null
   readonly sounds: readonly SoundCue[]
 }
 
