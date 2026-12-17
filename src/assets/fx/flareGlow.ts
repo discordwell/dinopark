@@ -1,27 +1,21 @@
-import * as T from 'three'
-import { rigidAsset, vapor } from '../kit/fx.ts'
-import { joint } from '../kit/forms.ts'
+import { groundSpill, halo, incandescent, rigidAsset } from '../kit/fx.ts'
+import { joint, oval } from '../kit/forms.ts'
 
-export const flareGlow=rigidAsset('fx.flare-glow',{burn:2.4},root=>{
-  const g=joint(root)
-  g.name='haze'
-  for(const [r,y,h,color,alpha] of [
-    [6,0,3,'#f92739',.23],[2.35,.08,1.32,'#ff3947',.40],[.82,.06,.63,'#ff7449',.65],
-  ] as const) {
-    const fog=new T.Mesh(new T.SphereGeometry(1,24,16),vapor(color,alpha,true))
-    fog.position.y=y
-    fog.scale.set(r,h,r)
-    g.add(fog)
-  }
-  const lamp=new T.PointLight('#ff4933',100,14)
-  lamp.position.y=.12
-  lamp.name='flare light'
-  root.add(lamp)
+export const flareGlow = rigidAsset('fx.flare-glow',{burn:2.4},root=>{
+  const air=joint(root)
+  air.name='air'
+  halo(air,'#fd1c2e',.48,[0,.52,0],[6,4.9,6])
+  halo(air,'#ff3526',.61,[0,.26,0],[3.2,1.85,3.2])
+  halo(air,'#ff8054',.72,[0,.11,0],[1.14,.66,1.14])
+  oval(air,incandescent(7),'#ffcf99',[0,.04,0],[.19,.13,.19],8)
+  groundSpill(root,'#ff2825',6,6,true)
 },root=>{
-  const g=root.getObjectByName('haze')!, lamp=root.getObjectByName('flare light') as T.PointLight
+  const air=root.getObjectByName('air')!
   return (_,t)=>{
-    const a=t*2*Math.PI/2.4, pulse=.50+.30*Math.sin(5*a)+.20*Math.cos(9*a)
-    g.scale.set( .97+.03*pulse,.94+.06*pulse,.97+.03*pulse)
-    lamp.intensity=89+30*pulse
+    const a=t*Math.PI*2/2.4
+    const pulse=.97+.022*Math.sin(5*a)+.01*Math.cos(9*a)
+    // The game places centre-pivot effects half their contract height above the floor.
+    air.position.y=-Math.max(0,root.position.y-.055)
+    air.scale.set(pulse,pulse*pulse,pulse)
   }
 })

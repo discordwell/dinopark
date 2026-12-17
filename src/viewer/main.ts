@@ -1,6 +1,7 @@
 import { habitat } from '../lookpage/landscape.ts'
 import { assets as facilities } from '../assets/buildings/index.ts'
 import { assets as grounds } from '../assets/grounds/index.ts'
+import { freezeGroundsTime } from '../assets/grounds/time.ts'
 import { keeper, lineup, flock } from './scale.ts'
 import { breachNight, builderDay } from '../gfx/lighting.ts'
 import { applyTopDown } from '../gfx/rigs/topDown.ts'
@@ -14,6 +15,7 @@ import {
   Light,
   DirectionalLight,
   CircleGeometry,
+  RingGeometry,
   Color,
   Fog,
   Group,
@@ -92,6 +94,7 @@ function parseParams(query: URLSearchParams): Params {
 
 const query = new URLSearchParams(location.search)
 const params = parseParams(query)
+freezeGroundsTime(params.t)
 const stage = createStage()
 const { scene, camera } = stage
 
@@ -112,6 +115,10 @@ if (row || herd) {
 function showAsset() {
   const size = listAssets().find((def) => def.name === params.asset)?.size ?? UNKNOWN_ASSET_SIZE
   if (!isAssetName(params.asset)) throw new Error(`${params.asset} is not on the asset list (src/contract/asset-names.ts)`)
+  const groundsBatch = grounds.some(def => def.name === params.asset)
+  const cellTile = assetSpec(params.asset).pivot === 'tile' && groundsBatch
+  const grid = cellTile
+    ? query.get('grid') : null
   const eye = assetSpec(params.asset).pivot === 'eye'
   const fp = eye && query.get('fp') === '1'
   // The buildings, props and grounds batches keep the staging they were photographed in: framed by declared size,
@@ -125,6 +132,8 @@ function showAsset() {
   instance.root.traverse((node) => {
     node.castShadow = facility || (!params.asset.startsWith('fx.') && !(node instanceof Mesh && node.material.transparent))
     if (params.asset === 'prop.lamp' && node instanceof Mesh && node.material.transparent) node.castShadow = false
+    if (cellTile && size[1] < .1)
+      node.castShadow = false
     node.receiveShadow = true
   })
   const cost = meshCost(instance.root)
@@ -181,6 +190,19 @@ function showAsset() {
   const target = new Vector3()
   const defaultFov = camera.fov
   function frame(turntable: Stop) {
+    if (grid) {
+      if (night) {
+        camera.fov = 64
+        camera.position.set(27, 1.7, 38)
+        if (params.asset === 'ground.ridge') camera.lookAt(-16, 4.0, 32)
+        else camera.lookAt(9, 0, 21)
+      } else {
+        camera.fov = 48
+        applyTopDown(camera, { target: { x: 0, z: 3 }, distance: 101, turns: 0 })
+      }
+      camera.updateProjectionMatrix()
+      return 101
+    }
     if (fp) {
       camera.fov = 75
       camera.updateProjectionMatrix()
@@ -302,6 +324,14 @@ function showAsset() {
         camera.updateProjectionMatrix()
       } else if (night) camera.position.set(4.5, 1.7, -26.5)
     }
+    if (params.asset === 'ground.ridge' && !top && !night && 'elevation' in turntable)
+      camera.position.lerp(target, -.13)
+    if (params.asset === 'ground.ridge' && turntable === STOPS[3]) {
+      camera.position.set(22, 1.7, 26)
+      camera.fov = 49
+      camera.updateProjectionMatrix()
+      target.set(0, 3.1, 0)
+    }
     if (onDeck) {
       camera.position.set(-4.35, 3.28 + 1.7, 1.33)
       target.set(.65, 2.65, 12.8)
@@ -318,8 +348,11 @@ function showAsset() {
 
   const pen = params.bg === 'pen'
   if (!pen) scene.background = new Color(0xd8d8d8)
+  const floorRadius = Math.max(distance * 4, animal ? 420 : 30)
+  const floor = params.asset === 'fence.electric'
+    ? new RingGeometry(0, floorRadius, 64, 8) : new CircleGeometry(floorRadius, 64)
   const ground = new Mesh(
-    new CircleGeometry(Math.max(distance * 4, animal ? 420 : 30), 64).rotateX(-Math.PI / 2),
+    floor.rotateX(-Math.PI / 2),
     new MeshStandardMaterial({ color: pen ? 0x8c7a52 : 0x9c9c9c, roughness: 1 }),
   )
   if (groundAsset) {
@@ -333,11 +366,29 @@ function showAsset() {
   let lighting: ReturnType<typeof builderDay> | undefined
   if (top || night || fp) {
     scene.remove(ground)
-    if ((night || fp) && !facility) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
+    if (grid) {
+      const meadow = getAsset('ground.park', assetSpec('ground.park').size)
+      scene.add(meadow.root)
+      const cells = grid === 'walk' ? [[-1,-1],[-1,0],[0,0],[1,0],[0,1]]
+        : [-1, 0, 1].flatMap(x => [-1, 0, 1].map(z => [x, z]))
+      for (const [x, z] of cells) {
+        const tile = x === 0 && z === 0 ? instance.root : instance.root.clone()
+        tile.position.set(x! * width, .02, z! * depth)
+        if (tile !== instance.root) equipment.add(tile)
+      }
+    } else if (groundsBatch && groundAsset) {
+      scene.add(getAsset('ground.park', assetSpec('ground.park').size).root)
+      instance.root.position.y = .025
+    } else if ((night || fp) && !facility) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
     else if (!groundAsset) {
       for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
     }
     lighting = night || fp ? breachNight(scene) : builderDay(scene)
+    if (grid && !night && lighting.fog instanceof Fog) {
+      // Keep the near and far banks within the daylight inspection range.
+      lighting.fog.near = 112
+      lighting.fog.far = 245
+    }
     if (onDeck) {
       const grazer = getAsset('animal.triceratops', [2.45, 3.85, 8.05])
       grazer.root.position.set(1.85, .02, 16)
@@ -402,7 +453,7 @@ function showAsset() {
       }
     }
     if (night || fp) {
-      if (night && facility) {
+      if (night && facility && !groundsBatch) {
         const flood = new PointLight('#d2f4ff', 170, 40)
         flood.position.set(-width * .35, 6.5, depth * .5 + 6)
         if (params.asset === 'building.bunker' && clip === 'breached') flood.position.z *= -1
@@ -469,6 +520,7 @@ function showAsset() {
     if (!top && !night)
       window.__studioFrame = (angle, name, t) => {
         clip = name ?? instance.clips[0]
+        freezeGroundsTime(t)
         pose(t)
         instance.root.updateMatrixWorld(true)
         frame(STOPS[angle]!)

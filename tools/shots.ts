@@ -67,6 +67,23 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
       })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
     }
+    const cell = grounds.find(def => def.name === asset && def.name.startsWith('ground.') && def.name !== 'ground.moat')
+    if (cell) {
+      for (const [angle, label] of [[4, '6-grid-top'], [5, '7-grid-night']] as const) {
+        await show({ asset, angle: String(angle), grid: 'block', t: '0' })
+        await shoot(join(dir, label + '.png'))
+      }
+      if (asset === 'ground.path') {
+        await show({ asset, angle: '4', grid: 'walk', t: '0' })
+        await shoot(join(dir, '8-walk-top.png'))
+      }
+    }
+    if (asset === 'fence.electric') {
+      for (const clip of clips) {
+        await show({ asset, angle: '5', clip, t: '.5' })
+        await shoot(join(dir, 'night-' + clip + '.png'))
+      }
+    }
     if (asset === 'platform.deck') {
       await show({ asset, angle: '4', inside: '1', t: '0' })
       await shoot(join(dir, '6-on-deck.png'))

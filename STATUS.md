@@ -1,29 +1,29 @@
 # Status
 
-Updated 2026-12-17T01:45Z by the coordinator.
+Updated 2026-12-17T02:52Z by the coordinator.
 
 ## Playable now
 
-A rough whole game. `pnpm dev`, open `/`, and you can play from the seed round through demo day, Series A, six days of operations and the IPO into the breach at night. Each screen has one line saying what to do next.
+A rough whole game. `pnpm dev`, open `/`, and you can play from the seed round through demo day, Series A, six days of operations and the IPO, then the breach at night to an ending card. Each screen has one line saying what to do next.
 
-- Checked by a script, not yet by a person: `pnpm play:headless` plays that run in a real (headless) browser and saves a screenshot of each act. On this machine it reached the roll call at the start of the breach; I have not yet seen it reach an ending in the browser.
-- `pnpm play:node thrillSeeker 1` plays a whole run to an ending in Node in two seconds, with three scripted personas (`careful`, `thrillSeeker`, `twistAware`).
-- It is far too short and too easy: a scripted breach takes about six minutes of game time with one strike by the big animal and no fights. Pacing is the next work on the gameplay side.
-- The walk, roads, fences and props still draw as labelled boxes in places. Those models are being built now.
+- Checked by a script, not yet by a person: `pnpm play:headless` plays that whole run in a real (headless) browser, saves a screenshot of each act, and checks that replaying its inputs in Node ends in the same state. On this machine (no GPU, busy) it took 32 minutes of wall time for 12 minutes of game clock.
+- `pnpm play:node thrillSeeker 1` plays a whole run to an ending in Node in two seconds, with three scripted personas (`careful`, `thrillSeeker`, `twistAware`). `pnpm play:node batch all 1 60 4` plays 60 seeds of each.
+- It is far too short and too safe: a scripted breach takes five to eight minutes of game time, and the scripted players died three times in 180 runs. Pacing and danger are the next work on the gameplay side.
+- Every model is now a real asset (68 of 68 on the list). The ground tiles and fences are first passes and look it: their second pass is being made.
 
-Three frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png).
+Five frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png), [the first strike](docs/play/09-first-strike.png), [the ending card](docs/play/10-ending.png). They are from different commits of tonight, so the art differs between them.
 
-Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each finished asset (names in `src/contract/asset-names.ts`).
+Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each finished asset (names in `src/contract/asset-names.ts`). The six members of your detail: [`docs/art/people/crew.png`](docs/art/people/crew.png).
 
 ## How to run
 
 ```
 pnpm install
 pnpm build              # typecheck and build to dist/ (works from any subpath)
-pnpm test               # vitest: 361 pass, 2 wait
+pnpm test               # vitest: 368 pass, 2 wait
 pnpm dev                # the game at /
 pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
-pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (ten minutes or more without a GPU)
+pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)
 pnpm shots <name>       # photographs an asset into shots/
 ```
 
@@ -37,13 +37,13 @@ pnpm shots <name>       # photographs an asset into shots/
 | 4. The headless game | Whole runs play in Node. The gameplay integrator is making the breach long and dangerous enough, and running 60 runs per persona for the numbers. |
 | 5. A rough build playable from start to end | On `main` since 01:39Z, five hours ten minutes after the start (the target was six). The browser integrator is playing it act by act, with the mouse and keyboard as well, and fixing what stops a player. |
 | 6. Gameplay, graphics, proof lanes | After the integrators report. |
-| Asset stream | 55 of 68 assets on `main`: seven animals, four kinds of people, the first-person hands, rifle and flare, the effects, the buildings and tunnels, the pen kit. Ground tiles, fences and the feeding deck are built and being merged. Props and markers are being built. Reviews from photographs sent the people, the hands and rifle, three buildings and some effects back for a second pass. |
+| Asset stream | All 68 assets on `main`. Every batch is reviewed from photographs by a separate agent, and the findings go back to Astra as a second pass. Second passes merged: people and first-person items, effects and the animals' clips. Being made: ground tiles and fences, buildings (lights of their own at night). To do: props. |
 
 ## Known open problems
 
 - A careful first-time player cannot reach the IPO gate with the numbers as written: the careful scripted park lists at $374M against a $600M gate and is sold. The merged simulation's results decide which numbers move.
 - Your line that less than a third of the map is easy to cross at night is not met yet: the generator covers about 30% of public ground with slow ground against a target of 70%. My leaning is to light only the walk and the service roads, so everything else is slow in the dark. I will decide after walking it in the real game.
-- The six members of the detail look alike at night. The second pass gives each an outline and a colour of their own.
+- The ground tiles show seams and squares, and nothing on the ground glows at night. Their second pass is being made.
 - Buildings carry no light of their own at night, so the strongpoint, the goal of the level, does not stand out in the dark. That is in the buildings' second pass.
 
 ## Decisions you might want to change

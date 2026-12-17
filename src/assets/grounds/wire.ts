@@ -10,14 +10,14 @@ export const wire = structure('fence.wire', b => {
   }
   // Clip each strand to the selvedge. The two diagonals pass on opposite sides of a crossing.
   for(const direction of [-1,1]){
-    for(let base=-7; base<=4; base+=.42){
+    for(let base=-7; base<=4; base+=.246){
       const start=Math.max(-3.91,base), end=Math.min(3.91,base+(high-low)*.82)
       if(end<=start) continue
       const z=direction*.020
       b.bar('#9aa99b',[direction*start,low+(start-base)/.82,z],
-        [direction*end,low+(end-base)/.82,z],.014,.014,4)
+        [direction*end,low+(end-base)/.82,z],.012,.012,3)
     }
   }
   b.bar('#83988b',[-4,low,0],[4,low,0],.026,.026,6)
-  b.bar('#b0bba9',[-4,high,0],[4,high,0],.043,.043,8)
+  b.box(steel,[0,high,0],[8,.095,.18])
 })

@@ -4,7 +4,7 @@ import * as T from 'three'
 import type { AnimalRig, Ring, Weight } from '../kit/animal.ts'
 import { hideFinishes } from '../kit/theropod.ts'
 import { hoofLeg, stance } from '../kit/quadruped.ts'
-import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
+import { stunnedPose, smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
 /** A lenticular cross-section with a stout basal keel and a swept, thin apical edge.
  * The two faces swell along the middle and flute out towards the margin. */
@@ -232,6 +232,7 @@ export const stegosaurus = specimen(
     const materials = hideFinishes(.016)
     materials[1]!.roughness = .54
     coatPattern(materials[0]!, 2.6, 'plates', '#603e7c', '#d69cc5')
+    const tailBones = [tail1, tail2, tail3]
     return { materials, pose(bones, clip, u) {
       const a = u * tau,
         walk = Number(clip === 'walk'), run = Number(clip === 'run'),
@@ -253,18 +254,18 @@ export const stegosaurus = specimen(
           0.07 * graze -
           0.24 * lash -
           0.51 * asleep -
-          1.18 * dead,
+          1.43 * dead,
         0,
       )
       bones[hip]!.rotation.set(
-        0.033 * walk + .16*run + 0.082 * graze + 0.1 * lash,
-        0.035 * breath - 0.34 * lash + 0.13 * wind,
-        0.035 * rock + 0.14 * lash + 0.28 * asleep + -.48 * dead,
+        -.31*call + 0.033 * walk + .19*run + 0.082 * graze + 0.1 * lash,
+        0.035 * breath - 0.34 * lash + 0.13 * wind + .37*dead,
+        0.035 * rock + 0.14 * lash + 0.28 * asleep + 1.54 * dead,
       )
-      bones[chest]!.rotation.set(0.035 * breath + 0.12 * graze + 0.11 * asleep, 0.23 * lash, 0)
+      bones[chest]!.rotation.set(-.18*call + 0.035 * breath + 0.12 * graze + 0.11 * asleep, 0.23 * lash, 0)
       bones[neck]!.rotation.set(
-        -.47 * call + 0.03 * breath + 0.38 * graze + +.047*dead - 0.04 * asleep - 0.29 * lash,
-        0.13 * breath + 0.51 * lash + 0-.13 * dead + .68 * asleep,
+        -.47 * call + 0.03 * breath + 0.38 * graze + .047*dead - 0.04 * asleep - 0.29 * lash,
+        0.13 * breath + 0.51 * lash - .70 * dead,
         0,
       )
       bones[head]!.rotation.set(
@@ -273,25 +274,26 @@ export const stegosaurus = specimen(
         -0.09 * lash - .42 * asleep,
       )
       bones[jaw]!.rotation.x = .72 * call + 0.022 + graze * (0.09 + 0.077 * Math.cos(3 * a)) + 0.07 * dead
-      for (const [i, b] of [tail1, tail2, tail3].entries()) {
+      for (const [i, b] of tailBones.entries()) {
         const wave = Math.sin(a - i * 0.69) * (1 - dead)
         bones[b]!.rotation.set(
-          0.045 * wave + 0.19 * lash - 0.09 * wind + - (i===0 ? .075 : .017)*dead - (i===0 ? .25 : .03)*asleep,
+          (i===0 ? .55 : .09)*call + .045*run + 0.045 * wave + 0.19 * lash - 0.09 * wind + - (i===0 ? .075 : .017)*dead - (i===0 ? .25 : .03)*asleep,
           0.15 * wave + 0.055 * rock - (0.62 + 0.12 * i) * lash + 0.3 * wind - 0.026 * dead,
           0,
         )
       }
+      if (clip === 'stunned') stunnedPose(bones,hip,chest,neck,head,jaw,tailBones,u,1.71,.20,-.21)
       stance(
         bones,
         hip,
         legs,
-        (u + 0.16) % 1,
-        1.53 * walk + 2.25*run,
-        0.35 * walk + .64*run,
+        (u + .16 + .13*run) % 1,
+        1.53 * walk + 2.65*run,
+        0.35 * walk + .95*run,
         dead,
         0.35 * lash - 0.05 * asleep + 0.11 * graze,
         Boolean(run),
-        asleep,
+        asleep, call,
       )
     } }
   },

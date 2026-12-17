@@ -71,7 +71,8 @@ export function corridorLevel(): BreachLevel {
       safeZones: [{ kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } }],
       slowCells: [],
     },
-    spawn: { at: cellCentreWorld(cell(5, 10), m), yaw: Math.PI / 2 },
+    // Facing the door, east: yaw 0 faces -z and a positive yaw turns left (vec2.forward).
+    spawn: { at: cellCentreWorld(cell(5, 10), m), yaw: -Math.PI / 2 },
   }
 }
 
