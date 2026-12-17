@@ -9,7 +9,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { cellOfWorld } from '../ids.ts'
-import { towardCell } from './breachBot.ts'
+import { nextOpeningInput, towardCell } from './breachBot.ts'
 
 export type PlaytestStep =
   /** Walk to this cell (its centre). */
@@ -71,9 +71,11 @@ export function playScript(act: BreachAct, steps: readonly PlaytestStep[], maxTi
   let ticks = 0
   const events: PlaytestEvent[] = []
   for (;;) {
-    while (step < steps.length && done(state, steps[step] as PlaytestStep)) step++
+    // R51: the opening scene comes first, played as the skilled player plays it.
+    const opening = state.breach.opening !== null
+    while (!opening && step < steps.length && done(state, steps[step] as PlaytestStep)) step++
     if (step >= steps.length || ticks >= maxTicks) break
-    const next = advanceBreach(state, input(state, steps[step] as PlaytestStep))
+    const next = advanceBreach(state, opening ? nextOpeningInput(state) : input(state, steps[step] as PlaytestStep))
     if (!next.ok) throw new Error(`playScript: step ${step} refused: ${JSON.stringify(next.refusal)}`)
     if (next.state.act !== 'breach') throw new Error(`playScript: the breach ended at step ${step}`)
     ticks++

@@ -21,6 +21,7 @@ import { movePlayer } from './player.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { stepAnimals } from './animals/step.ts'
 import { startBreach } from './start.ts'
+import { openingRunner } from '../../testing/opening.ts'
 
 const level = corridorLevel()
 const m = level.cellWorldMetres
@@ -106,7 +107,7 @@ describe('R17: the flare buys time; it does not end a strike', () => {
   const park = buildPark(PLANS.THRILL_SEEKER)
   const risk = riskOf(PLANS.THRILL_SEEKER)
   const actOf = (breach: BreachState): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach })
-  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing' })
+  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing', opening: null })
   const enter = (b: BreachState): BreachState => {
     // From just west of the station, walk east into it.
     let state: GameState = actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } })
@@ -151,7 +152,7 @@ describe('R19: a relay is a stand, not a switch', () => {
   const risk = riskOf(PLANS.THRILL_SEEKER)
   const atRelay = (): BreachAct => {
     const b = startBreach(park, risk, level)
-    return { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, actors: [], phase: 'crossing', player: { ...b.player, at: corridorPoint(12, 10) } } }
+    return { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, actors: [], phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10) } } }
   }
   const hold = (act: BreachAct, use: boolean, seconds: number): BreachAct => {
     let state: GameState = act
@@ -200,7 +201,7 @@ describe('R19: a relay is a stand, not a switch', () => {
 
   it('advanceBreach wakes the relay\'s packs on the first tick of a hold', () => {
     const b = startBreach(park, risk, level)
-    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, phase: 'crossing', player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
     const next = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
     if (!next.ok) throw new Error('refused')
     expect(next.events.some((e) => e.kind === 'packAlerted')).toBe(true)
@@ -305,7 +306,8 @@ describe('R30: the door is not a killing floor', () => {
   const outside = (): { act: BreachAct; out: number } => {
     const b = startBreach(park, risk, hunted)
     const start: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: hunted, breach: b }
-    const r = play(start, () => east, 10 * TICK_HZ, (a) => a.breach.phase === 'crossing')
+    // R51: the opening scene ends with the map at the door; the grace starts then.
+    const r = play(start, openingRunner, 30 * TICK_HZ, (a) => a.breach.phase === 'crossing')
     expect(r.alerted).toBeNull()
     return { act: r.act, out: r.act.breach.tick }
   }

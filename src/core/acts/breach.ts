@@ -13,6 +13,7 @@ import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { movePlayer } from '../breach/player.ts'
+import { advanceOpening } from '../breach/opening.ts'
 import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
 import { FLARE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -31,6 +32,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (act.breach.phase === 'ended') return toEnding(act, [])
   const events: GameEvent[] = []
   let b: BreachState = { ...act.breach, tick: tickOf(act.breach.tick + 1) }
+
+  // ---- R51: the opening scene, until you pick the map up; the park waits for it
+  if (b.opening !== null) {
+    const scene = advanceOpening(level, b, input)
+    if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }
+    return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
+  }
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75)
   const before = b.player
@@ -80,11 +88,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const holdingNow = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const relayStarted = relay !== null && relay.id !== holdingNow ? relay.cell : null
 
-  // ---- R30: no pack hunts you in the bunker, nor, once you step out of it or restart at its door,
-  // until you leave the door's cell or 10 seconds pass
+  // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
+  // door's cell or 10 seconds pass
   const doorSince = b.doorSince ?? null
   const doorGrace =
-    b.phase === 'bunker' ||
     (doorSince !== null && cellOfWorld(player.at, level.cellWorldMetres) === level.door && b.tick - doorSince < DOOR.graceSeconds * TICK_HZ)
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
@@ -122,18 +129,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = hit.state
 
-  // ---- the bunker (r66): the roll call at the door. R12: "before the first station, a death
-  // restarts you outside the bunker door with what you had there": the door save is the breach's
-  // opening state (your kit, the animals, the headline) with you moved to where you stepped out.
-  // Saving the whole state as you stepped out kept whatever was then under way: out of rounds with
-  // a pack in mid-leap, every reload died in the same leap and the run could not end.
-  if (b.phase === 'bunker' && !inBunker(level, b.player.at)) {
-    events.push({ kind: 'rollCall', lines: level.rollCall })
-    const opening = b.save.snapshot
-    const player = { ...opening.player, at: b.player.at, yaw: b.player.yaw }
-    b = { ...b, phase: 'crossing', save: { at: 'door', snapshot: { ...opening, player } }, doorSince: b.tick }
-  }
-
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
   const entered = b.player.inside !== null && b.player.inside !== before.inside ? b.player.inside : null
   if (entered !== null) b = enterStation(level, b, entered, events)
@@ -162,9 +157,17 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
 
 const allOn = (relaysOn: readonly boolean[]): boolean => relaysOn.every(Boolean)
 
-function inBunker(level: BreachLevel, at: Vec2): boolean {
-  const cell = cellOfWorld(at, level.cellWorldMetres)
-  return cell !== null && level.grid[cell] === 'bunker'
+/**
+ * R51: the map is in your hand and the breach proper (`sneak`) begins where you stand, with the roll
+ * call (r66). R12: "before the first station, a death restarts you outside the bunker door with what
+ * you had there": the door save is the breach's opening state (your kit, the animals, the headline)
+ * with you where you picked the map up. R30: the door's grace starts now.
+ */
+function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
+  events.push({ kind: 'rollCall', lines: level.rollCall })
+  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, sprintLeft: b.player.sprintLeft }
+  const sneak: BreachState = { ...b, player, phase: 'crossing', opening: null, doorSince: b.tick }
+  return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) } }
 }
 
 function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[]): { to: Vec2; hit: ActorId | null } {

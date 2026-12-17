@@ -7,6 +7,7 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, FlareId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
+import type { ClipName } from './asset-names.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -137,7 +138,57 @@ export interface Hit {
   readonly died: boolean
 }
 
+/**
+ * R51: the breach begins in phases. `bunker` is the opening scene, whose beat is in `opening`;
+ * `crossing` is R51's `sneak`, the breach proper, from the moment you pick the map up.
+ */
 export type BreachPhase = 'bunker' | 'crossing' | 'atStrongpoint' | 'contain' | 'ended'
+
+/**
+ * R41, R51: the opening scene's beats, in order. `dome`: the claw comes about a second after the cut
+ * and takes the member in the room; you can move from the grab. `tunnel`: you are in the tunnel at
+ * the back; the raptor drops in behind you. `door`: you are at the door at the tunnel's end and shut
+ * it by holding use. `outside`: the door is shut and the game turns your view to the pair for about
+ * four seconds. `map`: the map lies at the door; picking it up (use) ends the opening.
+ */
+export type OpeningBeat = 'dome' | 'tunnel' | 'door' | 'outside' | 'map'
+
+/** An animal in the opening scene, drawn as given: where it is, which way it faces, which clip at what time. */
+export interface SceneAnimal {
+  readonly kind: SpeciesId | PackSpecies
+  readonly at: Vec2
+  readonly facing: number
+  readonly clip: ClipName
+  /** Seconds into `clip`. */
+  readonly clipSeconds: number
+}
+
+/**
+ * R51: everything a screen needs to draw the opening, beat by beat. Positions are world metres; the
+ * command center's inside is the fixed plan in src/core/data/opening.ts, placed by `level.opening`
+ * (`openingPoint` in src/core/breach/opening.ts turns a plan point into world metres).
+ */
+export interface OpeningState {
+  readonly beat: OpeningBeat
+  /** Seconds into this beat. */
+  readonly beatSeconds: number
+  /** Seconds since the cut; a restart after a death goes back to the grab's time. */
+  readonly sinceCut: number
+  /** The claw while it is in the dome: where its tip is, and how far through its sweep (0 breaking in, 0.5 has the member, 1 gone). Null before and after. */
+  readonly claw: { readonly at: Vec2; readonly sweep: number } | null
+  /** R52: the member who was in the room, where they are, and whether the claw has them. Null if nobody was (the whole detail injured). */
+  readonly taken: { readonly member: MemberId; readonly at: Vec2; readonly held: boolean } | null
+  /** R51 `tunnel`: the raptor once it has dropped in; `attack` when it reaches you or hits the shut door. */
+  readonly raptor: SceneAnimal | null
+  /** How far the door is shut, 0 open to 1 shut. */
+  readonly doorShut: number
+  /** R51 `outside`: the game owns the view; your yaw goes from `fromYaw` to `toYaw`, `share` of the way so far. Null otherwise. */
+  readonly view: { readonly fromYaw: number; readonly toYaw: number; readonly lookAt: Vec2; readonly share: number } | null
+  /** R41 beat 5: the large animal taking the small one, from the `outside` beat on. Null before. */
+  readonly pair: { readonly large: SceneAnimal; readonly small: SceneAnimal } | null
+  /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
+  readonly deaths: number
+}
 
 export interface BreachState extends BreachSnapshot {
   readonly save: { readonly at: SiteCell | 'door'; readonly snapshot: BreachSnapshot }
@@ -154,6 +205,8 @@ export interface BreachState extends BreachSnapshot {
    * the door's cell and 10 seconds have not passed: no pack hunts you. Absent or null otherwise.
    */
   readonly doorSince?: Tick | null
+  /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
+  readonly opening: OpeningState | null
 }
 
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */

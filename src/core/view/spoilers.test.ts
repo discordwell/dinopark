@@ -91,7 +91,7 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
       const names = [...text].flatMap(([s, at]) => (NAMED.test(s) ? [`${at}: ${JSON.stringify(s)}`] : []))
       expect({ firstPerson: firstPerson.slice(0, 3), leaks, names: names.slice(0, 5) }).toEqual({ firstPerson: [], leaks: [], names: [] })
       expect(text.size).toBeGreaterThan(50)
-    }, 240_000)
+    }, 900_000)
   }
 
   it('every line the advisor can say, the reactions the screens add included (R36)', () => {

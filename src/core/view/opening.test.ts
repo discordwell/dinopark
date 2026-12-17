@@ -1,0 +1,196 @@
+/**
+ * Unit `fp-view`: the opening scene as the player sees it (R41, R51), played on a real level by the
+ * scripted runner, read frame by frame from `viewOf` and the help line, as the screen reads them.
+ */
+import { describe, expect, test } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameState } from '../../contract/game.ts'
+import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import { generateBreachLevel } from '../../level/generate.ts'
+import { openingRunner } from '../../testing/opening.ts'
+import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { openingPoint, planPoint } from '../breach/opening.ts'
+import { startBreach } from '../breach/start.ts'
+import { OPENING_PLAN } from '../data/opening.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
+import { seedOf } from '../ids.ts'
+import { breachScenery } from './firstPersonView.ts'
+import { helpLine } from './help.ts'
+import { SET } from './opening.ts'
+import { IDLE_UI, viewOf } from './screen.ts'
+
+const park = buildPark(PLANS.THRILL_SEEKER)
+const risk = riskOf(PLANS.THRILL_SEEKER)
+const level = generateBreachLevel(park, risk, seedOf(1))
+const fresh = (): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) })
+
+const frameOf = (act: GameState): FirstPersonView => {
+  const v = viewOf(act, IDLE_UI, [])
+  if (v.screen !== 'firstPerson') throw new Error(`not first person: ${v.screen}`)
+  return v.view
+}
+const keyed = (v: FirstPersonView, key: string): EntityView | undefined => v.entities.find((e) => e.key === key)
+
+interface Seen {
+  readonly act: BreachAct
+  readonly view: FirstPersonView
+  readonly line: string
+}
+
+/** Plays the opening with `input` (the skilled runner by default) until the map has been held up, keeping every frame. */
+function play(input: (a: BreachAct) => FirstPersonInput = openingRunner, ticks = 60 * 30): Seen[] {
+  let act = fresh()
+  const seen: Seen[] = [{ act, view: frameOf(act), line: helpLine(act, IDLE_UI) }]
+  for (let i = 0; i < ticks; i++) {
+    const next = advanceBreach(act, input(act))
+    if (!next.ok || next.state.act !== 'breach') throw new Error('the breach left the opening badly')
+    act = next.state
+    const view = frameOf(act)
+    seen.push({ act, view, line: helpLine(act, IDLE_UI) })
+    if (act.breach.opening === null && !view.opening) break
+  }
+  return seen
+}
+
+const run = play()
+const at = (pred: (s: Seen) => boolean): Seen => {
+  const s = run.find(pred)
+  if (!s) throw new Error('the run never got there')
+  return s
+}
+
+describe('R41 the opening, beat by beat on screen', () => {
+  test('1, the cut: in the dome facing the console, the member beside it, nothing on the HUD and no words', () => {
+    const { view, line } = run[0]!
+    expect(view.opening?.beat).toBe('dome')
+    expect(keyed(view, 'opening:dome')?.clip).toBe('idle')
+    const member = view.entities.find((e) => e.key.startsWith('opening:member:'))
+    expect(member).toMatchObject({ asset: 'person.detail', at: { y: 0 } })
+    // In sight: within the staged angle of straight ahead.
+    const p = planPoint(level, { x: member!.at.x, z: member!.at.z })
+    expect(Math.abs(Math.atan2(p.u, p.v - OPENING_PLAN.spawn.v))).toBeLessThanOrEqual(SET.inViewRadians + 1e-9)
+    expect(view.hud).toMatchObject({ detail: [], objective: '', prompt: null, crosshair: false, caption: null })
+    expect(view.entities.filter((e) => e.key.startsWith('held:')).map((e) => e.asset)).toEqual(['fp.hands'])
+    expect(view.rain).toBe(false)
+    expect(line).toBe('')
+  })
+
+  test('2, the claw: it tears the dome open above the console and lifts the member, who is gone with it', () => {
+    const grabbed = at((s) => (s.act.breach.opening?.claw?.sweep ?? 0) >= 0.7)
+    expect(keyed(grabbed.view, 'opening:dome')?.clip).toBe('breached')
+    expect(keyed(grabbed.view, 'opening:claw')).toMatchObject({ asset: 'opening.claw', clip: 'attack' })
+    const member = grabbed.view.entities.find((e) => e.key.startsWith('opening:member:'))
+    expect(member?.at.y).toBeGreaterThan(0.5)
+    const gone = at((s) => s.act.breach.opening?.claw === null && (s.act.breach.opening?.sinceCut ?? 0) > 2.5)
+    expect(gone.view.entities.some((e) => e.key.startsWith('opening:member:'))).toBe(false)
+    // The camera shakes at the tear.
+    const tear = at((s) => (s.act.breach.opening?.sinceCut ?? 0) >= 1.05)
+    expect(tear.view.camera.yaw).not.toBe(tear.act.breach.player.yaw)
+  })
+
+  test('3 and 4, the tunnel: the raptor drops through the tear and runs behind you; you hear it', () => {
+    const dropped = at((s) => s.act.breach.opening?.raptor != null)
+    expect(keyed(dropped.view, 'opening:raptor')).toMatchObject({ asset: 'animal.velociraptor', clip: 'leap' })
+    expect(keyed(dropped.view, 'opening:raptor')!.at.y).toBeGreaterThan(1)
+    const chased = at((s) => s.act.breach.opening?.beat === 'tunnel' && s.act.breach.opening.raptor !== null && planPoint(level, s.act.breach.opening.raptor.at).v < 20)
+    expect(keyed(chased.view, 'opening:raptor')?.clip).toBe('run')
+    const heard = new Set(run.flatMap((s) => s.view.opening?.moments.map((m) => m.key) ?? []))
+    for (const moment of ['tear:0:0', 'grab:0:0', 'raptor:0:0', 'slam:0', 'bite:0']) expect(heard, moment).toContain(moment)
+  })
+
+  test('5, the door: one instruction and a bar while use is held; it swings shut', () => {
+    const door = at((s) => s.act.breach.opening?.beat === 'door')
+    expect(door.line).toBe('Hold E to shut the door.')
+    expect(helpLine(door.act, IDLE_UI, 'touch')).toBe('Hold Use to shut the door.')
+    const half = at((s) => (s.act.breach.opening?.doorShut ?? 0) >= 0.5)
+    expect(half.view.opening?.doorShut).toBeCloseTo(half.act.breach.opening!.doorShut)
+    expect(keyed(half.view, 'opening:door')).toMatchObject({ clip: 'closed', clipTime: half.act.breach.opening!.doorShut })
+    expect(keyed(half.view, 'held:hands')?.clip).toBe('interact')
+    // You shut it on the raptor: the eye has stepped out through the doorway and looks back in.
+    const eye = { x: half.view.camera.at.x, z: half.view.camera.at.z }
+    expect(planPoint(level, eye).v).toBeLessThan(-SET.doorEyeMetres + 0.1)
+    const inward = normalize(sub(openingPoint(level, { u: 0, v: 10 }), eye))
+    expect(dot(forward(half.view.camera.yaw), inward)).toBeGreaterThan(0.9)
+  })
+
+  test('6, outside: no words; the turned view ends on the large animal and the small one, lit and close enough to see', () => {
+    const outside = run.filter((s) => s.act.breach.opening?.beat === 'outside')
+    expect(outside.length).toBeGreaterThan(0)
+    for (const s of outside) expect(s.line).toBe('')
+    const last = outside.at(-1)!
+    const eye = { x: last.view.camera.at.x, z: last.view.camera.at.z }
+    const large = keyed(last.view, 'opening:large')!
+    expect(large.asset).toBe(assetSpec('animal.apex').name)
+    expect(distance(eye, { x: large.at.x, z: large.at.z })).toBeLessThan(SET.pairMetres + 8)
+    expect(last.view.lamps.some((l) => l.key === 'lamp:opening:pair' && l.on)).toBe(true)
+    // The bite is drawn after the view has turned far enough to show it, and before the turn ends: a
+    // player who takes the map at once has seen it.
+    const bitten = outside.find((s) => keyed(s.view, 'opening:small')?.clip === 'death')
+    expect(bitten?.act.breach.opening!.view!.share ?? 0).toBeGreaterThan(SET.biteShare - 0.05)
+    expect(bitten?.act.breach.opening!.view!.share ?? 1).toBeLessThan(1)
+    // Side on: the large one lunges across the view from one side, the small one runs in from the other.
+    const flat = (e: EntityView | undefined) => ({ x: e!.at.x, z: e!.at.z })
+    const bite = flat(keyed(bitten!.view, 'opening:small'))
+    const toBite = normalize(sub(bite, eye))
+    const lunging = outside.find((s) => keyed(s.view, 'opening:large')?.clip === 'run')!
+    expect(Math.abs(dot(normalize(sub(bite, flat(keyed(lunging.view, 'opening:large')))), toBite))).toBeLessThan(0.35)
+    expect(dot(forward(lunging.act.breach.player.yaw), toBite)).toBeGreaterThan(0)
+    const smallFrom = flat(keyed(outside[0]!.view, 'opening:small'))
+    expect(Math.abs(dot(normalize(sub(bite, smallFrom)), toBite))).toBeLessThan(0.35)
+    const sideOf = (p: { x: number; z: number }) => Math.sign(toBite.x * (p.z - eye.z) - toBite.z * (p.x - eye.x))
+    expect(sideOf(smallFrom)).toBe(-sideOf(flat(keyed(lunging.view, 'opening:large'))))
+    // The large one faces where it bites.
+    const largeAt = keyed(lunging.view, 'opening:large')!
+    const facingDir = { x: Math.sin(largeAt.facing), z: Math.cos(largeAt.facing) }
+    expect(dot(facingDir, normalize(sub(bite, flat(largeAt))))).toBeGreaterThan(0.9)
+  })
+
+  test('7, the map: it lies at the door; one instruction; picked up, it is held up to the eye', () => {
+    const lying = at((s) => s.act.breach.opening?.beat === 'map')
+    expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
+    expect(lying.line).toBe('Press E to pick up the map.')
+    const held = at((s) => s.act.breach.opening === null)
+    expect(held.view.opening).toMatchObject({ beat: 'inHand', mapRaised: true })
+    expect(keyed(held.view, 'held:map')?.asset).toBe('fp.map')
+    expect(keyed(held.view, 'opening:map')).toBeUndefined()
+    expect(run.at(-1)!.view.opening).toBeNull()
+  })
+
+  test('the help line never says more than one thing, and nothing before the raptor is in', () => {
+    for (const s of run) {
+      const o = s.act.breach.opening
+      if (o && o.raptor === null && o.beat === 'dome') expect(s.line).toBe('')
+      expect(s.line.split('.').length - 1).toBeLessThanOrEqual(1)
+    }
+  })
+})
+
+describe('R51 a death in the opening', () => {
+  test('standing still: caught, the frame goes red, the scene starts again at the grab and says how to run', () => {
+    const still = play(() => IDLE_INPUT, 8 * 30)
+    const caught = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0)!
+    expect(caught.view.opening!.caught).toBeGreaterThan(0.9)
+    expect(caught.line).toMatch(/^The tunnel is behind you: hold Shift and W to run\.$/)
+    expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/push the stick under your left thumb all the way to run/)
+    const later = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0 && s.view.opening!.caught === 0)
+    expect(later).toBeDefined()
+  })
+})
+
+describe('R51 the command center is the set', () => {
+  test('nothing of the park stands inside the dome or the tunnel; the old bunker is gone', () => {
+    const s = breachScenery(level, park)
+    expect(s.entities.some((e) => e.asset === 'building.bunker' || e.asset === 'bunker.interior')).toBe(false)
+    // Nor its door's dressing, which stood ten metres out on the way to the pair and hid the small one.
+    expect(s.entities.filter((e) => e.key.startsWith('door:')).map((e) => e.key)).toEqual([])
+    const inside = s.entities.filter((e) => {
+      if (e.key.startsWith('opening:') || assetSpec(e.asset).size[1] * e.scale <= 0.1) return false
+      const p = planPoint(level, { x: e.at.x, z: e.at.z })
+      return (Math.abs(p.u) < 1.2 && p.v > 0 && p.v < 24) || p.u ** 2 + (p.v - SET.domeCentre) ** 2 < 64
+    })
+    expect(inside.map((e) => e.key)).toEqual([])
+    expect(s.entities.find((e) => e.key === 'opening:tunnel')?.at).toMatchObject(openingPoint(level, { u: 0, v: SET.tunnelMiddle }))
+  })
+})

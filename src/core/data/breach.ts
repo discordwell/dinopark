@@ -5,12 +5,13 @@
  */
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
 
-/** r62 to r65 and table 3.5's cull note. */
+/** r62 to r65 and table 3.5's cull note, as amended by R52: you leave alone. */
 export const DETAIL_BREACH = {
-  companions: 1,
   /** r63: the cull kills this many by the headline's strength, one fewer with a bolt hole. */
   cullPerStrength: 1,
   boltHoleSaves: 1,
+  /** R52: the claw always takes the member in the room, so the cull is never fewer than one. */
+  cullAtLeast: 1,
   /** r64: the first this many risky acts scatter a member. */
   scatteredActs: 2,
   /** r84 */

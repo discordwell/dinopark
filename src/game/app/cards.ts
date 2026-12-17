@@ -35,6 +35,9 @@ const CARD_CSS = `
 .card[data-card='demoDay'] button.primary:focus-visible,.card[data-card='ipo'] button.primary:focus-visible{outline:3px solid var(--gold)}
 `
 
+/** Asks for pointer lock inside the click's gesture; a refusal leaves the view's own click-to-look in charge. */
+const holdMouse = (canvas: HTMLCanvasElement): void => void Promise.resolve(canvas.requestPointerLock()).catch(() => {})
+
 /** A card with one button: continue on demo day and the IPO; play again at the ending, which takes no input. */
 export const mountCard: MountCard = (host) => {
   const panel = element('section', 'panel card')
@@ -70,7 +73,12 @@ export const mountCard: MountCard = (host) => {
           parts.push(why)
         }
         button.textContent = view.button
-        button.onclick = () => host.act({ act: 'ipo', input: { kind: 'continue' } })
+        button.onclick = (e) => {
+          // R41: the cut to first person. The click that leaves the card holds the mouse, so the player
+          // is in the dome looking around at once, with no click to start between the card and the claw.
+          if (view.outcome !== 'bridge' && e.pointerType !== 'touch') holdMouse(host.stage.renderer.domElement)
+          host.act({ act: 'ipo', input: { kind: 'continue' } })
+        }
         break
       case 'ending':
         panel.dataset.outcome = 'ending'

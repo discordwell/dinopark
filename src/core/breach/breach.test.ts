@@ -19,6 +19,8 @@ import { sharePercent } from './ending.ts'
 import { reload, resolveHits } from './hits.ts'
 import { movePlayer } from './player.ts'
 import { startBreach } from './start.ts'
+import { playOpening } from '../../testing/opening.ts'
+import { openingPlayer } from './opening.ts'
 
 const LIVE = true
 const test = pending('breach-core', LIVE)
@@ -35,8 +37,9 @@ const risk = riskOf(PLANS.THRILL_SEEKER)
 const level = corridorLevel()
 const DT = 1 / TICK_HZ
 
+/** The breach proper on the corridor level, its opening scene played (R51). */
 function startAct(): BreachAct {
-  return { version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }
+  return playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
 }
 
 /** Plays `input` until `done` or `maxTicks`; returns the last act (or the state it moved to). */
@@ -58,15 +61,15 @@ const east: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
 const faceEast = (a: BreachAct): FirstPersonInput => ({ ...east, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
 
 describe('the bell (r62 to r67)', () => {
-  withAnimals('r62 to r67: you start in the bunker with 12 rounds, a flare, Okafor, and Dana waiting at her station', () => {
+  withAnimals('r62 to r67, R51, R52: you start in the dome with the starting kit, alone, and Dana waiting at her station', () => {
     const b = startBreach(park, risk, level)
     expect(b.rounds).toBe(AMMO.startRounds)
     expect(b.flares).toBe(AMMO.startFlares)
-    expect(b.withYou).toEqual([memberId(0)])
+    expect(b.withYou).toEqual([])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
     expect(b.relaysOn).toEqual([false])
     expect(b.save.at).toBe('door')
-    expect(b.player.at).toEqual(level.spawn.at)
+    expect(b.player).toEqual(openingPlayer(level))
     expect(JSON.parse(JSON.stringify(b))).toEqual(b)
   })
 })
@@ -131,7 +134,9 @@ describe('stations, relays and the ending', () => {
   withAnimals('holding use at a relay for 10 seconds turns it on (r77)', () => {
     const relay = corridorPoint(12, 10)
     const near = (a: BreachAct) => distance(a.breach.player.at, relay) < PLAYER.useRangeMetres / 2
-    const there = play(startAct(), faceEast, near, 120 * TICK_HZ)
+    // Okafor with you, as if met: the relay's pack wakes as the hold starts (R19) and one leap lands on him.
+    const opened = startAct()
+    const there = play({ ...opened, breach: { ...opened.breach, withYou: [memberId(0)] } }, faceEast, near, 120 * TICK_HZ)
     if (there.act !== 'breach') throw new Error(`left the breach for ${there.act}`)
     const held = play(there, () => ({ ...IDLE_INPUT, use: true }), (a) => a.breach.relaysOn[0] === true, (HOLDS.relaySeconds + 1) * TICK_HZ)
     if (held.act !== 'breach') throw new Error(`left the breach for ${held.act}`)

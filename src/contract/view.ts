@@ -13,6 +13,7 @@ import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
+import type { OpeningBeat } from './breach.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -133,6 +134,28 @@ export interface HudView {
   readonly reloads: number
 }
 
+/** A moment of the opening that starts a sound once: `key` is the same on every frame that shows it and new for each time it happens. */
+export interface OpeningMoment {
+  readonly key: string
+  readonly cue: SoundCue
+}
+
+/**
+ * R41, R51: what the opening scene adds to a frame beyond its entities and lamps, from the cut until a
+ * few seconds after the map is in hand (`inHand`). The help line carries its one instruction.
+ */
+export interface OpeningView {
+  readonly beat: OpeningBeat | 'inHand'
+  /** How far the door is shut, 0 to 1, from the first moment use is held at it until it is shut; null otherwise. */
+  readonly doorShut: number | null
+  /** 1 the moment the raptor catches you, fading to 0 as the scene starts again at the grab. */
+  readonly caught: number
+  /** While true the map is held up to the eye (the HUD shows it as if M were held). */
+  readonly mapRaised: boolean
+  /** Moments of the last second or so: the screen plays each key's cue once. */
+  readonly moments: readonly OpeningMoment[]
+}
+
 export interface FirstPersonView {
   readonly camera: CameraView
   /** Things that move or change: animals, members, relays, gates, flares, effects, the hands. */
@@ -142,6 +165,8 @@ export interface FirstPersonView {
   readonly rain: boolean
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
+  /** R41, R51: the opening scene while it plays; null otherwise. */
+  readonly opening: OpeningView | null
 }
 
 /**

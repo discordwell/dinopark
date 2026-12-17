@@ -1,0 +1,191 @@
+/**
+ * R41, R51, R52: the opening scene, beat by beat, played on a real level with scripted inputs.
+ */
+import { describe, expect, test } from 'vitest'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import { generateBreachLevel } from '../../level/generate.ts'
+import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { cellCentreWorld, cellOfWorld, cellX, cellY, seedOf } from '../ids.ts'
+import { distance, forward } from '../geom/vec2.ts'
+import { GRAB_AT, openingPoint, planPoint } from './opening.ts'
+import { startBreach } from './start.ts'
+
+const park = buildPark(PLANS.THRILL_SEEKER)
+const risk = riskOf(PLANS.THRILL_SEEKER)
+const level = generateBreachLevel(park, risk, seedOf(1))
+const fresh = (): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) })
+
+function step(act: BreachAct, input: FirstPersonInput): { act: BreachAct; events: readonly GameEvent[] } {
+  const next = advanceBreach(act, input)
+  if (!next.ok || next.state.act !== 'breach') throw new Error('the breach ended in the opening')
+  return { act: next.state, events: next.events }
+}
+
+const yawTo = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
+
+/** Run for the door: to the tunnel's mouth, down the tunnel, then hold use at the door. */
+function flee(b: BreachState): FirstPersonInput {
+  const here = planPoint(level, b.player.at)
+  const goal = here.v > OPENING_PLAN.tunnel.lengthMetres - 1 && Math.abs(here.u) > 0.3 ? openingPoint(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }) : level.opening.door
+  if (b.opening?.beat === 'door') return { ...IDLE_INPUT, use: true }
+  return { ...IDLE_INPUT, yawDelta: yawTo(b.player.at, goal) - b.player.yaw, moveZ: 1, sprint: true }
+}
+
+/** Stand still for `hesitate` seconds after the grab, then run; play until the door is shut or you die. */
+function playTunnel(hesitate: number): BreachAct {
+  let act = fresh()
+  for (let i = 0; i < 30 * TICK_HZ; i++) {
+    const o = act.breach.opening
+    if (o === null || o.beat === 'outside' || o.deaths > 0) break
+    act = step(act, o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : flee(act.breach)).act
+  }
+  return act
+}
+
+describe('R51 dome: the claw', () => {
+  test('comes about a second after the cut and takes the member who was in the room', () => {
+    let act = fresh()
+    expect(act.breach.phase).toBe('bunker')
+    expect(act.breach.opening?.beat).toBe('dome')
+    expect(act.breach.withYou).toEqual([])
+    const seen: { t: number; claw: boolean; held: boolean }[] = []
+    for (let i = 0; i < 2 * TICK_HZ; i++) {
+      act = step(act, IDLE_INPUT).act
+      const o = act.breach.opening
+      seen.push({ t: o?.sinceCut ?? 0, claw: o?.claw != null, held: o?.taken?.held ?? false })
+    }
+    const first = seen.find((s) => s.claw)
+    expect(first?.t).toBeCloseTo(OPENING.clawSeconds, 1)
+    expect(seen.find((s) => s.held)?.t).toBeCloseTo(GRAB_AT, 1)
+    expect(act.breach.opening?.taken?.member).toBe(level.detail.inRoom)
+    expect(level.detail.culled[0]).toBe(level.detail.inRoom)
+  })
+
+  test('you can look from the cut but move only from the grab', () => {
+    let act = fresh()
+    const start = act.breach.player.at
+    while ((act.breach.opening?.sinceCut ?? 0) < GRAB_AT - 0.1) act = step(act, { ...IDLE_INPUT, moveZ: 1, yawDelta: 0.01 }).act
+    expect(act.breach.player.at).toEqual(start)
+    expect(act.breach.player.yaw).not.toBe(startBreach(park, risk, level).player.yaw)
+    for (let i = 0; i < 6; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 }).act
+    expect(distance(act.breach.player.at, start)).toBeGreaterThan(0)
+  })
+
+  test('staying is death; it restarts the opening at the grab, costs no member and is not on the card', () => {
+    let act = fresh()
+    let events: GameEvent[] = []
+    while ((act.breach.opening?.deaths ?? 0) === 0 && (act.breach.opening?.sinceCut ?? 99) < 20) {
+      const s = step(act, IDLE_INPUT)
+      act = s.act
+      events = [...events, ...s.events]
+    }
+    const o = act.breach.opening
+    expect(o?.deaths).toBe(1)
+    expect(o?.sinceCut).toBeCloseTo(GRAB_AT, 5)
+    expect(o?.taken?.held).toBe(true)
+    expect(o?.raptor).toBeNull()
+    expect(act.breach.player.at).toEqual(startBreach(park, risk, level).player.at)
+    expect(act.breach.hits).toEqual([])
+    expect(act.breach.reloads).toBe(0)
+    expect(act.breach.dead).toEqual([])
+    expect(events.some((e) => e.kind === 'hit' || e.kind === 'reloaded')).toBe(false)
+  })
+})
+
+describe('R51 tunnel and door: the raptor', () => {
+  test('a player who runs at once reaches the door and shuts it', () => {
+    const act = playTunnel(0)
+    expect(act.breach.opening?.deaths).toBe(0)
+    expect(act.breach.opening?.beat).toBe('outside')
+    expect(act.breach.opening?.doorShut).toBe(1)
+  })
+
+  test('one who hesitates two seconds does not', () => {
+    expect(playTunnel(2).breach.opening?.deaths).toBe(1)
+  })
+
+  test('the raptor chases you down the tunnel: shutting the door a second late, you shut it in its face', () => {
+    let act = fresh()
+    let last = Infinity
+    for (let i = 0; i < 30 * TICK_HZ; i++) {
+      const o = act.breach.opening
+      if (o === null || o.beat === 'outside' || o.deaths > 0) break
+      if (o.raptor) last = distance(o.raptor.at, act.breach.player.at)
+      act = step(act, o.sinceCut < GRAB_AT + 1 ? IDLE_INPUT : flee(act.breach)).act
+    }
+    expect(act.breach.opening?.beat).toBe('outside')
+    expect(last).toBeLessThan(5)
+  })
+
+  test('the raptor is faster than a walk and slower than a sprint', () => {
+    expect(OPENING.raptorSpeed).toBeGreaterThan(3)
+    expect(OPENING.raptorSpeed).toBeLessThan(6)
+  })
+
+  test('the door is shut only by holding use at it', () => {
+    let act = fresh()
+    while (act.breach.opening?.beat !== 'door') act = step(act, act.breach.opening!.sinceCut < GRAB_AT ? IDLE_INPUT : flee(act.breach)).act
+    const at = act.breach.opening.doorShut
+    const idle = step(act, IDLE_INPUT).act
+    expect(idle.breach.opening?.doorShut).toBe(at)
+    const held = step(idle, { ...IDLE_INPUT, use: true }).act
+    expect(held.breach.opening?.doorShut).toBeCloseTo(at + 1 / (OPENING.doorShutSeconds * TICK_HZ), 6)
+  })
+})
+
+describe('R51 outside and map', () => {
+  const outside = playTunnel(0)
+
+  test('the door opens onto the cell outside the command center, facing away from it', () => {
+    const here = cellOfWorld(outside.breach.player.at, level.cellWorldMetres)
+    expect(here).toBe(level.door)
+    const f = forward(level.opening.outward)
+    const out = { x: cellX(level.door) - cellX(level.bunker), z: cellY(level.door) - cellY(level.bunker) }
+    expect(f.x * out.x + f.z * out.z).toBeGreaterThan(0.99)
+  })
+
+  test('the pair stands a few cells out on walkable ground the door faces', () => {
+    const pair = level.opening.pairCell
+    expect(level.grid[pair]).not.toBe('blocked')
+    const f = forward(level.opening.outward)
+    const d = { x: cellX(pair) - cellX(level.door), z: cellY(pair) - cellY(level.door) }
+    expect(d.x * f.x + d.z * f.z).toBeGreaterThanOrEqual(1)
+    expect(Math.hypot(d.x, d.z)).toBeLessThanOrEqual(CHOMP.cells + 2)
+  })
+
+  test('the game turns the view to the pair over about four seconds; you cannot move or look', () => {
+    let act = outside
+    const at = act.breach.player.at
+    const ticks = Math.round(OPENING.viewTurnSeconds * TICK_HZ)
+    for (let i = 0; i < ticks - 1; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1, moveX: 1, yawDelta: 0.3, sprint: true }).act
+    expect(act.breach.player.at).toEqual(at)
+    expect(act.breach.opening?.beat).toBe('outside')
+    expect(act.breach.opening?.view?.share).toBeGreaterThan(0.95)
+    act = step(act, IDLE_INPUT).act
+    expect(act.breach.opening?.beat).toBe('map')
+    const bite = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
+    const face = forward(act.breach.player.yaw)
+    const to = { x: bite.x - at.x, z: bite.z - at.z }
+    expect((face.x * to.x + face.z * to.z) / Math.hypot(to.x, to.z)).toBeGreaterThan(0.999)
+    // The large one has taken the small one by now.
+    expect(act.breach.opening?.pair?.small.clip).toBe('death')
+    expect(act.breach.opening?.pair?.large.at).toEqual(bite)
+  })
+
+  test('picking the map up with use ends the opening; the breach proper starts with the roll call and the door save', () => {
+    let act = outside
+    while (act.breach.opening?.beat !== 'map') act = step(act, IDLE_INPUT).act
+    const idle = step(act, IDLE_INPUT).act
+    expect(idle.breach.opening?.beat).toBe('map')
+    const taken = step(idle, { ...IDLE_INPUT, use: true })
+    expect(taken.act.breach.opening).toBeNull()
+    expect(taken.act.breach.phase).toBe('crossing')
+    expect(taken.events.some((e) => e.kind === 'rollCall')).toBe(true)
+    expect(taken.act.breach.save.at).toBe('door')
+    expect(taken.act.breach.save.snapshot.player.at).toEqual(taken.act.breach.player.at)
+  })
+})

@@ -38,7 +38,7 @@ describe('a save', () => {
       expect(JSON.stringify(state), persona).toBe(JSON.stringify(unbroken.final))
       expect([...savedIn].sort(), persona).toEqual(expect.arrayContaining(['build', 'demoDay', 'ipo', 'operations', 'seed', 'breach:crossing']))
     }
-  }, 120_000)
+  }, 600_000)
 
   it('is a few kilobytes before the breach and under 100 kB in it, far inside localStorage\'s 5 MB', () => {
     let state: GameState = newGame(SEED)

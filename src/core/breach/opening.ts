@@ -1,0 +1,264 @@
+/**
+ * Unit `breach-core`. The opening scene (R41, R51, R52): the claw, the tunnel, the door, the turn of
+ * the view and the map. It runs on the command center's fixed plan (src/core/data/opening.ts), placed
+ * in the world by `level.opening`; the park's animals and the headline wait until it ends.
+ */
+import type { BreachState, FirstPersonInput, OpeningState, PlayerState, SceneAnimal } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { PLAYER } from '../data/breach.ts'
+import { TICK_SECONDS } from '../data/scale.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { movePlayer, stride, wrapAngle } from './player.ts'
+
+/** A point of the plan: `u` metres to the right of a person walking in, `v` metres in from the door. */
+export interface PlanPoint {
+  readonly u: number
+  readonly v: number
+}
+
+const MOUTH_V = OPENING_PLAN.tunnel.lengthMetres
+const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
+/** Seconds since the cut at which the claw has the member, and at which the raptor drops in. */
+export const GRAB_AT = OPENING.clawSeconds + OPENING.clawSweepSeconds * OPENING.grabShare
+export const RAPTOR_AT = GRAB_AT + OPENING.raptorAfterGrabSeconds
+const EPSILON = 1e-9
+
+/** The world point of a plan point. */
+export function openingPoint(level: BreachLevel, p: PlanPoint): Vec2 {
+  const inward = scale(forward(level.opening.outward), -1)
+  const side = right(level.opening.outward + Math.PI)
+  return add(level.opening.door, add(scale(inward, p.v), scale(side, p.u)))
+}
+
+/** The plan point of a world point. */
+export function planPoint(level: BreachLevel, at: Vec2): PlanPoint {
+  const d = sub(at, level.opening.door)
+  const inward = scale(forward(level.opening.outward), -1)
+  const side = right(level.opening.outward + Math.PI)
+  return { u: d.x * side.x + d.z * side.z, v: d.x * inward.x + d.z * inward.z }
+}
+
+/** The yaw that looks from `a` to `b`. */
+const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)) + 0
+
+/** Where you stand at the cut: in the dome, facing the console, with full sprint. */
+export function openingPlayer(level: BreachLevel): PlayerState {
+  return {
+    at: openingPoint(level, OPENING_PLAN.spawn),
+    yaw: wrapAngle(level.opening.outward + Math.PI),
+    pitch: 0,
+    stance: 'walk',
+    sprintLeft: PLAYER.sprintSeconds,
+    underground: null,
+    inside: null,
+    walkedMetres: 0,
+    cooldown: 0,
+  }
+}
+
+/** The scene at the cut. */
+export function startOpening(level: BreachLevel): OpeningState {
+  const member = level.detail.inRoom
+  return {
+    beat: 'dome',
+    beatSeconds: 0,
+    sinceCut: 0,
+    claw: null,
+    taken: member === null ? null : { member, at: openingPoint(level, OPENING_PLAN.inRoom), held: false },
+    raptor: null,
+    doorShut: 0,
+    view: null,
+    pair: null,
+    deaths: 0,
+  }
+}
+
+/** R51: a death in the opening restarts it at the grab: the claw has the member, you stand where you stood at the cut. */
+function restartAtGrab(level: BreachLevel, o: OpeningState): OpeningState {
+  const fresh = startOpening(level)
+  return { ...fresh, sinceCut: GRAB_AT, beatSeconds: GRAB_AT, claw: clawAt(level, GRAB_AT), taken: takenAt(level, fresh, GRAB_AT), deaths: o.deaths + 1 }
+}
+
+function clawAt(level: BreachLevel, sinceCut: number): OpeningState['claw'] {
+  const sweep = (sinceCut - OPENING.clawSeconds) / OPENING.clawSweepSeconds
+  if (sweep < 0 || sweep >= 1) return null
+  const hole = openingPoint(level, OPENING_PLAN.hole)
+  const member = openingPoint(level, OPENING_PLAN.inRoom)
+  const reach = sweep <= OPENING.grabShare ? sweep / OPENING.grabShare : (1 - sweep) / (1 - OPENING.grabShare)
+  return { at: lerp(hole, member, reach), sweep }
+}
+
+function takenAt(level: BreachLevel, o: OpeningState, sinceCut: number): OpeningState['taken'] {
+  if (o.taken === null) return null
+  if (sinceCut < GRAB_AT) return o.taken
+  return { ...o.taken, held: true, at: clawAt(level, sinceCut)?.at ?? openingPoint(level, OPENING_PLAN.hole) }
+}
+
+// ---------------------------------------------------------------- the plan's floor
+
+function inDome(p: PlanPoint): boolean {
+  const r = OPENING_PLAN.domeRadiusMetres - PLAYER.radius
+  return p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= r * r
+}
+
+function inTunnel(p: PlanPoint): boolean {
+  return Math.abs(p.u) <= OPENING_PLAN.tunnel.widthMetres / 2 - PLAYER.radius && p.v >= PLAYER.radius && p.v <= MOUTH_V + 1
+}
+
+const walkable = (p: PlanPoint): boolean => inDome(p) || inTunnel(p)
+
+/** One step on the plan's floor: the whole step if it lands on the floor, else the part along one axis that does, else none. */
+function stepOnPlan(from: PlanPoint, du: number, dv: number): PlanPoint {
+  for (const to of [{ u: from.u + du, v: from.v + dv }, { u: from.u, v: from.v + dv }, { u: from.u + du, v: from.v }]) if (walkable(to)) return to
+  return from
+}
+
+/** dome, tunnel or door by where you stand. */
+function beatOf(level: BreachLevel, at: Vec2): 'dome' | 'tunnel' | 'door' {
+  const p = planPoint(level, at)
+  if (p.v > MOUTH_V) return 'dome'
+  return distance(at, level.opening.door) <= OPENING.doorReachMetres ? 'door' : 'tunnel'
+}
+
+// ---------------------------------------------------------------- the raptor
+
+function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2): SceneAnimal {
+  const r = planPoint(level, raptor.at)
+  const p = planPoint(level, player)
+  // In the dome with you in the tunnel, it makes for a point just inside the tunnel's mouth first.
+  const target = r.v > MOUTH_V && p.v <= MOUTH_V ? openingPoint(level, { u: 0, v: MOUTH_V - 1 }) : player
+  const gap = distance(raptor.at, target)
+  const step = Math.min(gap, OPENING.raptorSpeed * TICK_SECONDS)
+  const at = gap <= EPSILON ? raptor.at : add(raptor.at, scale(sub(target, raptor.at), step / gap))
+  return { ...raptor, at, facing: gap <= EPSILON ? raptor.facing : yawTo(raptor.at, target), clipSeconds: raptor.clipSeconds + TICK_SECONDS }
+}
+
+// ---------------------------------------------------------------- the pair (R41 beat 5)
+
+/** The pair at `t` seconds into the `outside` beat. */
+export function pairAt(level: BreachLevel, t: number): NonNullable<OpeningState['pair']> {
+  const bite = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
+  const out = forward(level.opening.outward)
+  const across = right(level.opening.outward)
+  const largeFrom = add(bite, scale(out, CHOMP.largeLungeMetres))
+  const smallFrom = sub(bite, scale(across, CHOMP.smallRunMetres))
+  const lunge = Math.max(0, Math.min(1, (t - CHOMP.lungeSeconds) / (CHOMP.biteSeconds - CHOMP.lungeSeconds)))
+  const bitten = t >= CHOMP.biteSeconds
+  const large: SceneAnimal = {
+    kind: level.opening.pair.large,
+    at: lerp(largeFrom, bite, lunge),
+    facing: yawTo(largeFrom, bite),
+    clip: bitten ? 'attack' : t >= CHOMP.lungeSeconds ? 'run' : 'idle',
+    clipSeconds: bitten ? t - CHOMP.biteSeconds : t >= CHOMP.lungeSeconds ? t - CHOMP.lungeSeconds : t,
+  }
+  const small: SceneAnimal = {
+    kind: level.opening.pair.small,
+    at: lerp(smallFrom, bite, Math.min(1, t / CHOMP.biteSeconds)),
+    facing: yawTo(smallFrom, bite),
+    clip: bitten ? 'death' : 'run',
+    clipSeconds: bitten ? t - CHOMP.biteSeconds : t,
+  }
+  return { large, small }
+}
+
+const smooth = (x: number): number => x * x * (3 - 2 * x)
+
+// ---------------------------------------------------------------- one tick
+
+/**
+ * One tick of the opening. Returns the breach with its opening moved on, or, when the map is picked
+ * up, `done`: the caller starts the breach proper from it.
+ */
+export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstPersonInput): { readonly state: BreachState; readonly done: boolean } {
+  const o = b.opening as OpeningState
+  const dt = TICK_SECONDS
+  const sinceCut = o.sinceCut + dt
+
+  if (o.beat === 'outside' || o.beat === 'map') return afterTheDoor(level, b, o, input, sinceCut)
+
+  // ---- the claw (beats 1 and 2)
+  const claw = clawAt(level, sinceCut)
+  const taken = takenAt(level, o, sinceCut)
+
+  // ---- you: you can look from the cut and move from the grab, on the plan's floor
+  const s = stride(b.player, input, dt)
+  let at = b.player.at
+  if (sinceCut >= GRAB_AT - EPSILON && s.metres > 0) {
+    const from = planPoint(level, at)
+    const move = scale(s.dir, s.metres)
+    const inward = scale(forward(level.opening.outward), -1)
+    const side = right(level.opening.outward + Math.PI)
+    at = openingPoint(level, stepOnPlan(from, move.x * side.x + move.z * side.z, move.x * inward.x + move.z * inward.z))
+  }
+  const player: PlayerState = { ...b.player, at, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, walkedMetres: b.player.walkedMetres + distance(b.player.at, at) }
+  const beat = beatOf(level, at)
+
+  // ---- the door (beat 4): hold use at it
+  const doorShut = beat === 'door' && input.use ? Math.min(1, o.doorShut + dt / OPENING.doorShutSeconds) : o.doorShut
+
+  // ---- the raptor (beat 3)
+  let raptor = o.raptor
+  if (raptor === null && sinceCut >= RAPTOR_AT - EPSILON) {
+    const hole = openingPoint(level, OPENING_PLAN.hole)
+    raptor = { kind: 'velociraptor', at: hole, facing: yawTo(hole, at), clip: 'run', clipSeconds: 0 }
+  } else if (raptor !== null && doorShut < 1) {
+    raptor = stepRaptor(level, raptor, at)
+  }
+
+  if (doorShut >= 1 - EPSILON) {
+    // Shut in time: you are outside, the raptor hits the door, and the game takes the view (beat 5).
+    const outside = openingPoint(level, OPENING_PLAN.outside)
+    const facingDoor = yawTo(outside, level.opening.door)
+    const lookAt = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
+    const next: OpeningState = {
+      ...o,
+      beat: 'outside',
+      beatSeconds: 0,
+      sinceCut,
+      claw: null,
+      taken,
+      raptor: raptor === null ? null : { ...raptor, at: openingPoint(level, { u: 0, v: OPENING.raptorReachMetres }), clip: 'attack', clipSeconds: 0 },
+      doorShut: 1,
+      view: { fromYaw: facingDoor, toYaw: yawTo(outside, lookAt), lookAt, share: 0 },
+      pair: pairAt(level, 0),
+    }
+    return { state: { ...b, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false }
+  }
+
+  if (raptor !== null && distance(raptor.at, at) <= OPENING.raptorReachMetres + EPSILON) {
+    // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
+    const again = restartAtGrab(level, o)
+    return { state: { ...b, player: openingPlayer(level), opening: again }, done: false }
+  }
+
+  const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
+  return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut } }, done: false }
+}
+
+/** Beats 5 and 6: the game turns your view to the pair; then you may move, and use at the map ends the opening. */
+function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input: FirstPersonInput, sinceCut: number): { state: BreachState; done: boolean } {
+  const dt = TICK_SECONDS
+  const beatSeconds = o.beatSeconds + dt
+  const sceneSeconds = o.beat === 'outside' ? beatSeconds : OPENING.viewTurnSeconds + beatSeconds
+  const pair = pairAt(level, sceneSeconds)
+  const raptor = o.raptor === null ? null : { ...o.raptor, clipSeconds: o.raptor.clipSeconds + dt }
+  if (o.beat === 'outside') {
+    const view = o.view as NonNullable<OpeningState['view']>
+    const share = Math.min(1, beatSeconds / OPENING.viewTurnSeconds)
+    const yaw = wrapAngle(view.fromYaw + wrapAngle(view.toYaw - view.fromYaw) * smooth(share))
+    const player = { ...b.player, yaw, pitch: 0 }
+    if (share >= 1 - EPSILON) {
+      return { state: { ...b, player, opening: { ...o, beat: 'map', beatSeconds: 0, sinceCut, view: null, pair, raptor } }, done: false }
+    }
+    return { state: { ...b, player, opening: { ...o, beatSeconds, sinceCut, view: { ...view, share }, pair, raptor } }, done: false }
+  }
+  // `map`: you have the park back under your feet, and the map at the door.
+  const player = movePlayer(level, b.player, input, dt).player
+  const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor }
+  if (input.use && distance(player.at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres + EPSILON) {
+    return { state: { ...b, player, opening }, done: true }
+  }
+  return { state: { ...b, player, opening }, done: false }
+}
