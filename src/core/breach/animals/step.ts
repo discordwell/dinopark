@@ -11,6 +11,7 @@ import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
+import { HOLDS } from '../../data/breach.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
@@ -154,7 +155,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (role.kind === 'flock') return stepFlock(t, a)
-  if (a.mode === 'home' && heldAt(t, a)) return stepHeld(t, a, home)
+  if (heldAt(t, a)) return stepHeld(t, a, home)
 
   // r82: a flare thrown ends an attack; a burning flare near it draws it.
   const flare = lure(t, a.at)
@@ -239,17 +240,25 @@ function stepFlock(t: Tick, a: Actor): Actor {
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
 }
 
-/** A held animal stays home and attacks anyone who enters its pen (r70). */
+/**
+ * A held animal stays home and attacks anyone who enters its pen (r70). After a hit it rests at home
+ * until you have walked 15 cells, as a loose one does, so one visit costs one hit.
+ */
 function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
+  if (a.mode === 'rest') {
+    const left = a.timer - t.input.walkedCells
+    const moved = walkTo(t, a, home, LARGE.wanderSpeed)
+    return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
+  }
   const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell)
-  if (!inPen) return walkTo(t, a, home, LARGE.wanderSpeed)
-  const moved = walkTo(t, a, t.player.at, speedOf(a.kind))
+  if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
+  const moved = { ...walkTo(t, a, t.player.at, speedOf(a.kind)), mode: 'charge' as const }
   if (!reaches(t, moved.at)) return moved
   land(t, a, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
-  return { ...moved, at: home }
+  return { ...moved, mode: 'rest', timer: LARGE.restWalkCells }
 }
 
-/** Whether this actor is a held exhibit (it was spawned at home and stays there). */
+/** Whether this actor is a held exhibit, which stays in its pen. */
 function heldAt(t: Tick, a: Actor): boolean {
   return t.level.animals.some((x) => x.pen === a.pen && x.state === 'held')
 }
@@ -298,7 +307,7 @@ function land(t: Tick, a: Actor, large: boolean): void {
 
 function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   if (h.phase === 'striking') return stepStrike(t, h)
-  if (h.phase === 'contain') return h
+  if (h.phase === 'contain') return stepContain(t, h)
   const target = newestFlare(t)?.at ?? penCentre(t.level, t.level.headline.pen)
   const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
   // r89: only walking above ground outside stations counts.
@@ -336,6 +345,25 @@ function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
   t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
   // r84, r91: a member stops it, or you die and reload the save, which restores the headline too.
   return endStrike(t, moved, 'member')
+}
+
+/**
+ * r93: on the contain walk the headline waits at its pen and strikes as you come within 3 cells of
+ * its gate; a burning flare draws it (r82), which leaves the gate to you. A member who stops it
+ * sends it back into its pen.
+ */
+function stepContain(t: Tick, h: HeadlineState): HeadlineState {
+  const speed = headlineSpeed(t)
+  const flare = newestFlare(t)
+  if (flare) return { ...h, ...walkPoint(t, h.at, flare.at, speed) }
+  const home = penCentre(t.level, t.level.headline.pen)
+  const gate = cellCentreWorld(t.level.ending.headlineGate, t.level.cellWorldMetres)
+  const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
+  if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
+  const moved = { ...h, ...walkPoint(t, h.at, t.player.at, speed) }
+  if (!reaches(t, moved.at)) return moved
+  t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  return { ...moved, at: home }
 }
 
 function endStrike(t: Tick, h: HeadlineState, why: Extract<BreachEvent, { kind: 'strikeEnd' }>['why']): HeadlineState {

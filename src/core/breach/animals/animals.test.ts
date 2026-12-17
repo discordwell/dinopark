@@ -55,7 +55,7 @@ function walk(headline: HeadlineState, actors: readonly Actor[], ticks: number, 
   return { results, last }
 }
 
-describe('spawning', () => {
+describe('spawning (r70, r81, R14)', () => {
   test('one actor per animal of each pack, none for the headline, each with its pack\'s cause', () => {
     const actors = spawnActors(level)
     const pack = level.packs[0]
@@ -373,6 +373,7 @@ describe('large animals (r70, r71)', () => {
     const outside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, 11.5 * m) }, 10 * TICK_HZ)
     expect(outside.hits).toEqual([])
     const inside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x + m, penMiddle.z + m) }, 10 * TICK_HZ)
+    expect(inside.hits).toHaveLength(1)
     expect(inside.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })
 
@@ -422,5 +423,24 @@ describe('wandering (r70, r71)', () => {
     const r = run(lvl, { actors: spawnActors(lvl), player: p }, 2 * TICK_HZ)
     const end = r.actors[0]?.at ?? penMiddle
     expect(Math.hypot(end.x - p.at.x, end.z - p.at.z)).toBeGreaterThan(Math.hypot(penMiddle.x - p.at.x, penMiddle.z - p.at.z))
+  })
+})
+
+describe('the contain walk (r93)', () => {
+  const contain: HeadlineState = { ...startHeadline(level), phase: 'contain' }
+  const gate = corridorPoint(10, 7)
+
+  it('r93: the headline strikes as you come within 3 cells of its pen, and not before', () => {
+    const far = run(level, { headline: contain, player: at(gate.x, gate.z + 4 * m) }, 20 * TICK_HZ)
+    expect(far.hits).toEqual([])
+    const near = run(level, { headline: contain, player: at(gate.x, gate.z + 2 * m) }, 20 * TICK_HZ)
+    expect(near.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  })
+
+  it('r82, r93: a flare thrown into the pen draws it, and it leaves you be while the flare burns', () => {
+    const flare = { id: flareId(2), at: corridorPoint(10, 4), secondsLeft: FLARE.burnSeconds }
+    const r = run(level, { headline: contain, player: at(gate.x, gate.z + m), flareThrown: flare }, 10 * TICK_HZ)
+    expect(r.hits).toEqual([])
+    expect(r.headline.phase).toBe('contain')
   })
 })
