@@ -25,7 +25,8 @@ run() {
   local name="$1"; shift
   local started=$SECONDS
   if "$@" > "$dir/$name.log" 2>&1; then
-    echo "ok    $name ($((SECONDS - started)) s): $(tail -n 3 "$dir/$name.log" | tr -s '\n' ' ' | cut -c1-200)"
+    echo "ok    $name ($((SECONDS - started)) s)"
+    grep -E "Test Files|Tests  |built in|Done in" "$dir/$name.log" | sed 's/^/      /' || true
   else
     echo "FAIL  $name ($((SECONDS - started)) s); its last lines:"
     tail -n 40 "$dir/$name.log"
