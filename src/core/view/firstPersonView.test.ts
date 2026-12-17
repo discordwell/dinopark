@@ -12,7 +12,7 @@ import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { breachScenery, breachView } from './firstPersonView.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('fp-view', LIVE)
 
 const park = buildPark(PLANS.THRILL_SEEKER)
