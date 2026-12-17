@@ -1,16 +1,13 @@
 import { cream, foot, iron, mint, ochre, sea, steel, structure, tunnelSection, type Vec } from '../kit/buildings.ts'
+import { halo, spill } from '../kit/practicals.ts'
 import { sign } from '../kit/facilities.ts'
 
 export const feedingDeck = structure('platform.deck', b => {
+  b.m.customProgramCacheKey=()=>'feeding-deck'
   const compile=b.m.onBeforeCompile.bind(b.m)
   b.m.onBeforeCompile=(shader,renderer)=>{
     compile(shader,renderer)
-    const vary='varying float workLens;\n'
-    shader.vertexShader=vary+shader.vertexShader.replace('#include <color_vertex>', `
-      #include <color_vertex>
-      workLens=step(.99,color.r)*step(.99,color.b)*(1.-step(.01,color.g));
-      vColor=mix(vColor,vec3(.94,.88,.75),workLens);`)
-    shader.fragmentShader=vary+shader.fragmentShader.replace('diffuseColor.rgb*=mix(.89,1.035,grain);',
+    shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=mix(.89,1.035,grain);',
       'diffuseColor.rgb*=mix(1.,mix(.89,1.035,grain),1.-smoothstep(4.15,4.25,castPosition.y));')
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
@@ -26,13 +23,18 @@ export const feedingDeck = structure('platform.deck', b => {
         }
       }`).replace('#include <emissivemap_fragment>', `
         #include <emissivemap_fragment>
-        vec2 offset=vec2(abs(castPosition.x)-4.74,castPosition.z-.59);
-        float pool=exp(-.52*offset.x*offset.x-.85*offset.y*offset.y);
-        float hit=smoothstep(2.6,3.18,castPosition.y);
+        // Use the wood and riser coordinates so the wash follows each
+        // individual board and tread instead of bridging the gaps.
+        vec3 d=vec3(abs(castPosition.x)-4.84,castPosition.y-3.55,castPosition.z-.72);
+        float bank=exp(-dot(d*d,vec3(.27,.57,.34)));
+        float stair=exp(-4.*pow(abs(castPosition.z+2.40),2.))
+          *(1.-smoothstep(.48,1.42,abs(castPosition.y+.70*castPosition.x-1.83)));
+        float stepLight=.43+.57*pow(cos(1.35*castPosition.x+1.24),2.);
+        float light=bank+stair*stepLight;
         #ifndef USE_ENVMAP
-          pool*=.20;
+          light*=.15;
         #endif
-        totalEmissiveRadiance+=workLens*vec3(11.,7.8,4.8)+pool*hit*vec3(.71,.44,.22);`)
+        totalEmissiveRadiance+=light*(.18+diffuseColor.rgb)*vec3(1.90,1.51,.94);`)
   }
   const floor=3.28
   // The pier heads spread out under the rim. Keep the open braced undercroft in silhouette.
@@ -113,8 +115,16 @@ export const feedingDeck = structure('platform.deck', b => {
     b.box(steel,[x,4.30,.89],[.13,1.05,.15])
     b.box(steel,[x-Math.sign(x)*.14,4.83,.89],[.41,.12,.18])
     b.box(iron,[head,4.85,.89],[.95,.13,.48])
-    b.box('#ff00ff',[head,4.69,.89],[.82,.19,.39])
+    b.lit('#fff6d9',[head,4.69,.89],[.82,.19,.39])
+    halo(b,[head,4.64,.89],'#fff0c0',4.55,.74)
+    spill(b,[head,.045,1.22],'#ffd289',6.1,6.2,.39)
     b.box(iron,[head,4.69,.89],[.058,.21,.405])
   }
-  b.box(cream,[0,3.284,2.08],[10.27,.008,.13])
+  for (const x of [-.92,1.40]) {
+    const y=2.38-.70*x
+    b.lit('#fff1c3',[x,y,-1.91],[.25,.078,.099])
+    halo(b,[x,y,-1.91],'#ffd28b',1.48,.59)
+  }
+  spill(b,[2.49,.045,-2.39],'#ffdc93',5.3,3.95,.61)
+  b.box('#fffdf0',[0,3.284,2.08],[10.27,.008,.13])
 })
