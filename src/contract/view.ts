@@ -99,8 +99,6 @@ export interface MapMarker {
   readonly progress?: number
   /** A station that still holds its one flare (R18). */
   readonly flare?: boolean
-  /** R79: a station with a member at its door (a dark one has none, R60): ringed in the man's blue ink at pickup. */
-  readonly staffed?: boolean
 }
 
 /** What a site cell is on the breach map, under the markers. */
@@ -121,6 +119,11 @@ export interface MapView {
   readonly circle: { readonly x: number; readonly y: number; readonly radius: number } | null
   /** R56: the blue ink, oldest first, at site cell centres. */
   readonly notes: readonly { readonly kind: MapNoteKind; readonly x: number; readonly y: number }[]
+  /**
+   * R88: the man's plan, his route in blue ink at pickup, in order and at site cell centres: the relay to
+   * throw first (absent when the station he means has power already), the station it wakes, the strongpoint.
+   */
+  readonly route: readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly x: number; readonly y: number }[]
 }
 
 export interface HudView {
@@ -191,6 +194,13 @@ export interface FirstPersonView {
   readonly glints: readonly Glint[]
   /** R41, R51: the opening scene while it plays; null otherwise. */
   readonly opening: OpeningView | null
+  /**
+   * R87: each relay held part way and not yet on, its share so far (0 to 1), at the top of its box: the
+   * screen shows it on the box, so it is read from a step back with the park in view, not as a bar.
+   */
+  readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
+  /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
+  readonly killedBy?: string
 }
 
 export interface Glint {

@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
+import { WAKE } from '../../core/data/breach.ts'
 import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
 import { aimAt, createDeathBeat, killerOf, thrownTo } from './death.ts'
 
@@ -52,6 +53,18 @@ describe('R80: you see what kills you', () => {
     expect(Math.abs(offCentre(aim.pitch, compy))).toBeLessThan(0.01)
   })
 
+  // Round four's replay: the killer was guessed from clips; the rules now name it (the hit's `by`).
+  it('the beat turns to the animal the rules name, though another is surer by its clip', () => {
+    const feeding = entity('actor:9', 'animal.compy', -5, -6, 'eat')
+    expect(killerOf(before, 'actor:9')).toEqual(feeding)
+    expect(killerOf(before, 'actor:77')?.key).toBe('actor:3')
+    const beat = createDeathBeat()
+    beat.frame(before, 1 / 30)
+    let frame = beat.frame({ ...restart, killedBy: 'actor:9' }, 1 / 30)
+    for (let t = 0; t < DEATH_BEAT.turnSeconds + 0.1; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
+    expect(frame.view.camera.yaw).toBeCloseTo(aimAt(thrownTo(before, feeding), feeding).yaw, 5)
+  })
+
   // The charge at arm's length (2026-12-17, the stand scene): the turn to a triceratops 1 m off was a grey wall.
   it('the eye is thrown back until a large animal fits the frame, and stays where it is for a small one', () => {
     const tri = entity('actor:5', 'animal.triceratops', 0, -1, 'charge')
@@ -79,8 +92,14 @@ describe('R80: you see what kills you', () => {
     expect(frame.view.entities.find((e) => e.key === 'actor:3')!.clipTime).toBeGreaterThan(compy.clipTime + DEATH_BEAT.turnSeconds)
     while (frame.beat) frame = beat.frame(restart, 1 / 30)
     expect(frame.view).toBe(restart)
+    // The rules hold your input for as long (WAKE): the screen's beat is theirs.
+    const timed = createDeathBeat()
+    timed.frame(before, 1 / 30)
+    let frames = 1
+    while (timed.frame(restart, 1 / 30).beat) frames++
+    expect(frames / 30).toBeCloseTo(WAKE.holdSeconds, 1)
     expect(frame.red).toBeGreaterThan(0.9)
-    for (let t = 0; t < DEATH_BEAT.redSeconds; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
+    for (let t = 0; t < WAKE.redSeconds; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
     expect(frame).toEqual({ view: restart, red: 0, beat: false })
   })
 })

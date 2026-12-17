@@ -106,6 +106,55 @@ export const FAR_LIGHTS = {
 } as const
 
 /**
+ * R88: a station with people in it and no power (R74) shows a hand-lamp moving behind its front
+ * shutters (src/game/scene/marks.ts), drawn as warm dashes in the shutters' gaps. `at` is the shutters'
+ * centre in the station's own frame (station.security's night form, its front shutters at x 0.85, z
+ * 1.84, 1.1 m tall from 1.54 m), `halfWidth` how far either side the lamp walks, once across and back
+ * in `sweepSeconds` with a `wander` share at `wanderRate` times the pace; it shows at full from `full`
+ * metres and fades out by `reach`; `gapsNear` dashes within FAR_LIGHTS.sizes[0][0] metres, `gapsFar`
+ * beyond; `value` its brightness, dimmed by up to `flicker` at `flickerHz`.
+ */
+export const HAND_LAMP = {
+  at: [0.85, 1.95, 1.9],
+  halfWidth: 1.4,
+  sweepSeconds: 9,
+  wander: 0.3,
+  wanderRate: 2.7,
+  full: 30,
+  reach: 60,
+  gapsNear: 3,
+  gapsFar: 2,
+  value: 0.55,
+  flicker: 0.35,
+  flickerHz: 9,
+  /** The lamp's colour as a LampView carries it, and as the mark's tint (warm, a torch's bulb, not the white of lit panes). */
+  colour: 0xffc27a,
+  tint: [1, 0.76, 0.48],
+} as const
+
+/**
+ * R87: a relay is quiet while held and loud when it comes on. Its hold shows on the box as `pips`
+ * marks stacked `pipsAbove` metres over its top (src/game/scene/marks.ts), lit one by one as the share
+ * fills, the next one blinking at `blinkHz` while it fills, seen up to `pipsReach` metres. When it comes
+ * on, Astra's horn on the box is the loudest sound in the night (`hornVolume`, placed at the box), and
+ * the lamps it feeds come on one after another away from you, `lampEverySeconds` apart in order of
+ * their distance from you (src/game/scene/wave.ts).
+ */
+export const RELAY_LOOK = {
+  pips: 6,
+  pipsAbove: 0.35,
+  blinkHz: 2,
+  pipsReach: 40,
+  /** Frame pixels between pips within FAR_LIGHTS.sizes[0][0] metres, and beyond. */
+  pipGapNear: 3,
+  pipGapFar: 2,
+  /** A pip not yet lit still shows, this dim, so the stack's height says how far there is to go. */
+  pipUnlit: 0.12,
+  hornVolume: 2.5,
+  lampEverySeconds: 0.35,
+} as const
+
+/**
  * The kerb along every edge of the paving at night (src/game/scene/kerb.ts), so the walk separates
  * from the lawn within the eye light's reach (R57): metres high and wide, its inner face this far
  * inside the paving's edge, its colour (display RGB) before the night's print, and the step its
@@ -159,19 +208,20 @@ export const MOVING_REACH = {
  * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
- * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
- * breach, for `mapHintShowSeconds` and never again.
+ * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce).
  */
 export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55 } as const
 
 /**
- * R80: the beat after a death (src/game/fp/death.ts). The last sight is held `holdSeconds`, the eye
- * turning over `turnSeconds` to put the animal that hit it (the nearest attacking within
- * `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height, the eye thrown back
- * until its height fills `fill` of the frame (a large animal at arm's length is a wall); then the red beat
- * (BREACH_HUD.deathRed at its height, the opening's catch red) fades over `redSeconds` on the restart.
+ * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
+ * the eye turning over `turnSeconds` to put the animal that hit it (the rules' `by`; without one, the
+ * nearest attacking within `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height, the
+ * eye thrown back until its height fills `fill` of the frame (a large animal at arm's length is a wall);
+ * then the red beat (BREACH_HUD.deathRed at its height, the opening's catch red) fades over WAKE.redSeconds
+ * on the restart, while the rules hold your input.
  */
-export const DEATH_BEAT = { holdSeconds: 1.1, turnSeconds: 0.3, redSeconds: 0.6, reachMetres: 12, aimHeight: 0.5, fill: 0.6 } as const
+export const DEATH_BEAT = { turnSeconds: 0.3, reachMetres: 12, aimHeight: 0.5, fill: 0.6 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
@@ -225,8 +275,8 @@ export const TOP_DOWN = {
  * `circleGrowSeconds` from when the rules first show it.
  */
 export const MAP_FACE = {
-  /** R81: an animal warning you or coming for you within this many metres lowers the map, so you see it. */
-  lowerMetres: 12,
+  /** R81: metres the map and the hands drop while a warning has knocked the map down (the rules' MapState.knocked) and the key is still held. */
+  knockedDrop: 0.3,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
@@ -243,6 +293,8 @@ export const MAP_FACE = {
   noteMin: 8,
   noteLine: 6,
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
+  /** R88: the blot at the relay the man's route throws first, its radius in notes. */
+  relayMark: 0.45,
   stationRing: 1.2,
   goalRing: 1.5,
   ringGap: 0.45,

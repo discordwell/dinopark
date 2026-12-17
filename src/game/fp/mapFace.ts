@@ -197,23 +197,45 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
 }
 
 /**
- * R79: the man's plan, drawn on the map before you pick it up, in the same blue ink and with no word:
- * a double ring round the strongpoint, where you are going, and a ring round each staffed station.
+ * R79, R88: the man's plan, drawn on the map before you pick it up, in the same blue ink and with no
+ * word: his route. A blot at the relay to throw first, a line from it to the station it wakes, a ring
+ * round that station, and the line on to a double ring round the strongpoint, where you are going.
+ * Each line stops at the marks it joins, so the rings stay whole.
  */
 function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
   ctx.strokeStyle = F.blue
+  ctx.fillStyle = F.blue
   ctx.lineWidth = line
-  for (const m of map.markers) {
-    if (m.kind !== 'strongpoint' && !(m.kind === 'station' && m.staffed)) continue
-    const [x, y] = at(m.x, m.y)
-    const rings = m.kind === 'strongpoint' ? [F.goalRing, F.goalRing + F.ringGap] : [F.stationRing]
-    ctx.beginPath()
+  ctx.lineCap = 'round'
+  const reach = (kind: MapView['route'][number]['kind']) => s * (kind === 'relay' ? F.relayMark : kind === 'station' ? F.stationRing : F.goalRing + F.ringGap)
+  const stops = map.route.map((stop) => ({ kind: stop.kind, at: at(stop.x, stop.y) }))
+  ctx.beginPath()
+  stops.forEach((stop, i) => {
+    const [x, y] = stop.at
+    if (stop.kind === 'relay') {
+      ctx.moveTo(x + reach('relay'), y)
+      ctx.arc(x, y, reach('relay'), 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+    }
+    const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
     for (const r of rings) {
       ctx.moveTo(x + s * r, y)
       ctx.arc(x, y, s * r, 0, Math.PI * 2)
     }
-    ctx.stroke()
-  }
+    const next = stops[i + 1]
+    if (!next) return
+    const [nx, ny] = next.at
+    const d = Math.hypot(nx - x, ny - y)
+    const from = reach(stop.kind)
+    const to = reach(next.kind)
+    if (d <= from + to) return
+    const ux = (nx - x) / d
+    const uy = (ny - y) / d
+    ctx.moveTo(x + ux * from, y + uy * from)
+    ctx.lineTo(nx - ux * to, ny - uy * to)
+  })
+  ctx.stroke()
 }
 
 /** One note in blue ink, `s` across, its strokes `line` wide: bold enough to survive the night's print of the map in your hands. */

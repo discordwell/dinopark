@@ -21,6 +21,7 @@ import { createKerb } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
+import { createLampWave } from '../scene/wave.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
@@ -116,6 +117,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const hud = createHud(overlay, host)
   // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
   const death = createDeathBeat()
+  // R87: the lamps a relay feeds come on one after another away from you (wave.ts).
+  const wave = createLampWave()
 
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
@@ -124,7 +127,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   return {
     draw(live, frameSeconds) {
       time += frameSeconds
-      const dying = death.frame(live, frameSeconds)
+      const dying = death.frame(wave(live, time), frameSeconds)
       const view = dying.view
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
@@ -157,11 +160,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
       if (night) hideFarMoving(movingGroup, camera.position)
 
-      const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
+      // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
+      const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
         const carriedNow = movingLights(view.entities)
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time)
+        const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
+        const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(eyePoints(view.glints), time)
       }

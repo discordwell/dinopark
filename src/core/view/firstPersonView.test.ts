@@ -17,7 +17,7 @@ import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -98,13 +98,17 @@ describe('the breach HUD', () => {
   })
 
   // Regression (2026-12-17, the first stranger's night): HOLD M FOR THE MAP was the only line on screen all night.
-  test('the map\'s words show once, for a short while, then never', () => {
+  // And (round four's replay) it came back mid-night while timed: now it reads the rules' heldOnce.
+  test('the map\'s words show for a short while to a player who has never raised the map, and never once it has been', () => {
     const tick = (s: number) => tickOf(Math.round(s * 30))
-    const at = (s: number) => helpLine(withBreach({ phase: 'crossing', tick: tick(s), relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }), IDLE_UI)
-    expect(at(BREACH_HUD.mapHintSeconds - 1)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds + 1)).toBe('Hold M for the map')
-    expect(at(BREACH_HUD.mapHintSeconds + BREACH_HUD.mapHintShowSeconds + 1)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds * 5)).toBe('')
+    const map = { raisedSeconds: 0, circle: null, notes: [] }
+    const at = (s: number, heldOnce: boolean) =>
+      helpLine(withBreach({ phase: 'crossing', tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }), IDLE_UI)
+    expect(at(BREACH_HUD.mapHintSeconds - 1, false)).toBe('')
+    expect(at(BREACH_HUD.mapHintSeconds + 1, false)).toBe('Hold M for the map')
+    expect(at(BREACH_HUD.mapHintSeconds + BREACH_HUD.mapHintShowSeconds + 1, false)).toBe('')
+    expect(at(BREACH_HUD.mapHintSeconds + 1, true)).toBe('')
+    expect(at(BREACH_HUD.mapHintSeconds * 5, true)).toBe('')
   })
 
   test('r92: at the strongpoint the choice offers contain only past the contain line', () => {
@@ -394,23 +398,25 @@ describe('the truce on screen', () => {
     expect(keyed(during, 'actor:0')?.clip).toBe('eat')
     expect(during.glints).toEqual([])
     expect(keyed(at(9000, 0), 'member:0')).toMatchObject({ at: { x: body.x, z: body.z }, clip: 'death' })
+    // The body 3.5 m ahead (gameplay, asked by look): the one who steps in falls there, not at arm's length,
+    // so the body does not jump once the fall is over.
+    const stepping = breachView(withBreach({ tick: tickOf(601), hits: [hit], actors: [compy], attention: [hostile], withYou: [], party: [], dead: [memberId(0)], companion: { ...b.companion, breaks: 1, fallOn: { at: body, seconds: COMPANION.fallOnSeconds, actors: [actorId(0)], member: memberId(0) } } }), [])
+    expect(keyed(stepping, 'member:0')).toMatchObject({ at: { x: body.x, z: body.z }, clip: 'death', clipTime: 1 / 30 })
   })
 
   // Found by the proof lane's stranger (docs/play/first-night, 2026-12-17): reading the map, a warning went unseen.
-  test('R81: an animal warning you within reach lowers the map; one farther off does not', () => {
-    const b = act.breach
-    const compy = (metres: number) => ({ id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + metres, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null })
-    const up = (metres: number, state: 'warning' | 'ignoring') =>
-      breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, actors: [compy(metres)], attention: [{ state, seconds: 0, by: 'companion', noticed: 0 }] }), [])
-    expect(keyed(up(MAP_FACE.lowerMetres - 2, 'ignoring'), 'held:map')).toBeDefined()
-    expect(keyed(up(MAP_FACE.lowerMetres + 5, 'warning'), 'held:map')).toBeDefined()
-    const lowered = up(MAP_FACE.lowerMetres - 2, 'warning')
-    expect(keyed(lowered, 'held:map')).toBeUndefined()
-    expect(keyed(lowered, 'held:hands')).toBeDefined()
+  test('R81: a map the rules have knocked down hangs at the bottom of the frame until the key is let go', () => {
+    const up = breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] } }), [])
+    const knocked = breachView(withBreach({ map: { raisedSeconds: 0, circle: null, notes: [], knocked: true } }), [])
+    const away = breachView(withBreach({ map: { raisedSeconds: 0, circle: null, notes: [] } }), [])
+    expect(keyed(up, 'held:map')?.at.y).toBeCloseTo(MAP_FACE.lift)
+    expect(keyed(knocked, 'held:map')?.at.y).toBeCloseTo(MAP_FACE.lift - MAP_FACE.knockedDrop)
+    expect(knocked.hud.map?.raisedSeconds).toBe(0)
+    expect(keyed(away, 'held:map')).toBeUndefined()
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
-    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:'))
+    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
     expect(lit(false).length).toBeGreaterThan(0)
     expect(lit(false).every((l) => !l.on)).toBe(true)
     expect(lit(true).every((l) => l.on)).toBe(true)
@@ -475,16 +481,25 @@ describe('dark stations', () => {
   })
 
   // Regression (2026-12-17, replaying the careful park): the man's plan ringed a station waiting for a dead
-  // relay's power, so the map sent you to a dark, empty kiosk. The ring and the lit panes are one fact.
-  test('R79, R74: the map rings a station only while it is staffed: not while the relay that powers it is off', () => {
-    const st = level.stations.find((s) => act.breach.waiting.some((w) => w.station === s.cell && w.members.length > 0))!
-    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: level.relays[0]!.id } : s)) }
-    const ring = (relayOn: boolean) => {
-      const v = breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => relayOn) }, powered), [])
-      const marker = v.hud.map?.markers.find((m) => m.kind === 'station' && m.label !== '')
-      return { ring: marker?.staffed, clip: keyed(v, `station:${st.cell}`)?.clip }
-    }
-    expect(ring(false)).toEqual({ ring: false, clip: 'empty' })
-    expect(ring(true)).toEqual({ ring: true, clip: 'staffed' })
+  // relay's power, so the map sent you to a dark, empty kiosk; R88: his plan is a route through that relay.
+  test('R88: the man\'s route runs from the relay that powers the nearest staffed station, to it, to the strongpoint', () => {
+    const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
+    const relay = level.relays[level.relays.length - 1]!
+    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
+    const centre = (cell: number) => ({ x: (cell % 30) + 0.5, y: Math.floor(cell / 30) + 0.5 })
+    const view = (relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => relayOn) }, powered), [])
+    expect(view(false).hud.map?.route).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
+    // The ink does not change as the night goes; the station's panes do.
+    expect(view(true).hud.map?.route).toEqual(view(false).hud.map?.route)
+    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
+    expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
+    // People in it and no power: a hand-lamp behind the shutters; lit once the relay is on; none in an empty one.
+    const handLamp = (v: ReturnType<typeof view>) => v.lamps.some((l) => l.key === `handlamp:${st.cell}`)
+    expect(handLamp(view(false))).toBe(true)
+    expect(handLamp(view(true))).toBe(false)
+    expect(level.stations.filter((s) => s.cell !== st.cell).some((s) => view(false).lamps.some((l) => l.key === `handlamp:${s.cell}`))).toBe(false)
+    // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
+    expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
+    expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
   })
 })

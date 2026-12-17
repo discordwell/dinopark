@@ -1,13 +1,14 @@
 /**
  * R80: you see what kills you. The rules reload the save on the tick of the hit, so the frame the
  * player last saw before it (the animal in the air, the head down for the charge) is kept by the
- * screen and drawn again for DEATH_BEAT.holdSeconds: the eye is thrown back until the animal that hit
- * it fits the frame and turns to it over DEATH_BEAT.turnSeconds, and the animals' clips run on, so
+ * screen and drawn again for the rules' WAKE.holdSeconds: the eye is thrown back until the animal that hit
+ * it (the rules' `by`, FirstPersonView.killedBy) fits the frame and turns to it over DEATH_BEAT.turnSeconds, and the animals' clips run on, so
  * the leap lands in view. Then one short
  * red beat, the same every time, over the restart. The opening's catch (o.caught) is its own red.
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import { WAKE } from '../../core/data/breach.ts'
 import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
 
 export interface DeathFrame {
@@ -28,8 +29,13 @@ const STRUCK: Readonly<Record<string, number>> = { leap: 0, charge: 0, attack: 1
 
 const animal = (e: EntityView) => e.asset.startsWith('animal.')
 
-/** The animal that hit the player: the surest striker within reach, the nearest of those; else the nearest animal at all. */
-export function killerOf(view: FirstPersonView): EntityView | null {
+/**
+ * The animal that hit the player: the one the rules name (`by`, drawn under `key`) if it is in the
+ * last sight; else the surest striker within reach, the nearest of those.
+ */
+export function killerOf(view: FirstPersonView, key?: string): EntityView | null {
+  const named = key === undefined ? undefined : view.entities.find((e) => e.key === key)
+  if (named) return named
   const eye = view.camera.at
   const far = (e: EntityView) => Math.hypot(e.at.x - eye.x, e.at.z - eye.z)
   const sure = (e: EntityView) => (e.clip !== null ? (STRUCK[e.clip] ?? 3) : 3)
@@ -91,12 +97,12 @@ export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: 
   return {
     frame(view, frameSeconds) {
       // A reload is a death in the breach (the opening's catch keeps reloads at 0).
-      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last), seconds: 0 }
+      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0 }
       else if (beat) beat.seconds += frameSeconds
       last = view
       if (!beat) return { view, red: 0, beat: false }
-      if (beat.seconds < DEATH_BEAT.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true }
-      const after = (beat.seconds - DEATH_BEAT.holdSeconds) / DEATH_BEAT.redSeconds
+      if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true }
+      const after = (beat.seconds - WAKE.holdSeconds) / WAKE.redSeconds
       if (after >= 1) {
         beat = null
         return { view, red: 0, beat: false }

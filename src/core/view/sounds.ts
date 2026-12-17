@@ -1,7 +1,8 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import type { GameEvent } from '../../contract/game.ts'
-import type { ActorId, PackId, SiteCell } from '../../contract/ids.ts'
+import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
+import { RELAY_LOOK } from '../data/look.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -18,6 +19,8 @@ export interface BreachHearing {
   readonly actorAt: (id: ActorId) => Vec2 | null
   readonly packAt: (pack: PackId) => Vec2 | null
   readonly armed: boolean
+  /** R87: where a relay's box stands, so its horn is heard from there. */
+  readonly relayAt?: (id: RelayId) => Vec2 | null
 }
 
 /** The cues one event starts; most start one, some none. */
@@ -112,8 +115,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('station.refill')]
     case 'holdProgress':
       return []
+    // R87: a relay is loud when it comes on: Astra's horn on its box, the loudest sound in the night, heard from the box.
     case 'relayOn':
-      return [cue('relay.on')]
+      return [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)]
     case 'doorOpen':
       return [cue('door.open')]
     case 'rollCall':
