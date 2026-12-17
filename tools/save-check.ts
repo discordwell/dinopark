@@ -112,7 +112,7 @@ await driveBuild(3600, async (page, url) => {
       })
     }
   })
-  const plain = url('index.html')
+  const plain = url('index.html?seed=1')
 
   log('1. Series A, reload, Continue')
   await page.goto(plain)
