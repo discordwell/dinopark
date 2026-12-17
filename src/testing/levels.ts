@@ -1,0 +1,101 @@
+/**
+ * A small hand-built BreachLevel, so the breach units can test their rules before the generator
+ * (unit `level`) lands. It is not a park's level: one walk east along row 10 from the bunker to the
+ * strongpoint, a station at (10, 10) with Dana waiting, one relay at (12, 10) with a compy pack on
+ * it, the T. rex headline in a pen north of the walk, and no colliders.
+ *
+ *     x: 5 bunker, 6 door, 10 station, 12 relay, 15 strongpoint; row 10.
+ *     The headline's pen is (8..12, 3..7), its gate (10, 7).
+ */
+import type { BreachSnapshot, BreachState } from '../contract/breach.ts'
+import type { BreachLevel, CellKind } from '../contract/level.ts'
+import { SITE, CELL_WORLD_METRES } from '../core/data/scale.ts'
+import { RULES_VERSION } from '../core/data/rules.ts'
+import { PLAYER } from '../core/data/breach.ts'
+import { cellAt, cellCentreWorld, memberId, packId, penId, relayId, riskActIndex, tickOf, viewId } from '../core/ids.ts'
+import { cell } from './parks.ts'
+
+export function corridorLevel(): BreachLevel {
+  const grid: CellKind[] = Array.from({ length: SITE.width * SITE.height }, () => 'open')
+  const row = (x: number): number => 10 * SITE.width + x
+  for (let x = 6; x <= 14; x++) grid[row(x)] = 'path'
+  grid[row(5)] = 'bunker'
+  grid[row(10)] = 'station'
+  grid[row(15)] = 'strongpoint'
+  for (let x = 8; x <= 12; x++) for (let y = 3; y <= 7; y++) grid[y * SITE.width + x] = 'emptyPen'
+  const station = cell(10, 10)
+  const m = CELL_WORLD_METRES
+  const stationCorner = { x: 10 * m, z: 10 * m }
+  const tour = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((x) => cell(x, 10))
+  const headlinePen = penId(0)
+  return {
+    version: 1,
+    rulesVersion: RULES_VERSION,
+    seed: 1,
+    cellWorldMetres: m,
+    grid,
+    door: cell(6, 10),
+    bunker: cell(5, 10),
+    strongpoint: cell(15, 10),
+    lab: cell(20, 15),
+    headline: { pen: headlinePen, species: 'tyrannosaurus', alpha: false, strength: 3 },
+    animals: [{ pen: headlinePen, species: 'tyrannosaurus', state: 'headline', cause: { kind: 'headline' } }],
+    territories: [],
+    tunnels: [],
+    relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit' }],
+    tour: { waypoints: [{ station }, { relay: relayId(0) }], cells: tour },
+    packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
+    strikeDistances: [24, 29, 33, 21, 30, 27, 22, 35, 26, 31, 20, 36],
+    memberRolls: [0.81, 0.12],
+    stations: [{ cell: station, waiting: [memberId(2)] }],
+    detail: {
+      injured: [memberId(1)],
+      culled: [memberId(3), memberId(4), memberId(5)],
+      companion: memberId(0),
+      withYou: [memberId(0)],
+      scattered: [{ member: memberId(2), station, act: riskActIndex(0) }],
+    },
+    rollCall: ['Okafor, with you.', 'Dana, at the east station, covering your inspection.', 'Reyes, injured.', 'Marsh, Abara, Lindqvist: no answer.'],
+    start: { rounds: 12, flares: 1 },
+    estimate: { minutes: 10, tourCells: tour.length, packs: 1, relays: 1 },
+    coverage: { publicCells: tour.length, touredPublicCells: tour.length, share: 1 },
+    ending: { containOffered: true, headlineGate: cell(10, 7) },
+    geometry: {
+      bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } },
+      colliders: [],
+      navCellSize: 1,
+      agentRadius: 0.4,
+      safeZones: [{ kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } }],
+      slowCells: [],
+    },
+    spawn: { at: cellCentreWorld(cell(5, 10), m), yaw: Math.PI / 2 },
+  }
+}
+
+/** World point at a cell's centre in the corridor level. */
+export const corridorPoint = (x: number, y: number) => {
+  const c = cellAt(x, y)
+  if (c === null) throw new Error(`(${x}, ${y}) is off the site`)
+  return cellCentreWorld(c, CELL_WORLD_METRES)
+}
+
+/**
+ * The corridor level's first tick built by hand (what `startBreach` should give, less the actors),
+ * so rules that do not need the animals can be tested without them: no actors, the headline away.
+ */
+export function corridorBreachState(level: BreachLevel = corridorLevel()): BreachState {
+  const snapshot: BreachSnapshot = {
+    tick: tickOf(0),
+    player: { at: level.spawn.at, yaw: level.spawn.yaw, pitch: 0, stance: 'walk', sprintLeft: PLAYER.sprintSeconds, underground: null, inside: null, walkedMetres: 0, cooldown: 0 },
+    rounds: level.start.rounds,
+    flares: level.start.flares,
+    withYou: level.detail.withYou,
+    waiting: level.stations.map((s) => ({ station: s.cell, members: s.waiting })),
+    dead: [],
+    relaysOn: level.relays.map(() => false),
+    headline: { strikeIndex: 0, walkedCells: 0, phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0 },
+    actors: [],
+    activeFlares: [],
+  }
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 1 }
+}

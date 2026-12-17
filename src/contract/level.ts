@@ -75,6 +75,20 @@ export interface LevelRelay {
 
 export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }
 
+/**
+ * Every random draw the generator makes, as data. `generateBreachLevel` draws them from its seed
+ * (`drawLevel` in src/level/generate.ts); a test passes some of them in instead, as section 9's
+ * paper playtest does ("the cull takes Marsh, Abara, Lindqvist").
+ */
+export interface LevelDraws {
+  /** r68: one roll in [0, 1) per pen whose strength ties its fence tier, in pen order; below 0.5 is loose. */
+  readonly ties: readonly number[]
+  /** r63: who the cull takes, in this order of preference; the cull takes the first it may (never the companion). */
+  readonly cull: readonly MemberId[]
+  readonly strikeDistances: readonly number[]
+  readonly memberRolls: readonly number[]
+}
+
 export interface BreachLevel {
   readonly version: 1
   readonly rulesVersion: string

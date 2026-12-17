@@ -49,6 +49,9 @@ const at = ([x, y]: XY): SiteCell => {
   return cell
 }
 
+/** A site cell by its (x, y), as the document writes it. */
+export const cell = (x: number, y: number): SiteCell => at([x, y])
+
 const TERRAIN: Readonly<Record<string, Terrain>> = { '.': 'open', f: 'forest', '^': 'ridge', '~': 'water' }
 
 function walkCells(corners: readonly XY[]): SiteCell[] {

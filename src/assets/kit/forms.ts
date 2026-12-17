@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { disposeTree } from './materials.ts'
+import type { AssetName } from '../../contract/asset-names.ts'
 import type { AssetDef, Size } from '../../contract/assets.ts'
 
 export type Vec = [number, number, number]
@@ -73,7 +74,7 @@ export function batch(root: T.Object3D) {
     pieces.forEach((g) => g.dispose())
   }
 }
-export function fixture(name: string, size: Size, build: (g: T.Group, m: T.MeshStandardMaterial) => void): AssetDef {
+export function fixture(name: AssetName, size: Size, build: (g: T.Group, m: T.MeshStandardMaterial) => void): AssetDef {
   return {
     name,
     size,

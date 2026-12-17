@@ -130,7 +130,7 @@ export const ASSETS = [
   { name: 'marker.relay', size: [2, 8, 2], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
 
   // Development.
-  { name: 'demo.crate', size: [1, 1, 1], pivot: 'base', clips: [], what: 'The asset viewer demo crate; never drawn in the game.' },
+  { name: 'demo.crate', size: [0.8, 0.8, 0.8], pivot: 'base', clips: [], what: 'The asset viewer demo crate; the placeholder shell shows it until the screens land.' },
 ] as const satisfies readonly AssetSpec[]
 
 export type AssetName = (typeof ASSETS)[number]['name']

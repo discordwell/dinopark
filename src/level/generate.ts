@@ -5,7 +5,7 @@
  * `createRng(seed).fork(label)`.
  */
 import type { Seed } from '../contract/ids.ts'
-import type { BreachLevel } from '../contract/level.ts'
+import type { BreachLevel, LevelDraws } from '../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../contract/park.ts'
 import { todo } from '../core/todo.ts'
 
@@ -17,5 +17,15 @@ import { todo } from '../core/todo.ts'
  * distances (r89); the world geometry at CELL_WORLD_METRES.
  */
 export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed): BreachLevel {
-  return todo('level: generateBreachLevel')
+  return generateWithDraws(park, risk, seed, {})
+}
+
+/** The draws the seed makes for this park: `createRng(seed).fork('ties' | 'cull' | 'strikes' | 'members')`. */
+export function drawLevel(park: PublicPark, risk: RiskRecord, seed: Seed): LevelDraws {
+  return todo(`level: drawLevel(${park.pens.length} pens, ${risk.acts.length} acts, seed ${seed})`)
+}
+
+/** The generator with some draws given (a test's injected draws); the rest come from `drawLevel`. */
+export function generateWithDraws(park: PublicPark, risk: RiskRecord, seed: Seed, given: Partial<LevelDraws>): BreachLevel {
+  return todo(`level: generateWithDraws(${park.pens.length} pens, ${Object.keys(given).length} draws given, seed ${seed})`)
 }

@@ -2,11 +2,12 @@
 // window.__dino whose game members reach the contract's stubs.
 import { getAsset } from '../assets/registry.ts'
 import type { DinoHooks } from '../contract/hooks.ts'
+import { assetSpec } from '../contract/asset-names.ts'
 import { todo } from '../core/todo.ts'
 import { createStage } from '../gfx/stage.ts'
 
 const stage = createStage()
-stage.scene.add(getAsset('demo.crate', [1, 1, 1]).root)
+stage.scene.add(getAsset('demo.crate', assetSpec('demo.crate').size).root)
 stage.camera.position.set(5, 3.5, 7)
 stage.camera.lookAt(0, 1, 0)
 

@@ -1,5 +1,5 @@
 import type { Object3D } from 'three'
-import type { Size } from './asset-names.ts'
+import type { AssetName, Size } from './asset-names.ts'
 
 export type { Size }
 
@@ -16,7 +16,8 @@ export interface AssetInstance {
 }
 
 export interface AssetDef {
-  name: string
+  /** A name from the list in asset-names.ts; the compiler refuses any other. */
+  name: AssetName
   size: Size
   make(): AssetInstance
 }

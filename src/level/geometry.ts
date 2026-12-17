@@ -3,8 +3,9 @@
  * and the indexes the breach builds from them (memoised per level object, rebuilt after a JSON
  * round trip, never stored in state).
  */
-import type { ColliderSet } from '../core/geom/colliders.ts'
-import type { NavGrid } from '../core/geom/nav.ts'
+import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
+import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
+import { cellCentreWorld } from '../core/ids.ts'
 import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { PublicPark } from '../contract/park.ts'
@@ -15,15 +16,29 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   return todo('level: buildGeometry')
 }
 
+// Indexes are built once per level object. A level is immutable, so the memo is invisible.
+const colliderMemo = new WeakMap<BreachLevel, ColliderSet>()
+const navMemo = new WeakMap<BreachLevel, NavGrid>()
+
 export function levelColliders(level: BreachLevel): ColliderSet {
-  return todo('level: levelColliders')
+  let set = colliderMemo.get(level)
+  if (!set) {
+    set = createColliderSet(level.geometry.colliders)
+    colliderMemo.set(level, set)
+  }
+  return set
 }
 
 export function levelNav(level: BreachLevel): NavGrid {
-  return todo('level: levelNav')
+  let nav = navMemo.get(level)
+  if (!nav) {
+    const g = level.geometry
+    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius)
+    navMemo.set(level, nav)
+  }
+  return nav
 }
 
 /** The world point at the centre of a site cell of this level. */
-export function cellCentre(level: BreachLevel, cell: SiteCell): { readonly x: number; readonly z: number } {
-  return todo('level: cellCentre')
-}
+export const cellCentre = (level: BreachLevel, cell: SiteCell): { readonly x: number; readonly z: number } =>
+  cellCentreWorld(cell, level.cellWorldMetres)

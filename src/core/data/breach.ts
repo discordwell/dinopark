@@ -51,41 +51,6 @@ export const HOLDS = {
   containStrikeCells: 3,
 } as const
 
-/** r81, table 3.7: fodder. */
-export const FODDER = {
-  packSize: 3,
-  /** Rounds per animal = strength, plus one if hungry. */
-  hungryExtraRounds: 1,
-  noticeCells: 2,
-  noticeCellsCrouched: 1,
-  noticeCellsAfterShot: 3,
-  crouchSeconds: 0.8,
-} as const
-
-/** r70, table 3.7: large animals. */
-export const LARGE = {
-  territoryCells: 5,
-  sightCells: 4,
-  restWalkCells: 15,
-  /** Table 3.5: the stegosaurus swings at anyone within this many cells. */
-  tailSwingCells: 1,
-} as const
-
-/** r88 to r91 */
-export const HEADLINE = {
-  strikeCells: { min: 20, max: 36 },
-  /** How many strike distances the generator draws. */
-  strikeDraws: 12,
-  callCells: 3,
-  loseSightSeconds: 5,
-} as const
-
-/** r82 [contract J for the burn and lure numbers] */
-export const FLARE = {
-  burnSeconds: 15,
-  lureCells: 4,
-} as const
-
 /** r94 and R1: the founder share, only as the ending card's score line. */
 export const FOUNDER_SHARE = {
   containPercent: 100,

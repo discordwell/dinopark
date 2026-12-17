@@ -7,7 +7,7 @@ import type { AnimalTickResult, BreachEvent, BreachState } from '../../contract/
 import type { BreachLevel } from '../../contract/level.ts'
 import { todo } from '../todo.ts'
 
-/** Member-death rolls draw from `createRng(level.seed).fork('hit:<tick>:<n>')`. */
+/** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
 export function resolveHits(state: BreachState, level: BreachLevel, hits: AnimalTickResult['hits']): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
   return todo('breach-core: resolveHits')
 }
