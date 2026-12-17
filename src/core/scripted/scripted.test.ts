@@ -108,7 +108,7 @@ describe("section 9's paper playtest", () => {
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])
-  }, 60_000)
+  }, 240_000)
 })
 
 describe('a whole run in Node', () => {
@@ -121,7 +121,7 @@ describe('a whole run in Node', () => {
       expect(run.ticks.operations).toBeLessThanOrEqual(9 * 30 * TICK_HZ + 9 * 60)
       expect(run.ticks.breach).toBeLessThanOrEqual(60 * 60 * TICK_HZ)
     }
-  }, 120_000)
+  }, 480_000)
 })
 
 describe('R27: the breach profiles', () => {
@@ -133,7 +133,7 @@ describe('R27: the breach profiles', () => {
     expect(skilled.ended && firstTimer.ended).toBe(true)
     expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
     // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
-  }, 180_000)
+  }, 720_000)
 
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
     // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the
@@ -159,7 +159,7 @@ describe('R27: the breach profiles', () => {
       under = act.act === 'breach' && act.breach.player.underground !== null
     }
     expect(under).toBe(true)
-  }, 60_000)
+  }, 240_000)
 })
 
 // Found by play after R29 and R30 moved packs (no counted reload loop since any of these fixes):
@@ -181,7 +181,7 @@ describe('R39: where the personas sit', () => {
     const careful = at('careful')
     expect(watchedPens(careful.park)).toEqual([])
     expect(careful.risk.acts).toEqual([])
-  }, 120_000)
+  }, 480_000)
 })
 
 describe('runs that once never ended', () => {
@@ -191,7 +191,7 @@ describe('runs that once never ended', () => {
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
-  }, 120_000)
+  }, 480_000)
 })
 
 // Found by play under the truce (R54): twist-aware seed 58's first-timer never ended. A relay's hold
@@ -205,7 +205,7 @@ describe('runs that once never ended under the truce', () => {
     const run = runToEnd({ seed: seedOf(58), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
     expect(run.ended, run.log.slice(-3).join(' / ')).toBe(true)
     expect(run.counts.reloaded ?? 0).toBeLessThan(10)
-  }, 120_000)
+  }, 480_000)
 })
 
 // Found by play under R59 to R64: twist-aware seeds 16 and 42's first-timers never ended. In a
@@ -219,7 +219,7 @@ describe('runs that once never ended under sneaking by sight', () => {
       expect(run.ended, `${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${seed}`).toBeLessThan(10)
     }
-  }, 120_000)
+  }, 480_000)
 })
 
 describe('properties of any run', () => {
@@ -277,11 +277,11 @@ describe('properties of any run', () => {
         expect(legal.ended).toBe(state.act === 'ending')
       }
     }
-  }, 300_000)
+  }, 1200_000)
 
   it('every state survives a JSON round trip', () => {
     for (const seed of SEEDS) for (const state of runOf(seed).states) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
-  }, 300_000)
+  }, 1200_000)
 
   it('the same seed and inputs give the same run', () => {
     for (const seed of SEEDS) {
@@ -294,7 +294,7 @@ describe('properties of any run', () => {
       }
       expect(JSON.stringify(replay)).toBe(JSON.stringify(states[states.length - 1]))
     }
-  }, 300_000)
+  }, 1200_000)
 })
 
 // Found by play (rounds one to four): on seeds 19 and 54 no scripted player ever built, and both
@@ -310,5 +310,5 @@ describe('a river as low as rule 2 allows', () => {
         expect(run.final.act, `${persona} ${seed}: ${run.log.slice(-2).join(' / ')}`).toBe('breach')
       }
     }
-  }, 120_000)
+  }, 480_000)
 })

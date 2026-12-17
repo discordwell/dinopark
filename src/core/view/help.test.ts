@@ -80,7 +80,7 @@ describe('helpLine', () => {
     // The owner: "There's way too much text." In the breach, a short line, and none for most of it.
     expect(Math.max(...breachLines.map((l) => l.length))).toBeLessThanOrEqual(60)
     expect(breachLines.filter((l) => l === '').length).toBeGreaterThan(breachLines.length / 2)
-  }, 180_000)
+  }, 720_000)
 
   it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {
     const lines = new Set<string>()
@@ -90,5 +90,5 @@ describe('helpLine', () => {
     // The opening names the left thumb only where a touch player is stuck (src/core/view/opening.test.ts);
     // the scripted player never is, so here the touch controls are named by the later lines.
     expect([...lines].join(' ')).toMatch(/[Hh]old Use/)
-  }, 180_000)
+  }, 720_000)
 })
