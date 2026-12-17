@@ -17,8 +17,25 @@ export const water = groundTile('ground.water', () => {
     #ifdef USE_ENVMAP
       diffuseColor.rgb*=.065;
     #endif
-  `, .18, `
-    normal=normalize(mat3(viewMatrix)*vec3(slope.x,1.,slope.y));
+  `, .22, `
+    vec3 waveNormal=normalize(vec3(slope.x,1.,slope.y));
+    normal=mat3(viewMatrix)*waveNormal;
+  `, `
+    // The daylight rig has no environment map. Reflect its sky gradient
+    // across the same filtered wave normal as the storm's lamp glints.
+    vec3 eye=normalize(cameraPosition-groundWorld);
+    vec3 ray=reflect(-eye,waveNormal);
+    float fresnel=pow(1.-clamp(dot(eye,waveNormal),0.,1.),3.);
+    float sky=smoothstep(-.06,.58,ray.y);
+    #ifdef USE_ENVMAP
+      totalEmissiveRadiance+=vec3(.017,.054,.089)*(.48+fresnel*(1.35-.67*sky));
+    #else
+      vec3 air=mix(vec3(.78,.92,.96),vec3(.14,.56,.84),sky);
+      float cloud=soil(ray.xz*7./(.44+max(.0,ray.y)));
+      air=mix(air,vec3(.95,.98,.92),smoothstep(.49,.82,cloud)*.64);
+      float glint=pow(max(0.,dot(ray,normalize(vec3(-.67,.28,-.73)))),34.);
+      totalEmissiveRadiance+=air*(.012+.56*fresnel)+vec3(1.,.91,.73)*glint*.48*fresnel;
+    #endif
   `)
   const compile = material.onBeforeCompile.bind(material)
   material.onBeforeCompile = (shader, renderer) => {

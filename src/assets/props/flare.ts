@@ -8,7 +8,7 @@ export const flare=rigidAsset('prop.flare',{burn:1.1},root=>{
   flareBody(tube)
   const tip=joint(tube,0,0,-.154), fire=joint(tip)
   fire.name='flame'
-  const hot=incandescent(12)
+  const hot=incandescent(36)
   oval(fire,hot,'#fff2df',[0,.012,0],[.042,.048,.049],9)
   for(let i=0;i<7;i++){
     const a=i*2.39996, x=Math.cos(a), z=Math.sin(a), h=.083+.051*(1+Math.cos(1.7*i))
@@ -19,9 +19,12 @@ export const flare=rigidAsset('prop.flare',{burn:1.1},root=>{
     blending:T.AdditiveBlending,depthWrite:false})
   for(const s of [-1,1])
     rod(fire,shell,'#ffffff',[s*.010,.019,0],[s*.031,.109,-.047],.030,.001,6)
-  halo(fire,'#ff3624',.89,[0,.10,-.015],[.12,.14,.12],4.0)
-  halo(fire,'#ffa481',.88,[0,.055,-.007],[.06,.07,.055],3.8)
-  groundSpill(tip,'#ff3425',2.65,4.4,true,false,.10)
+  // Preserve the striker silhouette close up. At range the red scatter in
+  // the rain must still surround the white flame through foreground grass.
+  halo(fire,'#ff1308',.90,[0,.09,-.015],[.14,.14,.14],12,3)
+  halo(fire,'#ff4b15',1.04,[0,.10,-.015],[.10,.14,.10],7)
+  halo(fire,'#ffa481',.88,[0,.055,-.007],[.06,.07,.055],5.1)
+  groundSpill(tip,'#ff160a',4.35,4.35,true,false,.15)
   const smoke=new T.MeshStandardMaterial({color:0xa18b86,flatShading:true,transparent:true,opacity:.18,depthWrite:false})
   const plume=joint(tip)
   plume.name='smoke'
