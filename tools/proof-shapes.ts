@@ -145,7 +145,8 @@ function readme(): string {
     ['Generator estimate, minutes', (n) => String(n.estimateMinutes)],
   ]
   const played = (r: ShapeRun): string => (r.final.act === 'ending' ? `${(r.final.card.breachSeconds / 60).toFixed(1)} min, ${r.final.card.ending}` : `stopped in ${r.final.act}`)
-  const money = (r: ShapeRun): string => r.built.park.rounds.map((x) => `$${x.amountM}M ${x.kind}`).join(', ')
+  // One decimal: Series B pays a year of each park's own takings, which is no round sum (economy, 19:25Z).
+  const money = (r: ShapeRun): string => r.built.park.rounds.map((x) => `$${Number(x.amountM.toFixed(1))}M ${x.kind}`).join(', ')
   const beats: readonly Beat[] = ['door', 'firstRelay', 'midRoute', 'strongpoint']
   const at = (r: ShapeRun, b: Beat): string => `${(r.beats[b].breach.tick / 30).toFixed(0)} s`
   return `# A linear park and a sprawling park as levels
