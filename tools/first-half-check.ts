@@ -203,6 +203,14 @@ await driveBuild(3000, async (page, url) => {
   await frames(page, 2)
   // The second first-timer: the bar's button moved under the pointer when a number first showed.
   const goAt = await advanceAt(page)
+  // Every line the advisor says from here, in order (round five: the seat's line comes once, the first time).
+  await page.evaluate(() => {
+    const said: string[] = ((window as unknown as { __said: string[] }).__said = [])
+    new MutationObserver(() => {
+      const line = document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? ''
+      if (line && said[said.length - 1] !== line) said.push(line)
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
 
   log('3. Series A by commands, its seat by clicks')
   const player = proofPlayer()
@@ -236,7 +244,9 @@ await driveBuild(3000, async (page, url) => {
       await frames(page, 2)
       const said = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? document.body.innerText)
       log(`  the advisor: ${JSON.stringify(said)}`)
-      check(/Risky, boss/.test(said), 'the advisor answers the near seat with a line')
+      const lines = await page.evaluate(() => (window as unknown as { __said: string[] }).__said)
+      const risky = lines.filter((l) => /Risky, boss/.test(l)).length
+      check(risky === 1, `the advisor answers a near seat with a line once, the first time (${risky} times in ${lines.length} lines)`)
       await read(page, 'the seat')
       await shot(page, 'seat')
       await stationCard(page)
