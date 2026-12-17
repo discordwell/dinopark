@@ -95,13 +95,16 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
     const cx = (free.left + free.right) / 2
     const cy = (free.top + free.bottom) / 2
     // Three samples give the local map from screen to cells; then step toward the target.
+    // Near the site's edge one side of the middle is off the map: sample the other side then.
     const a = await hovered(page, cx, cy)
-    const b = await hovered(page, cx + 40, cy)
-    const c = await hovered(page, cx, cy + 40)
+    const bx = (await hovered(page, cx + 40, cy)) ? 40 : -40
+    const b = await hovered(page, cx + bx, cy)
+    const cy2 = (await hovered(page, cx, cy + 40)) ? 40 : -40
+    const c = await hovered(page, cx, cy + cy2)
     if (!a || !b || !c) throw new Error('the map shows no ghost under the pointer; is a tool held?')
     const j = [
-      [(cellX(b.cell) - cellX(a.cell)) / 40, (cellX(c.cell) - cellX(a.cell)) / 40],
-      [(cellY(b.cell) - cellY(a.cell)) / 40, (cellY(c.cell) - cellY(a.cell)) / 40],
+      [(cellX(b.cell) - cellX(a.cell)) / bx, (cellX(c.cell) - cellX(a.cell)) / cy2],
+      [(cellY(b.cell) - cellY(a.cell)) / bx, (cellY(c.cell) - cellY(a.cell)) / cy2],
     ] as const
     const det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
     if (Math.abs(det) < 1e-6) throw new Error('cannot read the map scale from the pointer')
