@@ -85,9 +85,11 @@ export const PLAN_LOOK = {
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
    * looks about at the camera (whose facing is pi/4), while the beat lasts (ADVISOR_TIMING.beatSeconds
-   * after the glide). `facing` is the middle of the turn.
+   * after the glide). `facing` is the middle of the turn. While it is held, a tree taller than
+   * `clear.tallerThan` metres that would hide it from the camera (its crown within `clear.across` metres
+   * of it, across the screen) is left out of the picture.
    */
-  arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1 },
+  arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1, clear: { across: 3, tallerThan: 3 } },
   /**
    * An animal in its pen is drawn life size close in and grown as the view widens, so that it is never
    * shorter than `animalMinPixels` on screen, nor longer than `animalMaxPenShare` of its pen's side.

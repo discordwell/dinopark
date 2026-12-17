@@ -19,6 +19,7 @@ import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd } from './crowd.ts'
 import { roam } from './roam.ts'
+import { hides } from './sightline.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 
@@ -363,7 +364,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         if (gliding.t >= gliding.seconds) gliding = null
       }
       pointer.frame(seconds)
-      const shown = amble(entities, pens, posed, seconds)
+      const ambled = amble(entities, pens, posed, seconds)
+      // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
+      const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
+      const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
       const { still, moving } = splitStill(shown)
       const far = still.filter((e) => e.key.startsWith('surround:'))
       const near = far.length > 0 ? still.filter((e) => !e.key.startsWith('surround:')) : still
