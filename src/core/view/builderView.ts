@@ -356,6 +356,25 @@ function placedAt(park: ParkState, cell: SiteCell): PlacedRef | null {
   return pen ? { kind: 'pen', pen: pen.id } : null
 }
 
+const TERRAIN_NAME = { forest: 'Forest', ridge: 'Ridge', water: 'River' } as const
+
+/** What stands on `cell`, in a word or two, for the pointer's tip when no part is in hand. */
+export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): string | null {
+  const view = park.views.find((v) => v.cells.includes(cell))
+  if (view) return view.kind === 'deck' ? PARTS.deck.name : view.kind === 'glass' ? PARTS.glass.name : PARTS.platform.name
+  if (park.stations.includes(cell)) return PARTS.station.name
+  for (const building of [...SEED_BUILDINGS, ...LATER_BUILDINGS]) {
+    const corner = park[building]
+    if (corner !== null && buildingCells(building, corner).includes(cell)) return PARTS[BUILDING_PART[building]].name
+  }
+  const pen = penAt(park, cell)
+  // A pen is named on the map already: the tip speaks only when its predator is hungry.
+  if (pen) return allPenFacts(park, risk).get(pen.id)?.hungry ? `${SPECIES[pen.species].name}, hungry` : null
+  if (park.walk.includes(cell)) return PARTS.path.name
+  const terrain = park.terrain[cell]
+  return terrain === undefined || terrain === 'open' ? null : TERRAIN_NAME[terrain]
+}
+
 /** The command the held tool makes at the hovered cell, and the cells it covers; null when it has no target. */
 export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly command: BuilderCommand; readonly cells: readonly SiteCell[] } | null {
   const cell = cursor.hover
@@ -522,7 +541,9 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
   const ratings = ratingsPanel(park, risk, GATE_OF[round])
   const named = new Set(risk.acts.map((a) => a.member))
   const demo = round === 'seed' ? demoOf(park, risk) : null
-  const advance = advanceOf(park, risk, round)
+  const checked = advanceOf(park, risk, round)
+  // The seed act also asks for its demo walk before the demo (src/core/acts/seed.ts): the button says so too.
+  const advance = state.act === 'seed' && !state.demoWalked && checked.refusals.length === 0 ? { ...checked, refusals: [{ code: 'missing', what: 'demoWalk' } as const] } : checked
   return {
     act: state.act,
     round,
@@ -542,6 +563,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     riskScore: riskScore(risk),
     detail: park.detail.map((m) => ({ member: m.id, name: m.name, named: named.has(m.id) })),
     advice: builderAdvice(state, advance.refusals, demo),
+    hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),
     lighting: 'builderDay',
     sounds: soundsOf(events),

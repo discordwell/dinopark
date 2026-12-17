@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import type { GameState } from '../../contract/game.ts'
 import { ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { REGULATION } from '../data/regulation.ts'
-import { newGame } from '../game.ts'
+import { advanceGame, newGame } from '../game.ts'
+import { scriptedInput } from '../scripted/run.ts'
 import { seedOf } from '../ids.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { expectLineOn, pensOnWalk } from './advisor.ts'
-import { builderView } from './builderView.ts'
+import { builderView, nameAt } from './builderView.ts'
+import { SPECIES } from '../data/species.ts'
 import { IDLE_UI } from './screen.ts'
 
 describe('the advisor', () => {
@@ -49,5 +51,28 @@ describe('the advisor', () => {
 
   it('counts the different pens a whole walk passes', () => {
     expect(pensOnWalk(buildPark(PLANS.THRILL_SEEKER))).toBeGreaterThan(1)
+  })
+
+  it('names what stands under the pointer in a word or two (round one: unlabelled buildings, forests and hungry pens)', () => {
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const risk = riskOf(PLANS.THRILL_SEEKER)
+    // A pen is labelled on the map: the tip names it only when it is hungry.
+    for (const pen of park.pens.filter((p) => !park.views.some((v) => v.cells.includes(p.corner)))) expect([null, `${SPECIES[pen.species].name}, hungry`]).toContain(nameAt(park, risk, pen.corner))
+    expect(nameAt(park, risk, park.visitorCenter!)).toBe('Visitor center')
+    const forest = park.terrain.findIndex((t, i) => t === 'forest' && !park.walk.includes(i as never) && nameAt(park, risk, i as never) === 'Forest')
+    expect(forest).toBeGreaterThanOrEqual(0)
+  })
+
+  it('found by play: the seed\'s main button stays shut, and the advisor does not say ready, until the act would take the demo', () => {
+    let state: GameState = newGame(seedOf(1))
+    for (let i = 0; i < 5000 && !(state.act === 'seed' && state.walk === null && state.park.views.length > 0); i++) {
+      const r = advanceGame(state, scriptedInput(state, 'careful'))
+      if (r.ok) state = r.state
+    }
+    if (state.act !== 'seed') throw new Error('the scripted seed left the act before placing its viewing point')
+    const view = builderView(state, IDLE_UI.cursor, [])
+    const taken = advanceGame(state, { act: 'seed', input: { kind: 'command', command: { kind: 'presentDemo' } } }).ok
+    expect(view.advance.refusals.length === 0).toBe(taken)
+    if (!taken) expect(view.advice.key).not.toBe('demoReady')
   })
 })

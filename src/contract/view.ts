@@ -281,6 +281,8 @@ export interface BuilderView {
   readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly named: boolean }[]
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
+  /** What stands under the pointer, in a word or two, when no part is in hand. */
+  readonly hoverName: string | null
   /** How many different pens the guest walk passes, once it is whole (the advisor's cue for the owner's `expect` line). */
   readonly pensOnWalk: number
   readonly lighting: LightingPreset

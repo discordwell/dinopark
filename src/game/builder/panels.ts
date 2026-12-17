@@ -42,6 +42,8 @@ export const PANEL_CSS = `
 .dp-head button.fold{padding:0 8px;line-height:22px;background:none;border-color:transparent;color:#9fb0a9}
 .dp-body{padding:2px 10px 10px;overflow:auto}
 .dp-panel.folded .dp-body{display:none}
+.dp-panel.folded{width:auto!important}
+.dp-panel.folded .dp-head b{flex:none}
 .dp-panel.folded .dp-head{padding-bottom:8px}
 
 .dp-top{top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 560px);padding:8px 12px;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -127,6 +129,10 @@ export const PANEL_CSS = `
 .dp-top .todo{display:none}
   .dp-top.open .todo{display:flex}
 }
+.dp-turn{display:none}
+@media (orientation:portrait) and (max-width:600px){
+  .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:#1b2a26;color:#eef3ec;font:18px/1.4 system-ui,sans-serif;pointer-events:auto}
+}
 @media (pointer:coarse){
   .dp-panel button,.dp-panel select{min-height:40px}
   .dp-tile{min-height:48px}
@@ -165,10 +171,16 @@ export function mountOverlay(overlay: HTMLElement) {
   const style = document.createElement('style')
   style.textContent = PANEL_CSS
   overlay.append(style)
+  // A phone held upright is too narrow for the park: it asks to be turned (the screen works sideways).
+  const turn = document.createElement('div')
+  turn.className = 'dp-turn'
+  turn.innerHTML = '<div><svg viewBox="0 0 64 48" width="96" height="72" aria-hidden="true"><rect x="6" y="8" width="18" height="32" rx="3" fill="none" stroke="#9fb0a9" stroke-width="2.5"/><rect x="30" y="18" width="30" height="18" rx="3" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M16 4c10-2 20 2 26 10" fill="none" stroke="#eef3ec" stroke-width="2.5"/><path d="M44 8l-1 7-6-2" fill="none" stroke="#eef3ec" stroke-width="2.5"/></svg><p>Turn your phone sideways.</p></div>'
+  overlay.append(turn)
   const before = overlay.style.pointerEvents
   overlay.style.pointerEvents = 'none'
   return () => {
     style.remove()
+    turn.remove()
     overlay.style.pointerEvents = before
   }
 }

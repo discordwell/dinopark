@@ -252,7 +252,7 @@ export const mountBuilder: MountBuilder = (host) => {
         pickTool(entry ? entry.tool : { tool: 'inspect' })
         // On a small window the drawer closes once a part is in hand, so the site shows; a pen keeps
         // it open for its escort.
-        if (entry && entry.tool.tool !== 'pen' && small()) folded.left = true
+        if (entry && (entry.tool.tool !== 'pen' || view.round === 'seed') && small()) folded.left = true
         break
       }
       case 'group': {
@@ -339,7 +339,7 @@ export const mountBuilder: MountBuilder = (host) => {
       `<span class="round">${ROUND_NAME[v.round]}</span>`,
       cash,
       score,
-      v.round === 'seed' && v.stops.length > 0 ? `<button data-action="demoWalk">Walk into the demo pen</button>` : '',
+      v.advice.key === 'demoWalk' ? `<button data-action="demoWalk">Walk into the demo pen</button>` : '',
       `<button data-action="advance" class="go" ${blocked ? 'disabled' : ''} title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
       '</div>',
     ].join('')
@@ -436,7 +436,7 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
-    if (!g) return null
+    if (!g) return v.hoverName ? { html: esc(v.hoverName), ok: true } : null
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0]) : 'Not here')}</span>`, ok: false }
     const lines = [g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after

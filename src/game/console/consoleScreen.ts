@@ -173,6 +173,7 @@ export const mountConsole: MountConsole = (host) => {
       left.set(leftBody)
       left.el.hidden = leftBody === ''
       right.set(rightHtml(view))
+      right.el.classList.toggle('folded', !numbersOpen)
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
     },

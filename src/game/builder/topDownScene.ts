@@ -17,6 +17,7 @@ import { createEntityLayer } from '../render/entities.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { roam } from './roam.ts'
+import { keepPicture } from './snapshot.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
@@ -325,6 +326,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       pointer.focus({ x, z }, 2)
     },
     dispose() {
+      // The card between acts shows the park as it was left.
+      stage.render()
+      keepPicture(stage.renderer.domElement)
       labelLayer.remove()
       pointer.dispose()
       layer.dispose()

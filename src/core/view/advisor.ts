@@ -35,6 +35,8 @@ function stepFor(refusal: Refusal): AdvisorLine {
           return line('walk', STEP_LINES.walk)
         case 'view':
           return line('view', STEP_LINES.view)
+        case 'demoWalk':
+          return line('demoWalk', STEP_LINES.demoOther)
         default:
           return line('demoOther', STEP_LINES.demoOther)
       }
