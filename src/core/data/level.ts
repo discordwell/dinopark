@@ -98,6 +98,15 @@ export const LEVEL_WORLD = {
  * among those more than DOOR.clearCells from the door (R30), so the walk to the rifle crosses a
  * hunter's ground. (Under R60 alone the careful park armed you in 13.8 s.)
  */
+/**
+ * R90 (2026-12-17): "The strongpoint's door says what it needs." Beside the door one lamp for each
+ * relay the way out needs, at most this many (the art has six): the first relays on the tour. The
+ * door opens when those are on; the park's other relays still light their lamps and power their stations.
+ */
+export const STRONGPOINT = {
+  doorRelaysMax: 6,
+} as const
+
 export const FIRST_RIFLE = {
   darkWithinSteps: 4,
   minWalkSeconds: 90,

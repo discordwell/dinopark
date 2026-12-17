@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -464,19 +464,23 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
 
 /** The tour's next goal: the first relay still off or station with members waiting, in tour order; then the strongpoint. */
 function tourGoal(level: BreachLevel, b: BreachState): Goal {
+  // R90: the way out is open once the relays it needs are on.
+  const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
+  if (doorOpen(level, b.relaysOn)) return strongpoint
+  const needed = doorRelaysOf(level)
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
-      if (b.relaysOn[w.relay]) continue
+      if (b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: cellCentreWorld(relay.cell, level.cellWorldMetres), why: 'relay', cell: relay.cell }
     } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
       return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
     }
   }
-  // Relays the tour does not list, if any.
-  const off = level.relays.find((r) => !b.relaysOn[r.id])
+  // Relays the way out needs that the tour does not list, if any.
+  const off = level.relays.find((r) => !b.relaysOn[r.id] && needed.includes(r.id))
   if (off) return { at: cellCentreWorld(off.cell, level.cellWorldMetres), why: 'relay', cell: off.cell }
-  return { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }
+  return strongpoint
 }
 
 /** Fodder coming at you within the rifle's reach (r81). */
@@ -649,8 +653,8 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
   const crowd = walkOffClock(level, b, crowded, p.companionShare)
   if (crowd) return crowd
   const at = cellCentreWorld(cell, level.cellWorldMetres)
-  // Section 9's beat 4: armed, the script chooses to fight the relay's pack from range before it holds
-  // use (R87 leaves that choice to an armed player; the bots no longer make it).
+  // Section 9's beat 4: armed, the script fights the relay's pack from range before it holds use, as
+  // the bots do (R87 leaves that choice to an armed player).
   const guard = why === 'relay' && b.rounds > 0 ? guardOf(level, b, cell) : null
   if (guard) return shoot(act, guard, skill)
   if (why === 'relay' && atBox(level, b, cell, at)) return holdUse(b, at)
@@ -706,10 +710,10 @@ export function nextBreachStep(
   if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
-  const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
-  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
   // station waits for a relay's power (the roll call says which), for that relay first.
   const armory = b.armed ? null : nearestRefuge(level, b, lit, p, false)
@@ -803,8 +807,12 @@ export function nextBreachStep(
     if (refuge) return out(b.player.inside === refuge.cell ? IDLE_INPUT : walkTo(level, b, refuge, true, p))
   }
 
-  // R87: the hold is quiet, so it holds use at the relay (before R87 it opened fire on the relay's
-  // packs from range first, since the hold's first tick woke them).
+  // R87: the hold is quiet, but packs feeding at the relay itself see whoever holds it: armed, it
+  // clears them from range first, on its terms, one pack at a time (R73), rather than walk in among
+  // them (found in round five: economy's thrill-seeker seed 1, two raptor packs at relay (8,11) took
+  // the skilled player 131 times). A first-timer learns this by dying.
+  const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
+  if (guard) return out(shoot(act, guard, skill, p))
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65).
   return out(walkTo(level, b, goal, false, p, ...sneakRound(goal)))

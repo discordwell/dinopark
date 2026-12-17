@@ -20,7 +20,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
-import { refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -782,7 +782,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
     entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
   }
-  const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
+  // R90 (gameplay): the door opens when the relays the way out needs are on.
+  const allOn = level.relays.length > 0 && doorOpen(level, b.relaysOn)
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
   // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.

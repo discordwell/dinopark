@@ -112,6 +112,11 @@ export interface BreachLevel {
   readonly door: SiteCell
   readonly bunker: SiteCell
   readonly strongpoint: SiteCell
+  /**
+   * R90: the relays the way out needs, at most `STRONGPOINT.doorRelaysMax`: the strongpoint's door has a
+   * lamp for each and opens when all of them are on. Absent (a level from before R90): every relay.
+   */
+  readonly doorRelays?: readonly RelayId[]
   readonly lab: SiteCell
   /** r61: for a dilophosaurus or velociraptor headline, its pack's alpha breaks in. */
   readonly headline: { readonly pen: PenId; readonly species: SpeciesId; readonly alpha: boolean; readonly strength: 1 | 2 | 3 }

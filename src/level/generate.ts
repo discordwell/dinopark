@@ -12,7 +12,7 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE, TRUCE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
+import { ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
@@ -664,6 +664,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   }
   const touredPublic = coveredBy(walked)
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
+  // R90: the way out needs the first relays on the tour, then any the tour does not list, at most six.
+  const toured = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  const doorRelays = [...toured, ...relays.map((r) => r.id).filter((id) => !toured.includes(id))].slice(0, STRONGPOINT.doorRelaysMax)
   const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
   const geometry = buildGeometry(park, grid, CELL_WORLD_METRES)
   return {
@@ -675,6 +678,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     door: doors.bunker.outside,
     bunker: park.bunker,
     strongpoint,
+    doorRelays,
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
     animals,

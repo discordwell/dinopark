@@ -4,7 +4,7 @@
  * and gives nothing; nobody comes out of it.
  */
 import type { BreachState } from '../../contract/breach.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { PLAYER } from '../data/breach.ts'
 import { distance } from '../geom/vec2.ts'
@@ -14,6 +14,16 @@ export function refugeDark(level: BreachLevel, relaysOn: readonly boolean[], cel
   const station = level.stations.find((s) => s.cell === cell)
   if (station === undefined) return (level.closedCenters ?? []).some((c) => c.door === cell)
   return station.dark || (station.poweredBy !== undefined && !(relaysOn[station.poweredBy] ?? false))
+}
+
+/** R90: the relays the strongpoint's door waits for (a level from before R90: every relay). */
+export function doorRelaysOf(level: BreachLevel): readonly RelayId[] {
+  return level.doorRelays ?? level.relays.map((r) => r.id)
+}
+
+/** R90: the strongpoint's door is open once every relay the way out needs is on. */
+export function doorOpen(level: BreachLevel, relaysOn: readonly boolean[]): boolean {
+  return doorRelaysOf(level).every((id) => relaysOn[id] === true)
 }
 
 /**

@@ -10,7 +10,7 @@ import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { actorId, cellCentreWorld, memberId, penId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellCentreWorld, memberId, penId, relayId, seedOf, tickOf, viewId } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -262,6 +262,53 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     const shut = breachOf(play(before, faceEast, () => false, 10 * TICK_HZ).state)
     expect(shut.breach.player.inside).toBeNull()
     expect(shut.breach.phase).toBe('crossing')
+  })
+
+  // R90: the way out needs the relays the level names (at most six), not every relay in the park.
+  const twoRelays: BreachLevel = {
+    ...level,
+    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen: (level.relays[0] as BreachLevel['relays'][number]).pen, kind: 'exhibit', lamps: [] }],
+    doorRelays: [relayId(0)],
+  }
+
+  it('R90: the door opens once the relays the way out needs are on, with the others still off', () => {
+    const before = placed(startAct(twoRelays, { phase: 'crossing', relaysOn: [true, false] }), 14, 10)
+    const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
+    expect(inside.breach.player.inside).toBe(twoRelays.strongpoint)
+    const shut = placed(startAct(twoRelays, { phase: 'crossing', relaysOn: [false, true] }), 14, 10)
+    expect(breachOf(play(shut, faceEast, () => false, 10 * TICK_HZ).state).breach.player.inside).toBeNull()
+  })
+
+  it('R90: the relay that opens the door says so once, as it comes on', () => {
+    const there = toRelay(startAct(twoRelays, { phase: 'crossing', relaysOn: [false, false] }))
+    const nearly = { ...there, breach: { ...there.breach, relayProgress: [HOLDS.relaySeconds - 0.5, 0] } }
+    const { state, events } = play(nearly, () => hold, () => false, 2 * TICK_HZ)
+    expect(breachOf(state).breach.relaysOn).toEqual([true, false])
+    expect(events.filter((e) => e.kind === 'doorOpen')).toHaveLength(1)
+  })
+
+  it('R90: use at the barred door is a locked door, and reaching its step saves', () => {
+    const before = placed(startAct(level, { phase: 'crossing' }), 14, 10)
+    const walked = play(before, faceEast, (a) => a.breach.save.at === level.strongpoint, 10 * TICK_HZ)
+    const atStep = breachOf(walked.state)
+    expect(atStep.breach.save.at).toBe(level.strongpoint)
+    expect(atStep.breach.save.snapshot.player.inside).toBeNull()
+    expect(walked.events.filter((e) => e.kind === 'saved')).toEqual([{ kind: 'saved', at: level.strongpoint }])
+    const tried = step(atStep, { ...IDLE_INPUT, use: true })
+    expect(tried.events).toContainEqual({ kind: 'doorBarred' })
+    // Held, it sounds once; pressed again, again.
+    const held = step(breachOf(tried.state), { ...IDLE_INPUT, use: true })
+    expect(held.events).not.toContainEqual({ kind: 'doorBarred' })
+    // Away from the step, use is not the door.
+    expect(step(placed(startAct(level, { phase: 'crossing' }), 12, 10), { ...IDLE_INPUT, use: true }).events).not.toContainEqual({ kind: 'doorBarred' })
+  })
+
+  // A save taken mid-hunt would reload you into the same leap every time (careful seed 59, R12).
+  it('R90: the step does not save while something hunts you', () => {
+    const hunted = startAct(level, { phase: 'crossing', attention: [{ state: 'hostile', seconds: 5, by: 'sight', noticed: 0 }] })
+    const walked = play(placed(hunted, 14, 10), faceEast, () => false, 10 * TICK_HZ)
+    expect(breachOf(walked.state).breach.save.at).toBe('door')
+    expect(walked.events.filter((e) => e.kind === 'saved')).toEqual([])
   })
 
   it('r83, r92: the strongpoint is a station; a park past the contain line chooses, and escape ends it', () => {

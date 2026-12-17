@@ -397,6 +397,8 @@ export type BreachEvent =
   | { readonly kind: 'holdProgress'; readonly share: number }
   | { readonly kind: 'relayOn'; readonly relay: RelayId }
   | { readonly kind: 'doorOpen' }
+  /** R90: use pressed at the strongpoint's door while it is barred: a locked door. */
+  | { readonly kind: 'doorBarred' }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }

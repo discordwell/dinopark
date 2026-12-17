@@ -115,6 +115,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('relay.on')]
     case 'doorOpen':
       return [cue('door.open')]
+    case 'doorBarred':
+      // R90 (gameplay): a locked door; no cue for it yet (asked of look).
+      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     case 'headlineCall':
