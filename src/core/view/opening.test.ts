@@ -94,7 +94,8 @@ describe('R41 the opening, beat by beat on screen', () => {
     const dropped = at((s) => s.act.breach.opening?.raptor != null)
     expect(keyed(dropped.view, 'opening:raptor')).toMatchObject({ asset: 'animal.velociraptor', clip: 'leap' })
     expect(keyed(dropped.view, 'opening:raptor')!.at.y).toBeGreaterThan(1)
-    const chased = at((s) => s.act.breach.opening?.beat === 'tunnel' && s.act.breach.opening.raptor !== null && planPoint(level, s.act.breach.opening.raptor.at).v < 20)
+    // R64 (gameplay, 2026-12-17): running at once you reach the door before the raptor is far down the tunnel, so it runs there while you shut the door.
+    const chased = at((s) => (s.act.breach.opening?.beat === 'tunnel' || s.act.breach.opening?.beat === 'door') && s.act.breach.opening.raptor !== null && planPoint(level, s.act.breach.opening.raptor.at).v < 20)
     expect(keyed(chased.view, 'opening:raptor')?.clip).toBe('run')
     const heard = new Set(run.flatMap((s) => s.view.opening?.moments.map((m) => m.key) ?? []))
     for (const moment of ['tear:0:0', 'grab:0:0', 'raptor:0:0', 'slam:0', 'bite:0']) expect(heard, moment).toContain(moment)

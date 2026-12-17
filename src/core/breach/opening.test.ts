@@ -27,23 +27,28 @@ function step(act: BreachAct, input: FirstPersonInput): { act: BreachAct; events
 
 const yawTo = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
-/** Run for the door: to the tunnel's mouth, down the tunnel, then hold use at the door. */
-function flee(b: BreachState): FirstPersonInput {
+/** Run (or walk) for the door: to the tunnel's mouth, down the tunnel, then hold use at the door. */
+function flee(b: BreachState, sprint = true): FirstPersonInput {
   const here = planPoint(level, b.player.at)
   const goal = here.v > OPENING_PLAN.tunnel.lengthMetres - 1 && Math.abs(here.u) > 0.3 ? openingPoint(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }) : level.opening.door
   if (b.opening?.beat === 'door') return { ...IDLE_INPUT, use: true }
-  return { ...IDLE_INPUT, yawDelta: yawTo(b.player.at, goal) - b.player.yaw, moveZ: 1, sprint: true }
+  return { ...IDLE_INPUT, yawDelta: yawTo(b.player.at, goal) - b.player.yaw, moveZ: 1, sprint }
 }
 
-/** Stand still for `hesitate` seconds after the grab, then run; play until the door is shut or you die. */
-function playTunnel(hesitate: number): BreachAct {
+/** Stand still for `hesitate` seconds after the grab, then run; play until the door is shut or you die. Also the raptor's last distance from the doorway. */
+function playTunnel(hesitate: number, sprint = true): BreachAct & { readonly lastGap: number; readonly events: readonly GameEvent[] } {
   let act = fresh()
+  let lastGap = Infinity
+  const events: GameEvent[] = []
   for (let i = 0; i < 30 * TICK_HZ; i++) {
     const o = act.breach.opening
     if (o === null || o.beat === 'outside' || o.deaths > 0) break
-    act = step(act, o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : flee(act.breach)).act
+    if (o.raptor) lastGap = distance(o.raptor.at, openingPoint(level, { u: 0, v: 0 }))
+    const s = step(act, o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : flee(act.breach, sprint))
+    act = s.act
+    events.push(...s.events)
   }
-  return act
+  return { ...act, lastGap, events }
 }
 
 describe('R51 dome: the claw', () => {
@@ -104,21 +109,45 @@ describe('R51 tunnel and door: the raptor', () => {
     expect(act.breach.opening?.doorShut).toBe(1)
   })
 
-  test('one who hesitates two seconds does not', () => {
-    expect(playTunnel(2).breach.opening?.deaths).toBe(1)
+  test('R64: running at once, the door shuts with the raptor well behind', () => {
+    const act = playTunnel(0)
+    expect(act.breach.opening?.beat).toBe('outside')
+    expect(act.lastGap).toBeGreaterThan(15)
   })
 
-  test('the raptor chases you down the tunnel: shutting the door a second late, you shut it in its face', () => {
+  test('R64: hesitating three seconds still makes the door, with the raptor at your heels; half a second more does not', () => {
+    const late = playTunnel(3)
+    expect(late.breach.opening?.beat).toBe('outside')
+    expect(late.breach.opening?.deaths).toBe(0)
+    expect(late.lastGap).toBeLessThan(5)
+    expect(playTunnel(3.5).breach.opening?.deaths).toBe(1)
+  })
+
+  test('R64: walking the tunnel never makes the door', () => {
+    expect(playTunnel(0, false).breach.opening?.deaths).toBe(1)
+  })
+
+  test('R64: at the door you step out through the doorway, and shut it from outside', () => {
     let act = fresh()
-    let last = Infinity
-    for (let i = 0; i < 30 * TICK_HZ; i++) {
-      const o = act.breach.opening
-      if (o === null || o.beat === 'outside' || o.deaths > 0) break
-      if (o.raptor) last = distance(o.raptor.at, act.breach.player.at)
-      act = step(act, o.sinceCut < GRAB_AT + 1 ? IDLE_INPUT : flee(act.breach)).act
+    while (act.breach.opening?.beat !== 'door') act = step(act, act.breach.opening!.sinceCut < GRAB_AT ? IDLE_INPUT : flee(act.breach)).act
+    expect(planPoint(level, act.breach.player.at).v).toBeCloseTo(OPENING_PLAN.outside.v, 5)
+    // Pushing on does not walk you away from the door, nor back in.
+    const pushed = step(step(act, { ...IDLE_INPUT, moveZ: 1 }).act, { ...IDLE_INPUT, moveZ: -1 }).act
+    expect(pushed.breach.player.at).toEqual(act.breach.player.at)
+    expect(pushed.breach.opening?.beat).toBe('door')
+  })
+
+  test('the rules say each moment of the opening, in order, for sound', () => {
+    const act = playTunnel(0)
+    let after: BreachAct = act
+    const events = [...act.events]
+    for (let i = 0; i < (OPENING.viewTurnSeconds + 1) * TICK_HZ; i++) {
+      const s = step(after, IDLE_INPUT)
+      after = s.act
+      events.push(...s.events)
     }
-    expect(act.breach.opening?.beat).toBe('outside')
-    expect(last).toBeLessThan(5)
+    const moments = ['clawTear', 'grab', 'raptorDrop', 'doorSlam', 'chomp']
+    expect(events.filter((e) => moments.includes(e.kind)).map((e) => e.kind)).toEqual(moments)
   })
 
   test('the raptor is faster than a walk and slower than a sprint', () => {

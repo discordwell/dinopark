@@ -39,6 +39,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R51: the opening scene, until you pick the map up; the park waits for it
   if (b.opening !== null) {
     const scene = advanceOpening(level, b, input)
+    events.push(...scene.events)
     if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }
     return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
   }
@@ -129,6 +130,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace,
     lit,
     companion: clock.signal,
+  })
+  // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
+  for (const noise of noises) events.push({ kind: 'noise', noise })
+  animals.attention.forEach((now, id) => {
+    const actor = animals.actors[id]
+    if (actor !== undefined && now.state !== (b.attention[id]?.state ?? 'ignoring')) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
   events.push(...animals.events)

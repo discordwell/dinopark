@@ -7,9 +7,11 @@
  *
  *     door (v 0) ---- tunnel, 24 m ---- mouth (v 24) ( dome, radius 8, centre v 32 ) console (v 37)
  *
- * The timings are set so that a player who runs for the door the moment the claw has its man, and
- * sprints, shuts the door about 1.5 seconds before the raptor reaches it, and one who stands two
- * seconds does not (src/core/breach/opening.test.ts plays both).
+ * R64: the timings are set so that a player who runs for the door the moment the claw has its man,
+ * and sprints, shuts the door with the raptor well behind; one who hesitates up to about three
+ * seconds still makes it with the raptor at the doorway; walking the tunnel never does
+ * (src/core/breach/opening.test.ts plays all three). At the door you step out through the doorway
+ * and shut it on what follows, so the raptor has you only if it reaches the doorway first.
  */
 export const OPENING_PLAN = {
   tunnel: { lengthMetres: 24, widthMetres: 2.4 },
@@ -36,8 +38,8 @@ export const OPENING = {
   clawSweepSeconds: 1.2,
   /** You can move from the grab; the restart after a death in the opening puts you back at it (R51). */
   grabShare: 0.5,
-  /** R51 `tunnel`: the raptor drops through the hole this long after the grab. */
-  raptorAfterGrabSeconds: 1.3,
+  /** R51 `tunnel`: the raptor drops through the hole this long after the grab. R64: at 1.3 s a player who hesitated 1.5 s was caught; at 2.3 s with a speed of 4.5 the raptor, dropping 4 m from where you stand, had a player who hesitated 3 s in the dome. */
+  raptorAfterGrabSeconds: 3,
   /** R51: faster than a walk (3 m/s), slower than a sprint (6 m/s), over the tunnel's length. */
   raptorSpeed: 5,
   /** The raptor's jaws reach this far, world metres. */
