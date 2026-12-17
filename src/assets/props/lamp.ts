@@ -2,6 +2,8 @@ import { LatheGeometry, Vector2 } from 'three'
 import { cream, foot, iron, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
 import { diffuser, headGlow, lightPool, switchPower } from '../kit/props.ts'
 
+// Guest walks get radial sodium light. The directed white twin banks
+// on service ground and at the perimeter are separate fixtures.
 export const lamp = structure('prop.lamp', b => {
   b.course(foot, [0, .13, 0], [.72, .26, .72], .12)
   b.bar(steel, [0, .26, 0], [0, .98, 0], .264, .199)
@@ -22,10 +24,10 @@ export const lamp = structure('prop.lamp', b => {
   const profile = [[.01,6.37],[.44,6.37],[.46,6.32],[.57,6.32],[.68,6.39],
     [.73,6.45],[.76,6.47],[.75,6.50],[.82,6.62],[.83,6.76],[.01,6.76]]
   const head = new LatheGeometry(profile.map(([r,y]) => new Vector2(r,y)), 24)
-  const on = diffuser(b, head, '#dcd5bd', '#ffbf71')
+  const on = diffuser(b, head, '#dcd5bd', '#ffad4a')
   b.bar(iron, [0,6.31,0], [0,6.40,0], .40,.44,12)
-  lightPool(on, 8, 9, '#ffc17b')
-  headGlow(on, [0,6.56,0], 7.4, 5.8, '#ffb35e')
+  lightPool(on, 11.4, 11.4, '#ffab52')
+  headGlow(on, [0,6.56,0], 7.4, 5.8, '#ffaa3e')
   b.bar(ochre, [0, 6.76, 0], [0, 6.81, 0], .84, .89, 12)
   b.bar(steel, [0, 6.81, 0], [0, 6.88, 0], .93, .92, 12)
   b.bar(mint, [0, 6.88, 0], [0, 6.98, 0], .92, .30, 12)

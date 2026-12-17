@@ -28,6 +28,9 @@ export function switchPower(root: T.Group) {
 export function headGlow(b: Masonry, position: Vec, width: number, height: number, tint: string) {
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    // The diffuser already sees ACES. Scatter uses the specified colour
+    // directly, keeping sodium and violet distinct under both presets.
+    toneMapped: false,
     uniforms: { tint: { value: new T.Color(tint) } },
     vertexShader: `varying vec2 offset;
       void main() {
@@ -41,7 +44,7 @@ export function headGlow(b: Masonry, position: Vec, width: number, height: numbe
       void main() {
         float r = length(offset);
         float glow = exp(-4.2*r*r) * (1. - smoothstep(.55, 1., r));
-        gl_FragColor = vec4(tint * 2.2, glow * .72);
+        gl_FragColor = vec4(tint * 1.16, glow * .81);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -70,7 +73,10 @@ export function lightPool(b: Masonry, width: number, depth: number, tint: string
       ctx.stroke()
     }
   })
-  const mat = new T.MeshBasicMaterial({ map, color: tint, transparent: true, blending: T.AdditiveBlending, depthWrite: false })
+  const mat = new T.MeshBasicMaterial({
+    map, color: tint, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+    toneMapped: false, fog: false,
+  })
   const pool = new T.Mesh(new T.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), mat)
   pool.position.y = .032
   pool.renderOrder = 1
