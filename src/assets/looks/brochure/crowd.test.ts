@@ -2,7 +2,7 @@ import { Box3, InstancedMesh, Mesh, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { batchCopies, guestOutfits, guestScale } from './index.ts'
+import { batchCopies, guestOutfits, guestScale, leftPieces, shadowPass, walkPieces, walkRadius, worldLights } from './index.ts'
 
 for (const look of ['builder', 'breach'] as const) {
   it('preserves every ' + look + ' shirt colour through six shared draws', () => {
@@ -42,4 +42,63 @@ it('holds the old scale through 135 m, keeping a hat inside one walk lane at the
   expect([12, 27, 60, 90, 135].map(guestScale)).toEqual([1, 1, 2, 3, 3.2])
   expect(guestScale(200)).toBeGreaterThan(3.2)
   expect(guestScale(273) * .68).toBeLessThan(4)
+})
+
+const props = ['prop.flags', 'prop.bin', 'prop.flowerbed', 'prop.parasol', 'prop.ices', 'prop.sign.pip'] as const
+for (const look of ['builder', 'breach'] as const) {
+  it.each(props)('%s fits its ' + look + ' footprint with no spill', name => {
+    const { size } = assetSpec(name)
+    const item = getAsset(name, size, 0, look)
+    let triangles = 0, calls = 0
+    item.root.traverseVisible(o => {
+      if (o instanceof Mesh) {
+        triangles += o.geometry.getAttribute('position').count / 3
+        calls++
+      }
+    })
+    expect(triangles).toBeLessThanOrEqual(480)
+    expect(calls).toBe(name === 'prop.flags' ? 2 : 1)
+    expect(worldLights(item.root)).toEqual([])
+    if (look === 'builder') {
+      const pass = shadowPass([item.root])
+      expect(pass.mesh.geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(12)
+      pass.dispose()
+    }
+    const turns = new Set<number>()
+    for (let t = 0; t < 2; t += .125) {
+      item.setPose('flutter', t)
+      const box = new Box3().setFromObject(item.root, true)
+      expect(box.min.y).toBeCloseTo(0)
+      expect(box.max.y).toBeLessThanOrEqual(size[1] + .001)
+      expect(Math.max(-box.min.x, box.max.x)).toBeLessThanOrEqual(size[0] / 2 + .001)
+      expect(Math.max(-box.min.z, box.max.z)).toBeLessThanOrEqual(size[2] / 2 + .001)
+      turns.add(box.max.z)
+    }
+    expect(turns.size > 1).toBe(name === 'prop.flags' && look === 'builder')
+    item.dispose()
+  })
+}
+
+it('dresses a return walk once, missing the gate, deck, door, seats and fallen belongings in both looks', () => {
+  const p = (x: number, z = 0) => ({ x, y: .02, z })
+  const path = [p(0), p(0), p(92), p(186), p(186, 24), p(0, 24), p(0), p(186)]
+  const reserved = [p(24), p(90, 12), p(140, 24)]
+  const dist = (a: ReturnType<typeof p>, b: ReturnType<typeof p>) => Math.hypot(a.x - b.x, a.z - b.z)
+  const clear = (at: ReturnType<typeof p>, r: number) => reserved.every(b => dist(at, b) > 12 + r)
+  const seats = leftPieces('a', path, 'builder', 0, clear)
+  const day = walkPieces('a', path, 'builder', clear, seats)
+  const night = walkPieces('a', path, 'breach', clear, seats)
+  expect(day).toEqual(walkPieces('a', path, 'builder', clear, seats))
+  expect(day.map(e => ({ ...e, clip: null, clipTime: 0 }))).toEqual(night)
+  expect(new Set(day.map(e => e.asset))).toEqual(new Set(props))
+  expect(new Set(day.map(e => e.key)).size).toBe(day.length)
+  const party = seats.concat(leftPieces('a', path, 'breach', 0, clear))
+  for (const [i, e] of day.entries()) {
+    const r = walkRadius(e.asset)
+    expect(clear(e.at, r)).toBe(true)
+    expect(e.clip).toBe(e.asset === 'prop.flags' ? 'flutter' : null)
+    for (const b of party.concat(day.slice(0, i))) expect(dist(e.at, b.at)).toBeGreaterThan(r + walkRadius(b.asset))
+  }
+  expect(walkPieces('a', path, 'builder', () => false, seats)).toEqual([])
+  expect(walkPieces('a', [], 'builder', clear, seats)).toEqual([])
 })

@@ -15,3 +15,4 @@ export { lampSlots, nightDefaults, lightGLSL, fogGLSL, type LightControls } from
 export { arrivalPieces, arrivals, siteGateZ } from './arrival.ts'
 export { leftPieces } from './left.ts'
 export { guestOutfits, guestScale } from './guests.ts'
+export { walkPieces, walkRadius } from './walk.ts'
