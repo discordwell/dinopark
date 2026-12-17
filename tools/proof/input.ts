@@ -67,21 +67,26 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
 }
 
 async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
-  await page.mouse.move(x, y)
-  await step(page, 0)
-  const v = await view(page)
-  if (v.screen !== 'builder' || !v.view.ghost) return null
-  const command = (v.view.ghost as { command?: BuilderCommand }).command
-  const cell = hoverOf(command)
-  return cell === null || !command ? null : { cell, command }
+  // A move to where the pointer already is sends no event; nudge it so the builder sees a hover.
+  for (const dx of [0, 1, -1]) {
+    await page.mouse.move(x + dx, y)
+    await step(page, 0)
+    const v = await view(page)
+    if (v.screen !== 'builder' || !v.view.ghost) continue
+    const command = (v.view.ghost as { command?: BuilderCommand }).command
+    const cell = hoverOf(command)
+    if (cell !== null && command) return { cell, command }
+  }
+  return null
 }
 
-/**
- * Moves the pointer until the held tool's ghost stands on `cell`, panning the map by a drag when
- * the cell is under a panel. Returns the point and the ghost's command there.
- */
+/** Which way a drag pans the map, learnt the first time a drag moves the target away. */
 let panSign = 1
 
+/**
+ * Moves the pointer until the held tool's ghost stands on `cell`, zooming out or dragging the map
+ * when the cell is under a panel. Returns the point and the ghost's command there.
+ */
 export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
   const tx = cellX(cell)
   const ty = cellY(cell)
