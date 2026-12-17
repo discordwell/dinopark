@@ -1,5 +1,6 @@
 import type { AssetDef } from '../../contract/assets.ts'
 import { path } from './path.ts'
+import { serviceRoad } from './service-road.ts'
 
 /** Assets of this folder; the registry spreads this list. */
-export const assets: AssetDef[] = [path]
+export const assets: AssetDef[] = [path, serviceRoad]
