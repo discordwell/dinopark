@@ -50,7 +50,7 @@ export const ASSETS = [
   { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
   { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
   { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Velociraptor, the clever pack runner: two fodder packs that jump at you in the breach.' },
-  { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: PACK_CLIPS, what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
+  { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
   { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the breach." },

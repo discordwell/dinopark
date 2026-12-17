@@ -111,8 +111,9 @@ export function solveJoint(
 
 // A flash of exposed colour in the open mouth and on raised plumes. Only
 // rewrite these vertices on a change of state. Each animal owns its cuts.
-export function warningDisplay(jaw: T.Mesh, head?: T.Mesh, quills = false) {
-  function patch({ geometry }: T.Mesh, crown: boolean) {
+export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false) {
+  function patch(mesh: T.Mesh, crown: boolean) {
+    const { geometry } = mesh
     const paint = geometry.getAttribute('paint'), pos = geometry.getAttribute('position')
     const marks: { i: number; x: number; y: number; flare: number; rise: number; color: V }[] = []
     for (let i = 0; i < paint.count; i++) {
@@ -126,7 +127,12 @@ export function warningDisplay(jaw: T.Mesh, head?: T.Mesh, quills = false) {
       const rise = quills ? sweep * Math.max(0, y * 4.4 - 0.34) : 0
       marks.push({ i, x, y, flare, rise, color: [paint.getX(i), paint.getY(i), paint.getZ(i)] })
     }
+    if (!marks.length) return
+    // A packed draw reads only the first animal's geometry. Keep the
+    // state on each source as well for the instance colour channel.
+    mesh.userData.flushed = false
     return (warn: boolean) => {
+      mesh.userData.flushed = warn
       for (const { i, x, y, flare, rise, color } of marks) {
         paint.setW(i, warn ? tile.flushed : tile.display)
         if (crown) {
@@ -145,12 +151,12 @@ export function warningDisplay(jaw: T.Mesh, head?: T.Mesh, quills = false) {
       }
     }
   }
-  const mouth = patch(jaw, false), crest = head && patch(head, true)
+  const patches = parts.map(part => patch(part, false))
+  if (head) patches.push(patch(head, true))
   let raised = false
   return (warn: boolean) => {
     if (warn === raised) return
     raised = warn
-    mouth(warn)
-    crest?.(warn)
+    for (const apply of patches) apply?.(warn)
   }
 }

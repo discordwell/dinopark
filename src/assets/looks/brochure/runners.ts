@@ -72,6 +72,7 @@ function face(m: Cut, jaw: Cut, d: Runner) {
       (j, i) => (i === 2 || i === 3 ? bib : j === 1 ? dark : flank),
       6,
     )
+    if (jaw.night) jaw.surface = tile.display
     loft(
       jaw,
       [
@@ -177,7 +178,7 @@ function hindLegs(root: T.Group, press: Press, d: Runner) {
     b = new Cut(press),
     c = new Cut(press)
   const { flank, back, bib, tiny } = d
-  if (press.night && !tiny) a.surface = b.surface = c.surface = tile.hide
+  if (press.night) a.surface = b.surface = c.surface = tile.hide
   if (tiny) {
     a.lathe(
       flank,
@@ -372,7 +373,7 @@ export function runner(press: Press, d: Runner) {
     tailCut = new Cut(press),
     skull = new Cut(press),
     chin = new Cut(press)
-  if (press.night && !d.tiny) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
+  if (press.night) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
   m.endShadow()
   const { trunk, flap } = shoulders(m, d)
@@ -381,7 +382,7 @@ export function runner(press: Press, d: Runner) {
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
-  const display = !d.tiny ? warningDisplay(jaw, head, d.sickle) : null
+  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw], head, d.sickle)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)
@@ -405,10 +406,10 @@ export function runner(press: Press, d: Runner) {
     stunned: 1.54,
     death: 0.84,
   }
-  if (!d.tiny) lengths.warn = d.sickle ? 1.8 : 2.4
+  lengths.warn = d.tiny ? 1.2 : d.sickle ? 1.8 : 2.4
   const model = instance(root, lengths, (clip, t) => {
-    const warn = !d.tiny && clip === 'warn'
-    display?.(warn)
+    const warn = clip === 'warn'
+    display(warn)
     const period = lengths[clip] ?? 1,
       u = clip === 'death' || clip === 'leap' || clip === 'attack' ? clamp(t / period) : t / period,
       a = tau * u
@@ -432,7 +433,8 @@ export function runner(press: Press, d: Runner) {
     // Hips settle on the loaded foot. The tail counters trunk pitch so its
     // tip traces a second, slower arc when the snout goes down to feed.
     const dip = 0.205 * load + 0.105 * feed + 0.22 * stagger + 0.11 * fall
-    const y = d.hip - dip + (running ? 0.064 : walking ? 0.039 : 0.018) * breath + 0.61 * jump
+    const rise = warn && d.tiny ? 0.093 : 0
+    const y = d.hip + rise - dip + (running ? 0.064 : walking ? 0.039 : 0.018) * breath + 0.61 * jump
     const z = -0.102 - 0.105 * load + 0.09 * peck
     balance.rotation.z = (fall * PI) / 2
     balance.position.y = (d.tiny ? 0.329 : 0.361) * fall + 0.043 * Math.sin(PI * fall)
@@ -485,7 +487,14 @@ export function runner(press: Press, d: Runner) {
       feed * (0.05 + 0.29 * (1 - peck)) +
       0.33 * fall +
       0.1 * stagger
-    if (warn) {
+    if (warn && d.tiny) {
+      // Extend the legs and lift the whole breast. The tail must clear
+      // the head in projection, even looking straight down the snout.
+      trunk.rotation.x = -1.03 - 0.018 * breath
+      head.rotation.set(-trunk.rotation.x - 0.24, 0, 0)
+      jaw.rotation.x = 1.15 + 0.065 * Math.cos(a)
+      tail.rotation.set(1.54, -0.86 + 0.028 * breath, 0)
+    } else if (warn) {
       // Brace on the same feet and rock the breast back. Counter-rotate
       // at the skull so the eyes stay square through the breathing cycle.
       trunk.rotation.x = (d.sickle ? -0.44 : -0.34) - 0.028 * breath

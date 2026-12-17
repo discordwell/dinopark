@@ -86,6 +86,8 @@ function printShop(night: boolean) {
         ink=paint;
         #ifdef USE_INSTANCING_COLOR
           if(paint.w==13.) ink.rgb=instanceColor;
+          if(paint.w==${tile.display}. || paint.w==${tile.flushed}.)
+            ink.w=instanceColor.r>0.5 ? ${tile.flushed}. : ${tile.display}.;
         #endif
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);

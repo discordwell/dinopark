@@ -1,4 +1,4 @@
-import { define, cream, gold, ink, paper, red, dark, loft, runner } from '../kit.ts'
+import { define, cream, gold, ink, paper, red, dark, loft, runner, tile } from '../kit.ts'
 
 // At hatchling scale keep just three flags: a white tail end, bright
 // saddle and a red poll. No individual teeth or wrist feathers.
@@ -25,7 +25,11 @@ export default define('animal.compy', (press) => {
           [0.787, 0.341, 0.101, 0.132],
           [0.975, 0.401, 0.131, 0.127],
         ],
-        (j, i) => (i === 2 || i === 3 ? cream : j === 2 ? dark : i === 0 || i === 5 ? gold : flank),
+        (j, i) => {
+          const throat = i === 2 || i === 3
+          if (m.night) m.surface = j >= 3 && throat ? tile.display : tile.hide
+          return throat ? cream : j === 2 ? dark : i === 0 || i === 5 ? gold : flank
+        },
         6,
       )
     },
@@ -43,6 +47,7 @@ export default define('animal.compy', (press) => {
       )
     },
     crown(m) {
+      if (m.night) m.surface = tile.hide
       loft(
         m,
         [

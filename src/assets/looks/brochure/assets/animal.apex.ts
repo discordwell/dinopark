@@ -225,7 +225,7 @@ function tyrant(press: Press) {
   mandible(b)
   const head = a.finish(),
     jaw = b.finish()
-  const display = press.night ? warningDisplay(jaw) : null
+  const display = press.night ? warningDisplay([jaw]) : null
   trunk.add(head)
   head.add(jaw)
   head.name = 'skull'
