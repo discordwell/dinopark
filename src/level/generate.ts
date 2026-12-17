@@ -87,19 +87,19 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
   SPECIES[pen.species].breach.strength + (ctx.facts.get(pen.id)?.hungry ? PEN_FACTS.hungryStrength : 0)
 
 /**
- * Step 2 without the tie roll. Headline first. Then an animal that beats its fence is out by the
- * fence, even if it was also stunned; then a stunned animal is out by the stun; then a tie: a
- * velociraptor gets out, any other takes a roll (r68, r72). Section 9 fixes the fence-before-stun
- * order: its stegosaurus, stunned on day 2, is loose "(fence)".
+ * Step 2 without the tie roll, in the document's order: the headline; a pen stunned in any
+ * operations event is loose by the stun; otherwise an animal that beats its fence is loose by the
+ * fence; then a tie: a velociraptor gets out, any other takes a roll (r68, r72). The referee's
+ * section 9 calls its stegosaurus, stunned on day 2 and stronger than its wire, loose by `stun`.
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
   const base = { pen: pen.id, species: pen.species, cells: penCells(pen) }
   if (pen.id === ctx.headline.pen) return { ...base, state: 'headline', cause: { kind: 'headline' } }
   const strength = breachStrength(ctx, pen)
   const ties = FENCES[pen.tier].ties
-  if (strength > ties) return { ...base, state: 'loose', cause: { kind: 'fence', pen: pen.id } }
   const stun = ctx.park.operations.events.find((e) => e.pen === pen.id && e.rounds === 'stun')
   if (stun) return { ...base, state: 'loose', cause: { kind: 'stun', pen: pen.id, day: stun.day } }
+  if (strength > ties) return { ...base, state: 'loose', cause: { kind: 'fence', pen: pen.id } }
   if (strength === ties) return SPECIES[pen.species].breach.getsOutOnTie ? { ...base, state: 'loose', cause: { kind: 'fence', pen: pen.id } } : 'roll'
   return { ...base, state: 'held', cause: { kind: 'fence', pen: pen.id } }
 }
@@ -391,11 +391,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     }
     return p
   }
-  /** Walking from `a` to `b`: along the network when it joins them, else across the site. */
-  const leg = (a: SiteCell, b: SiteCell): Paths => {
-    const p = pathsAt(a)
-    return p.net.dist[b] !== Infinity ? p.net : p.all
-  }
+  /**
+   * Walking from `a` to `b`: the cheapest 4-connected path over every walkable cell at section 4's
+   * step costs, open ground included (the referee's reading; the network-first walk this unit
+   * first used matched the older worked numbers, which the referee recomputed on the whole site).
+   */
+  const leg = (a: SiteCell, _b: SiteCell): Paths => pathsAt(a).all
   const walking = (a: SiteCell, b: SiteCell): number => leg(a, b).dist[b] as number
 
   // Step 5: territories of loose large animals other than the headline (r70).
