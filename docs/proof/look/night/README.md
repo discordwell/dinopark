@@ -21,6 +21,7 @@ Build: lane/look at 46f431d. Gameplay's 16:15Z work (WAKE hold, map `knocked` an
 
 ## The careful park
 
+- `c0-the-bite.jpg` (R82, step 4): as the door beat turns you out, the animal that tore the dome lunges at something smaller. Here the velociraptor (the careful park's headline) goes for a compy drawn at `SET.smallScale` 2.5. At this size the compy reads as "a smaller one", not as a compy. In the thrill park the pair is the tyrannosaurus over a gallimimus.
 - `c1-out-of-the-tunnel.jpg`: out of the door, the strongpoint's white sweep is ahead and the fence breathes red along the horizon. The map prompt appears only once the map is within reach, about 3 m away.
 - `c2-map-at-pickup.jpg`: the man's plan in blue ink, with a double ring round the strongpoint. The single ring on the station was wrong: that station waits on relay 0's power, so it is dark and empty. Fixed in cac160d: the ring and the lit panes now read the same fact (`stationStaffed`), with a regression test.
 - `c3-the-circle.jpg`: the circle needs about 4 s of M (gameplay's 1.5 s is not merged). The arrow now reads as a notched head. After the map is put away the view is level, not at the sky.
