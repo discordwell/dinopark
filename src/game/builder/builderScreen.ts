@@ -315,14 +315,18 @@ export const mountBuilder: MountBuilder = (host) => {
   const left = createPanel(host.overlay, 'dp-left', onAction)
   const right = createPanel(host.overlay, 'dp-right', onAction)
 
+  /** The part goes out of hand; a click made with it that waits for the next view is placed first (round five: Esc straight after a click lost the click). */
+  const putDown = () => {
+    if (pick.putDown()) pickTool({ tool: 'inspect' })
+  }
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
-    if (e.code === 'Escape') pickTool({ tool: 'inspect' })
+    if (e.code === 'Escape') putDown()
     if (e.code === 'KeyR' && !e.repeat) setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
   }
   window.addEventListener('keydown', onKey)
   // A right click puts the part down, as Esc does.
-  const onMenu = () => pickTool({ tool: 'inspect' })
+  const onMenu = () => putDown()
   host.stage.renderer.domElement.addEventListener('contextmenu', onMenu)
 
   // ------------------------------------------------------------ the numbers that move
@@ -663,6 +667,7 @@ export const mountBuilder: MountBuilder = (host) => {
         drawn = false
         setCursor({ ...cursor, drag: [] })
       }
+      if (pick.putDownNow()) pickTool({ tool: 'inspect' })
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewCursor = cursor
@@ -700,7 +705,7 @@ export const mountBuilder: MountBuilder = (host) => {
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
       const arriving = view.round === 'betweenDays' || view.round === 'bridge'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, wayIn, arriving, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, wayIn, arriving, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
       drawCard(view)

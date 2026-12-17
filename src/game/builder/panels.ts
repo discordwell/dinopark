@@ -122,7 +122,7 @@ export const PANEL_CSS = `
 .dp-gauge.ok>div{background:var(--leaf)}
 .dp-big{font-size:22px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
 .dp-chips{display:flex;gap:4px;margin:6px 0}
-.dp-body button.more{display:block;margin:2px 0 0 auto;background:none;border-color:transparent;color:var(--dim);text-decoration:underline;padding:2px 0}
+.dp-body button.more{display:block;margin:2px 0 0 auto;min-width:9.5em;text-align:right;background:none;border-color:transparent;color:var(--dim);text-decoration:underline;padding:2px 0}
 .dp-chips>div{flex:1;background:#fffaea;border:1px solid var(--rule);border-radius:6px;padding:4px 6px}
 .dp-chips small{display:block;color:var(--dim);font-size:11px;font-weight:700}
 .dp-chips b{font-size:14px;font-variant-numeric:tabular-nums}
