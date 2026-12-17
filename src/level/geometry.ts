@@ -291,7 +291,8 @@ export function groundSpeedOf(park: Pick<ParkState, 'views' | 'stations'>, grid:
 export function spawnOf(door: Door, cellWorldMetres: number): BreachLevel['spawn'] {
   const at = cellCentreWorld(door.inside, cellWorldMetres)
   const out = cellCentreWorld(door.outside, cellWorldMetres)
-  return { at, yaw: Math.atan2(-(out.x - at.x), -(out.z - at.z)) }
+  // `+ 0` turns atan2's -0 (a door straight north) into 0, which a save keeps.
+  return { at, yaw: Math.atan2(-(out.x - at.x), -(out.z - at.z)) + 0 }
 }
 
 // ---------------------------------------------------------------- indexes

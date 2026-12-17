@@ -20,7 +20,7 @@ import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
 import { capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
-import { buildingDoor, cellCentre, levelNav } from './geometry.ts'
+import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
 import { buildingRefusals } from '../core/park/commands.ts'
 import { buildingCells } from '../core/park/footprint.ts'
 
@@ -436,6 +436,16 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(l.spawn.at).toEqual(cellCentre(l, l.bunker))
     const f = forward(l.spawn.yaw)
     expect(f.x * (cellX(l.door) - cellX(l.bunker)) + f.z * (cellY(l.door) - cellY(l.bunker))).toBeCloseTo(1, 6)
+  })
+
+  // Found by economy (R75's bigger parks): a spawn facing straight along an axis had yaw -0, which a
+  // save writes as 0, so a saved run differed from the played one.
+  test('a spawn facing straight north or south has yaw 0 or pi, never -0', () => {
+    for (const [inside, outside] of [[cell(5, 5), cell(5, 4)], [cell(5, 5), cell(5, 6)]] as const) {
+      const yaw = spawnOf({ inside, outside }, 24).yaw
+      expect(Object.is(yaw, -0), `door ${inside} to ${outside}`).toBe(false)
+      expect(JSON.parse(JSON.stringify(yaw))).toBe(yaw)
+    }
   })
 
   test('r78, r79: two lab packs, one crowd pack per $150M, one hunting pack per 20 risk, one per incident', () => {
