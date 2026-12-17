@@ -84,36 +84,62 @@ import { part } from './forms.ts'
 type LampBay = { g: T.Group; m: T.Material }
 const lightFields = new WeakMap<T.Material, T.MeshBasicMaterial>()
 
-function lightField(b: LampBay, pos: Vec, tint: string, width: number, height: number,
-  strength: number, surface: 'halo' | 'floor' | 'wall' | 'side', rectangular = false) {
+function lightField(
+  b: LampBay,
+  pos: Vec,
+  tint: string,
+  width: number,
+  height: number,
+  strength: number,
+  surface: 'halo' | 'floor' | 'wall' | 'side',
+  rectangular = false,
+) {
   let mat = lightFields.get(b.m)
   if (!mat) {
     mat = new T.MeshBasicMaterial({
-      vertexColors: true, transparent: true, blending: T.AdditiveBlending,
-      side: T.DoubleSide, depthWrite: false, toneMapped: false,
+      vertexColors: true,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      side: T.DoubleSide,
+      depthWrite: false,
+      toneMapped: false,
     })
     mat.forceSinglePass = true
     mat.onBeforeCompile = (shader) => {
-      shader.vertexShader = 'attribute vec4 field; attribute float reach; varying vec2 lampUV; varying vec2 profile;\n' +
-        shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      shader.vertexShader =
+        'attribute vec4 field; attribute float reach; varying vec2 lampUV; varying vec2 profile;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
           lampUV = uv * 2. - 1.;
           profile = field.zw;
-          mvPosition.xyz += mat3(modelViewMatrix) * normal * reach;
-          mvPosition.xy += lampUV * field.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
-          gl_Position = projectionMatrix * mvPosition;`)
+          mat3 fixtureBasis = mat3(modelMatrix);
+          #ifdef USE_INSTANCING
+            fixtureBasis *= mat3(instanceMatrix);
+          #endif
+          mvPosition.xyz += mat3(viewMatrix) * fixtureBasis * normal * reach;
+          mvPosition.xy += lampUV * field.xy * vec2(length(fixtureBasis[0]), length(fixtureBasis[1]));
+          gl_Position = projectionMatrix * mvPosition;`,
+        )
       shader.fragmentShader = 'varying vec2 lampUV; varying vec2 profile;\n' +
-        shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
           float d = mix(length(lampUV), max(abs(lampUV.x),abs(lampUV.y)),profile.y);
           float penumbra = mix(exp(-3.5*d*d),1.,profile.y*.52) * (1.-smoothstep(.58,1.,d));
-          diffuseColor.a *= min(1.,profile.x*penumbra);`)
-          .replace('#include <fog_fragment>', `#ifdef USE_FOG
+          diffuseColor.a *= min(1.,profile.x*penumbra);`,
+        )
+          .replace(
+            '#include <fog_fragment>',
+            `#ifdef USE_FOG
             // Bright air masks the halo in daylight. Fog attenuates a signal without tinting its halo grey.
             float daylight = smoothstep(.10,.58,dot(fogColor,vec3(.21,.72,.07)));
             gl_FragColor.a *= mix(1.,.14,daylight);
             #ifdef FOG_EXP2
               gl_FragColor.a *= exp(-.26 * fogDensity * max(0.,vFogDepth));
             #endif
-          #endif`)
+          #endif`,
+          )
     }
     lightFields.set(b.m, mat)
   }
@@ -146,15 +172,29 @@ export function halo(b: LampBay, pos: Vec, tint: string, diameter: number, stren
 }
 
 /** Soft pool on the receiving surface. A doorway can project a rectangular footprint. */
-export function spill(b: LampBay, pos: Vec, tint: string, width: number, height: number,
-  strength = .55, surface: 'floor' | 'wall' | 'side' = 'floor', rectangular = false) {
+export function spill(
+  b: LampBay,
+  pos: Vec,
+  tint: string,
+  width: number,
+  height: number,
+  strength = .55,
+  surface: 'floor' | 'wall' | 'side' = 'floor',
+  rectangular = false,
+) {
   return lightField(b, pos, tint, width, height, strength, surface, rectangular)
 }
 
 /** Modelled opal lens, with a hot centre band and darker shoulder so the globe keeps its volume. */
-export function signalLens(b: LampBay & { luminous: T.Material }, pos: Vec, tint: string, radius: number, height: number) {
+export function signalLens(
+  b: LampBay & { luminous: T.Material },
+  pos: Vec,
+  tint: string,
+  radius: number,
+  height: number,
+) {
   const profile = [[.75, -.5], [1, -.32], [1, .19], [.76, .42], [.36, .50], [0, .50]]
-  const geo = new T.LatheGeometry(profile.map(([r,y]) => new T.Vector2(r! * radius, y! * height)), 12)
+  const geo = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r! * radius, y! * height)), 12)
   const lens = part(b.g, b.luminous, geo, tint, pos)
   const colors = geo.getAttribute('color'), points = geo.getAttribute('position'), color = new T.Color(tint)
   for (let i = 0; i < colors.count; i++) {
@@ -167,38 +207,72 @@ export function signalLens(b: LampBay & { luminous: T.Material }, pos: Vec, tint
 
 /** Bake local fixture falloff into the shell's finish. The bay can be cloned or rotated as a unit. */
 export function fixturePools(material: T.MeshStandardMaterial, lamps: {
-  pos: Vec; tint: string; reach: Vec; gain: number
+  pos: Vec
+  tint: string
+  reach: Vec
+  gain: number
 }[], ambient: number) {
   const previous = material.onBeforeCompile
   const fills = lamps.map(({ pos, tint, reach, gain }) => {
     const colour = new T.Color(tint).multiplyScalar(gain)
     return `{
-      vec3 d = (fixturePosition - vec3(${pos.map(v => v.toFixed(3))})) / vec3(${reach.map(v => v.toFixed(3))});
-      outgoingLight += diffuseColor.rgb * vec3(${colour.toArray().map(v => v.toFixed(4))}) * exp(-dot(d,d)*2.);
+      vec3 d = (fixturePosition - vec3(${pos.map((v) => v.toFixed(3))})) / vec3(${reach.map((v) => v.toFixed(3))});
+      outgoingLight += diffuseColor.rgb * vec3(${colour.toArray().map((v) => v.toFixed(4))}) * exp(-dot(d,d)*2.)
+        * smoothstep(-.04,.32,dot(normalize(fixtureNormal),normalize(vec3(${
+      pos.map((v) => v.toFixed(3))
+    })-fixturePosition)));
     }`
   }).join('\n')
   material.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer)
-    shader.vertexShader = 'varying vec3 fixturePosition;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nfixturePosition=position;')
-    shader.fragmentShader = 'varying vec3 fixturePosition;\n' + shader.fragmentShader.replace(
-      '#include <opaque_fragment>', `outgoingLight *= ${ambient.toFixed(3)};\n${fills}\n#include <opaque_fragment>`)
+    shader.vertexShader = 'varying vec3 fixturePosition; varying vec3 fixtureNormal;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nfixturePosition=position; fixtureNormal=normal;',
+    )
+    shader.fragmentShader = 'varying vec3 fixturePosition; varying vec3 fixtureNormal;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `outgoingLight *= ${ambient.toFixed(3)};\n${fills}\n#include <opaque_fragment>`,
+      )
   }
   // Different rooms have different fixture positions; Three caches shader programs across materials.
   material.customProgramCacheKey = () => 'fixture-pools:' + ambient + fills
 }
 
 /** Opal architectural glass transmits more light near the fixture. Bake the gradient before batching. */
-export function glowingPane(b: LampBay & { luminous: T.Material }, geo: T.BufferGeometry, pos: Vec,
-  sill: string, crown: string) {
+export function glowingPane(
+  b: LampBay & { luminous: T.Material },
+  geo: T.BufferGeometry,
+  pos: Vec,
+  sill: string,
+  crown: string,
+) {
   const mesh = part(b.g, b.luminous, geo, sill, pos), points = geo.getAttribute('position')
   geo.computeBoundingBox()
   const bounds = geo.boundingBox!, bottom = bounds.min.y, height = bounds.max.y - bottom
   const low = new T.Color(sill), high = new T.Color(crown), color = new T.Color()
   const pigment = geo.getAttribute('color')
-  for (let i=0; i<points.count; i++) {
-    color.lerpColors(low,high,(points.getY(i)-bottom)/height)
-    pigment.setXYZ(i,color.r,color.g,color.b)
+  for (let i = 0; i < points.count; i++) {
+    color.lerpColors(low, high, (points.getY(i) - bottom) / height)
+    pigment.setXYZ(i, color.r, color.g, color.b)
   }
   return mesh
+}
+
+/** A high-radiance face still has a coloured core after the surrounding housing is lost in storm fog. */
+export function buildingEmitter() {
+  const mat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <fog_fragment>',
+      `
+      #if defined(USE_FOG) && defined(FOG_EXP2)
+        float opticalDepth = .44 * fogDensity * vFogDepth;
+        gl_FragColor.rgb = mix(fogColor,gl_FragColor.rgb,exp(-opticalDepth*opticalDepth));
+      #else
+        #include <fog_fragment>
+      #endif`,
+    )
+  }
+  return mat
 }
