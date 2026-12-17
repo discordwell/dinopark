@@ -271,7 +271,7 @@ describe('the truce on screen', () => {
     expect(viewOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })).toMatchObject({ clip: 'idle', facing: expect.closeTo(toYou) })
     expect(viewOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.2), facing: expect.closeTo(toYou) })
     const apex = { ...raptor, kind: 'tyrannosaurus' as const, pack: null, mode: 'rest' as const }
-    expect(viewOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.5) })
+    expect(viewOf(apex, { state: 'warning', seconds: TRUCE.wakeWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.5) })
     // The companion's warning runs on its clock, so a pack shows it rising together, standing or shadowing; an attack keeps its own clip.
     const compy = { ...raptor, kind: 'compy' as const, mode: 'stalk' as const }
     const companion = { companion: { ...b.companion, seconds: COMPANION.warnSeconds + 0.3, stage: 'warning' as const } }
