@@ -114,6 +114,34 @@ export const FAR_LIGHTS = {
  * metres and fades out by `reach`; `gapsNear` dashes within FAR_LIGHTS.sizes[0][0] metres, `gapsFar`
  * beyond; `value` its brightness, dimmed by up to `flicker` at `flickerHz`.
  */
+/**
+ * R90 and art/doors ("Doors at night"): the strongpoint's door carries a lamp per relay the way out
+ * needs, red while dead and white once on, at most `lamps` of them; its variant is
+ * `variantPerLamp * count + mask` (bit 0 the leftmost lamp seen from outside). With more relays than
+ * lamps, each lamp stands for every `lamps`-th relay and is white only when all of them are on, so
+ * a door with every lamp white is a door that opens.
+ */
+export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
+
+/**
+ * art/doors: a pen's gate at night is drawn as variant `nightVariant + penNumber` (numbered posts, open
+ * with tracks leading out, shut with a locking seam), the builder's day gate as `penNumber`.
+ */
+export const PEN_GATE = { nightVariant: 100 } as const
+
+/**
+ * art/left: a staffed station's room shows its first waiting member by roster index (0 to 5); while
+ * you are still inside after they joined you, the room after the pickup is `afterPickup + index` (the
+ * rack with its empty hook, the radio, their portrait).
+ */
+export const STATION_ROOM = { afterPickup: 6 } as const
+
+/**
+ * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
+ * `clearMetres` beyond their own footprint off any fixture already standing there.
+ */
+export const LEFT_NIGHT = { pavingY: 0.02, clearMetres: 1.5 } as const
+
 export const HAND_LAMP = {
   at: [0.85, 1.95, 1.9],
   halfWidth: 1.4,

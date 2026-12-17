@@ -8,7 +8,7 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, PEN_GATE, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -17,7 +17,7 @@ import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView, manRoute } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute, strongpointDoor } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -441,6 +441,9 @@ describe("the pen's number", () => {
     const s = breachScenery(level, park)
     for (const pen of park.pens) {
       expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
+      // art/doors: the night gate carries the same number on its posts.
+      const gate = s.entities.find((e) => e.key === `pen:${pen.id}:gate`)
+      if (gate) expect(gate.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
     }
   })
 })
@@ -494,8 +497,10 @@ describe('dark stations', () => {
     expect(view(false).hud.map?.route).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
     // The ink does not change as the night goes; the station's panes do.
     expect(view(true).hud.map?.route).toEqual(view(false).hud.map?.route)
-    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
+    // art/doors: people in it and no power is its own shell, a face at the grille and a lamp moving behind it.
+    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('unpowered')
     expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
+    expect(keyed(view(true), `station:${st.cell}`)?.variant).toBe(st.waiting[0])
     // People in it and no power: a hand-lamp behind the shutters; lit once the relay is on; none in an empty one.
     const handLamp = (v: ReturnType<typeof view>) => v.lamps.some((l) => l.key === `handlamp:${st.cell}`)
     expect(handLamp(view(false))).toBe(true)
@@ -504,5 +509,20 @@ describe('dark stations', () => {
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
+  })
+
+  // R90 and art/doors: the strongpoint's door shows a lamp per relay it waits for, white once that relay is on.
+  test('R90: the strongpoint\'s lamps are the relays the way out needs; every lamp white is the door open', () => {
+    expect(strongpointDoor([false, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2)
+    expect(strongpointDoor([true, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 1)
+    expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
+    // Ten relays on six lamps: nine on leaves one lamp red, so the door that will not open never shows all white.
+    const ten = Array.from({ length: 10 }, (_, i) => i !== 7)
+    const variant = strongpointDoor(ten)
+    expect(Math.floor(variant / STRONGPOINT_DOOR.variantPerLamp)).toBe(STRONGPOINT_DOOR.lamps)
+    expect(variant % STRONGPOINT_DOOR.variantPerLamp).toBe(0b111111 & ~(1 << (7 % STRONGPOINT_DOOR.lamps)))
+    expect(strongpointDoor(ten.map(() => true)) % STRONGPOINT_DOOR.variantPerLamp).toBe(0b111111)
+    const v = breachView(withBreach({}), [])
+    expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(act.breach.relaysOn))
   })
 })

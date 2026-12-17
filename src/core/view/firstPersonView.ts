@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, RELAY_LOOK, STAMP, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, PEN_GATE, RELAY_LOOK, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -146,7 +146,9 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
         out.push(entity(`pen:${pen.id}:debris`, 'prop.debris', point(alongX, gateAlong + gateWidth / 2, fixed), { facing }))
       }
       // Each cell of the edge keeps a displaced bay with its alarm lamp; the rest is down. No collider stands here (r69).
+      // art/doors: not the bay across the open gate, which hid it (the stranger's frame 08, a lone post with a hanging red arm).
       for (let i = 0; i < side; i++) {
+        if (edge === gateEdge && Math.abs(from + (i + 0.5) * m - gateAlong) < gateWidth / 2) continue
         out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))
       }
       continue
@@ -164,7 +166,7 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', point(gateFixed.alongX, gateAlong, gateFixed.fixed), {
     facing: EDGE_FACING[gateEdge],
     clip: state === 'held' ? 'closed' : 'open',
-    variant: penNumber(pen.id),
+    variant: PEN_GATE.nightVariant + penNumber(pen.id),
   }))
   return out
 }
@@ -405,7 +407,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R42, R56: the map in your hands is the builder's picture of this park.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
   const cables = relayRigs(level, park).flatMap((r) => (r.cable ? [r.cable] : []))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
 }
 
 // ---------------------------------------------------------------- the breach: the frame
@@ -787,6 +789,36 @@ export function stationStaffed(level: BreachLevel, b: BreachState, cell: SiteCel
  * R88: a station is `staffed` (power and someone in it: lit, a rifle to give), `waiting` (someone in it
  * and no power yet, R74: shut, a hand-lamp behind the shutters) or `empty` (nobody: shut and dark, R60).
  */
+/**
+ * R90, art/doors: the strongpoint's variant for the relays the way out needs (`on`, in level order): a
+ * lamp each, at most STRONGPOINT_DOOR.lamps; with more relays, lamp k stands for relays k, k + lamps,
+ * and so on, and is white only when all of them are on, so every lamp white is the door open.
+ */
+export function strongpointDoor(on: readonly boolean[]): number {
+  const n = Math.max(1, Math.min(STRONGPOINT_DOOR.lamps, on.length))
+  let mask = 0
+  for (let k = 0; k < n; k++) if (on.length > 0 && on.every((lit, i) => i % n !== k || lit)) mask |= 1 << k
+  return STRONGPOINT_DOOR.variantPerLamp * n + mask
+}
+
+/**
+ * R79, R88, art/left: how a station's shell reads. Staffed: its lit room with its first waiting member
+ * (the roster index is the variant). Waiting for power: shut, a face at the grille and a hand-lamp
+ * moving behind it (`unpowered`, its 5 s cycle on the night's clock). Empty: shut and dark. While you
+ * are still inside after the pickup, the room keeps its light and shows the hook you took the rifle
+ * from and the portrait of who joined you (STATION_ROOM.afterPickup + index).
+ */
+function stationLook(st: BreachLevel['stations'][number], state: 'staffed' | 'waiting' | 'empty', b: BreachState): Partial<EntityView> {
+  const waiting = b.waiting.find((w) => w.station === st.cell)?.members ?? []
+  if (b.player.inside === st.cell) {
+    const joined = st.waiting.find((id) => b.withYou.includes(id))
+    if (joined !== undefined && (state !== 'staffed' || waiting.length === 0)) return { clip: 'staffed', variant: STATION_ROOM.afterPickup + joined }
+  }
+  if (state === 'staffed') return { clip: 'staffed', variant: waiting[0] ?? 0 }
+  if (state === 'waiting') return { clip: 'unpowered', clipTime: b.tick / TICK_HZ }
+  return { clip: 'empty' }
+}
+
 export function stationState(level: BreachLevel, b: BreachState, cell: SiteCell): 'staffed' | 'waiting' | 'empty' {
   if (stationStaffed(level, b, cell)) return 'staffed'
   const people = (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
@@ -886,7 +918,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
   }
   const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
-  entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
+  // R90: the door's lamps, red to white, and its bar, facing its doorway.
+  const sp = centreOf(level.strongpoint, m)
+  const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
+    clip: allOn ? 'open' : 'closed',
+    variant: strongpointDoor(level.relays.map((_, i) => b.relaysOn[i] ?? false)),
+    facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
+  }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
   // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
   if (b.ending?.kind === 'escape' || allOn) {
@@ -947,7 +986,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const staffed = stationStaffed(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), { clip: staffed ? 'staffed' : 'empty' }))
+    const state = stationState(level, b, st.cell)
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(st, state, b)))
     if (!staffed) continue
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
