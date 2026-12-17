@@ -37,8 +37,10 @@ export function drawLevel(park: PublicPark, risk: RiskRecord, seed: Seed): Level
 /** The generator with some draws given (a test's injected draws); the rest come from `drawLevel`. */
 export function generateWithDraws(park: PublicPark, risk: RiskRecord, seed: Seed, given: Partial<LevelDraws>): BreachLevel {
   const ctx = readPark(park, risk)
-  const draws: LevelDraws = { ...drawsFor(ctx, seed), ...given }
-  return build(ctx, seed, draws)
+  const drawn = drawsFor(ctx, seed)
+  // A given list of tie rolls shorter than the pens that need one is finished from the seed.
+  const ties = given.ties ? [...given.ties, ...drawn.ties.slice(given.ties.length)] : drawn.ties
+  return build(ctx, seed, { ...drawn, ...given, ties })
 }
 
 // ---------------------------------------------------------------- step 1: what the park says
@@ -127,11 +129,20 @@ function drawsFor(ctx: ParkRead, seed: Seed): LevelDraws {
 
 const CELLS = SITE.width * SITE.height
 
+type Adjacency = readonly (readonly { readonly to: SiteCell; readonly cost: number }[])[]
+
 interface Site {
   readonly grid: readonly CellKind[]
   readonly doors: ReturnType<typeof buildingDoors>
-  /** Per cell, from it: the cells one step away and what the step costs. */
-  readonly adj: readonly (readonly { readonly to: SiteCell; readonly cost: number }[])[]
+  /** Per cell, from it: the cells one step away and what the step costs, over the whole site. */
+  readonly adj: Adjacency
+  /**
+   * The same over the park's own network only: the walk, service roads, stations, building doors
+   * and open keeper tunnels. Section 4's worked numbers (Dana "10 cells from the door", the
+   * sprawling park's 12 and 6, the tours of 26 and 33 cells) are all measured along it, so the
+   * generator's walking distances use it first and the whole site only for a cell off it.
+   */
+  readonly netAdj: Adjacency
 }
 
 function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { readonly tunnels: BreachLevel['tunnels'] } {
@@ -210,7 +221,12 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
     return { pen: t.pen, labDoor, hatch, lengthCells, open }
   })
   for (const list of adj) list.sort((a, b) => a.to - b.to)
-  return { grid, doors, adj, tunnels }
+  const network = new Set<SiteCell>([...networkCells(park), ...park.stations])
+  for (const d of Object.values(doors)) network.add(d.inside).add(d.outside)
+  for (const v of park.views) if (v.kind === 'glass') for (const c of v.cells) network.add(c)
+  for (const t of tunnels) if (t.open) network.add(t.labDoor).add(t.hatch)
+  const netAdj = adj.map((list, a) => (network.has(a as SiteCell) ? list.filter((e) => network.has(e.to)) : []))
+  return { grid, doors, adj, netAdj, tunnels }
 }
 
 interface Paths {
@@ -219,7 +235,7 @@ interface Paths {
 }
 
 /** Dijkstra over the site's cells. Ties go to the lower cell index, both in the order cells settle and in the step a path takes. */
-function pathsFrom(site: Site, source: SiteCell): Paths {
+function pathsFrom(adj: Adjacency, source: SiteCell): Paths {
   const dist = new Float64Array(CELLS).fill(Infinity)
   const prev = new Int32Array(CELLS).fill(-1)
   const done = new Uint8Array(CELLS)
@@ -229,7 +245,7 @@ function pathsFrom(site: Site, source: SiteCell): Paths {
     for (let i = 0; i < CELLS; i++) if (!done[i] && dist[i] !== Infinity && (u < 0 || (dist[i] as number) < (dist[u] as number))) u = i
     if (u < 0) break
     done[u] = 1
-    for (const { to, cost } of site.adj[u] ?? []) {
+    for (const { to, cost } of adj[u] ?? []) {
       const d = (dist[u] as number) + cost
       if (d < (dist[to] as number) || (d === dist[to] && u < (prev[to] as number))) {
         dist[to] = d
@@ -270,56 +286,71 @@ interface Tour {
 }
 
 /**
- * Held-Karp: the cheapest order from `start` through every waypoint to `end`. Past
- * LEVEL.heldKarpMaxWaypoints it falls back to nearest-first.
+ * Held-Karp: the cheapest order from the start through every waypoint (0..n-1) to the end. Among
+ * orders of equal cost it takes the one whose waypoints, read in visiting order, have the lowest
+ * `rank` first; the generator ranks relays by their moments' order on the walk, so a tie walks the
+ * park in the guests' order. Past LEVEL.heldKarpMaxWaypoints it falls back to nearest-first.
  */
-function cheapestOrder(n: number, fromStart: (j: number) => number, between: (i: number, j: number) => number, toEnd: (j: number) => number): number[] {
+function cheapestOrder(
+  n: number,
+  fromStart: (j: number) => number,
+  between: (i: number, j: number) => number,
+  toEnd: (j: number) => number,
+  rank: (j: number) => number,
+): number[] {
+  const all = Array.from({ length: n }, (_, i) => i).sort((a, b) => rank(a) - rank(b))
   if (n === 0) return []
   if (n > LEVEL.heldKarpMaxWaypoints) {
-    const left = new Set(Array.from({ length: n }, (_, i) => i))
     const out: number[] = []
+    const left = new Set(all)
     let at = -1
     while (left.size > 0) {
+      const cost = (j: number): number => (at < 0 ? fromStart(j) : between(at, j))
       let best = -1
-      for (const j of left) {
-        const c = at < 0 ? fromStart(j) : between(at, j)
-        if (best < 0 || c < (at < 0 ? fromStart(best) : between(at, best))) best = j
-      }
+      for (const j of left) if (best < 0 || cost(j) < cost(best)) best = j
       out.push(best)
       left.delete(best)
       at = best
     }
     return out
   }
+  // rest[mask * n + j]: the cheapest way on from j, having visited `mask` (j in it), to the end.
   const full = (1 << n) - 1
-  const cost = new Float64Array((full + 1) * n).fill(Infinity)
-  const parent = new Int8Array((full + 1) * n).fill(-1)
-  for (let j = 0; j < n; j++) cost[(1 << j) * n + j] = fromStart(j)
-  for (let mask = 1; mask <= full; mask++) {
+  const rest = new Float64Array((full + 1) * n).fill(Infinity)
+  for (let j = 0; j < n; j++) rest[full * n + j] = toEnd(j)
+  for (let mask = full - 1; mask > 0; mask--) {
     for (let j = 0; j < n; j++) {
-      const here = cost[mask * n + j] as number
-      if (!(mask & (1 << j)) || here === Infinity) continue
+      if (!(mask & (1 << j))) continue
+      let best = Infinity
       for (let k = 0; k < n; k++) {
         if (mask & (1 << k)) continue
-        const next = mask | (1 << k)
-        const c = here + between(j, k)
-        if (c < (cost[next * n + k] as number)) {
-          cost[next * n + k] = c
-          parent[next * n + k] = j
-        }
+        const c = between(j, k) + (rest[(mask | (1 << k)) * n + k] as number)
+        if (c < best) best = c
       }
+      rest[mask * n + j] = best
     }
   }
-  let last = 0
-  for (let j = 1; j < n; j++) if ((cost[full * n + j] as number) + toEnd(j) < (cost[full * n + last] as number) + toEnd(last)) last = j
+  // Walk forward, taking at each step the lowest-ranked waypoint that keeps the total cheapest.
   const out: number[] = []
-  for (let mask = full, j = last; j >= 0; ) {
-    out.push(j)
-    const p = parent[mask * n + j] as number
-    mask &= ~(1 << j)
-    j = p
+  let mask = 0
+  let at = -1
+  while (mask !== full) {
+    let pick = -1
+    let pickCost = Infinity
+    for (const k of all) {
+      if (mask & (1 << k)) continue
+      const c = (at < 0 ? fromStart(k) : between(at, k)) + (rest[(mask | (1 << k)) * n + k] as number)
+      if (c < pickCost) {
+        pick = k
+        pickCost = c
+      }
+    }
+    if (pick < 0) pick = all.find((k) => !(mask & (1 << k))) as number
+    out.push(pick)
+    mask |= 1 << pick
+    at = pick
   }
-  return out.reverse()
+  return out
 }
 
 /** Table 3.7's estimate in minutes. */
@@ -340,7 +371,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const animals: LevelAnimal[] = ctx.pens.map((pen) => {
     const d = decide(ctx, pen)
     if (d !== 'roll') return d
-    const roll = draws.ties[tie++] ?? 1
+    const roll = draws.ties[tie++] ?? LEVEL.tieLooseBelow
     return roll < LEVEL.tieLooseBelow
       ? { pen: pen.id, species: pen.species, state: 'loose', cause: { kind: 'fence', pen: pen.id } }
       : { pen: pen.id, species: pen.species, state: 'held', cause: null }
@@ -352,16 +383,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const site = buildSite(ctx, animals)
   const { grid, doors } = site
   const door = doors.bunker.outside
-  const memo = new Map<SiteCell, Paths>()
-  const from = (c: SiteCell): Paths => {
+  const memo = new Map<SiteCell, { readonly net: Paths; readonly all: Paths }>()
+  const pathsAt = (c: SiteCell): { readonly net: Paths; readonly all: Paths } => {
     let p = memo.get(c)
     if (!p) {
-      p = pathsFrom(site, c)
+      p = { net: pathsFrom(site.netAdj, c), all: pathsFrom(site.adj, c) }
       memo.set(c, p)
     }
     return p
   }
-  const walking = (a: SiteCell, b: SiteCell): number => from(a).dist[b] as number
+  /** Walking from `a` to `b`: along the network when it joins them, else across the site. */
+  const leg = (a: SiteCell, b: SiteCell): Paths => {
+    const p = pathsAt(a)
+    return p.net.dist[b] !== Infinity ? p.net : p.all
+  }
+  const walking = (a: SiteCell, b: SiteCell): number => leg(a, b).dist[b] as number
 
   // Step 5: territories of loose large animals other than the headline (r70).
   const territories = animals
@@ -406,7 +442,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // Step 7: candidate relays, one per moment; each exhibit's best moment is its `exhibit` relay.
   const views = new Map(park.views.map((v) => [v.id, v]))
   const best = new Map<PenId, number>()
-  for (const m of ctx.ratings.moments) {
+  for (const m of [...ctx.ratings.moments].sort((a, b) => a.order - b.order)) {
     const b = best.get(m.pen)
     const bm = ctx.ratings.moments.find((x) => x.order === b)
     if (!bm || m.thrill > bm.thrill) best.set(m.pen, m.order)
@@ -446,11 +482,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
       (j) => walking(door, (points[j] as { cell: SiteCell }).cell),
       (i, j) => walking((points[i] as { cell: SiteCell }).cell, (points[j] as { cell: SiteCell }).cell),
       (j) => walking((points[j] as { cell: SiteCell }).cell, strongpoint),
+      (j) => points[j]?.relay?.order ?? candidates.length + (points[j]?.cell ?? 0),
     ).map((j) => points[j] as { cell: SiteCell; relay: Candidate | null })
     const cells: SiteCell[] = [door]
     let at = door
     for (const stop of [...order.map((o) => o.cell), strongpoint]) {
-      cells.push(...routeTo(from(at), stop).slice(1))
+      cells.push(...routeTo(leg(at, stop), stop).slice(1))
       at = stop
     }
     const steps = cells.length - 1
