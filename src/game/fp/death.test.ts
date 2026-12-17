@@ -1,0 +1,105 @@
+/**
+ * Regression (2026-12-17, the first stranger's night, deaths 1 to 6): a death reloaded the save on
+ * the same tick, so the last thing seen was the frame before the hit; a compy leaping from about
+ * three metres was below the bottom of the frame, and nobody saw what killed them. R80: the last
+ * sight is held, turned to the animal that hit you, then one red beat, then the restart.
+ */
+import { describe, expect, it } from 'vitest'
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
+import { WAKE } from '../../core/data/breach.ts'
+import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
+import { aimAt, createDeathBeat, killerOf, thrownTo } from './death.ts'
+
+const entity = (key: string, asset: EntityView['asset'], x: number, z: number, clip: EntityView['clip']): EntityView =>
+  ({ key, asset, at: { x, y: 0, z }, facing: 0, clip, clipTime: 0.2, scale: 1, length: null, tint: 'none' })
+
+// You walk north (yaw 0 faces -z), eye level; a compy lands at you 2.2 m ahead and a little right,
+// another feeds further off, and a lamp post stands nearer than both.
+const compy = entity('actor:3', 'animal.compy', 0.5, -2.2, 'leap')
+const view = (reloads: number, entities: readonly EntityView[]): FirstPersonView => ({
+  camera: { at: { x: 0, y: 1.65, z: 0 }, yaw: 0, pitch: 0, fovDegrees: NIGHT_PRINT.fovDegrees, walked: 0, hitSecondsAgo: null },
+  entities,
+  lamps: [],
+  lighting: 'breachNight',
+  rain: false,
+  hud: { reloads, prompt: null, hold: null, caption: null, map: null, detail: [] } as unknown as HudView,
+  sounds: [],
+  moments: [],
+  glints: [],
+  opening: null,
+})
+const before = view(0, [entity('lamp:1', 'prop.lamp', 0.5, -1, 'on'), entity('actor:9', 'animal.compy', -5, -6, 'eat'), compy, entity('held:hands', 'fp.hands', 0, 0, 'idle')])
+const restart = view(1, [entity('held:hands', 'fp.hands', 0, 0, 'idle')])
+
+/** Degrees below (negative) or above the frame's centre line that the middle of `e` lies, seen with `pitch`. */
+const offCentre = (pitch: number, e: EntityView) => {
+  const d = Math.hypot(e.at.x, e.at.z)
+  const middle = assetSpec(e.asset).size[1] * DEATH_BEAT.aimHeight
+  return (Math.atan2(middle - 1.65, d) - pitch) * (180 / Math.PI)
+}
+
+describe('R80: you see what kills you', () => {
+  it('the compy landing at 2.2 m was below the level frame, and the beat puts it at the centre', () => {
+    const half = NIGHT_PRINT.fovDegrees / 2
+    // The bug: at eye height the compy's whole body is below the bottom of the frame.
+    expect(offCentre(0, { ...compy, scale: 1 })).toBeLessThan(-half)
+    expect(killerOf(before)?.key).toBe('actor:3')
+    // The stand scene's charge (2026-12-17): compies crouched at your feet were taken for the killer of a triceratops' charge.
+    const crouched = entity('actor:6', 'animal.compy', 0.2, -0.1, 'attack')
+    const charging = entity('actor:1', 'animal.triceratops', 0, -2.1, 'charge')
+    expect(killerOf({ ...before, entities: [crouched, charging] })?.key).toBe('actor:1')
+    const aim = aimAt(before.camera.at, compy)
+    expect(Math.abs(offCentre(aim.pitch, compy))).toBeLessThan(0.01)
+  })
+
+  // Round four's replay: the killer was guessed from clips; the rules now name it (the hit's `by`).
+  it('the beat turns to the animal the rules name, though another is surer by its clip', () => {
+    const feeding = entity('actor:9', 'animal.compy', -5, -6, 'eat')
+    expect(killerOf(before, 'actor:9')).toEqual(feeding)
+    expect(killerOf(before, 'actor:77')?.key).toBe('actor:3')
+    const beat = createDeathBeat()
+    beat.frame(before, 1 / 30)
+    let frame = beat.frame({ ...restart, killedBy: 'actor:9' }, 1 / 30)
+    for (let t = 0; t < DEATH_BEAT.turnSeconds + 0.1; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
+    expect(frame.view.camera.yaw).toBeCloseTo(aimAt(thrownTo(before, feeding), feeding).yaw, 5)
+  })
+
+  // The charge at arm's length (2026-12-17, the stand scene): the turn to a triceratops 1 m off was a grey wall.
+  it('the eye is thrown back until a large animal fits the frame, and stays where it is for a small one', () => {
+    const tri = entity('actor:5', 'animal.triceratops', 0, -1, 'charge')
+    const to = thrownTo(before, tri)
+    const d = Math.hypot(to.x - tri.at.x, to.z - tri.at.z)
+    const height = assetSpec('animal.triceratops').size[1]
+    // Its whole height inside the frame's.
+    expect(2 * Math.atan(height / 2 / d) * (180 / Math.PI)).toBeLessThan(NIGHT_PRINT.fovDegrees)
+    expect(thrownTo(before, compy)).toEqual(before.camera.at)
+  })
+
+  it('a death holds the last sight turned to the killer, then a red beat on the restart, then the restart alone', () => {
+    const beat = createDeathBeat()
+    expect(beat.frame(before, 1 / 30)).toEqual({ view: before, red: 0, beat: false })
+    const first = beat.frame(restart, 1 / 30)
+    expect(first.beat).toBe(true)
+    expect(first.view.entities.map((e) => e.key)).toContain('actor:3')
+    expect(first.view.entities.some((e) => e.key.startsWith('held:'))).toBe(false)
+    let frame = first
+    for (let t = 0; t < DEATH_BEAT.turnSeconds + 0.1; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
+    const aim = aimAt(before.camera.at, compy)
+    expect(frame.view.camera.pitch).toBeCloseTo(aim.pitch, 5)
+    expect(frame.view.camera.yaw).toBeCloseTo(aim.yaw, 5)
+    // The leap runs on, so it lands in view.
+    expect(frame.view.entities.find((e) => e.key === 'actor:3')!.clipTime).toBeGreaterThan(compy.clipTime + DEATH_BEAT.turnSeconds)
+    while (frame.beat) frame = beat.frame(restart, 1 / 30)
+    expect(frame.view).toBe(restart)
+    // The rules hold your input for as long (WAKE): the screen's beat is theirs.
+    const timed = createDeathBeat()
+    timed.frame(before, 1 / 30)
+    let frames = 1
+    while (timed.frame(restart, 1 / 30).beat) frames++
+    expect(frames / 30).toBeCloseTo(WAKE.holdSeconds, 1)
+    expect(frame.red).toBeGreaterThan(0.9)
+    for (let t = 0; t < WAKE.redSeconds; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
+    expect(frame).toEqual({ view: restart, red: 0, beat: false })
+  })
+})
