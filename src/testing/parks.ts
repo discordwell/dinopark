@@ -206,7 +206,10 @@ export const cellXY = (cell: SiteCell): XY => [cellX(cell), cellY(cell)]
 
 /**
  * Seat-a's thrill-seeker, unchanged by R1. Stops follow seat-a's moment table: stegosaurus deck,
- * stegosaurus platform, two dilophosaurus platforms, the T. rex glass, the T. rex deck (finale).
+ * stegosaurus platform, the dilophosaurus platforms at (15, 12) then (12, 11), the T. rex glass
+ * west to east, the T. rex deck (finale). This walk gives exactly the table's reveals and its one
+ * lull when a moment's walk index is its cell's (a glass tunnel's: its middle cell), as in
+ * seat-a's sim/ratings.mjs.
  * Tiers: stegosaurus wire (loose by fence in section 9), dilophosaurus electric, T. rex moat (the
  * fear column of seat-a's table gives 2.9, 5.0, 9.0 and 6.5 only with these). Roster, risk acts,
  * operations and the IPO are section 9's; the errands' members are not named there (Reyes, Okafor,
@@ -236,12 +239,12 @@ export const THRILL_SEEKER: ParkPlan = {
   views: [
     { kind: 'deck', pen: 0, cells: [[13, 11]] },
     { kind: 'platform', pen: 0, cells: [[9, 10]] },
-    { kind: 'platform', pen: 1, cells: [[12, 11]] },
     { kind: 'platform', pen: 1, cells: [[15, 12]] },
+    { kind: 'platform', pen: 1, cells: [[12, 11]] },
     { kind: 'glass', pen: 2, cells: [[16, 12], [17, 12], [18, 12], [19, 12], [20, 12]] },
     { kind: 'deck', pen: 2, cells: [[15, 14]] },
   ],
-  walk: [[10, 17], [10, 11], [13, 11], [9, 11], [9, 10], [9, 11], [15, 11], [15, 12], [21, 12], [21, 11], [15, 11], [15, 15], [10, 15], [10, 17]],
+  walk: [[10, 17], [10, 11], [13, 11], [9, 11], [9, 10], [9, 11], [15, 11], [15, 12], [15, 11], [12, 11], [15, 11], [15, 12], [21, 12], [21, 11], [15, 11], [15, 15], [10, 15], [10, 17]],
   visitorCenter: [10, 18],
   lab: [21, 9],
   bunker: [14, 8],
@@ -260,7 +263,7 @@ export const THRILL_SEEKER: ParkPlan = {
   operations: [
     { day: 2, pen: 0, team: [14, 10], rounds: 'stun', pathCells: 4, incident: null, injured: null },
     { day: 4, pen: 2, team: [14, 10], rounds: 'stun', pathCells: 5, incident: 5, injured: 1 },
-    { day: 5, pen: 1, team: [14, 10], rounds: 'stun', pathCells: 3, incident: 3, injured: null },
+    { day: 5, pen: 1, team: [14, 10], rounds: 'stun', pathCells: 3, incident: 2, injured: null },
   ],
   testRideDay: 3,
   bridgeRounds: 0,
