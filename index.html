@@ -22,6 +22,10 @@
       .panel .muted { color: #6b6150; font-size: 14px; }
       .panel button.primary { margin-top: 20px; font: inherit; font-weight: 600; padding: 10px 20px; border: 0; border-radius: 4px; background: #2f5d3a; color: white; cursor: pointer; }
       .panel button.primary:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
+      /* The first screen's choices (src/game/app/continue.ts): Continue or New run, side by side. */
+      .panel .choices { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+      .panel button.secondary { margin-top: 20px; font: inherit; padding: 9px 18px; border: 1px solid #8f8571; border-radius: 4px; background: transparent; color: #1d1d1b; cursor: pointer; }
+      .panel button.secondary:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
 
       /* Clear of the help line at the bottom; long cards scroll inside. */
       .card { position: absolute; top: calc(50% - 22px); left: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: calc(100vh - 84px); overflow: auto; }
@@ -38,6 +42,10 @@
       .lock { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 5; pointer-events: none;
         background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
       .lock[hidden] { display: none; }
+      /* The look speed on the sign (src/game/app/lookSpeed.ts): it takes clicks, the rest of the sign lets them through. */
+      .lock .speed { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font: 14px system-ui, sans-serif; pointer-events: auto; }
+      .lock .speed input { width: 140px; accent-color: #ffd23f; }
+      .lock .speed span { min-width: 3.5em; text-align: left; }
 
       .placeholder { position: absolute; top: 16px; left: 16px; max-width: 420px; }
     </style>

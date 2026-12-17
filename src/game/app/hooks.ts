@@ -5,12 +5,13 @@
  */
 import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
-import type { GameEvent, GameState } from '../../contract/game.ts'
+import type { Advance, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { PEN_WALK } from '../../core/data/risk.ts'
 import { newGame } from '../../core/game.ts'
+import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { breachScenery, penWalkScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
@@ -26,6 +27,8 @@ import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
 import { mountCard } from './cards.ts'
+import { lookSpeedControl } from './lookSpeed.ts'
+import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
 
 // ---------------------------------------------------------------- the app: screens, loop, sound, window.__dino
@@ -164,10 +167,28 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
 
 /**
  * The browser host. `headless` stops the frame loop and the sound: the clock moves only through
- * hooks.step. `start` replaces the new game, for a page opened on a fixture.
+ * hooks.step. `start` replaces the new game, for a page opened on a fixture or a continued run.
+ * `saving` saves the run after each discrete input, at SAVE_EVENTS and when the page is hidden or
+ * left; never on a plain tick.
  */
-export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState }): App {
+export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState; readonly saving?: Saving }): App {
   const session = createSession(options.start ?? newGame(seed))
+  const { saving } = options
+  /** A discrete input was accepted since the last draw, which saves it. */
+  let unsaved = false
+  const apply = (input: GameInput): Advance => {
+    const result = session.apply(input)
+    if (result.ok) unsaved = true
+    return result
+  }
+  if (saving) {
+    // Phones close a tab without beforeunload; pagehide and hidden come first.
+    const saveNow = () => saving.save(session.game)
+    window.addEventListener('pagehide', saveNow)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveNow()
+    })
+  }
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
@@ -182,19 +203,25 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const touch = options.headless ? null : bindTouch(canvas, session.input)
 
   // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
-  // leaving the window) gives the mouse back, the first-person half also waits for that click.
+  // leaving the window) gives the mouse back, the first-person half also waits for that click, as
+  // it does when the page opens on it (a continued breach), so the night never runs unwatched.
+  // The sign carries the look speed's slider.
   const sign = document.createElement('div')
   sign.className = 'lock'
   sign.hidden = true
+  const signLine = document.createElement('div')
+  const lookSpeed = lookSpeedControl(session.input, !options.headless)
+  sign.append(signLine, lookSpeed)
   document.body.append(sign)
   let away = false
   if (!options.headless) {
     document.addEventListener('pointerlockchange', () => {
       away = document.pointerLockElement !== canvas && firstPerson()
     })
-    // Anywhere, so a click on the strongpoint's Contain or Escape button counts too.
-    window.addEventListener('mousedown', () => {
-      away = false
+    // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
+    // Not the slider: setting the look speed keeps the pause.
+    window.addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof Node && lookSpeed.contains(e.target))) away = false
     })
   }
   /** The player before the last tick, for drawing the eye between ticks. */
@@ -203,7 +230,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const host: ScreenHost = {
     stage,
     overlay,
-    act: (input) => session.apply(input),
+    act: apply,
     hold: (input) => session.input.act(input),
     console: (command) => session.console(command),
     setUi: (ui) => session.setUi(ui),
@@ -214,14 +241,17 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const draw = (alpha: number, frameSeconds: number): void => {
     const { game, ui } = session
     const events = session.takeEvents()
+    if (saving && (unsaved || events.some((e) => SAVE_EVENTS.has(e.kind)))) saving.save(game)
+    unsaved = false
     const missing: string[] = []
     const view = attempt(() => viewOf(game, ui, events), missing)
     const key = mountKey(game, ui) + (view ? '' : ':placeholder')
     if (mounted?.key !== key) {
+      const opening = mounted === null
       mounted?.dispose()
       overlay.replaceChildren()
       session.input.releaseAll()
-      away = false
+      away = opening && !options.headless && firstPerson()
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
       const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
@@ -229,10 +259,10 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     // Headless draws each tick exactly as it is.
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
     const touchUp = touch?.sync(firstPerson()) ?? false
-    sign.hidden = options.headless || touchUp || !firstPerson() || document.pointerLockElement === canvas
-    const say = away ? 'Paused. Click the view to go on.' : 'Click the view to look around.'
-    if (sign.textContent !== say) sign.textContent = say
-    const line = helpLine(game, ui)
+    sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
+    const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
+    if (signLine.textContent !== say) signLine.textContent = say
+    const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
     sound?.play(soundsOf(view, events), listenerOf(view))
     stage.render()
@@ -256,7 +286,11 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     ready: false,
     state: () => ({ time, game: session.game, screen: screenOf(session.game, session.ui) }),
     view: () => viewOf(session.game, session.ui, session.events),
-    act: (input) => session.act(input),
+    act: (input) => {
+      const result = session.act(input)
+      if (result?.ok) unsaved = true
+      return result
+    },
     step: (seconds) => loop.advance(seconds),
   }
   return { hooks }

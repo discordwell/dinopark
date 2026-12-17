@@ -3,15 +3,20 @@
 // `?seed=N` picks the run's seed. `?fixture=breach|ending` opens a hand-built state (src/testing)
 // for checking the screens before the acts that lead there exist. `?state=<file>` opens a GameState
 // saved as JSON beside the page (a dev and proof tool: open any moment of a run without replaying it).
+// A plain page (none of these) saves the run in localStorage and offers to continue it (app/saving.ts).
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
+import { worthKeeping } from '../core/save.ts'
 import { isNotImplemented } from '../core/todo.ts'
 import { createStage, type Stage } from '../gfx/stage.ts'
+import { firstScreen } from './app/continue.ts'
 import { createApp } from './app/hooks.ts'
+import { openSaving } from './app/saving.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
 const seed = seedOf(Number(params.get('seed') ?? 1))
+const plain = !headless && params.get('state') === null && params.get('fixture') === null
 
 async function fixture(name: string | null): Promise<GameState | undefined> {
   if (name === null) return undefined
@@ -83,18 +88,43 @@ window.addEventListener('error', (e) => {
 const canvas = stage.renderer.domElement
 canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped drawing the game. It may come back by itself; if it does not, reload the page.'))
 canvas.addEventListener('webglcontextrestored', () => say(null))
+// Every button the game makes, on every screen: one clicked with the mouse or a finger gives its
+// focus back, so Space or Enter never presses it again. A button reached with Tab keeps it.
+document.addEventListener('click', (e) => {
+  if (e.detail > 0 && e.target instanceof Element) e.target.closest('button')?.blur()
+})
+const NO_SAVE = 'This browser will not let Dinopark save (a private window, or site data turned off): a reload or a closed tab ends the run.'
+let toldNoSave = false
+function tellNoSave(): void {
+  if (toldNoSave) return
+  toldNoSave = true
+  say(NO_SAVE)
+  setTimeout(() => {
+    if (document.getElementById('status')?.textContent === NO_SAVE) say(null)
+  }, 15_000)
+}
+
 try {
-  const app = createApp(stage, seed, { headless, start: (await saved(params.get('state'))) ?? (await fixture(params.get('fixture'))) })
+  const saving = plain ? openSaving(tellNoSave) : null
+  let start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
+  if (saving?.found) {
+    say(null)
+    start = (await firstScreen(saving.found, Date.now(), () => saving.clear())) ?? undefined
+  }
+  const app = createApp(stage, seed, { headless, start, saving: saving ?? undefined })
   window.__dino = app.hooks
-  // Nothing saves a run yet: a reload, a closed tab or the mouse's back button would end it, so the
-  // browser asks first once the park has a building, until the ending card.
+  // A reload, a closed tab or the mouse's back button would end a run that cannot be saved, so the
+  // browser asks first once the park has a building, until the ending card. A run that saves is
+  // saved here (and again on pagehide) and waits behind Continue, so nothing is asked.
   if (!headless) {
     window.addEventListener('beforeunload', (e) => {
       const { game } = app.hooks.state()
-      if (game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)) e.preventDefault()
+      saving?.save(game)
+      if (!saving?.works && worthKeeping(game)) e.preventDefault()
     })
   }
   say(null)
+  if (saving && !saving.works) tellNoSave()
   app.hooks.step(0)
   app.hooks.ready = true
 } catch (error) {
