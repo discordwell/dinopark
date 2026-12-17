@@ -1,4 +1,4 @@
-import { guestFall, founderFall, detailFall, type Fall } from '../people/falls.ts'
+import { falls } from '../people/falls.ts'
 import { dinnerJacket } from '../people/jacket.ts'
 import { serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
@@ -257,8 +257,7 @@ export function person(name: AssetName, w: Wardrobe) {
       prop.quaternion.slerp(orientation.multiply(rest),t)
     }
     const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
-    const landing: Fall | undefined = guest ? guestFall : founder ? founderFall : detail ? detailFall : undefined
-    const fall=keeper ? [.20,.56,-1.54] : founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
+    const landing=falls[w.role]
     const angles=new T.Euler(), turn=new T.Quaternion()
     function settle(bone:T.Bone, rotation: [number,number,number], amount:number, order:T.EulerOrder='XYZ') {
       turn.setFromEuler(angles.set(...rotation,order))
@@ -269,28 +268,30 @@ export function person(name: AssetName, w: Wardrobe) {
       const dead=clip==='death'?smooth((u-.05)/.43):0
       const dive=clip==='tackle'?Math.sin(Math.PI*u)**2:0
       const aim=Number(clip==='aim'||clip==='fire'), kick=clip==='fire'?Math.sin(Math.PI*u)**6:0
-      const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=Number(clip==='interact')
+      const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=clip==='interact'?Math.sin(Math.PI*u)**2:0
       const resting=detail && clip==='idle' ? idleTurn : 0
       const load=walk?-Math.cos(phase):run?Math.cos(phase):.45*Math.cos(phase)+resting
-      const standing=clip==='idle'||!!wave||!!reach
+      const standing=clip==='idle'||!!wave||clip==='interact'||clip==='death'
       // The soles sit at different heights below the ankle. Rise over the planted
       // heel, then lower the hip for the longer reach during double support.
       const ankle=walk||standing ? (guest?.077:.084) : .09
       const hipY=(walk ? ankle+.809-.022*breath**2 : standing ? ankle+.807+.001*breath :
         run ? .874+.012*Math.cos(2*phase) : .884+.004*breath)
-        -(keeper?.502:founder?.616:detail?.636:.62)*dead-.36*wait+.09*dive-.046*aim
+        -.36*wait+.09*dive-.046*aim
       b[hip]!.position.set((walk?.058:.025)*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
-      b[hip]!.rotation.set(fall[0]!*dead+1.27*dive,fall[1]!*dead,fall[2]!*dead-.29*dive)
+      b[hip]!.rotation.set(1.27*dive,0,-.29*dive)
       b[chest]!.rotation.set((run?.40:walk?.115:standing?.035:keeper?.08:founder?-.04:.012)+.015*breath+
-        .28*reach-.32*kick+.19*panic, (walk?.09*breath:run?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive+.34*dead,
-        .027*load-.21*wave+.20*dead)
-      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
-        -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic+.24*reach, .21*dead+.13*aim)
-      if (landing && dead) {
+        .24*reach-.32*kick+.19*panic, (walk?.09*breath:run?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive,
+        .027*load-.21*wave)
+      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.45*reach+.13*aim-.21*kick,
+        -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic-.27*reach, .13*aim)
+      if (clip==='death') {
         const pelvis=b[hip]!
-        pelvis.rotation.set(0,0,0)
         settle(pelvis,landing.hip,dead)
-        pelvis.position.y=T.MathUtils.lerp(.884,landing.height,1-Math.cos(dead*Math.PI/2))
+        // Keep the outside sole clear as the pelvis rolls through the fall.
+        const arc=dead*Math.PI/2
+        pelvis.position.y=T.MathUtils.lerp(hipY,landing.height,1-Math.cos(arc))+
+          landing.clearance*Math.sin(2*arc)
         b[chest]!.rotation.set(0,0,0)
         b[head]!.rotation.set(0,0,0)
         settle(b[chest]!,landing.chest,dead)
@@ -302,7 +303,7 @@ export function person(name: AssetName, w: Wardrobe) {
         hat.position.set(0,.19,-.006)
         hat.quaternion.identity()
         if(dead>0) {
-          point.set(-.53,.108,.36)
+          point.set(1.09,.108,-.25)
           drop(b,hat,wearer,fallenHat,dead)
         }
       }
@@ -336,12 +337,10 @@ export function person(name: AssetName, w: Wardrobe) {
         const knee=walk||standing ? Math.max(0,2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.81036,0,1))-.059)
           : 2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
         const upper=-Math.atan2(z,dy)-knee/2
-        const fold=keeper?(s<0?1.95:.58):guest?(s<0?.60:.12):founder?(s>0?1.1:.29):.26
-        b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(guest?.18+s*.09:keeper?-.55+s*.20:founder?-.32-s*.18:-.27-s*.23)*dead+(.07+s*.32)*dive,
-          0,s*(.025+.22*Math.abs(resting)+.37*aim+.14*wait+.04*dead+.12*dive))
-        b[shin]!.rotation.x=knee*(1-dead)*(1-dive)+fold*dead+.44*dive
-        b[foot]!.rotation.x=-(upper+knee)*(1-dead)*(1-dive)+lift*(run?2.4:1.8)+.12*dead+.32*dive
-        if (dead && founder) b[foot]!.rotation.x-=.40*dead
+        b[thigh]!.rotation.set(upper*(1-dive)+(.07+s*.32)*dive,
+          0,s*(.025+.22*Math.abs(resting)+.37*aim+.14*wait+.12*dive))
+        b[shin]!.rotation.x=knee*(1-dive)+.44*dive
+        b[foot]!.rotation.set(-(upper+knee)*(1-dive)+lift*(run?2.4:1.8)+.32*dive,0,0)
         if (wait && s>0) {
           b[thigh]!.rotation.x=.23
           b[shin]!.rotation.x=1.57
@@ -350,39 +349,29 @@ export function person(name: AssetName, w: Wardrobe) {
         const signal=s>0?wave:0, working=s<0?reach:0
         const rest=walk?.135:standing?.07:keeper?-.26:founder?-.14:guest?.09:-.08
         const swingArm=walk?s*(.36*breath-.19*load):run?s*Math.cos(phase)*.91:0
-        b[arm]!.rotation.set(rest+swingArm-.92*aim-.99*working-
-          .21*signal-1.01*panic-(2.30+s*.24)*dive+(.24+s*.56)*dead-.24*wait-.20*kick,
-          -s*.48*aim,s*((walk?.071:.105)-.25*aim+2.48*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
-        b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-.81*working-1.21*wait-
-          .13*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
-          -s*1.08*wait-s*.30*aim,s*(signal*(.74+.26*Math.cos(phase))-.20*working))
-        b[wrist]!.rotation.set(-.28*working+.28*aim,0,s*.18*signal*Math.sin(phase))
+        b[arm]!.rotation.set(rest+swingArm-.92*aim-
+          .21*signal-1.01*panic-(2.30+s*.24)*dive-.24*wait-.20*kick,
+          -s*.48*aim,s*((walk?.071:.105)-.25*aim+2.48*signal+.74*panic+.29*dive+.34*wait))
+        b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-1.21*wait-
+          .13*signal-.36*dive-.68*panic,
+          -s*1.08*wait-s*.30*aim,s*signal*(.74+.26*Math.cos(phase)))
+        b[wrist]!.rotation.set(.28*aim,0,s*.18*signal*Math.sin(phase))
         if (working) {
-          grip.set(s*.17,.285,.421)
+          // Push a waist-high latch down, then draw it back toward the belt.
+          grip.set(s*(.27-.15*reach),-.15+.20*reach-.055*reach*Math.sin(2*phase),
+            .035+.357*reach+.035*reach*breath)
           reachGrip(b,s,arm,elbow,grip)
-          b[wrist]!.rotation.set(-1.21,-.33,.05)
+          b[wrist]!.rotation.set(.04+.54*reach,s*1.32*(1-reach),-.18*reach)
         }
         if (signal) b[wrist]!.rotation.set(.23,-.68,.10+.23*breath)
-        if (dead && landing) {
+        if (clip==='death') {
           const side=s<0 ? landing.left : landing.right
-          b[thigh]!.rotation.set(0,0,0)
           settle(b[thigh]!,side.thigh,dead,'XZY')
-          b[shin]!.rotation.x=dead*side.bend
-          b[foot]!.rotation.set(0,0,0)
+          b[shin]!.rotation.x=T.MathUtils.lerp(knee,side.bend,dead)
           settle(b[foot]!,side.boot,dead)
-          b[arm]!.rotation.set(0,0,s*.105)
-          b[elbow]!.rotation.set(-.21,0,0)
           settle(b[arm]!,side.arm,dead)
           settle(b[elbow]!,side.elbow,dead)
           settle(b[wrist]!,side.hand,dead)
-        } else if (dead) {
-          // Ground-side arm folds against the ribs. The free arm settles away from the chest.
-          const restArm=keeper?(s>0?-.62:-1.02):guest?-.08:founder?(s>0?-.67:.08):.04
-          const restElbow=keeper?(s>0?-1.7:-.62):guest?-.08:founder?(s>0?-1.8:-.22):-.27
-          b[arm]!.rotation.x=T.MathUtils.lerp(b[arm]!.rotation.x,restArm,dead)
-          b[arm]!.rotation.z=T.MathUtils.lerp(b[arm]!.rotation.z,s*(keeper?.09:guest?.61:.43),dead)
-          b[elbow]!.rotation.x=T.MathUtils.lerp(b[elbow]!.rotation.x,restElbow,dead)
-          b[elbow]!.rotation.z=s*(guest?1.74:.21)*dead
         }
         if (panic) {
           grip.set(s*.158,.494+s*.045,.161+s*.035)
@@ -396,10 +385,10 @@ export function person(name: AssetName, w: Wardrobe) {
           reachGrip(b,s,arm,elbow,grip)
           b[wrist]!.rotation.x=-.27
         }
-        const loose=(standing||walk||!!dead) && !signal && !working && !(detail&&held)
-        if(loose&&!dead) b[wrist]!.rotation.set(.04,s*1.32,0)
+        const loose=(standing||walk||!!dead) && !signal && !(detail&&held)
+        if(loose&&!dead&&!working) b[wrist]!.rotation.set(.04,s*1.32,0)
         b[knuckles]!.scale.x=loose?.79:1
-        b[knuckles]!.rotation.x=loose?.42:-1.68*(1-Math.max(signal,dive,panic,working))
+        b[knuckles]!.rotation.x=loose?.42+1.24*working:-1.68*(1-Math.max(signal,dive,panic))
 
       }
     }
