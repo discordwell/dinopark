@@ -37,7 +37,7 @@ export const staffCard = (staff: StaffView): string =>
   `<div class="dp-staff" data-named="${esc(staff.name)}">${stationFrame}${staffFace(staff)}<strong>${esc(staff.name)}</strong></div>`
 
 export const PANEL_CSS = `
-.dp-panel,.dp-tip,.dp-labels,.dp-turn{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--leaf:#148363;--orange:#ff793a;--paving:#ffe2ad;--rule:rgba(18,56,73,.16);--dim:rgba(18,56,73,.62)}
+.dp-panel,.dp-tip,.dp-labels,.dp-turn,.dp-pen{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--leaf:#148363;--orange:#ff793a;--paving:#ffe2ad;--rule:rgba(18,56,73,.16);--dim:rgba(18,56,73,.62)}
 .dp-panel[hidden]{display:none!important}
 .dp-panel{position:absolute;pointer-events:auto;background:var(--stock);color:var(--ink);font:13px/1.35 system-ui,sans-serif;border-radius:10px;box-sizing:border-box;border:2px solid var(--ink);box-shadow:3px 4px 0 rgba(6,60,68,.34)}
 .dp-panel h3{margin:10px 0 4px;font-size:12px;font-weight:800;color:var(--sea)}
@@ -47,7 +47,7 @@ export const PANEL_CSS = `
 .dp-panel button:disabled{opacity:.45;cursor:default}
 .dp-panel button.on{background:var(--gold);color:var(--ink);border-color:var(--ink)}
 .dp-panel button.go{background:var(--sea);color:var(--stock);border-color:var(--ink);font-size:16px}
-.dp-panel button.go:disabled{background:#fffaea;color:var(--dim);border-color:var(--rule)}
+.dp-panel button.go:disabled,.dp-panel button.go.shut{background:#fffaea;color:var(--dim);border-color:var(--rule)}
 .dp-panel .warn{color:#c0461b}
 .dp-panel .bad{color:var(--alert)}
 .dp-panel .ok{color:var(--leaf)}
@@ -72,6 +72,8 @@ export const PANEL_CSS = `
 .dp-top .money b{font-size:14px}
 .dp-top .fig{white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
 .dp-top .fig b{font-size:14px}
+/* Money keeps one width as it grows a digit, so the button beside it stays put. */
+.dp-top .fig b.m{display:inline-block;min-width:7.2ch;text-align:right}
 /* What moved a number hangs under it, so the bar never changes width and its button never moves under the pointer (first-timer, 2026-12-17). */
 .dp-top .fig{position:relative}
 .dp-top .fig small{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:var(--stock);border:1.5px solid var(--ink);border-radius:8px;padding:0 6px;box-shadow:1px 2px 0 rgba(6,60,68,.34)}
@@ -120,6 +122,7 @@ export const PANEL_CSS = `
 .dp-gauge.ok>div{background:var(--leaf)}
 .dp-big{font-size:22px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
 .dp-chips{display:flex;gap:4px;margin:6px 0}
+.dp-body button.more{display:block;margin:2px 0 0 auto;background:none;border-color:transparent;color:var(--dim);text-decoration:underline;padding:2px 0}
 .dp-chips>div{flex:1;background:#fffaea;border:1px solid var(--rule);border-radius:6px;padding:4px 6px}
 .dp-chips small{display:block;color:var(--dim);font-size:11px;font-weight:700}
 .dp-chips b{font-size:14px;font-variant-numeric:tabular-nums}
@@ -142,6 +145,9 @@ export const PANEL_CSS = `
 .dp-label.stop small{font-weight:600;opacity:.8}
 .dp-label.pen{background:var(--stock);color:var(--ink);border:2px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-label.place{background:var(--ink);color:var(--stock);border:1.5px solid var(--stock);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
+/* R39: a defect the near seat found, mended: a wrench on the glow's purple, on the fence. */
+.dp-label.mend{width:24px;height:24px;padding:0;border-radius:50%;box-sizing:border-box;background:#8b3dff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 3.5a5 5 0 0 0-4.7 6.6L3.6 16.3a2 2 0 0 0 2.8 2.8l6.2-6.2a5 5 0 0 0 6.6-4.7l-3 3-2.8-.7-.7-2.8z' fill='%23fff5d5'/%3E%3C/svg%3E") center/16px no-repeat;border:2px solid #fff5d5;box-shadow:0 0 0 2px #8b3dff,1px 2px 0 2px rgba(6,60,68,.34)}
+.dp-label.unseen{background:var(--stock);color:var(--alert);border:2px dashed var(--alert);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-label.alarm,.dp-label.need{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
 
 @media (max-width:1100px),(max-height:620px){
@@ -171,7 +177,17 @@ export const PANEL_CSS = `
 .dp-staff .dp-face{position:absolute;left:10px;top:10px;width:96px;height:96px}
 .dp-staff strong{position:absolute;left:110px;right:10px;top:62px;text-align:center;font:850 22px/32px system-ui,sans-serif}
 .dp-staff::before{content:'';position:absolute;right:100%;top:70px;border:12px solid transparent;border-right:18px solid var(--ink)}
-.dp-beat .dp-staff{opacity:0}
+.dp-beat .dp-staff,.dp-beat .dp-pen{opacity:0}
+.dp-tip .warn{color:#c0461b}
+/* A pen's card, opened by a click on the pen with nothing in hand: its animal, number, wonder and fear, and hunger. */
+.dp-pen{display:flex;gap:10px;align-items:center;background:var(--stock);color:var(--ink);font:14px/1.35 system-ui,sans-serif;border:2px solid var(--ink);border-left-width:7px;border-radius:9px;padding:8px 12px 8px 8px;white-space:nowrap;box-shadow:3px 4px 0 rgba(6,60,68,.34);pointer-events:auto;cursor:pointer}
+.dp-pen .ic{width:48px;height:48px;flex:none}
+.dp-pen .warn{display:block;margin-top:4px;color:#c0461b;font-size:13px}
+.dp-pen .mt{display:flex;gap:5px;margin-top:5px}
+.dp-pen .mt i{display:block;width:52px;height:5px;border-radius:3px;background:var(--rule)}
+.dp-pen .mt i>b{display:block;height:100%;border-radius:3px}
+.dp-pen .mt .aw>b{background:var(--gold)}
+.dp-pen .mt .me>b{background:var(--alert)}
 .dp-beat .dp-panel{opacity:.2}
 .dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}

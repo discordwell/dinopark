@@ -20,7 +20,7 @@ import { DEFECTS, SEAT } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
-import { applyCommand, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
+import { applyCommand, buildingRefusals, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
 import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
@@ -70,6 +70,8 @@ const BUILDING_CLIP = { visitorCenter: null, lab: null, bunker: 'closed', strong
 
 /** The pen's number as its gate and ground print it, 1 to 99: its id counted from one (the breach's gate shows the same). */
 export const penNumber = (pen: PenId): number => (pen % 99) + 1
+/** The pen's number as the map prints it, two digits: 03. */
+export const penLabel = (pen: PenId): string => String(penNumber(pen)).padStart(2, '0')
 
 /** The side of a pen its gate stands on, and which cell along that side (counted from the low corner) the gate cell faces. */
 export interface GateSide {
@@ -516,13 +518,38 @@ function palette(park: ParkState, round: BuildRound): PaletteEntry[] {
   return out
 }
 
+/** Round five play: the corners where a held strongpoint or command center would go, since each must keep its distance from the other and the strongpoint stay near the walk. */
+function fitsFor(park: ParkState, risk: RiskRecord, round: BuildRound, tool: BuilderTool): readonly SiteCell[] {
+  if (tool.tool !== 'building' || (tool.building !== 'strongpoint' && tool.building !== 'bunker')) return []
+  // A sweep of the site costs about 100 ms, so it is made once per park, round and part, not per pointer move.
+  const key = `${round} ${tool.building}`
+  const known = fitsMemo.get(park)?.get(key)
+  if (known) return known
+  const out: SiteCell[] = []
+  for (let y = 0; y < SITE.height; y++) for (let x = 0; x < SITE.width; x++) {
+    const corner = cellAt(x, y)
+    if (corner === null || buildingRefusals(park, tool.building, corner).length > 0) continue
+    // The money is the tip's to say; the map shows where the part would stand.
+    const check = checkCommand(park, risk, { kind: 'placeBuilding', building: tool.building, corner }, round)
+    if (check.ok || check.refusals.every((r) => r.code === 'cannotAfford')) out.push(corner)
+  }
+  fitsMemo.set(park, (fitsMemo.get(park) ?? new Map()).set(key, out))
+  return out
+}
+const fitsMemo = new WeakMap<ParkState, Map<string, readonly SiteCell[]>>()
+
 const penAt = (park: ParkState, cell: SiteCell) => park.pens.find((p) => penCells(p).includes(cell))
 
+/**
+ * The pen a viewing point at `cell` faces: the nearest; between two at the same distance, one nobody
+ * sees yet (found by play: a deck between the raptors and the unseen diplodocus went to the raptors).
+ */
 function nearestPen(park: ParkState, cell: SiteCell) {
+  const seen = new Set(park.views.map((v) => v.pen))
   let best: { pen: ParkState['pens'][number]; gap: number } | null = null
   for (const pen of park.pens) {
     const gap = gapBetween([cell], penCells(pen))
-    if (!best || gap < best.gap) best = { pen, gap }
+    if (!best || gap < best.gap || (gap === best.gap && seen.has(best.pen.id) && !seen.has(pen.id))) best = { pen, gap }
   }
   return best?.pen ?? null
 }
@@ -541,6 +568,29 @@ export function runTo(walk: readonly SiteCell[], to: SiteCell): SiteCell[] {
     if (c !== null) out.push(c)
   }
   return out
+}
+
+/**
+ * The glass tunnel a click on `cell` of `pen` lays: right across the pen through that cell, from the
+ * side nearest the walk's end (or the visitor center) to the far side (second first-timer, 2026-12-17:
+ * a click on the pen "in line with the walk" was refused as not crossing a pen).
+ */
+export function glassAcross(park: ParkState, pen: ParkState['pens'][number], cell: SiteCell): SiteCell[] {
+  const inside = penCells(pen)
+  const xs = inside.map(cellX)
+  const ys = inside.map(cellY)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const from = park.walk[park.walk.length - 1] ?? buildingCells('visitorCenter', park.visitorCenter)[0]
+  const fx = from === undefined ? x0 : cellX(from)
+  const fy = from === undefined ? y0 : cellY(from)
+  // Across the axis on which the walk lies outside the pen; along a row when it is off to a side.
+  const outX = fx < x0 ? x0 - fx : fx > x1 ? fx - x1 : 0
+  const outY = fy < y0 ? y0 - fy : fy > y1 ? fy - y1 : 0
+  const row = outX >= outY
+  const line = row ? xs.filter((_, i) => ys[i] === cellY(cell)).map((x) => cellAt(x, cellY(cell))) : ys.filter((_, i) => xs[i] === cellX(cell)).map((y) => cellAt(cellX(cell), y))
+  const cells = line.filter((c): c is SiteCell => c !== null).sort((a, b) => (row ? cellX(a) - cellX(b) : cellY(a) - cellY(b)))
+  const nearLow = row ? fx <= (x0 + x1) / 2 : fy <= (y0 + y1) / 2
+  return nearLow ? cells : cells.reverse()
 }
 
 function placedAt(park: ParkState, cell: SiteCell): PlacedRef | null {
@@ -565,7 +615,7 @@ const spareCenterAt = (park: ParkState, cell: SiteCell): SiteCell | null => park
 const TERRAIN_NAME = { forest: 'Forest', ridge: 'Ridge', water: 'River' } as const
 
 /** What stands on `cell`, in a word or two, for the pointer's tip when no part is in hand. */
-export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): string | null {
+export function nameAt(park: ParkState, cell: SiteCell): string | null {
   const view = park.views.find((v) => v.cells.includes(cell))
   if (view) return view.kind === 'deck' ? PARTS.deck.name : view.kind === 'glass' ? PARTS.glass.name : PARTS.platform.name
   if (park.stations.includes(cell)) return PARTS.station.name
@@ -575,8 +625,8 @@ export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): strin
     if (corner !== null && buildingCells(building, corner).includes(cell)) return PARTS[BUILDING_PART[building]].name
   }
   const pen = penAt(park, cell)
-  // A pen is named on the map already: the tip speaks only when its predator is hungry.
-  if (pen) return allPenFacts(park, risk).get(pen.id)?.hungry ? `${SPECIES[pen.species].name}, hungry` : null
+  // A pen says its animal and its number (second first-timer, 2026-12-17: two orange theropods, and no name on hover).
+  if (pen) return `${SPECIES[pen.species].name} ${penLabel(pen.id)}`
   if (park.walk.includes(cell)) return PARTS.path.name
   const terrain = park.terrain[cell]
   return terrain === undefined || terrain === 'open' ? null : TERRAIN_NAME[terrain]
@@ -616,7 +666,7 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
     case 'glass': {
       const pen = penAt(park, cell)
       if (!pen) return null
-      const cells = cursor.drag.length > 0 ? cursor.drag : runTo(park.walk, cell)
+      const cells = cursor.drag.length > 0 ? cursor.drag : glassAcross(park, pen, cell)
       return { command: { kind: 'placeGlass', pen: pen.id, cells }, cells }
     }
     case 'station':
@@ -748,6 +798,33 @@ function stopMarkers(park: ParkState, risk: RiskRecord, ratings: RatingsPanel): 
   return out
 }
 
+const MISSING_WORD: Readonly<Record<Extract<Refusal, { code: 'missing' }>['what'], string>> = {
+  bunker: 'a command center',
+  strongpoint: 'a strongpoint',
+  demoPen: 'a demo pen',
+  demoMoment: 'a viewing point on the demo pen',
+  walk: 'a guest walk',
+  view: 'a viewing point',
+}
+
+/**
+ * R78: why the main button is shut, in a few words, naming the pen when a pen is the reason ("no
+ * state exists in which the park cannot open without the screen naming the pen and the reason").
+ */
+export function advanceWhy(park: ParkState, refusal: Refusal): string {
+  switch (refusal.code) {
+    case 'missing':
+      return `Needs ${MISSING_WORD[refusal.what]}`
+    case 'stopNotReached': {
+      const view = park.views.find((v) => v.id === refusal.view)
+      const pen = view ? park.pens.find((p) => p.id === view.pen) : undefined
+      return pen ? `The walk misses the ${SPECIES[pen.species].name.toLowerCase()} ${penLabel(pen.id)}'s viewing point` : describeRefusal(refusal)
+    }
+    default:
+      return describeRefusal(refusal)
+  }
+}
+
 function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): { label: string; refusals: readonly Refusal[] } {
   if (round === 'betweenDays') return { label: 'Back to the console', refusals: [] }
   const command: BuilderCommand = round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' }
@@ -793,13 +870,15 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     route: park.walk,
     walkState: walkStateOf(park),
     stops: stopMarkers(park, risk, ratings),
-    regulation: cursor.showRegulation ? regulationOverlay(park) : null,
+    // A station in hand shows the coverage it is for (round five play: a stranger never pressed R); R hides it again.
+    regulation: cursor.showRegulation !== (cursor.tool.tool === 'station') ? regulationOverlay(park) : null,
+    fits: fitsFor(park, risk, round, cursor.tool),
     ratings,
     gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,
-    advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
+    advance: { label: advance.label, refusals: advance.refusals.map((r) => advanceWhy(park, r)) },
     advice: builderAdvice(state, advance.refusals, demo),
-    hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
+    hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),
     lighting: 'builderDay',
     sounds: soundsOf(events),

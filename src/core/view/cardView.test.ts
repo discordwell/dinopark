@@ -144,6 +144,8 @@ describe('the ending card (r94, r87)', () => {
     expect(v.deaths).toEqual(['Okafor died: the headline.', 'Reyes died in the cull.'])
     expect(v.score).toContain('0%')
     expect(v.lines.join(' ')).toContain('Dana: survived')
+    // Found by play: each member was listed twice ("Okafor: died", then "Okafor died: the headline.").
+    for (const name of ['Okafor', 'Reyes', 'Dana']) expect([...v.lines, ...v.deaths].filter((l) => l.includes(name))).toHaveLength(1)
   })
 
   test('r94: an escape shows the IPO valuation', () => {
