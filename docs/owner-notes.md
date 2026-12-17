@@ -26,6 +26,10 @@ After playing the hosted build at commit `11b303a`:
 
 > As a person you don't really exist in the game world until breakout. I went and did some updating of my design document and added a few things about the planned transition scenario. Basically your first experience of the 3D world.
 
+Later the same day, on the visuals:
+
+> yeah the visuals are not Astra 6.3 ultra quality unfortunately. They're kind of janky Though this is pretty easy to fix, you really maybe just start the visual stuff from scratch. It should feel visually kind of like almost 2D isometric, like a Pharaoh or Zeus, the city builders. You can zoom in and zoom out but the city builder aspect should be bright. I don't know. Pharaoh is a good example because it's not quite cartoony but it's visually clean. It looks like a happy fun place to live in with lots of bright colors and then when you go to the sort of low-poly (because it's from the same era of gaming, PS1 stuff), but when you do the lowish-poly first-person shooter segments, that is all fucked-up textures and kind of disturbing. When I say that I know that you're going to interpret fucked-up textures way too goddamn literally. The point is that you go from this sort of bright almost cartoony vision of what's going on to basically horror.
+
 ---
 
 ## The design document, as sent 2026-12-17
