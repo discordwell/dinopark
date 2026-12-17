@@ -7,7 +7,7 @@ export const penNumber = (variant: number) => Math.abs(variant || 7) % 100
 export function numberPlate(m: Cut, variant: number, width: number, height: number) {
   const id = penNumber(variant)
   const before = m.surface
-  m.surface = tile.number
+  m.surface = variant >= 100 ? tile.number : tile.print
   m.label(digit(Math.floor(id / 10)), -width / 4, 0, 0, width / 2, height)
   m.label(digit(id % 10), width / 4, 0, 0, width / 2, height)
   m.surface = before
