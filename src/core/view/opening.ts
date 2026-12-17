@@ -112,8 +112,8 @@ const sceneAsset = (kind: SceneAnimal['kind']): AssetName => (kind in SPECIES ? 
 
 // ---------------------------------------------------------------- the still set and the ground it clears
 
-/** Keys of the breach scenery that stood for the command center before the opening had a plan. */
-const OLD_BUNKER = new Set(['building:bunker', 'bunker:interior', 'bunker:console'])
+/** Keys of the breach scenery that stood for the command center and its door before the opening had a plan (the door's debris stood in front of the pair). */
+const OLD_BUNKER = new Set(['building:bunker', 'bunker:interior', 'bunker:console', 'door:debris', 'door:radio'])
 
 /** Whether a plan point lies on the set's ground: the tunnel and its door, or the dome, with a margin. */
 function onTheSet(p: PlanPoint): boolean {

@@ -178,6 +178,8 @@ describe('R51 the command center is the set', () => {
   test('nothing of the park stands inside the dome or the tunnel; the old bunker is gone', () => {
     const s = breachScenery(level, park)
     expect(s.entities.some((e) => e.asset === 'building.bunker' || e.asset === 'bunker.interior')).toBe(false)
+    // Nor its door's dressing, which stood ten metres out on the way to the pair and hid the small one.
+    expect(s.entities.filter((e) => e.key.startsWith('door:')).map((e) => e.key)).toEqual([])
     const inside = s.entities.filter((e) => {
       if (e.key.startsWith('opening:') || assetSpec(e.asset).size[1] * e.scale <= 0.1) return false
       const p = planPoint(level, { x: e.at.x, z: e.at.z })
