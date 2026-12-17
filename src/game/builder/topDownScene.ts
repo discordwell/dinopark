@@ -18,7 +18,7 @@ import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd } from './crowd.ts'
-import { roam } from './roam.ts'
+import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
@@ -292,6 +292,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   let time = 0
   /** Seconds each animal has been held still, by entity key. */
   const paused = new Map<string, number>()
+  /** Where each animal fed by hand stands, by entity key, for its pen's label. */
+  const fedAt = new Map<string, { x: number; z: number }>()
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[], posed: NonNullable<PlanFrame['posed']>, step: number): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
     const held = new Map(posed.map((p) => [p.key, p]))
@@ -305,6 +307,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const pose = roam(pen, time - (paused.get(e.key) ?? 0))
       if (hold) return { ...e, scale, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: hold.facing, clip: hold.clip, clipTime: hold.clipTime }
       if (e.clip === 'stunned') return { ...e, scale }
+      // R50: an animal fed by hand stands at its deck's fence, eating.
+      const fed = feedingPose(pen, assetSpec(e.asset).size[2] * scale)
+      if (fed) {
+        fedAt.set(e.key, fed)
+        return { ...e, scale, at: { x: fed.x, y: e.at.y, z: fed.z }, facing: fed.facing, clip: fed.clip, clipTime: time }
+      }
+      fedAt.delete(e.key)
       return { ...e, scale, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: pose.facing, clip: pose.clip, clipTime: time }
     })
   }
@@ -396,7 +405,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     },
     toScreen,
     animalAt(pen) {
-      return roam(pen, time - (paused.get(pen.animal) ?? 0))
+      return fedAt.get(pen.animal) ?? roam(pen, time - (paused.get(pen.animal) ?? 0))
     },
     glide(x, z, step, seconds) {
       const from = pointer.view()

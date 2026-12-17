@@ -287,6 +287,8 @@ export interface PenPlan {
   readonly defectFound: boolean
   /** The key of the pen's animal among the entities. */
   readonly animal: string
+  /** R50: the middle of the feeding deck where guests feed this animal by hand, in world metres; null when none. */
+  readonly feeding: { readonly x: number; readonly z: number } | null
 }
 
 export interface WalkMarker {

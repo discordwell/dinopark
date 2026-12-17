@@ -148,6 +148,14 @@ function fill(asset: AssetName, cells: number): number {
 }
 
 /** Each pen as the plan draws it. */
+/** R50: the deck where guests feed `pen`'s animal by hand (PLAN_LOOK.handFed), its middle in world metres. */
+function feedingAt(park: ParkState, pen: ParkState['pens'][number]): PenPlan['feeding'] {
+  if (!(PLAN_LOOK.handFed.species as readonly string[]).includes(pen.species)) return null
+  const deck = park.views.find((v) => v.pen === pen.id && v.kind === 'deck')
+  const cell = deck?.cells[0]
+  return cell === undefined ? null : { x: (cellX(cell) + 0.5) * M, z: (cellY(cell) + 0.5) * M }
+}
+
 export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
   const facts = allPenFacts(park, risk)
   return park.pens.map((pen) => ({
@@ -161,6 +169,7 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     watched: facts.get(pen.id)?.watched ?? false,
     defectFound: (facts.get(pen.id)?.watched ?? false) && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
     animal: `pen:${pen.id}:animal`,
+    feeding: feedingAt(park, pen),
   }))
 }
 

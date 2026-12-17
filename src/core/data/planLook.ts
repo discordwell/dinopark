@@ -122,6 +122,11 @@ export const PLAN_LOOK = {
   pondReach: 0.5,
   /** Seconds an animal stands still between ambles. */
   roamRest: 3,
+  /**
+   * R50: an animal guests feed by hand stands at its feeding deck's fence, eating, its head this many
+   * metres over the fence toward the deck (drawn only).
+   */
+  handFed: { species: ['diplodocus'], reachMetres: 3 },
 } as const
 
 /** Field colours from the style packet: what marks a species on the plan (pen floor wash, palette, labels). */
