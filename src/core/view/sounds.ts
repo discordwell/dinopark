@@ -85,9 +85,10 @@ function cuesOf(event: GameEvent): SoundCue[] {
     // R77: the member who steps in front of you is heard where they step (gameplay lane; look may pick a better sound)
     case 'steppedIn':
       return [cue('member.shout', ground(event.at))]
-    // R72: the small ones running from a loud act, heard where each one stood (gameplay lane; look may pick a better sound)
+    // R72: the small ones running from a loud act, heard where each one stood (gameplay lane; look may pick a better sound).
+    // R81: their footfalls, not the chitter, which belongs to a pack that has turned (gameplay lane, 2026-12-17).
     case 'scatter':
-      return [cue('pack.chitter', ground(event.at), 0.3)]
+      return [cue('animal.step', ground(event.at), 0.4)]
     // R80: no rifle is heard by a player who has none (gameplay lane, 2026-12-17)
     case 'reloaded':
       return event.armed ? [cue('rifle.reload')] : []

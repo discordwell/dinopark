@@ -57,6 +57,9 @@ function expectWarnedFirst(results: readonly AnimalTickResult[]): void {
     }),
   )
   for (const turn of firstTurn.values()) expect(turn.state).toBe('warning')
+  // The packs' chitter belongs to a pack that has turned.
+  for (const r of results)
+    for (const e of r.events) if (e.kind === 'packAlerted') expect(r.actors.some((a) => a.pack === e.pack && r.attention[a.id]?.state === 'hostile')).toBe(true)
   const hits = results.flatMap((r, tick) => r.hits.map((h) => ({ tick, by: h.by })))
   expect(hits.length, 'the scene must end in a hit, or it proves nothing').toBeGreaterThan(0)
   for (const hit of hits) {

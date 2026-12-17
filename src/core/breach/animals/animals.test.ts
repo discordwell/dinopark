@@ -120,7 +120,7 @@ describe("the headline's schedule (r89 to r91)", () => {
     const striking = walk(startHeadline(level), [], Math.ceil(first / 0.25) + 1, 0.25).last.headline
     const { results } = walk({ ...striking, at: corridorPoint(8, 10) }, [], 30 * TICK_HZ, 0)
     const hit = results.flatMap((r) => r.hits)[0]
-    expect(hit).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(hit).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 })
 
@@ -291,7 +291,7 @@ describe("the headline's strikes (r88 to r91)", () => {
     const p = at(corridorPoint(8, 10).x, corridorPoint(8, 10).z)
     const s = strikingFrom(level, p)
     const r = run(level, { player: p, headline: s.headline }, 30 * TICK_HZ)
-    expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
     expect(r.events).toContainEqual({ kind: 'strikeEnd', why: 'member' })
     const second = level.strikeDistances[1] ?? 0
     const next = run(level, { player: p, headline: r.headline }, Math.ceil(second / 0.25), () => ({ walkedCells: 0.25 }))
@@ -437,7 +437,7 @@ describe('hunting round a fence (r91)', () => {
     const lvl: BreachLevel = { ...level, grid, geometry: { ...level.geometry, colliders: [fence] } }
     const striking: HeadlineState = { strikeIndex: 0, walkedCells: 0, phase: 'striking', at: corridorPoint(9, 10), facing: 0, unseenFor: 0, lure: null }
     const r = run(lvl, { headline: striking }, 60 * TICK_HZ)
-    expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 })
 
@@ -471,7 +471,7 @@ describe('the contain walk (r93)', () => {
     const far = run(level, { headline: contain, player: at(gate.x, gate.z + 4 * m) }, 20 * TICK_HZ)
     expect(far.hits).toEqual([])
     const near = run(level, { headline: contain, player: at(gate.x, gate.z + 2 * m) }, 20 * TICK_HZ)
-    expect(near.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+    expect(near.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 
   it('r82, r93: a flare thrown into the pen draws it, and it leaves you be while the flare burns', () => {

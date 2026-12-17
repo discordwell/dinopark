@@ -340,9 +340,10 @@ function lure(t: Tick, at: Vec2): Flare | null {
 function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
   for (const a of t.input.actors) {
-    if (a.pack === null || a.mode !== 'feeding' || fallingOnNow(t, a)) continue
+    // R81: only a pack that has turned (its warning shown) comes, so its chitter means they are coming.
+    if (a.pack === null || a.mode !== 'feeding' || fallingOnNow(t, a) || attentionOf(t, a).state !== 'hostile') continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
-    if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || (attentionOf(t, a).state === 'hostile' && noticesYou(t, a))) out.add(a.pack)
+    if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || noticesYou(t, a)) out.add(a.pack)
   }
   return [...out].sort((x, y) => x - y)
 }
