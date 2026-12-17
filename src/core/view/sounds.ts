@@ -59,6 +59,8 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
+    case 'memberWaits':
+      return [cue('radio.chatter', atCell(event.station), 0.4)]
     case 'reloaded':
       return [cue('rifle.reload')]
     case 'saved':

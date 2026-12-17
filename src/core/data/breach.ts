@@ -55,23 +55,28 @@ export const VISION = {
 } as const
 
 /**
- * R44, R55: the companion rule. A member closer than `closeMetres` while an animal within
- * `seenCells` has you in sight runs the clock; apart, it runs back at `backRate` a second. At
- * `warnSeconds` the animals that see you shadow you `shadowMetres` off and hiss; at `breakSeconds`
- * every animal within `breakCells` is hostile for `hostileSeconds`. Members walk your trail
- * `followMetres` apart at up to `memberSpeed` m/s, and a trail point is dropped every
- * `trailStepMetres` you walk, the newest `trailPoints` kept.
+ * R44, R55, R62: the companion rule. Members walk your trail `followMetres` apart while you walk and
+ * close to `stillMetres` while you stand still, at up to `memberSpeed` m/s; a trail point is dropped
+ * every `trailStepMetres` you walk, the newest `trailPoints` kept. A member closer than
+ * `closeMetres` (between the two, so walking on keeps you apart and standing still brings you
+ * together) while one of `watchers` sees you both, within the sight a hunter has of you (R59:
+ * HUNTER_SIGHT's dark, crouched, lit and sprinting ranges), runs the clock; apart or unseen, it runs
+ * back at `backRate` a second. At `warnSeconds` the watchers that see you shadow you `shadowMetres`
+ * off and hiss; at `breakSeconds` every animal within `breakCells` is hostile for `hostileSeconds`.
+ * (R55 had members 6 m back, close at 3 m and any animal within 3 cells: the clock fired once in 348
+ * runs, R62.)
  */
 export const COMPANION = {
-  closeMetres: 3,
-  seenCells: 3,
+  closeMetres: 2.5,
+  stillMetres: 2,
+  watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
   warnSeconds: 6,
   breakSeconds: 12,
   backRate: 1,
   shadowMetres: 10,
   breakCells: 6,
   hostileSeconds: 45,
-  followMetres: 6,
+  followMetres: 3,
   memberSpeed: 6,
   trailStepMetres: 1,
   trailPoints: 96,

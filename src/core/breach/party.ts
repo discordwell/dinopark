@@ -1,17 +1,20 @@
 /**
- * Unit `breach-core`. R44, R55: the detail with you as people on the ground. Members walk your trail
- * a few metres apart by themselves; standing close to one is your own doing. While one is within a
- * few metres and an animal has you in sight, the companion clock runs: past its first mark the
- * animals that see you shadow you and hiss, at its second every animal near is hostile.
+ * Unit `breach-core`. R44, R55, R62: the detail with you as people on the ground. Members walk close
+ * behind you and closer when you stand still. While one is that close and a hunter or a small one
+ * sees the two of you, the companion clock runs: past its first mark the animals that see you shadow
+ * you and hiss, at its second every animal near is hostile. To stop it, keep moving, or leave the
+ * detail waiting at a station's door (use on them there; use again and they come).
  */
 import type { Actor, BreachState, CompanionClock, CompanionSignal, PartyMember, PlayerState, TrailPoint } from '../../contract/breach.ts'
-import type { MemberId } from '../../contract/ids.ts'
+import type { GameEvent } from '../../contract/game.ts'
+import type { MemberId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { COMPANION } from '../data/breach.ts'
-import { TICK_SECONDS } from '../data/scale.ts'
+import { COMPANION, PLAYER } from '../data/breach.ts'
+import { SITE, TICK_SECONDS } from '../data/scale.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { levelColliders } from '../../level/geometry.ts'
+import { heldAt, sightMetres } from './sight.ts'
 
 export const QUIET: CompanionClock = { seconds: 0, stage: 'quiet', breaks: 0 }
 
@@ -26,31 +29,33 @@ export function gather(withYou: readonly MemberId[], player: PlayerState, trail:
 
 /**
  * One tick of the party: a trail point a metre you walk, then each member walks the trail toward
- * the one ahead (the first toward you) until within `followMetres` of them. A member who has just
- * joined starts where you stand. Inside a station or underground they are with you.
+ * the one ahead (the first toward you) until within `followMetres` of them, or `stillMetres` while
+ * you stand still (R62). A member who has just joined starts where you stand. Inside a station or
+ * underground they are with you.
  */
-export function stepParty(b: BreachState, player: PlayerState): { party: PartyMember[]; trail: TrailPoint[] } {
+export function stepParty(b: BreachState, player: PlayerState, walking: boolean): { party: PartyMember[]; trail: TrailPoint[] } {
   if (player.inside !== null || player.underground !== null) return gather(b.withYou, player, b.trail)
   const last = b.trail.at(-1)
   const trail =
     last === undefined || distance(last.at, player.at) >= COMPANION.trailStepMetres
       ? [...b.trail, { seq: (last?.seq ?? 0) + 1, at: player.at }].slice(-COMPANION.trailPoints)
       : [...b.trail]
+  const gap = walking ? COMPANION.followMetres : COMPANION.stillMetres
   const party: PartyMember[] = []
   for (const member of b.withYou) {
     const was = b.party.find((p) => p.member === member) ?? { member, at: player.at, facing: player.yaw, next: (trail.at(-1)?.seq ?? 0) + 1 }
     const leader = party.at(-1)?.at ?? player.at
-    party.push(follow(was, leader, trail))
+    party.push(follow(was, leader, trail, gap))
   }
   return { party, trail }
 }
 
-function follow(m: PartyMember, leader: Vec2, trail: readonly TrailPoint[]): PartyMember {
+function follow(m: PartyMember, leader: Vec2, trail: readonly TrailPoint[], gap: number): PartyMember {
   let at = m.at
   let next = Math.max(m.next, trail[0]?.seq ?? m.next)
   let budget = COMPANION.memberSpeed * TICK_SECONDS
   let facing = m.facing
-  while (budget > 1e-9 && distance(at, leader) > COMPANION.followMetres) {
+  while (budget > 1e-9 && distance(at, leader) > gap) {
     const point = trail.find((p) => p.seq === next)
     const to = point?.at ?? leader
     const gap = distance(at, to)
@@ -68,25 +73,72 @@ function follow(m: PartyMember, leader: Vec2, trail: readonly TrailPoint[]): Par
   return { ...m, at, next, facing }
 }
 
-/** Whether a living animal within `cells` of `at` has it in sight (R55: "any animal can see them"). */
-export function seenByAnimal(level: BreachLevel, actors: readonly Actor[], at: Vec2, cells: number): boolean {
-  const reach = cells * level.cellWorldMetres
+/**
+ * R62: whether a hunter or a small one (`COMPANION.watchers`) sees you and the member together:
+ * it stands within a hunter's sight of you (R59) and has a clear line to you both. A held animal
+ * watches nothing.
+ */
+export function seenTogether(level: BreachLevel, actors: readonly Actor[], player: PlayerState, member: Vec2, lit: boolean): boolean {
+  const reach = sightMetres(player, lit)
   const colliders = levelColliders(level)
-  return actors.some((a) => a.mode !== 'dead' && distance(a.at, at) <= reach && lineOfSight(colliders, a.at, at))
+  return actors.some(
+    (a) =>
+      a.mode !== 'dead' &&
+      (COMPANION.watchers as readonly string[]).includes(a.kind) &&
+      !(a.pack === null && heldAt(level, a)) &&
+      distance(a.at, player.at) <= reach &&
+      lineOfSight(colliders, a.at, player.at) &&
+      lineOfSight(colliders, a.at, member),
+  )
 }
 
 /**
- * R55: the clock one tick on. It runs while a member stands within `closeMetres` of you above ground
- * and an animal sees you, and runs back otherwise. Reaching `breakSeconds` signals a break and starts
- * it again from nothing.
+ * R44, R55, R62: the clock one tick on. It runs while a member stands within `closeMetres` of you
+ * above ground and a watcher sees the two of you, and runs back otherwise. Reaching `breakSeconds`
+ * signals a break and starts it again from nothing.
  */
-export function tickClock(level: BreachLevel, b: BreachState, player: PlayerState, party: readonly PartyMember[]): { clock: CompanionClock; signal: CompanionSignal | null } {
+export function tickClock(level: BreachLevel, b: BreachState, player: PlayerState, party: readonly PartyMember[], lit: boolean): { clock: CompanionClock; signal: CompanionSignal | null } {
   const above = player.inside === null && player.underground === null
-  const close = above && party.some((p) => distance(p.at, player.at) <= COMPANION.closeMetres)
-  const running = close && seenByAnimal(level, b.actors, player.at, COMPANION.seenCells)
+  const running = above && party.some((p) => distance(p.at, player.at) <= COMPANION.closeMetres && seenTogether(level, b.actors, player, p.at, lit))
   const was = b.companion
   const seconds = running ? was.seconds + TICK_SECONDS : Math.max(0, was.seconds - COMPANION.backRate * TICK_SECONDS)
   if (seconds >= COMPANION.breakSeconds - 1e-9) return { clock: { seconds: 0, stage: 'quiet', breaks: was.breaks + 1 }, signal: { stage: 'break', at: player.at } }
   const warning = seconds >= COMPANION.warnSeconds - 1e-9
   return { clock: { ...was, seconds, stage: warning ? 'warning' : 'quiet' }, signal: warning ? { stage: 'warning', at: player.at } : null }
+}
+
+/** The nearest point of a station's cell to `at`: where you stand at its door. */
+function doorOf(level: BreachLevel, station: SiteCell, at: Vec2): Vec2 {
+  const m = level.cellWorldMetres
+  const x0 = (station % SITE.width) * m
+  const z0 = Math.floor(station / SITE.width) * m
+  return { x: Math.min(x0 + m, Math.max(x0, at.x)), z: Math.min(z0 + m, Math.max(z0, at.z)) }
+}
+
+/**
+ * R62: use pressed at a station's door (outside it, within use range of its walls). With a member
+ * of the detail in reach, the detail with you waits there; with nobody with you and members waiting
+ * there, they come out to you. A held use counts once.
+ */
+export function waitOrCome(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
+  const player = b.player
+  if (player.inside !== null || player.underground !== null) return b
+  const station = level.stations.find((s) => distance(doorOf(level, s.cell, player.at), player.at) <= PLAYER.useRangeMetres)?.cell
+  if (station === undefined) return b
+  const there = b.waiting.find((w) => w.station === station)
+  if (b.party.some((p) => distance(p.at, player.at) <= PLAYER.useRangeMetres)) {
+    for (const member of b.withYou) events.push({ kind: 'memberWaits', member, station })
+    const waiting = there ? b.waiting.map((w) => (w === there ? { ...w, members: [...w.members, ...b.withYou] } : w)) : [...b.waiting, { station, members: [...b.withYou] }]
+    return { ...b, withYou: [], party: [], waiting }
+  }
+  if (b.withYou.length > 0 || there === undefined || there.members.length === 0) return b
+  const door = doorOf(level, station, player.at)
+  const next = (b.trail.at(-1)?.seq ?? 0) + 1
+  for (const member of there.members) events.push({ kind: 'memberJoined', member, station })
+  return {
+    ...b,
+    withYou: [...there.members],
+    party: there.members.map((member) => ({ member, at: door, facing: player.yaw, next })),
+    waiting: b.waiting.map((w) => (w === there ? { ...w, members: [] } : w)),
+  }
 }

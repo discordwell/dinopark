@@ -258,6 +258,8 @@ export interface BreachState extends BreachSnapshot {
   readonly trail: readonly TrailPoint[]
   /** R44, R55: the companion clock. */
   readonly companion: CompanionClock
+  /** R62: whether use was held last tick, so a press at a station's door counts once. */
+  readonly useHeld: boolean
   /** R42, R56: the map, from the moment you pick it up; null before. */
   readonly map: MapState | null
 }
@@ -333,6 +335,8 @@ export type BreachEvent =
   | { readonly kind: 'charge'; readonly actor: ActorId }
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline' }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
+  /** R62: a member you left waiting at a station's door. */
+  | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door' }
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }

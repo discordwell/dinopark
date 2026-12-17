@@ -14,9 +14,9 @@ import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
-import { stepParty, tickClock } from '../breach/party.ts'
+import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { litAt } from '../breach/light.ts'
+import { litAt } from '../breach/sight.ts'
 import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -103,9 +103,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     (doorSince !== null && cellOfWorld(player.at, level.cellWorldMetres) === level.door && b.tick - doorSince < DOOR.graceSeconds * TICK_HZ)
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
-  // ---- R55: the party walks your trail; the companion clock
-  const walked = stepParty(b, player)
-  const clock = tickClock(level, b, player, walked.party)
+  // ---- R62: use pressed at a station's door leaves the detail there or brings it out
+  if (input.use && !b.useHeld) b = waitOrCome(level, b, events)
+  b = { ...b, useHeld: input.use }
+
+  // ---- R55, R62: the party walks your trail; the companion clock
+  const lit = litAt(level, b.relaysOn, player.at)
+  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9)
+  const clock = tickClock(level, b, player, walked.party, lit)
   b = { ...b, ...walked, companion: clock.clock }
 
   // ---- the animals and the headline (unit breach-animals)
@@ -122,7 +127,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
     doorGrace,
-    lit: litAt(level, b.relaysOn, player.at),
+    lit,
     companion: clock.signal,
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }

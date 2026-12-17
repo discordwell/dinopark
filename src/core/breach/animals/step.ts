@@ -19,6 +19,7 @@ import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, penCells, penCentre, speedOf } from './spawn.ts'
+import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -73,15 +74,6 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
 
 /** An actor's attention this tick; an actor the input has none for ignores you (R43). */
 const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? IGNORING
-
-/** R59: whether this kind hunts by sight. */
-export const huntsBySight = (kind: Actor['kind']): boolean => (HUNTER_SIGHT.hunters as readonly string[]).includes(kind)
-
-/** R59: how far a hunter sees you, world metres: far in a lamp's light or at a sprint, half as far crouched in the dark. */
-export function sightMetres(player: PlayerState, lit: boolean): number {
-  if (lit || player.stance === 'sprint') return HUNTER_SIGHT.litMetres
-  return player.stance === 'crouch' ? HUNTER_SIGHT.darkMetres * HUNTER_SIGHT.crouchShare : HUNTER_SIGHT.darkMetres
-}
 
 /**
  * R59: the sight clocks, one a pack (any of its animals seeing you runs it) and one for each loose
@@ -173,10 +165,12 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   if (signal?.stage === 'break') provoke(signal.at, COMPANION.breakCells, COMPANION.hostileSeconds, 'companion')
   if (signal?.stage === 'warning') {
     const colliders = levelColliders(level)
+    const reach = sightMetres(input.player, input.lit)
     for (const a of input.actors) {
       const was = attention[a.id]
       if (a.mode === 'dead' || was === undefined || was.state !== 'ignoring') continue
-      if (distance(a.at, signal.at) / m <= COMPANION.seenCells + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
+      if (!(COMPANION.watchers as readonly string[]).includes(a.kind)) continue
+      if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
     }
   }
   return { attention, heard }
@@ -426,11 +420,6 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   if (!reaches(t, moved.at)) return moved
   land(t, a, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
   return { ...moved, mode: 'rest', timer: LARGE.restWalkCells }
-}
-
-/** Whether this actor is a held exhibit, which stays in its pen. */
-function heldAt(level: BreachLevel, a: Actor): boolean {
-  return level.animals.some((x) => x.pen === a.pen && x.state === 'held')
 }
 
 /** A large animal's hit lands; it walks home and rests until you have walked 15 cells. */
