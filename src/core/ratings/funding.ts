@@ -14,6 +14,7 @@ import { networkCells } from '../park/facts.ts'
 import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
 import { cellX, cellY } from '../ids.ts'
 import { demoMoment } from './moments.ts'
+import { nextAnimal } from './advice.ts'
 import { headlinePen, ratePark, rateWith, type RateOptions } from './rate.ts'
 
 const seriesAFor = (thrill: number): number => MONEY.seriesABaseM + MONEY.seriesAPerThrillM * thrill
@@ -96,7 +97,8 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
   const rode = risk.acts.some((a) => a.kind === 'testRide')
   const ride = rode ? FUNDING.testRideValuationShare : 0
   const testRideM = (afterOperationsM - drillLossM) * ride
-  const totalM = afterOperationsM - drillLossM + testRideM
+  // R69: the IPO valuation is never below zero, however many incidents and kills it carries.
+  const totalM = Math.max(0, afterOperationsM - drillLossM + testRideM)
   const perDrillM = 1 + ride
   const perAfterOperationsM = (1 - d.lossShare) * perDrillM
   const perRatingM = (1 - FUNDING.incidentValuationShare * incidents - FUNDING.killValuationShare * kills.length) * perAfterOperationsM
@@ -155,6 +157,11 @@ export function gateReport(park: ParkState, risk: RiskRecord, gate: Gate): GateR
     { lever: 'headline', worthM: worth({ headlineGap: 'fence' }), sentence: BOARD.headline },
     { lever: 'capacity', worthM: worth({ extraCapacity: VIEWS.platform.capacity }, platformCostM()), sentence: BOARD.capacity },
   ]
+  // R67: another animal, the lever that closes a large gap, named; the bridge round's money counts toward it.
+  const animal = nextAnimal(park, risk, null, gate === 'ipo' ? FUNDING.bridgeRoundM : 0)
+  if (animal !== null && animal.move.kind === 'animal') {
+    levers.push({ lever: 'animal', worthM: animal.worthM * perRatingM, sentence: BOARD.animal.replace('{species}', SPECIES[animal.move.species].name.toLowerCase()) })
+  }
   if (ipo !== null) {
     levers.push({ lever: 'incidents', worthM: -ipo.incidentsM * ipo.perAfterOperationsM, sentence: BOARD.incidents })
     levers.push({ lever: 'drill', worthM: ipo.drillLossM * ipo.perDrillM, sentence: BOARD.drill })

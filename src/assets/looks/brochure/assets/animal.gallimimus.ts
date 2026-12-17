@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { animal, barrel, eyes, hide, sides } from '../herd-stock.ts'
-import { gold, ink, paper, tile } from '../ink.ts'
+import { define, animal, loft, eyes, hide, sides, gold, ink, paper, tile } from '../kit.ts'
 
 const saffron = '#ffa719',
   bib = '#39233c',
@@ -13,7 +11,7 @@ export default define('animal.gallimimus', (press) => {
     head = hide(press, true)
   // Two continuous pale tracks, a black saddle, and a dipped tail flash.
   const racing = (_: number, i: number) => (i === 0 || i === 7 ? bib : i === 2 || i === 5 ? saffron : paper)
-  barrel(
+  loft(
     trunk,
     [
       [-0.81, 0, 0.189, 0.213],
@@ -25,7 +23,7 @@ export default define('animal.gallimimus', (press) => {
     racing,
     8,
   )
-  barrel(
+  loft(
     tail,
     [
       [-2.19, 0.19, 0.024, 0.028],
@@ -66,7 +64,7 @@ export default define('animal.gallimimus', (press) => {
     ],
     6,
   )
-  barrel(
+  loft(
     head,
     [
       [-0.18, 0, 0.11, 0.127],
@@ -77,7 +75,7 @@ export default define('animal.gallimimus', (press) => {
     (j, i) => (i === 2 || i === 3 ? paper : j === 1 ? bib : gold),
     6,
   )
-  barrel(
+  loft(
     head,
     [
       [0.24, -0.068, 0.165, 0.113],

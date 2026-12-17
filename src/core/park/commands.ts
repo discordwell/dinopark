@@ -61,7 +61,7 @@ function cellCost(kind: 'path' | 'glass' | 'keeperTunnel'): number {
 }
 
 /** r10, r12: the pen by its side, its animal, and its fence above tier 1. Not the delivery. */
-function penPrice(species: SpeciesId, tier: FenceTier): number {
+export function penPrice(species: SpeciesId, tier: FenceTier): number {
   const side = SPECIES[species].builder.side
   const cost = PARTS.pen.cost
   const byside = cost.per === 'side' ? cost.costM[side] : 0
@@ -470,7 +470,8 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
       return placed({ ...charged, stops: [...command.stops] })
     case 'placeView': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: command.view, cells: [command.cell], dve: 0 }
-      return placed({ ...charged, views: [...park.views, view], stops: [...park.stops, view.id], nextId: id + 1 })
+      const views = [...park.views, view]
+      return placed({ ...charged, views, stops: stopsWith(park.walk, views, park.stops, view.id), nextId: id + 1 })
     }
     case 'placeGlass': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: 'glass', cells: [...command.cells], dve: 0 }
@@ -489,6 +490,25 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
     case 'openPark':
       return { refusals: [{ code: 'notNow', command: command.kind, round }] }
   }
+}
+
+/**
+ * r18: a new viewing point joins the stops where the walk first reaches it among the others, so
+ * placing one on a finished walk never breaks it (R67: the first-timer was told "The walk misses
+ * a viewing point" for a platform they had just put on it). Off the walk, or with no walk, it goes last.
+ */
+function stopsWith(walk: readonly SiteCell[], views: readonly ViewState[], stops: readonly ViewId[], added: ViewId): ViewId[] {
+  const reach = (id: ViewId): number => {
+    const cells = new Set(views.find((v) => v.id === id)?.cells ?? [])
+    return walk.findIndex((c) => cells.has(c))
+  }
+  const at = reach(added)
+  if (at < 0) return [...stops, added]
+  const before = stops.findIndex((s) => {
+    const r = reach(s)
+    return r < 0 || r > at
+  })
+  return before < 0 ? [...stops, added] : [...stops.slice(0, before), added, ...stops.slice(before)]
 }
 
 function withoutViews(park: ParkState, gone: (v: ViewState) => boolean): ParkState {

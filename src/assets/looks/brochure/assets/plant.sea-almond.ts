@@ -1,5 +1,4 @@
-import { define } from '../definition.ts'
-import { arc, Cut, instance } from '../ink.ts'
+import { define, arc, Cut, instance } from '../kit.ts'
 
 export default define('plant.sea-almond', (press, variant) => {
   const m = new Cut(press)

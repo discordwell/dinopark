@@ -2,7 +2,7 @@ import { Box3, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Vector3, type Ob
 import { describe, expect, it } from 'vitest'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { tracerDraw } from './fx-stock.ts'
+import { tracerDraw } from './index.ts'
 import { lookStock, shadowPass } from './index.ts'
 
 // Clip seconds in contract order, then triangles, draws and stencil triangles.

@@ -1,0 +1,68 @@
+/**
+ * Unit `ratings`. R66: what a builder command would do to the park's value, as the honest change
+ * in valuation and its main cause in a word or two a screen can show beside the pointer ("closer",
+ * "scarier", "lighter fence", "out of sight"). For a pen no moment sees yet it also says what the
+ * pen would add once a platform at its fence is on the walk, so the player sees why to build it.
+ */
+import type { BuilderCommand } from '../../contract/builder.ts'
+import type { ParkState, RiskRecord } from '../../contract/park.ts'
+import type { Ratings, ValueCause, ValueChange } from '../../contract/ratings.ts'
+import { eachCost } from '../park/commands.ts'
+import { walkCheck } from '../park/facts.ts'
+import { rateWith } from './rate.ts'
+
+const moved = (a: number, b: number): boolean => Math.abs(a - b) > 1e-9
+
+/** The cause of a view's (or a glass tunnel's) change: the largest of what its new moment did. */
+function viewCause(before: Ratings, after: Ratings): ValueCause {
+  if (after.multiple > before.multiple + 1e-9) return 'scarier'
+  const fresh = after.moments.find((m) => !before.moments.some((b) => b.view === m.view))
+  if (after.fearFit < before.fearFit - 1e-9) return after.fearBand === 'tooTame' ? 'tooTame' : 'tooScary'
+  if (after.guestsPerDay <= before.guestsPerDay + 1e-9 && after.appeal > before.appeal) return 'turnedAway'
+  if (!fresh) return 'order'
+  if (fresh.novelty < 1) return 'seenBefore'
+  return fresh.gap === 'inside' || fresh.gap === 'fence' ? 'closer' : 'fartherOff'
+}
+
+/**
+ * R66: the honest change in value for `command` on `park`, with its main cause; null when the act
+ * would refuse it. `after` is the park the command leaves (applyCommand), passed in so the caller
+ * applies it once.
+ */
+export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderCommand, after: ParkState, afterRisk: RiskRecord): ValueChange {
+  const before = rateWith(park, risk, {})
+  const next = rateWith(after, afterRisk, {})
+  const deltaM = next.valuationM - before.valuationM
+  const change = (cause: ValueCause, seenDeltaM: number | null = null): ValueChange => ({ deltaM, cause, seenDeltaM })
+  const wasWhole = walkCheck(park).ok
+  const isWhole = walkCheck(after).ok
+  if (wasWhole && !isWhole) return change('walkBroken')
+  if (!wasWhole && isWhole && next.moments.length > 0) return change('walkDone')
+  switch (command.kind) {
+    case 'placePen': {
+      const pen = after.pens.find((p) => !park.pens.some((q) => q.id === p.id))
+      if (!pen || next.moments.some((m) => m.pen === pen.id)) return change(next.multiple > before.multiple ? 'scarier' : 'price')
+      // What the same pen would be worth seen from a platform at its fence, the platform paid for.
+      const seen = rateWith(after, afterRisk, { exhibits: [{ species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')
+      return change('outOfSight', seen - before.valuationM)
+    }
+    case 'setTier': {
+      const was = park.pens.find((p) => p.id === command.pen)?.tier ?? command.tier
+      return change(command.tier < was ? 'lighterFence' : 'heavierFence')
+    }
+    case 'placeStation':
+      return change(next.profitM > 0 ? 'upkeep' : 'price')
+    case 'placeView':
+    case 'placeGlass':
+      return change(viewCause(before, next))
+    case 'extendWalk':
+    case 'trimWalk':
+      return change(next.lulls.length > before.lulls.length ? 'longWalk' : 'price')
+    case 'orderStops':
+      return change('order')
+    case 'remove':
+      return change(moved(next.multiple, before.multiple) ? (next.multiple > before.multiple ? 'scarier' : 'outOfSight') : 'price')
+    default:
+      return change('price')
+  }
+}

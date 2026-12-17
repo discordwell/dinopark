@@ -64,7 +64,8 @@ export const PARTS: Readonly<Record<PartKind, PartDef>> = {
     rules: [21, 28, 43],
   },
   station: {
-    kind: 'station', name: 'Security station', cost: { per: 'each', costM: 10 }, upkeepPerYearM: 3, footprint: { w: 1, h: 1 },
+    // R67: upkeep $1M a year (was $3M), so the stations the regulation needs take about a tenth of a park's value, not most of it.
+    kind: 'station', name: 'Security station', cost: { per: 'each', costM: 10 }, upkeepPerYearM: 1, footprint: { w: 1, h: 1 },
     assets: ['station.security', 'station.ammo', 'prop.sign.regulation'],
     builderMeaning: 'Required within 500 m of the walk; its team answers console breaches.',
     breachMeaning: 'Refill to 24 rounds and a flare, a save, and where scattered members wait.',

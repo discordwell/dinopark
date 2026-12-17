@@ -94,7 +94,8 @@ describe('R41 the opening, beat by beat on screen', () => {
     const dropped = at((s) => s.act.breach.opening?.raptor != null)
     expect(keyed(dropped.view, 'opening:raptor')).toMatchObject({ asset: 'animal.velociraptor', clip: 'leap' })
     expect(keyed(dropped.view, 'opening:raptor')!.at.y).toBeGreaterThan(1)
-    const chased = at((s) => s.act.breach.opening?.beat === 'tunnel' && s.act.breach.opening.raptor !== null && planPoint(level, s.act.breach.opening.raptor.at).v < 20)
+    // R64 (gameplay, 2026-12-17): running at once you reach the door before the raptor is far down the tunnel, so it runs there while you shut the door.
+    const chased = at((s) => (s.act.breach.opening?.beat === 'tunnel' || s.act.breach.opening?.beat === 'door') && s.act.breach.opening.raptor !== null && planPoint(level, s.act.breach.opening.raptor.at).v < 20)
     expect(keyed(chased.view, 'opening:raptor')?.clip).toBe('run')
     const heard = new Set(run.flatMap((s) => s.view.opening?.moments.map((m) => m.key) ?? []))
     for (const moment of ['tear:0:0', 'grab:0:0', 'raptor:0:0', 'slam:0', 'bite:0']) expect(heard, moment).toContain(moment)
@@ -172,7 +173,8 @@ describe('R51 a death in the opening', () => {
     const still = play(() => IDLE_INPUT, 8 * 30)
     const caught = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0)!
     expect(caught.view.opening!.caught).toBeGreaterThan(0.9)
-    expect(caught.line).toMatch(/^The tunnel is behind you: hold Shift and W to run\.$/)
+    // R71 (gameplay, 2026-12-17): after a catch the rules turn you to face the tunnel, so the line says it is ahead.
+    expect(caught.line).toMatch(/^The tunnel is ahead: hold Shift and W to run\.$/)
     expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/push the stick under your left thumb all the way to run/)
     const later = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0 && s.view.opening!.caught === 0)
     expect(later).toBeDefined()

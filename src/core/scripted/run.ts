@@ -11,7 +11,8 @@ import { ordersToCommand } from '../ops/orders.ts'
 import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './breachBot.ts'
 import type { BreachProfile } from '../data/bot.ts'
 import { nextBuilderInput } from './builderBot.ts'
-import { PERSONA_PLANS, type Persona } from './personas.ts'
+import { nextFollowerInput } from './followerBot.ts'
+import { FOLLOWERS, isFollower, PERSONA_PLANS, playStyleOf, type Persona } from './personas.ts'
 
 export interface RunOptions {
   readonly seed: Seed
@@ -61,14 +62,15 @@ function tallyKeys(event: GameEvent): string[] {
 
 /** The persona's input for any act; null when its plan has nothing the act accepts. */
 export function personaInput(state: GameState, persona: Persona): GameInput | null {
-  const plan = PERSONA_PLANS[persona]
+  const plan = playStyleOf(persona)
+  const build = (s: Extract<GameState, { act: 'seed' | 'build' }>) => (isFollower(persona) ? nextFollowerInput(s, FOLLOWERS[persona].follower) : nextBuilderInput(s, PERSONA_PLANS[persona]))
   switch (state.act) {
     case 'seed': {
-      const input = nextBuilderInput(state, plan)
+      const input = build(state)
       return input && { act: 'seed', input }
     }
     case 'build': {
-      const input = nextBuilderInput(state, plan)
+      const input = build(state)
       return input && { act: 'build', input }
     }
     case 'demoDay':
@@ -191,7 +193,7 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
   while (state.act !== 'ending' && inputs < options.maxInputs && !stop(state)) {
     let own: GameInput | null
     if (state.act === 'breach') {
-      const plan = PERSONA_PLANS[options.persona]
+      const plan = playStyleOf(options.persona)
       const step = nextBreachStep(state, plan.skill, plan.atStrongpoint, profile, mind)
       mind = step.mind
       own = { act: 'breach', input: step.input }
@@ -231,6 +233,13 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
         if (a.state === 'hostile' && was[id]?.state !== 'hostile' && actor) broke.set(actor.pack === null ? `a${id}` : `p${actor.pack}`, a.by ?? '?')
       })
       for (const by of broke.values()) tally(`truceBreak:${by}`)
+      // R59: each hunter or pack that looks up and hisses at you by its own sight.
+      const warned = new Set<string>()
+      next.state.breach.attention.forEach((a, id) => {
+        const actor = next.state.act === 'breach' ? next.state.breach.actors[id] : undefined
+        if (a.state === 'warning' && a.by === 'sight' && was[id]?.state !== 'warning' && actor) warned.add(actor.pack === null ? `a${id}` : `p${actor.pack}`)
+      })
+      for (let i = 0; i < warned.size; i++) tally('sightWarning')
     }
     // R55: the companion clock's warnings and breaks, and the hits from animals a break made hostile.
     if (state.act === 'breach' && next.state.act === 'breach') {
@@ -241,6 +250,12 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     }
     if (state.act === 'breach') {
       for (const event of next.events) {
+        // Deaths by what struck and what turned it on you (R59: sight, the loud acts, the companion clock).
+        if (event.kind === 'hit' && event.hit.died) {
+          const who = event.hit.takenBy === 'player' ? 'player' : 'member'
+          const by = event.by === 'headline' ? 'headline' : `${state.breach.actors[event.by]?.kind ?? '?'}:${state.breach.attention[event.by]?.by ?? 'none'}`
+          tally(`death:${who}:${by}`)
+        }
         if (event.kind !== 'hit' || event.by === 'headline' || state.breach.attention[event.by]?.by !== 'companion') continue
         tally(event.hit.takenBy === 'player' ? 'companionPlayerDeath' : event.hit.died ? 'companionMemberDeath' : 'companionMemberHit')
       }

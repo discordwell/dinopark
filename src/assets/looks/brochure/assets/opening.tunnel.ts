@@ -1,7 +1,27 @@
-import { define } from '../definition.ts'
-import { Cut, type V, PI, blue, cream, paper, gold, green, ink, red, sea, tile, instance } from '../ink.ts'
-import { arrow, badge, warning, stripe } from '../plates.ts'
-import { light, type } from '../buildings-stock.ts'
+import { walkLamp } from '../fixtures.ts'
+import { SET } from '../../../../core/view/opening.ts'
+import {
+  define,
+  Cut,
+  type V,
+  PI,
+  blue,
+  cream,
+  paper,
+  gold,
+  green,
+  ink,
+  red,
+  sea,
+  tile,
+  instance,
+  arrow,
+  badge,
+  warning,
+  stripe,
+  light,
+  lettering,
+} from '../kit.ts'
 
 const tar = '#12232b'
 function poster(m: Cut, pip: boolean) {
@@ -14,7 +34,7 @@ function poster(m: Cut, pip: boolean) {
   m.panel(paper, 0, 0, 0.016, 0.832, 1.156)
   m.panel(sea, 0, 0.151, 0.018, 0.78, 0.783)
   m.label(badge, 0, 0.169, 0.022, 0.725, 0.691, true)
-  type(m, 'SAFETY', 0, -0.346, 0.019, 0.755, 0.136, ink)
+  lettering(m, 'SAFETY', 0, -0.346, 0.019, 0.755, 0.136, ink)
   m.panel(red, 0, -0.481, 0.019, 0.684, 0.047)
   m.surface = tile.enamel
 }
@@ -107,7 +127,7 @@ export default define('opening.tunnel', (press) => {
             m.box(sea, 0, 0, 0, 0.88, 0.89, 0.069)
             m.surface = tile.leaflet
             m.panel(paper, 0, 0.013, 0.038, 0.72, 0.74)
-            type(m, 'STAFF', 0, 0.241, 0.041, 0.67, 0.128, ink)
+            lettering(m, 'STAFF', 0, 0.241, 0.041, 0.67, 0.128, ink)
             for (let k = 0; k < 5; k++)
               m.panel(ink, -0.017, 0.087 - 0.078 * k, 0.041, k % 2 ? 0.43 : 0.55, 0.022)
             m.surface = tile.enamel
@@ -171,4 +191,4 @@ export default define('opening.tunnel', (press) => {
   m.label(stripe, 0, 3.352, 12.002, 2.36, 0.211)
   m.shadowShape((c) => c.box(ink, 0, 1.72, 0, 5.23, 3.44, 24))
   return instance(m.finish())
-})
+}, () => SET.tunnelLamps.map(({ u, v }) => [u, walkLamp[1], SET.tunnelMiddle - v, walkLamp[3]]))

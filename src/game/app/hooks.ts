@@ -80,7 +80,7 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
       return attempt(() => typed('card', mountCard(host)), missing)
     case 'firstPerson': {
       const scenery = attempt(() => {
-        if (game.act === 'breach') return breachScenery(game.level, game.park)
+        if (game.act === 'breach') return breachScenery(game.level, game.park, game.risk)
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)

@@ -1,7 +1,22 @@
-import { define } from '../definition.ts'
-import { Cut, PI, blue, glass, gold, ink, mint, paper, red, sea, tile } from '../ink.ts'
-import { badge, cracks, stripe, title } from '../plates.ts'
-import { switchPose } from '../world-stock.ts'
+import {
+  define,
+  Cut,
+  PI,
+  blue,
+  glass,
+  gold,
+  ink,
+  mint,
+  paper,
+  red,
+  sea,
+  tile,
+  badge,
+  cracks,
+  stripe,
+  title,
+  switchPose,
+} from '../kit.ts'
 
 const rubber = '#202738'
 function wheel(m: Cut) {
@@ -192,4 +207,5 @@ export default define('prop.jeep', (press) =>
     })
     return m
   }),
+  clip => clip === 'wreck' ? [[-0.674, 0.971, 2.22, 1.05], [0.495, 2.111, 0.051, -2.66]] : [],
 )

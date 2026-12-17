@@ -94,8 +94,8 @@ describe('the fear band and money (r29 to r35)', () => {
     expect(ratePark(doubled, thrillRisk).capacity).toBe(GUESTS.maxPerDay)
   })
 
-  it('r33: operating cost is $4M plus $3M a station, $1M a pen and 10% of the animals\' prices', () => {
-    expect(ratePark(thrill, thrillRisk).operatingCostM).toBeCloseTo(4 + 3 * 2 + 1 * 3 + 0.1 * (6 + 5 + 18), 9)
+  it('r33 (R67): operating cost is $4M plus $1M a station, $1M a pen and 10% of the animals\' prices', () => {
+    expect(ratePark(thrill, thrillRisk).operatingCostM).toBeCloseTo(4 + 1 * 2 + 1 * 3 + 0.1 * (6 + 5 + 18), 9)
   })
 
   it('r34: the most menacing species heads; on a tie the larger pen, then the one placed first', () => {
@@ -106,9 +106,15 @@ describe('the fear band and money (r29 to r35)', () => {
     expect(headlinePen({ pens: [] })).toBeNull()
   })
 
-  it('r34: a headline never seen adds nothing to the multiple', () => {
+  it('r34 (R67): a species nobody sees cannot head; the most menacing one a moment sees does', () => {
     const unseen = { ...thrill, views: thrill.views.filter((v) => v.pen !== penId(2)), stops: thrill.stops.filter((s) => s < 4) }
     const r = ratePark(unseen, thrillRisk)
+    expect(r.headline).toMatchObject({ species: 'dilophosaurus', closeness: 0.5 })
+    expect(r.multiple).toBe(GUESTS.multipleBase + 5 * 0.5)
+  })
+
+  it('r34: with no moment at all the most menacing species heads, at closeness 0', () => {
+    const r = ratePark({ ...thrill, walk: [] }, thrillRisk)
     expect(r.headline).toMatchObject({ species: 'tyrannosaurus', closeness: 0 })
     expect(r.multiple).toBe(GUESTS.multipleBase)
   })

@@ -13,6 +13,9 @@ export const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
 /** The stream that decides whether and when a pen breaches on a day. */
 const penDayRng = (seed: Seed, day: number, pen: PenId) => createRng(seed).fork(`ops:day:${day}:pen:${pen}`)
 
+/** r47: the pen's breach roll for a day, under its chance to breach (R68 reads how close it came). */
+export const breachRoll = (seed: Seed, day: number, pen: PenId): number => penDayRng(seed, day, pen).next()
+
 /**
  * Rolls each pen with `createRng(seed).fork('ops:day:<day>:pen:<id>')`; on the last day forces the
  * likeliest pens until there have been OPERATIONS.minBreaches. Pens waiting for a replacement skip.

@@ -107,22 +107,33 @@ export interface HeadlineState {
 }
 
 /**
- * R43, R54: how an animal or pack regards you. Under the truce everything starts `ignoring`: it
- * leaves a quiet player alone. A loud act makes what hears it `hostile` for a time. `warning` is the
- * companion rule's (R55): it shadows you and hisses.
+ * R43, R54, R59: how an animal or pack regards you. Under the truce everything starts `ignoring`: it
+ * leaves a quiet player alone. A loud act makes what hears it `hostile` for a time. A hunter that
+ * sees you long enough goes to `warning` (it faces you, shadows you and hisses) and then `hostile`
+ * (R59); the companion rule's warning is the same pose (R55).
  */
 export type AttentionState = 'ignoring' | 'warning' | 'hostile'
 
-/** R54: the loud acts. `door` is a station's door as you go in or out. */
-export type NoiseKind = 'shot' | 'sprint' | 'flare' | 'relay' | 'door'
+/** R54: the loud acts. R63: a station's door is quiet; the doors that make noise (the opening's, a pen's gate) are not the truce's. */
+export type NoiseKind = 'shot' | 'sprint' | 'flare' | 'relay'
 
 /** One actor's attention, by actor id in `BreachSnapshot.attention`. A pack's animals share theirs. */
 export interface ActorAttention {
   readonly state: AttentionState
-  /** Seconds of `hostile` left; 0 otherwise. */
+  /** Seconds of `hostile` left; for a relay's warning (R61, `by: 'relay'`), seconds until it turns hostile; 0 otherwise. */
   readonly seconds: number
-  /** What made it hostile: a loud act or the companion rule (R55); null while ignoring or warning. */
-  readonly by: NoiseKind | 'companion' | null
+  /**
+   * What made it warning or hostile: a loud act (a relay's own packs warn first, R61), its own sight
+   * of you (R59) or the companion rule (R55); null while ignoring.
+   */
+  readonly by: NoiseKind | 'sight' | 'companion' | null
+  /**
+   * R59: the hunter's sight clock, seconds: it runs while the animal (any of its pack) sees you and
+   * runs back when it does not. `warning` from `HUNTER_SIGHT.warnSeconds`, `hostile` at `HUNTER_SIGHT.hostileSeconds`
+   * (src/core/data/animals.ts). Above 0 and below the first mark it has looked up and faces you.
+   * Always 0 for what does not hunt by sight (compies, gallimimus, plant-eaters).
+   */
+  readonly noticed: number
 }
 
 /** R54: a loud act this tick: where, and how far it carries (site cells, straight line, through walls). */
@@ -247,6 +258,8 @@ export interface BreachState extends BreachSnapshot {
   readonly trail: readonly TrailPoint[]
   /** R44, R55: the companion clock. */
   readonly companion: CompanionClock
+  /** R62: whether use was held last tick, so a press at a station's door counts once. */
+  readonly useHeld: boolean
   /** R42, R56: the map, from the moment you pick it up; null before. */
   readonly map: MapState | null
 }
@@ -322,6 +335,18 @@ export type BreachEvent =
   | { readonly kind: 'charge'; readonly actor: ActorId }
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline' }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
+  /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
+  | { readonly kind: 'clawTear'; readonly at: Vec2 }
+  | { readonly kind: 'grab'; readonly member: MemberId; readonly at: Vec2 }
+  | { readonly kind: 'raptorDrop'; readonly at: Vec2 }
+  | { readonly kind: 'doorSlam'; readonly at: Vec2 }
+  | { readonly kind: 'chomp'; readonly at: Vec2 }
+  /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
+  | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }
+  /** R54: a loud act this tick, where it was and how far it carries. */
+  | { readonly kind: 'noise'; readonly noise: Noise }
+  /** R62: a member you left waiting at a station's door. */
+  | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door' }
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
@@ -361,6 +386,8 @@ export interface AnimalTickInput {
   readonly walkedCells: number
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
+  /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
+  readonly lit: boolean
   /** R55: the companion clock past a mark this tick, or null. */
   readonly companion: CompanionSignal | null
 }

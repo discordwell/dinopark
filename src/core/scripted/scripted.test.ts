@@ -59,16 +59,17 @@ function sectionNine() {
   const result = playScript(
     act,
     [
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station
-      { kind: 'restore', relay: relayAt(13, 11) }, // beat 4: relay 3
-      { kind: 'restore', relay: relayAt(12, 11) }, // beat 4: relay 2
-      { kind: 'goTo', cell: cell(11, 11) }, // beat 5: west through the stegosaurus's ground
-      { kind: 'restore', relay: relayAt(9, 10) }, // beat 6: relay 1
-      { kind: 'enterStation', cell: cell(9, 8) }, // beat 6: Dana joins
-      { kind: 'enterStation', cell: cell(14, 10) }, // beats 8 and 9: back east to the station
-      { kind: 'restore', relay: relayAt(15, 12) }, // beat 9: relay 5, the call
-      { kind: 'restore', relay: relayAt(21, 12) }, // beat 10: relay 4, the glass tunnel's, at its mouth (R29)
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 10: the strike ends at the station
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves and gives nothing
+      { kind: 'goTo', cell: cell(10, 11) }, // beat 2: west along the walk, short of the dilophosaurus pack at (9,11) (R60)
+      { kind: 'goTo', cell: cell(10, 10) }, // round it, out of its sight in the dark (R59)
+      { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
+      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 1, its packs and the dilophosaurus pack woken
+      { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
+      { kind: 'restore', relay: relayAt(12, 11) }, // beat 5: relay 2, through the stegosaurus's ground; the strike at 12
+      { kind: 'restore', relay: relayAt(13, 11) }, // beat 6: relay 3
+      { kind: 'restore', relay: relayAt(15, 12) }, // beat 7: relay 5
+      { kind: 'restore', relay: relayAt(21, 12) }, // beat 8: relay 4, the glass tunnel's, at its mouth (R29)
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: the call at 12, the strike at 15 ends at the dark station
     ],
     15 * 60 * TICK_HZ,
   )
@@ -79,28 +80,30 @@ describe("section 9's paper playtest", () => {
   // R29 and R30 moved this level's packs: none waits within 4 cells of the door, and the glass
   // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
-  it('the call at walked 9, the strike at 12 ended by a station; Dana joins at the west station; nobody dies', () => {
+  // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
+  // station by the door is dark. The script walks round the pack in the dark, unarmed, as R59 allows.
+  it('the call at walked 9; the strike at 12 caught in the open, Dana takes it; the strike at 15 ends at the dark station', () => {
     const { level, result } = sectionNine()
-    expect(result.stepsDone).toBe(10)
+    expect(result.stepsDone).toBe(11)
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
+    // Unarmed past the pack: nothing notices you on the way to the rifle.
+    const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
+    expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    // R53: the walk is slower and the rifle waits at the east station, so the headline calls again at
-    // walked 12 and strikes at 15 as you reach the east station at the end; both end there.
     expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
     expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
-      { kind: 'strikeEnd', why: 'station' },
+      { kind: 'strikeEnd', why: 'member' },
       { kind: 'strikeEnd', why: 'station' },
     ])
     const b = result.act.breach
-    expect(b.hits).toEqual([])
+    expect(b.hits.map((h) => [h.cause.kind, h.takenBy, h.died])).toEqual([['headline', memberId(2), true]])
     expect(b.reloads).toBe(0)
-    // R52: the claw took Okafor; Lindqvist waited at the east station and Dana at the west.
-    expect(b.withYou).toEqual([memberId(5), memberId(2)])
+    // R52, R60: the claw took Okafor; Lindqvist and Dana waited at the west station, and Dana died for you.
+    expect(b.withYou).toEqual([memberId(5)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])
-    expect(b.rounds).toBe(24)
   }, 60_000)
 })
 

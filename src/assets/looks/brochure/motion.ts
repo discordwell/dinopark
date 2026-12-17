@@ -1,0 +1,110 @@
+import * as T from 'three'
+import { type Cut, PI, type Press } from './ink.ts'
+import { refresh } from './batches.ts'
+
+export const sides = [-1, 1]
+export const clamp = (x: number) => Math.min(1, Math.max(0, x))
+export function ease(t: number) {
+  const x = clamp(t)
+  return x * x * (3 - 2 * x)
+}
+
+// Solve two links drawn down local -Y. Both the walkers and the theropods
+// push a bent knee ahead of a foot fixed to the ground during stance.
+export function knee(
+  upper: T.Object3D,
+  lower: T.Object3D,
+  foot: T.Object3D,
+  a: number,
+  b: number,
+  reach: number,
+  drop: number,
+  pitch: number,
+  upperZ = 0,
+  lowerZ = 0,
+) {
+  lower.position.set(0, -a, upperZ)
+  foot.position.set(0, -b, lowerZ)
+  const hipOffset = Math.atan2(upperZ, a), kneeOffset = Math.atan2(lowerZ, b)
+  a = Math.hypot(a, upperZ)
+  b = Math.hypot(b, lowerZ)
+  const d = Math.min(a + b, Math.max(Math.abs(a - b) + 0.0001, Math.hypot(reach, drop)))
+  const line = Math.atan2(reach, drop)
+  const angle = (l: number, r: number) => Math.acos(Math.min(1, (l * l + d * d - r * r) / (2 * l * d)))
+  upper.rotation.x = hipOffset - line - angle(a, b)
+  lower.rotation.x = kneeOffset - line + angle(b, a) - upper.rotation.x
+  foot.rotation.x = pitch - upper.rotation.x - lower.rotation.x
+}
+
+export function step(phase: number, stance: number) {
+  const u = phase - Math.floor(phase)
+  const swing = clamp((u - stance) / (1 - stance))
+  const lift = Math.sin(PI * swing) ** 2
+  return { forward: u < stance ? 1 - (2 * u) / stance : -Math.cos(PI * swing), lift, swing }
+}
+
+export function twins(press: Press, parent: T.Object3D, plates: Cut[]) {
+  const meshes = plates.map((c) => {
+    const mesh = new T.InstancedMesh(c.finish().geometry, press.stock, 2)
+    parent.add(mesh)
+    return mesh
+  })
+  const chains = sides.map(() => {
+    const parts = plates.map(() => new T.Group())
+    for (let i = 1; i < parts.length; i++) parts[i - 1]!.add(parts[i]!)
+    return parts
+  })
+  return (pose: (side: number, chain: T.Group[]) => void) => {
+    chains.forEach((parts, i) => {
+      pose(sides[i]!, parts)
+      parts[0]!.updateMatrixWorld(true)
+      meshes.forEach((mesh, j) => mesh.setMatrixAt(i, parts[j]!.matrixWorld))
+    })
+    meshes.forEach(refresh)
+  }
+}
+
+// During a fall the lowest point moves from boot to knee to chest.
+// Take that support in rig space, independent of the game root and scale.
+export function restOnFloor(rig: T.Group) {
+  const matrix = new T.Matrix4()
+  let floor = Infinity
+  function visit(node: T.Object3D, parent: T.Matrix4) {
+    node.updateMatrix()
+    const local = parent.clone().multiply(node.matrix)
+    if (node instanceof T.Mesh) {
+      const points = node.geometry.getAttribute('position')
+      const count = node instanceof T.InstancedMesh ? node.count : 1
+      for (let copy = 0; copy < count; copy++) {
+        if (node instanceof T.InstancedMesh) {
+          node.getMatrixAt(copy, matrix)
+          matrix.premultiply(local)
+        } else matrix.copy(local)
+        const e = matrix.elements
+        for (let i = 0; i < points.count; i++) {
+          floor = Math.min(
+            floor,
+            e[1] * points.getX(i) + e[5] * points.getY(i) + e[9] * points.getZ(i) + e[13],
+          )
+        }
+      }
+    }
+    for (const child of node.children) visit(child, local)
+  }
+  visit(rig, new T.Matrix4())
+  rig.position.y -= floor
+}
+
+// Project a bend pole onto the plane perpendicular to the target. Supply scratch
+// vectors so a walking herd does not allocate a new rig every frame.
+export function solveJoint(
+  joint: T.Vector3, from: T.Vector3, to: T.Vector3, a: number, b: number,
+  pole: T.Vector3, direction: T.Vector3, maxAlong = Infinity,
+) {
+  const d = Math.max(1e-8, from.distanceTo(to))
+  const along = Math.min(maxAlong, (a * a - b * b + d * d) / (2 * d))
+  const out = Math.sqrt(Math.max(0, a * a - along * along))
+  direction.subVectors(to, from).normalize()
+  pole.addScaledVector(direction, -pole.dot(direction)).normalize()
+  joint.copy(from).addScaledVector(direction, along).addScaledVector(pole, out)
+}

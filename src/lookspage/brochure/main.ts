@@ -2,10 +2,11 @@ import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
 
 const params = new URLSearchParams(location.search)
 const view = params.get('view') ?? 'builder'
+const strip = view === 'breach-strip'
 const pair = view === 'pair',
   park = view === 'builder-park'
 const PI = Math.PI
@@ -20,6 +21,7 @@ if (
     'breach-center',
     'breach-gate',
     'breach-path',
+    'breach-strip',
     'pair',
   ].includes(view)
 )
@@ -35,7 +37,10 @@ function hall(x: number, y: number, z: number): [number, number, number] {
 function cameraFor(night: boolean, aspect: number) {
   if (night) {
     const camera = new T.PerspectiveCamera(pair ? 68 : 52, aspect, 0.09, 34)
-    if (view === 'breach-path') {
+    if (strip) {
+      camera.position.set(0, 1.64, 10)
+      camera.lookAt(0, 1.24, 0)
+    } else if (view === 'breach-path') {
       camera.position.set(-1.45, 1.64, 35.77)
       camera.lookAt(16, 1.37, 27.3)
     } else if (view === 'breach-gate') {
@@ -86,12 +91,13 @@ function picture(look: Look) {
     return asset.root
   }
   function light(x: number, z: number, on = true, angle = 0) {
-    place('prop.lamp', x, z, 0, angle, 1, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, 0, angle, 1, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function walk(x: number, z: number, mask: number) {
     place('ground.path', x, z, mask).position.y = 0.021
   }
+  const gates: T.Object3D[] = []
   function pen(x: number, z: number, cells: number, id: number) {
     const half = 12 * cells
     const floor = place('ground.pen', x, z, id)
@@ -102,7 +108,7 @@ function picture(look: Look) {
       for (let i = 0; i < cells * 3; i++) {
         const u = 8 * i - half + 4
         const gate = side === 0 && i === 1
-        place(
+        const bay = place(
           gate ? 'gate.pen' : 'fence.electric',
           x + Math.cos(angle) * u + Math.sin(angle) * half,
           z + Math.cos(angle) * half - Math.sin(angle) * u,
@@ -111,6 +117,7 @@ function picture(look: Look) {
           1,
           gate ? (night ? 'open' : 'closed') : night ? 'dead' : 'on',
         )
+        if (gate) gates.push(bay)
       }
     }
     const asset = make('animal.apex')
@@ -124,8 +131,15 @@ function picture(look: Look) {
     place('plant.rosette', x + 0.87, z + 0.46, i % 4, 0, scale)
   }
   place('ground.park', 0, 0)
-  place('building.visitor-center', hallX, hallZ, 0, PI / 4)
-  if (park) {
+  if (strip) {
+    // The game's full tile stretched along local Z, including a junction. No scene kerb.
+    place('ground.path', 0, 0).scale.set(8 / 24, 1, 96 / 24)
+    place('ground.path', 12, -6, 0, PI / 2).scale.set(8 / 24, 1, 32 / 24)
+    const on = !params.has('dark')
+    light(-5.4, 1.6, on, PI + 0.5)
+    light(5.4, 1.6, on, -0.5)
+  } else if (park) {
+    place('building.visitor-center', hallX, hallZ, 0, PI / 4)
     // The 12 by 8 site has grid lines from (-144,-96) to (144,96).
     pen(-72, -24, 2, 7)
     walk(-60, 36, 5)
@@ -178,6 +192,7 @@ function picture(look: Look) {
     ]
     sites.forEach(([x, z], i) => tree(x, z, i, 1.32 + (i % 3) * 0.27))
   } else {
+    const hallRoot = place('building.visitor-center', hallX, hallZ, 0, PI / 4)
     pen(24, 0, 2, 7)
     walk(-12, 36, 3)
     walk(12, 36, 27)
@@ -283,15 +298,8 @@ function picture(look: Look) {
     const [lx, , lz] = hall(-5.58, 0, 15.3)
     light(lx, lz, true, PI / 4 + 0.34)
     lamps.push(
-      [...hall(-2.2, 3.2, 7.3), 5.8],
-      [...hall(4.46, 3.22, 7.31), -6],
-      [...hall(-3.79, 6.5, 6.39), 1.5],
-      [...hall(1.6, 8.21, 7.1), 2.4],
-      [...hall(-11.98, 5.6, 2.3), 9],
-      [...hall(11.98, 5.6, 2.3), 9],
-      [8.64, 5.78, 24.87, -6],
-      [15.36, 5.78, 24.87, -6],
-      [13.89, 5.32, 25.89, 4.27],
+      ...worldLights(hallRoot),
+      ...gates.flatMap(gate => worldLights(gate)),
       [6.76, 4.2, 26.57, 2.71],
       [20.67, 2.5, 38.94, 2.3],
     )
@@ -308,7 +316,7 @@ function picture(look: Look) {
     : still
   const scenery = batchCopies(visible)
   scene.add(scenery.root)
-  const population = night ? 1 : park ? 40 : 52
+  const population = strip ? 0 : night ? 1 : park ? 40 : 52
   for (let i = 0; i < population; i++) guests.push(make('person.guest', i))
   const crowd = batchCopies(guests.map((asset) => ({ key: 'person.guest', asset })))
   scene.add(crowd.root)
@@ -389,9 +397,7 @@ function picture(look: Look) {
       sun: [-0.49, 0.55, 0.71],
       time: t,
       viewport: [size.x, size.y],
-      eye: 0.72,
       lamps,
-      fog: [10, 34],
     })
     renderer.render(scene, cameraFor(night, aspect))
     const { triangles, calls } = renderer.info.render

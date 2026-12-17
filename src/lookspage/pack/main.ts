@@ -2,8 +2,8 @@ import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
-import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
+import { batchPack } from '../../assets/looks/brochure/index.ts'
 
 const params = new URLSearchParams(location.search),
   view = params.get('view') ?? 'set-pair'
@@ -98,8 +98,8 @@ function picture(look: Look) {
     return path
   }
   function lamp(x: number, z: number, on = true) {
-    place('prop.lamp', x, z, 0, 0.5, 1, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, 0, 0.5, 1, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function tree(x: number, z: number, i: number, scale = 1) {
     place(i % 3 ? 'plant.areca' : 'plant.sea-almond', x, z, i % 3, i, scale)
@@ -116,8 +116,8 @@ function picture(look: Look) {
         const x = cx + Math.sin(angle) * 24 + Math.cos(angle) * u
         const z = cz + Math.cos(angle) * 24 - Math.sin(angle) * u
         if (j === 0 && i === 1) {
-          place('gate.pen', x, z, id, angle, 1, night ? 'open' : 'closed')
-          if (night) for (const s of [-1, 1]) lamps.push([x + 3.36 * s, 5.78, z + 0.87, -6])
+          const gate = place('gate.pen', x, z, id, angle, 1, night ? 'open' : 'closed')
+          if (night) lamps.push(...worldLights(gate).slice(0, 2))
         } else place('fence.electric', x, z, 0, angle, 1, night ? 'dead' : 'on')
       }
     for (const [i, [x, z]] of (
@@ -383,7 +383,7 @@ function picture(look: Look) {
       ({ asset }) => !night || bounds.setFromObject(asset.root).distanceToPoint(observer.position) < 34,
     ),
   )
-  const small = compyPack(pack)
+  const small = batchPack(pack)
   const moving = [small.root, ...actors.map((a) => a.root)]
   scene.add(scenery.root, ...moving)
   const shadows = night ? undefined : shadowPass([scenery.root])
@@ -400,9 +400,7 @@ function picture(look: Look) {
     const size = renderer.getDrawingBufferSize(new T.Vector2())
     shop.setLights({
       sun: [-0.49, 0.55, 0.71],
-      eye: 0.72,
       lamps,
-      fog: [10, 34],
       viewport: [size.x, size.y],
       time: t,
     })

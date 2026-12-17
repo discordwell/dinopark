@@ -1,6 +1,20 @@
-import { define } from '../definition.ts'
-import { Cut, blue, cream, glass, gold, ink, instance, mint, paper, red, sea, tile, type V } from '../ink.ts'
-import { footprint } from '../plates.ts'
+import {
+  define,
+  Cut,
+  blue,
+  cream,
+  glass,
+  gold,
+  ink,
+  instance,
+  mint,
+  paper,
+  red,
+  sea,
+  tile,
+  type V,
+  footprint,
+} from '../kit.ts'
 
 // Follow one faceted bent pane all the way over the walk. Keep the sight
 // lines open by painting the reflections, gaskets and edges of the glass.
@@ -92,4 +106,4 @@ export default define('tunnel.glass', (press, variant) => {
     c.quad(ink, pane(-4, 4), pane(4, 4), pane(4, 6), pane(-4, 6))
   })
   return instance(m.finish())
-})
+}, () => [[-3.43, 0.31, -2.06, -0.68], [3.43, 0.31, 2.06, -0.68]])

@@ -1,0 +1,291 @@
+import * as T from 'three'
+import { Cut, cream, gold, ink, instance, PI, tau, type Press, type V } from './ink.ts'
+import { clamp, ease, sides, step, twins, knee, solveJoint, restOnFloor } from './motion.ts'
+
+export interface Staff {
+  skin: string
+  hair: string
+  trousers: string
+  shirt: string
+  accent: string
+  size: V
+  hat: (m: Cut) => void
+  gear: (m: Cut) => void
+  rifle?: T.Mesh
+  beard?: boolean
+}
+const boot = '#242838'
+const cloth = '#3a6874'
+export function staff(press: Press, kit: Staff) {
+  const { skin, hair, trousers, shirt, accent, rifle } = kit
+  const keeper = !rifle
+  const root = new T.Group(),
+    figure = new T.Group(),
+    pelvis = new T.Group()
+  root.add(figure)
+  figure.scale.set(...kit.size)
+  figure.add(pelvis)
+  // The spine, head, weapon and both hands have independent targets.
+  const vest = new Cut(press),
+    face = new Cut(press)
+  vest.lathe(
+    shirt,
+    [
+      [-0.059, 0.161, 0.126],
+      [0.136, 0.176, 0.121],
+      [0.341, 0.226, 0.144],
+      [0.432, 0.231, 0.126],
+      [0.489, 0.116, 0.093],
+    ],
+    8,
+  )
+  vest.post(skin, 0, 0.516, 0.009, 0.081, 0.169, 0.071, 7)
+  vest.lathe(
+    boot,
+    [
+      [-0.046, 0.183, 0.134],
+      [0.038, 0.187, 0.131],
+    ],
+    8,
+  )
+  vest.box(gold, 0, 0, 0.136, 0.099, 0.055, 0.02)
+  for (const s of sides) {
+    vest.box(trousers, s * 0.179, 0.005, -0.031, 0.085, 0.116, 0.126)
+    vest.beam(accent, [s * 0.119, 0.472, 0.095], [s * 0.028, 0.361, 0.145], 0.048, 0.03)
+  }
+  kit.gear(vest)
+  vest.shadowShape((m) => m.box(ink, 0, 0.225, 0, 0.452, 0.57, 0.255))
+  const body = vest.finish()
+  pelvis.add(body)
+  if (rifle) body.add(rifle)
+  const chin = kit.beard ? hair : skin
+  face.lathe(
+    (i, j) => (j === 0 ? chin : (i === 3 || i === 4) && j > 1 ? hair : skin),
+    [
+      [-0.126, 0.066, 0.078, 0, 0.039],
+      [-0.089, 0.103, 0.108, 0, 0.021],
+      [-0.014, 0.128, 0.131, 0, 0.01],
+      [0.096, 0.133, 0.141],
+      [0.151, 0.101, 0.103],
+    ],
+    8,
+  )
+  face.lathe(
+    skin,
+    [
+      [-0.052, 0.026, 0.021, 0, 0.143],
+      [0.018, 0.012, 0.013, 0, 0.127],
+    ],
+    4,
+  )
+  const pupil = '#221c26',
+    shadow = '#503136'
+  for (const s of sides) {
+    face.post(skin, s * 0.126, -0.017, 0, 0.021, 0.066, 0.023, 5)
+    face.at([s * 0.049, 0.003, 0.124], s * 0.37, () => {
+      face.panel(shadow, 0, 0.005, 0.003, 0.064, 0.034)
+      face.panel(cream, 0, 0.004, 0.0045, 0.047, press.night ? 0.023 : 0.015)
+      face.panel(pupil, s * -0.006, 0.006, 0.006, 0.022, 0.026)
+      face.beam(hair, [-s * 0.033, press.night ? 0.046 : 0.027, 0.003], [s * 0.036, 0.032, 0.004], 0.019)
+    })
+  }
+  face.panel(shadow, 0, -0.078, 0.13, 0.065, press.night ? 0.023 : 0.009)
+  if (press.night) face.panel(cream, 0, -0.072, 0.131, 0.049, 0.006)
+  kit.hat(face)
+  face.shadowShape((m) => m.box(ink, 0, 0.027, 0, 0.27, 0.323, 0.285))
+  const head = face.finish()
+  body.add(head)
+  head.position.set(0, 0.639, 0.039)
+  const thigh = new Cut(press),
+    shin = new Cut(press),
+    shoe = new Cut(press)
+  thigh.lathe(
+    trousers,
+    [
+      [-0.479, 0.081, 0.083],
+      [-0.264, 0.094, 0.108],
+      [-0.074, 0.112, 0.125],
+      [0.02, 0.099, 0.108],
+    ],
+    7,
+  )
+  thigh.box(trousers, 0, -0.254, -0.019, 0.206, 0.162, 0.151)
+  thigh.box(accent, 0, -0.19, -0.015, 0.208, 0.026, 0.154)
+  shin.lathe(
+    (_, j) => [boot, cloth, trousers][j]!,
+    [
+      [-0.409, 0.078, 0.082],
+      [-0.24, 0.089, 0.09],
+      [-0.226, 0.09, 0.094],
+      [0.023, 0.084, 0.089],
+    ],
+    6,
+  )
+  shoe.lathe(
+    boot,
+    [
+      [-0.09, 0.099, 0.161, 0, 0.058],
+      [-0.048, 0.101, 0.16, 0, 0.056],
+      [0.052, 0.074, 0.086],
+    ],
+    7,
+  )
+  for (const part of [thigh, shin]) part.shadowShape((p) => p.panel(ink, 0, -0.208, 0, 0.183, 0.458))
+  shoe.shadowShape((p) => p.box(ink, 0, -0.03, 0.048, 0.19, 0.11, 0.31))
+  const legs = twins(press, pelvis, [thigh, shin, shoe])
+  const sleeve = new Cut(press),
+    hand = new Cut(press)
+  sleeve.lathe(
+    (_, j) => [skin, accent, shirt, shirt][j]!,
+    [
+      [-0.316, 0.052, 0.052],
+      [-0.212, 0.072, 0.072],
+      [-0.17, 0.086, 0.094],
+      [-0.029, 0.097, 0.101],
+      [0.042, 0.064, 0.071],
+    ],
+    7,
+  )
+  hand.lathe(
+    (_, j) => [keeper ? gold : boot, keeper ? cream : boot, skin, skin][j]!,
+    [
+      [-0.346, 0.047, 0.05],
+      [-0.235, 0.058, 0.052],
+      [-0.205, 0.057, 0.058],
+      [-0.079, 0.067, 0.062],
+      [0.014, 0.052, 0.052],
+    ],
+    6,
+  )
+  hand.box(keeper ? gold : boot, 0, -0.296, 0.037, 0.071, 0.076, 0.062)
+  for (const part of [sleeve, hand]) part.shadowShape((p) => p.panel(ink, 0, -0.148, 0, 0.148, 0.32))
+  const arms = twins(press, body, [sleeve, hand])
+  const down = new T.Vector3(0, -1, 0),
+    line = new T.Vector3(),
+    pole = new T.Vector3()
+  const target = new T.Vector3(),
+    inverse = new T.Quaternion()
+  const wrist = new T.Vector3(),
+    elbow = new T.Vector3()
+  const lengths: Record<string, number> = {
+    idle: 2.6,
+    walk: 1.04,
+    run: 0.645,
+    death: 1.14,
+    ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69 }),
+  }
+  let floorAtRest: number | undefined
+  const model = instance(root, lengths, (clip, t) => {
+    const u = t / (lengths[clip] ?? 1)
+    const running = clip === 'run',
+      moving = running || clip === 'walk',
+      waiting = clip === 'wait'
+    const fell = clip === 'death',
+      p = fell ? clamp(u) : 0
+    const drop = ease((p - 0.16) / 0.77),
+      brace = Math.sin(PI * p) ** 2
+    const a = tau * (fell ? p : u)
+    const lean = clip === 'tackle' ? Math.sin(PI * clamp(u)) ** 2 : 0
+    const wave = clip === 'wave' ? Math.sin(a / 2) ** 2 : 0
+    const reach = clip === 'interact' ? Math.sin(a / 2) ** 2 : 0
+    const aim = clip === 'aim' || clip === 'fire' ? 1 : 0
+    const kick = clip === 'fire' ? Math.sin(PI * clamp(u)) ** 2 * Math.exp(-6 * u) * 10 : 0
+    const feet = moving ? Math.sin(a) : 0
+    const bob = moving ? -(running ? 0.042 : 0.023) * (1 + Math.cos(a * 2 - 1.7)) : 0.009 * Math.sin(a)
+    const height = 0.885 + bob - 0.166 * lean - 0.037 * aim - 0.24 * brace - 0.04 * reach
+    // Collapse over the knees, then settle prone, one arm stretched ahead.
+    pelvis.position.set(0, height * Math.cos((PI * drop) / 2) + 0.16 * drop, 0.21 * lean)
+    pelvis.rotation.x = (drop * PI) / 2
+    body.rotation.set(
+      (running ? 0.199 : press.night ? 0.083 : 0.018) +
+        0.19 * reach +
+        0.44 * lean -
+        0.12 * kick +
+        0.25 * brace -
+        (press.night ? 0.097 : 0.032) * drop,
+      0.114 * feet - 0.265 * aim - 0.25 * wave + 0.17 * reach - 0.31 * lean,
+      0.028 * Math.sin(a) - 0.19 * brace - 0.096 * wave,
+    )
+    head.position.z = 0.039 - 0.082 * drop
+    head.rotation.set(
+      -body.rotation.x * 0.71 + 0.279 * reach + 0.045 * Math.cos(a) - 0.067 * drop,
+      0.269 * aim +
+        (waiting ? 0.76 : clip === 'idle' ? 0.43 : 0.081) * Math.sin(a + 0.52) +
+        0.61 * drop -
+        0.16 * lean,
+      0.043 * Math.sin(2 * a) + 0.18 * lean,
+    )
+    legs((s, chain) => {
+      const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
+      hip.position.set(s * 0.108, 0, 0)
+      const { forward, lift, swing } = step(u + (s > 0 ? 0.5 : 0), running ? 0.343 : 0.586)
+      // Keep the trailing boot in place through the tackle. The lead
+      // boot steps out, catches the weight, then pushes back off.
+      const lunge = s > 0 ? ease(lean * 1.59) : 0
+      const leg = moving
+        ? forward * (running ? 0.409 : 0.307)
+        : s * (0.102 + 0.096 * aim) + 0.364 * lunge - 0.21 * lean
+      const rise = moving ? lift * (running ? 0.248 : 0.12) : 0.117 * Math.sin(PI * lunge)
+      knee(
+        hip,
+        knot,
+        ankle,
+        0.446,
+        0.405,
+        leg * (1 - drop),
+        height - 0.09 - rise,
+        lift * Number(moving) * (0.762 - 0.87 * swing),
+      )
+      ankle.rotation.x = ankle.rotation.x * (1 - drop) - drop * 1.18
+      hip.rotation.x *= 1 - drop
+      knot.rotation.x *= 1 - drop
+      hip.rotation.z = s * (0.058 + lunge * 0.14 + 0.068 * drop)
+    })
+    if (rifle) {
+      rifle.position.set(
+        0.081 - 0.049 * aim,
+        0.167 + 0.19 * aim + 0.034 * Number(waiting) - 0.018 * feet,
+        0.246 - 0.086 * kick + 0.024 * aim,
+      )
+      rifle.rotation.set(
+        0.44 - 0.534 * aim - 0.27 * kick - 0.91 * Number(waiting) + 0.162 * feet,
+        -1.021 + 1.286 * aim - 0.163 * wave,
+        0.16 - 0.164 * aim,
+        'YXZ',
+      )
+      if (drop) {
+        // Let the stock fall away from the chest onto the paving.
+        rifle.position.lerp(target.set(0.633, 0.154, 0.093), drop)
+        rifle.rotation.set(0.44 - 2.011 * drop, -1.021 * (1 - drop), 0.16 * (1 - drop), 'YXZ')
+      }
+      rifle.updateMatrix()
+    }
+    arms((s, chain) => {
+      const upper = chain[0]!,
+        lower = chain[1]!
+      upper.position.set(s * (keeper ? 0.19 : 0.211), 0.392, 0)
+      if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.241 - aim * 0.074).applyMatrix4(rifle.matrix)
+      else
+        wrist.set(s * 0.211, 0.392 - Math.sqrt(0.576 ** 2 - (feet * 0.298) ** 2), -s * feet * 0.298 + 0.058)
+      if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
+      if (s > 0 && reach) wrist.lerp(target.set(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
+      if (s < 0 && lean) wrist.lerp(target.set(-0.253, 0.438, 0.572), lean)
+      if (fell) wrist.lerp(target.set(s > 0 ? 0.416 : -0.56, s > 0 ? 0.864 : 0.106, 0.092), drop)
+      pole.set(s * (keeper ? 0.16 : 0.47), -1, -0.54 + 0.47 * drop)
+      solveJoint(elbow, upper.position, wrist, 0.3, 0.3, pole, line, 0.2998)
+      upper.quaternion.setFromUnitVectors(down, line.subVectors(elbow, upper.position).normalize())
+      lower.position.set(0, -0.3, 0)
+      lower.quaternion.setFromUnitVectors(down, line.subVectors(wrist, elbow).normalize())
+      lower.quaternion.premultiply(inverse.copy(upper.quaternion).invert())
+    })
+    if (fell) {
+      if (p === 1 && floorAtRest !== undefined) pelvis.position.y = floorAtRest
+      else {
+        restOnFloor(pelvis)
+        if (p === 1) floorAtRest = pelvis.position.y
+      }
+    }
+  })
+  model.setPose('idle', 0)
+  return model
+}

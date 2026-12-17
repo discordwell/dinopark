@@ -1,12 +1,14 @@
 # The turn back
 
+These are review notes from the original shoot. The [brochure packet](../../../docs/art/looks/brochure.md) carries the current placement, lighting, controls and measured costs.
+
 Run `pnpm shots:look:buildings` to make the sixteen plates. A view name after the command limits the reshoot to that plate. Open `look-buildings.html?view=set-pair` to step the poses with the arrow keys.
 
 Use the command centre for the cut. The change from an unbroken radial roof to a hole against the sky is the first thing a player can verify after coming out. Read the name over either door. The rear faces −Z. Keep the hatch and the ripped skin part of the same cut so that switching the clipped scenery to breached at time zero never leaves a closed roof over the hole.
 
 The two eggs are the lab's equivalent of the hall's twin caps. The same eggs sit open on the nursery trolley. Dispatch has a shield large enough to find on a map through the trees. The striped lookout and the uncovered hoist stage have different roofs because the two stops are often next to each other. Both leave the centre below the floor open for the relay box. The vault's muted concrete gives the only tall structure a quieter day silhouette. Its cab sits clear of the aircraft at the back corner. Measure eye height on the landing surface for the escape shot.
 
-Buildings follow the map's 86% cell fill, a two-by-two footprint for the lab and hall, one cell for the others. Security gets the additional 0.8 scale and the 1.44 m shift for the response vehicle. On foot use the listed metre sizes. The independent jeep, team, relay, mast, tunnel and interior belong to the game. Keep stand-ins out of the proofs. The proof uses the light positions of the fixtures on the models. The player carries only the packet's standard eye light.
+Buildings follow the map's 86% cell fill, a two-by-two footprint for the lab and hall, one cell for the others. Security gets the additional 0.8 scale and the 1.44 m shift for the response vehicle. On foot use the listed metre sizes. The player carries the standard eye light.
 
 ## First contact sheet
 
@@ -28,21 +30,3 @@ Buildings follow the map's 86% cell fill, a two-by-two footprint for the lab and
 - The split needed a better view of the surviving dome. Moved the eye off the centreline, changed where the ribs fail and kept more glass on the shoulders. Removed the hairline seams at the top. The crown reads as a compass on the close map.
 - The third sheet still cut a rotor tip and caught the control tower's light at the left edge. Shifted along the pad and adjusted spool-up so both blade tips and the red tail light separate against the sky at 1.14 s. Moved the last obstructing palm and two misplaced lamps on the group map.
 - On the fourth sheet the people under the striped roof are the weakest read. At 103 m the near valance hides their heads. Kept the shade deep because it gives the lookout its silhouette and makes the torn stripes visible from below. The open deck carries the more visible crowd.
-
-## Scene handoff
-
-The proof uses `buildingLights(name, root, clip)` from `buildings-stock.ts`. It returns world-space tuples after placement and pose. Cache them for still buildings until their clip or transform changes. The helicopter follows the child named `tail light` each frame. Add these to the scene lamps, sort by distance to the eye and pass the nearest sixteen to `lookStock('breach').setLights` with the packet's viewport, time and eye settings. The current game path in `src/game/scene/night.ts` handles other material classes and skips the shared shader. The photographed lighting requires that scene update in the game as well.
-
-Opaque counts exclude the shared day stencil. All six structures take one draw per state. The aircraft has one draw for the hull and one for each rotor. No instance owns a texture.
-
-| Asset and clip | Day triangles | Night triangles | Day stencil |
-| --- | ---: | ---: | ---: |
-| Lab | 4,204 | 4,141 | 192 |
-| Command closed | 2,468 | 1,916 | 72 |
-| Command breached | 2,586 | 2,094 | 72 |
-| Dispatch | 1,234 | 1,096 | 24 |
-| Lookout | 3,118 | 2,815 | 144 |
-| Feeding | 2,448 | 2,008 | 144 |
-| Vault closed | 2,960 | 2,672 | 60 |
-| Vault open | 3,124 | 2,836 | 60 |
-| Aircraft idle or takeoff | 1,536 | 1,484 | 88 |
