@@ -11,7 +11,7 @@ import type { GameState } from '../../src/contract/game.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { THRILL_SEEKER } from '../../src/testing/parks.ts'
-import { aim, button, clickCells, keyboard, pickTool, state, step, turn, view } from './input.ts'
+import { aim, button, cellTool, clickCells, keyboard, pickTool, state, step, turn, view } from './input.ts'
 import { idsOf, seedSteps, seriesASteps } from './plan.ts'
 import { proofPlayer } from './player.ts'
 
@@ -34,9 +34,9 @@ async function place(page: Page, plannedCommand: BuilderCommand, log: HandLog): 
     const cells = clickCells(command, 'park' in before ? before.park : (null as never))
     for (const [i, cell] of cells.entries()) {
       // The walk tool's ghost is the straight run to the pointer, which does not say which cell the
-      // pointer is on; aim with the station tool, whose ghost is the cell itself, then take the walk tool.
+      // pointer is on; aim with a tool whose ghost is the cell itself, then take the walk tool.
       const byStation = command.kind === 'extendWalk' || command.kind === 'setTier' || command.kind === 'inspect'
-      if (byStation) await pickTool(page, { kind: 'placeStation', cell })
+      if (byStation) await pickTool(page, await cellTool(page, cell))
       let at = await aim(page, cell)
       if (byStation) {
         await pickTool(page, command)

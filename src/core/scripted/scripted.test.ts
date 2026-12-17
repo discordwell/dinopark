@@ -186,6 +186,20 @@ describe('runs that once never ended under the truce', () => {
   }, 120_000)
 })
 
+// Found by play under R59 to R64: twist-aware seeds 16 and 42's first-timers never ended. In a
+// strike with no flare the bot ran for a refuge past a dilophosaurus pack its sprint had woken, and
+// was taken there on every reload (120 times in 216 minutes). It now shoots fodder coming at it that
+// is nearer than the headline, flare or no flare.
+describe('runs that once never ended under sneaking by sight', () => {
+  it('twist-aware seeds 16 and 42 end for the first-timer', () => {
+    for (const seed of [16, 42]) {
+      const run = runToEnd({ seed: seedOf(seed), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
+      expect(run.ended, `${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, `${seed}`).toBeLessThan(10)
+    }
+  }, 120_000)
+})
+
 describe('properties of any run', () => {
   /**
    * A whole run on a seed: mostly the persona's inputs, with a createRng-chosen legal input instead

@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -10,9 +10,35 @@ Pip still smiles over the ticket windows. The grin is shallower, the eye smaller
 
 Give the map a clear hierarchy. The largest signs belong to attractions, the next to pens, the smallest to people following the walk. Repeat the gold, cream and red on parasols, lamp banners, flower beds and fence pennants. Pale uprights and sea-green rails keep the animal visible. Put the two-digit number on the floor and on both faces of both gate posts. The leaves can swing away without taking the number with them.
 
-The 52 walkers in the close park wear four combinations of hat, hair, skin, pack and shirt. Draw them at 1.43× map scale, 1.9× at park distance and life size on foot. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
+The 52 walkers in the close park wear four combinations of hat, hair, skin, pack and shirt. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
 
-Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. Preserve the rust in the hide as the one exception to the monochrome and signal-red night palette. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
+Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night use grey scales and teeth. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
+
+## What the game must supply
+
+[In-game review and paired photographs](brochure/ingame/review.md) · [Frame comparison](brochure/ingame/frames.md) · [Placement and clip examples](../../../src/lookspage/ingame/main.ts)
+
+* **Arrival and yard.** Keep the hall against the south edge with +Z out, its red arch on the walk side and the adjacent lab shuttered. Keep the hover names for the far zoom. The hall, lab, service road and windsock already select their day form. Keep `vehicle.helicopter` off the builder, its thumbnails and held plan. This checkout already omits it in `src/core/view/builderView.ts`. On foot keep the separate helicopter on the lit pad at Y 8.01 when the relays are on.
+* **Site.** In `src/game/builder/topDownScene.ts` replace the four tan strips with the outside ring below. Set `PLAN_COLOUR.surround` in `src/core/data/planLook.ts` to `#58965c` so the outer tile disappears into the surrounding field. Leave `ground.park` stretched to the surveyed rectangle. Its last mower pass stays inside. Use the same ring on any plan that shows the field beyond the site. The gravel starts exactly at the limit, and the hedge stays outside every buildable cell. It needs no hit test or collision.
+* **Trees.** Set `PLAN_LOOK.forestTreeScale` (pens too), `surround.scale` and `walkDressing.treeScale` to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Leave the understorey separate. If a grove is sparse, add stems. At 2.5× a single palm stood over 20 m high.
+* **Hunters.** In `src/core/view/firstPersonView.ts`, select `clipOf(asset, 'warn')` first during warning for **stalk as well as feeding, rest and alert**. On seed 1 the first sight warning enters stalk immediately. Face +Z toward the player. Use `warnedFor(attention) ?? seconds` throughout the warning, including a relay warning. Leave attack, leap, stagger and death alone. Keep the existing fallback for species without this clip. During unalerted feeding give these three hunters a broadside view of the lowered head. The proof adds π/2 to the bearing to the player. In play choose a side at the start of a feed and keep it steady so the body doesn't spin with every step. The simulation already turns a feeding actor toward the eye before the warning. Apply this in the view only.
+* **Opening.** Keep the existing R71 collision, restart facing and stage lamps. The sill is solid through 2.05 m and the opening is overhead. White ribs and the shared pool across the threshold are part of the two meshes and stock shader. They cost no additional light slot.
+
+### Outside ring
+
+Import `vergeTiles` from `src/assets/looks/brochure/index.ts` on the renderer side. In `plan()` on the proof page, `gate` is `cellX(park.visitorCenter)`, the western column of the two-cell-wide hall. Each of the 104 returned tiles sits at grade, centred at `[(i + 0.5) * 24, 0, (j + 0.5) * 24]`, with the returned yaw and variant. Batch by variant. Use 0 for a straight, 1 for a mitred corner, 2 and 3 for the western and eastern halves of the opening. Local +Z faces the park. The two halves make a single 22 m approach. Join that to the hall's paving with a full `ground.path` (mask 0), width 22 and depth `gap = 24 - 15 * hall.scale`, centred at `[hall.at.x, 0.025, SITE.height * 24 - gap / 2]`. Keep surround trunks off that approach.
+
+### Native sizes and poses
+
+Measured unrotated bounds in metres at scale 1, across variants. The existing contract envelopes and pivots stay fixed. Lifting the almond's branches and drawing its crown in clears the animal's back. The areca keeps its height and sheds lateral reach. Shorter leaves keep the heliconia within its own clump.
+
+| Plant | Width | Height | Depth |
+|---|---:|---:|---:|
+| Sea almond | 5.89 | 6.57–7.47 by day, 6.42–7.33 without sunlit leaf tips at night | 5.82 |
+| Areca | 4.92–5.34 | 8.33 | 5.04–5.54 |
+| Heliconia | 4.38–4.68 | 4.07 | 3.95–4.07 |
+
+`warn` runs on elapsed seconds and starts raised, even on a single tick. Velociraptor, dilophosaurus and apex breathe over 1.8, 2.4 and 2.8 s respectively. The apex now also has a 2.7 s `eat`. Keep the warning until the rules change state. Each hunter owns the vertices it raises and flushes. Pose it independently and keep it out of shared still batches. The crest, extended quills and open mouth carry signal red until the animal settles again. There is no rust exception. The head must read even against a red lamp, so the stance and the grey outline do the work first.
 
 ## Ink and light
 
@@ -30,7 +56,7 @@ Import `getAsset` and `assetLights` from `src/assets/registry.ts`. Import `lookS
 
 Clear stencil to zero every frame. Add `shadowPass(stillRoots).mesh` once per static patch and keep a separate pass for moving roots. Call the moving pass's `update()` after posing and updating batches. Use world-space roots and add passes directly to the scene. The transparent material projects silhouettes onto Y 0.074, passes stencil equal to zero and increments on depth pass. Overlaps receive one 34% impression. Rebuild when membership changes.
 
-**Breach.** Use perspective, Y 1.64 m, vertical FOV 52° (68° split), clips 0.09–34 m. Disable MSAA and stencil. Use pixel ratio 1 and 180 drawing-buffer rows, width rounded to match aspect (160 on the split side). Enlarge with nearest sampling or CSS `image-rendering: pixelated`. Clear black. Add `shop.atmosphere()` once for the low mist and black zenith.
+**Breach.** Use perspective, Y 1.65 m in play (1.64 m on the older plates), vertical FOV 52° (68° split), clips 0.09–34 m. Disable MSAA and stencil. Use pixel ratio 1 and 180 drawing-buffer rows, width rounded to match aspect (160 on the split side). Enlarge with nearest sampling or CSS `image-rendering: pixelated`. Clear black. Add `shop.atmosphere()` once for the low mist and black zenith.
 
 ```ts
 const shop = lookStock('breach')
@@ -135,7 +161,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 
 * On the map fill 86% of the footprint. Give the hall and lab two cells per side, other buildings one. Security takes another 0.8 scale and a 1.44 m X shift to leave room for the jeep. Use contract metres on foot. Keep the domed `building.bunker` and its ripped roof on the same pivot, with the rear facing −Z. Change closed to breached at the tear. The lab's two roof eggs also appear on the trolley.
 * Put `station.ammo` on the 0.29 m security floor indoors. Switch it between open and closed. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together, dead red or on white. Their lens heights differ. The high one is at 9.76 m.
-* Put the helicopter's skids and the eye's floor on the strongpoint pad at Y 8.01. Drive the vault closed/open separately from aircraft idle/takeoff. At takeoff, the child named `tail light` and its spill move together. Scale the eye height only by moving the floor beneath it.
+* At night put the helicopter's skids and the eye's floor on the strongpoint pad at Y 8.01. Drive the vault closed/open separately from aircraft idle/takeoff. At takeoff, the child named `tail light` and its spill move together. Scale the eye height only by moving the floor beneath it.
 * Benches, crates, debris, radio, carcass and road flare use ordinary base placement. Leave room for the tray at the feeding site. Mount the radio beside the ruined door. The ground flare uses burn. Pose each `prop.lamp` on/dead. Place posts 1.4 m beyond the walk if using the game spacing.
 * `person.guest` uses outfit modulo four. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death uses elapsed time.
 
@@ -264,7 +290,7 @@ return equipment(gun, durations, pose)
 
 The pack's clamped planar `knee` supports the apex's offset links and keeps foot pitch independent of the hip. Use `step` for a planted stance and smooth swing. The herd's 3D `solveJoint` projects a bend pole for a leg or an arm. It overwrites pole and direction, so reset scratch vectors each tick. `twins` instances paired chains into one draw per link. The staff's `restOnFloor` measures the lowest vertex including nested instances in rig space, independent of world placement. Apply it to a posed child, never to the scene root.
 
-Use the existing species and uniform files as typed examples for `animal` (herd), `runner` (pack) and `staff` (keeper or armed detail). `hide(press, true)` keeps low heads legible without the apex's night fade. `equipment` centres the catalogue object on the floor and removes that display transform on attachment. Use the shared hand and magazine timing from `src/assets/firstperson/pose.ts`.
+Use the existing species and uniform files as typed examples for `animal` (herd), `runner` (pack) and `staff` (keeper or armed detail). `hide(press, true)` uses the grain of the scenery for herd surfaces at night. The default keeps fine scales and a grey rim on hunters and selected herd parts, at any elevation. `equipment` centres the catalogue object on the floor and removes that display transform on attachment. Use the shared hand and magazine timing from `src/assets/firstperson/pose.ts`.
 
 ### Effects and camera-dependent faces
 
@@ -299,9 +325,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `animal.triceratops` | 1878 | 1843 | 7/7 | 952 |
 | `animal.velociraptor` | 2236 | 2201 | 7/7 | 936 |
 | `building.bunker` | 2586 | 2094 | 1/1 | 72 |
-| `building.lab` | 4204 | 4141 | 1/1 | 192 |
-| `building.strongpoint` | 3124 | 2836 | 1/1 | 60 |
-| `building.visitor-center` | 6088 | 6030 | 1/1 | 178 |
+| `building.lab` | 2958 | 2975 | 1/1 | 192 |
+| `building.strongpoint` | 2856 | 2836 | 1/1 | 60 |
+| `building.visitor-center` | 5724 | 6030 | 1/1 | 166 |
 | `fence.broken` | 252 | 255 | 1/1 | 10 |
 | `fence.electric` | 261 | 261 | 2/2 | 14 |
 | `fence.heavy` | 222 | 231 | 1/1 | 12 |
@@ -326,15 +352,16 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `ground.pen` | 2 | 2 | 1/1 | 0 |
 | `ground.ridge` | 216 | 164 | 1/1 | 20 |
 | `ground.service-road` | 62 | 68 | 1/1 | 0 |
+| `ground.verge` | 82 | 82 | 1/1 | 0 |
 | `ground.water` | 278 | 190 | 1/1 | 0 |
 | `marker.incident` | 336 | 342 | 1/1 | 0 |
 | `marker.relay` | 702 | 594 | 2/2 | 18 |
 | `marker.team` | 112 | 115 | 1/1 | 0 |
 | `opening.claw` | 1671 | 1671 | 7/7 | 84 |
-| `opening.dome` | 4078 | 3830 | 1/1 | 124 |
+| `opening.dome` | 4063 | 3815 | 1/1 | 124 |
 | `opening.door` | 1532 | 1472 | 1/1 | 12 |
 | `opening.map` | 80 | 82 | 1/1 | 0 |
-| `opening.tunnel` | 3072 | 2737 | 1/1 | 12 |
+| `opening.tunnel` | 3068 | 2733 | 1/1 | 12 |
 | `person.detail` | 1354 | 1356 | 8/8 | 76 |
 | `person.guest` | 268 | 268 | 5/5 | 32 |
 | `person.keeper` | 1178 | 1180 | 7/7 | 64 |
@@ -368,17 +395,17 @@ The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,20
 
 Run `pnpm shots:look:<batch>` with each of `brochure`, `buildings`, `fx`, `herd`, `opening`, `pack`, `pens` and `world` in sequence. Use `look-<batch>.html?view=<name>` to inspect a plate. Left and right step the pose. Effects step 20 ms and accept `zoom=start` or `zoom=site`. The world sheet includes closer crops for props that occupy less than a pixel at the starting zoom. A proof may isolate a source or reduce power for a close-up, such as 48% station light inside the locker shot or just the seven stage lamps in the opening. These choices belong to the photograph. Use asset fixtures for the game.
 
-Save the whole `shots/look` directory before an edit. After reshooting, `node tools/diff-look.ts <saved-directory> [shots/look]` checks PNG bytes and, where necessary, compares decoded RGBA with ImageMagick. A difference returns nonzero. The [comparison record](brochure/verification.md) lists every changed plate, its cause and the before and after costs.
+Save the whole `shots/look` directory before an edit. After reshooting, `node tools/diff-look.ts <saved-directory> [shots/look]` checks PNG bytes and, where necessary, compares decoded RGBA with ImageMagick. A difference returns nonzero. The [consolidation record](brochure/verification.md) covers the first comparison. The [in-game record](brochure/ingame/frames.md) lists subsequent changes and costs.
 
 The overview uses a two-cell-square hall and a 48 m pen. The 12 × 8 park shows a closed loop, three pens of one, two and three cells per side, forty guests and thirty trees. `pnpm shots:look:brochure` records one 960 × 540 frame at 1.14 s per view. Arrow keys step by 0.1 s. Counts include instances and passes. Pair sums both canvases. Shared RGBA8 textures including mip levels occupy 7,689,552 bytes by day and 1,376,256 at night, excluding framebuffers.
 
 | View | Triangles | Calls |
 |---|---:|---:|
-| builder | 89,711 | 42 |
-| builder-near | 86,955 | 32 |
-| builder-far | 89,805 | 43 |
-| builder-park | 92,799 | 65 |
+| builder | 89,335 | 42 |
+| builder-near | 86,579 | 32 |
+| builder-far | 89,429 | 43 |
+| builder-park | 92,423 | 65 |
 | breach-gate | 17,793 | 25 |
-| breach-center | 22,851 | 19 |
+| breach-center | 22,425 | 19 |
 | breach-path | 21,131 | 32 |
-| pair | 108,974 | 48 |
+| pair | 108,122 | 48 |

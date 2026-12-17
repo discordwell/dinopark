@@ -47,6 +47,11 @@ export const tile = {
   bank: 18,
   kerb: 19,
   paving: 20,
+  display: 21, // folded crest, quills or tongue
+  flushed: 22, // the same tissue on a warning animal
+  threshold: 23,
+  tunnelFloor: 24,
+  brush: 25,
 }
 export interface Press {
   night: boolean

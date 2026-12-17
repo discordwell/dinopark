@@ -25,7 +25,7 @@ export default define('plant.areca', (press, variant) => {
       for (let i = 0; i < 3; i++)
         m.post(i % 2 ? orange : gold, 0.84 + i * 0.22, 5.48, 0.22, 0.16, 0.36, 0.21, 5)
     },
-    [0.81, 1.1, 1],
+    [0.81, 1.16, 0.89],
   )
   return instance(m.finish())
 })

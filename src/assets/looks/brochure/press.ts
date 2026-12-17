@@ -70,6 +70,18 @@ function printShop(night: boolean) {
           transform*=instanceMatrix;
         #endif
         world=(transform*vec4(position,1.)).xyz;
+        #ifdef NIGHT
+          // Walkable undergrowth folds under the approaching player. Work
+          // per vertex in world metres so a leaf can bend while its stem
+          // stays put, including on instanced or scaled clumps.
+          if(paint.w==${tile.brush}.) {
+            vec2 offset=world.xz-cameraPosition.xz;
+            float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
+            float height=world.y-transform[3].y;
+            world.y-=height*.87*yieldToStep;
+            world.xz+=offset*min(1.,height)*.46*yieldToStep;
+          }
+        #endif
         norm=normalize(mat3(transform)*normal);
         ink=paint;
         #ifdef USE_INSTANCING_COLOR
@@ -151,6 +163,10 @@ function printShop(night: boolean) {
             float band=step(.5,fract((p.x+.13*p.y)/17.));
             base*=.96+.04*band;
             base=mix(base,vec3(.47,.75,.32),.53*smoothstep(.34,1.35,swale));
+            // The final mower pass follows the surveyed rectangle even where
+            // the day map omits the hedge. Local coordinates survive stretching.
+            float margin=320.-max(abs(local.x),abs(local.z));
+            base=mix(vec3(.22,.57,.35),base,smoothstep(1.8,6.,margin));
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
@@ -172,7 +188,9 @@ function printShop(night: boolean) {
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
           float dirt=texture2D(patina,face/${print.wear.every}.).r;
-          if(kind==4)dirt=.58+.25*texture2D(scales,(local.zy+local.x*vec2(.63,.37))/2.8).r;
+          bool flush=kind==${tile.flushed};
+          bool animal=kind==4||kind==${tile.display}||flush;
+          if(animal)dirt=.58+.25*texture2D(scales,(local.zy+local.x*vec2(.63,.37))/2.8).r;
           if(kind==10)dirt=.9;
           float stock=luma(base)*(${print.wear.base}+${print.wear.dirt}*dirt);
 
@@ -181,7 +199,7 @@ function printShop(night: boolean) {
           float guide=pavingStrip && n.y>.77 ? smoothstep(-.5,-.18,eye.y) : 0.;
           stock*=1.+.38*guide;
           float scarlet=smoothstep(.40,.62,base.r-max(base.g,base.b));
-          if(kind==4||kind==10)scarlet=0.;
+          if(animal||kind==10)scarlet=0.;
           if(kind==3||kind==2)scarlet=0.;
           float wet=kind==3?pow(smoothstep(.34,.81,luma(base)),2.):0.;
           float light;
@@ -189,6 +207,13 @@ function printShop(night: boolean) {
           vec2 spot;
           float reflective=kerb ? 1.65 : .44*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
+          // Baked pool from the emergency strips, shared across the seam
+          // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
+          if(kind==${tile.threshold}||kind==${tile.tunnelFloor}) {
+            float z=kind==${tile.tunnelFloor} ? local.z+20. : local.z;
+            vec2 d=vec2(local.x*.83,(z-8.)*.35);
+            light+=2.1*exp(-dot(d,d));
+          }
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;
           if(kind==5) light=2.8;
@@ -196,13 +221,20 @@ function printShop(night: boolean) {
           if(kind==9) light+=2.06;
           if(kind==11) light+=.81;
           vec3 paint=mix(printInk?copy(stock*light):vec3(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
-          if(kind==4) {
-            // The rust in the hide holds through the red separation.
-            vec3 hide=mix(vec3(luma(base)),base,.88);
-            paint=hide*min(light,1.13)*dirt*1.19;
-            paint*=.11+.89*smoothstep(2.45,base.g>.82 ? 3.08 : 4.05,world.y);
+          if(animal) {
+            // The night key picks out sky-facing planes and the edge of the
+            // silhouette. Local lamps still model the face. No world-Y cutoff
+            // across an animal feeding on the ground or standing on a ridge.
+            float rim=pow(1.-clamp(dot(-eye,n),0.,1.),2.);
+            float key=.18+.13*max(n.y,0.)+.32*rim;
+            float grey=luma(base)*min(light+key,1.22)*dirt*1.28;
+            paint=printInk?copy(grey):vec3(grey);
+            if(flush) {
+              float catchLight=max(0.,dot(n,vec3(-.68,.4,.6)));
+              paint=signal*(.19+.58*catchLight+.35*light+.25*rim)*dirt*(.64+1.8*luma(base));
+            }
           }
-          if(kind==10)paint=vec3(1.,.94,.83)*light*1.39;
+          if(kind==10)paint=vec3(min(.99,light*1.39+.32));
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.

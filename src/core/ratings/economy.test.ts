@@ -117,6 +117,19 @@ describe('R67: a viewing point on a finished walk', () => {
 describe('R67: the advisor names what closes the gap', () => {
   const act = (park: ParkState): BuildAct => ({ version: 1, act: 'build', seed: seedOf(1), park, risk: carefulRisk, round: 'bridge' })
 
+  it('in the bridge round, a park whose incidents keep it under the gate is not told it has an IPO number', () => {
+    // Found by the sprawling follower, seed 20: rated $463M, valued $333M at the bell for its
+    // incidents, then told "That's an IPO number" in the bridge round and sold at the second bell.
+    const thrill = buildPark(PLANS.THRILL_SEEKER)
+    const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
+    const incident = { day: 1, pen: penId(0), team: thrill.stations[0] as SiteCell, rounds: 'stun' as const, pathCells: 9, incident: thrill.views[0]?.id ?? viewId(0), injured: null }
+    const park: ParkState = { ...thrill, operations: { events: Array.from({ length: 7 }, () => incident), testRideDay: null, bridgeRounds: 1 } }
+    expect(ratePark(park, thrillRisk).valuationM).toBeGreaterThan(FUNDING.ipoGateM * 1.2)
+    expect(gateReport(park, thrillRisk, 'ipo').reached).toBe(false)
+    const line = builderAdvice({ version: 1, act: 'build', seed: seedOf(1), park, risk: thrillRisk, round: 'bridge' }, [], null)
+    expect(line.key).not.toBe('open')
+  })
+
   it('a park that can open but is short of the IPO is told one thing to build, not "your call"', () => {
     // The careful park with one exhibit's views: a park that could open, far short of the gate.
     const pen = careful.pens.find((p) => p.species === 'stegosaurus')

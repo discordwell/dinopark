@@ -1,7 +1,6 @@
 import {
   define,
   Cut,
-  type V,
   PI,
   ink,
   sea,
@@ -18,8 +17,7 @@ import {
   light,
   lettering,
   spill,
-  pennant,
-  banner,
+  flat,
   cracks,
   stripe,
 } from '../kit.ts'
@@ -84,7 +82,7 @@ function wing(m: Cut, s: number) {
     course(m, paper, 0, 4.16, 11.15, 13.97, 2.1)
     course(m, sea, 0.16, 0.53, 11.38, 14.23, 2.1)
     course(m, gold, 0.69, 0.16, 11.43, 14.28, 2.1)
-    course(m, blue, 3.48, 0.44, 11.47, 14.32, 2.1)
+    course(m, mint, 3.48, 0.44, 11.47, 14.32, 2.1)
     course(m, sea, 3.92, 0.41, 11.7, 14.55, 2.17)
     course(m, cream, 4.33, 0.22, 12.12, 14.91, 2.28)
     course(m, paper, 4.55, 0.18, 11.92, 14.71, 2.23)
@@ -92,10 +90,16 @@ function wing(m: Cut, s: number) {
       const side = r !== 0 && r !== PI
       m.at([0, 0, 0], r, () => {
         const z = side ? 5.61 : 7.02
-        m.panel(ink, 0, 2.09, z, side ? 9.51 : 6.77, 2.44)
-        for (let i = side ? -3 : -2; i <= (side ? 3 : 2); i++) {
+        // High ribbon of frosted panes above a solid work wall.
+        if (!broken || r !== 0) {
+          m.panel(sea, 0, 2.71, z, side ? 9.51 : 6.77, 1.22)
+          for (let i = -2; i <= 2; i++) m.panel(mint, i * (side ? 1.81 : 1.29), 2.71, z + 0.04, side ? 1.57 : 1.07, 0.73)
+          return
+        }
+        m.panel(ink, 0, 2.09, z, 6.77, 2.44)
+        for (let i = -2; i <= 2; i++) {
           const x = i * 1.32
-          if (r === 0 && broken && i < 1) {
+          if (i < 1) {
             m.tri(
               mint,
               [x - 0.62, 3.24, z + 0.03],
@@ -105,15 +109,7 @@ function wing(m: Cut, s: number) {
           } else {
             m.panel(glass, x, 2.2, z + 0.03, 1.26, 2.02)
             m.panel(blue, x, 2.9, z + 0.047, 1.26, 0.41)
-            if (!m.night)
-              m.quad(
-                mint,
-                [x - 0.61, 1.48, z + 0.065],
-                [x - 0.61, 1.86, z + 0.065],
-                [x + 0.61, 2.9, z + 0.065],
-                [x + 0.61, 2.52, z + 0.065],
-              )
-            if (i === 1 && broken && !r) m.label(cracks, x, 2.19, z + 0.058, 1.2, 2.16)
+            if (i === 1) m.label(cracks, x, 2.19, z + 0.058, 1.2, 2.16)
           }
           m.box(paper, x + 0.64, 2.1, z + 0.08, 0.091, 2.4, 0.16)
         }
@@ -142,17 +138,15 @@ function wing(m: Cut, s: number) {
   })
 }
 
-function genetics(m: Cut) {
-  // A free-standing double helix: left and right strands exchange depth twice.
-  for (let i = 0; i < 16; i++) {
-    const point = (j: number, s: number): V => [
-      j * 0.52 - 4.16,
-      s * Math.sin((j * PI) / 4) * 0.82,
-      s * Math.cos((j * PI) / 4) * 0.88,
-    ]
-    for (const s of [-1, 1]) m.beam(s === 1 ? red : gold, point(i, s), point(i + 1, s), 0.33)
-    if (i % 4) m.beam(paper, point(i, 1), point(i, -1), 0.102)
-  }
+// Match the palette flask. The roof has enough area for one mark even
+// when the label on the lintel is a single row of pixels.
+function roof(m: Cut) {
+  m.box(sea, 0, 7.1, 0, 10.52, 0.28, 15.72)
+  flat(m, paper, 0, 7.26, -4.84, 4.92, 1.17)
+  flat(m, paper, 0, 7.26, -2.7, 3.04, 3.12)
+  m.quad(paper, [-4.69, 7.26, 5.25], [4.69, 7.26, 5.25], [1.52, 7.26, -1.14], [-1.52, 7.26, -1.14])
+  m.quad(red, [-3.23, 7.29, 4.4], [3.23, 7.29, 4.4], [1.92, 7.29, 1.68], [-1.92, 7.29, 1.68])
+  m.disc(red, 0.33, 7.29, 0.19, 0.61, 0.61, 8)
 }
 
 export default define('building.lab', (press) => {
@@ -168,14 +162,7 @@ export default define('building.lab', (press) => {
     course(m, mint, 6.19, 0.41, 10.94, 16.28, 1.56)
     course(m, paper, 6.6, 0.3, 11.4, 16.74, 1.62)
     course(m, blue, 6.9, 0.14, 10.69, 15.83, 1.62)
-    m.box(sea, 0, 7.11, 3.58, 8.94, 0.14, 2.71)
-    m.at([0, 7.93, 3.58], 0, () => genetics(m))
-    m.box(ink, 0, 7.1, -1.83, 8.93, 0.18, 6.86)
-    for (let i = -3; i <= 3; i++) m.box(glass, i * 1.24, 7.26, -1.83, 1.09, 0.23, 6.53)
-    for (const s of [-1, 1]) {
-      m.box(paper, s * 4.38, 7.54, 3.58, 0.49, 1.32, 1.9)
-      if (!m.night) pennant(m, s * 4.53, 7.05, -5.32)
-    }
+    roof(m)
     m.at([0, 0, 0], PI, () => {
       m.box(ink, 0, 2.01, 8.1, 5.23, 3.98, 0.28)
       for (const s of [-1, 1]) {
@@ -187,18 +174,17 @@ export default define('building.lab', (press) => {
     })
   })
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const x = s * (3.56 + 0.55 * i),
-        h = 8.59 - i * 0.78
-      m.box(i === 1 ? gold : paper, x, h / 2, 6.43, 0.55, h, 1.76)
-      m.box(sea, x, h, 6.43, 0.56, 0.21, 1.83)
-    }
-    m.label(banner, s * 4.13, 2.1, 7.34, 1.32, 2.2, true, true)
+    m.box(paper, s * 4.15, 3.54, 6.43, 1.74, 7.08, 1.76)
+    m.label(stripe, s * 4.15, 1.33, 7.34, 1.49, 0.58)
     m.box(ink, s * 1.62, 1.99, 6.68, 3.26, 3.81, 0.2)
     m.box(paper, s * 1.66, 1.97, 6.87, 0.14, 3.56, 0.19)
-    for (let i = 0; i < 2; i++) {
+    if (!m.night) {
+      m.panel(sea, s * 1.62, 1.99, 6.82, 3.14, 3.56)
+      for (let i = 0; i < 7; i++) m.panel(glass, s * 1.62, 0.52 + 0.46 * i, 6.85, 3.06, 0.28)
+      m.label(stripe, s * 1.62, 1.47, 6.92, 3.14, 0.48)
+    } else for (let i = 0; i < 2; i++) {
       const x = s * (0.83 + i * 1.62)
-      if (m.night && s > 0 && !i) continue
+      if (s > 0 && !i) continue
       m.panel(glass, x, 1.98, 6.82, 1.49, 3.51)
       m.panel(mint, x, 2.83, 6.85, 1.47, 0.42)
       m.panel(gold, x, 1.16, 6.86, 1.48, 0.16)
@@ -212,13 +198,22 @@ export default define('building.lab', (press) => {
   m.box(gold, 0, 4.17, 7.86, 11, 0.31, 3.26)
   m.box(paper, 0, 4.36, 7.86, 10.92, 0.12, 3.19)
   m.box(sea, 0, 4.11, 9.51, 7.04, 1.04, 0.29)
-  m.box(gold, 0, 6.26, 6.94, 6.83, 3.39, 0.56)
+  m.box(paper, 0, 6.26, 6.94, 6.83, 3.39, 0.56)
   m.surface = tile.enamelRed
-  m.panel(red, 0, 6.26, 7.24, 6.51, 3.13)
+  m.panel(m.night ? red : sea, 0, 6.26, 7.24, 6.51, 3.13)
   m.surface = tile.leaflet
   lettering(m, 'LAB', 0, 6.26, 7.26, 5.81, 2.28)
   lettering(m, 'HATCHERY', 0, 4.11, 9.68, 6.49, 0.65)
   m.surface = tile.enamel
+  if (!m.night) {
+    // Closed lifting arm across the receiving yard. Gone in the blackout.
+    for (const s of [-1, 1]) {
+      m.box(sea, s * 5.49, 0.82, 10.63, 0.76, 1.53, 0.77)
+      m.box(gold, s * 5.49, 1.58, 10.63, 0.79, 0.17, 0.81)
+    }
+    m.box(paper, 0, 1.32, 10.64, 10.84, 0.54, 0.26)
+    for (let j = -3; j <= 3; j++) m.box(red, j * 1.5, 1.32, 10.64, 0.79, 0.56, 0.28)
+  }
   if (m.night) {
     m.at([5.96, 0.08, 8.61], 0.26, () => {
       m.box(sea, 0, 0.47, 0, 2.79, 0.92, 1.33)

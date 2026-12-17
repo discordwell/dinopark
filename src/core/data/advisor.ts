@@ -62,9 +62,11 @@ export const ASK_ANIMAL_LINES: Readonly<Record<SpeciesId, string>> = {
  * less than `aimShare` of the IPO gate (above it, for the week's incidents and the drill), keeping
  * back what the park still needs to open: the command center, the strongpoint, `stations` security
  * stations (`spareStations` once one stands, for a walk that grows) and `walkM` of walk, and a
- * platform for each pen. It prices a new exhibit with `exhibitWalkM` of walk to reach it.
+ * platform for each pen. It prices a new exhibit with `exhibitWalkM` of walk to reach it, or
+ * `rerouteWalkM` once the walk is laid: a pen added to a finished walk re-routes part of it (the
+ * sprawling follower, seed 20, spent $12.6M on its bridge round's re-route).
  */
-export const ADVISOR_PLAN = { aimShare: 1.2, stations: 2, spareStations: 1, walkM: 8, exhibitWalkM: 4 } as const
+export const ADVISOR_PLAN = { aimShare: 1.2, stations: 2, spareStations: 1, walkM: 8, exhibitWalkM: 4, rerouteWalkM: 12 } as const
 
 /**
  * The order the advisor asks for what is missing: what a later part depends on comes first (the

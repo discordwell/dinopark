@@ -675,10 +675,11 @@ export function nextBreachStep(
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
     if (striking) {
       if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
-      // While the flare holds the headline, fodder already coming at you is the nearer death:
-      // running past a stalking pack to a refuge feeds it its leap.
-      const coming = b.headline.lure !== null && b.rounds > 0 ? target(level, b, false) : null
-      if (coming) return out(shoot(act, coming, skill, p))
+      // While the flare holds the headline, or whenever fodder coming at you is nearer than the
+      // headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
+      // its leap (twist-aware seeds 16 and 42 died at one dilophosaurus pack 120 times running).
+      const coming = b.rounds > 0 ? target(level, b, false) : null
+      if (coming && (b.headline.lure !== null || distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at))) return out(shoot(act, coming, skill, p))
       const refuge = nearestRefuge(level, b, stations, p, true)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
     }

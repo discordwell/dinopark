@@ -10,7 +10,7 @@ import type { GameState } from '../../src/contract/game.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
 import type { ScreenView } from '../../src/contract/view.ts'
 import type { ParkState } from '../../src/contract/park.ts'
-import { cellX, cellY } from '../../src/core/ids.ts'
+import { cellX, cellY, penId } from '../../src/core/ids.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 
 export const state = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
@@ -112,6 +112,30 @@ async function sampleFrom(page: Page, free: Box): Promise<Frame | null> {
   return null
 }
 
+type Jacobian = readonly [readonly [number, number], readonly [number, number]]
+
+/** The last reading of the map: a point, the cell under it and screen pixels to cells there. */
+let lastFrame: { x0: number; y0: number; cell: SiteCell; j: Jacobian; det: number } | null = null
+
+/** Steps the pointer from `at` toward the target cell; the point and command on it, or null if it leaves the free map. */
+async function walkTo(page: Page, free: Box, x0: number, y0: number, start: Hover, j: Jacobian, det: number, tx: number, ty: number): Promise<{ x: number; y: number; command: BuilderCommand } | null> {
+  let x = x0
+  let y = y0
+  let at = start
+  for (let k = 0; k < 8; k++) {
+    const dx = tx - cellX(at.cell)
+    const dy = ty - cellY(at.cell)
+    if (dx === 0 && dy === 0) return { x, y, command: at.command }
+    x += (j[1][1] * dx - j[0][1] * dy) / det
+    y += (-j[1][0] * dx + j[0][0] * dy) / det
+    if (x < free.left || x > free.right || y < free.top || y > free.bottom) return null
+    const next = await hovered(page, x, y)
+    if (!next) return null
+    at = next
+  }
+  return null
+}
+
 /** Which way a drag pans the map, learnt the first time a drag moves the target away. */
 let panSign = 1
 
@@ -122,6 +146,18 @@ let panSign = 1
 export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
   const tx = cellX(cell)
   const ty = cellY(cell)
+  // The builder's camera is fixed (R38): the last aim's reading of the map holds until a pan, a zoom
+  // or the game moves the camera. Try it first; a frame costs seconds when drawn in software.
+  if (lastFrame) {
+    const free = await freeMap(page)
+    const { x0, y0, cell: c0, j, det } = lastFrame
+    const x = x0 + (j[1][1] * (tx - cellX(c0)) - j[0][1] * (ty - cellY(c0))) / det
+    const y = y0 + (-j[1][0] * (tx - cellX(c0)) + j[0][0] * (ty - cellY(c0))) / det
+    const at = x >= free.left && x <= free.right && y >= free.top && y <= free.bottom ? await hovered(page, x, y) : null
+    const hit = at && (await walkTo(page, free, x, y, at, j, det, tx, ty))
+    if (hit) return hit
+    lastFrame = null
+  }
   for (let zoom = 0; zoom < 10; zoom++) {
     const free = await freeMap(page)
     // Three samples give the local map from screen to cells; then step toward the target. The
@@ -129,26 +165,19 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
     const found = await sampleFrom(page, free)
     if (!found) throw new Error('the map shows no ghost under the pointer; is a tool held?')
     const { cx, cy, a, b, c, bx, cy2 } = found
-    const j = [
+    const j: Jacobian = [
       [(cellX(b.cell) - cellX(a.cell)) / bx, (cellX(c.cell) - cellX(a.cell)) / cy2],
       [(cellY(b.cell) - cellY(a.cell)) / bx, (cellY(c.cell) - cellY(a.cell)) / cy2],
-    ] as const
+    ]
     const det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
     if (Math.abs(det) < 1e-6) throw new Error('cannot read the map scale from the pointer')
-    let x = cx
-    let y = cy
-    let at = a
-    for (let k = 0; k < 8; k++) {
-      const dx = tx - cellX(at.cell)
-      const dy = ty - cellY(at.cell)
-      if (dx === 0 && dy === 0) return { x, y, command: at.command }
-      x += (j[1][1] * dx - j[0][1] * dy) / det
-      y += (-j[1][0] * dx + j[0][0] * dy) / det
-      if (x < free.left || x > free.right || y < free.top || y > free.bottom) break
-      const next = await hovered(page, x, y)
-      if (!next) break
-      at = next
-    }
+    lastFrame = { x0: cx, y0: cy, cell: a.cell, j, det }
+    const hit = await walkTo(page, free, cx, cy, a, j, det, tx, ty)
+    if (hit) return hit
+    lastFrame = null
+    // Where the target would be on screen: off the free map, under a panel or past the window.
+    const x = cx + (j[1][1] * (tx - cellX(a.cell)) - j[0][1] * (ty - cellY(a.cell))) / det
+    const y = cy + (-j[1][0] * (tx - cellX(a.cell)) + j[0][0] * (ty - cellY(a.cell))) / det
     // Under a panel: zoom out with the wheel at the middle of the free map, so more of the site fits;
     // once zoomed out, drag the ground toward the middle (and the other way if that moved it away).
     if (zoom < 2) {
@@ -215,6 +244,19 @@ export async function pickTool(page: Page, command: BuilderCommand): Promise<Bui
     return { ...command, errand: free }
   }
   return command
+}
+
+/**
+ * A tool whose ghost stands on the hovered cell itself, for aiming at a cell another tool cannot
+ * name: the security station, or the viewing platform where the round has not shown the station yet (R35).
+ */
+export async function cellTool(page: Page, cell: SiteCell): Promise<BuilderCommand> {
+  const v = await view(page)
+  const shown = v.screen === 'builder' ? v.view.palette.filter((e) => e.shown).map((e) => e.tool.tool === 'view' ? `view:${e.tool.kind}` : e.tool.tool) : []
+  if (shown.includes('station')) return { kind: 'placeStation', cell }
+  // The pen is not read: the tile is picked by its kind, and the ghost faces the nearest pen.
+  if (shown.includes('view:platform')) return { kind: 'placeView', view: 'platform', pen: penId(0), cell }
+  throw new Error(`no tool in the palette aims at a single cell (shown: ${shown.join(', ')})`)
 }
 
 /** The palette group each tile kind sits in (src/game/builder/builderScreen.ts, PaletteEntry.group). */
