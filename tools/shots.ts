@@ -59,6 +59,7 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
         asset,
         angle: String(angle),
         t: String(inspectionTime),
+        ...(angle === 5 && (asset === 'prop.lamp' || asset === 'marker.relay') ? { clip: 'on' } : {}),
         ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}),
       })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))

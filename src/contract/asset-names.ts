@@ -102,15 +102,15 @@ export const ASSETS = [
 
   // Relays and lights in the breach.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
-  { name: 'prop.lamp', size: [0.5, 7, 0.5], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
+  { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
-  { name: 'prop.sign.regulation', size: [2, 2.4, 0.2], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
-  { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.2], pivot: 'base', clips: [], what: 'Exhibit sign naming the species at a viewing point.' },
-  { name: 'prop.bench', size: [2, 0.9, 0.6], pivot: 'base', clips: [], what: 'Bench along the walk.' },
+  { name: 'prop.sign.regulation', size: [2, 2.4, 0.42], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
+  { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.8], pivot: 'base', clips: [], what: 'Habitat field plate at a viewing point overlooking the animals.' },
+  { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
-  { name: 'prop.debris', size: [3, 1, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
+  { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   { name: 'prop.flare', size: [0.05, 0.05, 0.3], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
   { name: 'prop.jeep', size: [2, 2, 4.5], pivot: 'base', clips: [], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
@@ -125,9 +125,9 @@ export const ASSETS = [
   { name: 'fx.stun', size: [2, 2, 2], pivot: 'centre', clips: ['fire'], what: 'Stun-round burst on the console map.' },
 
   // Markers drawn in the builder and on the console.
-  { name: 'marker.team', size: [3, 3, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
-  { name: 'marker.incident', size: [6, 6, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
-  { name: 'marker.relay', size: [2, 8, 2], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
+  { name: 'marker.team', size: [3, 0.7, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
+  { name: 'marker.incident', size: [6, 0.8, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
+  { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
 
   // Development.
   { name: 'demo.crate', size: [0.8, 0.8, 0.8], pivot: 'base', clips: [], what: 'The asset viewer demo crate; the placeholder shell shows it until the screens land.' },

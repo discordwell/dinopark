@@ -30,7 +30,8 @@ function alongRoute(route: readonly SiteCell[], progress: number): { x: number; 
 const marker = (key: string, asset: EntityView['asset'], x: number, y: number): EntityView => ({
   key,
   asset,
-  at: { x: x * M, y: 0, z: y * M },
+  // Float the map symbols over the animal or station occupying their cell.
+  at: { x: x * M, y: 8, z: y * M },
   facing: 0,
   clip: null,
   clipTime: 0,
