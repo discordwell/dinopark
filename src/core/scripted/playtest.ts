@@ -7,7 +7,9 @@
 import type { BreachEvent } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
-import { todo } from '../todo.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { cellOfWorld } from '../ids.ts'
+import { towardCell } from './breachBot.ts'
 
 export type PlaytestStep =
   /** Walk to this cell (its centre). */
@@ -34,6 +36,52 @@ export interface PlaytestResult {
   readonly ticks: number
 }
 
+/** Section 9 scripts that every round hits: the script's rifle has no aim error. */
+const SCRIPT_SKILL = 1
+
+function done(act: BreachAct, step: PlaytestStep): boolean {
+  const b = act.breach
+  switch (step.kind) {
+    case 'goTo':
+      return cellOfWorld(b.player.at, act.level.cellWorldMetres) === step.cell
+    case 'restore':
+      return b.relaysOn[step.relay] === true
+    case 'enterStation':
+      return b.player.inside === step.cell
+  }
+}
+
+function input(act: BreachAct, step: PlaytestStep) {
+  switch (step.kind) {
+    case 'goTo':
+      return towardCell(act, step.cell, 'cell', SCRIPT_SKILL)
+    case 'restore': {
+      const relay = act.level.relays.find((r) => r.id === step.relay)
+      if (!relay) throw new Error(`playScript: no relay ${step.relay}`)
+      return towardCell(act, relay.cell, 'relay', SCRIPT_SKILL)
+    }
+    case 'enterStation':
+      return towardCell(act, step.cell, 'station', SCRIPT_SKILL)
+  }
+}
+
 export function playScript(act: BreachAct, steps: readonly PlaytestStep[], maxTicks: number): PlaytestResult {
-  return todo(`scripted: playScript(${steps.length} steps, ${maxTicks} ticks, tick ${act.breach.tick})`)
+  let state = act
+  let step = 0
+  let ticks = 0
+  const events: PlaytestEvent[] = []
+  for (;;) {
+    while (step < steps.length && done(state, steps[step] as PlaytestStep)) step++
+    if (step >= steps.length || ticks >= maxTicks) break
+    const next = advanceBreach(state, input(state, steps[step] as PlaytestStep))
+    if (!next.ok) throw new Error(`playScript: step ${step} refused: ${JSON.stringify(next.refusal)}`)
+    if (next.state.act !== 'breach') throw new Error(`playScript: the breach ended at step ${step}`)
+    ticks++
+    for (const event of next.events) {
+      if (event.kind === 'footstep' || event.kind === 'holdProgress') continue
+      events.push({ tick: next.state.breach.tick, step, walkedCells: next.state.breach.headline.walkedCells, event: event as BreachEvent })
+    }
+    state = next.state
+  }
+  return { act: state, events, stepsDone: step, ticks }
 }
