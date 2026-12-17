@@ -25,7 +25,24 @@ export function random(seed: number) {
 export function arc(i: number, count: number) {
   return [Math.sin((tau * i) / count), Math.cos((tau * i) / count)] as const
 }
-export const tile = { enamel: 0, print: 1, lawn: 2, walk: 3, hide: 4, lit: 5, stop: 6, ad: 7, sky: 9 }
+export const tile = {
+  enamel: 0,
+  print: 1,
+  lawn: 2,
+  walk: 3,
+  hide: 4,
+  lit: 5,
+  stop: 6,
+  ad: 7,
+  pin: 8,
+  cap: 9,
+  tooth: 10,
+  enamelRed: 11,
+  number: 12,
+  skin: 13,
+  paddock: 14,
+  leaflet: 15,
+}
 export interface Press {
   night: boolean
   stock: T.ShaderMaterial
@@ -91,6 +108,15 @@ export class Cut {
       rect,
     )
     this.surface = prev
+  }
+  panel(color: string, x: number, y: number, z: number, w: number, h: number) {
+    this.quad(
+      color,
+      [x - w / 2, y - h / 2, z],
+      [x + w / 2, y - h / 2, z],
+      [x + w / 2, y + h / 2, z],
+      [x - w / 2, y + h / 2, z],
+    )
   }
   box(color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
     const a = x - w / 2,
@@ -162,6 +188,16 @@ export class Cut {
     })
     for (let i = 0; i < n; i++) this.tri(col, [x, y, z], points[i]!, points[(i + 1) % n]!)
   }
+  private shadowVertices?: number
+  private silhouette?: number[]
+  shadowShape(draw: (m: Cut) => void) {
+    const proxy = new Cut(this.press)
+    if (!this.night) draw(proxy)
+    this.silhouette = proxy.p
+  }
+  endShadow() {
+    this.shadowVertices = this.p.length / 3
+  }
   finish(cast = true) {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(this.p, 3))
@@ -169,10 +205,10 @@ export class Cut {
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     geo.computeVertexNormals()
     const mesh = new T.Mesh(geo, this.press.stock)
-    if (cast && this.press.shadow) {
-      const shade = new T.Mesh(geo, this.press.shadow)
-      shade.renderOrder = 2
-      mesh.add(shade)
+    if (cast && !this.night) {
+      if (this.silhouette) geo.userData.silhouette = new T.Float32BufferAttribute(this.silhouette, 3)
+      geo.userData.casts = (this.silhouette?.length ?? this.p.length) / 3
+      if (!this.silhouette && this.shadowVertices !== undefined) geo.userData.casts = this.shadowVertices
     }
     return mesh
   }
@@ -187,11 +223,14 @@ export function instance(
     root,
     clips: Object.keys(lengths),
     setPose,
-    clipLength: (clip) => lengths[clip] ?? 0,
+    clipLength: (clip) => (Object.hasOwn(lengths, clip) ? lengths[clip]! : 0),
     dispose() {
+      const geometries = new Set<T.BufferGeometry>()
       root.traverse((o) => {
-        if (o instanceof T.Mesh && !o.material.transparent) o.geometry.dispose()
+        if (o instanceof T.InstancedMesh) o.dispose()
+        if (o instanceof T.Mesh) geometries.add(o.geometry)
       })
+      for (const geo of geometries) geo.dispose()
     },
   }
 }
