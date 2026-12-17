@@ -150,7 +150,7 @@ function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, e
   for (let t = 0; t < ticks; t++) {
     const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null })
     results.push(r)
-    i = { ...i, actors: r.actors, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
   }
   return { results, actors: i.actors, headline: i.headline, flares: i.activeFlares, hits: results.flatMap((r) => r.hits), events: results.flatMap((r) => r.events) }
 }
@@ -396,7 +396,9 @@ describe('large animals (r70, r71)', () => {
     expect(shot.hits).toEqual([])
     const beside = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres + 2) }, 2 * TICK_HZ)
     expect(beside.hits).toEqual([])
-    const under = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres - 2) }, 2 * TICK_HZ)
+    // R81: under it, it warns first, then stamps.
+    const under = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(TRUCE.blunderMetres - 2) }, (TRUCE.warnBeforeAttackSeconds + LARGE.stampSeconds + 0.5) * TICK_HZ)
+    expect(under.results[0]?.attention[0]).toMatchObject({ state: 'warning', by: 'ground' })
     expect(under.hits).toHaveLength(1)
     expect(under.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })

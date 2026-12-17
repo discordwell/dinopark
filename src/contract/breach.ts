@@ -120,13 +120,13 @@ export type NoiseKind = 'shot' | 'sprint' | 'flare' | 'relay'
 /** One actor's attention, by actor id in `BreachSnapshot.attention`. A pack's animals share theirs. */
 export interface ActorAttention {
   readonly state: AttentionState
-  /** Seconds of `hostile` left; for a relay's warning (R61, `by: 'relay'`), seconds until it turns hostile; 0 otherwise. */
+  /** Seconds of `hostile` left; for a warning that will turn (a loud act's, R61, or R81's before any hostility), seconds until it turns hostile; 0 otherwise. */
   readonly seconds: number
   /**
    * What made it warning or hostile: a loud act (a relay's own packs warn first, R61), its own sight
-   * of you (R59) or the companion rule (R55); null while ignoring.
+   * of you (R59), the companion rule (R55), or you on a large animal's ground (R81); null while ignoring.
    */
-  readonly by: NoiseKind | 'sight' | 'companion' | null
+  readonly by: NoiseKind | 'sight' | 'companion' | 'ground' | null
   /**
    * R59: the hunter's sight clock, seconds: it runs while the animal (any of its pack) sees you and
    * runs back when it does not. `warning` from `HUNTER_SIGHT.warnSeconds`, `hostile` at `HUNTER_SIGHT.hostileSeconds`
@@ -134,6 +134,12 @@ export interface ActorAttention {
    * Always 0 for what does not hunt by sight (compies, gallimimus, plant-eaters).
    */
   readonly noticed: number
+  /**
+   * R81: seconds it has shown its warning since it last ignored you (0 or absent while ignoring); it
+   * turns hostile only past `TRUCE.warnBeforeAttackSeconds`. Its first tick of warning is the warn
+   * clip's start (asked by look, 2026-12-17 13:40Z).
+   */
+  readonly warned?: number
 }
 
 /** R54: a loud act this tick: where, and how far it carries (site cells, straight line, through walls). */
@@ -276,6 +282,8 @@ export interface MapState {
   readonly circle: { readonly at: Vec2; readonly radiusMetres: number } | null
   /** The blue ink, oldest first. */
   readonly notes: readonly MapNote[]
+  /** R81: a warning near you knocked it down; it stays down until you let go of the key. Absent otherwise. */
+  readonly knocked?: true
 }
 
 /**

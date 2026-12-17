@@ -18,7 +18,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
-import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
@@ -137,9 +137,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
+  // R81: an animal near you that begins to warn knocks the map down.
+  let warnedNear = false
   animals.attention.forEach((now, id) => {
     const actor = animals.actors[id]
-    if (actor !== undefined && now.state !== (b.attention[id]?.state ?? 'ignoring')) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    const was = b.attention[id]?.state ?? 'ignoring'
+    if (actor !== undefined && now.state !== was) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    if (actor !== undefined && now.state === 'warning' && was === 'ignoring' && distance(actor.at, b.player.at) <= MAP.warningLowersMetres) warnedNear = true
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
   if (animals.fallOn !== null) b = { ...b, companion: { ...b.companion, fallOn: animals.fallOn } }
@@ -173,7 +177,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
-  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies) }
+  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {

@@ -109,6 +109,11 @@ export const MAP = {
   circleEndMetres: 24,
   noteCells: 2,
   besideCells: 1,
+  /**
+   * R81 (2026-12-17): "with the map up the player still hears, and a warning within reach lowers the
+   * map": an animal this near that begins to warn knocks the map down until you let go of the key.
+   */
+  warningLowersMetres: 36,
 } as const
 
 /** r80, R53: you walk slower than every animal that hunts (the slowest, the T. rex, runs 5 m/s). */

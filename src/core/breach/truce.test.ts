@@ -161,11 +161,15 @@ describe('R73: one act wakes one thing', () => {
     expect(byPack(next, 0)).toEqual(['warning', 'warning', 'warning'])
   })
 
-  test('the pack you hit comes at once, and no other wakes', () => {
+  test('the pack you hit wakes at once, and no other wakes; R81: it warns before it turns', () => {
     const target = spawnActors(both).find((a) => a.pack === packId(0))
-    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), shotHit: target?.id ?? null, noises: [noise('shot', 14, 10)] }, 1)
-    expect(byPack(r, 0)).toEqual(['hostile', 'hostile', 'hostile'])
+    const shot = { player: at(14, 10, { inside: cell(10, 10) }), shotHit: target?.id ?? null, noises: [noise('shot', 14, 10)] }
+    const r = run(both, shot, 1)
+    expect(byPack(r, 0)).toEqual(['warning', 'warning', 'warning'])
+    expect(r.attention[target?.id ?? 0]?.by).toBe('shot')
     expect(byPack(r, 1)).toEqual(['ignoring', 'ignoring', 'ignoring'])
+    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) - 2), 0)).toEqual(['warning', 'warning', 'warning'])
+    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2), 0)).toEqual(['hostile', 'hostile', 'hostile'])
   })
 })
 
@@ -206,10 +210,12 @@ describe('R72: the small ones never hunt you for noise', () => {
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
-  test('the companion still turns them on you', () => {
+  test('the companion still turns them on you (R81: those that had not seen its warning warn first)', () => {
     const r = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, 1)
-    expect(statesOf(r.attention).every((s) => s === 'hostile')).toBe(true)
+    expect(statesOf(r.attention).every((s) => s === 'warning')).toBe(true)
     expect(r.attention[0]?.by).toBe('companion')
+    const later = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2, (t) => (t === 0 ? {} : { companion: null }))
+    expect(statesOf(later.attention).every((s) => s === 'hostile')).toBe(true)
   })
 })
 
