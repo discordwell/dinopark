@@ -8,7 +8,8 @@
     <style>
       /* Dark before the first frame, so the loading line reads instead of a blank white page. */
       body { margin: 0; overflow: hidden; font: 16px system-ui, sans-serif; color: #1d1d1b; background: #14201c; }
-      canvas { display: block; }
+      /* A finger on the view pans the park or walks the night, never the page. */
+      canvas { display: block; touch-action: none; }
       #status { position: fixed; top: 16px; left: 16px; z-index: 6; max-width: min(640px, calc(100vw - 32px)); margin: 0; color: white; text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
 
       /* The screens' DOM layer over the canvas. Panels take clicks; the rest of it lets them through. */

@@ -99,7 +99,9 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
   const onDown = (e: PointerEvent) => {
     if (e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)
-    press = { x: e.clientX, y: e.clientY, grab: groundAt({ x: e.clientX, y: e.clientY }), dragging: false }
+    // A finger has no hover: where it lands is where the pointer is.
+    pointer = { x: e.clientX, y: e.clientY }
+    press = { x: e.clientX, y: e.clientY, grab: groundAt(pointer), dragging: false }
   }
   const onMove = (e: PointerEvent) => {
     pointer = { x: e.clientX, y: e.clientY }
@@ -117,6 +119,10 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
     press = null
     updateHover()
     if (click && hovered) onPick?.(hovered)
+  }
+  /** The browser took the press over (a second finger, a system gesture): it is no click. */
+  const onCancel = () => {
+    press = null
   }
   const onLeave = () => {
     pointer = null
@@ -145,6 +151,7 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
   canvas.addEventListener('pointerdown', onDown)
   canvas.addEventListener('pointermove', onMove)
   canvas.addEventListener('pointerup', onUp)
+  canvas.addEventListener('pointercancel', onCancel)
   canvas.addEventListener('pointerleave', onLeave)
   canvas.addEventListener('wheel', onWheel, { passive: false })
   window.addEventListener('keydown', onKeyDown)
@@ -175,6 +182,7 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointerup', onUp)
+      canvas.removeEventListener('pointercancel', onCancel)
       canvas.removeEventListener('pointerleave', onLeave)
       canvas.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKeyDown)
