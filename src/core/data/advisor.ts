@@ -98,10 +98,9 @@ export const REACTION_LINES = {
   demoReached: 'That should impress them.',
   gateReached: 'That’s an IPO number.',
   removed: 'Gone. No refunds, sadly.',
-  // R39: the advisor calls a seat by the animals risky, once each time you move into one; `{species}` is the nearest it watches.
+  // R39: the advisor calls a seat by the animals risky, the first time you move into one; `{species}` is the nearest it watches.
+  // What the seat finds is drawn on the map (a mended bay on the fence), not said.
   seatNear: 'Right next to the {species}? Risky, boss. You’ll see everything from there, mind.',
-  // R39: what a near seat shows that a far one cannot: the hidden defect an inspection would have found (r17).
-  defectFound: 'From here you can see it: a weak fence on the {species} pen. Fixed.',
   refused: 'Can’t. {why}',
 } as const
 

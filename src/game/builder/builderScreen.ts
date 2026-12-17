@@ -5,7 +5,7 @@
  * shows only what the round has introduced; the numbers and the walk's order are one click away on
  * the right, closed until asked for. Beside the pointer, the price, or why not, in a few words.
  */
-import type { BuilderCommand, Refusal } from '../../contract/builder.ts'
+import type { BuilderCommand } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
@@ -15,9 +15,9 @@ import { PARTS } from '../../core/data/parts.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
-import { describeRefusal } from '../../core/park/commands.ts'
 import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
 import { ghostCommand, penLabel } from '../../core/view/builderView.ts'
+import { HOW, shortWhy } from '../../core/view/why.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
@@ -54,67 +54,6 @@ const HINT: Readonly<Record<string, PaletteEntry['group']>> = {
   deck: 'walk',
   look: 'walk',
   lighter: 'fences',
-}
-
-/** How the held part is placed, in a few words. */
-const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
-  inspect: '',
-  building: 'Click open ground.',
-  pen: 'Click open ground.',
-  tier: 'Click a pen.',
-  walk: 'Click in line with the walk’s end. Click the walk to take it back to there.',
-  view: 'Click right beside a pen.',
-  glass: 'Click a pen in line with the walk.',
-  station: 'Click near the walk.',
-  tunnel: 'Click a pen.',
-  remove: 'Click what to take away.',
-}
-
-/** Why a part will not go here, in a few words. */
-function shortWhy(r: Refusal, walk: BuilderView['walkState'] = 'open'): string {
-  switch (r.code) {
-    case 'notNow':
-      return 'Not this round'
-    case 'outsideSite':
-      return 'Off the site'
-    case 'onWater':
-      return 'On water'
-    case 'cutOffByWater':
-      return 'Cut off by water'
-    case 'occupied':
-      return 'Something’s there'
-    case 'penTouches':
-      return r.what === 'water' ? 'Touches water' : r.what === 'pen' ? 'Touches a pen' : 'Touches a building'
-    case 'cannotAfford':
-      return `Costs ${money(r.costM)}`
-    case 'notOnWalk':
-      return 'Must be on the walk'
-    case 'walkNotJoined':
-      // First-timer, 2026-12-17: "Must join the walk" with no walk yet, and beside a loop already closed.
-      return walk === 'none' ? 'Start beside the visitor center' : walk === 'closed' ? 'The loop is closed: click the walk to take it back' : 'Must join the walk’s end'
-    case 'walkNotClosed':
-      return 'The walk must loop back'
-    case 'cannotSeePen':
-      return 'Too far from the pen'
-    case 'deckNotAtFence':
-      return 'Must be at a fence'
-    case 'glassNotThroughPen':
-      return 'Must cross a pen'
-    case 'notSouthEdge':
-      return 'South edge only'
-    case 'strongpointTooCloseToBunker':
-      return `${r.cells} cells from the command center; at least ${r.min}`
-    case 'strongpointTooFarFromWalk':
-      return `Within ${r.max} cells of the walk`
-    case 'alreadyPlaced':
-      return 'Already placed'
-    case 'notStarter':
-      return 'Not a starter'
-    case 'demoPenTaken':
-      return 'One demo pen only'
-    default:
-      return describeRefusal(r)
-  }
 }
 
 /** The palette entry's short name: the label without its unit. */
@@ -230,6 +169,15 @@ function penCard(v: BuilderView, pen: PenPlan): string {
   return `<div class="dp-pen" style="border-color:${SPECIES_COLOUR[pen.species]}">${glyph({ tool: 'pen', species: pen.species })}<div><div><b>${esc(s.name)}</b> ${penLabel(pen.pen)}</div><span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span>${hungerLine(v, pen)}</div></div>`
 }
 
+/** R39: the middle of the pen's fence side that faces the seat, where a defect it found is mended. */
+function mendAt(pen: PenPlan, seat: { readonly x: number; readonly z: number } | undefined): { x: number; z: number } {
+  const mid = { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2 }
+  if (!seat) return mid
+  const dx = seat.x - mid.x
+  const dz = seat.z - mid.z
+  return Math.abs(dx) >= Math.abs(dz) ? { x: mid.x + Math.sign(dx) * (pen.span / 2), z: mid.z } : { x: mid.x, z: mid.z + Math.sign(dz) * (pen.span / 2) }
+}
+
 /** Lines said once in a session, so a remount (a new act) does not repeat them. */
 const said = new Set<string>()
 
@@ -286,7 +234,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds, 0, 'dry')
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
-      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0], view.walkState) : 'Not now'
+      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0], view.walkState, cursor.tool) : 'Not now'
       advisor.react(REACTION_LINES.refused.replace('{why}', `${why.replace(/\.$/, '')}.`), ADVISOR_TIMING.refusalSeconds)
     }
   }
@@ -501,7 +449,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (pen && cursor.hover !== pinned) return { html: penLine(v, pen), ok: true }
       return v.hoverName && cursor.hover !== pinned ? { html: esc(v.hoverName) + (staffed ? ' <span class="dim">click to see who works here</span>' : ''), ok: true } : null
     }
-    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState) : 'Not here')}</span>`, ok: false }
+    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState, cursor.tool) : 'Not here')}</span>`, ok: false }
     // R39: the look tool over another command center moves in.
     const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after
@@ -619,11 +567,12 @@ export const mountBuilder: MountBuilder = (host) => {
     if (previous) {
       if (v.demo && previous.demo && previous.demo.thrill < previous.demo.needed && v.demo.thrill >= v.demo.needed) advisor.react(REACTION_LINES.demoReached, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
       if (!v.demo && !previous.ratings.gate.reached && v.ratings.gate.reached) advisor.react(REACTION_LINES.gateReached, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
-      // R39: a seat by the animals is called risky, and what it sees is said once a pen.
-      seatLines(previous, v).forEach((l, i) => {
-        if (l.key.startsWith('defect:')) once(l.key, l.text, ADVISOR_TIMING.reactionSeconds, i * ADVISOR_TIMING.reactionSeconds, 'pleased')
-        else advisor.react(l.text, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
-      })
+      // R39: moving in, the view glides to the seat taken (the glow travels there in the scene), and the
+      // first seat by the animals is called risky, once; what it sees is drawn on the map.
+      const was = previous.commandCenters.find((c) => c.occupied)
+      const seat = v.commandCenters.find((c) => c.occupied)
+      if (was && seat && was.corner !== seat.corner) scene?.glide(seat.x, seat.z, Infinity, PLAN_LOOK.seatMove.glideSeconds)
+      for (const l of seatLines(previous, v)) once('seatNear', l.text, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
       // R50: the owner's line naming a diplodocus waits until the park has one.
       if (expectLineOn() && previous.pensOnWalk <= 1 && v.pensOnWalk > 1) once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds)
     }
@@ -675,6 +624,8 @@ export const mountBuilder: MountBuilder = (host) => {
         // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
         ...view.pens.map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
+        // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
+        ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
         // The two buildings the walk starts and ends at, named on the map (first-timer, 2026-12-17: 17 minutes closing the loop at the lab).
         ...view.entities.filter((e) => e.key === 'building:visitorCenter' || e.key === 'building:lab').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS[e.key === 'building:lab' ? 'lab' : 'visitorCenter'].name, kind: 'place', lift: PLAN_LOOK.labelLift })),
       ]

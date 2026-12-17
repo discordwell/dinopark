@@ -260,16 +260,49 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const glows = new Group()
   root.add(glows)
   // R39: what the occupied seat watches, a square of purple ground round it.
-  const watchTexture = own(new CanvasTexture(watchImage()))
+  const watchTexture = own(new CanvasTexture(frameImage(PLAN_LOOK.watch)))
   const watch = new Mesh(glowGeometry, own(new MeshBasicMaterial({ map: watchTexture, transparent: true, depthWrite: false })))
   watch.renderOrder = 2.4
   root.add(watch)
-  const drawGlows = (centers: readonly CommandCenterView[]) => {
+  // R39: each pen the seat watches, ringed in the same purple: what a near seat sees and a far one does not.
+  const watchedMaterial = own(new MeshBasicMaterial({ map: own(new CanvasTexture(frameImage(PLAN_LOOK.watchedPen))), transparent: true, depthWrite: false }))
+  const watchedRings = new Group()
+  root.add(watchedRings)
+  const drawWatched = (pens: readonly PenPlan[]) => {
+    const watched = pens.filter((p) => p.watched)
+    while (watchedRings.children.length < watched.length) {
+      const mesh = new Mesh(glowGeometry, watchedMaterial)
+      mesh.renderOrder = 2.45
+      watchedRings.add(mesh)
+    }
+    watchedRings.children.forEach((mesh, i) => {
+      const pen = watched[i]
+      mesh.visible = pen !== undefined
+      if (!pen) return
+      const half = pen.span / 2 + PLAN_LOOK.watchedPen.margin
+      mesh.position.set(pen.x + pen.span / 2, PLAN_LOOK.watchedPen.y, pen.z + pen.span / 2)
+      mesh.scale.set(half, 1, half)
+    })
+  }
+  /** R39, moving in: the glow on its way from the seat left to the one taken, or null when it is home. */
+  let travel: { from: { x: number; z: number }; to: string; t: number } | null = null
+  let seatAt: { corner: string; x: number; z: number } | null = null
+  const drawGlows = (centers: readonly CommandCenterView[], seconds: number) => {
     const mine = centers.filter((c) => c.occupied)
     const seat = mine[0]
+    if (seat && seatAt && seatAt.corner !== String(seat.corner)) travel = { from: { x: seatAt.x, z: seatAt.z }, to: String(seat.corner), t: 0 }
+    seatAt = seat ? { corner: String(seat.corner), x: seat.x, z: seat.z } : null
+    if (travel && (!seat || travel.to !== String(seat.corner) || travel.t >= PLAN_LOOK.seatMove.travelSeconds)) travel = null
+    if (travel) travel.t += seconds
+    const k = travel ? Math.min(1, travel.t / PLAN_LOOK.seatMove.travelSeconds) : 1
+    const ease = k * k * (3 - 2 * k)
+    /** Where the glow stands this frame: on its way, or at the seat. */
+    const at = (c: CommandCenterView) => (travel ? { x: travel.from.x + (c.x - travel.from.x) * ease, z: travel.from.z + (c.z - travel.from.z) * ease } : c)
+    const swell = 1 + (PLAN_LOOK.seatMove.travelSwell - 1) * Math.sin(Math.PI * k)
     watch.visible = seat !== undefined
     if (seat) {
-      watch.position.set(seat.x, PLAN_LOOK.watch.y, seat.z)
+      const p = at(seat)
+      watch.position.set(p.x, PLAN_LOOK.watch.y, p.z)
       watch.scale.set(seat.watchMetres, 1, seat.watchMetres)
     }
     while (glows.children.length < mine.length) {
@@ -283,8 +316,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const c = mine[i]
       mesh.visible = c !== undefined
       if (!c) return
-      const radius = Math.max(c.span * PLAN_LOOK.glow.spans, PLAN_LOOK.glow.minPixels * metresPerPixel) * breathe
-      mesh.position.set(c.x, PLAN_LOOK.glow.y, c.z)
+      const radius = Math.max(c.span * PLAN_LOOK.glow.spans, PLAN_LOOK.glow.minPixels * metresPerPixel) * breathe * swell
+      const p = at(c)
+      mesh.position.set(p.x, PLAN_LOOK.glow.y, p.z)
       mesh.scale.set(radius, 1, radius)
     })
   }
@@ -401,7 +435,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
-      drawGlows(commandCenters)
+      drawGlows(commandCenters, seconds)
+      drawWatched(pens)
       drawMarks(marks)
       // A pen's name only close in: from afar the names pile on one another, and the animal and the number on its ground say which pen it is.
       drawLabels(halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin ? labels.filter((l) => !l.kind.split(' ').includes('pen')) : labels)
@@ -450,18 +485,18 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 }
 
-/** The watch's picture: a square of faint purple with a brighter edge. */
-function watchImage(): HTMLCanvasElement {
+/** A square of faint purple with a brighter edge: the watch round the seat, and the ring round a watched pen. */
+function frameImage(look: { readonly edge: number; readonly edgeAlpha: number; readonly fillAlpha: number }): HTMLCanvasElement {
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
   const g = canvas.getContext('2d')!
   const { outer } = PLAN_COLOUR.glow
-  const edge = Math.max(2, Math.round(size * PLAN_LOOK.watch.edge))
+  const edge = Math.max(2, Math.round(size * look.edge))
   const hex = (alpha: number) => Math.round(alpha * 255).toString(16).padStart(2, '0')
-  g.fillStyle = `${outer}${hex(PLAN_LOOK.watch.fillAlpha)}`
+  g.fillStyle = `${outer}${hex(look.fillAlpha)}`
   g.fillRect(0, 0, size, size)
-  g.strokeStyle = `${outer}${hex(PLAN_LOOK.watch.edgeAlpha)}`
+  g.strokeStyle = `${outer}${hex(look.edgeAlpha)}`
   g.lineWidth = edge
   g.strokeRect(edge / 2, edge / 2, size - edge, size - edge)
   return canvas

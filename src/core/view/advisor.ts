@@ -169,9 +169,9 @@ export function isLargePredator(species: SpeciesId): boolean {
 
 /**
  * R39: what the advisor says when the seat changes between two views: a seat that watches a pen is
- * called risky in one line naming the nearest animal it watches, and each pen it newly watches that
- * hid a defect is reported found (`defect:<pen>`, said once a session by the screen). Moving into a
- * seat that watches nothing, or no move at all, says nothing.
+ * called risky in one line naming the nearest animal it watches (said the first time only, by the
+ * screen). A defect the seat finds is drawn on its fence, not said. Moving into a seat that watches
+ * nothing, or no move at all, says nothing.
  */
 export function seatLines(previous: Pick<BuilderView, 'commandCenters' | 'pens'>, next: Pick<BuilderView, 'commandCenters' | 'pens'>): AdvisorLine[] {
   const was = previous.commandCenters.find((c) => c.occupied)
@@ -180,9 +180,5 @@ export function seatLines(previous: Pick<BuilderView, 'commandCenters' | 'pens'>
   const watched = next.pens.filter((p) => p.watched).sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z))
   const nearest = watched[0]
   if (!nearest) return []
-  const before = new Set(previous.pens.filter((p) => p.watched).map((p) => p.pen))
-  return [
-    line(`seat:${seat.corner}`, REACTION_LINES.seatNear.replace('{species}', SPECIES[nearest.species].name.toLowerCase())),
-    ...watched.filter((p) => p.defectFound && !before.has(p.pen)).map((p) => line(`defect:${p.pen}`, REACTION_LINES.defectFound.replace('{species}', SPECIES[p.species].name.toLowerCase()))),
-  ]
+  return [line(`seat:${seat.corner}`, REACTION_LINES.seatNear.replace('{species}', SPECIES[nearest.species].name.toLowerCase()))]
 }

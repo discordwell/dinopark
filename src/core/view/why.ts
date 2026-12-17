@@ -1,0 +1,69 @@
+/**
+ * Unit `park-screens`. The builder's few words beside the pointer: how the held part is placed, and
+ * why it will not go where it is held, each in a few words (the full sentence is describeRefusal's).
+ */
+import type { Refusal } from '../../contract/builder.ts'
+import type { BuilderTool, BuilderView } from '../../contract/view.ts'
+import { describeRefusal } from '../park/commands.ts'
+
+/** How the held part is placed, in a few words. */
+export const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
+  inspect: '',
+  building: 'Click open ground.',
+  pen: 'Click open ground.',
+  tier: 'Click a pen.',
+  walk: 'Click in line with the walk’s end. Click the walk to take it back to there.',
+  view: 'Click right beside a pen.',
+  glass: 'Click a pen in line with the walk.',
+  station: 'Click near the walk.',
+  tunnel: 'Click a pen.',
+  remove: 'Click what to take away.',
+}
+
+/** Why a part will not go here, in a few words; `tool` is the part in hand. */
+export function shortWhy(r: Refusal, walk: BuilderView['walkState'] = 'open', tool: BuilderTool | null = null): string {
+  switch (r.code) {
+    case 'notNow':
+      return 'Not this round'
+    case 'outsideSite':
+      return 'Off the site'
+    case 'onWater':
+      return 'On water'
+    case 'cutOffByWater':
+      return 'Cut off by water'
+    case 'occupied':
+      return 'Something’s there'
+    case 'penTouches':
+      return r.what === 'water' ? 'Touches water' : r.what === 'pen' ? 'Touches a pen' : 'Touches a building'
+    case 'cannotAfford':
+      return `Costs $${r.costM.toFixed(1)}M`
+    case 'notOnWalk':
+      return 'Must be on the walk'
+    case 'walkNotJoined':
+      // First-timer, 2026-12-17: "Must join the walk" with no walk yet, and beside a loop already closed.
+      return walk === 'none' ? 'Start beside the visitor center' : walk === 'closed' ? 'The loop is closed: click the walk to take it back' : 'Must join the walk’s end'
+    case 'walkNotClosed':
+      return 'The walk must loop back'
+    case 'cannotSeePen':
+      return 'Too far from the pen'
+    case 'deckNotAtFence':
+      return 'Must be at a fence'
+    case 'glassNotThroughPen':
+      return 'Must cross a pen'
+    case 'notSouthEdge':
+      return 'South edge only'
+    case 'strongpointTooCloseToBunker':
+      // Found by play: a command center held by the strongpoint read "9.055385138137417 cells from the command center".
+      return tool?.tool === 'building' && tool.building === 'bunker' ? 'Too close to the strongpoint' : 'Too close to the command center'
+    case 'strongpointTooFarFromWalk':
+      return `Within ${r.max} cells of the walk`
+    case 'alreadyPlaced':
+      return 'Already placed'
+    case 'notStarter':
+      return 'Not a starter'
+    case 'demoPenTaken':
+      return 'One demo pen only'
+    default:
+      return describeRefusal(r)
+  }
+}

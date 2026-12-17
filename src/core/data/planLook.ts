@@ -95,11 +95,22 @@ export const PLAN_LOOK = {
    */
   glow: { spans: 1.05, minPixels: 34, breathe: 0.07, periodSeconds: 2.4, y: 0.2 },
   /**
+   * R39, moving in: the glow travels from the seat left to the one taken over `travelSeconds`, swelling
+   * to `travelSwell` times its size halfway, and the view glides to the new seat over `glideSeconds`.
+   */
+  seatMove: { travelSeconds: 0.9, travelSwell: 1.8, glideSeconds: 1.1 },
+  /**
    * R39: how far the occupied command center sees, drawn round it on the ground in the glow's purple:
    * a square (pens are watched within SEAT.watchCells counted as a gap is), its edge `edge` of the
    * square's side wide at `edgeAlpha`, its inside at `fillAlpha`, just under the glow.
    */
   watch: { edge: 0.025, edgeAlpha: 0.75, fillAlpha: 0.09, y: 0.19 },
+  /**
+   * R39: a pen the seat watches is ringed in the glow's purple, `margin` metres outside its fence, the
+   * ring `edge` of its side wide at `edgeAlpha` over a `fillAlpha` wash; a defect the seat found shows
+   * as a mended bay on the fence side that faces the seat (a mark a far seat never shows).
+   */
+  watchedPen: { margin: 1.5, edge: 0.035, edgeAlpha: 0.9, fillAlpha: 0.06, y: 0.21 },
   /**
    * The site's verge (art/ingame, brochure.md "Outside ring"): the paved approach from the verge's
    * opening to the visitor center, `approachWidth` metres wide and as deep as a cell less the hall's

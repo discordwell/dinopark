@@ -381,7 +381,7 @@ describe('the builder view', () => {
     const afar = builderView({ ...build, park: { ...build.park, bunker: far, otherCenters: [build.park.bunker as SiteCell] } }, IDLE_UI.cursor, [])
     const lines = seatLines(afar, near)
     expect(lines[0]?.text).toMatch(/^Right next to the [a-z. ]+\? Risky, boss\./)
-    expect(lines.slice(1).every((l) => l.key.startsWith('defect:'))).toBe(true)
+    expect(lines).toHaveLength(1)
     expect(seatLines(near, afar)).toEqual([])
     expect(seatLines(near, near)).toEqual([])
     expect(lines.every((l) => !ROSTER.some((name) => l.text.includes(name)))).toBe(true)
