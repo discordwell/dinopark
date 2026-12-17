@@ -91,7 +91,7 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
-  { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: [], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
+  { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },
   { name: 'tunnel.keeper.hatch', size: [3, 2.5, 3], pivot: 'base', clips: ['open', 'closed'], what: 'Keeper tunnel cage entrance inside a pen; opens only when that pen is loose.' },
   { name: 'tunnel.keeper', size: [8, 3, 3.5], pivot: 'span', clips: [], what: 'Underground keeper tunnel bay: safe ground in the breach; nothing attacks there.' },
