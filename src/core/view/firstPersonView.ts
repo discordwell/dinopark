@@ -479,9 +479,11 @@ const sounds = (events: readonly GameEvent[]): SoundCue[] => (events.length === 
 function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean): EntityView[] {
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
-  const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : gait
+  // The hands play the rifle's clip at the same time, so they kick with the gun.
+  const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
+  const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (fire ?? gait)
   const out = [entity('held:hands', 'fp.hands', v3(0, 0, 0), hands)]
-  if (rifle) out.push(entity('held:rifle', 'fp.rifle', v3(0, 0, 0), firing !== null ? { clip: 'fire', clipTime: firing } : gait))
+  if (rifle) out.push(entity('held:rifle', 'fp.rifle', v3(0, 0, 0), fire ?? gait))
   return out
 }
 
