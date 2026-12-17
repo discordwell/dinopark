@@ -34,15 +34,17 @@ export interface Layout {
 
 /** Shifts tried, nearest first. */
 const SHIFTS: readonly number[] = Array.from({ length: SITE.width }, (_, i) => (i % 2 === 0 ? i / 2 : -(i + 1) / 2))
+/** Rows north (negative) or south tried after every east-west shift fails. */
+const ROW_SHIFTS: readonly number[] = [0, 1, -1, 2, -2, 3, -3]
 
 /**
  * The plan shifted `dx` cells east, after mirroring it east to west when `mirror`. A block's corner
  * is its north-west cell, so a mirrored block of width `w` takes its corner from its east edge. The
  * plan's visitor center and lab are left out: the park's own stand where the game put them.
  */
-function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
+function placeAt(plan: ParkPlan, dx: number, mirror: boolean, dy = 0): Layout | null {
   const flip = (x: number, w = 1): number => (mirror ? SITE.width - 1 - (x + w - 1) : x)
-  const at = ([x, y]: XY, w = 1): SiteCell | null => cellAt(flip(x, w) + dx, y)
+  const at = ([x, y]: XY, w = 1): SiteCell | null => cellAt(flip(x, w) + dx, y + dy)
   const all = (xys: readonly XY[]): SiteCell[] | null => {
     const out: SiteCell[] = []
     for (const xy of xys) {
@@ -59,7 +61,7 @@ function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
     const steps = Math.abs(x - prev[0]) + Math.abs(y - prev[1])
     for (let k = 1; k <= steps; k++) walkXY.push([prev[0] + Math.sign(x - prev[0]) * k, prev[1] + Math.sign(y - prev[1]) * k])
   })
-  const walk = all(walkXY)
+  const walk = all(towardGate(walkXY, plan.visitorCenter[1], dy))
   const bunker = at(plan.bunker)
   const strongpoint = at(plan.strongpoint)
   const stations = all(plan.stations)
@@ -78,6 +80,26 @@ function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
     stations,
     inspections: plan.risk.flatMap((a) => (a.kind === 'inspect' && a.pen !== null ? [{ pen: a.pen, cover: memberId(a.member) }] : [])),
   }
+}
+
+/**
+ * The walk moved `dy` rows, still leaving from and returning to the visitor center on the south edge
+ * (r18, R34): moved south, the cells that would stand on the visitor center's rows are dropped from
+ * its two ends; moved north, its first and last cells are joined back to the visitor center straight down.
+ */
+function towardGate(walk: readonly XY[], gateRow: number, dy: number): XY[] {
+  const moved: XY[] = walk.map(([x, y]) => [x, y])
+  if (dy > 0) {
+    const onGate = (xy: XY | undefined): boolean => xy !== undefined && xy[1] + dy >= gateRow
+    while (onGate(moved[0])) moved.shift()
+    while (onGate(moved.at(-1))) moved.pop()
+    return moved
+  }
+  const first = moved[0]
+  const last = moved.at(-1)
+  if (dy === 0 || first === undefined || last === undefined) return moved
+  const down = ([x, y]: XY): XY[] => Array.from({ length: -dy }, (_, k) => [x, y + 1 + k] as XY)
+  return [...down(first).reverse(), ...moved, ...down(last)]
 }
 
 /** The park as the game laid it before the seed act: its terrain and the two buildings it placed (R34). */
@@ -112,12 +134,15 @@ export function layoutOf(park: Site, plan: ParkPlan): Layout | null {
   const key = `${plan.name}:${park.mapSeed}:${park.visitorCenter}:${park.lab}`
   if (layoutMemo.has(key)) return layoutMemo.get(key) ?? null
   let found: Layout | null = null
-  search: for (const mirror of [false, true]) {
-    for (const dx of SHIFTS) {
-      const layout = placeAt(plan, dx, mirror)
-      if (layout && fits(layout, park)) {
-        found = layout
-        break search
+  // East and west first; then a row or two north or south, where a river crosses the plan's rows (seed 19).
+  search: for (const dy of ROW_SHIFTS) {
+    for (const mirror of [false, true]) {
+      for (const dx of SHIFTS) {
+        const layout = placeAt(plan, dx, mirror, dy)
+        if (layout && fits(layout, park)) {
+          found = layout
+          break search
+        }
       }
     }
   }
