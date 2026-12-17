@@ -24,7 +24,6 @@ const jade = '#36ac8e',
 // The lower edge folds behind the jaw. A missing scute breaks the night outline.
 function shield(m: Cut) {
   const count = 24
-  if (m.night) m.surface = tile.enamel
   function ring(i: number, radius: number, depth: number): V {
     const [s, c] = arc(i, count)
     const chip = m.night && i % count === 21 && radius > 0.85
@@ -39,7 +38,9 @@ function shield(m: Cut) {
     const l = (j: number) => ring(j, 0.54, 0.04),
       r = (j: number) => ring(j, 0.84, -0.09)
     m.tri(spruce, [0, 0.3, 0.26], l(i), l(i + 1))
+    if (m.night) m.surface = tile.display
     m.quad(enamel, l(i), r(i), r(i + 1), l(i + 1))
+    if (m.night) m.surface = tile.hide
     m.quad(ink, r(i), a, b, r(i + 1))
     m.tri(i % 5 === 0 ? jade : spruce, [0, 0.19, -0.53], a, b)
     if (i % 2 === 1 && (i < 9 || i > 15) && !(m.night && i === 21)) {
@@ -48,14 +49,14 @@ function shield(m: Cut) {
       m.tri(cream, r(i), rim(i - 1), tip)
       m.tri(paper, r(i), tip, b)
       m.tri(cream, rim(i - 1), tip, b)
-      m.surface = m.night ? tile.enamel : tile.hide
+      m.surface = tile.hide
     }
   }
 }
 
 function face(m: Cut) {
   shield(m)
-  m.surface = m.night ? tile.enamel : tile.hide
+  m.surface = tile.hide
   loft(
     m,
     [
@@ -134,8 +135,8 @@ function face(m: Cut) {
 
 export default define('animal.triceratops', (press) => {
   const trunk = hide(press),
-    tail = hide(press, true),
-    neck = hide(press, true),
+    tail = hide(press),
+    neck = hide(press),
     head = hide(press)
   loft(
     trunk,
@@ -197,7 +198,18 @@ export default define('animal.triceratops', (press) => {
     sock: spruce,
     periods: [1.43, 0.64, 8],
     charge: true,
+    warn: 3.6,
     pose({ clip, phase, wave, pulse, hit, eat, dazed, alert, fall, run, trunk, neck, head, tail }) {
+      if (clip === 'warn') {
+        // Compress the forequarters. Tilt the dished frill into one
+        // plane across the sightline, tips of both horns low and level.
+        trunk.position.set(0, 1.89 + 0.015 * wave, 0.15)
+        trunk.rotation.set(0.112, 0, 0)
+        neck.rotation.set(0.12, 0, 0)
+        head.rotation.set(0.24 + 0.012 * wave, 0, 0)
+        tail.rotation.set(0.34, 0.39 + 0.04 * wave, 0)
+        return
+      }
       const rush = clip === 'charge' ? 1 : run ? 0.53 : hit
       // Set the frill square to the trespasser, then drop the tips to eye level.
       trunk.rotation.x += 0.069 * rush + 0.014 * alert + 0.14 * eat
