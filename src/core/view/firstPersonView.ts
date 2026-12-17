@@ -11,7 +11,7 @@ import type { Actor, ActorMode, AttentionState, BreachEvent, BreachState, Hit } 
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
-import type { ParkState, PenState } from '../../contract/park.ts'
+import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, HudView, LampView, MapGround, MapMarker, MapView, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
 import { MAP_FACE } from '../data/look.ts'
@@ -23,7 +23,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { penNumber } from './builderView.ts'
+import { parkEntities, penNumber } from './builderView.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
@@ -290,7 +290,7 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
  * forest cells, walk lamps, viewing points with exhibit signs. Things that change in the breach
  * (relays, the strongpoint door, animals, people) are in `breachView`.
  */
-export function breachScenery(level: BreachLevel, park: ParkState): SceneryView {
+export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRecord): SceneryView {
   const m = level.cellWorldMetres
   const out: EntityView[] = [siteGround(m)]
   for (const c of level.geometry.colliders) {
@@ -340,7 +340,9 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   const kept = [...out.filter((e) => !standsOnTheSet(level, e)), ...openingScenery(level)]
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m) }
+  // R42, R56: the map in your hands is the builder's picture of this park.
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), ...(plan ? { plan } : {}) }
 }
 
 // ---------------------------------------------------------------- the breach: the frame

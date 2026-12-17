@@ -250,7 +250,7 @@ export const TOP_DOWN = {
 } as const
 
 /**
- * The map in your hands (R42, R56; src/game/fp/mapFace.ts): the park in the builder's day inks on
+ * The map in your hands (R42, R56; src/game/fp/mapFace.ts): the builder's picture of the park on
  * map paper, blue ink for what has changed, and the circle that closes on you. `pixels` is the face's
  * canvas (the sheet's printed face is 0.476 by 0.302 m), `margin` the paper round the site, in
  * canvas pixels; the circle is `circleShare` of the face's height in radius once grown, over
@@ -260,6 +260,8 @@ export const MAP_FACE = {
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
+  /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
+  picture: [976, 602],
   margin: 12,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,

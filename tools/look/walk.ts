@@ -31,6 +31,8 @@ await driveBuild(3600, async (page, url) => {
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
   await writeFile(join(served, 'walk.json'), await readFile(join(root, '.audit', 'look-states', stateFile), 'utf8'))
+  page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error') console.log(`console error: ${m.text()}`) })
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/walk.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await page.evaluate(() => window.__dino!.step(0))
@@ -78,7 +80,7 @@ await driveBuild(3600, async (page, url) => {
       await shot(move)
       continue
     }
-    const m = /^([wasdWASDlrunel]|look)([\d.]*)$/.exec(move)
+    const m = /^([wasdWASDlrunelm]|look)([\d.]*)$/.exec(move)
     if (!m) throw new Error(`unknown move ${move}`)
     const [, what, amount = ''] = m
     const value = Number(amount || 0)
@@ -101,7 +103,7 @@ await driveBuild(3600, async (page, url) => {
       continue
     }
     const code = `Key${what!.toUpperCase()}`
-    const sprint = what !== what!.toLowerCase() && what !== 'e'
+    const sprint = what !== what!.toLowerCase()
     if (sprint) await page.keyboard.down('ShiftLeft')
     await page.keyboard.down(code)
     let held = 0
