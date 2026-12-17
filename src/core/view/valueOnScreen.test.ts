@@ -44,7 +44,7 @@ describe('R66: the value on screen while you build', () => {
   })
 
   it('a pen guests cannot see yet says so: its price and upkeep now, and what it is worth once seen', () => {
-    const tool: BuilderTool = { tool: 'pen', species: 'tyrannosaurus', errand: null }
+    const tool: BuilderTool = { tool: 'pen', species: 'tyrannosaurus' }
     const hover = firstCell(tool)
     const value = builderView(act, cursorAt(tool, hover), []).ghost?.value
     expect(value?.cause).toBe('outOfSight')

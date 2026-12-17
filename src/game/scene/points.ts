@@ -5,11 +5,12 @@
  * drawn over the printed frame (print.ts `over`) out to FAR_LIGHTS.reach metres, while the geometry
  * still ends at NIGHT_PRINT.far. A point nearer than the far plane is hidden by what stands in front
  * of it; one beyond it is hidden by anything drawn at all, since all that is drawn is nearer. A dead
- * lamp shows nothing, so a walk without power is a gap in a line of lights.
+ * lamp shows nothing, so a walk without power is a gap in a line of lights. The eyes of the animals
+ * that look at you (R54, R59) are points of the same kind, one pixel each.
  */
 import * as T from 'three'
-import type { EntityView, LampView } from '../../contract/view.ts'
-import { FAR_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
+import type { EntityView, Glint, LampView } from '../../contract/view.ts'
+import { EYES, FAR_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 
 const F = FAR_LIGHTS
@@ -44,6 +45,9 @@ export function farLights(carried: readonly Light[], lamps: readonly LampView[],
   return out
 }
 
+/** The eyes on you (R54, R59) as points of their own kinds, drawn over the frame by a second set (`createFarPoints(..., 'over')`). */
+export const eyePoints = (glints: readonly Glint[]): FarLight[] => glints.map((g) => [g.at.x, g.at.y, g.at.z, g.kind])
+
 /** Whether a blinking kind is lit at `time`, the same for its point and the light it throws. */
 export const blinkOn = (kind: FarKind, time: number): boolean => {
   const hz = F.kinds[kind].blinkHz
@@ -63,7 +67,7 @@ export interface FarPoints {
  * shows whole when nothing drawn stands in front of that centre, and not at all otherwise, so a
  * light is hidden by a trunk in front of it and never by its own lamp.
  */
-export function createFarPoints(viewport: T.Vector2, depth: T.Texture): FarPoints {
+export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'add' | 'over' = 'add'): FarPoints {
   const geometry = new T.BufferGeometry()
   let capacity = 0
   const grow = (n: number) => {
@@ -81,9 +85,10 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture): FarPoint
   const material = new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
-    // A point only adds light: a dim one fading out near the eye never darkens the lamp it sits on.
-    transparent: true,
-    blending: T.AdditiveBlending,
+    // A light's point only adds light: a dim one fading out near the eye never darkens the lamp it
+    // sits on. An eye's is laid over the frame (`over`), so a red eye is red on the asset's pale one.
+    transparent: blend === 'add',
+    blending: blend === 'add' ? T.AdditiveBlending : T.NoBlending,
     uniforms: { viewport: { value: viewport }, time, depth: { value: depth } },
     vertexShader: `
       attribute float kind;
@@ -94,12 +99,16 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture): FarPoint
       const float pulses[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.pulse ? 1 : 0)))});
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
       const float bigger[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.bigger))});
+      const float eyes[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.eye ? 1 : 0)))});
       varying vec3 tint;
       varying float size;
       void main() {
         vec4 view = modelViewMatrix * vec4(position, 1.);
         float d = length(view.xyz);
-        float seen = (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
+        int k = int(kind + .5);
+        // A lamp's point gives way to the lamp near the eye; an eye stays an eye.
+        float near = eyes[k] > 0. ? 1. : smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
+        float seen = (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
         if (d > ${f(F.reach)} || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         vec4 clip = projectionMatrix * view;
         // What the scene drew at the point's centre, in metres from the eye's plane: the far plane where nothing was drawn.
@@ -108,8 +117,7 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture): FarPoint
         float scene = ${f(NIGHT_PRINT.near)} * ${f(NIGHT_PRINT.far)} / (${f(NIGHT_PRINT.far)} - z * ${f(NIGHT_PRINT.far - NIGHT_PRINT.near)});
         if (clip.w <= 0. || (z < 1. && scene < -view.z - ${f(F.pull)})) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         clip.z = 0.;
-        int k = int(kind + .5);
-        size = (d < ${f(nearMetres)} ? ${f(nearSize)} : d < ${f(midMetres)} ? ${f(midSize)} : 1.) + bigger[k];
+        size = eyes[k] > 0. ? (d < ${f(EYES.nearMetres)} ? ${f(EYES.nearPixels)} : 1.) : (d < ${f(nearMetres)} ? ${f(nearSize)} : d < ${f(midMetres)} ? ${f(midSize)} : 1.) + bigger[k];
         // On whole frame pixels, so a point is a hard square of them.
         vec2 px = (clip.xy / clip.w * .5 + .5) * viewport;
         px = mod(size, 2.) == 1. ? floor(px) + .5 : floor(px + .5);
@@ -135,7 +143,7 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture): FarPoint
   })
   const object = new T.Points(geometry, material)
   object.frustumCulled = false
-  object.name = 'far lights'
+  object.name = blend === 'add' ? 'far lights' : 'eyes'
   return {
     object,
     set(lights, seconds) {

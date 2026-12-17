@@ -39,7 +39,10 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
         const root: V = [s * 0.138, 0.19, 0],
           mid: V = [s * 0.103, 0.67, 0]
         for (const i of [0, 4, 5]) m.tri(i === 5 ? wine : plum, root, edge[i]!, edge[(i + 1) % 6]!)
+        const surface = m.surface
+        if (m.night) m.surface = tile.display
         for (const i of [1, 2, 3]) m.tri(i === 2 ? gold : red, mid, edge[i]!, edge[i + 1]!)
+        m.surface = surface
         for (const i of [1, 4]) m.tri(i === 1 ? wine : red, root, mid, edge[i]!)
       }
     },
@@ -50,10 +53,10 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
 }
 
 export default define('animal.stegosaurus', (press) => {
-  const trunk = hide(press, true),
-    tail = hide(press, true),
-    neck = hide(press, true),
-    head = hide(press, true)
+  const trunk = hide(press),
+    tail = hide(press),
+    neck = hide(press),
+    head = hide(press)
   loft(
     trunk,
     [
@@ -189,7 +192,18 @@ export default define('animal.stegosaurus', (press) => {
     sock: plum,
     periods: [1.47, 0.94, 3.5],
     swing: true,
+    warn: 3.2,
     pose({ clip, phase, hit, wave, pulse, alert, run, eat, fall, dazed, stance, trunk, neck, head, tail }) {
+      if (clip === 'warn') {
+        // Present the row of plates, hook the spikes up clear of the
+        // back and look round the near shoulder. Keep root +Z at the eye.
+        stance.rotation.y = 1.18
+        trunk.rotation.set(0.08, 0, 0)
+        neck.rotation.set(-0.26, -0.83, 0)
+        head.rotation.set(0.16, -0.51, 0.04)
+        tail.rotation.set(0.96 + 0.043 * wave, 0.45, -0.31)
+        return
+      }
       const brace = clip === 'attack' ? Math.sin(hit * Math.PI) : 0
       stance.rotation.y = hit * 1.56
       trunk.rotation.y += 0.22 * brace

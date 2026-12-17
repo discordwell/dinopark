@@ -5,11 +5,11 @@ export default define('ground.forest', (press, variant) => {
     r = random(5591 + variant)
   // The constant edge tone carries under the next stand. Pool the shade
   // around small clearings rather than dropping the entire tile into shadow.
-  flat(m, m.night ? '#40342d' : '#87c653', 0, 0, 0, 24, 24)
+  flat(m, m.night ? '#40342d' : '#57a34a', 0, 0, 0, 24, 24)
   for (let i = 0; i < 9; i++) {
     const x = ((i % 3) - 1) * 7 + r() - 0.5,
       z = (Math.floor(i / 3) - 1) * 7 + r() - 0.5
-    const day = i % 3 === 1 ? '#9dd24e' : '#69b455'
+    const day = i % 3 === 1 ? '#79b748' : '#469752'
     m.disc(m.night ? '#504936' : day, x, 0.001 + i * 0.0003, z, 4, 3.8, 9, 0.12)
   }
   // Folded leaves in fans by day and windrows of fallen pairs after closing.

@@ -11,7 +11,7 @@ import { FUNDING } from '../data/economy.ts'
 import { gateReport, ipoValuation } from '../ratings/funding.ts'
 import { startBuildAct } from './build.ts'
 
-const EMPTY_RECORD: OperationsRecord = { events: [], testRideDay: null, bridgeRounds: 0 }
+const EMPTY_RECORD: OperationsRecord = { events: [], bridgeRounds: 0 }
 
 /** Called by operations on `ringBell`: writes park.ipo, decides public, bridge or sold (second miss). */
 export function ringBell(act: OperationsAct): IpoAct {

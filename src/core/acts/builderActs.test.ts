@@ -1,16 +1,17 @@
 /** Unit `park`: the seed act (r4 to r7, R34), demo day's routing (r7) and the build act (r42, r44, R33). */
 import { describe, expect, it } from 'vitest'
 import type { Advance, BuildAct, DemoDayAct, GameState, SeedAct } from '../../contract/game.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { MONEY } from '../data/economy.ts'
 import { PARTS } from '../data/parts.ts'
-import { RISK } from '../data/risk.ts'
+import { DEFECTS, SEAT } from '../data/risk.ts'
 import { SITE } from '../data/scale.ts'
 import { cellY, memberId, penId, seedOf } from '../ids.ts'
 import { isNotImplemented } from '../todo.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { buildingRefusals } from '../park/commands.ts'
-import { penFacts } from '../park/facts.ts'
+import { defectRoll, penFacts, seatDistance } from '../park/facts.ts'
 import { buildingCells, cashOf } from '../park/footprint.ts'
 import { advanceBuild, legalBuildInputs, startBuildAct } from './build.ts'
 import { advanceDemoDay } from './demoDay.ts'
@@ -81,7 +82,7 @@ describe('the seed act (r4, R34)', () => {
   it('r4: the seed round refuses a second pen, a station and a non-starter', () => {
     const act = seedUntilDemo()
     const corner = act.park.pens[0]?.corner ?? (0 as never)
-    const second = advanceSeed(act, { kind: 'command', command: { kind: 'placePen', species: 'gallimimus', corner, errand: null } })
+    const second = advanceSeed(act, { kind: 'command', command: { kind: 'placePen', species: 'gallimimus', corner } })
     expect(second.ok).toBe(false)
     const station = advanceSeed(act, { kind: 'command', command: { kind: 'placeStation', cell: corner } })
     expect(!station.ok && station.refusal.code).toBe('notNow')
@@ -143,25 +144,51 @@ describe('the build act (r42, r44, R33)', () => {
   const rich: ParkState = { ...thrill, rounds: [...thrill.rounds, { kind: 'bridge', amountM: 100, demoThrill: null }] }
   const build = startBuildAct(seedOf(5), rich, { acts: [] }, 'seriesA')
 
-  it('r42, r44, R33: an inspection resolves at once: it records its cover and 8 risk, gives the pen its sweet spot, and is taken once a pen', () => {
-    const result = advanceBuild(build, { kind: 'command', command: { kind: 'inspect', pen: penId(2), cover: memberId(4) } })
-    const done = expectOk(result) as BuildAct
-    expect(done.risk.acts).toEqual([{ kind: 'inspect', pen: penId(2), member: memberId(4), points: RISK.inspect.points }])
-    expect(result.ok && result.events.map((e) => e.kind)).toEqual(['inspected', 'riskTaken'])
-    const pen = done.park.pens.find((p) => p.id === penId(2))
-    expect(pen && penFacts(done.park, done.risk, pen).inspected).toBe(true)
-    expect(legalBuildInputs(done).length).toBeGreaterThan(0)
-    const twice = advanceBuild(done, { kind: 'command', command: { kind: 'inspect', pen: penId(2), cover: memberId(4) } })
-    expect(!twice.ok && twice.refusal.code).toBe('alreadyInspected')
+  /** The first free cell a command center may stand on within the watch of `pen`. */
+  const seatBeside = (act: BuildAct, pen: PenId): SiteCell => {
+    const target = act.park.pens.find((p) => p.id === pen)
+    if (!target) throw new Error(`no pen ${pen}`)
+    const corner = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).find(
+      (c) => seatDistance(c, target) <= SEAT.watchCells && advanceBuild(act, { kind: 'command', command: { kind: 'placeBuilding', building: 'bunker', corner: c } }).ok,
+    )
+    if (corner === undefined) throw new Error(`no free cell beside pen ${pen}`)
+    return corner
+  }
+
+  it('R39: a second command center stands beside the first, a click moves in, and the one left stays', () => {
+    const corner = seatBeside(build, penId(2))
+    const placed = expectOk(advanceBuild(build, { kind: 'command', command: { kind: 'placeBuilding', building: 'bunker', corner } })) as BuildAct
+    expect(placed.park.bunker).toBe(rich.bunker)
+    expect(placed.park.otherCenters).toEqual([corner])
+    const moved = expectOk(advanceBuild(placed, { kind: 'command', command: { kind: 'occupy', corner } })) as BuildAct
+    expect(moved.park.bunker).toBe(corner)
+    expect(moved.park.otherCenters).toEqual([rich.bunker])
+    expect(moved.risk).toEqual(build.risk)
+    const back = expectOk(advanceBuild(moved, { kind: 'command', command: { kind: 'occupy', corner: rich.bunker as SiteCell } })) as BuildAct
+    expect(back.park.bunker).toBe(rich.bunker)
+    const stray = advanceBuild(moved, { kind: 'command', command: { kind: 'occupy', corner: moved.park.visitorCenter as SiteCell } })
+    expect(!stray.ok && stray.refusal.code).toBe('notACenter')
   })
 
-  it('r17, r42, R33: an inspection says it fixed a defect exactly when the pen hid one, and fixes it', () => {
+  it('r17, R39: a pen the occupied seat watches hides no defect; the same pen watched from afar may', () => {
     for (const pen of rich.pens) {
-      const result = advanceBuild(build, { kind: 'command', command: { kind: 'inspect', pen: pen.id, cover: memberId(0) } })
-      const done = expectOk(result) as BuildAct
-      expect(result.ok && result.events[0]).toEqual({ kind: 'inspected', pen: pen.id, defectFixed: penFacts(rich, { acts: [] }, pen).defect })
-      expect(penFacts(done.park, done.risk, pen).defect).toBe(false)
+      const corner = seatBeside(build, pen.id)
+      const placed = expectOk(advanceBuild(build, { kind: 'command', command: { kind: 'placeBuilding', building: 'bunker', corner } })) as BuildAct
+      const moved = expectOk(advanceBuild(placed, { kind: 'command', command: { kind: 'occupy', corner } })) as BuildAct
+      const near = penFacts(moved.park, moved.risk, pen)
+      expect(near.watched).toBe(true)
+      expect(near.defect).toBe(false)
+      const far = penFacts(placed.park, placed.risk, pen)
+      expect(far.defect).toBe(!far.watched && defectRoll(rich.mapSeed, pen.id) < DEFECTS.chance)
     }
+  })
+
+  it('R39: removing the occupied command center moves into the one left', () => {
+    const corner = seatBeside(build, penId(2))
+    const placed = expectOk(advanceBuild(build, { kind: 'command', command: { kind: 'placeBuilding', building: 'bunker', corner } })) as BuildAct
+    const removed = expectOk(advanceBuild(placed, { kind: 'command', command: { kind: 'remove', target: { kind: 'building', building: 'bunker' } } })) as BuildAct
+    expect(removed.park.bunker).toBe(corner)
+    expect(removed.park.otherCenters).toEqual([])
   })
 
   it('r36: opening without stations is refused with the regulation', () => {

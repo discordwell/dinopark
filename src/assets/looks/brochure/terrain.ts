@@ -59,3 +59,25 @@ export function fill(m: Cut, edge: V[], color: string) {
   if (a[2] === -12) m.tri(color, center, a, [0, a[1], -12])
   if (b[0] === 12) m.tri(color, center, [12, b[1], 0], b)
 }
+
+// Outside ring in cell coordinates. gate is the column of the left
+// (western) half of the visitor centre on the south edge.
+export function vergeTiles(width: number, depth: number, gate: number) {
+  const tiles: { i: number; j: number; yaw: number; variant: number }[] = []
+  function put(i: number, j: number, quarter: number, variant = 0) {
+    tiles.push({ i, j, yaw: quarter * PI / 2, variant })
+  }
+  for (let i = 0; i < width; i++) {
+    put(i, -1, 0)
+    put(i, depth, 2, i === gate ? 2 : i === gate + 1 ? 3 : 0)
+  }
+  for (let j = 0; j < depth; j++) {
+    put(-1, j, 1)
+    put(width, j, -1)
+  }
+  put(-1, -1, 0, 1)
+  put(width, -1, -1, 1)
+  put(width, depth, 2, 1)
+  put(-1, depth, 1, 1)
+  return tiles
+}

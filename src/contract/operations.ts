@@ -2,7 +2,7 @@
  * The operations act (rules 46 to 56, R8, R9): console days in real time at 30 Hz. Each day is
  * 30 seconds of sped-up guests; small breaches sound an alarm, and the player sends a station's
  * team with stun or lethal rounds and watches it walk there on a small live map. Between days the
- * player may rebuild at full price and choose the test ride for the next day.
+ * player may rebuild at full price and move to another command center (R39).
  */
 import type { BuilderCommand, Refusal } from './builder.ts'
 import type { AlarmId, MemberId, PenId, SiteCell, Tick, ViewId } from './ids.ts'
@@ -35,7 +35,7 @@ export interface Alarm {
 
 export type OpsPhase =
   | { readonly phase: 'day'; readonly tickInDay: Tick }
-  /** The day ended. Rebuild, pick the test ride, then start the next day or ring the bell. */
+  /** The day ended. Rebuild, then start the next day or ring the bell. */
   | { readonly phase: 'betweenDays' }
 
 export type OpsSpeed = 0 | 1 | 2
@@ -53,8 +53,6 @@ export interface OperationsState {
   readonly consoleBreaches: number
   /** Pens killed by a lethal response wait for a replacement the next day (r52). */
   readonly replacing: readonly PenId[]
-  /** The test ride chosen for a day (r43). */
-  readonly testRide: { readonly deck: ViewId; readonly spotter: MemberId; readonly day: number } | null
   /** R68: what the last day came to, from its end until the next day starts; null before the first. */
   readonly report?: DayReport | null
 }
@@ -78,8 +76,6 @@ export type ConsoleCommand =
   | { readonly kind: 'setSpeed'; readonly speed: OpsSpeed }
   /** r56: between days only. */
   | { readonly kind: 'rebuild'; readonly command: BuilderCommand }
-  /** r43, r44: between days, for the next day; once per run. A risky act naming its spotter. */
-  | { readonly kind: 'testRide'; readonly deck: ViewId; readonly spotter: MemberId }
   | { readonly kind: 'startDay' }
   /** After the last day: ring the IPO bell. */
   | { readonly kind: 'ringBell' }
@@ -96,7 +92,6 @@ export interface StandingOrders {
   readonly rounds: Rounds | 'stunUnlessStrength3'
   readonly station: 'nearest'
   readonly rebuild: readonly BuilderCommand[]
-  readonly testRide: { readonly day: number; readonly spotter: MemberId } | null
 }
 
 export type OpsRefusal =
@@ -108,6 +103,4 @@ export type OpsRefusal =
   | { readonly code: 'notBetweenDays' }
   | { readonly code: 'daysLeft'; readonly days: number }
   | { readonly code: 'noDaysLeft' }
-  | { readonly code: 'testRideTaken' }
-  | { readonly code: 'notADeck'; readonly view: ViewId }
   | { readonly code: 'rebuild'; readonly refusal: Refusal }

@@ -18,8 +18,6 @@ function cuesOf(event: GameEvent): SoundCue[] {
       return [cue('ui.cash')]
     case 'removed':
       return [cue('ui.click')]
-    case 'inspected':
-      return [cue('ui.click')]
     case 'riskTaken':
       return [cue('ui.refuse', null, 0.6)]
     // operations
@@ -73,10 +71,11 @@ function cuesOf(event: GameEvent): SoundCue[] {
     case 'chomp':
       // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
       return []
-    // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes
+    // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes. While it shadows
+    // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
     case 'attention':
-      if (event.state === 'warning') return [cue('pack.chitter', ground(event.at), 0.5)]
-      if (event.state === 'hostile') return [cue('animal.call', ground(event.at), 0.6)]
+      if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), 0.6)]
+      if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 0.6)]
       return []
     case 'noise':
       return []

@@ -15,6 +15,8 @@ import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
 import { runOnFrom, runToBreach, runToEnd, scriptedInput } from './run.ts'
 import { PERSONAS, type Persona } from './personas.ts'
+import { seatSeesHeadline } from '../ratings/funding.ts'
+import { watchedPens } from '../park/facts.ts'
 import { nextBreachInput } from './breachBot.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -164,6 +166,23 @@ describe('R27: the breach profiles', () => {
 // died there on every reload; thrill-seeker seed 13 walked through a loose stegosaurus's swing on
 // every reload. The bot now shoots fodder coming at it while the flare holds the headline, walks
 // round a loose large animal near it, and steps off a triceratops's charge when it has no flare.
+describe('R39: where the personas sit', () => {
+  it('the thrill seeker sits by its headline and takes the risk each day; the careful one sits where no pen is seen and takes none', () => {
+    const at = (persona: Persona) => {
+      const run = runToBreach({ seed: seedOf(1), persona, maxInputs: 400_000 })
+      if (run.final.act !== 'breach') throw new Error(`${persona} stopped in ${run.final.act}`)
+      return run.final
+    }
+    const thrill = at('thrillSeeker')
+    expect(seatSeesHeadline(thrill.park)).toBe(true)
+    expect(thrill.risk.acts.length).toBeGreaterThan(0)
+    expect(thrill.risk.acts.every((a) => a.kind === 'seat')).toBe(true)
+    const careful = at('careful')
+    expect(watchedPens(careful.park)).toEqual([])
+    expect(careful.risk.acts).toEqual([])
+  }, 120_000)
+})
+
 describe('runs that once never ended', () => {
   it('twist-aware seed 10 and thrill-seeker seed 13 end for the skilled profile', () => {
     for (const [persona, seed] of [['twistAware', 10], ['thrillSeeker', 13]] as const) {

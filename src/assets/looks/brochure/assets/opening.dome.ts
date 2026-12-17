@@ -2,6 +2,7 @@ import { walkLamp } from '../fixtures.ts'
 import { SET } from '../../../../core/view/opening.ts'
 import {
   define,
+  flat,
   Cut,
   PI,
   arc,
@@ -53,7 +54,7 @@ function shell(m: Cut, broken: boolean) {
     const cut = broken && i >= 14 && i < 18
     const mouth = i === 0 || i === 31
     for (let j = 0; j < 10; j++) {
-      if ((mouth && j < 6) || (cut && j >= 2 && j < 8)) continue
+      if ((mouth && j < 6) || (cut && j >= 4 && j < 8)) continue
       m.quad(colors[j]!, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
       if (j >= 6 && !m.night) {
         m.quad(
@@ -86,8 +87,10 @@ function shell(m: Cut, broken: boolean) {
   m.post(red, 0, 8.02, 0, 1.23, 0.13, 1.08, 16)
   for (const s of [-1, 1])
     m.at([0, s > 0 ? 8.095 : 7.78, 0], 0, () => rose(m, [0, 0, 0], 1.02), 1, 0, (-s * PI) / 2)
-  m.disc(ink, 0, 0.036, 0, 8, 8, 32)
+  m.surface = tile.threshold
+  m.disc(sea, 0, 0.036, 0, 8, 8, 32)
   m.disc('#66989f', 0, 0.041, 0, 7.48, 7.48, 32)
+  m.surface = tile.enamel
   m.at(
     [0, 0.049, 1.91],
     0,
@@ -119,15 +122,25 @@ function exit(m: Cut) {
     m.box(sea, s * 1.51, 1.58, 7.44, 0.59, 3.16, 1.14)
     m.box(ink, s * 1.33, 1.52, 7.1, 0.28, 3.04, 0.67)
     m.box(paper, s * 1.57, 1.54, 6.87, 0.24, 3.08, 0.28)
-    light(m, [s * 1.24, 1.6, 6.735], 0.086, 2.53)
+    light(m, [s * 1.31, 1.52, 6.73], 0.21, 2.88)
     m.box(gold, s * 1.57, 0.36, 6.72, 0.35, 0.72, 0.14)
-    for (let i = 0; i < 3; i++)
-      m.at([s * (2.02 + i * 0.39), 1.57, 6.64 - i * 0.17], PI, () => {
-        m.surface = tile.leaflet
-        for (const k of [-1, 1]) m.beam(paper, [s * 0.105, 0, 0], [-s * 0.125, k * 0.33, 0], 0.098)
+    // Splayed cheeks and floor runners draw the eye into the actual bore.
+    // Keep a luminous edge even if the doorway is right at the screen edge.
+    m.surface = tile.leaflet
+    m.quad(paper, [s * 1.7, 0, 6.73], [s * 2.43, 0, 6.17],
+      [s * 2.43, 2.93, 6.17], [s * 1.7, 2.93, 6.73])
+    m.surface = tile.lit
+    m.quad(paper, [s * 1.16, 0.059, 2.51], [s * 1.41, 0.059, 2.51],
+      [s * 0.76, 0.059, 8.03], [s * 0.59, 0.059, 8.03])
+    m.surface = tile.enamel
+    for (let i = 0; i < 4; i++) {
+      const z = 3.14 + 1.14 * i
+      m.at([s * 0.31, 0.063, z], s * 0.49, () => {
+        m.surface = tile.cap
+        flat(m, paper, 0, 0, 0, 0.79, 0.21)
         m.surface = tile.enamel
       })
-    m.at([s * 0.76, 0.057, 4.45], 0, () => m.panel(cream, 0, 0, 0, 0.1, 7.14), 1, 0, -PI / 2)
+    }
   }
   m.box(ink, 0, 3.28, 7.08, 3.72, 0.7, 1.83)
   m.box(cream, 0, 3.67, 6.98, 3.76, 0.09, 1.23)
@@ -143,7 +156,7 @@ function exit(m: Cut) {
     lettering(m, 'IT', 0.394, 0, 0.014, 0.78, 0.417)
     m.surface = tile.enamel
   })
-  light(m, [0, 2.916, 6.42], 2.43, 0.078, false, 0.33)
+  light(m, [0, 2.916, 6.42], 2.76, 0.19, false, 0.61)
   m.at([0, 2.21, 7.996], 0, () => m.label(title, 0, 1.107, 0.015, 3.41, 0.54))
 }
 
@@ -225,10 +238,24 @@ function wings(m: Cut, broken: boolean) {
 }
 
 function torn(m: Cut) {
+  // The chart tears away above a solid waist of riveted metal. Its
+  // upper lip crosses the entire view even against the edge of the desk.
+  m.box(ink, 0, 1.79, -7.59, 4.34, 0.46, 0.21)
+  m.surface = tile.leaflet
+  m.box(sea, 0, 1.74, -7.46, 4.26, 0.32, 0.095)
+  m.box('#b1a684', 0, 2, -7.49, 4.41, 0.076, 0.26)
+  for (let i = -3; i <= 3; i++) {
+    m.panel(ink, i * 0.61, 1.74, -7.4, 0.041, 0.32)
+    m.panel(mint, i * 0.61 + 0.11, 1.81, -7.4, 0.054, 0.054)
+    const x = i * 0.59
+    m.tri(i % 2 ? '#babcb6' : sea, [x - 0.41, 2, -7.51], [x + 0.25, 2, -7.51],
+      [x + 0.22, 2.09 + Math.abs(i) * 0.117, -7.31 + i * 0.09])
+  }
+  m.surface = tile.enamel
   // Bent ribs with the bright raw edge showing. Leave the middle empty
   // through the full height of the grip's return arc.
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 1; i < 6; i++) {
       const y = 1.12 + i * 0.708,
         x = s * (3.06 - i * 0.099)
       const a: V = [x, y, -7.24 + i * 0.27],

@@ -7,7 +7,7 @@
 import type { BreachAct, BuildAct, GameInput, GameState } from '../../src/contract/game.ts'
 import type { Seed, SiteCell } from '../../src/contract/ids.ts'
 import { advanceGame, newGame } from '../../src/core/game.ts'
-import { cellCentreWorld, cellOfWorld, cellX, cellY, memberId } from '../../src/core/ids.ts'
+import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../src/core/ids.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
 import { nextBreachInput } from '../../src/core/scripted/breachBot.ts'
 import { nextBuilderInput } from '../../src/core/scripted/builderBot.ts'
@@ -37,8 +37,8 @@ export function shapePlayer(park: ParkPlan): PersonaPlan {
     // No fallback: if the plan does not fit the site, the run says so instead of building another park.
     fallbackParks: [],
     demo: park.pens[0]?.species ?? 'stegosaurus',
-    orders: { rounds: 'stun', station: 'nearest', rebuild: [], testRide: null },
-    riskyMembers: park.risk.map((a) => memberId(a.member)),
+    orders: { rounds: 'stun', station: 'nearest', rebuild: [] },
+    seat: 'far',
     skill: 0.5,
     atStrongpoint: 'escape',
     keeperTunnels: [],

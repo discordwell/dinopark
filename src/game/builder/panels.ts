@@ -9,7 +9,7 @@ export const esc = (text: string): string =>
   text.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch)
 
 /** Money in millions as the panels print it. */
-export const money = (m: number): string => `$${m.toFixed(1)}M`
+export const money = (m: number): string => `${m < 0 ? '-' : ''}$${Math.abs(m).toFixed(1)}M`
 
 /** A signed change in millions: +$4.2M, -$1.0M. */
 export const moneyDelta = (m: number): string => `${m < 0 ? '-' : '+'}$${Math.abs(m).toFixed(1)}M`
@@ -38,7 +38,7 @@ export const PANEL_CSS = `
 .dp-panel td{padding:1px 4px;vertical-align:top}
 .dp-panel td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dp-panel details>summary{cursor:pointer;color:var(--sea);font-size:12px;font-weight:800;margin:10px 0 4px;list-style-position:inside}
-.dp-head{display:flex;align-items:center;gap:6px;padding:8px 10px 0}
+.dp-head{display:flex;align-items:center;gap:6px;padding:8px 10px 0;cursor:pointer}
 .dp-head b{flex:1;font-size:16px;font-weight:800}
 .dp-head button.fold{padding:0 8px;line-height:22px;background:none;border-color:transparent;color:var(--dim)}
 .dp-body{padding:2px 10px 10px;overflow:auto}
@@ -54,7 +54,9 @@ export const PANEL_CSS = `
 .dp-top .money b{font-size:14px}
 .dp-top .fig{white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
 .dp-top .fig b{font-size:14px}
-.dp-top .fig small{font-size:12px;margin-left:4px;font-weight:700}
+/* What moved a number hangs under it, so the bar never changes width and its button never moves under the pointer (first-timer, 2026-12-17). */
+.dp-top .fig{position:relative}
+.dp-top .fig small{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:var(--stock);border:1.5px solid var(--ink);border-radius:8px;padding:0 6px;box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-top .fig small.up{color:var(--leaf)}
 .dp-top .fig small.down{color:var(--alert)}
 .dp-panel button.ghost{background:none;border-color:transparent;color:var(--dim)}
@@ -79,8 +81,14 @@ export const PANEL_CSS = `
 .dp-console .pair button{flex:1;text-align:center}
 .dp-tiles{display:flex;flex-direction:column;gap:3px}
 .dp-tile{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:3px 8px 3px 5px;min-height:32px}
-.dp-tile .ic{width:24px;height:24px;flex:none;display:block}
-.dp-tile .nm{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-tile .ic{width:28px;height:28px;flex:none;display:block}
+.dp-tile .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A pen's two pips: gold for the wonder it draws, red for the fear it brings (awe and menace, 0 to 10). */
+.dp-tile .mt{display:flex;gap:4px;margin-top:2px}
+.dp-tile .mt i{display:block;height:4px;border-radius:2px;background:var(--rule)}
+.dp-tile .mt i>b{display:block;height:100%;border-radius:2px}
+.dp-tile .mt .aw>b{background:var(--gold)}
+.dp-tile .mt .me>b{background:var(--alert)}
 .dp-tile .pr{font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .dp-tile.on .pr{color:var(--ink)}
 .dp-tile.poor .pr{color:var(--alert)}
@@ -107,6 +115,7 @@ export const PANEL_CSS = `
 .dp-tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--stock);color:var(--ink);font:13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:7px;max-width:260px;border:2px solid var(--ink);border-left:6px solid var(--gold);box-shadow:2px 3px 0 rgba(6,60,68,.34)}
 .dp-tip.bad{border-left-color:var(--alert)}
 .dp-tip .bad{color:var(--alert)}
+.dp-tip .dim{color:var(--dim)}
 .dp-tip .up{color:var(--leaf)}
 .dp-tip .down{color:var(--alert)}
 .dp-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -114,7 +123,8 @@ export const PANEL_CSS = `
 .dp-label.stop{background:var(--gold);color:var(--ink);border:1.5px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-label.stop small{font-weight:600;opacity:.8}
 .dp-label.pen{background:var(--stock);color:var(--ink);border:2px solid var(--ink);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
-.dp-label.alarm{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
+.dp-label.place{background:var(--ink);color:var(--stock);border:1.5px solid var(--stock);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
+.dp-label.alarm,.dp-label.need{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
 
 @media (max-width:1100px),(max-height:620px){
   .dp-panel{font-size:12px}

@@ -1,0 +1,17 @@
+000-start.png  t 0.0 s  at 438.0, 347.0  yaw 90    party 3.0/6.0 m  calls 53  compy meshes 7
+001-w1.png  t 1.0 s  at 435.9, 347.0  yaw 90    party 2.9/5.9 m  calls 53  compy meshes 7
+002-t7.png  t 8.0 s  at 435.9, 347.0  yaw 90  2:warning/companion@0.0 3:warning/companion@0.0 4:warning/companion@0.0 5:warning/companion@0.0 6:warning/companion@0.0 7:warning/companion@0.0  clock 6.6 warning breaks 0  party 1.9 m  calls 53  compy meshes 7
+    heard animal.charge@1.00 member.shout@1.00 member.die@1.00 animal.hiss@0.60 animal.hiss@0.60 animal.hiss@0.60 animal.hiss@0.60 animal.hiss@0.60 animal.hiss@0.60 animal.hiss@0.50 animal.hiss@0.50
+003-t2.png  t 10.0 s  at 435.9, 347.0  yaw 90  2:warning/companion@0.0 3:warning/companion@0.0 4:warning/companion@0.0 5:warning/companion@0.0 6:warning/companion@0.0 7:warning/companion@0.0  clock 8.6 warning breaks 0  party 1.9 m  calls 53  compy meshes 7
+    heard animal.hiss@0.50 animal.hiss@0.50 animal.hiss@0.50 animal.hiss@0.50 animal.hiss@0.50
+004-a1.png  t 11.0 s  at 435.9, 349.1  yaw 90  2:warning/companion@0.0 3:warning/companion@0.0 4:warning/companion@0.0 5:warning/companion@0.0 6:warning/companion@0.0 7:warning/companion@0.0  clock 9.1 warning breaks 0  party 2.8 m  calls 54  compy meshes 7
+    heard animal.hiss@0.50 animal.hiss@0.50 animal.hiss@0.50
+005-a1.png  t 12.0 s  at 435.9, 351.2  yaw 90  2:warning/companion@0.0 3:warning/companion@0.0 4:warning/companion@0.0 5:warning/companion@0.0 6:warning/companion@0.0 7:warning/companion@0.0  clock 8.1 warning breaks 0  party 2.9 m  calls 54  compy meshes 7
+    heard animal.hiss@0.50 animal.hiss@0.50
+006-a1.png  t 13.0 s  at 435.9, 353.3  yaw 90  2:warning/companion@0.0 3:warning/companion@0.0 4:warning/companion@0.0 5:warning/companion@0.0 6:warning/companion@0.0 7:warning/companion@0.0  clock 7.1 warning breaks 0  party 2.9 m  calls 52  compy meshes 7
+    heard animal.hiss@0.50 animal.hiss@0.50 animal.hiss@0.50
+007-a1.png  t 14.0 s  at 435.9, 355.4  yaw 90  2:warning/companion@0.0 3:warning/companion@0.0 4:warning/companion@0.0 5:warning/companion@0.0 6:warning/companion@0.0 7:warning/companion@0.0  clock 6.1 warning breaks 0  party 2.9 m  calls 52  compy meshes 7
+    heard animal.hiss@0.50 animal.hiss@0.50
+008-a1.png  t 15.0 s  at 435.9, 357.5  yaw 90    clock 5.1 quiet breaks 0  party 2.9 m  calls 52  compy meshes 7
+009-t1.png  t 16.0 s  at 435.9, 357.5  yaw 90    clock 6.0 quiet breaks 0  party 1.9 m  calls 52  compy meshes 7
+{"reloads":0,"hits":[{"tick":4909,"cause":{"kind":"headline"},"takenBy":1,"died":false},{"tick":6569,"cause":{"kind":"stun","pen":3,"day":3},"takenBy":1,"died":true}]}
