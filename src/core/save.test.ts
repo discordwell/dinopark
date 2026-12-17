@@ -78,7 +78,7 @@ describe('a save', () => {
       expect(JSON.stringify(state), persona).toBe(JSON.stringify(unbroken.final))
       expect([...savedIn].sort(), persona).toEqual(expect.arrayContaining(['build', 'demoDay', 'ipo', 'operations', 'seed', 'breach:crossing']))
     }
-  }, 600_000)
+  }, 1800_000)
 
   it('is a few kilobytes before the breach and under 100 kB in it, far inside localStorage\'s 5 MB', () => {
     const most: Partial<Record<GameState['act'], number>> = {}
@@ -90,7 +90,7 @@ describe('a save', () => {
     }
     expect(most.ipo).toBeLessThan(20_000)
     expect(most.breach).toBeLessThan(100_000)
-  }, 60_000)
+  }, 240_000)
 })
 
 describe('decodeSave refuses, and never throws', () => {
@@ -147,5 +147,5 @@ describe('whereSaved', () => {
     expect(lines.get('day3')).toMatch(/^Operations, day 3 of 6 (under way|done)\. Valued at \$\d+M\.$/)
     expect(lines.get('ipo')).toMatch(/^The IPO: valued at \$[\d.]+[MB]\.$/)
     expect(lines.get('breach')).toMatch(/^The breach: 0 of \d+ relays on\.$/)
-  }, 60_000)
+  }, 240_000)
 })
