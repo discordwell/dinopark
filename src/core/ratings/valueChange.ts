@@ -102,6 +102,9 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
       return change(isWhole && walkedAgain(after.walk) < walkedAgain(park.walk) ? 'loop' : 'price')
     case 'orderStops':
       return change('order')
+    // R39: a command center that watches the headline is a seat beside it (and the drill shorter): closer.
+    case 'placeBuilding':
+      return change(deltaM > 0 ? 'closer' : 'price')
     // R39: a seat by the headline is worth the seat's share at the bell; leaving it costs that.
     case 'occupy':
       return change(deltaM >= 0 ? 'closer' : 'fartherOff')

@@ -8,7 +8,7 @@
  */
 import { describe, expect } from 'vitest'
 import type { OpenPark, ParkState } from '../../contract/park.ts'
-import { FUNDING, MONEY } from '../data/economy.ts'
+import { FUNDING, GUESTS, MONEY } from '../data/economy.ts'
 import { cashOf } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -46,16 +46,18 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
     expect(r.moments.filter((m) => m.finale)).toHaveLength(1)
   })
 
-  test('one lull, thrill 67.3, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at one $80 ticket (R83), multiple 10.5', () => {
+  test('one lull, 21 cells walked again, thrill 64.1, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at one $88 ticket (R83, R86), multiple 10.5', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.lulls).toHaveLength(1)
-    expect(r.thrill).toBeCloseTo(67.3, 0)
+    // R85 (r27b): 67.3 before the 21 cells guests walk again, at 0.15 each.
+    expect(r.thrill).toBeCloseTo(64.1, 0)
     expect(r.fear).toBeCloseTo(5.6, 1)
     expect(r.fearBand).toBe('right')
     expect(r.guestQuote).toBe('I screamed. Again!')
     expect(r.capacity).toBe(2300)
     expect(r.guestsPerDay).toBe(2300)
-    expect(r.ticketDollars).toBe(80)
+    expect(r.ticketDollars).toBe(GUESTS.ticketDollars)
+    expect(GUESTS.ticketDollars).toBe(88)
     expect(r.headline?.species).toBe('tyrannosaurus')
     expect(r.multiple).toBeCloseTo(10.5, 5)
   })
@@ -63,9 +65,9 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
   test('valuation is profit times the multiple plus unspent cash (r35)', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.valuationM).toBeCloseTo(r.profitM * r.multiple + cashOf(thrill), 5)
-    // R83: one $80 ticket and a second look at a quarter: 2,300 guests clear $55M a year at 10.5 times.
-    expect(r.valuationM).toBeGreaterThan(560)
-    expect(r.valuationM).toBeLessThan(620)
+    // R83, R86: one $88 ticket and a second look at a quarter: 2,300 guests clear $62M a year at 10.5 times.
+    expect(r.valuationM).toBeGreaterThan(630)
+    expect(r.valuationM).toBeLessThan(690)
   })
 
   test('every number comes with the factors that made it, each naming a rule', () => {
@@ -88,8 +90,9 @@ describe("the careful first-timer's ratings (hand numbers, loose)", () => {
     expect(r.fear).toBeLessThan(5.5)
     // Section 8's "thrill about 59" is a hand number [D] the rules do not give for this map: its own
     // "2,360 guests" is over the park's capacity of 2,300 (r31). Rules 20 to 27 give 47.9 here
-    // (five reveals, no lull, the raptor deck's finale behind a moat), so the bound is the rules'.
-    expect(r.thrill).toBeGreaterThan(45)
+    // (five reveals, no lull, the raptor deck's finale behind a moat), less 3.45 for the 23 cells its
+    // guests walk again (R85, r27b): 44.5. The bound is the rules'.
+    expect(r.thrill).toBeGreaterThan(40)
     expect(r.thrill).toBeLessThan(70)
   })
 })
@@ -144,8 +147,8 @@ describe('funding', () => {
     expect(v.totalM).toBeCloseTo(v.afterOperationsM - v.drillLossM + v.seatM, 5)
     // Section 8: "the test ride makes the IPO $900M", before incidents; ours has two. R39: the seat beside the headline stands in for the ride.
     const quiet = ipoValuation({ ...thrill, operations: { ...thrill.operations, events: [] } }, thrillRisk)
-    // R83: one ticket price and a quarter for a second look put this park at about $646M, quiet.
-    expect(quiet.totalM).toBeGreaterThan(620)
-    expect(quiet.totalM).toBeLessThan(680)
+    // R83: one ticket price ($88 since R86) and a quarter for a second look put this park at about $724M, quiet.
+    expect(quiet.totalM).toBeGreaterThan(690)
+    expect(quiet.totalM).toBeLessThan(760)
   })
 })

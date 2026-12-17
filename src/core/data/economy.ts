@@ -95,9 +95,10 @@ export const GUESTS = {
    * R83: one price, whatever the park. It was $30 plus $1 per point of appeal, so appeal paid twice
    * (more guests, each paying more) and the value grew with the square of the park: one Series B
    * rebuild multiplied a first-timer's park 2.75 times (docs/design/economy-account.md). Set where
-   * the careful park, which keeps its Series B in the bank, rings the bell at about the gate.
+   * the careful park, which keeps its Series B in the bank, rings the bell at about the gate: $80
+   * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it.
    */
-  ticketDollars: 80,
+  ticketDollars: 88,
   daysPerYear: 365,
   operatingBaseM: 4,
   /** Stations and pens carry their upkeep in PARTS; this is the share of the animals' prices. */

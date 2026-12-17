@@ -109,7 +109,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 ### 2.4 Series A: money
 
 31. Guests a day are 40 times appeal, up to capacity: 400 per platform, 300 per deck, 500 per glass tunnel, and 8,000 at most. *(R83: 4,000 before; with one ticket price that cap would make every large park worth the same.)*
-32. A ticket costs $80, and revenue is guests times ticket times 365. *(R83: it was $30 plus $1 per point of appeal, so appeal paid twice, in guests and in each ticket, and value grew with the square of the park.)*
+32. A ticket costs $88 (R83, R85, R86: $80 before the walk back and the injured keepers), and revenue is guests times ticket times 365. *(R83: it was $30 plus $1 per point of appeal, so appeal paid twice, in guests and in each ticket, and value grew with the square of the park.)*
 33. Operating cost is $4M a year plus $1M per station, $1M per pen and 10% of the animals' prices (R67: a station's upkeep was $3M, which made the stations the regulation needs take most of a first-timer's park; see `docs/design/economy-account.md`).
 34. Your headline is your most menacing species that a moment on the walk sees, or, when no moment sees any, your most menacing species (on a tie, the one in the larger pen, then the one placed first), and the multiple is 6 plus its menace times the closeness of its closest moment: inside or at the fence 0.5, near 0.3, far 0.15, never seen 0. **(R67: the headline was the most menacing species whether seen or not, so a pen placed before its viewing point dropped the multiple; the breach's beast follows the same headline, rule 61.)**
 35. Valuation is yearly profit times the multiple, plus unspent cash; a park that loses money is worth its cash, since a loss is not multiplied (R69).
@@ -272,7 +272,7 @@ Part and building costs are in table 3.6.
 | Series A | $80M + $3M per point of demo thrill: $93.5M to $102.5M for a starter at the fence | J, D |
 | Animal delivery | $5M, waived by an errand | J |
 | Guests a day | 40 × appeal, up to capacity, 8,000 at most | J |
-| Ticket | $80, one price (R83; was $30 + $1 × appeal) | J |
+| Ticket | $88, one price (R83, R86; was $30 + $1 × appeal) | J |
 | Operating cost a year | $4M + $1M per station (R67) + $1M per pen + 10% of animal prices | J, play |
 | Multiple | 6 + headline menace × closeness (0.5 / 0.3 / 0.15 / 0) | J |
 | Incident / kill | −10% of valuation / −2% and half the animal's price | J |

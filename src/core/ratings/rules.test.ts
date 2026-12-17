@@ -63,10 +63,12 @@ describe("the thrill-seeker's walk (r23 to r28)", () => {
     expect(list.moments.map((m) => m.finale)).toEqual([false, false, false, false, false, true])
   })
 
-  it('r27: one stretch of 13 cells before the T. rex deck is a lull costing 3 thrill', () => {
+  it('r27, r27b: one stretch of 13 cells before the T. rex deck is a lull costing 3 thrill; each cell walked again costs a little', () => {
     expect(list.lulls).toEqual([{ from: 33, to: 46, cells: 13, thrillCost: BONUS.lullThrill }])
     const r = ratePark(thrill, thrillRisk)
-    expect(r.thrill).toBeCloseTo(list.moments.reduce((s, m) => s + m.thrill, 0) - BONUS.lullThrill, 9)
+    const again = thrill.walk.length - new Set(thrill.walk).size
+    expect(again).toBe(21)
+    expect(r.thrill).toBeCloseTo(list.moments.reduce((s, m) => s + m.thrill, 0) - BONUS.lullThrill - again * BONUS.walkBackThrill, 9)
   })
 
   it('r28: fear is menace x proximity fear x fence fear (x deck), and its factors multiply to it', () => {
