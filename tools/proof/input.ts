@@ -63,7 +63,6 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
 async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
   await page.mouse.move(x, y)
   await step(page, 0)
-  await step(page, 0)
   const v = await view(page)
   if (v.screen !== 'builder' || !v.view.ghost) return null
   const command = (v.view.ghost as { command?: BuilderCommand }).command
@@ -122,7 +121,7 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
 /** Clicks the first visible button whose text starts with `text`. */
 export async function button(page: Page, text: string, within = 'body'): Promise<void> {
   const target = page.locator(`${within} button:not([disabled])`, { hasText: text }).first()
-  await target.click({ timeout: 5000 })
+  await target.click({ timeout: 300_000 })
   await step(page, 0)
 }
 
@@ -130,11 +129,10 @@ export async function button(page: Page, text: string, within = 'body'): Promise
 export async function pickTool(page: Page, command: BuilderCommand): Promise<boolean> {
   const label = paletteLabel(command)
   if (label === null) return false
-  await page.locator('.dp-left button', { hasText: label }).first().click()
+  await page.locator('.dp-left button', { hasText: label }).first().click({ timeout: 300_000 })
   await step(page, 0)
   if (command.kind === 'placePen' && command.errand !== null) {
     await page.locator('.dp-left select[data-action="errand"]').selectOption(String(command.errand))
-    await page.locator('.dp-left select[data-action="errand"]').dispatchEvent('click')
     await step(page, 0)
   }
   return true

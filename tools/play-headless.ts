@@ -47,13 +47,13 @@ await driveBuild(2700, async (page, url) => {
   let shot = 0
   const snap = async (what: string): Promise<void> => {
     const name = `${String(shot++).padStart(2, '0')}-${what}.png`
-    const png = await page.screenshot({ path: join(dir, name) })
+    const png = await page.screenshot({ path: join(dir, name), timeout: 300_000 })
     if (await isFlat(page, png)) throw new Error(`${name} is one flat colour`)
     console.log(`shots/${byHand ? "hand" : "play"}/${name}`)
   }
 
   await page.goto(url(`index.html?headless=1&seed=${seed}`))
-  await page.waitForFunction(() => window.__dino?.ready === true)
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await snap('seed')
 
   if (byHand) {

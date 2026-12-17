@@ -41,6 +41,8 @@ export async function driveBuild(
     const base = `http://127.0.0.1:${address.port}${SUBPATH}`
 
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
+    // A software-rendered frame on a busy machine can take long; only the outer timeout is in real time.
+    page.setDefaultTimeout(300_000)
     let failed: (error: Error) => void = () => {}
     const pageFailure = new Promise<never>((_, reject) => (failed = reject))
     page.on('pageerror', (error) => failed(new Error(`page error: ${error.message}`)))

@@ -198,6 +198,14 @@ describe('the console view', () => {
     expect(v.canRingBell).toBe(false)
   })
 
+  test('r53: an animal stunned in operations shows the stunned clip in its pen; others stay idle', () => {
+    // The thrill-seeker fixture's operations stun the stegosaurus (pen 0) on day 2.
+    const v = consoleView(opsAct({}, park as OperationsAct['park']), [])
+    expect(v.entities.find((e) => e.key === 'pen:0:animal')?.clip).toBe('stunned')
+    const unstunned = consoleView(opsAct(), [])
+    expect(unstunned.entities.find((e) => e.key === 'pen:0:animal')?.clip).toBe('idle')
+  })
+
   test('r49, R9: a loose alarm lists the stations that can go, nearest first, at one cell a second', () => {
     const v = consoleView(opsAct({ alarms: [{ id: alarmId(0), pen: penId(2), day: 2, startedTick: tickOf(40), state: { phase: 'loose' } }] }), [])
     const alarm = v.alarms[0]
