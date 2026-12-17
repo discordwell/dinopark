@@ -1,0 +1,59 @@
+import { define } from '../definition.ts'
+import { Cut, cream, gold, ink, instance, paper, red, sea, tile, type V } from '../ink.ts'
+import { warning } from '../plates.ts'
+
+export default define('fence.broken', (press) => {
+  const m = new Cut(press)
+  // A single full-height alarm still works. Its world light in game/scene/brief
+  // is fixed to this point. Keep the middle clear even when the bay stands alone.
+  for (const x of [-3.62, 3.62]) m.box(sea, x, 0.38, -0.43, 0.76, 0.76, 1.26)
+  m.beam(cream, [3.62, 0.54, -0.43], [3.72, 4.28, -0.25], 0.42)
+  m.box(gold, 3.72, 4.22, -0.25, 0.54, 0.16, 0.57)
+  m.surface = tile.stop
+  m.post(red, 3.72, 4.51, -0.25, 0.27, 0.42, 0.2, 6)
+  m.surface = tile.enamel
+  m.box(paper, -3.62, 1, -0.46, 0.45, 1.25, 0.45)
+  m.beam(paper, [-3.62, 1.53, -0.46], [-2.6, 2.31, 1.45], 0.42)
+  m.box(red, -2.6, 2.31, 1.45, 0.54, 0.34, 0.54)
+
+  // Fold the rails in two planes. The bright shear faces and surviving
+  // pennants point down the exit path, always towards local +Z.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const h = s > 0 ? 1 + i * 1.4 : 0.81 + 0.39 * i
+      const drop = s > 0 ? [0.84, 0.56, 1.74][i]! : [0.66, 0.94, -0.49][i]!
+      const x = s * (1.17 + 0.37 * ((i + s + 1) % 3))
+      const a: V = [s * 3.62, h, -0.32]
+      const b: V = [s * 2.77, h - drop * 0.21, -0.05]
+      const c: V = [x, h - drop, 1.18 + i * 0.27]
+      const color = i === 2 ? gold : m.night ? '#759393' : sea
+      for (const [p, q] of [[a, b], [b, c]] as const) {
+        const up = ([x, y, z]: V): V => [x, y + 0.18, z]
+        const back = ([x, y, z]: V): V => [x, y + 0.18, z - 0.17]
+        m.quad(color, p, q, up(q), up(p))
+        m.quad(paper, up(p), up(q), back(q), back(p))
+        m.quad(ink, p, q, back(q), back(p))
+      }
+      m.tri(cream, c, [x, c[1] + 0.18, c[2]], [x - s * 0.31, c[1] - 0.04, c[2] + 0.15])
+      if (i === 2) m.tri(red, b, c, [x + s * 0.4, c[1] - 0.91, c[2] - 0.17])
+    }
+  }
+  m.at([2.96, 2.92, 0.16], -0.31, () => {
+    m.box(ink, 0, 0, 0, 1.03, 1.26, 0.081)
+    m.label(warning, 0, 0, 0.055, 0.94, 1.16, m.night)
+  }, 1, -0.37)
+  m.beam(sea, [-1.84, 0.32, 0.35], [1.43, 0.16, 0.82], 0.21)
+  m.beam(gold, [-2, 0.22, 1.16], [1, 0.13, 1.72], 0.17)
+  for (let i = 0; i < 4; i++) {
+    const x = i * 0.78 - 1.65, z = i * 0.13 + 0.36
+    m.quad(paper, [x, 0.29, z], [x + 0.15, 0.29, z], [x - 0.02, 0.17, z + 0.86], [x - 0.19, 0.17, z + 0.86])
+  }
+  m.shadowShape((c) => {
+    c.panel(ink, 3.62, 2.2, -0.4, 0.57, 4.4)
+    c.panel(ink, -3.62, 0.8, -0.4, 0.57, 1.6)
+    c.quad(ink, [-3.85, 1.4, -0.4], [-3.39, 1.4, -0.4], [-2.4, 2.4, 1.45], [-2.8, 2.4, 1.45])
+    c.panel(ink, 2.96, 2.92, 0.16, 1.03, 1.26)
+    c.panel(ink, 0, 0.3, 1, 3.7, 0.5)
+  })
+  return instance(m.finish())
+})
