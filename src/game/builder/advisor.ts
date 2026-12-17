@@ -18,6 +18,10 @@ export const ADVISOR_CSS = `
 .dp-advisor .say::before{content:"";position:absolute;left:-9px;bottom:12px;border:7px solid transparent;border-right-color:#123849;border-left:0}
 .dp-advisor .say.react{background:#ffe467}
 .dp-advisor .say.long{font-size:14px}
+/* An instruction that is also its own button (R75: Series B's line opens the rebuild). */
+.dp-advisor .say.act{cursor:pointer;background:#136372;color:#fff5d5}
+.dp-advisor .say.act::after{content:" \\25B8"}
+.dp-advisor .say.act:hover{border-color:#ffb928}
 @media (max-width:1100px),(max-height:620px){
   .dp-advisor .face{width:40px;height:40px}
   .dp-advisor .say{font-size:13px;padding:6px 10px}
@@ -26,8 +30,8 @@ export const ADVISOR_CSS = `
 `
 
 export interface Advisor {
-  /** The round's instruction: shown whenever no reaction is. */
-  instruct(line: AdvisorLine): void
+  /** The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. */
+  instruct(line: AdvisorLine, act?: () => void): void
   /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
   react(text: string, seconds: number, delay?: number, face?: Face): void
   /** Moves the reactions' clocks on. */
@@ -49,9 +53,12 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
   let time = 0
   let shown: string | null = null
 
-  // A click on the line puts a reaction away, so the instruction comes back at once.
+  /** What a click on the instruction does, when it is also a button. */
+  let action: (() => void) | null = null
+  // A click on the line puts a reaction away, so the instruction comes back at once; a click on an instruction with an action does it.
   say.addEventListener('click', () => {
     if (reaction && time >= reaction.from) reaction = null
+    else if (action) action()
   })
 
   const show = () => {
@@ -73,11 +80,14 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     say.hidden = text === ''
     say.classList.toggle('react', live !== null)
     say.classList.toggle('long', text.length > 90)
+    say.classList.toggle('act', live === null && action !== null)
   }
 
   return {
-    instruct(line) {
+    instruct(line, act) {
       instruction = line.text
+      if ((act ?? null) !== action) shown = null
+      action = act ?? null
       show()
     },
     react(text, seconds, delay = 0, withFace = 'neutral') {

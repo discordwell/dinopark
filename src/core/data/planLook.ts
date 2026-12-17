@@ -123,6 +123,8 @@ export const PLAN_LOOK = {
   /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
   ghostBadOpacity: 0.9,
   ghostOkOpacity: 0.6,
+  /** R78: the cells of the path a viewing point brings, in the ghost. */
+  ghostPathOpacity: 0.95,
   /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
@@ -184,6 +186,8 @@ export const PLAN_COLOUR = {
   paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],
   /** Selection is the look's gold, a refusal its red. */
   ghostOk: '#ffb928',
+  /** R78: the path a viewing point brings, drawn in the ghost as paving to be laid. */
+  ghostPath: '#ffe2ad',
   ghostBad: '#ed4034',
   covered: '#148363',
   uncovered: '#ed4034',

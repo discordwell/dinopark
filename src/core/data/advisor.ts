@@ -28,11 +28,12 @@ export const STEP_LINES = {
   demoReady: 'That’ll do. Present the demo when you’re ready.',
   bunker: 'You’ll want a command center. Somewhere to run the park from.',
   strongpoint: 'And a strongpoint, at least {n} cells from the command center. The insurers insist.',
-  walk: 'Guests need a walk. Out of the visitor center, past every pen, back.',
-  view: 'Now a viewing point on the walk, at the {species} fence.',
-  walkLoop: 'The walk has to come back to the visitor center.',
+  // R78: the walk lays itself. No line speaks of the walk's end or of closing a loop.
+  walk: 'Guests need a way in. A viewing point at a pen brings its own path.',
+  view: 'Now a viewing point at the {species} fence.',
+  walkLoop: 'The walk has to reach the visitor center.',
   /** A viewing point the walk has not reached yet: the walk is still being laid, so no scolding (first-timer, 2026-12-17). */
-  walkOn: 'Keep the walk going: past each viewing point, then back to the visitor center.',
+  walkOn: 'Each viewing point needs the walk to reach it.',
   walkOrder: 'The walk misses a viewing point. Reroute it, or change the order.',
   stations: 'Security stations by the walk. Press R to see the gaps.',
   // R67: once nothing is missing, the line names what is worth the most toward the IPO, or says the park is there.

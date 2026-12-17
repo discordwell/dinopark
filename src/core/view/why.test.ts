@@ -8,4 +8,8 @@ describe('the few words beside the pointer', () => {
     expect(shortWhy(r, 'closed', { tool: 'building', building: 'strongpoint' })).toBe('Too close to the command center')
     expect(shortWhy(r)).not.toMatch(/\d\.\d{3}/)
   })
+
+  test('found by play: a footprint that reaches another pen says what is in the way, not "Something\'s there"', () => {
+    expect(shortWhy({ code: 'occupied', cells: [], by: 'pen' })).toBe('A pen in the way')
+  })
 })

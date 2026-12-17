@@ -520,11 +520,16 @@ function palette(park: ParkState, round: BuildRound): PaletteEntry[] {
 
 const penAt = (park: ParkState, cell: SiteCell) => park.pens.find((p) => penCells(p).includes(cell))
 
+/**
+ * The pen a viewing point at `cell` faces: the nearest; between two at the same distance, one nobody
+ * sees yet (found by play: a deck between the raptors and the unseen diplodocus went to the raptors).
+ */
 function nearestPen(park: ParkState, cell: SiteCell) {
+  const seen = new Set(park.views.map((v) => v.pen))
   let best: { pen: ParkState['pens'][number]; gap: number } | null = null
   for (const pen of park.pens) {
     const gap = gapBetween([cell], penCells(pen))
-    if (!best || gap < best.gap) best = { pen, gap }
+    if (!best || gap < best.gap || (gap === best.gap && seen.has(best.pen.id) && !seen.has(pen.id))) best = { pen, gap }
   }
   return best?.pen ?? null
 }
@@ -773,6 +778,33 @@ function stopMarkers(park: ParkState, risk: RiskRecord, ratings: RatingsPanel): 
   return out
 }
 
+const MISSING_WORD: Readonly<Record<Extract<Refusal, { code: 'missing' }>['what'], string>> = {
+  bunker: 'a command center',
+  strongpoint: 'a strongpoint',
+  demoPen: 'a demo pen',
+  demoMoment: 'a viewing point on the demo pen',
+  walk: 'a guest walk',
+  view: 'a viewing point',
+}
+
+/**
+ * R78: why the main button is shut, in a few words, naming the pen when a pen is the reason ("no
+ * state exists in which the park cannot open without the screen naming the pen and the reason").
+ */
+export function advanceWhy(park: ParkState, refusal: Refusal): string {
+  switch (refusal.code) {
+    case 'missing':
+      return `Needs ${MISSING_WORD[refusal.what]}`
+    case 'stopNotReached': {
+      const view = park.views.find((v) => v.id === refusal.view)
+      const pen = view ? park.pens.find((p) => p.id === view.pen) : undefined
+      return pen ? `The walk misses the ${SPECIES[pen.species].name.toLowerCase()} ${penLabel(pen.id)}'s viewing point` : describeRefusal(refusal)
+    }
+    default:
+      return describeRefusal(refusal)
+  }
+}
+
 function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): { label: string; refusals: readonly Refusal[] } {
   if (round === 'betweenDays') return { label: 'Back to the console', refusals: [] }
   const command: BuilderCommand = round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' }
@@ -822,7 +854,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     ratings,
     gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,
-    advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
+    advance: { label: advance.label, refusals: advance.refusals.map((r) => advanceWhy(park, r)) },
     advice: builderAdvice(state, advance.refusals, demo),
     hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),

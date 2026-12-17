@@ -27,8 +27,6 @@ import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './
 import { createPick } from './pick.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
-const ROUND_NAME = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' } as const
-
 const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: string }[] = [
   { key: 'pens', name: 'Animals' },
   { key: 'walk', name: 'Walk and viewing' },
@@ -178,6 +176,12 @@ function mendAt(pen: PenPlan, seat: { readonly x: number; readonly z: number } |
   return Math.abs(dx) >= Math.abs(dz) ? { x: mid.x + Math.sign(dx) * (pen.span / 2), z: mid.z } : { x: mid.x, z: mid.z + Math.sign(dz) * (pen.span / 2) }
 }
 
+/** R76: while the walk is re-routed the value holds, with what finishing would make it beside it. */
+function pendingHtml(v: BuilderView): string {
+  const pending = v.gauge.pendingM
+  return pending === null || pending === undefined ? '' : `<span class="dim"> → ${money(pending)}</span>`
+}
+
 /** Lines said once in a session, so a remount (a new act) does not repeat them. */
 const said = new Set<string>()
 
@@ -191,6 +195,8 @@ export const mountBuilder: MountBuilder = (host) => {
   let last: BuilderView | null = null
   let openGroup: PaletteEntry['group'] | null = null
   const folded = { left: small(), right: true }
+  // The Numbers panel shows three numbers and what would add most; the tables wait for a click (round five: words).
+  let allNumbers = false
   let cause = ''
   const figures: { cash: Figure | null; score: Figure | null } = { cash: null, score: null }
   let previousPens: Map<PenId, string> | null = null
@@ -274,11 +280,16 @@ export const mountBuilder: MountBuilder = (host) => {
         folded[key] = !folded[key]
         break
       }
+      case 'allNumbers':
+        allNumbers = !allNumbers
+        break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
         break
       case 'advance':
         if (view.round === 'betweenDays') host.setUi({ rebuilding: false })
+        // R78: a shut button answers a click with its reason, naming the pen when a pen is why.
+        else if (view.advance.refusals.length > 0) advisor.react(view.advance.refusals[0] ?? '', ADVISOR_TIMING.refusalSeconds, 0, 'concerned')
         else send(view, view.round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' })
         break
       case 'trim':
@@ -336,15 +347,16 @@ export const mountBuilder: MountBuilder = (host) => {
     const cash = figureHtml(figures.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
       ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, `Value <b class="m">${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
+      : figureHtml(figures.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
       // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
       `<span class="emblem" aria-hidden="true">${emblem[24]}</span>`,
-      `<span class="round">${ROUND_NAME[v.round]}</span>`,
+      `<span class="round">${esc(v.roundName)}</span>`,
       cash,
       score,
-      `<button data-action="advance" class="go" ${blocked ? 'disabled' : ''} title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
+      // Shut, it still takes a click and says why (R78); the reason is also its tip.
+      `<button data-action="advance" class="go${blocked ? ' shut' : ''}" aria-disabled="${blocked}" title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
       '</div>',
     ].join('')
   }
@@ -368,7 +380,6 @@ export const mountBuilder: MountBuilder = (host) => {
     const entry = v.palette.find((e) => sameEntry(e.tool, tool))
     if (!entry || tool.tool === 'inspect') return ''
     const parts = [`<div class="dp-tool"><p>${esc(HOW[tool.tool])}</p>`]
-    if (tool.tool === 'walk' && v.route.length > 0) parts.push('<button data-action="trim">Undo last walk cell</button>')
     if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Show coverage (R)</button>`)
     parts.push('<button data-action="putDown" class="ghost">Put down (Esc)</button></div>')
     return parts.join('')
@@ -403,13 +414,21 @@ export const mountBuilder: MountBuilder = (host) => {
       parts.push(`<div class="dp-gauge ${d.thrill >= d.needed ? 'ok' : ''}"><div style="width:${(share * 100).toFixed(0)}%"></div></div>`)
       parts.push(d.thrill >= d.needed ? `<div class="ok">Raises ${money(d.raiseM)}.</div>` : '<div class="bad">Investors would pass.</div>')
     } else {
-      const share = Math.max(0, Math.min(1, g.valuationM / g.targetM))
-      parts.push(`<div class="dp-big">${money(g.valuationM)} <span class="dim" style="font-size:13px;font-weight:400">of ${money(g.targetM)}</span></div>`)
+      // The same value as the top bar (R76's gauge), so the two never disagree.
+      const share = Math.max(0, Math.min(1, v.gauge.valueM / v.gauge.targetM))
+      parts.push(`<div class="dp-big">${money(v.gauge.valueM)} <span class="dim" style="font-size:13px;font-weight:400">of ${money(v.gauge.targetM)}</span></div>`)
       parts.push(`<div class="dp-gauge ${g.reached ? 'ok' : ''}"><div style="width:${(share * 100).toFixed(0)}%"></div></div>`)
-      const causes = g.gaps.filter((gap) => gap.worthM >= 0.05)
-      if (causes.length) parts.push('<h3>Would add most</h3>', causes.map((gap) => `<div class="dp-cause"><span>${esc(gap.sentence || gap.lever)}</span><b>+${money(gap.worthM)}</b></div>`).join(''))
+      const most = g.gaps.find((gap) => gap.worthM >= 0.05)
+      if (most) parts.push('<h3>Would add most</h3>', `<div class="dp-cause"><span>${esc(most.sentence || most.lever)}</span><b>+${money(most.worthM)}</b></div>`)
+      const unseen = v.gauge.outOfSightM ?? 0
+      if (unseen >= 0.05) parts.push(`<div class="dim">${money(unseen)} of it is animals nobody sees</div>`)
     }
-    parts.push(`<div class="dp-chips"><div><small>Thrill</small><b>${r.thrill.toFixed(1)}</b></div><div title="Guests want fear from 4 to 7"><small>Fear</small><b>${r.fear.toFixed(1)}</b></div><div><small>Guests</small><b>${Math.round(r.guestsPerDay)}</b></div></div>`)
+    parts.push(`<div class="dp-chips"><div title="Guests want fear from 4 to 7"><small>Fear</small><b>${r.fear.toFixed(1)}</b></div><div><small>Guests</small><b>${Math.round(r.guestsPerDay)}</b></div></div>`)
+    parts.push(`<button class="more" data-action="allNumbers">${allNumbers ? 'Fewer' : 'All the numbers'}</button>`)
+    if (!allNumbers) {
+      parts.push('</div>')
+      return parts.join('')
+    }
     if (r.guestQuote) parts.push(`<div class="dim"><i>"${esc(r.guestQuote)}"</i></div>`)
     // The walk's order is the puzzle: each stop with its thrill and fear, to move up or down.
     if (v.stops.length > 0) {
@@ -451,7 +470,11 @@ export const mountBuilder: MountBuilder = (host) => {
     }
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState, cursor.tool) : 'Not here')}</span>`, ok: false }
     // R39: the look tool over another command center moves in.
-    const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
+    const command = ghostCommand(g)
+    const lines = [command?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
+    // A viewing point says which pen it faces (second first-timer, and again by play: one between two pens went to the other).
+    const faces = command?.kind === 'placeView' || command?.kind === 'placeGlass' ? v.pens.find((p) => p.pen === command.pen) : undefined
+    if (faces) lines.push(`<b>${esc(SPECIES[faces.species].name)}</b> ${penLabel(faces.pen)}`)
     const after = g.after
     if (after) {
       if (v.demo) {
@@ -463,7 +486,9 @@ export const mountBuilder: MountBuilder = (host) => {
     const value = !v.demo ? g.value : null
     if (value) {
       if (Math.abs(value.deltaM) >= 0.05) lines.push(`<span class="${value.deltaM >= 0 ? 'up' : 'down'}">Value ${moneyDelta(value.deltaM)}</span> <span class="dim">${esc(VALUE_CAUSES[value.cause])}</span>`)
-      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>`)
+      // R75: what seeing it would add, and what seeing it costs (its platform and the path it brings).
+      const seenCost = value.seenCostM ? ` <span class="dim">for ${money(value.seenCostM)}</span>` : ''
+      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>${seenCost}`)
     }
     return { html: lines.join(' '), ok: true }
   }
@@ -503,6 +528,8 @@ export const mountBuilder: MountBuilder = (host) => {
   const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
     if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
+    // R78: the path a viewing point brings, cell by cell, under its ghost.
+    if (v.ghost?.ok) for (const cell of v.ghost.spur ?? []) marks.push({ cell, colour: PLAN_COLOUR.ghostPath, opacity: PLAN_LOOK.ghostPathOpacity })
     if (v.ghost) for (const cell of v.ghost.cells) marks.push({ cell, colour: v.ghost.ok ? PLAN_COLOUR.ghostOk : PLAN_COLOUR.ghostBad, opacity: v.ghost.ok ? PLAN_LOOK.ghostOkOpacity : PLAN_LOOK.ghostBadOpacity })
     return marks
   }
@@ -631,7 +658,9 @@ export const mountBuilder: MountBuilder = (host) => {
       const M = view.site.cellWorldMetres
       const labels = [
         // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
-        ...view.pens.map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
+        ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
+        // R78: a pen nobody can see is named on the map as unseen, at every zoom.
+        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ ...scene!.animalAt(p), text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen', lift: PLAN_LOOK.labelLift })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
