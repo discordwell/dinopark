@@ -1,6 +1,7 @@
 import { RingGeometry } from 'three'
 import { part } from '../kit/forms.ts'
-import { sign } from '../kit/facilities.ts'
+import { halo, navigationHalo, signalLens, spill } from '../kit/practicals.ts'
+import { litSign } from '../kit/facilities.ts'
 import { cream, easing, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
 export const strongpoint = structure('building.strongpoint', (b) => {
@@ -31,35 +32,102 @@ export const strongpoint = structure('building.strongpoint', (b) => {
     b.box(steel, [s * 5.72, 2.64, 8.64], [2.85, 1.06, .20])
     for (let j = 0; j < 4; j++) b.box(foot, [s * 5.72, 2.3 + j * .21, 8.79], [2.65, .08, .12])
   }
-  b.course(steel, [0, 5.0, -.28], [19.68, .61, 18.93], 2.8)
-  b.course(mint, [0, 5.36, -.28], [19.59, .14, 18.85], 2.78)
-  b.course('#546e71', [0, 5.53, -.28], [19.32, .26, 18.58], 2.73)
-  part(b.g, b.m, new RingGeometry(5.8, 6.24, 56).rotateX(-Math.PI / 2), ochre, [0, 5.673, -.28])
-  for (const x of [-1.39, 1.39]) b.box(pale, [x, 5.686, -.28], [.85, .04, 5.33])
-  b.box(pale, [0, 5.686, -.28], [2.12, .04, 1.03])
+  // A raised flight deck carried on open V-bents, above the concrete vault.
+  for (const s of [-1, 1]) {
+    for (const along of [-5, 0, 5]) {
+      for (const spread of [-1.8, 1.8]) {
+        b.bar(sea, [s * 8.4, 4.98, along], [s * 9.1, 7.18, along + spread], .29, .22, 4)
+        b.bar(sea, [along, 4.98, s * 7.9], [along + spread, 7.18, s * 8.4], .29, .22, 4)
+      }
+    }
+  }
+  b.course('#778e88', [0, 5.07, -.30], [18.5, .32, 17.7], 2.2)
+  const deck = b.group('flight deck', [0, 2.35, 0])
+  deck.course(steel, [0, 5.0, -.28], [19.68, .61, 18.93], 2.8)
+  deck.course(mint, [0, 5.36, -.28], [19.59, .14, 18.85], 2.78)
+  deck.course('#546e71', [0, 5.53, -.28], [19.32, .26, 18.58], 2.73)
+  part(deck.g, deck.m, new RingGeometry(5.8, 6.24, 56).rotateX(-Math.PI / 2), ochre, [0, 5.673, -.28])
+  for (const x of [-1.39, 1.39]) deck.box(pale, [x, 5.686, -.28], [.85, .04, 5.33])
+  deck.box(pale, [0, 5.686, -.28], [2.12, .04, 1.03])
   for (const x of [-7.42, 7.42]) {
     for (const z of [-7.61, 7.0]) {
-      b.course(iron, [x, 5.85, z], [1.28, .46, 1.29], .20)
-      b.bar(steel, [x, 6.06, z], [x, 7.29, z], .35, .22)
-      b.lit('#a6ffea', [x, 7.34, z], [.79, .67, .79])
-      b.box(cream, [x, 7.72, z], [1.04, .18, 1.04])
-      b.lit('#fff4bb', [x, 7.88, z], [.60, .24, .60])
+      if (x > 0 && z > 0) continue // Control tower occupies this corner.
+      deck.course(iron, [x, 5.85, z], [1.28, .46, 1.29], .20)
+      deck.bar(steel, [x, 6.06, z], [x, 7.29, z], .35, .22)
+      deck.lit('#a6ffea', [x, 7.34, z], [.79, .67, .79])
+      halo(deck, [x, 7.52, z], '#a6ffe0', 4.2)
+      spill(deck, [x * .89, 5.69, z * .88], '#a6ffe0', 5.4, 5.8)
+      deck.box(cream, [x, 7.72, z], [1.04, .18, 1.04])
+      deck.lit('#fff4bb', [x, 7.88, z], [.60, .24, .60])
     }
   }
   for (const s of [-1, 1]) {
-    b.lit('#a4ffdf', [s * 9.85, 5.05, -.28], [.08, .21, 12.8])
-    b.lit('#a4ffdf', [0, 5.05, -.28 + s * 9.48], [13.62, .21, .08])
+    deck.lit('#a4ffdf', [s * 9.85, 5.05, -.28], [.08, .21, 12.8])
+    deck.lit('#a4ffdf', [0, 5.05, -.28 + s * 9.48], [13.62, .21, .08])
     b.box(steel, [s * 4.8, 2.41, -9.58], [.47, 3.71, .26])
   }
+  deck.bake()
+  // Place the watch cab outside the rotor clearance circle.
+  const x = 6.15, z = 6.10
+  b.course(steel, [x, 8.98, z], [3.4, 2.15, 3.65], .48)
+  b.course(cream, [x, 10.27, z], [4.7, .61, 4.9], .76)
+  b.course('#36777c', [x, 11.3, z], [4.42, 1.52, 4.62], .73)
+  for (const offset of [-1.05, 0, 1.05]) {
+    b.lit('#a1eadc', [x + offset, 11.3, z + 2.32], [.9, .98, .06])
+    b.lit('#7fc2c1', [x + 2.22, 11.3, z + offset], [.06, .98, .92])
+    b.lit('#7fc2c1', [x + offset, 11.3, z - 2.32], [.9, .98, .06])
+    b.lit('#7fc2c1', [x - 2.22, 11.3, z + offset], [.06, .98, .92])
+  }
+  b.course(mint, [x, 12.15, z], [4.96, .35, 5.15], .76)
+  for (const dx of [-.95, .95]) {
+    for (const dz of [-.95, .95]) {
+      b.bar(ochre, [x + dx, 12.28, z + dz], [x + dx * .26, 14.95, z + dz * .26], .12, .09)
+    }
+  }
+  b.bar(steel, [x, 14.73, z], [x, 15.15, z], .71, .76, 12)
+  signalLens(b, [x, 15.54, z], '#fff0ae', .73, .92)
+  navigationHalo(b, [x, 15.58, z], '#ffe0a4', 8.8)
+  spill(b, [x, 12.34, z], '#ffc77a', 5, 5)
+  for (const side of [-1, 1]) {
+    b.box(sea, [side * 4.35, 4.05, 8.77], [.93, .37, .34])
+    b.lit('#ffe7ab', [side * 4.35, 3.91, 8.94], [.76, .18, .21])
+    halo(b, [side * 4.35, 3.92, 9.05], '#ffdc96', 2.6)
+    spill(b, [side * 4.35, 2.7, 8.62], '#ffcc84', 3.2, 5.0, .56, 'wall')
+    spill(b, [side * 4.35, .44, 8.92], '#ffcc84', 3.9, 3.4, .69)
+  }
+  const safe = b.group('vault lights'), locked = b.group('locked lights')
+  for (const [bay, tint] of [[locked, '#ff4531'], [safe, '#62ffa4']] as const) {
+    for (const side of [-1, 1]) {
+      bay.lit(tint, [side * 3.26, 3.6, 8.60], [.41, .63, .17])
+      halo(bay, [side * 3.26, 3.6, 8.73], tint, 2.5)
+      spill(bay, [side * 3.7, 2.85, 8.63], tint, 2.6, 3.1, .45, 'wall')
+    }
+  }
+  // The access gallery and its lights are revealed as the blast doors retract.
+  b.box('#a97c58', [0, 2.55, 1.34], [5.1, 3.68, .20])
+  for (const side of [-1, 1]) {
+    safe.lit('#ffe2a0', [side * 1.69, 3.4, 1.48], [1.15, 1.12, .10])
+    for (const depth of [2.3, 4.2, 6.05]) {
+      b.box('#8f9c8d', [side * 2.37, 2.3, depth], [.31, 3.72, .25])
+      safe.lit('#ffd58a', [side * 2.24, 2.4, depth], [.14, 2.9, .25])
+    }
+  }
+  safe.lit('#ffe09c', [0, 4.14, 6.7], [4.6, .18, .51])
+  spill(safe, [0, .445, 8.62], '#ffb44e', 6.1, 4.9, .89, 'floor', true)
+  spill(safe, [0, .049, 11.55], '#ffad48', 6.3, 4.0, .76, 'floor', true)
+  halo(safe, [0, 3.34, 4.85], '#ffc676', 5.6, .45)
   b.box(iron, [0, 4.55, 8.72], [6.33, .92, .41])
-  sign(b.g, 4.93, .76, [0, 4.57, 8.94], 'STRONGPOINT', 'E V A C U A T I O N     /     ROOF ACCESS')
+  litSign(b.g, 4.93, .76, [0, 4.57, 8.94], 'STRONGPOINT', 'E V A C U A T I O N     /     ROOF ACCESS')
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) b.lit('#ffe4a2', [s * (4.8 + i * .91), 5.01, 9.13], [.60, .15, .10])
     b.box(ochre, [s * 2.95, .43, 8.9], [.24, .06, 1.58])
   }
 }, (root) => {
   const left = root.getObjectByName('left')!, right = root.getObjectByName('right')!
+  const safe = root.getObjectByName('vault lights')!, locked = root.getObjectByName('locked lights')!
   return (clip, t) => {
+    safe.visible = clip === 'open'
+    locked.visible = !safe.visible
     const travel = clip === 'open' ? 3.03 * easing(t, 1.45) : 0
     left.position.x = -1.53 - travel
     right.position.x = 1.53 + travel
