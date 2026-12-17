@@ -32,7 +32,8 @@ function freeMap(page: Page): Promise<Box> {
     const right = rect('.dp-right')
     const top = rect('.dp-top')
     const bottom = rect('.dp-bottom')
-    const help = rect('.help')
+    // The help line is empty (no box) wherever the advisor speaks (R35, R36).
+    const help = rect('.help:not(:empty)')
     return {
       left: (left?.right ?? 0) + 12,
       right: (right?.left ?? innerWidth) - 12,
