@@ -37,10 +37,12 @@ export const PLAN_LOOK = {
   /**
    * The picked look's day shading (brochure.md, "Printing and projection") made of two lights: tops
    * print at full ink (ambient plus the sun's share on a flat top comes to one), a side facing the sun
-   * (-0.26, 0.55, 0.77) prints near full ink, a side facing away about 0.8, a little cool. Intensities
+   * (-0.49, 0.55, 0.71) prints near full ink, a side facing away about 0.8, a little cool. Intensities
    * are in units of pi, which three's Lambert divides by. No shadows from the lights, no fog.
    */
-  light: { sky: '#ffffff', ground: '#c4d6e3', skyIntensity: 0.82 * Math.PI, sun: '#ffffff', sunIntensity: 0.33 * Math.PI, sunFrom: [-0.26, 0.55, 0.77] },
+  light: { sky: '#ffffff', ground: '#c4d6e3', skyIntensity: 0.82 * Math.PI, sun: '#ffffff', sunIntensity: 0.33 * Math.PI, sunFrom: [-0.49, 0.55, 0.71] },
+  /** The kit's own day ink takes the sun as a direction toward the light (brochure.md, "Builder"). */
+  kitSun: [-0.49, 0.55, 0.71],
   /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump. */
   surround: { depthCells: 5, chance: [0.75, 0.55, 0.35, 0.2, 0.1], treesPerCell: 3 },
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */

@@ -6,6 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Line, LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Light } from 'three'
+import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -74,7 +75,15 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const D = site.height * M
   const root = new Group()
   stage.scene.add(root)
-  const layer = createEntityLayer(root, { shareStill: true })
+  // Still scenery and moving things in two layers, so the still one's shadows are cast once per change.
+  const stillRoot = new Group()
+  const movingRoot = new Group()
+  root.add(stillRoot, movingRoot)
+  const layer = createEntityLayer(stillRoot, { shareStill: true })
+  const movers = createEntityLayer(movingRoot)
+  // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
+  const shop = lookStock('builder')
+  shop.setLights({ sun: [...PLAN_LOOK.kitSun] })
 
   // The stage's own sun and sky would cast shadows and grade the picture: the plan brings its own flat light.
   const stageLights = stage.scene.children.filter((c): c is Light => (c as Light).isLight === true && c.visible)
@@ -270,7 +279,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const mesh = new InstancedMesh(node.geometry, node.material, MAX_GUESTS)
       mesh.count = 0
       mesh.frustumCulled = false
-      root.add(mesh)
+      movingRoot.add(mesh)
       parts.push({ mesh, local: node.matrixWorld.clone() })
     })
     return { template, parts }
@@ -310,12 +319,40 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     })
   }
 
+  // Projected shadows (brochure.md): one pass for still scenery, rebuilt when it changes, and one for
+  // animals and guests, rebuilt when who is there changes and moved every frame.
+  type Pass = ReturnType<typeof shadowPass>
+  const passes: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
+  const swap = (old: Pass | null, roots: Group[]): Pass => {
+    if (old) {
+      old.mesh.removeFromParent()
+      old.dispose()
+    }
+    const pass = shadowPass(roots)
+    stage.scene.add(pass.mesh)
+    return pass
+  }
+
   return {
     frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [] }) {
       time += seconds
       pointer.frame(seconds)
-      layer.sync(amble(entities, pens))
+      const shown = amble(entities, pens)
+      const still = shown.filter((e) => e.clip === undefined)
+      const moving = shown.filter((e) => e.clip !== undefined)
+      layer.sync(still)
+      movers.sync(moving)
       drawGuests(guests)
+      const stillKey = still.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
+      if (stillKey !== passes.stillKey) {
+        passes.stillKey = stillKey
+        passes.still = swap(passes.still, [stillRoot])
+      }
+      const movingKey = `${moving.map((e) => e.key).join('|')}#${guests.length}`
+      if (movingKey !== passes.movingKey) {
+        passes.movingKey = movingKey
+        passes.moving = swap(passes.moving, [movingRoot])
+      } else passes.moving?.update()
       drawPens(pens)
       drawMarks(marks, lines)
       drawLabels(labels)
@@ -334,7 +371,12 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       keepPicture(stage.renderer.domElement)
       labelLayer.remove()
       pointer.dispose()
+      for (const pass of [passes.still, passes.moving]) {
+        pass?.mesh.removeFromParent()
+        pass?.dispose()
+      }
       layer.dispose()
+      movers.dispose()
       for (const set of guestSets) {
         for (const { mesh } of set.parts) mesh.dispose()
         set.template.dispose()

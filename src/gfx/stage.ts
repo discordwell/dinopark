@@ -27,7 +27,8 @@ export interface Stage {
 
 /** A full-window renderer with the park's daylight: a fixed sun that casts shadows and a sky light. */
 export function createStage(): Stage {
-  const renderer = new WebGLRenderer({ antialias: true })
+  // A stencil buffer for the builder's projected shadows, which mark each patch of ground once.
+  const renderer = new WebGLRenderer({ antialias: true, stencil: true })
   renderer.shadowMap.enabled = true
   document.body.append(renderer.domElement)
   // Right-click on the view is not the browser's: no menu over the park or the night.
