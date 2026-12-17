@@ -81,3 +81,32 @@ What changed for a first-timer:
 The new frames are JPEG, as the hand driver now saves them.
 
 Times are the hand driver's timestamps for each frame.
+
+## The third play
+
+R78, "The walk lays itself", had not reached trunk after an hour of waiting (14:18 to 15:08), so I began on trunk as it stood, `213b519`, at 15:09. At 15:59 I had been 45 minutes in Series A and the park was not open. Economy's R78 then landed on trunk (`df72678`, merged here at `6a0c84f`), so I started again from the first screen at 16:00 and played to the cut. Both plays used real events from a screenshot alone (`tools/proof/hand.ts`), followed the advisor line by line, and ran on a plain page, which picks its own site. Frames are in `third/`.
+
+| Stage | Before R78 (`213b519`) | With R78 (`6a0c84f`) | First play | Second play |
+| --- | --- | --- | --- | --- |
+| Seed round to the Funded card | 5.0 min (15:09:09 to 15:14:08) | 2.2 min (16:00:56 to 16:03:08) | 3.5 min | about 4 min |
+| Demo card | 35 s | 23 s | 20 s | |
+| Series A to "Open the park" | 45 min, not open (15:14:43 to 15:59:40), 22 of them on the walk | 25.9 min (16:03:31 to 16:29:25), none on a walk | 21.7 min, 17 on the walk | 44 min, not open, 37 on the walk |
+| Six operations days | | 15.6 min (16:30:23 to 16:46:01), two sirens | 8.8 min | |
+| The IPO card | | passed: "Valued at $388M. The IPO needed $355M." (16:46:34) | missed twice, sold | |
+| The bell to the first frame of the night | | 27 s (16:47:01) | 22 s | |
+
+The first half with R78 took 46 minutes from the first screen to the cut, and for the first time a first-timer reached the IPO and passed it.
+
+Series A with R78, stage by stage: four animals and the command center as the advisor asked, 4.8 min; a viewing point at each pen, 6.9 min; the strongpoint, 7.4 min; two security stations, 6.8 min.
+
+What changed for a first-timer:
+
+- **Better: the walk is gone as a task.** `third/03-platform-brings-its-path.jpg`, `third/05-path-in-the-ghost.jpg`. Each viewing platform brought its own path from the walk, drawn in the ghost with the price ("$3.0M Value +$187.5M closer"), and guests were on it at once. The advisor never asked for a walk. Before R78 the same advisor lines cost 22 minutes of walk on this play and 37 on the second.
+- **Better: the advisor leads to the IPO.** "Raptors next", the diplodocus, the triceratops, the command center, "Now a viewing point on the walk, at the velociraptor fence" (then each other pen), the strongpoint, the regulation, then "That's an IPO number. Open when you're ready." (`third/07-open-lit.jpg`). Every step was one I could act on.
+- **Better: the siren says who goes and what it costs.** `third/09-siren-with-faces.jpg`. "Send Dana: 1s, 0% guests hurt" beside her face; I sent the quick one both times and "The triceratops was back behind its fence in 1 seconds. Nobody hurt."
+- **Better: the night opens facing the way out.** `third/11-the-tunnel-ahead.jpg`. "THE TUNNEL IS AHEAD: HOLD SHIFT AND W TO RUN." with a red EXIT sign straight ahead (first play: findings 20 and 21).
+- **New: the strongpoint's ghost prints a raw number.** `third/01-before-r78-strongpoint-float.jpg`. "7.0710678118654755 cells from the command center; at least 10", and with R78 "9.219544457292887 cells from the command center; at least 10". The command's own refusal rounds it to one decimal; the ghost's short form does not.
+- **New: the strongpoint has a narrow band and the screen does not show it.** `third/06-strongpoint-band.jpg`. It must stand at least 10 cells from the command center and within 10 of the walk. Most of the crowded park said "Something's there", the open north said "Within 10 cells of the walk", and the cells near the command center gave the raw number. Finding the one band west of the visitor center took 7 minutes, the longest step with R78.
+- **New: the value falls below the gate at the click of "Open the park".** `third/07-open-lit.jpg`, `third/08-value-falls-at-open.jpg`. The builder's bar said $410.1M and the advisor "That's an IPO number". One click later the Opening week bar said $352.7M of $355.0M, with no line saying why. It stayed there for two days and rose to $387.7M at the end of day 3, again with no line ("Guests loved the velociraptor platform today."). I did not see the Series B line that economy describes for the end of day 3.
+- **Same: a viewing point the advisor asks for can count for another pen.** `third/04-diplodocus-platform-counts-for-raptors.jpg`. "Now a viewing point on the walk, at the diplodocus fence": a platform on the diplodocus fence where it meets the raptors' became stop 2 for the raptors, and the advisor said the same line again. The one on the pen's far side counted. (Second play, the same at the tyrannosaur fence; before R78 on this play, the same at pen 03.) The ghost's word "closer" in green did not tell me which pen it would face.
+- **Same: the camera flies to each new animal and comes back on its own now**, and the top bar's button did not jump under the pointer this time.

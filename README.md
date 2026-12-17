@@ -1,6 +1,6 @@
 # Dinopark
 
-Dinopark is a browser game. You are the founder of a dinosaur park: you raise money, build pens and a guest walk from above, and run the park for six days until it goes public.
+Dinopark is a browser game. You are the founder of a dinosaur park: you raise money, build pens and viewing points from above, and run the park for six days until it goes public.
 
 Play it at **https://dinopark.discordwell.com**. It runs in the browser with no server and no account. A keyboard and a mouse play best. The game is rough and in active development.
 
@@ -18,7 +18,8 @@ You see the site from above, in daylight, at a fixed angle. The visitor center a
 | Input | What it does |
 | --- | --- |
 | Click a part in Build on the left, then click the site | Places that part. Before the click the ghost shows what it costs and what it adds; red cells and a short reason mean it does not fit there. |
-| Guest walk: click a cell in line with the end of the walk | Lays the walk in a straight run to that cell. Start beside the visitor center, pass each pen right at its fence (a viewing point stands on the walk, against the fence), and close the loop by clicking back onto the walk where the ghost says Free. |
+| Viewing platform: click a cell right beside a pen's fence | Places the platform and its own path to it, from the visitor center or the nearest walk; the ghost draws the path and its price before the click. Guests walk out along it and back, so the walk is always finished. |
+| Guest walk: click a cell in line with the end of the walk | Shapes the route by hand, in straight runs; click the walk to take it back to there. You never have to lay it. |
 | Undo last walk cell | Takes back the last cell of the walk (shown while the walk is in hand). |
 | Send a guard with it | Shown with an animal in hand: no delivery fee, some risk. |
 | Esc, or Put down | Puts the part down. |
@@ -52,8 +53,8 @@ Read the card and press its button, or Enter. Why opens the reasons behind a res
 
 1. **The seed round.** Pick one starter animal (gallimimus, stegosaurus or dilophosaurus), place its pen, and a viewing platform beside it on the pen's fence. Then present the demo. You are trying to show investors a thrilling first exhibit.
 2. **Demo day.** Investors rate the demo's thrill. If it is high enough you raise a Series A of about $100M; if not, you rebuild the demo and try again.
-3. **Series A.** Build the park: a command center (you can build more than one and move between them), the guest walk from the visitor center round the pens and back, more pens and their fences (wire, electric, or a moat and wall), viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The regulation requires a security station within 500 m of every part of the walk, and the insurers want a strongpoint. The top bar shows the park's value against the IPO's $355M; a scarier park is worth more, and every station costs value. Then open the park.
-4. **Operations.** Six days. Between days a line says what happened and what it did to the value. When a pen breaks out, choose stun or lethal rounds and send a team. Incidents and kills lower the valuation. Then ring the IPO bell.
+3. **Series A.** Build the park: a command center (you can build more than one and move between them), more pens and their fences (wire, electric, or a moat and wall), viewing platforms (each brings its own path from the visitor center or the walk), feeding decks and glass tunnels, and the order guests meet them in. The regulation requires a security station within 500 m of every part of the walk, and the insurers want a strongpoint at least 10 cells from the command center and within 10 of the walk. The top bar shows the park's value against the IPO's $355M; a scarier park is worth more, and every station costs value. Then open the park.
+4. **Operations.** Six days. Between days a line says what happened and what it did to the value. After day 3 the board pays a Series B, a year of what the park earns, to spend with Rebuild before day 4. When a pen breaks out, choose stun or lethal rounds and send a team. Incidents and kills lower the valuation. Then ring the IPO bell.
 5. **The IPO.** At $355M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. (These numbers live in `src/core/data/economy.ts`, `FUNDING`, and move as the game is tuned.)
 
 ## Spoilers: the second half
@@ -87,7 +88,7 @@ On a phone or tablet the first-person half shows its own controls: a stick under
 1. **The breach.** You start alone and unarmed. The animals keep a truce: the small ones and the plant-eaters ignore a quiet player, but a hunter that sees you turns, shadows you and hisses, then comes, so stay out of lamp light and out of its sight. A loud act (a shot, a sprint, a flare, a relay coming on) brings the nearest hunting pack that hears it, which warns first; the small ones only scatter from noise. The stations near the door are dark refuges that save; the first staffed one gives you the rifle, rounds, a flare and a member of your detail, who follows close. Stand too long beside a member in sight of any animal and every animal near comes; the first time, a member takes the hit, and never again. Turn on every relay at the viewing points along your walk and keep away from the headline when you hear its call. When every relay is on, the strongpoint opens: escape by helicopter, or, past the contain line, go back and contain the park.
 2. **The ending.** A card shows the valuation, the share of the park you keep (more for containing it, less for each death, nothing if it was sold), each member's fate and what caused each death.
 
-**How long it takes.** A first run takes roughly an hour: 10 minutes to over an hour of building (a first-timer took 25 minutes on one site, and on another was still laying the guest walk after 45), about 10 minutes of operations (six days and the choices between them), and the breach. The scripted players finish the breach in 9 to 13 minutes of game time (`pnpm play:headless 1 --player careful`, and the same for `thrillSeeker` and `twistAware`); a person new to it takes longer: the first stranger to play the night spent about 20 minutes of game time in two parks without finding a rifle ([`docs/play/first-night/`](docs/play/first-night/README.md)). The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
+**How long it takes.** A first run takes roughly an hour: 10 minutes to over an hour of building (a first-timer opened the park 26 minutes into Series A once the platforms laid their own paths, where earlier plays took 22 minutes, or 44 and 45 without opening, mostly on the guest walk; [`docs/play/first-timer/`](docs/play/first-timer/README.md)), about 10 minutes of operations (six days and the choices between them), and the breach. The scripted players finish the breach in 9 to 13 minutes of game time (`pnpm play:headless 1 --player careful`, and the same for `thrillSeeker` and `twistAware`); a person new to it takes longer: the first stranger to play the night spent about 20 minutes of game time in two parks without finding a rifle ([`docs/play/first-night/`](docs/play/first-night/README.md)). The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
 
 ## Run it locally
 
