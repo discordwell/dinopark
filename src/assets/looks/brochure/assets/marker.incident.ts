@@ -14,11 +14,36 @@ export default define('marker.incident', (press) => {
   stamp(m, bubble, paper, 0.944, 0.26, 0.16)
   stamp(m, bubble, red, 0.85, 0.32, 0.26)
   if (m.night) m.surface = tile.leaflet
-  m.at([0, 0.99, 0.34], 0, () => {
-    stamp(m, [[-0.47, 0.91], [0.47, 0.91], [0.29, -0.91], [-0.29, -0.91]], paper, 1, 0.06, -0.02)
-  }, 1, -0.09)
+  m.at(
+    [0, 0.99, 0.34],
+    0,
+    () => {
+      stamp(
+        m,
+        [
+          [-0.47, 0.91],
+          [0.47, 0.91],
+          [0.29, -0.91],
+          [-0.29, -0.91],
+        ],
+        paper,
+        1,
+        0.06,
+        -0.02,
+      )
+    },
+    1,
+    -0.09,
+  )
   m.at([-0.12, -0.69, 0], 0, () => {
-    stamp(m, Array.from({ length: 12 }, (_, i) => arc(i, 12)), paper, 0.452, 0.4, 0.32)
+    stamp(
+      m,
+      Array.from({ length: 12 }, (_, i) => arc(i, 12)),
+      paper,
+      0.452,
+      0.4,
+      0.32,
+    )
   })
   if (m.night) {
     m.surface = tile.enamel
@@ -29,5 +54,5 @@ export default define('marker.incident', (press) => {
       m.tri(ink, [x + 1.06, 0.87, 0.42], [x + 1.23, 1.18, 0.42], [x + 1.87, 1.49, 0.42])
     }
   }
-  return instance(mapFace(m, 6, 30))
+  return instance(mapFace(m, 6, 30, 12))
 })

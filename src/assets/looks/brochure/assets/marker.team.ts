@@ -3,8 +3,16 @@ import { mapFace, stamp } from '../fx-stock.ts'
 import { Cut, arc, gold, ink, instance, paper, tile } from '../ink.ts'
 
 // The star and pointed shoulders from the station, filled with Marsh's helmet blue.
-const shield = [[0, 1.5], [1.5, 1.04], [1.32, -0.43], [0.91, -0.99], [0, -1.5],
-  [-0.91, -0.99], [-1.32, -0.43], [-1.5, 1.04]] as const
+const shield = [
+  [0, 1.5],
+  [1.5, 1.04],
+  [1.32, -0.43],
+  [0.91, -0.99],
+  [0, -1.5],
+  [-0.91, -0.99],
+  [-1.32, -0.43],
+  [-1.5, 1.04],
+] as const
 
 export default define('marker.team', (press) => {
   const m = new Cut(press)
@@ -12,7 +20,8 @@ export default define('marker.team', (press) => {
   stamp(m, shield, paper, 0.91, 0.33, 0.19)
   stamp(m, shield, '#217be1', 0.79, 0.41, 0.33)
   const star = Array.from({ length: 10 }, (_, i): [number, number] => {
-    const [x, y] = arc(i, 10), r = i % 2 ? 0.349 : 0.81
+    const [x, y] = arc(i, 10),
+      r = i % 2 ? 0.349 : 0.81
     return [x * r, y * r + 0.124]
   })
   if (m.night) m.surface = tile.leaflet

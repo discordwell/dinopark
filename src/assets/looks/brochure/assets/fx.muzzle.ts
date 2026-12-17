@@ -11,7 +11,7 @@ export default define('fx.muzzle', (press) => {
     return [x * r, y * r, z]
   }
   for (let i = 0; i < 12; i++) {
-    const radius = (j: number) => j % 2 ? 0.058 : j % 4 ? 0.126 : 0.199
+    const radius = (j: number) => (j % 2 ? 0.058 : j % 4 ? 0.126 : 0.199)
     m.surface = press.night ? tile.stop : tile.enamel
     m.tri(red, [0, 0, 0], point(i, radius(i), 0), point(i + 1, radius(i + 1), 0))
     for (const side of [-1, 1]) {
@@ -20,9 +20,12 @@ export default define('fx.muzzle', (press) => {
       m.tri(paper, [0, 0, side * 0.057], white(i), white(i + 1))
     }
   }
+  // Split gas ahead of the vents so the flash has points in profile too.
   for (let i = 0; i < 6; i++) {
-    const edge = (j: number) => point(2 * j, 0.044, 0.03)
-    m.surface = i % 2 && press.night ? tile.stop : tile.pin
+    m.surface = press.night ? tile.stop : tile.enamel
+    m.tri(red, point(i * 2, 0.096, 0), point(i * 2, 0.172, 0.19), [0, 0, 0.06])
+    const edge = (j: number) => point(2 * j, 0.067, 0.018)
+    m.surface = tile.pin
     m.tri(i % 2 ? gold : paper, edge(i), edge(i + 1), [0, 0, 0.3])
   }
   const star = m.finish(false)
