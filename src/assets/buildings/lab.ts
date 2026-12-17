@@ -1,7 +1,7 @@
-import { SphereGeometry } from 'three'
-import { part } from '../kit/forms.ts'
-import { sign } from '../kit/facilities.ts'
-import { cream, door, foot, glass, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
+import { BoxGeometry, SphereGeometry } from 'three'
+import { glowingPane, halo, spill } from '../kit/practicals.ts'
+import { litSign } from '../kit/facilities.ts'
+import { cream, door, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
 // A high incubator gallery and two unequal service wings. Three raised eggs identify the hatchery in plan.
 export const lab = structure('building.lab', (b) => {
@@ -17,7 +17,8 @@ export const lab = structure('building.lab', (b) => {
     b.course(steel, [8.03, 5.19, z], [6.03, .25, 4.36], 1.25)
     const dome = new SphereGeometry(1, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2)
     dome.scale(2.50, 2.35, 1.94)
-    part(b.g, b.m, dome, '#a4d9c6', [8.03, 5.3, z])
+    glowingPane(b, dome, [8.03, 5.3, z], '#c3edbf', '#55978a')
+    spill(b, [8.03, 5.098, z], '#9de9ad', 8, 5.2, .36)
     for (const x of [-.87, .87]) {
       const factor = Math.sqrt(1 - (x / 2.5) ** 2)
       for (let k = 0; k < 8; k++) {
@@ -36,6 +37,11 @@ export const lab = structure('building.lab', (b) => {
   // A raised duct manifold and vent cowls serve the lower wing.
   for (const x of [-11.7, -9.5]) {
     b.bar(cream, [x, 4.67, -6.7], [x, 4.67, 5.3], .30, .30, 10)
+    const stackX = x < -10 ? -2.4 : -.23
+    const elbowZ = x < -10 ? -7.85 : -7.20
+    b.bar(cream, [x, 4.67, -6.7], [x + .52, 4.84, elbowZ], .30, .27)
+    b.bar(cream, [x + .52, 4.84, elbowZ], [stackX, 4.84, elbowZ], .27, .27)
+    b.bar(steel, [stackX, 4.84, elbowZ], [stackX, 5.32, -7.85], .30, .30)
     for (const z of [-5.9, 0, 4.7]) b.box(steel, [x, 4.38, z], [.84, .46, .29])
   }
   for (const x of [-2.4, -.23]) {
@@ -45,13 +51,17 @@ export const lab = structure('building.lab', (b) => {
   }
   for (const x of [-11.8, -8.55, -5.3, -2.05]) {
     b.box(steel, [x, 2.3, 9.55], [2.96, 1.42, .18])
-    b.box(glass, [x, 2.30, 9.68], [2.66, 1.12, .10])
+    glowingPane(b, new BoxGeometry(2.66, 1.12, .10), [x, 2.30, 9.68], '#588778', '#c4eab0')
+    b.box(sea, [x, 2.0, 9.75], [2.62, .055, .06])
+    spill(b, [x, 1.62, 9.67], '#c8ecac', 3.4, 2.9, .38, 'wall')
+    spill(b, [x, .373, 10.2], '#c8ecac', 3.4, 3.7, .41)
     b.box(pale, [x - .51, 2.3, 9.75], [.08, 1.13, .08])
     b.box(cream, [x, 3.24, 9.82], [3.10, .21, .73])
   }
   for (const z of [-7.9, -4.1, -.3, 3.5, 6.8]) {
     b.box(steel, [14.13, 2.7, z], [.17, 1.48, 2.77])
-    b.box(glass, [14.25, 2.7, z], [.10, 1.19, 2.53])
+    glowingPane(b, new BoxGeometry(.10, 1.19, 2.53), [14.25, 2.7, z], '#56897f', '#b7dbba')
+    b.box(sea, [14.32, 2.64, z + .43], [.06, 1.16, .055])
     b.lit('#b2ddc8', [14.312, 3.13, z], [.052, .13, 2.45])
     b.box(cream, [14.32, 3.57, z], [.73, .15, 2.88])
     b.box(iron, [-14.52, 1.74, z], [.12, .94, 1.78])
@@ -60,9 +70,11 @@ export const lab = structure('building.lab', (b) => {
   b.course(cream, [4.65, 1.97, 8.3], [6.28, 3.3, 4.14], .52)
   b.course(steel, [4.65, 3.71, 8.65], [7.16, .34, 5.32], .66)
   door(b, 4.65, 10.39, 1.84, 3.06)
-  sign(b.g, 4.82, .76, [4.65, 3.45, 11.34], 'HATCHERY', 'RESEARCH   /   KEEPER ACCESS')
+  litSign(b.g, 4.82, .76, [4.65, 3.45, 11.34], 'HATCHERY', 'RESEARCH   /   KEEPER ACCESS')
   for (const x of [1.54, 7.76]) {
     b.box(sea, [x, 1.98, 10.96], [.26, 3.34, .27])
+    halo(b, [x, 2.82, 11.22], '#ffe3a2', 1.9, .48)
+    spill(b, [x, .373, 11.42], '#ffce86', 3.3, 3.8, .56)
     b.lit('#ffe6a9', [x, 2.82, 11.13], [.21, .39, .1])
   }
   // Flood-curbed tunnel headhouse at the service end. The passage recedes beneath the lab.

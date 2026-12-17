@@ -3,6 +3,7 @@ import { type AssetName, assetSpec } from '../../contract/asset-names.ts'
 import type { AssetDef } from '../../contract/assets.ts'
 import { batch, block, clay, joint, part, rod, type Vec } from './forms.ts'
 import { disposeTree } from './materials.ts'
+import { buildingEmitter } from './practicals.ts'
 import { cream, foot, iron, mint, ochre, steel } from './palette.ts'
 
 export { cream, foot, iron, mint, ochre, steel }
@@ -84,6 +85,7 @@ export function structure(
   build: (b: Masonry) => void,
   bind?: Bind,
   lengths: Record<string, number> = {},
+  grainPerMetre = 48,
 ): AssetDef {
   const spec = assetSpec(name)
   const durations = new Map(Object.entries(lengths))
@@ -96,6 +98,7 @@ export function structure(
         const built = new T.Group()
         const finish = clay()
         // Fine-grained cast aggregate breaks up the broad concrete and enamel faces at eye height.
+        finish.customProgramCacheKey = () => `cast-aggregate-${grainPerMetre}`
         finish.onBeforeCompile = (shader) => {
           shader.vertexShader = 'varying vec3 castPosition;\n' + shader.vertexShader.replace(
             '#include <begin_vertex>',
@@ -104,12 +107,12 @@ export function structure(
           shader.fragmentShader = 'varying vec3 castPosition;\n' + shader.fragmentShader.replace(
             '#include <color_fragment>',
             `#include <color_fragment>
-          vec3 cell=floor(castPosition*48.);
+          vec3 cell=floor(castPosition*${grainPerMetre.toFixed(1)});
           float grain=fract(sin(dot(mod(cell,211.),vec3(17.13,53.71,37.49)))*15731.);
           diffuseColor.rgb*=mix(.89,1.035,grain);`,
           )
         }
-        const light = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+        const light = buildingEmitter()
         build(new Masonry(built, finish, light))
         batch(built)
         prototype = built
@@ -138,7 +141,15 @@ export function structure(
 }
 
 /** A thick wall with matching fracture plugs. The mouth retains its exposed aggregate edges. */
-export function fracture(b: Masonry, w: number, h: number, front: number, depth: number, color: string) {
+export function fracture(
+  b: Masonry,
+  w: number,
+  h: number,
+  front: number,
+  depth: number,
+  color: string,
+  window?: Outline,
+) {
   const rim: Outline = [
     [-.34, -.29],
     [-.47, -.10],
@@ -160,10 +171,13 @@ export function fracture(b: Masonry, w: number, h: number, front: number, depth:
   const hole: Outline = rim.map(([x, y]) => [x * w * .54, h * (.5 + y)])
   const shape = new T.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => new T.Vector2(x, y)))
   shape.holes.push(new T.Path(hole.map(([x, y]) => new T.Vector2(x, y))))
-  part(b.g, b.m, new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), color, [0, 0, front - depth])
-  const intact = b.group('intact')
-  intact.relief(color, hole, front, depth)
-  const wreck = b.group('wreck')
+  const intact = b.group('intact'), wreck = b.group('wreck')
+  const wall = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+  part(window ? wreck.g : b.g, b.m, wall, color, [0, 0, front - depth])
+  if (window) {
+    shape.holes = [new T.Path(window.map(([x, y]) => new T.Vector2(x, y)))]
+    part(intact.g, b.m, new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), color, [0, 0, front - depth])
+  } else intact.relief(color, hole, front, depth)
   for (const i of [1, 3, 5, 9, 11, 13]) {
     const [x, y] = hole[i]!
     const tip: Vec = [x * .87, y * .84 + .2, front + .3]

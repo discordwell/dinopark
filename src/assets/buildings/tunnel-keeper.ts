@@ -1,20 +1,19 @@
 import { MeshStandardMaterial } from 'three'
+import { fixturePools, halo } from '../kit/practicals.ts'
 import { cream, foot, iron, mint, ochre, steel, structure, tunnelSection } from '../kit/buildings.ts'
 
 export const keeperTunnel = structure('tunnel.keeper', (b) => {
-  // Bake the two warm lamp pools in bay-local coordinates, including the repeating joints.
-  const finish = b.m as MeshStandardMaterial, aggregate = finish.onBeforeCompile
-  finish.onBeforeCompile = function (shader, renderer) {
-    aggregate.call(this, shader, renderer)
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-      float dx=mod(castPosition.x+4.65,4.)-2.;
-      float d2=dx*dx+castPosition.z*castPosition.z+pow(castPosition.y-2.42,2.);
-      outgoingLight+=diffuseColor.rgb*vec3(1.1,.61,.27)/(1.+d2*.65);
-      #include <opaque_fragment>`,
-    )
-  }
+  const lamps = [-2.65, 1.35]
+  fixturePools(
+    b.m as MeshStandardMaterial,
+    lamps.map((x) => ({
+      pos: [x, 2.74, 0],
+      tint: '#ffca81',
+      reach: [1.48, 4.3, 2.9],
+      gain: 3.4,
+    })),
+    .26,
+  )
   const arch = (inset: number): [number, number][] => [
     [-1.75 + inset, .08],
     [-1.75 + inset, 2.09 - inset * .28],
@@ -37,11 +36,11 @@ export const keeperTunnel = structure('tunnel.keeper', (b) => {
     for (const x of [-3, -1, 1, 3]) b.box(steel, [x, .80, s * 1.50], [.09, .23, .18])
   }
   for (const y of [1.65, 1.87]) b.bar(iron, [-4, y, -1.45], [4, y, -1.45], .067)
-  for (const x of [-2.65, 1.35]) {
-    b.box(steel, [x, 2.62, 0], [.95, .22, .47])
-    b.lit('#ffd28c', [x, 2.44, 0], [.72, .22, .35])
-    for (let i = 0; i < 5; i++) b.box(iron, [x + (i - 2) * .17, 2.41, 0], [.035, .27, .40])
-    for (const z of [-.2, .2]) b.box(iron, [x, 2.29, z], [.81, .044, .045])
+  for (const x of lamps) {
+    b.box('#618582', [x, 2.81, 0], [.91, .10, .48])
+    b.lit('#ffe4ab', [x, 2.747, 0], [.76, .04, .35])
+    for (const offset of [-.29, .29]) b.box(steel, [x + offset, 2.738, 0], [.035, .048, .37])
+    halo(b, [x, 2.71, 0], '#ffd79c', .77, .32)
     b.box('#668e85', [x, 2.944, 0], [1.63, .06, 1.05])
     for (let i = 0; i < 4; i++) b.box(cream, [x + (i - 1.5) * .31, 2.986, 0], [.12, .028, .85])
   }
