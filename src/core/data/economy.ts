@@ -58,6 +58,11 @@ export const BONUS = {
   /** A stretch of more than this many quiet cells is a lull. */
   lullCells: 12,
   lullThrill: 3,
+  /**
+   * r27b (R85): thrill lost for each walk cell guests walk again, a spur's way back. A join that turns
+   * two spurs into a loop gives it back: small beside an animal, never needed to open.
+   */
+  walkBackThrill: 0.15,
 } as const
 
 /** r14, r15 */
@@ -151,6 +156,7 @@ export const CITE = {
   reveal: 25,
   finale: 26,
   lull: 27,
+  walkBack: 27,
   fear: 28,
   fearFit: 29,
   appeal: 30,
@@ -217,4 +223,5 @@ export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
   longWalk: 'long walk',
   turnedAway: 'turned away',
   order: 'order',
+  loop: 'no walking back',
 }

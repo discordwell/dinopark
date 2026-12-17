@@ -101,6 +101,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 25. A moment reached after five or more walk cells without a moment is a reveal and is worth 25% more.
 26. The last moment of the walk is the finale and is worth 50% more.
 27. Every stretch of more than 12 walk cells without a moment is a lull and costs 3 thrill.
+27b. **(R85.)** Every walk cell guests walk again (a spur's way back, rule 118, and the cell it leaves from) costs 0.15 thrill (`BONUS.walkBackThrill`).
 28. A moment's fear is the species' menace times its proximity fear times its fence fear, 20% more on a deck, and the park's fear is the mean of its three scariest moments. *(Amended, R84: the three scariest animals, each at its scariest moment. A second look at the same animal is not a second scare, so a platform and a deck at one tyrannosaur no longer fill two of the three and push the owner's raptors into "too scary".)*
 29. Guests want fear from 4 to 7; each point below 4 costs 10% of appeal, each point above 7 costs 15%, and appeal never falls below 40% of thrill.
 30. Appeal is the park's thrill times that fear fit.
@@ -254,6 +255,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 122. The advisor leads Series A only to two thirds of the IPO gate (`ADVISOR_PLAN.firstAimShare`), counted as in rule 112; the last third is the player's. Between day 3 and day 4, with Series B paid, it says the money is the player's and names no move (`STEP_LINES.yours`). The bridge round, after a miss, leads to 1.2 times the gate as before (rules 110, 112).
 123. While the advisor asks for animals it asks first for its own taste, the owner's `expect` line, in order: raptors, then a diplodocus, each when the park lacks it, the money allows it and it adds value (`ADVISOR_TASTE`); otherwise the animal worth the most, as before (rule 110). A good pick, not the best: the most dangerous park is still worth more.
 124. The advisor asks for at most one feeding deck and one second platform on a pen, and asks for a lighter fence by the fence it goes to, so it never says the same line twice running.
+125. **(R85.)** A spur is the walk's out-and-back stretch to a viewing point: its tip is a dead end, a walk cell whose two neighbours in the walk are the same cell. A loop is a way round that retraces nothing. Cells laid with the walk tool between two cells of a finished walk (each end beside a walk cell; `extendWalk`) join them: the walk is laid again over its old steps and the new cells, the shortest way from where it starts to each stop in the stops' order (a glass tunnel end to end, as it was walked) and home (src/core/park/loop.ts, `joinedWalk`). A join is refused, as cells off the walk's end are, when the new walk would leave out any cell of the old walk or of the join. The new cells are paid as path. The hand shows the join's change in value before the click, with cause "no walking back" (`loop`) when guests walk fewer cells again (rule 27b). A join is never needed to open.
 
 ## 3. The numbers
 
@@ -308,6 +310,7 @@ Part and building costs are in table 3.6.
 | Habitat pen | visibility ×0.8 | – |
 | Novelty, 1st / 2nd / 3rd and later moment of a species | ×1 / ×0.5 / ×0.25 | – |
 | Lull (each stretch of 13 or more quiet cells) | −3 thrill | – |
+| A walk cell walked again (R85, rule 27b) | −0.15 thrill | U |
 
 All [J]. A ridge viewing point may stand at gap 3, which counts as far (rule 20). A
 glass tunnel takes neither fence row (rule 22).

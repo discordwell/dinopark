@@ -11,6 +11,7 @@ import { applyCommand, checkCommand, eachCost } from '../park/commands.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { neighbours, penCells } from '../park/footprint.ts'
 import { walkCheck } from '../park/facts.ts'
+import { walkedAgain } from '../park/loop.ts'
 import type { Exhibit } from './moments.ts'
 import { ipoShare } from './funding.ts'
 import { rateWith } from './rate.ts'
@@ -96,7 +97,9 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
       return change(viewCause(before, next, deltaM > 0))
     case 'extendWalk':
     case 'trimWalk':
-      return change(next.lulls.length > before.lulls.length ? 'longWalk' : 'price')
+      if (next.lulls.length > before.lulls.length) return change('longWalk')
+      // R85: a join that saves the guests a walk back.
+      return change(isWhole && walkedAgain(after.walk) < walkedAgain(park.walk) ? 'loop' : 'price')
     case 'orderStops':
       return change('order')
     // R39: a seat by the headline is worth the seat's share at the bell; leaving it costs that.

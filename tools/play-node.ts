@@ -35,6 +35,7 @@ import { seedOf } from '../src/core/ids.ts'
 import { ratePark } from '../src/core/ratings/rate.ts'
 import { shownValue } from '../src/core/ratings/shown.ts'
 import { walkCheck } from '../src/core/park/facts.ts'
+import { walkedAgain } from '../src/core/park/loop.ts'
 import { FUNDING } from '../src/core/data/economy.ts'
 import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
 import { seriesBToSpend, sirenCostsM } from '../src/core/ratings/funding.ts'
@@ -366,6 +367,9 @@ interface ArcRun {
   readonly consoleMinutes: number
   readonly pens: number
   readonly walkCells: number
+  /** R85: walk cells walked again at the bell (spurs' ways back), and the joins that made a loop. */
+  readonly walkedAgain: number
+  readonly loops: number
   readonly views: number
   readonly profitAYearM: number
   readonly night: { readonly minutes: number; readonly relays: number; readonly tourCells: number; readonly publicCells: number; readonly animals: number; readonly ending: string | null } | null
@@ -415,6 +419,7 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
   const dayStretches: number[] = []
   const bells: { valueM: number; outcome: string; pastContainLine: boolean }[] = []
   let largestMove = { deltaM: 0, kind: 'none' }
+  let loops = 0
   let open: { name: string; commands: number; clicks: number; cashIn: number; spent: number } | null = null
   let ticks = 0
   let inputs = 0
@@ -464,6 +469,7 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
         // R76: a move that finishes a walk the gauge showed as pending was announced; it is not ordinary.
         const announced = before.pendingM !== null && walkCheck(next.state.park).ok
         const deltaM = shownValue(next.state.park, next.state.risk).valueM - before.valueM
+        if (command.kind === 'extendWalk' && walkCheck(next.state.park).ok && walkedAgain(next.state.park.walk) < walkedAgain(state.park.walk)) loops++
         if (!announced && Math.abs(deltaM) > Math.abs(largestMove.deltaM)) largestMove = { deltaM, kind: command.kind }
       }
       if ('park' in next.state) {
@@ -509,6 +515,8 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
     consoleMinutes: ticks / TICK_HZ / 60,
     pens: park?.pens.length ?? 0,
     walkCells: new Set(park?.walk ?? []).size,
+    walkedAgain: walkedAgain(park?.walk ?? []),
+    loops,
     views: park?.views.length ?? 0,
     profitAYearM: 'park' in state ? ratePark(state.park, state.risk).profitM : 0,
     night,
@@ -531,7 +539,7 @@ function reportArc(all: readonly ArcRun[]): void {
       console.log(`  ${name} (${rs.length} runs): commands ${med((x) => x.commands)}, clicks ${med((x) => x.clicks)}, minutes ${f1(median(rs.map((x) => x.clicks / BUILDER_CLICKS_A_MINUTE)))}, cash in ${m(median(rs.map((x) => x.cashInM)))}, spent ${m(median(rs.map((x) => x.spentM)))}, value after ${m(median(rs.map((x) => x.endValueM)))}`)
     }
     const at = (f: (r: ArcRun) => number): string => `${f1(median(runs.map(f)))} (p10 ${f1(quantile(runs.map(f), 0.1))}, p90 ${f1(quantile(runs.map(f), 0.9))})`
-    console.log(`  at the bell: pens ${at((r) => r.pens)}, walk cells ${at((r) => r.walkCells)}, views ${at((r) => r.views)}, profit a year ${at((r) => r.profitAYearM)}M; first bell ${m(median(runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM] : []))))}`)
+    console.log(`  at the bell: pens ${at((r) => r.pens)}, walk cells ${at((r) => r.walkCells)} (walked again ${at((r) => r.walkedAgain)}, loops made ${at((r) => r.loops)}), views ${at((r) => r.views)}, profit a year ${at((r) => r.profitAYearM)}M; first bell ${m(median(runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM] : []))))}`)
     console.log(`  minutes: console ${at((r) => r.consoleMinutes)}, all (builder clicks / ${BUILDER_CLICKS_A_MINUTE} + console + cards) ${at(minutesOf)}; building rounds ${at((r) => r.rounds.length)}`)
     const firstBells = runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM / FUNDING.ipoGateM] : []))
     const contain = runs.filter((r) => r.bells.some((b) => b.pastContainLine)).length

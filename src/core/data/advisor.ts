@@ -92,6 +92,13 @@ export const ADVISOR_PLAN = {
 } as const
 
 /**
+ * R85: the sprawling first-timer's habit once it chooses for itself: a dead end of the walk at most
+ * `maxCells` of free ground from a part of the walk farther round, it joins to it when the hand shows
+ * that gains, weighing the nearest `perDeadEnd` such parts.
+ */
+export const SPRAWLING_JOIN = { maxCells: 8, perDeadEnd: 3 } as const
+
+/**
  * R75, the owner's `expect` line: the advisor's own taste. While it asks for animals it asks for
  * these first, in this order, whenever one is affordable and adds value: a good pick, not the best
  * one (the most dangerous park is still worth more, "But you're the boss!").
