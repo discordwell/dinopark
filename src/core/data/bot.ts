@@ -15,6 +15,6 @@ export const BOT = {
   useRangeShare: 0.6,
   /** Facing within this, radians, counts as aimed for a throw. */
   aimToleranceRadians: 0.05,
-  /** Above this skill the bot chooses contain when offered (r92). */
-  containSkill: 0.5,
+  /** The walking cost of a nav cell the bot keeps out of (the headline's pen on the contain walk). */
+  avoidCost: 20,
 } as const

@@ -11,6 +11,7 @@ import { FENCES } from '../data/parts.ts'
 import { DEMO_WALK_WARNING, PEN_WALK, RISK } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { penCells } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -104,6 +105,9 @@ describe('the breach world', () => {
     expect(keyed(lit, 'relay:0')?.clip).toBe('on')
     expect(keyed(lit, 'beacon:0')?.clip).toBe('on')
     expect(keyed(lit, 'building:strongpoint')?.clip).toBe('open')
+    for (const view of [dark, lit]) for (const lamp of view.lamps) {
+      expect(keyed(view, lamp.key)).toMatchObject({ asset: 'prop.lamp', clip: lamp.on ? 'on' : 'dead' })
+    }
     expect(lit.lamps.filter((l) => l.on).length).toBeGreaterThan(dark.lamps.filter((l) => l.on).length)
   })
 
@@ -146,7 +150,7 @@ describe('the breach world', () => {
   test('r69: held pens stand fenced by tier with a closed gate; loose pens leave broken bays and an open gate', () => {
     const [loose, held] = park.pens
     if (!loose || !held) throw new Error('the fixture park has two pens or more')
-    const animals = park.pens.map((p) => ({ pen: p.id, species: p.species, state: p.id === loose.id ? ('loose' as const) : ('held' as const), cause: null }))
+    const animals = park.pens.map((p) => ({ pen: p.id, species: p.species, state: p.id === loose.id ? ('loose' as const) : ('held' as const), cause: { kind: 'fence' as const, pen: p.id }, cells: penCells(p) }))
     const s = breachScenery({ ...level, animals }, park)
     const of = (pen: number) => s.entities.filter((e) => e.key.startsWith(`pen:${pen}:`))
     expect(of(held.id).some((e) => e.asset === FENCES[held.tier].asset)).toBe(true)
@@ -156,10 +160,10 @@ describe('the breach world', () => {
     expect(of(loose.id).find((e) => e.asset === 'gate.pen')?.clip).toBe('open')
   })
 
-  test('the scenery puts a station and its regulation sign at every station, and a lamp along the walk', () => {
+  test('the scenery puts a station and its regulation sign at every station', () => {
     const s = breachScenery(level, park)
     const assets = new Set(s.entities.map((e) => e.asset))
-    for (const a of ['station.security', 'prop.sign.regulation', 'prop.lamp', 'building.bunker', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+    for (const a of ['station.security', 'prop.sign.regulation', 'building.bunker', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
   })
 })
 

@@ -227,7 +227,8 @@ describe('the animals (r61, r68 to r72)', () => {
     const loose = generateWithDraws(park, linearRisk, seed, { ties: [0.3] })
     const held = generateWithDraws(park, linearRisk, seed, { ties: [0.7] })
     expect(loose.animals.find((a) => a.pen === penId(0))).toMatchObject({ state: 'loose', cause: { kind: 'fence', pen: penId(0) } })
-    expect(held.animals.find((a) => a.pen === penId(0))).toMatchObject({ state: 'held', cause: null })
+    // A held animal's cause is its fence (contract change by the gameplay integrator: every hit names a cause, r87).
+    expect(held.animals.find((a) => a.pen === penId(0))).toMatchObject({ state: 'held', cause: { kind: 'fence', pen: penId(0) } })
   })
 
   test('r68: a velociraptor gets out on a tie without a roll', () => {

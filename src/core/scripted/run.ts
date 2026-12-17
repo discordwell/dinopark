@@ -30,6 +30,31 @@ export interface RunResult {
   readonly log: readonly string[]
   /** Inputs the act refused (each replaced by a legal one); a scripted player should send none. */
   readonly refusals: number
+  /** How often each event fired, by kind and, where it has one, its sub-kind (`hit:scatter`, `strikeEnd:flare`). */
+  readonly counts: Readonly<Record<string, number>>
+}
+
+/** The tally key of an event: its kind, and the detail that tells two of a kind apart. */
+function tallyKeys(event: GameEvent): string[] {
+  switch (event.kind) {
+    case 'hit':
+      return [event.kind, `hit:${event.hit.cause.kind}`, `hit:${event.hit.takenBy === 'player' ? 'player' : 'member'}${event.hit.died ? ':died' : ':lived'}`, `hit:by:${event.by === 'headline' ? 'headline' : 'animal'}`]
+    case 'strikeEnd':
+      return [event.kind, `strikeEnd:${event.why}`]
+    case 'ended':
+      return [event.kind, `ended:${event.ending}`]
+    case 'walkStarted':
+      return [event.kind, `walkStarted:${event.purpose}`]
+    case 'dispatched':
+      return [event.kind, `dispatched:${event.rounds}`]
+    case 'actChanged':
+      return [event.kind, `actChanged:${event.from}->${event.to}`]
+    case 'footstep':
+    case 'holdProgress':
+      return []
+    default:
+      return [event.kind]
+  }
 }
 
 /** The persona's input for any act; null when its plan has nothing the act accepts. */
@@ -54,7 +79,7 @@ export function personaInput(state: GameState, persona: Persona): GameInput | nu
     case 'ipo':
       return { act: 'ipo', input: { kind: 'continue' } }
     case 'breach':
-      return { act: 'breach', input: nextBreachInput(state, plan.skill) }
+      return { act: 'breach', input: nextBreachInput(state, plan.skill, plan.atStrongpoint) }
     case 'ending':
       return null
   }
@@ -131,8 +156,15 @@ export function runToEnd(options: RunOptions): RunResult {
   let inputs = 0
   let refusals = 0
   const ticks = { operations: 0, breach: 0 }
+  const counts: Record<string, number> = {}
   while (state.act !== 'ending' && inputs < options.maxInputs) {
-    let input = scriptedInput(state, options.persona)
+    const own = personaInput(state, options.persona)
+    if (own === null) {
+      // The builder has no step the act accepts: its park does not fit this site, or it cannot open.
+      log.push(`${state.act}: the ${options.persona} plan has nothing the act accepts; stopped`)
+      break
+    }
+    let input = own
     let next = advanceGame(state, input)
     if (!next.ok) {
       refusals++
@@ -145,9 +177,14 @@ export function runToEnd(options: RunOptions): RunResult {
     }
     if (state.act === 'operations') ticks.operations++
     if (state.act === 'breach') ticks.breach++
+    if (state.act === 'breach' && next.state.act === 'breach' && next.state.breach.player.underground !== null && state.breach.player.underground === null) {
+      counts.underground = (counts.underground ?? 0) + 1
+    }
     const t = state.act === 'operations' ? ` ${clock(ticks.operations)}` : state.act === 'breach' ? ` ${clock(ticks.breach)}` : ''
     for (const event of next.events) {
-      const line = describe(next.state, event)
+      for (const key of tallyKeys(event)) counts[key] = (counts[key] ?? 0) + 1
+      // Where it happened: before the tick, since a reload moves the player back to the save.
+      const line = describe(event.kind === 'hit' ? state : next.state, event)
       if (line) log.push(`[${state.act}${t}] ${line}`)
     }
     state = next.state
@@ -161,5 +198,5 @@ export function runToEnd(options: RunOptions): RunResult {
         card.fates.map((f) => `${f.name} ${f.fate}`).join(', '),
     )
   }
-  return { final: state, ended: state.act === 'ending', inputs, ticks, log, refusals }
+  return { final: state, ended: state.act === 'ending', inputs, ticks, log, refusals, counts }
 }

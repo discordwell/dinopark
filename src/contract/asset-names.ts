@@ -23,7 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
-  | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'eat' | 'charge' | 'leap'
+  | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic'
   | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn'
 
@@ -37,28 +37,28 @@ export interface AssetSpec {
 }
 
 const ANIMAL_CLIPS = ['idle', 'walk', 'run', 'attack', 'roar', 'death'] as const
-const PACK_CLIPS = ['idle', 'walk', 'run', 'attack', 'leap', 'eat', 'death'] as const
+const PACK_CLIPS = ['idle', 'walk', 'run', 'attack', 'leap', 'eat', 'stunned', 'death'] as const
 const PERSON_CLIPS = ['idle', 'walk', 'run', 'death'] as const
 const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
   { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: ANIMAL_CLIPS, what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
-  { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
-  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
-  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
+  { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
+  { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
+  { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
   { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: PACK_CLIPS, what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
   { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: PACK_CLIPS, what: 'Velociraptor, the clever pack runner: two fodder packs that jump at you in the breach.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: PACK_CLIPS, what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
-  { name: 'fp.hands', size: [0.6, 0.4, 0.7], pivot: 'eye', clips: ['idle', 'walk', 'run', 'interact', 'throw'], what: "The player's gloved hands in first person, in the pen walks and the breach." },
-  { name: 'fp.rifle', size: [0.12, 0.25, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
-  { name: 'fp.flare', size: [0.05, 0.05, 0.3], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
-  { name: 'person.detail', size: [0.6, 1.8, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
-  { name: 'person.guest', size: [0.55, 1.7, 0.35], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
-  { name: 'person.keeper', size: [0.55, 1.75, 0.35], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
-  { name: 'person.founder', size: [0.55, 1.8, 0.35], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the pen walks and the breach." },
+  { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
+  { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
+  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
+  { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
+  { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },
@@ -102,15 +102,15 @@ export const ASSETS = [
 
   // Relays and lights in the breach.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
-  { name: 'prop.lamp', size: [0.5, 7, 0.5], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
+  { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
-  { name: 'prop.sign.regulation', size: [2, 2.4, 0.2], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
-  { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.2], pivot: 'base', clips: [], what: 'Exhibit sign naming the species at a viewing point.' },
-  { name: 'prop.bench', size: [2, 0.9, 0.6], pivot: 'base', clips: [], what: 'Bench along the walk.' },
+  { name: 'prop.sign.regulation', size: [2, 2.4, 0.42], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
+  { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.8], pivot: 'base', clips: [], what: 'Habitat field plate at a viewing point overlooking the animals.' },
+  { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
-  { name: 'prop.debris', size: [3, 1, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
+  { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   { name: 'prop.flare', size: [0.05, 0.05, 0.3], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
   { name: 'prop.jeep', size: [2, 2, 4.5], pivot: 'base', clips: [], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
@@ -125,9 +125,9 @@ export const ASSETS = [
   { name: 'fx.stun', size: [2, 2, 2], pivot: 'centre', clips: ['fire'], what: 'Stun-round burst on the console map.' },
 
   // Markers drawn in the builder and on the console.
-  { name: 'marker.team', size: [3, 3, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
-  { name: 'marker.incident', size: [6, 6, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
-  { name: 'marker.relay', size: [2, 8, 2], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
+  { name: 'marker.team', size: [3, 0.7, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
+  { name: 'marker.incident', size: [6, 0.8, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
+  { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
 
   // Development.
   { name: 'demo.crate', size: [0.8, 0.8, 0.8], pivot: 'base', clips: [], what: 'The asset viewer demo crate; the placeholder shell shows it until the screens land.' },

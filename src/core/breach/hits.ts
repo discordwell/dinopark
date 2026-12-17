@@ -5,6 +5,7 @@
  */
 import type { AnimalTickResult, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { MemberId } from '../../contract/ids.ts'
 import { DETAIL_BREACH } from '../data/breach.ts'
 
 /** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
@@ -41,7 +42,22 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
 export const playerDied = (before: BreachState, after: BreachState): boolean =>
   after.hits.slice(before.hits.length).some((h) => h.takenBy === 'player')
 
-/** r86: restore the save (the snapshot whole), keep hits and add a reload. */
+/**
+ * r86: restore the save, keep hits and add a reload. The dead stay dead (r84, r94): a member who
+ * died for you after the save does not come back with it, so the card's fates agree with its
+ * deaths. "What you had there" is rounds, flares, where you stood and the world.
+ */
 export function reload(state: BreachState): BreachState {
-  return { ...state, ...state.save.snapshot, reloads: state.reloads + 1, holding: null }
+  const snapshot = state.save.snapshot
+  const dead = [...snapshot.dead, ...state.dead.filter((m) => !snapshot.dead.includes(m))]
+  const alive = (m: MemberId): boolean => !dead.includes(m)
+  return {
+    ...state,
+    ...snapshot,
+    dead,
+    withYou: snapshot.withYou.filter(alive),
+    waiting: snapshot.waiting.map((w) => ({ ...w, members: w.members.filter(alive) })),
+    reloads: state.reloads + 1,
+    holding: null,
+  }
 }
