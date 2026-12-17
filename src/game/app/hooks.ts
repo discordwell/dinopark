@@ -141,7 +141,7 @@ const PITCH_LIMIT = Math.min(PLAYER.pitchLimit, PEN_WALK.maxPitch)
  * before the last tick (`then`) to the player now, and the mouse look not yet ticked is added, so
  * walking and looking move every frame instead of every tick.
  */
-function betweenTicks(view: ScreenView | null, then: PlayerState | null, now: PlayerState | null, look: { yaw: number; pitch: number }, alpha: number): ScreenView | null {
+export function betweenTicks(view: ScreenView | null, then: PlayerState | null, now: PlayerState | null, look: { yaw: number; pitch: number }, alpha: number): ScreenView | null {
   if (view?.screen !== 'firstPerson') return view
   const { camera } = view.view
   const lag = then && now && Math.hypot(now.at.x - then.at.x, now.at.z - then.at.z) < JUMP_METRES ? 1 - alpha : 0
