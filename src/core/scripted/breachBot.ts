@@ -201,18 +201,57 @@ function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, goal: Ve
   let k = navIndex(nav, from)
   if (k < 0) return goal
   if (!Number.isFinite(field[k] as number)) {
+    // Pressed against a wall, the player's own nav cell is blocked: step out to the nearest open
+    // cell, which is on the player's side of the wall, rather than the lowest one, which may not be.
     const reachable = around(nav, k, 2).filter((m) => Number.isFinite(field[m] as number))
     if (reachable.length === 0) return goal
-    k = reachable.reduce((a, b) => ((field[a] as number) <= (field[b] as number) ? a : b))
+    const d = (m: number): number => distance(navCentre(nav, m), from)
+    k = reachable.reduce((a, b) => (d(a) < d(b) || (d(a) === d(b) && (field[a] as number) <= (field[b] as number)) ? a : b))
     return navCentre(nav, k)
   }
+  // Down the field, then aim at the farthest of the next few cells the player can walk straight to.
+  let aim = navCentre(nav, k)
   for (let step = 0; step < BOT.lookaheadNavCells; step++) {
     let best = k
-    for (const m of around(nav, k, 1)) if ((field[m] as number) < (field[best] as number)) best = m
-    if (best === k) return goal
+    for (const m of steps(nav, k)) if ((field[m] as number) < (field[best] as number)) best = m
+    if (best === k) return clearLine(nav, from, goal) ? goal : aim
     k = best
+    const centre = navCentre(nav, k)
+    if (step > 0 && !clearLine(nav, from, centre)) break
+    aim = centre
   }
-  return navCentre(nav, k)
+  return aim
+}
+
+/** The cells one move from `k`: four ways, and diagonals only past two open cells (as the field was built). */
+function steps(nav: NavGrid, k: number): number[] {
+  const { cols, rows, blocked } = nav
+  const i = k % cols
+  const j = (k - i) / cols
+  const west = i > 0 && !blocked[k - 1]
+  const east = i < cols - 1 && !blocked[k + 1]
+  const north = j > 0 && !blocked[k - cols]
+  const south = j < rows - 1 && !blocked[k + cols]
+  const out: number[] = []
+  if (west) out.push(k - 1)
+  if (east) out.push(k + 1)
+  if (north) out.push(k - cols)
+  if (south) out.push(k + cols)
+  if (north && west) out.push(k - cols - 1)
+  if (north && east) out.push(k - cols + 1)
+  if (south && west) out.push(k + cols - 1)
+  if (south && east) out.push(k + cols + 1)
+  return out
+}
+
+/** Whether every nav cell under the segment, sampled at a quarter cell, is open. */
+function clearLine(nav: NavGrid, a: Vec2, b: Vec2): boolean {
+  const n = Math.ceil((distance(a, b) / nav.cellSize) * 4)
+  for (let s = 1; s <= n; s++) {
+    const k = navIndex(nav, { x: a.x + ((b.x - a.x) * s) / n, z: a.z + ((b.z - a.z) * s) / n })
+    if (k < 0 || nav.blocked[k]) return false
+  }
+  return true
 }
 
 // ---------------------------------------------------------------- the bot
@@ -334,13 +373,11 @@ function contain(act: BreachAct): FirstPersonInput {
 /**
  * One tick of the breach. Pure: the same state and skill give the same input (aim error is drawn
  * from the level's seed and the tick). `skill` (0.3 to 0.7) sets aim and caution: a careful
- * player refills sooner and chooses escape; one above 0.5 chooses contain when offered.
+ * player refills sooner. `atStrongpoint` is the choice it makes there when contain is offered (r92).
  */
-export function nextBreachInput(act: BreachAct, skill: number): FirstPersonInput {
+export function nextBreachInput(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape'): FirstPersonInput {
   const { level, breach: b } = act
-  if (b.phase === 'atStrongpoint') {
-    return { ...IDLE_INPUT, choose: level.ending.containOffered && skill > BOT.containSkill ? 'contain' : 'escape' }
-  }
+  if (b.phase === 'atStrongpoint') return { ...IDLE_INPUT, choose: level.ending.containOffered ? atStrongpoint : 'escape' }
 
   const stations = [...level.stations.map((s) => s.cell), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
 

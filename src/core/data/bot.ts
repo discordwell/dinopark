@@ -15,6 +15,4 @@ export const BOT = {
   useRangeShare: 0.6,
   /** Facing within this, radians, counts as aimed for a throw. */
   aimToleranceRadians: 0.05,
-  /** Above this skill the bot chooses contain when offered (r92). */
-  containSkill: 0.5,
 } as const
