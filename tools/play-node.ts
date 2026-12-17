@@ -26,7 +26,8 @@ import { SPECIES } from '../src/core/data/species.ts'
 import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { ratePark } from '../src/core/ratings/rate.ts'
-import { nextFirstTimerInput } from '../src/core/scripted/firstTimerBot.ts'
+import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
+import { seriesBToSpend } from '../src/core/ratings/funding.ts'
 import { FOLLOWERS, PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
 import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
 
@@ -389,6 +390,9 @@ function playerInput(state: GameState, who: Player): GameInput | null {
     const input = nextFirstTimerInput(state, FOLLOWERS[follower].follower)
     return input && ({ act: state.act, input } as GameInput)
   }
+  // R75: the first-timer spends Series B by the hand, as it chose in Series A.
+  const spend = state.act === 'operations' && seriesBToSpend(state) ? seriesBCommand(state, FOLLOWERS[follower].follower) : null
+  if (spend !== null) return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'rebuild', command: spend } } } }
   return personaInput(state, follower)
 }
 

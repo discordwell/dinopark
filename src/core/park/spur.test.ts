@@ -7,10 +7,9 @@
 import { describe, expect, it } from 'vitest'
 import type { BuildAct, GameState } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { PARTS, WALK_SPUR } from '../data/parts.ts'
+import { PARTS } from '../data/parts.ts'
 import { advanceGame, newGame } from '../game.ts'
-import { SITE } from '../data/scale.ts'
-import { cellX, cellY, seedOf } from '../ids.ts'
+import { seedOf } from '../ids.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { advisorLine, penCorner } from '../scripted/followerBot.ts'
 import { personaInput } from '../scripted/run.ts'
@@ -51,7 +50,6 @@ describe('R75: a viewing point off a finished walk brings its own spur', () => {
     expect(cell).toBeDefined()
     const spur = spurTo(park, cell as SiteCell)
     if (spur === null) throw new Error('no spur')
-    expect(spur.cells.length).toBeLessThanOrEqual(WALK_SPUR.maxCells)
     const command = { kind: 'placeView', view: 'platform', pen: pen.id, cell: cell as SiteCell } as const
     const check = checkCommand(park, placed.risk, command, 'seriesA')
     expect(check.ok).toBe(true)
@@ -75,13 +73,9 @@ describe('R75: a viewing point off a finished walk brings its own spur', () => {
     expect(shown.ghost?.spur).toEqual(spur.cells)
   })
 
-  it('a cell farther from the walk than a spur reaches, or a walk not yet finished, still says the walk must reach it', () => {
+  // R78 (2026-12-17) took the six-cell cap away: a spur reaches any cell free ground leads to.
+  it('a walk being laid by hand and not yet finished still says the walk must reach it', () => {
     const act = finishedPark()
-    const far = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).find((c) =>
-      act.park.walk.every((w) => Math.abs(cellX(w) - cellX(c)) + Math.abs(cellY(w) - cellY(c)) > WALK_SPUR.maxCells + 1),
-    )
-    expect(far).toBeDefined()
-    expect(spurTo(act.park, far as SiteCell)).toBeNull()
     expect(spurTo({ ...act.park, walk: act.park.walk.slice(0, -1) }, act.park.walk[0] as SiteCell)).toBeNull()
   })
 })

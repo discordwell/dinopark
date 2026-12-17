@@ -307,6 +307,8 @@ export interface PenPlan {
   readonly watched: boolean
   /** R39: watched, and the seat found the defect it hid (r17) and had it fixed. */
   readonly defectFound: boolean
+  /** R78: no moment on the walk sees it yet: the map names it as unseen. */
+  readonly unseen: boolean
   /** The key of the pen's animal among the entities. */
   readonly animal: string
 }
@@ -322,7 +324,10 @@ export interface WalkMarker {
 
 export interface BuilderView {
   readonly act: ActName
+  /** The round, as the screen's round table names it; Series B (R75) shows as a build round, 'seriesA', with its own `roundName`. */
   readonly round: 'seed' | 'seriesA' | 'bridge' | 'betweenDays'
+  /** R75: the round's name for the top bar ('Series B' in the round after day three). */
+  readonly roundName: string
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[]; readonly cellWorldMetres: number }
   /** Everything placed, as 3D entities for the top-down rig. */
   readonly entities: readonly EntityView[]

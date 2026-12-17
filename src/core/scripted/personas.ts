@@ -34,9 +34,14 @@ export interface PersonaPlan {
   readonly atStrongpoint: 'contain' | 'escape'
   /** R27: pens (indexes into `park.pens`) it digs a keeper tunnel to from the lab (r16), beyond section 8's map. */
   readonly keeperTunnels?: readonly number[]
+  /**
+   * R75: how it spends Series B, once its own plan is built: by the hand, weighed by this taste
+   * (src/core/scripted/firstTimerBot.ts), or not at all (null or absent: it opens as it stands).
+   */
+  readonly seriesB?: 'daring' | 'careful' | null
 }
 
-const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], seat: PersonaPlan['seat'], skill: number, atStrongpoint: 'contain' | 'escape', keeperTunnels: readonly number[] = []): PersonaPlan => {
+const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds'], seat: PersonaPlan['seat'], skill: number, atStrongpoint: 'contain' | 'escape', seriesB: PersonaPlan['seriesB'], keeperTunnels: readonly number[] = []): PersonaPlan => {
   return {
     persona,
     park,
@@ -47,6 +52,7 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
     skill,
     atStrongpoint,
     keeperTunnels,
+    seriesB,
   }
 }
 
@@ -60,11 +66,13 @@ const plan = (persona: Persona, park: ParkPlan, rounds: StandingOrders['rounds']
  * knows the night starts in the seat, stays in the one its plan put down, so its keeper tunnel still saves it a walk.
  */
 export const PERSONA_PLANS: Readonly<Record<PlanPersona, PersonaPlan>> = {
-  careful: plan('careful', CAREFUL, 'stun', 'far', 0.3, 'escape'),
-  thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 'near', 0.5, 'contain'),
+  // R75: the careful player keeps its Series B in the bank, so its park can still miss the bell; the
+  // other two spend it on what scares guests most.
+  careful: plan('careful', CAREFUL, 'stun', 'far', 0.3, 'escape', null),
+  thrillSeeker: plan('thrillSeeker', THRILL_SEEKER, 'stun', 'near', 0.5, 'contain', 'daring'),
   // R27: one scripted park builds a keeper tunnel, so the underground is played: the twist-aware
   // player digs one from the lab to its T. rex pen, a way under its headline's ground.
-  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 'stay', 0.7, 'escape', [2]),
+  twistAware: plan('twistAware', TWIST_AWARE, 'stunUnlessStrength3', 'stay', 0.7, 'escape', 'daring', [2]),
 }
 
 /** How a player answers the console and plays the breach, whoever built the park. */

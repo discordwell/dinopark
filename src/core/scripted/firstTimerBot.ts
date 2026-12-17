@@ -7,7 +7,7 @@
  * advisor's line for a pen nobody sees, or for what the main button still needs).
  */
 import type { BuilderCommand, BuildRound } from '../../contract/builder.ts'
-import type { BuildAct, BuilderInput, SeedAct } from '../../contract/game.ts'
+import type { BuildAct, BuilderInput, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { applyCommand, checkCommand } from '../park/commands.ts'
@@ -19,7 +19,7 @@ import { advisorLine, followLine, penCorner, type FollowerPlan } from './followe
 const roundOf = (state: SeedAct | BuildAct): BuildRound => (state.act === 'seed' ? 'seed' : state.round)
 
 /** The advisor's lines that only say the park can open: past them, the first-timer chooses. */
-const OPEN_LINES: ReadonlySet<string> = new Set(['open', 'short'])
+const OPEN_LINES: ReadonlySet<string> = new Set(['open', 'short', 'yours'])
 
 /** One move the first-timer weighs: the command and what the hand shows for it. */
 export interface HandChoice {
@@ -135,6 +135,22 @@ export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan,
 
 const OPEN: BuilderCommand = { kind: 'openPark' }
 const ok = (state: SeedAct | BuildAct, command: BuilderCommand): boolean => checkCommand(state.park, state.risk, command, roundOf(state)).ok
+
+/**
+ * R75: what a player spends Series B on between day three and day four (r56's rebuild): a platform
+ * for a pen nobody sees yet, as the advisor would ask, else the move the hand shows is worth most
+ * by `taste`; null when nothing affordable adds value or the console refuses it.
+ */
+export function seriesBCommand(state: OperationsAct, plan: FollowerPlan, taste: Taste = byTheNumber): BuilderCommand | null {
+  // Between days a part costs what it cost in Series A (rule 56), so the hand is read as in Series A.
+  const asBuilt: BuildAct = { version: 1, act: 'build', seed: state.seed, park: state.park, risk: state.risk, round: 'seriesA' }
+  const seen = new Set(state.park.views.map((v) => v.pen))
+  const unseen = state.park.pens.find((p) => !seen.has(p.id))
+  const told = unseen ? followLine(asBuilt, { key: `view:${unseen.id}`, text: '' }, plan) : null
+  // Only the platform itself: between days a hand-laid walk is not touched.
+  const command = unseen ? (told?.kind === 'placeView' ? told : null) : (bestByHand(asBuilt, taste)?.command ?? null)
+  return command !== null && checkCommand(state.park, state.risk, command, 'betweenDays').ok ? command : null
+}
 
 /** The first-timer's next input, when the act accepts it; null otherwise. */
 export function nextFirstTimerInput(state: SeedAct | BuildAct, plan: FollowerPlan, taste: Taste = byTheNumber): BuilderInput | null {

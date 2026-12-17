@@ -49,7 +49,7 @@ export interface KeeperTunnel {
 
 /** Later rounds append (O28). */
 export interface FundingRound {
-  readonly kind: 'seed' | 'seriesA' | 'bridge'
+  readonly kind: 'seed' | 'seriesA' | 'seriesB' | 'bridge'
   readonly amountM: number
   /** Series A only: the demo moment's thrill that set it. */
   readonly demoThrill: number | null

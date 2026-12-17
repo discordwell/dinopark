@@ -24,7 +24,7 @@ import { applyCommand, checkCommand, describeRefusal, spurTo } from '../park/com
 import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
-import { demoDay, gateReport } from '../ratings/funding.ts'
+import { demoDay, gateReport, seriesBToSpend } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { valueChange } from '../ratings/valueChange.ts'
 import { createRng } from '../rng.ts'
@@ -150,6 +150,7 @@ function fill(asset: AssetName, cells: number): number {
 /** Each pen as the plan draws it. */
 export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
   const facts = allPenFacts(park, risk)
+  const seen = new Set(ratePark(park, risk).moments.map((m) => m.pen))
   return park.pens.map((pen) => ({
     pen: pen.id,
     species: pen.species,
@@ -160,6 +161,7 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     hungry: facts.get(pen.id)?.hungry ?? false,
     watched: facts.get(pen.id)?.watched ?? false,
     defectFound: (facts.get(pen.id)?.watched ?? false) && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
+    unseen: !seen.has(pen.id),
     animal: `pen:${pen.id}:animal`,
   }))
 }
@@ -748,6 +750,10 @@ function demoOf(park: ParkState, risk: RiskRecord): BuilderView['demo'] {
 
 const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 'ipo', bridge: 'ipo', betweenDays: 'ipo' }
 
+/** The top bar's name for each round; R75: the rebuild after day three, when Series B has just been paid, is 'Series B'. */
+const ROUND_TITLES: Readonly<Record<BuildRound, string>> = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' }
+const roundTitle = (state: SeedAct | BuildAct | OperationsAct, round: BuildRound): string => (state.act === 'operations' && seriesBToSpend(state) ? 'Series B' : ROUND_TITLES[round])
+
 export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
 
 /** Operations between days shows the builder for r56's rebuild. */
@@ -761,6 +767,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
   return {
     act: state.act,
     round,
+    roundName: roundTitle(state, round),
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain, cellWorldMetres: M },
     entities: parkEntities(park, risk),
     pens: penPlans(park, risk),

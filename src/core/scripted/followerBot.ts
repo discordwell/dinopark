@@ -323,6 +323,7 @@ export function followLine(state: SeedAct | BuildAct, line: AdvisorLine, plan: F
     }
     case 'open':
     case 'short':
+    case 'yours':
       return { kind: 'openPark' }
     default:
       return null

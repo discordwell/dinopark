@@ -177,7 +177,8 @@ describe('commands rule by rule', () => {
     const ridge: ParkState = { ...rich, terrain: rich.terrain.map((t, i) => (i === cell(10, 14) ? 'ridge' : t)) }
     expect(codes(ridge, { kind: 'placeView', view: 'platform', pen: penId(0), cell: cell(10, 14) })).toEqual([])
     expect(codes(ridge, { kind: 'placeView', view: 'platform', pen: penId(0), cell: cell(10, 15) })).toEqual(['cannotSeePen'])
-    expect(codes(rich, { kind: 'placeView', view: 'platform', pen: penId(1), cell: cell(5, 5) })).toEqual(expect.arrayContaining(['notOnWalk']))
+    // R78 (2026-12-17): off the walk is no refusal where a path reaches the cell; (5, 5) still cannot see the pen.
+    expect(codes(rich, { kind: 'placeView', view: 'platform', pen: penId(1), cell: cell(5, 5) })).toEqual(['cannotSeePen'])
   })
 
   it('r21: a platform costs $2M and a deck $4M', () => {

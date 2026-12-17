@@ -143,9 +143,3 @@ export const VIEWS: Readonly<Record<ViewKind, ViewDef>> = {
  */
 export const SEED_REMOVE_REFUND = 1
 
-/**
- * R75 (the first-timer's finding 15, the builder lane's ask of 10:43Z): a viewing point placed off a
- * finished walk brings its own spur, out from the walk and back, at most this many new cells (the
- * view's own cell counted), each paid as path.
- */
-export const WALK_SPUR = { maxCells: 6 } as const

@@ -7,12 +7,12 @@ import type { BuilderEvent } from '../../contract/game.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { FenceTier, OpenPark, ParkState, PenState, RiskRecord, SpeciesId, ViewState } from '../../contract/park.ts'
 import { MONEY, SIGHT } from '../data/economy.ts'
-import { FENCES, PARTS, SEED_REMOVE_REFUND, WALK_SPUR } from '../data/parts.ts'
+import { FENCES, PARTS, SEED_REMOVE_REFUND } from '../data/parts.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
-import { commandCenterCorners, dryReach, gapBetween, occupancy, walkCheck } from './facts.ts'
+import { commandCenterCorners, dryReach, gapBetween, occupancy, visitorCenterCells, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
 import { regulationOverlay } from './regulation.ts'
 
@@ -516,28 +516,34 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
 
 /** A walk cell a spur leaves from (its first index in the walk) and the spur's cells, out to the view's cell. */
 export interface Spur {
+  /** The walk index it leaves from; -1 when there is no walk yet and it leaves the visitor center (R78). */
   readonly at: number
+  /** From the cell beside the walk (or the visitor center) out to the view's cell. */
   readonly cells: readonly SiteCell[]
 }
 
 /**
- * R75 (finding 15): the spur a viewing point at `cell` off a finished walk brings: the shortest way
- * out to it over free ground from the walk, leaving where the walk first passes, at most
- * WALK_SPUR.maxCells new cells. Null when the walk is not finished, `cell` is on it, or no such way exists.
+ * R75, R78: the path a viewing point at `cell` brings: the shortest way out to it over free ground
+ * (round water, ridges, pens and buildings), from the visitor center when there is no walk yet,
+ * otherwise from a finished walk, leaving where the walk first passes. Null when a walk is being
+ * laid by hand and is not finished, `cell` is on the walk, or no such way exists.
  */
 export function spurTo(park: ParkState, cell: SiteCell): Spur | null {
-  if (park.walk.length === 0 || park.walk.includes(cell) || !walkCheck(park).ok) return null
+  if (park.walk.includes(cell) || (park.walk.length > 0 && !walkCheck(park).ok)) return null
   const walk = new Set(park.walk)
   const free = (c: SiteCell): boolean => !walk.has(c) && groundRefusals(park, [c], true).length === 0
   if (!free(cell)) return null
+  const doors = park.walk.length === 0 ? new Set(visitorCenterCells(park)) : null
   // Breadth first from the view's cell; the first ring that touches the walk wins, the earliest walk cell on a tie.
   const prev = new Map<SiteCell, SiteCell | null>([[cell, null]])
   let ring: SiteCell[] = [cell]
-  for (let length = 1; length <= WALK_SPUR.maxCells && ring.length > 0; length++) {
+  while (ring.length > 0) {
     let best: { at: number; from: SiteCell } | null = null
     for (const c of ring) {
       for (const n of neighbours(c)) {
-        if (!walk.has(n)) continue
+        // With no walk yet, the first cell out of the visitor center starts it.
+        if (doors !== null ? doors.has(n) && (best === null || c < best.from) : false) best = { at: -1, from: c }
+        if (doors !== null || !walk.has(n)) continue
         const at = park.walk.indexOf(n)
         if (best === null || at < best.at) best = { at, from: c }
       }
@@ -602,10 +608,26 @@ function stopsIn(park: ParkState, views: readonly ViewState[], walk: readonly Si
   return first
 }
 
-/** The walk with `spur` inserted out and back after its cell `spur.at`. */
+/**
+ * R78: as Series A opens, the seed round's demo platform gets the path every other viewing point
+ * brings, out of the visitor center and back, paid by the cell from Series A, so the walk is
+ * finished from the first moment there is one. A park with a walk, or a demo platform no free
+ * ground reaches, is left as it is.
+ */
+export function withDemoPath(park: ParkState): ParkState {
+  const view = park.views[0]
+  const cell = view?.cells[0]
+  if (park.walk.length > 0 || view === undefined || cell === undefined) return park
+  const spur = spurTo({ ...park, views: park.views.filter((v) => v !== view) }, cell)
+  if (spur === null) return park
+  return { ...park, walk: withSpur([], spur), stops: [view.id], spentM: park.spentM + spur.cells.length * cellCost('path') }
+}
+
+/** The walk with `spur` inserted out and back after its cell `spur.at`; with no walk, the walk is the spur out and back (R78). */
 export function withSpur(walk: readonly SiteCell[], spur: Spur): SiteCell[] {
-  const from = walk[spur.at] as SiteCell
   const back = spur.cells.slice(0, -1).reverse()
+  if (spur.at < 0) return [...spur.cells, ...back]
+  const from = walk[spur.at] as SiteCell
   return [...walk.slice(0, spur.at + 1), ...spur.cells, ...back, from, ...walk.slice(spur.at + 1)]
 }
 
@@ -648,12 +670,14 @@ function spurSpan(park: ParkState, walk: readonly SiteCell[], cell: SiteCell): {
   const twice = (c: SiteCell): boolean => walk.filter((x) => x === c).length === 2
   // Out and back from the tip: the last cell met on both sides is where the spur leaves the walk.
   let n = 0
-  for (let j = 1; j <= WALK_SPUR.maxCells; j++) {
+  for (let j = 1; j <= i; j++) {
     const c = walk[i - j]
     if (c === undefined || c !== walk[i + j]) break
     n = j
     if (!twice(c) || viewCells.has(c)) break
   }
+  // R78: a walk that is nothing but this spur, out of the visitor center and back, goes with it.
+  if (i - n === 0 && i + n === walk.length - 1 && walk.length > 1 && !viewCells.has(walk[0] as SiteCell)) return { from: 0, to: walk.length - 1 }
   return n === 0 ? null : { from: i - n + 1, to: i + n }
 }
 
@@ -665,7 +689,8 @@ function withoutSpur(park: ParkState, walk: readonly SiteCell[], cell: SiteCell)
 /** The path price of the spur a viewing point at `cell` stands at the tip of (rule 19), or 0. */
 function spurPrice(park: ParkState, cell: SiteCell | undefined): number {
   const span = cell === undefined ? null : spurSpan(park, park.walk, cell)
-  return span === null ? 0 : ((span.to - span.from + 1) / 2) * cellCost('path')
+  // The cells from where it leaves out to the tip, each paid once.
+  return span === null ? 0 : (Math.floor((span.from + span.to) / 2) - span.from + 1) * cellCost('path')
 }
 
 function removeTarget(park: ParkState, target: PlacedRef): ParkState {

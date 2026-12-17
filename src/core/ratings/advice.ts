@@ -7,12 +7,12 @@
 import type { BuilderCommand, BuildRound } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
-import { ADVISOR_PLAN } from '../data/advisor.ts'
+import { ADVISOR_PLAN, ADVISOR_TASTE } from '../data/advisor.ts'
 import { FUNDING, MONEY } from '../data/economy.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { applyCommand, checkCommand, eachCost, penPrice } from '../park/commands.ts'
 import { gapBetween, walkCheck } from '../park/facts.ts'
-import { cashOf, penCells } from '../park/footprint.ts'
+import { cashOf, neighbours, penCells } from '../park/footprint.ts'
 import { rateWith } from './rate.ts'
 import type { Exhibit } from './moments.ts'
 
@@ -75,8 +75,11 @@ function planned(park: ParkState, risk: RiskRecord, extra: readonly SpeciesId[])
   return rateWith(park, risk, { exhibits }).valuationM - extra.reduce((sum, s) => sum + exhibitCostM(park, s), 0)
 }
 
-/** The value the advisor aims the park at: above the gate, for the week's incidents and the drill. */
-export const aimM = (): number => FUNDING.ipoGateM * ADVISOR_PLAN.aimShare
+/**
+ * The value the advisor aims the park at: in Series A two thirds of the gate (R75), the rest the
+ * player's; in the bridge round above the gate, for the week's incidents and the drill.
+ */
+export const aimM = (round: BuildRound | null): number => FUNDING.ipoGateM * (round === 'seriesA' ? ADVISOR_PLAN.firstAimShare : ADVISOR_PLAN.aimShare)
 
 /**
  * The animal worth the most to the park as planned, affordable with the reserve kept and
@@ -99,6 +102,14 @@ function findAnimal(park: ParkState, risk: RiskRecord, moreCashM: number, afford
     const worthM = plannedValueM(park, risk, [species]) - base
     if (worthM > 0 && (best === null || worthM > best.worthM)) best = { move: { kind: 'animal', species }, worthM, costM, command: null }
   }
+  // R75: its taste first, a kind the park lacks, when it is one the money allows and it adds value.
+  const had = new Set(park.pens.map((p) => p.species))
+  for (const species of ADVISOR_TASTE) {
+    if (had.has(species) || !(SPECIES_IDS as readonly SpeciesId[]).includes(species)) continue
+    const costM = exhibitCostM(park, species)
+    const worthM = plannedValueM(park, risk, [species]) - base
+    if ((!affordableOnly || costM <= spare) && worthM > 0) return { move: { kind: 'animal', species }, worthM, costM, command: null }
+  }
   return best
 }
 
@@ -119,11 +130,17 @@ function after(park: ParkState, risk: RiskRecord, command: BuilderCommand, round
   return 'park' in applied ? inWalkOrder(applied.park) : null
 }
 
-/** Walk cells beside a pen, at most `maxGap` cells from its fence, that no view stands on. */
+/**
+ * Cells for a view beside a pen that no view stands on: walk cells at most `maxGap` cells from its
+ * fence, and (R78: a view off the walk brings its own path) the cells at the fence itself.
+ */
 function freeWalkCells(park: ParkState, pen: ParkState['pens'][number], maxGap: number): SiteCell[] {
   const cells = penCells(pen)
+  const inside = new Set(cells)
   const taken = new Set(park.views.flatMap((v) => v.cells))
-  return [...new Set(park.walk)].filter((c) => !taken.has(c) && gapBetween([c], cells) - 1 <= maxGap && gapBetween([c], cells) >= 1)
+  const onWalk = [...new Set(park.walk)].filter((c) => !taken.has(c) && gapBetween([c], cells) - 1 <= maxGap && gapBetween([c], cells) >= 1)
+  const atFence = [...new Set(cells.flatMap(neighbours))].filter((c) => !inside.has(c) && !taken.has(c) && !onWalk.includes(c))
+  return [...onWalk, ...atFence]
 }
 
 /** The best placement of a deck, a second platform or a lighter fence on `pen`, with what it is worth. */
@@ -163,11 +180,24 @@ function findMove(park: ParkState, risk: RiskRecord, round: BuildRound): Advice 
   if (animal) options.push(animal)
   for (const pen of park.pens) {
     for (const kind of ['deck', 'look', 'lighter'] as const) {
+      if (!askedOnce(park, pen.id, kind)) continue
       const placed = bestPlacement(park, risk, round, { kind, pen: pen.id })
       if (placed && placed.worthM > 0) options.push(placed)
     }
   }
   return options.reduce<Advice | null>((best, a) => (best === null || a.worthM > best.worthM ? a : best), null)
+}
+
+/**
+ * The advisor never says the same line twice running (round one: "A feeding deck at the triceratops
+ * fence" again after the first): it asks for one feeding deck and one second platform on a pen, never
+ * more; a lighter fence is asked for by the fence it goes to, so two steps down read differently.
+ */
+function askedOnce(park: ParkState, pen: PenId, kind: 'deck' | 'look' | 'lighter'): boolean {
+  const views = park.views.filter((v) => v.pen === pen)
+  if (kind === 'deck') return !views.some((v) => v.kind === 'deck')
+  if (kind === 'look') return views.filter((v) => v.kind === 'platform').length < 2
+  return true
 }
 
 /** The species a move is about, for the advisor's line. */

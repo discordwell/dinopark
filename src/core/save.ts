@@ -89,6 +89,8 @@ export function decodeSave(text: string): DecodedSave {
   return { ok: true, game, savedAt: file.savedAt }
 }
 
+const ROUND_NAMES = { seriesA: 'Series A', bridge: 'The bridge round' } as const
+
 const money = (m: number): string => (Math.abs(m) >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${Math.round(m)}M`)
 
 /** Where a saved run stands, for the first screen: the act, the day, and the valuation or the relays on. */
@@ -99,7 +101,7 @@ export function whereSaved(game: LiveGame): string {
     case 'demoDay':
       return game.result.passed ? `Demo day: Series A raised, ${money(game.result.seriesAM)}.` : 'Demo day: the demo fell short.'
     case 'build':
-      return `${game.round === 'seriesA' ? 'Series A' : 'The bridge round'}, building the park. Valued at ${money(ratePark(game.park, game.risk).valuationM)}.`
+      return `${ROUND_NAMES[game.round]}, building the park. Valued at ${money(ratePark(game.park, game.risk).valuationM)}.`
     case 'operations': {
       const { day, lastDay, phase } = game.ops
       const when = phase.phase === 'day' ? `day ${day} of ${lastDay} under way` : day === 0 ? 'before day 1' : `day ${day} of ${lastDay} done`
