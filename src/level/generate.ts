@@ -518,7 +518,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Relays in tour order; a relay's id is its place in that order (`relaysOn` is by id).
   const visited = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
-  const relays: LevelRelay[] = visited.map((c, i) => ({ id: relayId(i), cell: c.cell, view: c.view, pen: c.pen, kind: c.kind }))
+  const lit = lampsByRelay(grid, visited.map((c) => c.cell))
+  const relays: LevelRelay[] = visited.map((c, i) => ({ id: relayId(i), cell: c.cell, view: c.view, pen: c.pen, kind: c.kind, lamps: lit[i] ?? [] }))
   const relayOf = new Map(visited.map((c, i) => [c, relays[i] as LevelRelay]))
   const waypoints: TourWaypoint[] = tour.order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
   const thrillOf = new Map(visited.map((c, i) => [i, c.thrill]))
@@ -603,6 +604,27 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
     opening: openingPlace(park, doors.bunker, headline.species),
   }
+}
+
+/**
+ * R57: the lamps each relay powers: every walk and service road cell (path or glass) goes to the
+ * relay nearest it (the most cells along either axis; the first relay in tour order on a tie), so a
+ * relay coming on lights its stretch of the park.
+ */
+function lampsByRelay(grid: readonly CellKind[], relayCells: readonly SiteCell[]): SiteCell[][] {
+  const out: SiteCell[][] = relayCells.map(() => [])
+  grid.forEach((kind, i) => {
+    if (kind !== 'path' && kind !== 'glass') return
+    const c = i as SiteCell
+    let best = -1
+    let bestD = Infinity
+    relayCells.forEach((r, k) => {
+      const d = Math.max(Math.abs(cellX(c) - cellX(r)), Math.abs(cellY(c) - cellY(r)))
+      if (d < bestD) [best, bestD] = [k, d]
+    })
+    if (best >= 0) out[best]?.push(c)
+  })
+  return out
 }
 
 /**

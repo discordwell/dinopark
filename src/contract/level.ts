@@ -80,6 +80,8 @@ export interface LevelRelay {
   readonly pen: PenId
   /** `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). */
   readonly kind: 'exhibit' | 'moment'
+  /** R57: the walk and service road cells whose lamps this relay powers: each such cell goes to the relay nearest it. They light when `relaysOn[id]`. */
+  readonly lamps: readonly SiteCell[]
 }
 
 export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }
