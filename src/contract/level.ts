@@ -161,7 +161,7 @@ export interface BreachLevel {
     readonly door: Vec2
     readonly outward: number
     readonly pairCell: SiteCell
-    /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one. */
-    readonly pair: { readonly large: SpeciesId; readonly small: PackSpecies }
+    /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one (a gallimimus: a compy was a speck at any distance the fog allows). */
+    readonly pair: { readonly large: SpeciesId; readonly small: SpeciesId | PackSpecies }
   }
 }

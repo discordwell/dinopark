@@ -609,7 +609,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
  * R51, R41 beat 5: the opening's door stands on the edge between the command center's cell and the
  * cell outside it, facing out. The pair's bite lands in the cell outside the door
  * (`OPENING_PLAN.bite`, 15 m out). The large one is the park's tyrannosaurus if it has one, else the
- * headline's species; the small one a compy.
+ * headline's species; the small one a gallimimus, big enough to read in the night's fog.
  */
 function openingPlace(park: PublicPark, door: Door, headline: SpeciesId): BreachLevel['opening'] {
   const m = CELL_WORLD_METRES
@@ -618,7 +618,7 @@ function openingPlace(park: PublicPark, door: Door, headline: SpeciesId): Breach
   const at = { x: (cellX(door.inside) + 0.5 + dx / 2) * m, z: (cellY(door.inside) + 0.5 + dy / 2) * m }
   const outward = Math.atan2(-dx, -dy) + 0
   const large: SpeciesId = park.pens.some((p) => p.species === 'tyrannosaurus') ? 'tyrannosaurus' : headline
-  return { door: at, outward, pairCell: door.outside, pair: { large, small: 'compy' } }
+  return { door: at, outward, pairCell: door.outside, pair: { large, small: 'gallimimus' } }
 }
 
 // ---------------------------------------------------------------- helpers
