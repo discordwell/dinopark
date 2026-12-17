@@ -8,17 +8,19 @@
 import { describe, expect, vi } from 'vitest'
 import type { BuildAct, OperationsAct } from '../../contract/game.ts'
 import type { ParkState } from '../../contract/park.ts'
-import { isAssetName } from '../../contract/asset-names.ts'
+import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import { MONEY } from '../data/economy.ts'
 import { FENCES } from '../data/parts.ts'
 import { ROSTER } from '../data/risk.ts'
-import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { alarmId, memberId, penId, seedOf, tickOf } from '../ids.ts'
 import { cashOf, penSide } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { builderView, penPrice, runTo } from './builderView.ts'
+import type { SeedAct } from '../../contract/game.ts'
+import { checkCommand } from '../park/commands.ts'
+import { builderView, commandAt, penPrice, runTo } from './builderView.ts'
 import { consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -79,6 +81,64 @@ describe('the builder view', () => {
     expect(v.cashM).toBeCloseTo(cashOf(park), 5)
     expect(v.route).toEqual(park.walk)
     expect(v.stops).toHaveLength(park.stops.length)
+  })
+
+  // Played by hand: the meadow was drawn 720 m square on a 720 by 480 m site, so the south edge the help
+  // line names lay 120 m inside the green, and the bottom of the green gave no ghost.
+  test('the meadow covers exactly the site, no more', () => {
+    const ground = builderView(build, IDLE_UI.cursor, []).entities.find((e) => e.key === 'ground')
+    const d = assetSpec('ground.park').size[2]
+    // The entity layer stretches a tile to `length` along x and by `scale` along z.
+    expect(ground?.length).toBeCloseTo(SITE.width * CELL_WORLD_METRES, 5)
+    expect((ground?.scale ?? 0) * d).toBeCloseTo(SITE.height * CELL_WORLD_METRES, 5)
+    expect(ground?.at.x).toBeCloseTo((SITE.width * CELL_WORLD_METRES) / 2, 5)
+    expect(ground?.at.z).toBeCloseTo((SITE.height * CELL_WORLD_METRES) / 2, 5)
+  })
+
+  test('each pen is on the plan with its square, tier and the key of its animal', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    expect(v.pens).toHaveLength(park.pens.length)
+    for (const plan of v.pens) {
+      const pen = park.pens.find((p) => p.id === plan.pen)!
+      expect(plan.span).toBe(penSide(pen) * CELL_WORLD_METRES)
+      expect(plan.tier).toBe(pen.tier)
+      expect(v.entities.some((e) => e.key === plan.animal)).toBe(true)
+    }
+  })
+
+  // Played by hand: the seed round offered the guest walk, and every cell refused it for the round.
+  test('the palette offers only what the round accepts, and says why it shuts the rest', () => {
+    const seed: SeedAct = { version: 1, seed: seedOf(1), act: 'seed', park: build.park, risk, walk: null, demoWalked: false, demoAttempts: 0 }
+    const penCell = cell(park.pens[0]!.corner % 30 + 1, Math.floor(park.pens[0]!.corner / 30) + 1)
+    for (const state of [seed, build]) {
+      const round = state.act === 'seed' ? 'seed' : 'seriesA'
+      for (const entry of builderView(state, IDLE_UI.cursor, []).palette) {
+        expect(entry.allowed).toBe(entry.why === null)
+        for (const hover of [penCell, park.walk[3]!, cell(1, 18)]) {
+          const at = commandAt(state.park, { ...IDLE_UI.cursor, tool: entry.tool, hover })
+          // What a removal refuses depends on the thing under it, not on the round.
+          if (!at || at.command.kind === 'remove') continue
+          const check = checkCommand(state.park, risk, at.command, round)
+          const notNow = !check.ok && check.refusals.some((r) => r.code === 'notNow')
+          if (entry.allowed) expect(notNow, `${round}: ${entry.label}`).toBe(false)
+        }
+      }
+    }
+    const walk = builderView(seed, IDLE_UI.cursor, []).palette.find((e) => e.tool.tool === 'walk')
+    expect(walk?.allowed).toBe(false)
+    expect(walk?.why).toBeTruthy()
+  })
+
+  test('an accepted ghost says what the park would be after it; a refused one says nothing', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'station' } as const, hover: cell(1, 18) }
+    const ghost = builderView(build, cursor, []).ghost
+    if (ghost?.ok) {
+      expect(ghost.after?.valuationM).toBeLessThan(v.ratings.valuationM)
+    }
+    const refused = builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'gallimimus', errand: null }, hover: cell(11, 4) }, []).ghost
+    expect(refused?.ok).toBe(false)
+    expect(refused?.after).toBeNull()
   })
 
   test('the regulation overlay shows when asked, quoting the owner\'s sentence', () => {

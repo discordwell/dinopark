@@ -1,31 +1,33 @@
 # Status
 
-Updated 2026-12-17T05:49Z by the coordinator.
+Updated 2026-12-17T06:27Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `871f08a`**, published 2026-12-17T05:49Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `51e256f`**, published 2026-12-17T06:21Z. `/version.txt` there shows what is live.
 
-**Look candidates: https://dinopark.discordwell.com/looks/** (the game does not link to it). Two of three are there now: A "gouache" and B "enamel", each one small spot of a park as the bright isometric builder and as the breach from the ground. The third is being made; then a blind panel picks and the pick is named on that page and here. Tell me if you prefer one: I build on the panel's pick without waiting.
+**The look is picked: C, "brochure".** All three candidates are at **https://dinopark.discordwell.com/looks/** (the game does not link to it), the pick first. A blind panel of five judges, each asking a different question (the builder, the breach, the cut between them, finish, holding up across a whole park), all ranked C first; A and B split second, and I agree with them from the frames. C is a holiday-brochure park with a smiling tyrant mascot on the visitor center's sign; at night the same sign, the same mascot and the same bunting stand in the dark with only the red left. Its test page runs live at https://dinopark.discordwell.com/look-brochure.html?view=pair (views `builder`, `builder-near`, `builder-far`, `pair`, `breach-center`, `breach-gate`, `breach-path`). Tell me if you would have picked another: everything from here is built on C.
 
-The game on the site is still the one you played at `11b303a`, plus: a run now survives a reload (Continue or New run on the first screen), each new run gets a map of its own, a darker night half and a better breach map. **None of your playtest notes are in the game yet.** The first of them (below) follows as soon as it passes its checks.
+What the panel wants changed in C, which Astra is doing now: the breach darker, black beyond the lamps instead of even grey fog; the loose animal half seen and still in its stripes; the whole roofline of the visitor center kept at night; bigger and more guests by day; more kinds of tree; colour along the paths and pens; and **the mascot drawn calmer by day**, because every judge named it as the thing you are likeliest to object to under "not quite cartoony".
+
+**In the game on the site now, from your notes: far fewer words.** One advisor from the lab says the one instruction and reacts; the palette shows only the parts the round has introduced; numbers appear when you move them and the rest sit behind one closed tab. Words on screen at 1440x900: the seed screen 252 to 21, Series A 280 to 31, the console 110 to 24. Your "clone dinosaurs" line plays the first time you open the animals. The picture is still the retired look, the camera is still the old one, and the first-person moments before the break are still there: their removal is finished on its branch and in its last checks.
 
 ## Your playtest: what I took from it and what is being done
 
-Your notes of 2026-12-17 and addenda 2 and 3 redirected the project. What I decided from them is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R49). Each ruling says whether it is your words or my reading.
+Your notes of 2026-12-17 and addenda 2 and 3 redirected the project. What I decided from them is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R56). Each ruling says whether it is your words or my reading.
 
-Being built now, to publish today:
+| | What | Where it is |
+|---|---|---|
+| 1 | **Far fewer words**, one advisor, your three lines word for word | Live (`51e256f`). "Underwhelmed?" and the diplodocus line wait for their moments: the first large predator's arrival scene, and a diplodocus in the game (R50) |
+| 2 | **No body and no hint before the break**: the demo walk, pen inspections and test ride removed; a test fails if any text before the break gives the second half away | Done on its branch, merging with trunk and running its checks; next publish |
+| 3 | **The seed starts built**: the visitor center and the lab stand when the game opens | Same branch as 2 |
+| 4 | **The rota messages go** | Same branch as 2 |
+| 5 | **The builder as a fixed isometric picture** with people walking | Builder lane, in progress; then the picked look's day picture |
+| 6 | **The look**: all art again, by Astra (`gpt-6.3-astra`, xhigh) | Picked (above). Astra is revising it from the panel's notes and turning the test's kit into assets the game places by name: ground, path, pen fence and gate, visitor center, guests, the tyrannosaur, lamp, trees, each in both forms |
+| 7 | **The breach drawn as the look's night** (low resolution, hard pixels, dithered, dark) | A new lane started 06:20Z; the retired assets go through the same picture until each is replaced |
+| 8 | **The opening scene**, your seven beats, and the sneaking breach (truce, companion rule, slower and blurrier, the map) | The rules are being written by the gameplay lane (R51 to R56); the picture follows in the new look |
 
-1. **No body and no hint before the break.** The demo walk, the pen inspections and the test ride are being removed, with every key hint, tip and label that gives the second half away. A test will fail if any text before the break leaks it.
-2. **The seed starts built.** The visitor center and the lab stand when the game opens. Your first click is the first animal and its pen.
-3. **The rota messages go**, until the security detail have faces in the first half.
-4. **Far fewer words**: one instruction at a time, parts appearing as each round introduces them, numbers appearing when you move them.
-
-Started beside it:
-
-5. **The look test.** The art starts again, all by Astra (`gpt-6.3-astra`, xhigh). Three candidate pairs of looks are being made on one small spot of a park (grass, a path, a pen with a gate, a tyrannosaur, the visitor center, guests): each thing in a bright isometric builder form and in a first-PlayStation horror form that is plainly the same thing. Two are done and on the page above (each took Astra about 25 minutes); the third is running. A blind panel picks.
-
-Next, in this order: the opening scene of the break, your seven beats, built straight into the new breach look; the sneaking breach (the truce, the companion rule, slower and blurrier, the map with blue ink); the isometric builder with command centers and the purple glow, the advisor's voice with your three lines word for word, and the T. rex scene; then the frame, the mechanics and the ledger brought into line, with what was overturned marked and kept.
+After those: command centers with the purple glow, the T. rex scene, the map as a picture of your park with blue ink, then the frame, the mechanics and the ledger brought into line, with what was overturned marked and kept.
 
 ## My readings of your notes that you might want to change
 
@@ -36,14 +38,15 @@ Next, in this order: the opening scene of the break, your seven beats, built str
 5. **The advisor (R36).** Your second and third lines read as one voice, someone from the lab talking to the boss. That character carries the builder's few words. "Underwhelmed?" is said when your first large predator arrives.
 6. **The rota (R37).** Removed now. Later the six of the detail get a face and a name on the station each one staffs.
 7. **The dome.** Your scene has a claw through "the command center dome". The command center is being redrawn with a dome and a tunnel at the back.
-8. **How the builder picture is made** is left to the look candidates (real 3D under a fixed isometric camera, or models rendered to sprites when the page loads). The panel judges the result, not the method.
+8. **How the builder picture is made.** The picked look draws real 3D models under a fixed orthographic camera (45 degrees round, 30 degrees up) with flat inks and a projected shadow, so a guest walks behind a building correctly and zoom never shows perspective.
+9. **The breach's resolution.** The picked look renders the night at 480x270 and doubles it. One judge wants it nearer 320x180; Astra is trying both.
 
 Earlier decisions that still stand: the mechanics base and what I ruled into it (the detail as lives found at stations, contain or escape earned at the IPO, the bolt-hole and the underwriters' drill, the stunned animal that learned the way out, keeper tunnels, the animal that cannot be killed, no death ends the run); the pure simulation core that lets a script play the whole game; the IPO gate at $355M and the contain line at $900M; a relay held for 45 seconds, not 90 (R28). Retired by your notes: the "canopy" look and its 68 assets (they stay as stand-ins until replaced), the free 3D builder camera, every first-person moment in the first half, the breach as a shooter from its first second.
 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 428 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 444 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
@@ -53,7 +56,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ```
 pnpm install
 pnpm build              # typecheck and build to dist/ (works from any subpath)
-pnpm test               # vitest: 406 pass
+pnpm test               # vitest: 444 pass
 pnpm dev                # the game at /
 pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
 pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)

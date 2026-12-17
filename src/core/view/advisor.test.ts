@@ -1,0 +1,53 @@
+/** The advisor (R36): the owner's three lines word for word, and one short instruction for every step (R35). */
+import { describe, expect, it } from 'vitest'
+import type { GameState } from '../../contract/game.ts'
+import { ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
+import { REGULATION } from '../data/regulation.ts'
+import { newGame } from '../game.ts'
+import { seedOf } from '../ids.ts'
+import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { expectLineOn, pensOnWalk } from './advisor.ts'
+import { builderView } from './builderView.ts'
+import { IDLE_UI } from './screen.ts'
+
+describe('the advisor', () => {
+  it('R36: says the owner\'s three lines character for character', () => {
+    expect(OWNER_LINES.underwhelmed).toBe('“Underwhelmed? That’s apex predators for you.”')
+    expect(OWNER_LINES.clone).toBe(
+      'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
+    )
+    expect(OWNER_LINES.expect).toBe(
+      'Personally I recommend giving people what they expect! Velociraptors to scare the kids, then a diplodocus that’ll eat from their hands. But you’re the boss!',
+    )
+    // The first large predator's arrival is the underwhelmed line.
+    expect(ARRIVAL_LINES.tyrannosaurus).toBe(OWNER_LINES.underwhelmed)
+  })
+
+  it('R50: the line naming a diplodocus stays off until the park has one', () => {
+    expect(expectLineOn()).toBe(false)
+  })
+
+  it('R36: every line of its own is short, at most about fifteen words', () => {
+    const own = [...Object.values(STEP_LINES), ...Object.values(REACTION_LINES), ...Object.values(CONSOLE_LINES), ...Object.entries(ARRIVAL_LINES).filter(([s]) => s !== 'tyrannosaurus').map(([, l]) => l)]
+    for (const text of own) expect(text.split(/\s+/).length, text).toBeLessThanOrEqual(15)
+  })
+
+  it('R35: the seed opens on one instruction, and the palette shows only what the round has introduced', () => {
+    const view = builderView(newGame(seedOf(1)) as Extract<GameState, { act: 'seed' }>, IDLE_UI.cursor, [])
+    expect(view.advice.text.length).toBeGreaterThan(10)
+    const shown = view.palette.filter((e) => e.shown)
+    expect(shown.every((e) => e.allowed)).toBe(true)
+    // Nothing to walk past or fence yet, and nothing the seed round refuses.
+    expect(shown.some((e) => e.tool.tool === 'walk' || e.tool.tool === 'tier' || e.tool.tool === 'station')).toBe(false)
+  })
+
+  it('r36, R10: a park short of stations is told the regulation in the owner\'s words', () => {
+    const park = { ...buildPark(PLANS.THRILL_SEEKER), stations: [] }
+    const state = { version: 1, act: 'build', seed: seedOf(1), park, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA', walk: null } as const
+    expect(builderView(state as Extract<GameState, { act: 'build' }>, IDLE_UI.cursor, []).advice.text).toBe(REGULATION.sentence)
+  })
+
+  it('counts the different pens a whole walk passes', () => {
+    expect(pensOnWalk(buildPark(PLANS.THRILL_SEEKER))).toBeGreaterThan(1)
+  })
+})

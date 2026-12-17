@@ -3,6 +3,12 @@ import type { AssetName, Size } from './asset-names.ts'
 
 export type { Size }
 
+/**
+ * The game's two pictures (R40). Every asset of the picked look has a form for each, plainly the same
+ * thing: `builder` is the bright isometric park, `breach` is the same park from the ground at night.
+ */
+export type Look = 'builder' | 'breach'
+
 export interface AssetInstance {
   /** Pivot at the origin, on the ground, facing +Z. Units are metres. */
   root: Object3D
@@ -22,6 +28,8 @@ export interface AssetDef {
   /**
    * Builds one instance. `variant` chooses among an asset's looks (the six members of the detail by
    * MemberId, the guests' three outfits); an asset with one look ignores it, and any integer is valid.
+   * `look` chooses the form (default `builder`). The retired assets have one form and ignore it; they
+   * stand in until the picked look's asset of the same name replaces them (R47).
    */
-  make(variant?: number): AssetInstance
+  make(variant?: number, look?: Look): AssetInstance
 }
