@@ -71,6 +71,16 @@ export const GROUND = {
   forest: 0.5,
 } as const
 
+/**
+ * R30: the door is not a killing floor. No pack begins within `clearCells` of the door (straight line,
+ * cell centre to cell centre, as R22 measures), and at the opening and on every restart there none
+ * hunts you until you leave the door's cell or `graceSeconds` pass.
+ */
+export const DOOR = {
+  clearCells: 4,
+  graceSeconds: 10,
+} as const
+
 /** R22: a reload at a station sends every animal within this many cells of it back where the level put it. */
 export const RELOAD = {
   homeCells: 4,

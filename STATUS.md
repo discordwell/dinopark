@@ -1,12 +1,14 @@
 # Status
 
-Updated 2026-12-17T05:23Z by the coordinator.
+Updated 2026-12-17T05:49Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `b34c4ac`**, published 2026-12-17T05:24Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `871f08a`**, published 2026-12-17T05:49Z. `/version.txt` there shows what is live.
 
-This build is still the game you played at `11b303a`, with a darker night half, a better breach map and panels that fold. **None of your playtest notes are in it yet.** The first of them (below) follows as soon as it passes its checks.
+**Look candidates: https://dinopark.discordwell.com/looks/** (the game does not link to it). Two of three are there now: A "gouache" and B "enamel", each one small spot of a park as the bright isometric builder and as the breach from the ground. The third is being made; then a blind panel picks and the pick is named on that page and here. Tell me if you prefer one: I build on the panel's pick without waiting.
+
+The game on the site is still the one you played at `11b303a`, plus: a run now survives a reload (Continue or New run on the first screen), each new run gets a map of its own, a darker night half and a better breach map. **None of your playtest notes are in the game yet.** The first of them (below) follows as soon as it passes its checks.
 
 ## Your playtest: what I took from it and what is being done
 
@@ -21,7 +23,7 @@ Being built now, to publish today:
 
 Started beside it:
 
-5. **The look test.** The art starts again, all by Astra (`gpt-6.3-astra`, xhigh). Three candidate pairs of looks are being made on one small spot of a park (grass, a path, a pen with a gate, a tyrannosaur, the visitor center, guests): each thing in a bright isometric builder form and in a first-PlayStation horror form that is plainly the same thing. Two are running, the third follows. A blind panel picks. The candidates and the pick will be on a page of the site that the game does not link to; the address will be here.
+5. **The look test.** The art starts again, all by Astra (`gpt-6.3-astra`, xhigh). Three candidate pairs of looks are being made on one small spot of a park (grass, a path, a pen with a gate, a tyrannosaur, the visitor center, guests): each thing in a bright isometric builder form and in a first-PlayStation horror form that is plainly the same thing. Two are done and on the page above (each took Astra about 25 minutes); the third is running. A blind panel picks.
 
 Next, in this order: the opening scene of the break, your seven beats, built straight into the new breach look; the sneaking breach (the truce, the companion rule, slower and blurrier, the map with blue ink); the isometric builder with command centers and the purple glow, the advisor's voice with your three lines word for word, and the T. rex scene; then the frame, the mechanics and the ledger brought into line, with what was overturned marked and kept.
 
@@ -41,8 +43,8 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 408 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
-- A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. Saving a run so that a reload does not lose it is being built.
+- 428 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
 

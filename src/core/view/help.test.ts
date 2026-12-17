@@ -26,4 +26,18 @@ describe('helpLine', () => {
     expect(helpLine(state, IDLE_UI)).toMatch(/Play again/)
     expect([...seen]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
   }, 60_000)
+
+  it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {
+    let state: GameState = newGame(seedOf(1))
+    const lines = new Set<string>()
+    for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
+      const firstPerson = state.act === 'breach' || ('walk' in state && state.walk !== null)
+      if (firstPerson) lines.add(helpLine(state, IDLE_UI, 'touch'))
+      const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+      if (result.ok) state = result.state
+    }
+    expect(lines.size).toBeGreaterThan(3)
+    for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
+    expect([...lines].join(' ')).toMatch(/left thumb/)
+  }, 60_000)
 })

@@ -13,7 +13,7 @@ import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { movePlayer } from '../breach/player.ts'
-import { AMMO, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
 import { FLARE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
@@ -80,6 +80,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const holdingNow = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const relayStarted = relay !== null && relay.id !== holdingNow ? relay.cell : null
 
+  // ---- R30: no pack hunts you in the bunker, nor, once you step out of it or restart at its door,
+  // until you leave the door's cell or 10 seconds pass
+  const doorSince = b.doorSince ?? null
+  const doorGrace =
+    b.phase === 'bunker' ||
+    (doorSince !== null && cellOfWorld(player.at, level.cellWorldMetres) === level.door && b.tick - doorSince < DOOR.graceSeconds * TICK_HZ)
+  if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
+
   // ---- the animals and the headline (unit breach-animals)
   const animals = stepAnimals(level, {
     tick: b.tick,
@@ -92,6 +100,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     headline: b.headline,
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
+    doorGrace,
   })
   b = { ...b, actors: animals.actors, headline: animals.headline, activeFlares: animals.activeFlares }
   events.push(...animals.events)
@@ -122,7 +131,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push({ kind: 'rollCall', lines: level.rollCall })
     const opening = b.save.snapshot
     const player = { ...opening.player, at: b.player.at, yaw: b.player.yaw }
-    b = { ...b, phase: 'crossing', save: { at: 'door', snapshot: { ...opening, player } } }
+    b = { ...b, phase: 'crossing', save: { at: 'door', snapshot: { ...opening, player } }, doorSince: b.tick }
   }
 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts

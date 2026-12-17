@@ -170,9 +170,9 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 73. A keeper tunnel's hatch is in the pen cell nearest the lab outside any glass tunnel (found in play: a hatch on the glass took the use key from the relay there), the tunnel opens only while that pen's animal is loose, and nothing attacks underground.
 74. Water and buildings block your way; at night the guest walk, the service roads, glass, gates, viewing points and the ground beside a station are firm, meadow and pen ground slow you to 70%, and forest to 50% (R21).
 75. The strongpoint door opens when every relay is on.
-76. Every moment on the guest walk holds a relay, up to ten; over ten, the generator drops the lowest-thrill moment of an exhibit that keeps another, and it reports the share of public cells that lie on the tour or beside it, which should be 70% or more (R20; section 4, step 10).
+76. Every moment on the guest walk holds a relay, up to ten, and no relay stands inside a pen: a glass tunnel's stands at its mouth, where the walk leaves the tunnel (R29); over ten, the generator drops the lowest-thrill moment of an exhibit that keeps another, and it reports the share of public cells that lie on the tour or beside it, which should be 70% or more (R20; section 4, step 10).
 77. You turn a relay on by holding use at it for 45 seconds in all (R28; R19 said 30 and R27's tuning 90), since progress is kept when you let go, and the moment you start, every pack waiting at that relay wakes and any hunting pack within 6 cells of it comes (R19).
-78. Fodder packs wait at relays: two compy packs from the lab hatchery at the relay nearest the lab, one compy pack per full $150M of IPO valuation at the relays in order of their moments' thrill, one pack per loose dilophosaurus pen and two per loose velociraptor pen at that exhibit's relay, and one hunting compy pack per full 20 risk at the relays nearest the bunker.
+78. Fodder packs wait at relays: two compy packs from the lab hatchery at the relay nearest the lab, one compy pack per full $150M of IPO valuation at the relays in order of their moments' thrill, one pack per loose dilophosaurus pen and two per loose velociraptor pen at that exhibit's relay, and one hunting compy pack per full 20 risk at the relays nearest the bunker; no pack begins within 4 cells of the door, so a pack whose relay is that close waits at a relay beyond them, the one with the fewest packs (R30).
 79. One more compy pack feeds at the viewing point of each operations incident.
 
 ### 2.11 The breach: you, the rifle and the detail
@@ -183,7 +183,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 83. Entering a station refills you to 24 rounds, saves the game, and hands over every member waiting there, every time; each station also holds one flare, which you take the first time you come in without one, and never again; the strongpoint counts as a station (R17).
 84. Every hit from a dinosaur is lethal: when one would land and a member is with you, the member appears, stops the threat and dies 65% of the time against fodder and 85% against a large animal or the headline, and a member who lives stays with you; a member takes at most one hit in a tick, so a second hit in the same tick goes to another member with you, or to you (R23).
 85. A member who is with you never dies any other way.
-86. A lethal hit with no member beside you kills you, and you reload at your last station with what you had when you saved there, every animal within 4 cells of that station back where the level first put it and the walking count to the next strike started again on the next distance in its list (found in play: rewinding the list replayed the strike that killed you on every retry), or before your first station with the breach's opening state and you outside the bunker door; a member who died stays dead, and no number of deaths ends the run (R22).
+86. A lethal hit with no member beside you kills you, and you reload at your last station with what you had when you saved there, every animal within 4 cells of that station back where the level first put it and the walking count to the next strike started again on the next distance in its list (found in play: rewinding the list replayed the strike that killed you on every retry), or before your first station with the breach's opening state and you outside the bunker door; a member who died stays dead, and no number of deaths ends the run (R22). No pack hunts you in the bunker, nor, at the opening and on every restart at the door, until you leave the door's cell or ten seconds pass (R30).
 87. Every lethal hit is recorded with its cause: the headline, a fence tier, a stun, a feeding site or scatter.
 
 ### 2.12 The breach: the headline
@@ -388,7 +388,8 @@ lower cell index.
    by walking distance from the door, farthest first, cycling if there are more members
    than stations. Everyone else is with you. Output: `detail`, `stations[].waiting`.
 7. **Relays (R20).** Every moment on the walk holds a relay: the relay cell is the
-   viewing point, or a glass tunnel's last cell on the walk, one relay a cell (a later
+   viewing point, or for a glass tunnel the walk cell where the walk leaves it, its mouth
+   (R29: no relay stands inside a pen), one relay a cell (a later
    moment at a cell that already holds one adds none). Each exhibit's best moment, its
    highest-thrill one (ties to the earlier on the walk), is its `exhibit` relay; the others
    are `moment` relays. Over ten, drop the lowest-thrill moment (ties to the later on the
@@ -416,7 +417,10 @@ lower cell index.
     point even if it is not a relay. A pack's strength is its species' strength, plus one
     for a hungry exhibit. A pack's cause is `feeding` (`lab`, `crowd` or `incident`) for
     those three, its pen's cause for an exhibit's own packs, and `scatter` for hunting
-    packs. Output: `packs`.
+    packs. R30: a pack whose cell lies within 4 cells of the door (straight line, centre to
+    centre, from the cell outside the bunker) waits instead at the relay more than 4 cells
+    away with the fewest packs placed so far, then the nearest its cell by walking, then
+    the lower relay id. Output: `packs`.
 12. **Strikes.** Draw 12 integers, uniform from 10 to 18: `strikeDistances` (R18). The runtime uses them in turn and starts again from the first after the twelfth (R25).
 13. **Ending.** `ending.containOffered = park.ipo.pastContainLine`, and the headline's gate.
 
@@ -749,40 +753,41 @@ tie is rolled.
   Okafor.
 - Relays (R20: every moment on the walk), in tour order: 1 stegosaurus platform (9,10),
   2 dilophosaurus platform (12,11), 3 stegosaurus deck (13,11), 4 dilophosaurus platform
-  (15,12), 5 T. rex deck (15,14), 6 the glass tunnel's last cell (20,12), where the walk
-  leaves it going east. Relays 3, 4 and 6 are the exhibit relays. Tour: the door, the west
+  (15,12), 5 T. rex deck (15,14), 6 the glass tunnel's mouth (21,12), where the walk
+  leaves it going east (R29; it stood on the tunnel's last cell, (20,12), inside the pen). Relays 3, 4 and 6 are the exhibit relays. Tour: the door, the west
   station, relays 1 to 6, the strongpoint; 32 cells; 24 of 34 public cells (71%) on the
   tour or beside it (R20).
 - Packs, 11: the lab's two at relay 6, nearest the lab's door (21,10); four crowd packs
   for $720M at relays 6, 4, 3 and 5, in descending thrill; the dilophosaurus pack at
   relay 4; two hunting packs for risk 58 at relays 3 and 2, nearest the door; the
-  incident packs at relays 5 and 4. Per relay 0, 1, 2, 3, 2, 3.
+  incident packs at relays 5 and 4. R30 keeps the 4 cells round the door (14,9) clear:
+  relays 2, 3 and 4 stand inside them, so their six packs wait at relays 1, 5 and 6,
+  each at the one with the fewest packs so far. Per relay 3, 0, 0, 0, 4, 4.
 
-**Beats.** "Walked" counts cells toward the next strike (rule 89).
+**Beats.** "Walked" counts cells toward the next strike (rule 89). Played by the script
+below on the rules after R28 to R30 (relays held 45 seconds, the glass relay at the tunnel's
+mouth, nothing waiting within 4 cells of the door).
 
-1. **0:00.** The T. rex comes through the wall; Marsh, Abara and Lindqvist die holding
-   it. Both hunting packs and relay 3's crowd pack come for you before you reach the
-   door. 12 rounds, one flare, strike at 12.
-2. **0:05 to 0:13, the door to the east station.** The roll call; nine rounds drop the
-   three packs; in at walked 1.5: 24 rounds, saved.
-3. **1:58 and 3:36.** Relays 3 and 2, cleared, 90 seconds held at each (R19, R27). This run was measured with the hold at 90 seconds, before R28 set it to 45: its later beats come about 45 seconds sooner for each relay restored.
-4. **5:33, relay 1; 5:45, the west station, walked 8.** Dana joins, 24 rounds, saved.
-5. **5:57, walked 9.** The call. **6:30, walked 12,** two cells from the east station:
-   the strike begins, and the station ends it at 6:32. Saved there, the count back to 0.
-6. **6:39 to 8:27, relay 4.** Starting the hold wakes its three packs (R19): twelve
-   rounds, relay 4 on.
-7. **8:53 to 8:59, toward relay 6.** Its three packs and relay 5's two come at once;
-   three leaps land in one tick (R23): Okafor takes the first and lives (0.81), Dana the
-   second and dies (0.12), and the third kills you.
-8. **8:59, the reload at the east station** (R22): what you had when you saved at 6:32,
-   relay 4 off again, Dana still dead, the animals within 4 cells of the station home,
-   walked 0. **11:34,** relay 6 on after 21 rounds. **12:21, walked 12,** the call for the
-   second strike (15); **12:23,** in at the east station, saved.
+1. **0:00 to 0:12.** The T. rex comes through the wall; Marsh, Abara and Lindqvist die holding
+   it. The roll call at the door; no pack waits within 4 cells of it (R30). In at the east
+   station at walked 1.5: 24 rounds, saved.
+2. **1:12 and 2:05.** Relays 3 and 2, empty since R30 moved their packs, 45 seconds held at
+   each.
+3. **2:15 to 3:20, relay 1.** Walking west wakes its three packs; nine rounds; relay 1 on.
+4. **3:32, the west station, walked 8.** Dana joins, 24 rounds, saved.
+5. **3:44, walked 9.** The call. **4:17, walked 12,** two cells from the east station: the
+   strike begins, and the station ends it at 4:19. Saved there, the count back to 0.
+6. **5:25, relay 4 on.** Walking on toward relay 6 wakes relay 5's three packs at the deck;
+   nine rounds from the walk.
+7. **6:00 to 7:04, relay 6, at the glass tunnel's mouth (R29).** Its four packs come as you
+   arrive; twelve rounds; relay 6 on. **7:38, walked 12,** the call for the second strike
+   (15); **8:01,** in at the east station, saved. Nobody has died.
 
 **The test asserts** the level fields above, the roll call, the call at walked 9, the
-strike at walked 12 ended by a station, the three hits of one tick taken by Okafor
-(lived), Dana (died) and you, one reload, Dana dead and Okafor with you at the end,
-relays 4 and 5 off and 24 rounds.
+strike at walked 12 ended by a station, no hit, no reload, Okafor and Dana with you at the
+end, relay 5 off and 24 rounds. Before R29 and R30 the same script met three leaps in one
+tick at the glass relay (R23) and a reload that kept Dana dead (R22); those rulings are
+tested on the corridor level.
 
 ## 10. Data shapes
 
@@ -932,7 +937,7 @@ frontier table. It passes when all of these hold:
 4. No copied recipe goes public and survives 90% on more than 25% of fresh maps.
 5. The careful first-timer reaches the IPO at least 60% of the time, counting the
    bridge round.
-6. The breach median is 30 to 40 minutes. R27 replaces this for tuning: the targets of `02-rulings-from-play.md`'s table, measured with the scripted `firstTimer` and skilled breach profiles over 60 seeds a park. Measured with `pnpm play:node batch all 1 60 4` and relays at 90 seconds (58 breaches a park; seeds 19 and 54 fit no scripted layout): the skilled median is 15.2 minutes on all three parks, inside; the first-timer's is 19.2 (careful), 16.9 (thrill-seeker) and 17.9 (twist-aware), outside. Every profile spends 9 of those minutes holding relays, and nothing else in the rules makes a slow, inaccurate player much slower: the first-timer adds 1 minute standing, under 1 in stations and about 1 reload. Raising the danger to separate them (packs of 4, 12 rounds a station, strikes every 6 to 12 cells) first makes the careful park's relay inside the velociraptor pen a stand nobody survives, and since no number of deaths ends the run (R12) those runs never end.
+6. The breach median is 30 to 40 minutes. R27 replaces this for tuning: the targets of `02-rulings-from-play.md`'s table, measured with the scripted `firstTimer` and skilled breach profiles over 60 seeds a park; R28 then holds that minutes are not bought with holds or other waits. Measured after R28 to R30 (relays held 45 seconds, no relay inside a pen, nothing waiting within 4 cells of the door) with `pnpm play:node batch all 1 60 4` (58 breaches a park; seeds 19 and 54 fit no scripted layout): the skilled median is 11.1 minutes (careful), 11.4 (thrill-seeker) and 10.8 (twist-aware); the first-timer's is 14.6, 13.6 and 14.9. Every breach ends. With the hold at 90 seconds (R27's tuning, before R28) they were 15.2 for the skilled profile on all three parks and 19.2, 16.9 and 17.9 for the first-timer.
 7. An unspoiled greedy player finishes within three reloads at least 85% of the time.
 
 It also reports, each against a target: public cells walked, 70% or more (R11); deaths
