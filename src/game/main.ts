@@ -87,6 +87,11 @@ window.addEventListener('error', (e) => {
 const canvas = stage.renderer.domElement
 canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped drawing the game. It may come back by itself; if it does not, reload the page.'))
 canvas.addEventListener('webglcontextrestored', () => say(null))
+// Every button the game makes, on every screen: one clicked with the mouse or a finger gives its
+// focus back, so Space or Enter never presses it again. A button reached with Tab keeps it.
+document.addEventListener('click', (e) => {
+  if (e.detail > 0 && e.target instanceof Element) e.target.closest('button')?.blur()
+})
 const NO_SAVE = 'This browser will not let Dinopark save (a private window, or site data turned off): a reload or a closed tab ends the run.'
 let toldNoSave = false
 function tellNoSave(): void {
