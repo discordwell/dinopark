@@ -79,5 +79,7 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     waiting: snapshot.waiting.map((w) => ({ ...w, members: w.members.filter(alive) })),
     reloads: state.reloads + 1,
     holding: null,
+    // R30: a restart at the door gives you the door's grace again.
+    doorSince: station === 'door' ? state.tick : null,
   }
 }

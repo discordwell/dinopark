@@ -19,6 +19,12 @@ export const BOT = {
   avoidCost: 20,
   /** Outnumbered, it makes for a station within this many cells before fighting. */
   refugeCells: 3,
+  /** World metres beyond a charge's reach it steps off the charge's line. */
+  dodgeMarginMetres: 1.5,
+  /** A loose large animal within this many cells is walked round (the cells within 1 of it cost `avoidCost`). */
+  largeAvoidCells: 4,
+  /** Distance fields kept per level for walks round moving animals (each is a nav grid of floats). */
+  fieldMemoMax: 48,
 } as const
 
 /**

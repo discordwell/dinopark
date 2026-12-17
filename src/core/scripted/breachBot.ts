@@ -9,12 +9,14 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
+import { REACH } from '../data/animals.ts'
+import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, type BreachProfile } from '../data/bot.ts'
-import { TICK_HZ } from '../data/scale.ts'
+import { SITE, TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { lineOfSight } from '../geom/ray.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
 import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 
@@ -37,9 +39,41 @@ function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: rea
   let field = byGoal.get(key)
   if (!field) {
     field = dijkstra(level, levelNav(level), goal, offWalkCost, new Set(avoid))
+    // Fields round a moving animal are many and each used briefly: keep the newest few.
+    if (avoid.length > 0 && byGoal.size >= BOT.fieldMemoMax) {
+      const oldest = [...byGoal.keys()].find((k) => !k.endsWith(':'))
+      if (oldest !== undefined) byGoal.delete(oldest)
+    }
     byGoal.set(key, field)
   }
   return field
+}
+
+/**
+ * The site cells round each loose large animal near you that would reach you there (a tail swings
+ * within 1 cell, r70 and table 3.5): a person who sees one walks round it.
+ */
+function largeAnimalCells(level: BreachLevel, b: BreachState): SiteCell[] {
+  const m = level.cellWorldMetres
+  const out = new Set<SiteCell>()
+  for (const a of b.actors) {
+    if (a.pack !== null || a.mode === 'dead' || a.mode === 'lured' || !(a.kind in SPECIES)) continue
+    if (level.animals.some((x) => x.pen === a.pen && x.state !== 'loose')) continue
+    if (SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind !== 'large') continue
+    if (distance(a.at, b.player.at) > BOT.largeAvoidCells * m) continue
+    const c = cellOfWorld(a.at, m)
+    if (c === null) continue
+    const x = c % SITE.width
+    const y = Math.floor(c / SITE.width)
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx
+        const ny = y + dy
+        if (nx >= 0 && ny >= 0 && nx < SITE.width && ny < SITE.height) out.add((ny * SITE.width + nx) as SiteCell)
+      }
+    }
+  }
+  return [...out].sort((p, q) => p - q)
 }
 
 function navIndex(nav: NavGrid, p: Vec2): number {
@@ -314,7 +348,9 @@ function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean,
   const via = avoid.length === 0 && goal.why !== 'tunnel' ? tunnelRoute(level, b, goal.at, p) : null
   const to = via ?? goal
   if (to.why === 'tunnel' && cellOfWorld(b.player.at, level.cellWorldMetres) === to.cell) return { ...IDLE_INPUT, use: true }
-  const field = fieldTo(level, to.at, p.offWalkCost, avoid)
+  const here = cellOfWorld(b.player.at, level.cellWorldMetres)
+  const round = largeAnimalCells(level, b).filter((c) => c !== to.cell && c !== here)
+  const field = fieldTo(level, to.at, p.offWalkCost, round.length === 0 ? avoid : [...new Set([...avoid, ...round])].sort((x, y) => x - y))
   const point = nextPoint(level, field, b.player.at, to.at)
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint }
 }
@@ -438,6 +474,38 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), fire: b.player.cooldown === 0 }
 }
 
+/**
+ * A large animal charging down a line that passes within its reach of you (section 5: a charge runs
+ * one straight line past where you stood), or null.
+ */
+function chargeAtYou(b: BreachState): Actor | null {
+  return (
+    b.actors.find((a) => {
+      if (a.mode !== 'charge' || !(a.kind in SPECIES)) return false
+      const role = SPECIES[a.kind as keyof typeof SPECIES].breach.role
+      if (role.kind !== 'large' || role.attack !== 'charge') return false
+      const line = forward(a.facing)
+      const off = sub(b.player.at, a.at)
+      const ahead = off.x * line.x + off.z * line.z
+      const side = Math.abs(off.x * line.z - off.z * line.x)
+      return ahead > 0 && side < REACH.largeMetres + PLAYER.radius + BOT.dodgeMarginMetres
+    }) ?? null
+  )
+}
+
+/** Sprint square off a charge's line, to the side you already stand on (the other when a wall is there). */
+function sidestep(level: BreachLevel, b: BreachState, a: Actor): FirstPersonInput {
+  const line = forward(a.facing)
+  const off = sub(b.player.at, a.at)
+  const cross = off.x * line.z - off.z * line.x
+  const nav = levelNav(level)
+  const sides = cross >= 0 ? [{ x: line.z, z: -line.x }, { x: -line.z, z: line.x }] : [{ x: -line.z, z: line.x }, { x: line.z, z: -line.x }]
+  const reach = REACH.largeMetres + PLAYER.radius + BOT.dodgeMarginMetres
+  const open = sides.find((d) => clearLine(nav, b.player.at, { x: b.player.at.x + d.x * reach, z: b.player.at.z + d.z * reach })) ?? sides[0]
+  const to = { x: b.player.at.x + (open?.x ?? 0), z: b.player.at.z + (open?.z ?? 0) }
+  return { ...IDLE_INPUT, moveZ: 1, sprint: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, to)) }
+}
+
 function nearLarge(level: BreachLevel, b: BreachState): Actor | null {
   return b.actors.find((a) => (a.mode === 'charge' || a.mode === 'swing') && distance(a.at, b.player.at) < BOT.flareLargeCells * level.cellWorldMetres) ?? null
 }
@@ -510,7 +578,7 @@ export function nextBreachStep(
   // What it sees this tick, against what it saw last tick.
   const striking = b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null
   const large = nearLarge(level, b)
-  const threat = striking || large !== null || hostileNear(level, b)
+  const threat = striking || large !== null || chargeAtYou(b) !== null || hostileNear(level, b)
   const relaysOn = b.relaysOn.filter(Boolean).length
   const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
   const fightOver = mind.fought && !threat
@@ -534,11 +602,18 @@ export function nextBreachStep(
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
     if (striking) {
       if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
+      // While the flare holds the headline, fodder already coming at you is the nearer death:
+      // running past a stalking pack to a refuge feeds it its leap.
+      const coming = b.headline.lure !== null && b.rounds > 0 ? target(level, b, false) : null
+      if (coming) return out(shoot(act, coming, skill, p))
       const refuge = nearestRefuge(level, b, stations, p, true)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
     }
     // A large animal charging or swinging close by: a flare ends its attack (r82).
     if (b.flares > 0 && large) return out({ ...IDLE_INPUT, flare: true })
+    // With no flare, step off a charge's line.
+    const charge = chargeAtYou(b)
+    if (charge) return out(sidestep(level, b, charge))
   }
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.

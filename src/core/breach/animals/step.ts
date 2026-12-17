@@ -31,6 +31,8 @@ interface Tick {
   readonly player: PlayerState
   /** r73, r83, r91: underground, inside a station or the strongpoint. */
   readonly safe: boolean
+  /** R30: safe from packs, as anywhere `safe` is, or in the door's grace. */
+  readonly packSafe: boolean
   readonly playerCell: SiteCell | null
   readonly flares: readonly Flare[]
   readonly events: BreachEvent[]
@@ -39,11 +41,13 @@ interface Tick {
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
+  const safe = player.underground !== null || player.inside !== null
   const t: Tick = {
     level,
     input,
     player,
-    safe: player.underground !== null || player.inside !== null,
+    safe,
+    packSafe: safe || input.doorGrace,
     playerCell: cellOfWorld(player.at, level.cellWorldMetres),
     flares: burnFlares(input),
     events: [],
@@ -107,7 +111,7 @@ function wokenByRelay(t: Tick): ReadonlySet<PackId> {
 }
 
 function noticesYou(t: Tick, a: Actor): boolean {
-  if (t.safe) return false
+  if (t.packSafe) return false
   const cells = distance(a.at, t.player.at) / t.level.cellWorldMetres
   const pack = t.level.packs.find((p) => p.id === a.pack)
   if (pack?.behaviour === 'hunting' && cells <= FODDER.huntCells + EPSILON) return true
@@ -132,13 +136,13 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
       const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
       const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
       // Section 5: a hunting pack comes for you from 6 cells without sight.
-      const seen = !t.safe && (sees(t, a.at) || (hunting && near))
+      const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON) {
         return { ...a, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
       }
-      const moved = t.safe ? a : walkTo(t, a, t.player.at, speedOf(a.kind))
+      const moved = t.packSafe ? a : walkTo(t, a, t.player.at, speedOf(a.kind))
       return { ...moved, timer: unseen }
     }
     case 'crouch': {
@@ -149,7 +153,7 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
     case 'leap': {
       const step = FODDER.leapSpeed * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
-      if (!t.safe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+      if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
         // r84: whoever takes the hit, the leaper is spent: a member kills it, or you reload.
         land(t, a, false)
         t.events.push({ kind: 'actorDown', actor: a.id })

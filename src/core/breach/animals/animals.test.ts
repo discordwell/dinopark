@@ -36,6 +36,7 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     headline: startHeadline(level),
     activeFlares: [],
     walkedCells: 0,
+    doorGrace: false,
     ...over,
   }
 }

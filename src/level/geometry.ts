@@ -78,10 +78,13 @@ export function walkSteps(park: ParkState): ReadonlySet<number> {
 
 export const isWalkStep = (steps: ReadonlySet<number>, a: SiteCell, b: SiteCell): boolean => steps.has(pairKey(a, b))
 
-/** Section 4 step 7: a relay stands on a view's cell, or on a glass tunnel's last cell on the walk. */
-export const relayCellOf = (view: Pick<ViewState, 'kind' | 'cells'>): SiteCell => {
-  const cell = view.kind === 'glass' ? view.cells[view.cells.length - 1] : view.cells[0]
-  if (cell === undefined) throw new Error('level: a view with no cells')
+/**
+ * Section 4 step 7: a relay stands on a view's cell. R29: no relay stands inside a pen, so a glass
+ * tunnel's moment (its last cell) stands at the tunnel's mouth, the walk cell where the walk leaves it.
+ */
+export const relayCellOf = (view: Pick<ViewState, 'kind' | 'cells'>, walk: readonly SiteCell[]): SiteCell => {
+  const cell = view.kind === 'glass' ? walk[walk.indexOf(view.cells[view.cells.length - 1] as SiteCell) + 1] : view.cells[0]
+  if (cell === undefined) throw new Error('level: a view with no cells, or a glass tunnel the walk does not leave')
   return cell
 }
 
