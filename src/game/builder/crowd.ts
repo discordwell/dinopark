@@ -64,7 +64,8 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
         copy.root.position.set(person.x, person.y ?? 0, person.z)
         copy.root.rotation.set(0, person.facing, 0)
         copy.root.scale.setScalar(size)
-        if (walks) copy.setPose('walk', person.clipTime ?? seconds + phase)
+        if (person.clip && spec.clips.includes(person.clip)) copy.setPose(person.clip, seconds + phase)
+        else if (walks) copy.setPose('walk', person.clipTime ?? seconds + phase)
       })
       batch?.update()
       return rebuilt

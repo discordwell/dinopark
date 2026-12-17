@@ -109,4 +109,20 @@ describe('the isometric camera', () => {
       expect(reach).toBeGreaterThan(0.95)
     }
   })
+
+  it('turned north up for the held map, fits the site with its edges running across and straight up the picture', () => {
+    const site = { min: { x: 0, z: 0 }, max: { x: 720, z: 480 } }
+    const camera = isoPictureCamera(site, 2, 0.04, true)
+    const [sw, se, ne, nw] = [{ x: 0, z: 480 }, { x: 720, z: 480 }, { x: 720, z: 0 }, { x: 0, z: 0 }].map((c) => new Vector3(c.x, 0, c.z).project(camera))
+    // The south edge runs straight across, the west edge straight up, north at the top.
+    expect(sw!.y).toBeCloseTo(se!.y, 6)
+    expect(sw!.x).toBeCloseTo(nw!.x, 6)
+    expect(nw!.y).toBeGreaterThan(sw!.y)
+    expect(ne!.x).toBeGreaterThan(nw!.x)
+    // Pitched as the builder is: the site's depth is foreshortened by the sine of 30 degrees (2:1 for a square).
+    const wide = (se!.x - sw!.x) * 2
+    const tall = nw!.y - sw!.y
+    expect(tall / wide).toBeCloseTo((480 / 720) * 0.5, 2)
+    for (const p of [sw, se, ne, nw]) expect(Math.max(Math.abs(p!.x), Math.abs(p!.y))).toBeLessThanOrEqual(1)
+  })
 })

@@ -13,10 +13,10 @@ export const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
   pen: 'Click open ground.',
   tier: 'Click a pen.',
   // R78: the walk lays itself; nothing here speaks of its end or of closing a loop.
-  walk: 'Click beside the walk to lay more.',
+  walk: 'Drag from the walk to lay more.',
   view: 'Click right beside a pen.',
   glass: 'Click a pen in line with the walk.',
-  station: 'Click near the walk.',
+  station: 'Click beside the walk.',
   tunnel: 'Click a pen.',
   remove: 'Click what to take away.',
 }

@@ -5,7 +5,7 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { cellCentreWorld, cellX, cellY } from '../ids.ts'
 
 export interface Walker {
   readonly x: number
@@ -14,6 +14,8 @@ export interface Walker {
   readonly facing: number
   /** Which of the guest asset's looks (its outfit). */
   readonly variant: number
+  /** Standing at a fence looking in (idle), or waving at what is in there; walking when absent. */
+  readonly clip?: 'idle' | 'wave'
 }
 
 /** How many outfits the guest asset has; guests take them in turn. */
@@ -21,12 +23,30 @@ const OUTFITS = 4
 
 /**
  * The guests on `walk` (its cells in order, out from the visitor center and back) `seconds` into a
- * day. They walk the loop at PLAN_LOOK.guestSpeed, evenly spaced, two abreast.
+ * day. They walk the loop at PLAN_LOOK.guestSpeed, evenly spaced, two abreast, and stop at the fence
+ * for PLAN_LOOK.guestStopSeconds beside each viewing point of `stops` (their cells), facing it.
  */
-export function walkers(walk: readonly SiteCell[], cellMetres: number, seconds: number): Walker[] {
+export function walkers(walk: readonly SiteCell[], cellMetres: number, seconds: number, stops: readonly SiteCell[] = []): Walker[] {
   if (walk.length < 2) return []
   const count = Math.round(walk.length * PLAN_LOOK.guestsPerWalkCell)
-  return round(walk.map((c) => cellCentreWorld(c, cellMetres)), count, seconds, PLAN_LOOK.guestSpeed, cellMetres * 0.12)
+  const points = walk.map((c) => cellCentreWorld(c, cellMetres))
+  const pauses: Pause[] = []
+  for (const stop of stops) {
+    // The first walk cell beside the viewing point, on the way out.
+    const at = walk.findIndex((c) => Math.abs(cellX(c) - cellX(stop)) + Math.abs(cellY(c) - cellY(stop)) === 1)
+    if (at < 0 || pauses.some((p) => p.at === at)) continue
+    const from = points[at]!
+    const to = cellCentreWorld(stop, cellMetres)
+    pauses.push({ at, seconds: PLAN_LOOK.guestStopSeconds, facing: Math.atan2(to.x - from.x, to.z - from.z) })
+  }
+  return round(points, count, seconds, PLAN_LOOK.guestSpeed, cellMetres * 0.12, pauses)
+}
+
+/** A stop on a loop: at its point `at`, for `seconds`, facing `facing`. */
+interface Pause {
+  readonly at: number
+  readonly seconds: number
+  readonly facing: number
 }
 
 /**
@@ -47,30 +67,47 @@ export function keepers(cells: readonly SiteCell[], cellMetres: number, seconds:
   return round(loop, count, seconds, speed, 1.2)
 }
 
-/** `count` people round the closed loop through `points`, evenly spaced, moving on at about `speed`, two abreast `side` metres apart. */
-function round(points: readonly { readonly x: number; readonly z: number }[], count: number, seconds: number, speed: number, side: number): Walker[] {
+/**
+ * `count` people round the closed loop through `points`, evenly spaced, moving on at about `speed`,
+ * two abreast `side` metres apart, standing still for each of `pauses` where it is.
+ */
+function round(points: readonly { readonly x: number; readonly z: number }[], count: number, seconds: number, speed: number, side: number, pauses: readonly Pause[] = []): Walker[] {
   const lengths = points.map((p, i) => {
     const q = points[(i + 1) % points.length]!
     return Math.hypot(q.x - p.x, q.z - p.z)
   })
   const loop = lengths.reduce((a, b) => a + b, 0)
   if (loop === 0) return []
+  const pauseAt = new Map(pauses.map((p) => [p.at, p]))
+  const stopped = pauses.reduce((a, p) => a + p.seconds, 0)
   const out: Walker[] = []
   for (let i = 0; i < count; i++) {
-    // Each one starts a share of the loop ahead of the last; odd ones walk a little slower.
+    // Each one starts a share of the way round ahead of the last; odd ones walk a little slower.
     const pace = speed * (i % 2 === 0 ? 1 : 0.86)
-    let along = (((i / count) * loop + seconds * pace) % loop + loop) % loop
+    const period = loop / pace + stopped
+    let time = (((i / count) * period + seconds) % period + period) % period
     let k = 0
-    while (along > lengths[k]! && k < lengths.length - 1) along -= lengths[k++]!
+    let still: Pause | null = null
+    for (;;) {
+      const pause = pauseAt.get(k)
+      if (pause && time < pause.seconds) {
+        still = pause
+        break
+      }
+      if (pause) time -= pause.seconds
+      if (time <= lengths[k]! / pace || k === lengths.length - 1) break
+      time -= lengths[k]! / pace
+      k++
+    }
     const a = points[k]!
     const b = points[(k + 1) % points.length]!
-    const t = lengths[k]! === 0 ? 0 : along / lengths[k]!
+    const t = still || lengths[k]! === 0 ? 0 : Math.min(1, (time * pace) / lengths[k]!)
     const dx = b.x - a.x
     const dz = b.z - a.z
     const len = Math.hypot(dx, dz) || 1
     // Two abreast: step to one side of the line's middle or the other.
     const offset = (i % 2 === 0 ? 1 : -1) * side
-    out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: Math.atan2(dx, dz), variant: i % OUTFITS })
+    out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: still ? still.facing : Math.atan2(dx, dz), variant: i % OUTFITS, ...(still ? { clip: i % PLAN_LOOK.guestWaveEvery === 0 ? 'wave' : 'idle' } : {}) })
   }
   return out
 }
