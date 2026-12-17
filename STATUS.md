@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T11:31Z by the coordinator.
+Updated 2026-12-17T11:50Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `a3bfbc0`**, published 2026-12-17T11:31Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `c8386c8`**, published 2026-12-17T11:50Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
@@ -31,16 +31,16 @@ Updated 2026-12-17T11:31Z by the coordinator.
 **What you will still see that is wrong, and what is being done:**
 
 - **A person who did what the advisor said could not make the IPO; the numbers are fixed and live, the screens are next.** I had an agent play the whole game from the screen only, as a stranger ([`docs/play/first-timer/`](docs/play/first-timer/README.md), 21 findings with frames). The cut surprised it completely. But before that it spent 17 minutes closing the guest walk because nothing says which building is the visitor center, built what the advisor asked for and ended with a park valued at $7.8M against the $355M the IPO needs, sat through days on which nothing happened, missed the bell twice and was sold at -$4M. My scripted players all passed, so my checks never showed it. Live now: doing only what the advisor says builds a park worth $428M to $489M at the first bell (a scripted player that does exactly that is in the checks from now on), the stations the regulation requires take 4 to 5% of the value, the advisor names animals before the walk and then names the one thing worth most toward the gate, and the valuation is never below zero. Not yet on the screen: the value against the gate as one bar, what the part in your hand would do to the value, a result at the end of each day, and the builder's fixes for the walk, the building names and the rest. All written or in the builder lane's branch; next into the checks.
-- **The opening could trap a first-timer in the dome; the rules' side is fixed and live.** The console and the dome's wall now stop you, the raptor drops three seconds after the grab (it was 1.3), and after a catch you restart already facing the tunnel, under its EXIT sign. Still to do: the front of the dome shows open park at floor height and can read as a way out; Astra is redrawing it.
+- **The opening could trap a first-timer in the dome; fixed and live.** The console and the dome's wall stop you, the raptor drops three seconds after the grab (it was 1.3), after a catch you restart already facing the tunnel under its EXIT sign, and the front of the dome shows the torn roof and the night, not open park. The tear, the grab, the raptor's drop and the door's slam now each make their sound.
 
 - In the builder: red lines cross the map from hungry animals and read as noise; trees are out of scale with the animals close in; animals walk through their ponds; placing a tyrannosaur shows a negative "Value" that makes it read as a loss. Builder lane, this round.
-- Still to come in the sneaking: the hiss and the roar as sounds, a member's face when one is hit or lost, and a clearer warning pose on a hunter at a distance (Astra). The companion now walks close (3 m behind, 2 m when you stand): stand among animals with one of the detail at your shoulder and they start to shadow you; scripted first-time players set it off about once a run, careful ones never.
+- Still to come in the sneaking: a clearer warning pose on a hunter at a distance (Astra is drawing it), the animals shadowing you when the companion's clock runs, and three rule changes from measuring 60 seeds (R72 to R74): today a careless player dies mostly to compies woken by a sprint or a relay, which is not your rule (the tiny ones "would normally ignore you"), one shot can wake four packs, and a small careful park hands you a rifle 14 seconds from the door. Live now: the hiss and the call as sounds, each member of the detail as a face on the night's HUD when hit or lost, and E at a station door to leave the detail there or call them out. The companion walks close (3 m behind, 2 m when you stand).
 - The advisor's face, the build palette's icons and the cards are still the ones drawn in code. Astra's are finished and on trunk (a portrait in four expressions, 23 icons, seven card pictures, Pip as an emblem: see https://dinopark.discordwell.com/look-ui.html); the builder lane is putting them on the screens.
 - The tyrannosaur keeps its orange hide at night while everything else prints grey and red. Astra did that on purpose ("the rust in the hide holds"); it makes the one live colour in the dark the thing hunting you. Say if it should go grey.
 
 ## Your playtest: what is still to come
 
-What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R71). Each ruling says whether it is your words or my reading.
+What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R74). Each ruling says whether it is your words or my reading.
 
 | What | Where it is |
 |---|---|
@@ -78,7 +78,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 812 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 818 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
