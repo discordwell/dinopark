@@ -20,7 +20,27 @@ The type is `DinoHooks` in `src/contract/hooks.ts`; the app shell (`src/game/app
 
 The tech demo keeps its own handle at `window.__tech` (`src/techdemo/main.ts`, `pnpm tech:check`).
 
-## Two ways to play a run without a person
+## Ways to play a run without a person
 
 - `pnpm play:node [persona] [seed]` plays the whole run in Node through `advanceGame` with the scripted player (`src/core/scripted`), with no browser. It is the fast check that the rules reach an ending.
-- `pnpm play:headless` opens the built game with `?headless=1`, waits for `ready`, saves `shots/play/00-boot.png`, and exits non-zero on a page error or a console error. Unit `proof` extends it to replay a scripted run through `window.__dino` and save a shot of each act.
+- `pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware]` builds the game, opens it with `?headless=1&seed=N` and plays the whole run through `window.__dino`. The default seed is 1 and the default player is the proof's own (`tools/proof/player.ts`: section 9's thrill-seeker park as builder commands, the standing orders in operations, and a breach bot that follows the level's tour on the nav grid, holds use at each relay, shoots fodder within 20 m and escapes at the strongpoint). A persona name uses the scripted player's `scriptedInput` instead.
+- `pnpm play:headless [seed] --input` plays the paths a person takes first with real mouse and keyboard events (`tools/proof/byHand.ts`): the palette and map clicks for the seed buildings, pens, the walk, views and stations; W, E and the mouse in the pen walks; the console's buttons; Enter on the cards; and W, Shift, E, the mouse and clicks in the breach. `window.__dino` only moves the clock and reads the state to aim the next click. Commands that have no click path yet (`setTier`, `orderStops`, `placeGlass`, `inspect`) go through `act`, and the log says so.
+
+## How `play:headless` plays
+
+The player runs in Node and sees the page's state: each move reads `state().game` through `page.evaluate`, picks a move, and sends it as the same calls a page script makes.
+
+| Act | Calls |
+| --- | --- |
+| Seed, Series A | `act` with a builder command; a pen walk is `act({ hold })` and `step(1)`. |
+| Demo day, IPO | `act` with `continue`. |
+| Operations | `act` with a console tick input (one command, then `step(1/30)`); otherwise `step(1)`. |
+| Breach | `act({ hold })`, then `step(0.5)`; a shot, a flare or a choice takes `step(1/30)`. |
+
+`yawDelta` and `pitchDelta` in a hold are presses, like `fire`: the session adds them on the first tick of the next `step` only. So a move turns and walks in one call.
+
+The run fails (non-zero exit) on a page error, a console error, a refused input, a flat screenshot, or no ending within 20,000 moves or two hours of game clock. It saves `shots/play/NN-<what>.png` at 960x540: the first screen, each act change, the regulation overlay (pressed with R once two stations stand, r36 and R10), the test ride, the roll call at the bunker door (r66, R5), the headline's first strike, and the ending card (r94). It writes the transcript, every `act` and `step` call in order, to `shots/play/transcript.json`.
+
+**Determinism.** After the run, the transcript is replayed in Node through the shell's own session and loop (`src/game/app/session.ts`, `src/game/tech/loop.ts`, both free of the DOM), and the browser's final `GameState` must equal Node's as JSON. `jsonDiff` in `tools/proof/run.ts` names the first path that differs.
+
+A whole run takes about 1,100 moves; on this machine's software WebGL each move draws one frame, so a browser run takes several minutes. `tools/proof/run.test.ts` plays the same run in Node in about a second.
