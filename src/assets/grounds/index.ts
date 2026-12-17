@@ -7,6 +7,7 @@ import { ridge } from './ridge.ts'
 import { wire } from './wire.ts'
 import { electric } from './electric.ts'
 import { broken } from './broken.ts'
+import { moat } from './moat.ts'
 
 /** Assets of this folder; the registry spreads this list. */
-export const assets: AssetDef[] = [path, serviceRoad, forest, water, ridge, wire, electric, broken]
+export const assets: AssetDef[] = [path, serviceRoad, forest, water, ridge, wire, electric, broken, moat]
