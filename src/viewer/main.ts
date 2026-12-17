@@ -1,4 +1,5 @@
 import { habitat } from '../lookpage/landscape.ts'
+import { assets as facilities } from '../assets/buildings/index.ts'
 import { keeper, lineup, flock } from './scale.ts'
 import { breachNight, builderDay } from '../gfx/lighting.ts'
 import { applyTopDown } from '../gfx/rigs/topDown.ts'
@@ -8,6 +9,7 @@ import {
   BoxGeometry,
   ACESFilmicToneMapping,
   PerspectiveCamera,
+  PointLight,
   Light,
   DirectionalLight,
   CircleGeometry,
@@ -70,7 +72,9 @@ function parseParams(query: URLSearchParams): Params {
   const tText = query.get('t')
   const t = tText === null ? undefined : Number(tText)
   if (t !== undefined && !(t >= 0)) throw new Error(`t must be a time in seconds, got ${tText}`)
-  const bg = query.get('bg') ?? (query.get('asset')?.startsWith('animal.') ? 'studio' : 'pen')
+  const requested = query.get('asset')
+  const studio = requested?.startsWith('animal.') || facilities.some(def => def.name === requested)
+  const bg = query.get('bg') ?? (studio ? 'studio' : 'pen')
   if (bg !== 'pen' && bg !== 'plain' && bg !== 'studio') throw new Error(`bg must be pen, studio or plain, got ${bg}`)
   const asset = query.get('asset') ?? listAssets()[0]?.name ?? 'none'
   return { asset, stop, clip: query.get('clip'), t, bg }
@@ -127,7 +131,7 @@ function showAsset() {
     camera.fov = defaultFov
     camera.updateProjectionMatrix()
     // Frame the asset and the figure together.
-    const bounds = animal
+    const bounds = animal || miniature
       ? new Box3().setFromObject(instance.root, true)
       : new Box3(new Vector3(-width / 2, 0, -depth / 2), new Vector3(width / 2, height, depth / 2))
     if (animal) {
@@ -151,7 +155,18 @@ function showAsset() {
     if (turntable === STOPS[1] && clip === 'death') stop = { azimuth: 74, elevation: 16 }
     if (turntable === STOPS[1] && clip === 'walk') stop = { azimuth: 103, elevation: 11 }
     const azimuth = MathUtils.degToRad(stop.azimuth)
-    if (night) {
+    if (night && !animal) {
+      target.set(0, height * .43, 0)
+      const bearing = .48, range = query.get('range') === '30' ? 30 : 20
+      camera.position.set(Math.sin(bearing) * range, 1.7, Math.cos(bearing) * range + depth * .5)
+      if (params.asset === 'building.bunker' && clip === 'breached') camera.position.z *= -1
+      camera.fov = MathUtils.clamp(
+        MathUtils.radToDeg(2 * Math.atan(Math.max(width / camera.aspect, height, depth * .45) * .62 / 20)),
+        28,
+        80,
+      )
+      camera.updateProjectionMatrix()
+    } else if (night) {
       target.set(0, height * 0.49, 0)
       instance.root.position.set(-18, 0.043, 4.55)
       figure.position.add(instance.root.position)
@@ -163,7 +178,7 @@ function showAsset() {
       target.copy(bounds.getCenter(new Vector3()))
       applyTopDown(camera, {
         target: { x: target.x, z: target.z },
-        distance: Math.max(depth * 1.35, height * 2.7),
+        distance: animal ? Math.max(depth * 1.35, height * 2.7) : Math.max(width * 2.15, depth * 1.65, height * 3.4),
         turns: 1,
       })
       camera.position.y += target.y
@@ -200,6 +215,27 @@ function showAsset() {
       }
       camera.position.copy(target).addScaledVector(direction, fit * 1.09)
     }
+    if (
+      (params.asset === 'tunnel.glass' || params.asset === 'tunnel.keeper') &&
+      (turntable === STOPS[3] || query.has('inside'))
+    ) {
+      camera.position.set(-3.85, 1.7 + (params.asset === 'tunnel.glass' ? .35 : .14), .24)
+      target.set(3.75, 1.42, -.16)
+      if (night && params.asset === 'tunnel.glass') target.set(1.1, 1.99, -3.8)
+      camera.fov = 72
+      camera.updateProjectionMatrix()
+    }
+    if (params.asset === 'bunker.interior') {
+      const inside = query.has('inside') || (!top && !night)
+      instance.root.getObjectByName('ceiling')!.visible = !top
+      if (inside) {
+        const side = turntable === STOPS[1], rear = turntable === STOPS[2]
+        camera.position.set(rear ? -4.5 : side ? 5.4 : 1.6, 1.85, rear ? -4.8 : side ? -.3 : 4.25)
+        target.set(rear ? 1.5 : side ? -3.4 : -.5, 1.59, rear ? 6.6 : side ? -3.5 : -6.65)
+        camera.fov = 63
+        camera.updateProjectionMatrix()
+      } else if (night) camera.position.set(4.5, 1.7, -26.5)
+    }
     camera.lookAt(target)
     stage.lightArea(framed.center.length() + framed.radius)
 
@@ -225,17 +261,68 @@ function showAsset() {
   let lighting: ReturnType<typeof builderDay> | undefined
   if (top || night) {
     scene.remove(ground)
-    if (night) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
-    else for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
+    if (night && animal) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
+    else if (!groundAsset) {
+      for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
+    }
     lighting = night ? breachNight(scene) : builderDay(scene)
+    if (params.asset === 'bunker.interior' && query.has('inside')) {
+      if (lighting.rain) lighting.rain.visible = false
+      // Stage the existing animal at its walked scale so the opening can be judged against the jaw.
+      const breaker = getAsset('animal.apex', [2.8, 5.9, 12.6])
+      breaker.setPose('attack', .61)
+      breaker.root.position.set(-4.38, -.54, -10.15)
+      breaker.root.rotation.y = .85
+      scene.add(breaker.root)
+      for (const x of [-7, 1, 9]) {
+        const fence = getAsset('fence.heavy', [8, 4.72, 1.8])
+        fence.root.position.set(x, -.40, -21)
+        scene.add(fence.root)
+      }
+      for (const [x, z] of [[7, -15], [-9, -20], [3, -24]]) {
+        const tree = getAsset('plant.areca', [7.2, 8.5, 7.2])
+        tree.root.position.set(x!, 0, z!)
+        scene.add(tree.root)
+      }
+    }
+    if (query.has('inside') && (params.asset === 'tunnel.keeper' || params.asset === 'tunnel.glass')) {
+      for (const x of [-8, 8, 16]) {
+        const bay = getAsset(params.asset, size)
+        bay.root.position.x = x
+        scene.add(bay.root)
+      }
+      if (params.asset === 'tunnel.keeper') {
+        if (lighting.rain) lighting.rain.visible = false
+      } else {
+        if (lighting.rain) {
+          lighting.rain.material.onBeforeCompile = (shader) => {
+            shader.vertexShader = shader.vertexShader.replace(
+              'gl_Position=projectionMatrix*mv;',
+              'if(abs(p.z)<2.5 && p.y<4. && abs(p.x)<20.) alpha=0.; gl_Position=projectionMatrix*mv;',
+            )
+          }
+        }
+        const animal = getAsset('animal.triceratops', [2.45, 3.85, 8.05])
+        animal.setPose('walk', .62)
+        animal.root.rotation.y = -1.80
+        animal.root.position.set(3.8, 0, -5.8)
+        scene.add(animal.root)
+      }
+    }
     if (night) {
+      if (!animal) {
+        const flood = new PointLight('#d2f4ff', 170, 40)
+        flood.position.set(-width * .35, 6.5, depth * .5 + 6)
+        if (params.asset === 'building.bunker' && clip === 'breached') flood.position.z *= -1
+        scene.add(flood)
+      }
       stage.renderer.toneMapping = ACESFilmicToneMapping
       stage.renderer.toneMappingExposure = 0.83
     }
   } else if (params.bg === 'studio') {
     lighting = builderDay(scene)
     lighting.sky.visible = false
-    scene.fog = new Fog('#d4d9c4', 19, 55)
+    scene.fog = new Fog('#d4d9c4', animal ? 19 : distance * 1.3, animal ? 55 : distance * 3.5)
     scene.background = new Color('#d4d9c4')
     ground.material.color.set('#b3bb9f')
     // Match the look study's light, with a tight shadow frustum for small feet.
