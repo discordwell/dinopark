@@ -21,6 +21,8 @@ export const OPENING_PLAN = {
   spawn: { u: 0, v: 35.5 },
   /** The member of the detail who is in the room with you (R52), between you and the console, where the cut's view shows him (asked by the opening's screens). */
   inRoom: { u: 0.8, v: 37.4 },
+  /** R71: the console desk, across the axis between you and the front of the dome, its middle and its half width (u) and half depth (v); you cannot walk through it (bunker.console, 3 m by 1.2 m). */
+  console: { u: 0, v: 38.9, halfWidth: 1.5, halfDepth: 0.6 },
   /** Where the claw tears through the dome, above the console, and where the raptor drops in. */
   hole: { u: 0, v: 39.5 },
   /** Where you stand once the door is shut behind you: outside, in the cell beyond the door. */
@@ -40,6 +42,8 @@ export const OPENING = {
   grabShare: 0.5,
   /** R51 `tunnel`: the raptor drops through the hole this long after the grab. R64: at 1.3 s a player who hesitated 1.5 s was caught; at 2.3 s with a speed of 4.5 the raptor, dropping 4 m from where you stand, had a player who hesitated 3 s in the dome. */
   raptorAfterGrabSeconds: 3,
+  /** R71: from the second catch on, each catch drops the raptor this much later on the next try ("each further catch gives the raptor's drop another second"; the first restart is made easier by turning you to the tunnel). */
+  dropLaterPerCatchSeconds: 1,
   /** R51: faster than a walk (3 m/s), slower than a sprint (6 m/s), over the tunnel's length. */
   raptorSpeed: 5,
   /** The raptor's jaws reach this far, world metres. */

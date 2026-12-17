@@ -11,7 +11,7 @@ import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, seedOf } from '../ids.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { GRAB_AT, openingPoint, planPoint } from './opening.ts'
+import { GRAB_AT, openingPoint, planPoint, RAPTOR_AT } from './opening.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -229,5 +229,42 @@ describe('R51 outside and map', () => {
     expect(taken.events.some((e) => e.kind === 'rollCall')).toBe(true)
     expect(taken.act.breach.save.at).toBe('door')
     expect(taken.act.breach.save.snapshot.player.at).toEqual(taken.act.breach.player.at)
+  })
+})
+
+describe('R71: the dome is a room, and a second try is easier than the first', () => {
+  test('walking straight on from the cut, the console stops you short of the front wall', () => {
+    let act = fresh()
+    for (let i = 0; i < 3 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1, sprint: true }).act
+    const here = planPoint(level, act.breach.player.at)
+    expect(here.v).toBeLessThan(OPENING_PLAN.console.v - OPENING_PLAN.console.halfDepth)
+    expect(here.v).toBeGreaterThan(OPENING_PLAN.spawn.v)
+  })
+
+  /** Stand still until caught `catches` times; the opening as it restarts after the last. */
+  function caught(catches: number): BreachAct {
+    let act = fresh()
+    while ((act.breach.opening?.deaths ?? 0) < catches) act = step(act, IDLE_INPUT).act
+    return act
+  }
+
+  test('after a catch you stand where you stood, turned to face the tunnel', () => {
+    const again = caught(1)
+    const f = forward(again.breach.player.yaw)
+    const out = forward(level.opening.outward)
+    expect(f.x * out.x + f.z * out.z).toBeGreaterThan(0.999)
+    expect(again.breach.player.at).toEqual(fresh().breach.player.at)
+  })
+
+  test('the raptor drops at the same time on the second try, and a second later on each try after', () => {
+    const dropAt = (act: BreachAct): number => {
+      let a = act
+      while (a.breach.opening?.raptor == null) a = step(a, IDLE_INPUT).act
+      return a.breach.opening!.sinceCut
+    }
+    expect(dropAt(caught(0))).toBeCloseTo(RAPTOR_AT, 1)
+    expect(dropAt(caught(1))).toBeCloseTo(RAPTOR_AT, 1)
+    expect(dropAt(caught(2))).toBeCloseTo(RAPTOR_AT + OPENING.dropLaterPerCatchSeconds, 1)
+    expect(dropAt(caught(3))).toBeCloseTo(RAPTOR_AT + 2 * OPENING.dropLaterPerCatchSeconds, 1)
   })
 })

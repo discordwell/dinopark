@@ -20,9 +20,12 @@ export interface PlanPoint {
 
 const MOUTH_V = OPENING_PLAN.tunnel.lengthMetres
 const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
-/** Seconds since the cut at which the claw has the member, and at which the raptor drops in. */
+/** Seconds since the cut at which the claw has the member, and at which the raptor drops in on the first try. */
 export const GRAB_AT = OPENING.clawSeconds + OPENING.clawSweepSeconds * OPENING.grabShare
 export const RAPTOR_AT = GRAB_AT + OPENING.raptorAfterGrabSeconds
+
+/** R71: when the raptor drops in on the try after `deaths` catches: a second later for each catch after the first. */
+export const raptorAt = (deaths: number): number => RAPTOR_AT + Math.max(0, deaths - 1) * OPENING.dropLaterPerCatchSeconds
 const EPSILON = 1e-9
 
 /** The world point of a plan point. */
@@ -75,6 +78,11 @@ export function startOpening(level: BreachLevel): OpeningState {
   }
 }
 
+/** R71: after a catch you stand where you stood at the cut, thrown round by the claw's swipe to face the tunnel. */
+function restartPlayer(level: BreachLevel): PlayerState {
+  return { ...openingPlayer(level), yaw: wrapAngle(level.opening.outward) }
+}
+
 /** R51: a death in the opening restarts it at the grab: the claw has the member, you stand where you stood at the cut. */
 function restartAtGrab(level: BreachLevel, o: OpeningState): OpeningState {
   const fresh = startOpening(level)
@@ -100,7 +108,10 @@ function takenAt(level: BreachLevel, o: OpeningState, sinceCut: number): Opening
 
 function inDome(p: PlanPoint): boolean {
   const r = OPENING_PLAN.domeRadiusMetres - PLAYER.radius
-  return p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= r * r
+  const c = OPENING_PLAN.console
+  // R71: the console stops you.
+  const atConsole = Math.abs(p.u - c.u) <= c.halfWidth + PLAYER.radius && Math.abs(p.v - c.v) <= c.halfDepth + PLAYER.radius
+  return !atConsole && p.u * p.u + (p.v - DOME_CENTRE_V) ** 2 <= r * r
 }
 
 function inTunnel(p: PlanPoint): boolean {
@@ -211,7 +222,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
 
   // ---- the raptor (beat 3)
   let raptor = o.raptor
-  if (raptor === null && sinceCut >= RAPTOR_AT - EPSILON) {
+  if (raptor === null && sinceCut >= raptorAt(o.deaths) - EPSILON) {
     const hole = openingPoint(level, OPENING_PLAN.hole)
     raptor = { kind: 'velociraptor', at: hole, facing: yawTo(hole, at), clip: 'run', clipSeconds: 0 }
     events.push({ kind: 'raptorDrop', at: hole })
@@ -245,7 +256,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   if (raptor !== null && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
-    return { state: { ...b, player: openingPlayer(level), opening: again }, done: false, events }
+    return { state: { ...b, player: restartPlayer(level), opening: again }, done: false, events }
   }
 
   const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
