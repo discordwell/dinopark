@@ -65,11 +65,11 @@ function photograph(index: number) {
     case 'count': {
       const n = group === 'count' ? row + 1 : 6
       const open = state === 'clear'
-      const mask = state === 'dead' ? 0 : 21 & ((1 << n) - 2)
+      const mask = state === 'dead' ? 0 : 21 & ((1 << n) - 1) & ~(1 << (n - 1))
       put('building.strongpoint', open ? 'open' : 'closed', n * 64 + mask)
       if (d === 10) face(0, 2.76, 9.8)
       else if (state === 'bar' || open) face(0, close ? 1.67 : 2.13, 9.8)
-      else face(close ? 3.22 : 1.93, 1.87, 9.8)
+      else face(close ? 3.23 : 3.72, 1.8, close ? 9.95 : 9.8)
       break
     }
     case 'station':
@@ -82,8 +82,8 @@ function photograph(index: number) {
       } else {
         const waiting = state === 'unpowered' || state === 'later' || state === 'inlet'
         put('station.security', waiting ? (baseline ? 'empty' : 'unpowered') : state)
-        if (state === 'inlet') face(2.18, close ? 1.17 : 1.34, 2.4, .28)
-        else if (close && state === 'later') face(.85, 1.96, 1.92)
+        if (state === 'inlet') face(2.18, close ? 1.12 : 1.34, 2.4, .28)
+        else if (close && state === 'later') face(1.85, 1.96, 1.92)
         else if (close) face(-1.87, 1.84, 1.97)
         else face(0, 1.84, 2.19)
       }
