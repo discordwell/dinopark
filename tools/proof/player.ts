@@ -39,6 +39,8 @@ const TICK = 1 / 30
 export const WALK_STEP = 0.5
 export const DAY_STEP = 1
 export const BREACH_STEP = 0.25
+/** The proof's breach player fires at fodder this close, and walks on past fodder farther off. */
+const ENGAGE_METRES = 20
 
 const wrap = (state: GameState, command: BuilderCommand): GameInput => {
   if (state.act === 'seed') return { act: 'seed', input: { kind: 'command', command } }
@@ -165,10 +167,27 @@ function breachBot(start: BreachAct): BreachBot {
     })
   }
 
+  let me: Vec2 = start.breach.player.at
+  let yaw = start.breach.player.yaw
+  /** Walks the nav path to `at`; `key` names the goal so the path is planned once per goal. */
+  const steer = (key: number, at: Vec2, note: string, sprint: boolean): Move => {
+    if (pathFor !== key || path.length === 0) {
+      path = findPath(nav, me, at) ?? [at]
+      pathFor = key
+    }
+    while (path.length > 1 && distance(me, path[0]!) < 1.5) path.shift()
+    const target = path[0] ?? at
+    const turn = wrapAngle(yawTo(me, target) - yaw)
+    if (Math.abs(turn) > 0.05) return hold({ ...IDLE_INPUT, yawDelta: turn }, TICK, 'turn')
+    const near = distance(me, target) < 3 * BREACH_STEP * 3
+    return hold({ ...IDLE_INPUT, moveZ: 1, sprint }, near ? TICK * 3 : BREACH_STEP, note)
+  }
+
   return {
     next(state) {
       const b = state.breach
-      const me = b.player.at
+      me = b.player.at
+      yaw = b.player.yaw
       if (b.reloads !== lastReloads) {
         // A reload puts the player back at the save: replan, and forget stations walked since.
         lastReloads = b.reloads
@@ -176,16 +195,23 @@ function breachBot(start: BreachAct): BreachBot {
         visited = new Set([...visited].filter((i) => goals[i]?.kind === 'station' && b.save.at === (goals[i] as { cell: SiteCell }).cell))
       }
       if (b.phase === 'atStrongpoint') return hold({ ...IDLE_INPUT, choose: 'escape' }, TICK, 'escape')
-      // Fodder coming for us: face it and fire.
-      const threat = b.actors
+      // Fodder coming for us: run for a station close by, or face the nearest and fire.
+      const threats = b.actors
         .filter((a) => a.rounds > 0 && ['alert', 'stalk', 'crouch', 'leap'].includes(a.mode))
         .map((a) => ({ a, d: distance(me, a.at) }))
-        .filter((t) => t.d < 30)
-        .sort((x, y) => x.d - y.d)[0]
-      if (threat) {
-        const turn = wrapAngle(yawTo(me, threat.a.at) - b.player.yaw)
-        const aimed = Math.abs(turn) < 0.05
-        return hold({ ...IDLE_INPUT, yawDelta: aimed ? 0 : turn, fire: aimed && b.rounds > 0 && b.player.cooldown <= 0 }, TICK * 3, 'fire')
+        .sort((x, y) => x.d - y.d)
+      const threat = threats[0]
+      if (threat && b.player.inside === null) {
+        const refuge = level.stations
+          .map((st) => ({ cell: st.cell, d: distance(me, centre(st.cell)) }))
+          .filter((st) => st.d < 2 * level.cellWorldMetres)
+          .sort((x, y) => x.d - y.d)[0]
+        if (refuge && (threats.length > b.rounds || threat.d > ENGAGE_METRES)) return steer(1000 + refuge.cell, centre(refuge.cell), 'run for the station', true)
+        if (threat.d <= ENGAGE_METRES) {
+          const turn = wrapAngle(yawTo(me, threat.a.at) - b.player.yaw)
+          const aimed = Math.abs(turn) < 0.05
+          return hold({ ...IDLE_INPUT, yawDelta: aimed ? 0 : turn, fire: aimed && b.rounds > 0 && b.player.cooldown <= 0 }, TICK * 3, 'fire')
+        }
       }
       const i = goalIndex(state)
       const goal = goals[i]
@@ -196,16 +222,7 @@ function breachBot(start: BreachAct): BreachBot {
         return hold(IDLE_INPUT, TICK, 'station')
       }
       if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true }, BREACH_STEP, 'hold relay')
-      if (pathFor !== i || path.length === 0) {
-        path = findPath(nav, me, goal.at) ?? [goal.at]
-        pathFor = i
-      }
-      while (path.length > 1 && distance(me, path[0]!) < 1.5) path.shift()
-      const target = path[0] ?? goal.at
-      const turn = wrapAngle(yawTo(me, target) - b.player.yaw)
-      if (Math.abs(turn) > 0.05) return hold({ ...IDLE_INPUT, yawDelta: turn }, TICK, 'turn')
-      const near = distance(me, target) < 3 * BREACH_STEP * 3
-      return hold({ ...IDLE_INPUT, moveZ: 1 }, near ? TICK * 3 : BREACH_STEP, `to ${goal.kind}`)
+      return steer(i, goal.at, `to ${goal.kind}`, false)
     },
   }
 }
