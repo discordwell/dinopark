@@ -224,3 +224,27 @@ export function stepTarget(phase: number, stance: number, stride: number, cleara
     lift: u < stance ? 0 : Math.sin(Math.PI * swing) * clearance,
   }
 }
+
+/** Put mid-walk at single support, with the passing toes clearly ahead of the stance ankle. */
+export function runnerStep(u: number, side: number, running: boolean, stance: number,
+  stride: number, lift: number) {
+  const phase = u + (side < 0 ? .5 : 0) + (running ? .54 : .345)
+  return stepTarget(phase, stance, stride, lift)
+}
+
+const foldRotation = new T.Euler(), foldQuaternion = new T.Quaternion()
+
+/** Once the rib cage bears the weight, the legs follow the rolled pelvis.
+ * The upper leg folds farther forward and falls across the lower one. */
+export function foldOnFlank(bones: T.Bone[], leg: ReturnType<typeof hindLimb>,
+  roll: number, fore?: boolean) {
+  const upper = leg.s > 0 ? 1 : 0
+  const fold=(id:number, pitch:number, bank:number)=>{
+    foldQuaternion.setFromEuler(foldRotation.set(pitch,0,bank))
+    bones[id]!.quaternion.slerp(foldQuaternion,roll)
+  }
+  fold(leg.thigh, (fore ? -.21 : -.42)-.21*upper, (fore===undefined ? .055 : -.14)-.43*upper)
+  fold(leg.shin, fore ? -.39 : .72, -.12*upper)
+  fold(leg.ankle, fore ? .34 : -.57, 0)
+  fold(leg.toe,.11,0)
+}
