@@ -28,13 +28,14 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.moments.map((m) => m.species)).toEqual(['stegosaurus', 'stegosaurus', 'dilophosaurus', 'dilophosaurus', 'tyrannosaurus', 'tyrannosaurus'])
     // Rounded to 0.1 in the table, so each must round to it.
+    // R83: a second look counts a quarter (seat-a's table had a half: 5.4, 3.7 and 18.3).
     const expected: readonly (readonly [number, number])[] = [
       [16.2, 2.9],
-      [5.4, 2.4],
+      [2.7, 2.4],
       [9.3, 5.0],
-      [3.7, 5.0],
+      [1.9, 5.0],
       [31.0, 9.0],
-      [18.3, 6.5],
+      [9.2, 6.5],
     ]
     r.moments.forEach((m, i) => {
       const [t, f] = expected[i] ?? [Number.NaN, Number.NaN]
@@ -45,16 +46,16 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
     expect(r.moments.filter((m) => m.finale)).toHaveLength(1)
   })
 
-  test('one lull, thrill 81.0, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at $111, multiple 10.5', () => {
+  test('one lull, thrill 67.3, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at one $80 ticket (R83), multiple 10.5', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.lulls).toHaveLength(1)
-    expect(r.thrill).toBeCloseTo(81.0, 0)
+    expect(r.thrill).toBeCloseTo(67.3, 0)
     expect(r.fear).toBeCloseTo(5.6, 1)
     expect(r.fearBand).toBe('right')
     expect(r.guestQuote).toBe('I screamed. Again!')
     expect(r.capacity).toBe(2300)
     expect(r.guestsPerDay).toBe(2300)
-    expect(r.ticketDollars).toBeCloseTo(111, 0)
+    expect(r.ticketDollars).toBe(80)
     expect(r.headline?.species).toBe('tyrannosaurus')
     expect(r.multiple).toBeCloseTo(10.5, 5)
   })
@@ -62,9 +63,9 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
   test('valuation is profit times the multiple plus unspent cash (r35)', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.valuationM).toBeCloseTo(r.profitM * r.multiple + cashOf(thrill), 5)
-    // R67: two stations' upkeep at $1M a year, not $3M, adds about $42M to seat-a's $780M to $860M.
-    expect(r.valuationM).toBeGreaterThan(820)
-    expect(r.valuationM).toBeLessThan(900)
+    // R83: one $80 ticket and a second look at a quarter: 2,300 guests clear $55M a year at 10.5 times.
+    expect(r.valuationM).toBeGreaterThan(560)
+    expect(r.valuationM).toBeLessThan(620)
   })
 
   test('every number comes with the factors that made it, each naming a rule', () => {
@@ -143,7 +144,8 @@ describe('funding', () => {
     expect(v.totalM).toBeCloseTo(v.afterOperationsM - v.drillLossM + v.seatM, 5)
     // Section 8: "the test ride makes the IPO $900M", before incidents; ours has two. R39: the seat beside the headline stands in for the ride.
     const quiet = ipoValuation({ ...thrill, operations: { ...thrill.operations, events: [] } }, thrillRisk)
-    expect(quiet.totalM).toBeGreaterThan(860)
-    expect(quiet.totalM).toBeLessThan(950)
+    // R83: one ticket price and a quarter for a second look put this park at about $646M, quiet.
+    expect(quiet.totalM).toBeGreaterThan(620)
+    expect(quiet.totalM).toBeLessThan(680)
   })
 })

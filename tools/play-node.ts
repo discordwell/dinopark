@@ -29,6 +29,7 @@ import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { ratePark } from '../src/core/ratings/rate.ts'
 import { shownValue } from '../src/core/ratings/shown.ts'
+import { walkCheck } from '../src/core/park/facts.ts'
 import { FUNDING } from '../src/core/data/economy.ts'
 import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
 import { seriesBToSpend } from '../src/core/ratings/funding.ts'
@@ -354,7 +355,7 @@ interface ArcRun {
   /** Opening days played between rounds, in order: the count in each stretch at the console. */
   readonly dayStretches: readonly number[]
   readonly bells: readonly { readonly valueM: number; readonly outcome: string; readonly pastContainLine: boolean }[]
-  /** R76, R83: the largest change one builder command made to the value shown, and the command's kind. */
+  /** R76, R83: the largest change one builder command made to the value shown, and the command's kind; a walk finished while the gauge showed it pending is left out. */
   readonly largestMove: { readonly deltaM: number; readonly kind: string }
   readonly consoleMinutes: number
   readonly pens: number
@@ -453,8 +454,11 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
       open.commands++
       open.clicks += clicksOf(command)
       if ('park' in next.state && command.kind !== 'openPark' && command.kind !== 'presentDemo') {
-        const deltaM = shownValue(next.state.park, next.state.risk).valueM - shownValue(state.park, state.risk).valueM
-        if (Math.abs(deltaM) > Math.abs(largestMove.deltaM)) largestMove = { deltaM, kind: command.kind }
+        const before = shownValue(state.park, state.risk)
+        // R76: a move that finishes a walk the gauge showed as pending was announced; it is not ordinary.
+        const announced = before.pendingM !== null && walkCheck(next.state.park).ok
+        const deltaM = shownValue(next.state.park, next.state.risk).valueM - before.valueM
+        if (!announced && Math.abs(deltaM) > Math.abs(largestMove.deltaM)) largestMove = { deltaM, kind: command.kind }
       }
       if ('park' in next.state) {
         open.spent += next.state.park.spentM - state.park.spentM

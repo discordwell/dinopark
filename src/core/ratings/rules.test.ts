@@ -51,8 +51,8 @@ describe('gaps (r20, r22)', () => {
 describe("the thrill-seeker's walk (r23 to r28)", () => {
   const list = moments(thrill, thrillRisk)
 
-  it('r24: novelty is 1 for a species\' first moment, then a half', () => {
-    expect(list.moments.map((m) => m.novelty)).toEqual([1, 0.5, 1, 0.5, 1, 0.5])
+  it('r24 (R83): novelty is 1 for a species\' first moment, then a quarter', () => {
+    expect(list.moments.map((m) => m.novelty)).toEqual([1, 0.25, 1, 0.25, 1, 0.25])
   })
 
   it('r25: every moment but the second dilophosaurus platform comes after five quiet cells', () => {
@@ -92,8 +92,8 @@ describe('the fear band and money (r29 to r35)', () => {
     expect(fearFitOf(0).fit).toBeCloseTo(0.6, 9)
   })
 
-  it('r31: capacity counts every view and stops at 4,000', () => {
-    const doubled = { ...thrill, views: [...thrill.views, ...thrill.views] }
+  it('r31 (R83): capacity counts every view and stops at 8,000', () => {
+    const doubled = { ...thrill, views: [...thrill.views, ...thrill.views, ...thrill.views, ...thrill.views] }
     expect(ratePark(doubled, thrillRisk).capacity).toBe(GUESTS.maxPerDay)
   })
 

@@ -123,7 +123,8 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
   const guestsPerDay = Math.min(capacity, demand)
 
   // r32
-  const ticketDollars = GUESTS.ticketBaseDollars + GUESTS.ticketPerAppealDollars * appeal
+  // R83: one price; appeal brings guests, it does not also raise what each pays.
+  const ticketDollars = GUESTS.ticketDollars
   const revenueM = (guestsPerDay * ticketDollars * GUESTS.daysPerYear) / DOLLARS_PER_M
 
   // r33
@@ -147,7 +148,7 @@ export function rateWith(park: ParkState, risk: RiskRecord, options: RateOptions
     line('Appeal', appeal, 'points', [times('thrill', thrill, CITE.appeal), times('fear fit', fearFit, CITE.appeal)]),
     line('Capacity', capacity, 'guests', park.views.map((v) => plus(v.kind, VIEWS[v.kind].capacity, CITE.guests))),
     line('Guests a day', guestsPerDay, 'guests', [plus(`demand: ${GUESTS.perAppeal} per point of appeal`, demand, CITE.guests), plus('capacity', capacity, CITE.guests)]),
-    line('Ticket', ticketDollars, 'dollars', [plus('base', GUESTS.ticketBaseDollars, CITE.ticket), plus('appeal', GUESTS.ticketPerAppealDollars * appeal, CITE.ticket)]),
+    line('Ticket', ticketDollars, 'dollars', [plus('one price', GUESTS.ticketDollars, CITE.ticket)]),
     line('Revenue a year', revenueM, 'millions', [times('guests a day', guestsPerDay, CITE.revenue), times('ticket', ticketDollars, CITE.revenue), times('days', GUESTS.daysPerYear, CITE.revenue)]),
     line('Operating cost a year', operating.costM, 'millions', operating.factors),
     line('Profit a year', profitM, 'millions', [plus('revenue', revenueM, CITE.valuation), plus('operating cost', -operating.costM, CITE.valuation)]),

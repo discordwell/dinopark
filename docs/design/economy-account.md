@@ -229,3 +229,59 @@ is now above the contain line ($930M), so the contain choice no longer separates
 the line needs measuring again at roughly three times its value. The raptors lose value next to a
 tyrannosaurus (-$123M to -$136M) and by themselves (-$8M), so the advisor's taste reaches them
 only in parks without the headline: a good pick only half the time.
+
+## R83: where the three-fold jump comes from (round three, step 1)
+
+The valuation, rule by rule (r30 to r35), with the terms that multiply each other in bold:
+
+- appeal = thrill x fear fit (r30); thrill is the sum of the moments, each awe x proximity x
+  visibility x novelty x bonuses (r23, r24);
+- guests a day = the smaller of **capacity** (400 a platform, 300 a deck, 500 a glass tunnel, 4,000 at
+  most) and 40 x **appeal** (r31);
+- ticket = $30 + $1 x **appeal** (r32);
+- revenue = guests x ticket x 365, so **appeal enters twice** (r32);
+- valuation = (revenue - operating cost) x **multiple** + cash, the multiple 6 + the headline's menace
+  x its closeness (r34, r35);
+- Series B = one year of that profit (R75), so the rebuild's money grows with the park it rebuilds.
+
+One park, term by term: the scripted first-timer on seed 1, on trunk's rules (9f6c27d), the day
+before its Series B rebuild and after it (`node .audit/tools/convex.ts 1`, the lane's git-ignored
+tool, which plays `pnpm play:node arc firstTimerLinear 1 1` and prints `ratePark` at each step):
+
+| Term | Before B | After B | Times |
+|---|---|---|---|
+| Pens, views | 4, 8 | 5, 28 | |
+| Thrill | 74.2 | 166.0 | 2.24 |
+| Fear, fit | 5.2, 1.00 | 7.6 (too scary), 0.91 | 0.91 |
+| Appeal | 74.2 | 151.0 | 2.04 |
+| Capacity, demand | 3,000, 2,967 | 4,000 (the cap), 6,041 | |
+| Guests a day | 2,967 | 4,000 | 1.35 |
+| Ticket | $104 | $181 | 1.74 |
+| Revenue a year | $112.8M | $264.3M | 2.34 |
+| Operating cost | $13.0M | $15.8M | |
+| Profit a year | $99.8M | $248.5M | 2.49 |
+| Multiple | 9.5 (raptors) | 10.5 (tyrannosaur) | 1.11 |
+| Valuation | $948M | $2,610M | 2.75 |
+
+Series B paid about $100M. It bought one tyrannosaur (its pen and first platform +16 thrill) and 19
+more platforms and decks at $2M to $4M each, each a second or later look worth novelty a half or a
+quarter, about 4 thrill apiece, with no end to them. So the jump is three products stacked:
+appeal in the guests times appeal in the ticket (2.04 squared would be 4.2; the 4,000-guest cap held
+it to 2.34), the new headline's multiple (1.11), and money that grows with the park (Series B). The
+cheap views are what fed it: each $2M platform added about $60M, thirty times its price.
+
+The same three products set the spread between players. The advisor's follower, stopped at two
+thirds of the gate, rings at $333M; the first-timer, who spends the rest of Series A and all of
+Series B on views, at $1,969M: 3 times the money made 6 times the value.
+
+**The change, and why this one.** Moving the gate and the contain line alone cannot do it: the
+follower must miss the first bell (0.94 gates today) while the first-timer rings at one to two gates
+(5.55 today), and no single gate puts both there. Capping Series B leaves the first-timer at 2.4
+gates after Series A alone. The square is the cause, so it goes: **one ticket price** (r32: $80, set
+where the careful park, which keeps its Series B in the bank, rings at about the gate), so appeal
+brings guests and does not also raise every ticket. Two numbers follow from it: a **third look at the
+same animal adds nothing and a second a quarter** (r24), or a $2M platform would still add a fixed
+share of guests however many stood at one pen; and the **guest cap rises to 8,000** (r31), or with
+one price it would be the ceiling of every large park's value and the most dangerous park would be
+worth the same as a first-timer's. The gate stays at $355M; the contain line moves to $1,000M,
+measured below.

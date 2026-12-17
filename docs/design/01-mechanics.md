@@ -97,7 +97,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 21. A platform costs $2M; a feeding deck costs $4M, must stand at the fence, and makes its pen breach 4 points more a day.
 22. Every viewing point and every glass tunnel is a moment, and a glass tunnel counts as inside the pen, where the fence tier changes neither its visibility nor its fear.
 23. A moment's thrill is the species' awe times proximity times visibility times novelty times its bonuses (table 3.2).
-24. The first moment of a species counts in full, the second counts half, and later ones a quarter.
+24. The first moment of a species counts in full, the second counts a quarter, and later ones nothing. *(R83: it was a half and then a quarter for ever, so a $2M platform on a pen already seen always added guests, and one Series B rebuild bought twenty of them.)*
 25. A moment reached after five or more walk cells without a moment is a reveal and is worth 25% more.
 26. The last moment of the walk is the finale and is worth 50% more.
 27. Every stretch of more than 12 walk cells without a moment is a lull and costs 3 thrill.
@@ -107,8 +107,8 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 ### 2.4 Series A: money
 
-31. Guests a day are 40 times appeal, up to capacity: 400 per platform, 300 per deck, 500 per glass tunnel, and 4,000 at most.
-32. A ticket costs $30 plus $1 per point of appeal, and revenue is guests times ticket times 365.
+31. Guests a day are 40 times appeal, up to capacity: 400 per platform, 300 per deck, 500 per glass tunnel, and 8,000 at most. *(R83: 4,000 before; with one ticket price that cap would make every large park worth the same.)*
+32. A ticket costs $80, and revenue is guests times ticket times 365. *(R83: it was $30 plus $1 per point of appeal, so appeal paid twice, in guests and in each ticket, and value grew with the square of the park.)*
 33. Operating cost is $4M a year plus $1M per station, $1M per pen and 10% of the animals' prices (R67: a station's upkeep was $3M, which made the stations the regulation needs take most of a first-timer's park; see `docs/design/economy-account.md`).
 34. Your headline is your most menacing species that a moment on the walk sees, or, when no moment sees any, your most menacing species (on a tie, the one in the larger pen, then the one placed first), and the multiple is 6 plus its menace times the closeness of its closest moment: inside or at the fence 0.5, near 0.3, far 0.15, never seen 0. **(R67: the headline was the most menacing species whether seen or not, so a pen placed before its viewing point dropped the multiple; the breach's beast follows the same headline, rule 61.)**
 35. Valuation is yearly profit times the multiple, plus unspent cash; a park that loses money is worth its cash, since a loss is not multiplied (R69).
@@ -148,7 +148,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
 58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
 59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day. **(R67: the board card's levers include another animal, named, worth the most a new exhibit adds with the bridge round's money; the IPO valuation is never below zero, R69.)**
-60. An IPO valuation of $930M or more (R24, re-measured for R67) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
+60. An IPO valuation of $1,000M or more (R24, re-measured for R67 and R83) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
 ### 2.9 The breach: the bunker and the opening scene
 
@@ -269,17 +269,17 @@ Part and building costs are in table 3.6.
 | Seed round | $28M | J |
 | Series A | $80M + $3M per point of demo thrill: $93.5M to $102.5M for a starter at the fence | J, D |
 | Animal delivery | $5M, waived by an errand | J |
-| Guests a day | 40 × appeal, up to capacity, 4,000 at most | J |
-| Ticket | $30 + $1 × appeal | J |
+| Guests a day | 40 × appeal, up to capacity, 8,000 at most | J |
+| Ticket | $80, one price (R83; was $30 + $1 × appeal) | J |
 | Operating cost a year | $4M + $1M per station (R67) + $1M per pen + 10% of animal prices | J, play |
 | Multiple | 6 + headline menace × closeness (0.5 / 0.3 / 0.15 / 0) | J |
 | Incident / kill | −10% of valuation / −2% and half the animal's price | J |
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
-| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24); with the station's upkeep at $1M, on 48 of 58, no seed within $7M of the gate (R67) | play |
+| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24); with the station's upkeep at $1M, on 48 of 58, no seed within $7M of the gate (R67); on R83's rules on 21 of 30, 8 more after the bridge | play |
 | Bridge round | $20M, a rebuild, three more days | J |
-| Contain line | $930M: the thrill-seeker's park passes on 40 of 58 seeds, the nearest $9M away (R67; was $900M, R6, R24) | play |
+| Contain line | $1,000M: on R83's rules the thrill-seeker's park passes on 30 of 30 seeds (lowest $1,091M), the first-timer's on 2 of 30, the careful park's on none (R83; was $930M, R67; $900M, R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
 | Ending card share | contain 100%, escape 35%, −10 points per death, floor 5% | J |
 
