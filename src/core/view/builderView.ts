@@ -59,7 +59,7 @@ const facingToward = (from: Vec3, to: Vec3): number => Math.atan2(to.x - from.x,
 /** Tiles sit just above one another so they never fight for depth. */
 const LAYER = { terrain: 0.01, pen: 0.02, road: 0.03, path: 0.04 } as const
 
-const TERRAIN_TILE = { forest: 'ground.forest', ridge: 'ground.ridge', water: 'ground.water' } as const satisfies Record<string, AssetName>
+const TERRAIN_TILE = { ridge: 'ground.ridge', water: 'ground.water' } as const satisfies Record<string, AssetName>
 
 const buildingAsset = (kind: BuildingKind): AssetName => PARTS[BUILDING_PART[kind]].assets[0] as AssetName
 
@@ -131,6 +131,29 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint']): En
 }
 
 /**
+ * The woods round the site, drawn only (R38, the picked look's ring of trees): clumps thick at the
+ * site's edge and thinning outwards, so the far zoom's ground is not an empty plane. Seeded by the
+ * map, so the same park has the same woods.
+ */
+export function surroundTrees(seed: number, tint: EntityView['tint']): EntityView[] {
+  const rng = createRng(seed).fork('builder-surround')
+  const { depthCells, chance, treesPerCell } = PLAN_LOOK.surround
+  const out: EntityView[] = []
+  for (let j = -depthCells; j < SITE.height + depthCells; j++) {
+    for (let i = -depthCells; i < SITE.width + depthCells; i++) {
+      const out_ = Math.max(-i, i - SITE.width + 1, -j, j - SITE.height + 1)
+      if (out_ <= 0 || rng.next() > chance[out_ - 1]!) continue
+      for (let k = 0; k < treesPerCell; k++) {
+        const x = (i + 0.1 + 0.8 * rng.next()) * M
+        const z = (j + 0.1 + 0.8 * rng.next()) * M
+        out.push(entity(`surround:${i}:${j}:${k}`, FOREST_TREES[(i + j + k) & 3]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.6 * rng.next(), tint }))
+      }
+    }
+  }
+  return out
+}
+
+/**
  * Everything placed in the park, keyed stably: the ground, terrain, pens with fences by tier and
  * gates, the walk, viewing points and glass, stations, buildings, service roads and keeper tunnels.
  * Shared by the builder and the console's small map.
@@ -141,12 +164,14 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   const height = SITE.height * M
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
+  out.push(...surroundTrees(park.mapSeed, tint))
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
-    out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
+    // A forest is its trees on the lawn, as the picked look draws woods; the dark forest-floor tile is for eye level.
     if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint))
+    else out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
   })
 
   const facts = allPenFacts(park, risk)

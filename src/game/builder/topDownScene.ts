@@ -5,14 +5,14 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
-import { BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Line, LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3, type Light } from 'three'
+import { BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Line, LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Light } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { FENCE_LOOK, PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
-import { createIsoCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, halfHeight, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
@@ -110,16 +110,17 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return thing
   }
   const flat = (w: number, d: number) => own(new PlaneGeometry(w, d).rotateX(-Math.PI / 2))
-  const matte = (colour: string) => own(new MeshStandardMaterial({ color: colour, roughness: 1, metalness: 0 }))
+  // Flat ground is all top: the look prints tops at full ink, unlit.
+  const ink = (colour: string) => own(new MeshBasicMaterial({ color: colour }))
 
   // Beyond the site: plainer ground out past any window's edge; the site's meadow in one clean green.
-  const surround = new Mesh(flat(W * 12, D * 12), matte(PLAN_COLOUR.surround))
+  const surround = new Mesh(flat(W * 12, D * 12), ink(PLAN_COLOUR.surround))
   surround.position.set(W / 2, -0.3, D / 2)
   root.add(surround)
-  const meadow = new Mesh(flat(W, D), matte(PLAN_COLOUR.meadow))
+  const meadow = new Mesh(flat(W, D), ink(PLAN_COLOUR.meadow))
   meadow.position.set(W / 2, 0, D / 2)
   root.add(meadow)
-  const kerb = matte(PLAN_COLOUR.siteEdge)
+  const kerb = ink(PLAN_COLOUR.siteEdge)
   const edge = 3
   for (const [x, z, w, d] of [
     [W / 2, -edge / 2, W + 2 * edge, edge],
@@ -135,11 +136,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   // Pens: a paddock floor and the fence drawn flat round it by tier, so a pen reads from any height.
   const penGroup = new Group()
   root.add(penGroup)
-  const paddock = matte(PLAN_COLOUR.paddock)
-  const fenceMaterials = new Map<string, MeshStandardMaterial>()
+  const inks = new Map<string, MeshBasicMaterial>()
   const fenceMaterial = (colour: string) => {
-    let m = fenceMaterials.get(colour)
-    if (!m) fenceMaterials.set(colour, (m = matte(colour)))
+    let m = inks.get(colour)
+    if (!m) inks.set(colour, (m = ink(colour)))
     return m
   }
   const penGeometries: BufferGeometry[] = []
@@ -165,16 +165,16 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     drawnPens = signature
     penGroup.clear()
     for (const g of penGeometries.splice(0)) g.dispose()
-    for (const pen of pens) {
+    pens.forEach((pen, n) => {
       const geometry = new PlaneGeometry(pen.span, pen.span).rotateX(-Math.PI / 2)
       penGeometries.push(geometry)
-      const floor = new Mesh(geometry, paddock)
+      const floor = new Mesh(geometry, fenceMaterial(PLAN_COLOUR.paddocks[n % PLAN_COLOUR.paddocks.length]!))
       floor.position.set(pen.x + pen.span / 2, 0.06, pen.z + pen.span / 2)
       penGroup.add(floor)
       const look = FENCE_LOOK[pen.tier]
       ring(pen.x, pen.z, pen.span, look.width, 0.09, look.colour)
       if (look.inner) ring(pen.x + look.width, pen.z + look.width, pen.span - 2 * look.width, Math.max(0.8, look.width / 4), 0.1, look.inner)
-    }
+    })
   }
 
   const markGroup = new Group()
@@ -278,9 +278,12 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const place = new Matrix4()
   const turn = new Quaternion()
   const up = new Vector3(0, 1, 0)
-  const size = new Vector3(PLAN_LOOK.guestScale, PLAN_LOOK.guestScale, PLAN_LOOK.guestScale)
+  const size = new Vector3()
   const at = new Vector3()
   const drawGuests = (guests: readonly GuestView[]) => {
+    // Life size close in; drawn larger as the view widens, so a crowd still reads as people from afar.
+    const k = Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
+    size.set(k, k, k)
     guestSets.forEach((set, variant) => {
       const mine = guests.filter((g) => g.variant === variant).slice(0, MAX_GUESTS)
       for (const { mesh, local } of set.parts) {
@@ -323,7 +326,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     },
     toScreen,
     focus(x, z) {
-      pointer.focus({ x, z }, 2)
+      pointer.focus({ x, z }, 3)
     },
     dispose() {
       // The card between acts shows the park as it was left.

@@ -1,7 +1,7 @@
 /**
  * The park seen from above (the builder and the console): every number and colour of its look in one
  * place. None of these is a rule: they change only what the plan shows, never what the park is.
- * Colours follow docs/art/style-packet.md ("Colour from above").
+ * Colours follow the picked look's inks (docs/art/looks/brochure.md, "Colour separations").
  */
 import type { FenceTier, SpeciesId } from '../../contract/park.ts'
 
@@ -13,23 +13,36 @@ export const PLAN_LOOK = {
    * turned 45 degrees, with an orthographic lens: no perspective, no tilt, no horizon at any zoom.
    */
   iso: { yawDegrees: 45, pitchDegrees: 30 },
-  /** Half the view's height in metres at each zoom step, closest first; the wheel and a pinch move one step. */
-  zoomSteps: [24, 36, 54, 81, 122, 182, 273],
-  /** The step the builder opens at: the whole site in view at 1440 by 900. */
-  zoomStart: 6,
+  /**
+   * Half the view's height in metres at each zoom step, closest first; the wheel and a pinch move one
+   * step. The picked look (docs/art/looks/brochure.md) frames its near, map and far views 39, 79 and
+   * 158 m wide; the site is 720 m across, so the steps run from that near view out to the whole site.
+   */
+  zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
+  /** The step the builder opens at: most of the site, close enough that guests read as people. */
+  zoomStart: 7,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
   edgePanPixels: 12,
   edgePanRate: 0.9,
   /** A pinch that grows or shrinks the gap between two fingers by this factor moves one zoom step. */
   pinchStep: 1.35,
   /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large they are drawn. */
-  guestsPerWalkCell: 1.2,
+  guestsPerWalkCell: 2.6,
   guestSpeed: 9,
-  guestScale: 2.2,
+  guestScale: 3.2,
+  /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
+  guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
   maxGuests: 400,
-  /** Flat, even daylight (R38): a bright sky light and a soft sun from the south-west; no shadows, no fog. */
-  light: { sky: '#ffffff', ground: '#c9d6a8', skyIntensity: 2.1, sun: '#fff6e8', sunIntensity: 1.1, sunFrom: [-0.5, 1, 0.35] },
+  /**
+   * The picked look's day shading (brochure.md, "Printing and projection") made of two lights: tops
+   * print at full ink (ambient plus the sun's share on a flat top comes to one), a side facing the sun
+   * (-0.26, 0.55, 0.77) prints near full ink, a side facing away about 0.8, a little cool. Intensities
+   * are in units of pi, which three's Lambert divides by. No shadows from the lights, no fog.
+   */
+  light: { sky: '#ffffff', ground: '#c4d6e3', skyIntensity: 0.82 * Math.PI, sun: '#ffffff', sunIntensity: 0.33 * Math.PI, sunFrom: [-0.26, 0.55, 0.77] },
+  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump. */
+  surround: { depthCells: 5, chance: [0.75, 0.55, 0.35, 0.2, 0.1], treesPerCell: 3 },
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
   /** Animals amble round their pens at this many metres a second (life size). */
@@ -50,27 +63,27 @@ export const SPECIES_COLOUR: Readonly<Record<SpeciesId, string>> = {
 
 /** A pen's fence drawn flat around it, by tier: its colour, and its width in metres. */
 export const FENCE_LOOK: Readonly<Record<FenceTier, { readonly colour: string; readonly width: number; readonly inner: string | null; readonly label: string }>> = {
-  1: { colour: '#2c4a48', width: 1.6, inner: null, label: 'wire' },
-  2: { colour: '#24413f', width: 2.4, inner: '#f2c14e', label: 'electric' },
-  3: { colour: '#328e90', width: 6, inner: '#efe7cf', label: 'moat and wall' },
+  1: { colour: '#123849', width: 1.6, inner: null, label: 'wire' },
+  2: { colour: '#123849', width: 2.4, inner: '#ffb928', label: 'electric' },
+  3: { colour: '#136372', width: 6, inner: '#fff5d5', label: 'moat and wall' },
 }
 
 /** The plan's ground and marks. */
 export const PLAN_COLOUR = {
-  /** Meadow fern (#759758 in the style packet, lifted to read the same under the plan's sun), and the patches mottling it. */
-  meadow: '#8fbf5c',
-  meadowLight: '#a9c46e',
-  meadowDark: '#6a8e4e',
-  /** Paddock spring green: the floor inside a pen. */
-  paddock: '#92ac60',
-  /** Beyond the site's edge. */
-  surround: '#6b9651',
-  siteEdge: '#f4efd9',
-  ghostOk: '#4caf50',
-  ghostBad: '#e53935',
-  covered: '#3f8f5a',
-  uncovered: '#ff5a36',
-  stop: '#ffd23f',
-  hungry: '#ff3b3b',
-  alarm: '#ff3b3b',
+  /** The look's lawn (grass #addb5b), and a shade darker beyond the site so its edge reads. */
+  meadow: '#addb5b',
+  surround: '#9fd052',
+  /** A pen's floor: sand, and the next pens take the next ink, so neighbouring pens tell apart from above. */
+  paddock: '#eedd89',
+  paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],
+  /** The site's kerb: the look's paving. */
+  siteEdge: '#ffe2ad',
+  /** Selection is the look's gold, a refusal its red. */
+  ghostOk: '#ffb928',
+  ghostBad: '#ed4034',
+  covered: '#148363',
+  uncovered: '#ed4034',
+  stop: '#ffb928',
+  hungry: '#ed4034',
+  alarm: '#ed4034',
 } as const
