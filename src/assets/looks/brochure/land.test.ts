@@ -90,6 +90,19 @@ it('joins only standing woodland and keeps the survey bits under the river and c
   expect(landForms(input.slice(1))[0]!.variant).toBe(4)
 })
 
+it('thins only exposed woodland, preserving the first stem, interior joins and pen and walk trees', () => {
+  const tree = (key: string, x: number) => ({ ...piece('plant.areca', x, 12), key })
+  const first = tree('terrain:0:tree:0', 3)
+  const edge = tree('terrain:0:tree:1', 3)
+  const joined = tree('terrain:0:tree:2', 21)
+  const pen = tree('terrain:2:tree:1', 51)
+  const walk = tree('walk:0:tree:1', 3)
+  const floors = [0, 1].map((i) => ({ ...piece('ground.forest', i * 24 + 12, 12), key: 'terrain:' + i }))
+  const forms = landForms([first, edge, joined, pen, walk, ...floors])
+  expect(forms.filter((e) => e.asset === 'plant.areca')).toEqual([first, joined, pen, walk])
+  expect(landForms(forms)).toEqual(forms)
+})
+
 it('shares the same banks at every seam, even between unrelated phases of a bend', () => {
   let reference: string[] | undefined
   for (let v = 0; v < 128; v++) {

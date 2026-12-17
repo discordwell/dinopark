@@ -66,11 +66,13 @@ export function meadowPieces(
   return out
 }
 
-/** Pass the surviving forest floors (after removing penned cells), ridges
- * and river, or the whole plan. Only land tiles get new variant bits. */
+/** Pass the plan after removing penned floors. The builder names a forest
+ * tree with its floor's key plus :tree:n. Preserve the first at every edge,
+ * all the trees on interior cells, and anything without a standing floor. */
 export function landForms(entities: readonly EntityView[]): EntityView[] {
   const woods = new Set(entities.filter((e) => e.asset === 'ground.forest').map((e) => e.at.x + ',' + e.at.z))
-  return entities.map((e) => {
+  const edges = new Map<string, EntityView>()
+  const forms = entities.map((e) => {
     const { x, z } = e.at
     const col = Math.floor(x / 24),
       row = Math.floor(z / 24)
@@ -80,10 +82,29 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
         2 * Number(woods.has(x + 24 + ',' + z)) +
         4 * Number(woods.has(x + ',' + (z + 24))) +
         8 * Number(woods.has(x - 24 + ',' + z))
-      return { ...e, variant: mask }
+      const floor = { ...e, variant: mask }
+      if (mask !== 15) edges.set(e.key, floor)
+      return floor
     }
     if (e.asset !== 'ground.ridge' && e.asset !== 'ground.water') return e
     const form = e.asset === 'ground.water' ? (col * 3 + row) & 7 : Math.abs(Math.floor(col * 0.43 + row * 1.47)) % 3
     return { ...e, variant: ((e.variant ?? 0) & 15) + 16 * form }
+  })
+  if (!edges.size) return forms
+  return forms.filter((e) => {
+    const i = e.key.indexOf(':tree:')
+    if (i < 0 || e.key.endsWith(':tree:0')) return true
+    const floor = edges.get(e.key.slice(0, i))
+    if (!floor) return true
+    const dx = e.at.x - floor.at.x,
+      dz = e.at.z - floor.at.z
+    const mask = floor.variant!
+    const margin = Math.min(
+      mask & 1 ? 24 : 12 + dz,
+      mask & 2 ? 24 : 12 - dx,
+      mask & 4 ? 24 : 12 - dz,
+      mask & 8 ? 24 : 12 + dx,
+    )
+    return margin >= 7 + 3 * Math.sin(0.53 * e.at.x - 0.49 * e.at.z)
   })
 }
