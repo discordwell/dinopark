@@ -9,6 +9,7 @@ import type { Page } from 'playwright'
 import type { BuilderCommand } from '../../src/contract/builder.ts'
 import type { GameState } from '../../src/contract/game.ts'
 import { PEN_WALK } from '../../src/core/data/risk.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { THRILL_SEEKER } from '../../src/testing/parks.ts'
@@ -108,29 +109,36 @@ async function penWalk(page: Page, log: HandLog): Promise<void> {
   log('  walked the pen by keys and mouse')
 }
 
-export async function playByHand(page: Page, log: HandLog, shot: (what: string) => Promise<void>): Promise<GameState> {
+/**
+ * Plays from wherever the page's run stands (the seed, or a state opened with `?state=`) to the
+ * ending. `save` keeps the GameState at each act a person reaches, so a later run can start there.
+ */
+export async function playByHand(page: Page, log: HandLog, shot: (what: string) => Promise<void>, save: (what: string, game: GameState) => Promise<void>): Promise<GameState> {
   const plan = THRILL_SEEKER
-  // The seed act.
-  for (const s of seedSteps(plan)) await place(page, s(idsOf((await state(page) as Extract<GameState, { act: 'seed' }>).park, plan)), log)
-  await shot('hand-seed')
-  await button(page, 'Walk into the demo pen')
-  await penWalk(page, log)
-  await button(page, 'Present the demo')
-  await page.keyboard.press('Enter')
-  await step(page, 0)
-  if ((await state(page)).act !== 'build') throw new Error('Enter on the demo day card did not start Series A')
-  // Series A.
-  for (const s of seriesASteps(plan)) {
-    const st = await state(page)
-    if (st.act !== 'build') throw new Error(`left the build act early: ${st.act}`)
-    const command = s(idsOf(st.park, plan))
-    await place(page, command, log)
-    // An inspection is a pen walk; walk it by hand too.
-    if ((await state(page) as { walk?: unknown }).walk) await penWalk(page, log)
+  if ((await state(page)).act === 'seed') {
+    for (const s of seedSteps(plan)) await place(page, s(idsOf((await state(page) as Extract<GameState, { act: 'seed' }>).park, plan)), log)
+    await shot('hand-seed')
+    await button(page, 'Walk into the demo pen')
+    await penWalk(page, log)
+    await button(page, 'Present the demo')
+    await page.keyboard.press('Enter')
+    await step(page, 0)
+    if ((await state(page)).act !== 'build') throw new Error('Enter on the demo day card did not start Series A')
+    await save('build', await state(page))
+    // Series A.
+    for (const s of seriesASteps(plan)) {
+      const st = await state(page)
+      if (st.act !== 'build') throw new Error(`left the build act early: ${st.act}`)
+      const command = s(idsOf(st.park, plan))
+      await place(page, command, log)
+      // An inspection is a pen walk; walk it by hand too.
+      if ((await state(page) as { walk?: unknown }).walk) await penWalk(page, log)
+    }
+    await shot('hand-build')
+    await button(page, 'Open the park')
+    if ((await state(page)).act !== 'operations') throw new Error('Open the park did not open it')
+    await save('operations', await state(page))
   }
-  await shot('hand-build')
-  await button(page, 'Open the park')
-  if ((await state(page)).act !== 'operations') throw new Error('Open the park did not open it')
   // The console, by its buttons.
   let dispatched = 0
   for (let i = 0; i < 2000; i++) {
@@ -139,18 +147,24 @@ export async function playByHand(page: Page, log: HandLog, shot: (what: string) 
     const v = await view(page)
     if (v.screen !== 'console') throw new Error(`the console is not up: ${v.screen}`)
     if (s.ops.alarms.some((a) => a.state.phase === 'loose')) {
+      // A console button queues its command for the next tick (one per tick), as the loop would run it.
       await button(page, 'Dispatch from')
+      await step(page, 1 / TICK_HZ)
       if (dispatched++ === 0) await shot('hand-dispatch')
       continue
     }
     if (s.ops.phase.phase === 'betweenDays') {
+      log(`  day ${s.ops.day} of ${s.ops.lastDay} over after ${i} console steps`)
       await button(page, s.ops.day < s.ops.lastDay ? 'Start day' : 'Ring the IPO bell')
+      await step(page, 1 / TICK_HZ)
       continue
     }
     await step(page, 1)
   }
   log(`  dispatched ${dispatched} teams by the console's buttons`)
-  if ((await state(page)).act !== 'ipo') throw new Error('the bell did not lead to the IPO card')
+  const after = await state(page)
+  if (after.act !== 'ipo') throw new Error(`the bell did not lead to the IPO card: ${after.act}${after.act === 'operations' ? ` on day ${after.ops.day} of ${after.ops.lastDay}, ${after.ops.phase.phase}` : ''}`)
+  await save('ipo', after)
   await page.keyboard.press('Enter')
   await step(page, 0)
   // The breach, by keys and mouse along the proof player's route.
