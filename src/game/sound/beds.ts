@@ -41,6 +41,27 @@ function bedBus(ctx: BaseAudioContext, out: AudioNode, at: number) {
   }
 }
 
+/** A bed's parts, each into its own gain, so the sounds page can hear one alone (the scene's `solo`). */
+function partsOf<P extends string>(ctx: BaseAudioContext, into: AudioNode, names: readonly P[]) {
+  const parts = Object.fromEntries(
+    names.map((name) => {
+      const g = gain(ctx, 1)
+      g.connect(into)
+      return [name, g]
+    }),
+  ) as Record<P, GainNode>
+  let heard: string | undefined
+  return {
+    parts,
+    /** Only `only` heard (a name of none of the parts silences them all); undefined, all of them. */
+    solo(only: string | undefined, now: number): void {
+      if (only === heard) return
+      heard = only
+      for (const name of names) parts[name].gain.setValueAtTime(!only || only === name ? 1 : 0, now)
+    },
+  }
+}
+
 /** Wind or breeze: two noises, left and right, through low-passes that gust. */
 function gusts(s: Strike, sources: AudioScheduledSourceNode[], into: AudioNode, w: { readonly gain: number; readonly lowHz: number; readonly highHz: number; readonly least: number }) {
   const sides = [-0.7, 0.7].map((pan) => {
@@ -64,7 +85,8 @@ function gusts(s: Strike, sources: AudioScheduledSourceNode[], into: AudioNode, 
 export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed {
   const bus = bedBus(ctx, out, at)
   const s: Strike = { ctx, out: bus.level, t: at, rng }
-  const gust = gusts(s, bus.sources, bus.level, DAY_BED.breeze)
+  const { parts, solo } = partsOf(ctx, bus.level, ['breeze', 'birds', 'crowd', 'calls'] as const)
+  const gust = gusts(s, bus.sources, parts.breeze, DAY_BED.breeze)
   let nextGust = at
   // Birds: a handful of songs, made once, each a few sweeps; sung from anywhere, near and far.
   const B = DAY_BED.birds
@@ -78,7 +100,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   // The crowd: mouths of noise through a voice's formants, each opening and closing at a talker's pace.
   const C = DAY_BED.crowd
   const crowd = gain(ctx, 0)
-  crowd.connect(bus.level)
+  crowd.connect(parts.crowd)
   for (let i = 0; i < C.mouths; i++) {
     const n = noise(s, at, 1e6)
     bus.sources.push(n)
@@ -112,6 +134,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   return {
     update(scene, now, until) {
       if (scene.kind !== 'day') return
+      solo(scene.solo, now)
       if (nextGust < until) {
         gust(nextGust)
         nextGust += between(rng, DAY_BED.breeze.gustSeconds)
@@ -125,7 +148,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
         const g = B.gain * (1 - far * (1 - B.farGain))
         const pan = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
         const lp = filter(ctx, 'lowpass', B.nearHz - far * (B.nearHz - B.farHz))
-        pan.connect(lp).connect(bus.level)
+        pan.connect(lp).connect(parts.birds)
         for (const note of pick(rng, songs)) {
           const o = osc(s, 'sine', note.from, t + note.at, note.seconds)
           o.frequency.setValueAtTime(note.from, t + note.at)
@@ -152,7 +175,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
           const p = new StereoPannerNode(ctx, { pan: pan * 0.8 })
           const air = filter(ctx, 'lowpass', calls.lowpassHz)
           const g = gain(ctx, calls.gain)
-          g.connect(air).connect(p).connect(bus.level)
+          g.connect(air).connect(p).connect(parts.calls)
           air.connect(gain(ctx, calls.wet)).connect(hearing.reverb)
           callOf({ ctx, out: g, t: nextCall, rng }, pen.kind)
         }
@@ -167,21 +190,22 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
   const bus = bedBus(ctx, out, at)
   const s: Strike = { ctx, out: bus.level, t: at, rng }
   const N = NIGHT_BED
+  const { parts, solo } = partsOf(ctx, bus.level, ['floor', 'wind', 'insects'] as const)
   // The floor: a low rumble that never goes, so the silence is a place and not a dropout.
   const floor = noise(s, at, 1e6)
   bus.sources.push(floor)
-  floor.connect(filter(ctx, 'lowpass', N.floor.hz, 0.7)).connect(gain(ctx, N.floor.gain * 4)).connect(bus.level)
-  const gust = gusts(s, bus.sources, bus.level, N.wind)
+  floor.connect(filter(ctx, 'lowpass', N.floor.hz, 0.7)).connect(gain(ctx, N.floor.gain * 4)).connect(parts.floor)
+  const gust = gusts(s, bus.sources, parts.wind, N.wind)
   let nextGust = at
   // The wind finding an edge: a thin whistle that moves.
   const whistle = noise(s, at, 1e6)
   bus.sources.push(whistle)
   const wbp = filter(ctx, 'bandpass', N.wind.whistleHz[0], N.wind.whistleQ)
   const wg = gain(ctx, 0)
-  whistle.connect(wbp).connect(wg).connect(bus.level)
+  whistle.connect(wbp).connect(wg).connect(parts.wind)
   // Crickets, each at its place and pitch, all through one hush.
   const hush = gain(ctx, 1)
-  hush.connect(bus.level)
+  hush.connect(parts.insects)
   const I = N.insects
   const crickets = Array.from({ length: I.crickets }, () => {
     const p = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
@@ -196,6 +220,9 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
   return {
     update(scene, now, until) {
       if (scene.kind !== 'night') return
+      solo(scene.solo, now)
+      // The sounds placed in the world (the park's things, far calls) are heard alone or with everything.
+      const placed = !scene.solo || scene.solo === 'calls'
       if (nextGust < until) {
         gust(nextGust)
         wbp.frequency.setTargetAtTime(between(rng, N.wind.whistleHz), nextGust, 3)
@@ -229,11 +256,11 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
       // The park's own things, broken, each once: the tannoy running down, a turnstile ticking.
       const vc = scene.visitorCenter
       const metres = vc ? Math.hypot(vc.x - scene.player.x, vc.z - scene.player.z) : Infinity
-      if (vc && !tannoyHeard && metres < N.tannoy.metres) {
+      if (placed && vc && !tannoyHeard && metres < N.tannoy.metres) {
         tannoyHeard = true
         chimeOf({ ctx, out: hearing.place(vc, N.tannoy.volume * DAY_CUES.chime.level), t: now + 0.1, rng }, N.tannoy)
       }
-      if (vc && !turnstileHeard && metres < N.turnstile.metres) {
+      if (placed && vc && !turnstileHeard && metres < N.turnstile.metres) {
         turnstileHeard = true
         const T = N.turnstile
         let t = now + 0.2
@@ -250,7 +277,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
       // A far call, placing an animal somewhere out there.
       if (nextCall < until) {
         const far = scene.animals.filter((a) => Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) >= N.calls.minMetres)
-        if (far.length) {
+        if (placed && far.length) {
           const a = pick(rng, far)
           callOf({ ctx, out: hearing.place(a.at, N.calls.volume), t: nextCall, rng }, a.kind)
         }
