@@ -208,6 +208,8 @@ export interface SceneryView {
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] }
+  /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
+  readonly cables?: readonly (readonly Vec3[])[]
 }
 
 // ---------------------------------------------------------------- the builder

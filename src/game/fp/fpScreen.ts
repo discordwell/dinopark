@@ -18,6 +18,7 @@ import { createBriefLights } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, type NightAir } from '../scene/night.ts'
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb } from '../scene/kerb.ts'
+import { createCables } from '../scene/cable.ts'
 import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createDeathBeat } from './death.ts'
@@ -69,6 +70,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   if (kerb && night) {
     night.apply(kerb, 'kerb')
     sceneryGroup.add(kerb)
+  }
+  // R79: each relay's lead from its box to the first lamp it powers.
+  const cables = night ? createCables(scenery.cables ?? []) : null
+  if (cables && night) {
+    night.apply(cables, 'cable')
+    sceneryGroup.add(cables)
   }
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
@@ -171,6 +178,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         kerb.removeFromParent()
         kerb.geometry.dispose()
         ;(kerb.material as T.Material).dispose()
+      }
+      if (cables) {
+        cables.removeFromParent()
+        cables.traverse((o) => {
+          if (!(o instanceof T.Mesh)) return
+          o.geometry.dispose()
+          ;(o.material as T.Material).dispose()
+        })
       }
       moving.dispose()
       held.dispose()

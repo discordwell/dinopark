@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -282,6 +282,45 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   return lamps
 }
 
+/**
+ * R79: each relay's box and beacon turn their front (+Z) to the first lamp the relay powers, and a
+ * lead runs on the ground from the box's shoe to that lamp's foot (src/game/scene/cable.ts).
+ * Memoised per level.
+ */
+interface RelayRig {
+  readonly facing: number
+  readonly cable: readonly Vec3[] | null
+}
+const rigMemo = new WeakMap<BreachLevel, readonly RelayRig[]>()
+
+function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
+  const memo = rigMemo.get(level)
+  if (memo) return memo
+  const m = level.cellWorldMetres
+  const lamps = walkLamps(level, park)
+  const rigs = level.relays.map((r): RelayRig => {
+    const box = centreOf(r.cell, m)
+    const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
+    if (!first) return { facing: 0, cable: null }
+    const dx = first.at.x - box.x
+    const dz = first.at.z - box.z
+    const facing = Math.atan2(dx, dz)
+    // The box's frame into the world: three.js turns local +Z toward +X by `facing`.
+    const [sx, sy, sz] = CABLE.shoe
+    const c = Math.cos(facing)
+    const sn = Math.sin(facing)
+    const shoe = { x: box.x + sx * c + sz * sn, z: box.z - sx * sn + sz * c }
+    // Out along the box's front, then across to the lamp's foot.
+    const ahead = (first.at.x - shoe.x) * sn + (first.at.z - shoe.z) * c
+    const bend = { x: shoe.x + sn * ahead, z: shoe.z + c * ahead }
+    const left = Math.hypot(first.at.x - bend.x, first.at.z - bend.z)
+    const end = left > CABLE.short ? { x: first.at.x + ((bend.x - first.at.x) * CABLE.short) / left, z: first.at.z + ((bend.z - first.at.z) * CABLE.short) / left } : bend
+    return { facing, cable: [v3(shoe.x, sy, shoe.z), v3(bend.x, sy, bend.z), v3(end.x, sy, end.z)] }
+  })
+  rigMemo.set(level, rigs)
+  return rigs
+}
+
 const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
   const animal = level.animals.find((a) => a.pen === pen.id)
   return animal && animal.state !== 'held' ? 'loose' : 'held'
@@ -345,7 +384,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...out.filter((e) => !standsOnTheSet(level, e)), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), ...(plan ? { plan } : {}) }
+  const cables = relayRigs(level, park).flatMap((r) => (r.cable ? [r.cable] : []))
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, ...(plan ? { plan } : {}) }
 }
 
 // ---------------------------------------------------------------- the breach: the frame
@@ -777,11 +817,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }
   }
 
+  const rigs = relayRigs(level, park)
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
     const at = on(centreOf(r.cell, m))
-    entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead' }))
-    entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none' }))
+    const facing = rigs[i]?.facing ?? 0
+    entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing }))
+    entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
   for (const pen of park.pens) {

@@ -113,6 +113,13 @@ export const FAR_LIGHTS = {
  */
 export const KERB = { height: 0.24, width: 0.4, inset: 0.04, colour: 0xf2efe6, step: 0.5 } as const
 
+/**
+ * R79: a relay's lead (src/game/scene/cable.ts), from the box's shoe (`shoe`, in the box's own frame,
+ * +Z toward the lamp) to the first lamp it powers, stopping `short` metres from the lamp's foot: a
+ * black run `width` by `height` metres, with pale collars `collar` metres long every `every` metres.
+ */
+export const CABLE = { shoe: [1.2, 0.085, 0.32], short: 0.25, width: 0.14, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 } } as const
+
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
 export const REFLECTIVE = { kerb: 2.4 } as const
 

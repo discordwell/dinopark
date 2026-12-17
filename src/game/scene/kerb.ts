@@ -116,7 +116,7 @@ export function createKerb(scenery: readonly EntityView[]): T.Mesh | null {
 }
 
 /** Non-indexed position and normal buffers of all parts in one geometry. */
-function merge(parts: readonly T.BufferGeometry[]): T.BufferGeometry {
+export function merge(parts: readonly T.BufferGeometry[]): T.BufferGeometry {
   const flat = parts.map((p) => p.toNonIndexed())
   const count = flat.reduce((n, p) => n + p.getAttribute('position').count, 0)
   const position = new Float32Array(count * 3)
