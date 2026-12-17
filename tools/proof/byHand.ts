@@ -22,22 +22,28 @@ export interface HandLog {
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /** Places one command by palette and map clicks; false when the palette has no entry for it. */
-async function place(page: Page, command: BuilderCommand, log: HandLog): Promise<void> {
+async function place(page: Page, plannedCommand: BuilderCommand, log: HandLog): Promise<void> {
+  let command = plannedCommand
   const before = await state(page)
-  if (await pickTool(page, command)) {
-    const cells = clickCells(command)
+  const planned = command
+  const picked = await pickTool(page, command)
+  if (picked) {
+    if (!same(picked, planned)) log(`  GAP: the escort picker does not offer member ${planned.kind === 'placePen' ? planned.errand : ''} again; escort ${picked.kind === 'placePen' ? picked.errand : ''} goes instead`)
+    command = picked
+    const cells = clickCells(command, 'park' in before ? before.park : (null as never))
     for (const [i, cell] of cells.entries()) {
       // The walk tool's ghost is the straight run to the pointer, which does not say which cell the
       // pointer is on; aim with the station tool, whose ghost is the cell itself, then take the walk tool.
-      if (command.kind === 'extendWalk') await pickTool(page, { kind: 'placeStation', cell })
+      const byStation = command.kind === 'extendWalk' || command.kind === 'setTier' || command.kind === 'inspect'
+      if (byStation) await pickTool(page, { kind: 'placeStation', cell })
       let at = await aim(page, cell)
-      if (command.kind === 'extendWalk') {
+      if (byStation) {
         await pickTool(page, command)
         await page.mouse.move(at.x, at.y)
         await step(page, 0)
         const v = await view(page)
         const ghost = v.screen === 'builder' ? (v.view.ghost as { command?: BuilderCommand } | null) : null
-        if (!ghost?.command) throw new Error('the walk tool shows no ghost at the aimed cell')
+        if (!ghost?.command) throw new Error(`the ${command.kind} tool shows no ghost at the aimed cell`)
         at = { ...at, command: ghost.command }
       }
       if (i === cells.length - 1 && command.kind === 'placeView' && !same(at.command, command)) {

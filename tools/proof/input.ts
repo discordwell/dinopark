@@ -10,6 +10,8 @@ import type { BuilderCommand } from '../../src/contract/builder.ts'
 import type { GameState } from '../../src/contract/game.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
 import type { ScreenView } from '../../src/contract/view.ts'
+import type { ParkState } from '../../src/contract/park.ts'
+import { FENCES } from '../../src/core/data/parts.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 
@@ -52,6 +54,9 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
     case 'placeView':
     case 'placeStation':
       return command.cell
+    case 'setTier':
+    case 'inspect':
+      return null
     case 'extendWalk':
     case 'placeGlass':
       return command.cells.at(-1) ?? null
@@ -137,17 +142,32 @@ export async function button(page: Page, text: string, within = 'body'): Promise
   await step(page, 0)
 }
 
-/** Picks the palette entry for a command, and its escort when the command names one. */
-export async function pickTool(page: Page, command: BuilderCommand): Promise<boolean> {
+/**
+ * Picks the palette entry for a command, and its escort when the command names one. Returns the
+ * command the screen will send, or null when the palette has no entry for it. The escort picker
+ * offers only members not yet named; when the plan's escort is not offered, the first one offered
+ * goes instead and the returned command says so.
+ */
+export async function pickTool(page: Page, command: BuilderCommand): Promise<BuilderCommand | null> {
   const label = paletteLabel(command)
-  if (label === null) return false
-  await page.locator('.dp-left button', { hasText: label }).first().click({ timeout: 300_000 })
+  if (label === null) return null
+  await page.locator('.dp-left button', { hasText: label }).first().click()
   await step(page, 0)
-  if (command.kind === 'placePen' && command.errand !== null) {
-    await page.locator('.dp-left select[data-action="errand"]').selectOption(String(command.errand))
+  if (command.kind === 'inspect') {
+    await page.locator('.dp-left select[data-action="cover"]').selectOption(String(command.cover))
     await step(page, 0)
+    return command
   }
-  return true
+  if (command.kind === 'placePen' && command.errand !== null) {
+    const select = page.locator('.dp-left select[data-action="errand"]')
+    const offered = await select.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
+    const escort = offered.includes(String(command.errand)) ? String(command.errand) : offered[0]
+    if (escort === undefined) return { ...command, errand: null }
+    await select.selectOption(escort)
+    await step(page, 0)
+    return { ...command, errand: Number(escort) as typeof command.errand }
+  }
+  return command
 }
 
 const SPECIES_LABEL: Record<string, string> = {
@@ -172,14 +192,24 @@ function paletteLabel(command: BuilderCommand): string | null {
       return 'Security station'
     case 'extendWalk':
       return 'Guest walk'
+    case 'setTier':
+      return `${FENCES[command.tier].name} fence`
+    case 'inspect':
+      return 'Inspect a pen'
     default:
       return null
   }
 }
 
 /** The cells a click lands on to make `command`: one per command, or a walk's corners and end. */
-export function clickCells(command: BuilderCommand): SiteCell[] {
+export function clickCells(command: BuilderCommand, park: ParkState): SiteCell[] {
   switch (command.kind) {
+    case 'setTier':
+    case 'inspect': {
+      // Any cell of the pen: its corner.
+      const pen = park.pens.find((p) => p.id === command.pen)
+      return pen ? [pen.corner] : []
+    }
     case 'placeBuilding':
     case 'placePen':
       return [command.corner]
