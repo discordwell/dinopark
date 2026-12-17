@@ -220,7 +220,7 @@ export interface AdvisorLine {
 export type BuilderTool =
   | { readonly tool: 'inspect' }
   | { readonly tool: 'building'; readonly building: PlacedBuilding }
-  | { readonly tool: 'pen'; readonly species: SpeciesId; readonly errand: MemberId | null }
+  | { readonly tool: 'pen'; readonly species: SpeciesId }
   | { readonly tool: 'tier'; readonly tier: FenceTier }
   | { readonly tool: 'walk' }
   | { readonly tool: 'view'; readonly kind: 'platform' | 'deck' }
@@ -228,7 +228,6 @@ export type BuilderTool =
   | { readonly tool: 'station' }
   | { readonly tool: 'tunnel' }
   | { readonly tool: 'remove' }
-  | { readonly tool: 'inspectPen'; readonly cover: MemberId }
 
 export interface BuilderCursor {
   readonly tool: BuilderTool
@@ -299,6 +298,10 @@ export interface PenPlan {
   readonly span: number
   readonly tier: FenceTier
   readonly hungry: boolean
+  /** R39: within sight of the command center the player occupies. */
+  readonly watched: boolean
+  /** R39: watched, and the seat found the defect it hid (r17) and had it fixed. */
+  readonly defectFound: boolean
   /** The key of the pen's animal among the entities. */
   readonly animal: string
 }
@@ -331,10 +334,10 @@ export interface BuilderView {
   readonly ghost: GhostView | null
   /** The derived walk in order, and its moments, for the route line and the order list. */
   readonly route: readonly SiteCell[]
+  /** Whether the walk is not begun, open at its end, or back at the visitor center (a closed loop takes no more cells). */
+  readonly walkState: 'none' | 'open' | 'closed'
   readonly stops: readonly WalkMarker[]
   readonly regulation: RegulationOverlay | null
-  /** Pens that are hungry, as a line from predator to herbivore. */
-  readonly hungryLinks: readonly { readonly from: PenId; readonly to: PenId }[]
   readonly ratings: RatingsPanel
   /** R66: the value against what the next round needs, as one figure for the top bar. */
   readonly gauge: ValueGauge
@@ -342,12 +345,6 @@ export interface BuilderView {
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
   /** Why the main button (present the demo, open the park) is refused, if it is. */
   readonly advance: { readonly label: string; readonly refusals: readonly string[] }
-  readonly riskScore: number
-  /**
-   * R37: the member the game sends on an errand (the first not yet named in a risky act), never
-   * shown by name before the break; null when there is none.
-   */
-  readonly escort: MemberId | null
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
   /** What stands under the pointer, in a word or two, when no part is in hand. */
@@ -376,12 +373,18 @@ export interface ConsoleAlarmView {
   readonly atRisk: { readonly guests: ViewId | null; readonly member: MemberId | null }
 }
 
-/** R39: a command center on the plan: its footprint's middle and side in world metres, and whether the player sits in it. */
+/**
+ * R39: a command center on the plan: its footprint's middle and side in world metres, its corner
+ * cell, whether the player sits in it, and how far it watches (SEAT.watchCells from its cells, in
+ * world metres from its middle).
+ */
 export interface CommandCenterView {
   readonly x: number
   readonly z: number
   readonly span: number
+  readonly corner: SiteCell
   readonly occupied: boolean
+  readonly watchMetres: number
 }
 
 /** A box of ground in world metres. */
@@ -423,11 +426,6 @@ export interface ConsoleView {
   readonly canRebuild: boolean
   readonly canStartDay: boolean
   readonly canRingBell: boolean
-  /**
-   * r43, r44, R33: the decks it can take, the warning, and the spotter the game sends (never shown
-   * by name before the break, R37); `status` says when it is booked or done, null before.
-   */
-  readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly spotter: MemberId | null; readonly taken: boolean; readonly status: string | null }
   /** The bolt-hole and drill note the console shows (r40, r57). */
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */

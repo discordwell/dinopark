@@ -55,7 +55,7 @@ export function standInRatings(park: ParkState, risk: RiskRecord): Ratings {
       (view.kind === 'deck' ? BONUS.deckThrill : 1) *
       (ridge ? BONUS.ridgeThrill : 1) *
       (f.hungry ? BONUS.hungryThrill : 1) *
-      (f.inspected ? BONUS.sweetSpotThrill : 1) *
+      (f.watched ? BONUS.sweetSpotThrill : 1) *
       (reveal ? BONUS.revealThrill : 1)
     moments.push({
       view: view.id,

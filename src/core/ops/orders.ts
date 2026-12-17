@@ -4,14 +4,12 @@ import type { ConsoleCommand, StandingOrders } from '../../contract/operations.t
 import type { Rounds } from '../../contract/park.ts'
 import { STUN } from '../data/operations.ts'
 import { SPECIES } from '../data/species.ts'
-import { testRideTaken } from '../acts/operations.ts'
 import { routeSteps, teamRoute } from './response.ts'
 
 /**
  * This tick's console command under the orders: answer the oldest loose alarm from the nearest free
  * station, start days, ring the bell. Between days it first issues `orders.rebuild[0]`: the caller
- * drops a rebuild from its orders once the act accepts it (the orders hold no state). The test
- * ride goes on the first deck in stop order, on `orders.testRide.day`.
+ * drops a rebuild from its orders once the act accepts it (the orders hold no state).
  */
 export function ordersToCommand(act: OperationsAct, orders: StandingOrders): ConsoleCommand | null {
   const { ops, park } = act
@@ -34,11 +32,5 @@ export function ordersToCommand(act: OperationsAct, orders: StandingOrders): Con
   }
   const rebuild = orders.rebuild[0]
   if (rebuild !== undefined) return { kind: 'rebuild', command: rebuild }
-  const next = ops.day + 1
-  if (orders.testRide !== null && orders.testRide.day === next && next <= ops.lastDay && !testRideTaken(act)) {
-    const decks = new Set(park.views.filter((v) => v.kind === 'deck').map((v) => v.id))
-    const deck = park.stops.find((v) => decks.has(v))
-    if (deck !== undefined) return { kind: 'testRide', deck, spotter: orders.testRide.spotter }
-  }
   return ops.day < ops.lastDay ? { kind: 'startDay' } : { kind: 'ringBell' }
 }
