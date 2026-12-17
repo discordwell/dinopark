@@ -21,7 +21,7 @@ import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { applyCommand, buildingRefusals, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
-import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
+import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, networkCells, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { demoDay, gateReport, seriesBToSpend } from '../ratings/funding.ts'
@@ -518,20 +518,36 @@ function palette(park: ParkState, round: BuildRound): PaletteEntry[] {
   return out
 }
 
-/** Round five play: the corners where a held strongpoint or command center would go, since each must keep its distance from the other and the strongpoint stay near the walk. */
+/**
+ * Where a held part would go, so its rule is seen before a click is refused. Round five play: the
+ * strongpoint and the command center keep their distance from each other and the strongpoint stays
+ * near the walk (six probes to find that band). A station fits on any open cell, but the probes in
+ * round five were on the walk itself ("The walk in the way"): its wash is the open cells beside the
+ * walk and the service roads, where it covers most (its own road is free, and coverage counts along it).
+ */
 function fitsFor(park: ParkState, risk: RiskRecord, round: BuildRound, tool: BuilderTool): readonly SiteCell[] {
-  if (tool.tool !== 'building' || (tool.building !== 'strongpoint' && tool.building !== 'bunker')) return []
+  const building = tool.tool === 'building' && (tool.building === 'strongpoint' || tool.building === 'bunker') ? tool.building : null
+  if (building === null && tool.tool !== 'station') return []
   // A sweep of the site costs about 100 ms, so it is made once per park, round and part, not per pointer move.
-  const key = `${round} ${tool.building}`
+  const key = `${round} ${building ?? 'station'}`
   const known = fitsMemo.get(park)?.get(key)
   if (known) return known
   const out: SiteCell[] = []
-  for (let y = 0; y < SITE.height; y++) for (let x = 0; x < SITE.width; x++) {
-    const corner = cellAt(x, y)
-    if (corner === null || buildingRefusals(park, tool.building, corner).length > 0) continue
-    // The money is the tip's to say; the map shows where the part would stand.
-    const check = checkCommand(park, risk, { kind: 'placeBuilding', building: tool.building, corner }, round)
-    if (check.ok || check.refusals.every((r) => r.code === 'cannotAfford')) out.push(corner)
+  // The money is the tip's to say; the map shows where the part would stand.
+  const fits = (command: BuilderCommand) => {
+    const check = checkCommand(park, risk, command, round)
+    return check.ok || check.refusals.every((r) => r.code === 'cannotAfford')
+  }
+  if (building !== null) {
+    for (let y = 0; y < SITE.height; y++) for (let x = 0; x < SITE.width; x++) {
+      const corner = cellAt(x, y)
+      if (corner === null || buildingRefusals(park, building, corner).length > 0) continue
+      if (fits({ kind: 'placeBuilding', building, corner })) out.push(corner)
+    }
+  } else {
+    const network = networkCells(park)
+    const beside = new Set([...network].flatMap(neighbours).filter((c) => !network.has(c)))
+    for (const cell of beside) if (fits({ kind: 'placeStation', cell })) out.push(cell)
   }
   fitsMemo.set(park, (fitsMemo.get(park) ?? new Map()).set(key, out))
   return out

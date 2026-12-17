@@ -528,7 +528,7 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
-    if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
+    if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? PLAN_LOOK.coverageOpacity.covered : PLAN_LOOK.coverageOpacity.uncovered })
     // R78: the path a viewing point brings, cell by cell, under its ghost.
     for (const cell of v.fits) marks.push({ cell, colour: PLAN_COLOUR.ghostOk, opacity: PLAN_LOOK.fitsOpacity })
     if (v.ghost?.ok) for (const cell of v.ghost.spur ?? []) marks.push({ cell, colour: PLAN_COLOUR.ghostPath, opacity: PLAN_LOOK.ghostPathOpacity })

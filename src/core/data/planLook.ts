@@ -133,6 +133,8 @@ export const PLAN_LOOK = {
   ghostPathOpacity: 0.95,
   /** Where a held strongpoint or command center would go, faintly (round five: the strongpoint's band took six tries to find). */
   fitsOpacity: 0.45,
+  /** The regulation's coverage on the walk's cells: covered, and not covered. */
+  coverageOpacity: { covered: 0.62, uncovered: 0.6 },
   /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
@@ -197,7 +199,8 @@ export const PLAN_COLOUR = {
   /** R78: the path a viewing point brings, drawn in the ghost as paving to be laid. */
   ghostPath: '#ffe2ad',
   ghostBad: '#ed4034',
-  covered: '#148363',
+  /** Coverage on the walk's cream paving: a bright green that reads as covered (round five: the dark green at 0.35 read grey). */
+  covered: '#21d07a',
   uncovered: '#ed4034',
   stop: '#ffb928',
   /** R39: the occupied command center's glow, a purple no ink of the park uses: its bright ring and its pool. */

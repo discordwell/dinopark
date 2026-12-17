@@ -19,7 +19,7 @@ import { alarmId, cellCentreWorld, memberId, penId, seedOf, tickOf, viewId } fro
 import { newGame } from '../game.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import { SPECIES } from '../data/species.ts'
-import { cashOf, penCells, penSide } from '../park/footprint.ts'
+import { cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
@@ -373,6 +373,20 @@ describe('the builder view', () => {
     expect(builderView(build, IDLE_UI.cursor, []).fits).toEqual([])
     expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' } }, []).regulation).not.toBeNull()
     expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' }, showRegulation: true }, []).regulation).toBeNull()
+  })
+
+  test('found by play (round five: "The walk in the way" on several probes): a station in hand washes the open cells beside the walk where it fits', () => {
+    const fits = builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' } }, []).fits
+    expect(fits.length).toBeGreaterThan(0)
+    const walk = new Set(build.park.walk)
+    for (const c of fits) {
+      expect(walk.has(c)).toBe(false)
+      const check = checkCommand(build.park, build.risk, { kind: 'placeStation', cell: c }, 'seriesA')
+      expect(check.ok || check.refusals.every((r) => r.code === 'cannotAfford')).toBe(true)
+    }
+    // Every free cell that touches the walk is in it.
+    const beside = build.park.walk.flatMap(neighbours).filter((c) => !walk.has(c) && checkCommand(build.park, build.risk, { kind: 'placeStation', cell: c }, 'seriesA').ok)
+    for (const c of beside) expect(fits).toContain(c)
   })
 
   test('found by play: a viewing point as near two pens faces the one nobody sees yet', () => {
