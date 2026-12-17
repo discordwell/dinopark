@@ -91,7 +91,7 @@ function lightField(
   width: number,
   height: number,
   strength: number,
-  surface: 'halo' | 'floor' | 'wall' | 'side',
+  surface: 'halo' | 'beacon' | 'floor' | 'wall' | 'side',
   rectangular = false,
 ) {
   let mat = lightFields.get(b.m)
@@ -107,21 +107,23 @@ function lightField(
     mat.forceSinglePass = true
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader =
-        'attribute vec4 field; attribute float reach; varying vec2 lampUV; varying vec2 profile;\n' +
+        'attribute vec4 field; attribute float reach; varying vec2 lampUV; varying vec3 profile;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `#include <project_vertex>
           lampUV = uv * 2. - 1.;
-          profile = field.zw;
+          profile = vec3(field.z, max(0.,field.w), max(0.,-field.w));
           mat3 fixtureBasis = mat3(modelMatrix);
           #ifdef USE_INSTANCING
             fixtureBasis *= mat3(instanceMatrix);
           #endif
           mvPosition.xyz += mat3(viewMatrix) * fixtureBasis * normal * reach;
-          mvPosition.xy += lampUV * field.xy * vec2(length(fixtureBasis[0]), length(fixtureBasis[1]));
+          vec2 extent = field.xy * vec2(length(fixtureBasis[0]), length(fixtureBasis[1]));
+          // A distant navigation beacon retains a few pixels of atmospheric scatter.
+          mvPosition.xy += lampUV * max(extent,vec2(profile.z * .013 * -mvPosition.z));
           gl_Position = projectionMatrix * mvPosition;`,
         )
-      shader.fragmentShader = 'varying vec2 lampUV; varying vec2 profile;\n' +
+      shader.fragmentShader = 'varying vec2 lampUV; varying vec3 profile;\n' +
         shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -136,16 +138,16 @@ function lightField(
             float daylight = smoothstep(.10,.58,dot(fogColor,vec3(.21,.72,.07)));
             gl_FragColor.a *= mix(1.,.14,daylight);
             #ifdef FOG_EXP2
-              gl_FragColor.a *= exp(-.26 * fogDensity * max(0.,vFogDepth));
+              gl_FragColor.a *= max(.68 * profile.z, exp(-.26 * fogDensity * max(0.,vFogDepth)));
             #endif
           #endif`,
           )
     }
     lightFields.set(b.m, mat)
   }
-  const halo = surface === 'halo'
+  const halo = surface === 'halo' || surface === 'beacon'
   const plane = new T.PlaneGeometry(halo ? 0 : width, halo ? 0 : height)
-  const field = [halo ? width / 2 : 0, halo ? height / 2 : 0, strength, Number(rectangular)]
+  const field = [halo ? width / 2 : 0, halo ? height / 2 : 0, strength, surface === 'beacon' ? -1 : Number(rectangular)]
   plane.setAttribute('field', new T.Float32BufferAttribute([...field, ...field, ...field, ...field], 4))
   if (surface === 'floor') plane.rotateX(-Math.PI / 2)
   if (surface === 'side') plane.rotateY(Math.PI / 2)
@@ -275,4 +277,9 @@ export function buildingEmitter() {
     )
   }
   return mat
+}
+
+/** Depth-tested long-range scatter for the elevated evacuation signal. */
+export function navigationHalo(b: LampBay, pos: Vec, tint: string, diameter: number) {
+  return lightField(b, pos, tint, diameter, diameter, .92, 'beacon')
 }
