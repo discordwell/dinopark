@@ -5,7 +5,7 @@ export default defineConfig({
   base: './',
   build: {
     rolldownOptions: {
-      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', brochure: 'look-brochure.html' },
+      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', brochure: 'look-brochure.html', herd: 'look-herd.html' },
     },
   },
   test: {

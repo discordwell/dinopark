@@ -10,6 +10,7 @@
     "test": "vitest run",
     "shots:look": "node src/lookpage/shots.ts",
     "shots:look:brochure": "node src/lookspage/brochure/shots.ts",
+    "shots:look:herd": "node src/lookspage/herd/shots.ts",
     "shots:lineup": "node tools/shots.ts --lineup",
     "shots": "node tools/shots.ts",
     "play:headless": "node tools/play-headless.ts",
