@@ -189,3 +189,10 @@ export function missWhy(park: OpenPark, risk: RiskRecord, targetM: number): stri
   const headline = rating.headline !== null && rating.headline.closeness > 0 ? fill(MISS_WHY.headline, { species: SPECIES[rating.headline.species].name.toLowerCase() }) : ''
   return fill(MISS_WHY.earns, { profit: millions(rating.profitM), guests, multiple: rating.multiple.toFixed(1), headline, gap: millions(targetM - ipo.totalM) })
 }
+
+/**
+ * What the IPO would value the park at now: the rating, less what operations, the drill and the
+ * ride have done once the park has run (the bridge round), as the bell computes it.
+ */
+export const ipoValueM = (park: ParkState, risk: RiskRecord): number =>
+  isOpen(park) && park.operations !== null ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM
