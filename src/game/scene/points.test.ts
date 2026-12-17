@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import type { EntityView, LampView } from '../../contract/view.ts'
 import { FAR_LIGHTS } from '../../core/data/look.ts'
 import { blinkOn, farLights } from './points.ts'
+import { entityLights } from './night.ts'
 
 const lamp = (key: string, on: boolean): LampView => ({ key, at: { x: 1, y: 7, z: 2 }, colour: 0, on })
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip']): EntityView =>
@@ -13,6 +14,15 @@ describe('far lights', () => {
     const lights = farLights([], [lamp('lamp:1', true), lamp('lamp:2', false)], [])
     expect(lights).toHaveLength(1)
     expect(lights[0]![3]).toBe('lamp')
+  })
+
+  test("the opening's stage lights light the set but show no point: a white star over the pair was the bug", () => {
+    expect(farLights([], [lamp('lamp:opening:pair', true), lamp('lamp:opening:tunnel:0', true)], [])).toEqual([])
+  })
+
+  test("the console's screens light the dome in the opening and are dark when dead", () => {
+    expect(entityLights(thing('opening:console', 'bunker.console', 'idle'))).toHaveLength(1)
+    expect(entityLights(thing('bunker:console', 'bunker.console', 'dead'))).toEqual([])
   })
 
   test("a relay's lantern is a red blinking point while dead and a white one once on", () => {

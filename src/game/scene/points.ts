@@ -28,7 +28,8 @@ type Carried = Readonly<Record<string, Readonly<Record<string, readonly (readonl
 export function farLights(carried: readonly Light[], lamps: readonly LampView[], entities: readonly EntityView[]): FarLight[] {
   const out: FarLight[] = carried.map(([x, y, z, power]) => [x, y, z, power < 0 ? 'beacon' : 'lamp'])
   for (const l of lamps) {
-    if (!l.on) continue
+    // The opening's stage lights (src/core/view/opening.ts sceneLamps) light the set but have no glass to see.
+    if (!l.on || l.key.startsWith('lamp:opening:')) continue
     if (l.key.startsWith('flare:')) out.push([l.at.x, l.at.y, l.at.z, 'beacon'])
     else out.push([l.at.x, NIGHT_PRINT.lampHeight, l.at.z, 'lamp'])
   }

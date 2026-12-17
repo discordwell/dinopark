@@ -20,7 +20,7 @@ import * as T from 'three'
 import { lookStock, type Light } from '../../assets/looks/brochure/index.ts'
 import { buildingLights } from '../../assets/looks/brochure/buildings-stock.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { ASSET_LIGHTS, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { ASSET_LIGHTS, CLIP_LIGHTS, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 
@@ -163,7 +163,8 @@ export function entityLights(e: EntityView): Light[] {
   posed.scale.setScalar(e.scale)
   posed.updateMatrixWorld(true)
   const own = buildingLights(e.asset, posed, e.clip)
-  const copied = (ASSET_LIGHTS[e.asset] ?? []).map(([x, y, z, power]): Light => {
+  const inClip = e.clip === null ? [] : (CLIP_LIGHTS[e.asset]?.[e.clip] ?? [])
+  const copied = [...(ASSET_LIGHTS[e.asset] ?? []), ...inClip].map(([x, y, z, power]): Light => {
     const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
     return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
   })

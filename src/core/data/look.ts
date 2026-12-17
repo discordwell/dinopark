@@ -97,6 +97,15 @@ export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [n
 }
 
 /**
+ * Lights an asset carries only in one clip, in the same frame and power as ASSET_LIGHTS. The
+ * console's three screens light the dome in the opening (R41: the dome lit by its console), half a
+ * metre in front of them at their height; dead, they are dark.
+ */
+export const CLIP_LIGHTS: Readonly<Partial<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, number])[]>>>>> = {
+  'bunker.console': { idle: [[0, 1.3, 0.5, 2]] },
+}
+
+/**
  * Lights seen through the dark (R57: darkness hides the world, never the way). Every lit lamp, a
  * station's lamp, the lights the scenery carries (ASSET_LIGHTS: a gate's red beacons, the hall's
  * windows), a relay's lantern and the strongpoint's deck lamps show as a small hard point, drawn
