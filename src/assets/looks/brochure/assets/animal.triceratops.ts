@@ -1,0 +1,88 @@
+import { define } from '../definition.ts'
+import { animal, barrel, eyes, hide, sides } from '../herd-stock.ts'
+import { arc, cream, gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
+
+const jade = '#36ac8e', spruce = '#17575c', coral = '#fa5334', mint = '#98e7ae'
+
+// A dished, scalloped shield, scallops kept large enough to count on the map.
+// The lower edge folds behind the jaw. A missing scute breaks the night outline.
+function shield(m: Cut) {
+  const count = 24
+  function ring(i: number, radius: number, depth: number): V {
+    const [s,c] = arc(i,count)
+    const chip = m.night && i%count === 21 && radius > 0.85
+    const r = radius * (chip ? 0.73 : 1)
+    return [1.08*s*r,0.31+1.0*c*r,depth-0.59*c*r-0.15*Math.abs(s)]
+  }
+  for (let i=0;i<count;i++) {
+    const rim = (j: number) => ring(j,j%2 ? 1.014 : 0.934,-0.24)
+    const a = rim(i), b = rim(i+1)
+    const enamel = (i+1)%6<2 ? gold : coral
+    const l = (j: number) => ring(j,0.54,0.04), r = (j: number) => ring(j,0.84,-0.09)
+    m.tri(spruce, [0,0.3,0.26], l(i),l(i+1))
+    m.quad(enamel,l(i),r(i),r(i+1),l(i+1))
+    m.quad(ink,r(i),a,b,r(i+1))
+    m.tri(i%5 === 0 ? jade : spruce,[0,0.19,-0.53],a,b)
+    if (i%2 === 1 && (i<9 || i>15) && !(m.night && i===21)) {
+      const tip = ring(i,1.16,-0.27)
+      m.tri(cream,r(i),rim(i-1),tip)
+      m.tri(paper,r(i),tip,b)
+      m.tri(cream,rim(i-1),tip,b)
+    }
+  }
+}
+
+function face(m: Cut) {
+  shield(m)
+  m.surface = m.night ? tile.enamel : tile.hide
+  barrel(m,[[-0.52,0,0.46,0.5],[0,0,0.74,0.72],[0.49,-0.04,0.72,0.7],
+    [0.78,-0.13,0.51,0.54],[1.23,-0.28,0.44,0.47],[1.59,-0.39,0.3,0.3]],
+    (j,i) => i===4 || i===5 ? mint : i===0 || i===9 ? spruce : j===2 ? spruce : jade)
+  barrel(m,[[0.34,-0.47,0.6,0.26],[0.87,-0.57,0.44,0.23],[1.45,-0.62,0.28,0.15],[1.63,-0.59,0.19,0.076]],
+    (_,i)=>i===0 || i===7 ? ink : cream,8)
+  barrel(m,[[1.41,-0.35,0.37,0.28],[1.65,-0.41,0.3,0.25],[1.81,-0.62,0.13,0.11]], ink,8)
+  for (const s of sides) {
+    m.beam(spruce,[0.67*s,0.15,0.33],[0.53*s,0.23,0.85],0.24)
+    m.beam(ink,[0.417*s,-0.19,1.19],[0.37*s,-0.23,1.42],0.095)
+    m.lathe(jade,[[-0.49,0.14,0.13,s*0.86,0.28],[-0.09,0.28,0.27,s*0.62,0.24]],5)
+  }
+  eyes(m,[0.649,0.043,0.573],0.14,0.96)
+  m.endShadow()
+  // The bridge of the nose and the two heavy brows have different horn profiles.
+  m.surface = tile.tooth
+  m.lathe(cream,[[-0.19,0.23,0.29,0,1.31],[0.23,0.146,0.2,0,1.41],[0.58,0.018,0.02,0,1.34]],7)
+  for (const s of sides) {
+    const snapped = m.night && s < 0
+    barrel(m,[[0.25,0.41,0.31,0.29,s*0.455],[0.64,0.54,0.246,0.235,s*0.545],
+      [1.05,0.69,0.173,0.174,s*0.635],[1.54,0.88,0.112,0.121,s*0.74],
+      snapped ? [1.68,0.94,0.076,0.055,s*0.76] : [1.99,1.19,0.014,0.017,s*0.79]],
+      j => j===0 ? '#ce995f' : j===1 ? cream : paper,8)
+  }
+}
+
+export default define('animal.triceratops', press => {
+  const trunk = hide(press), tail = hide(press,true), neck = hide(press,true), head = hide(press)
+  barrel(trunk, [[-2,-0.02,0.56,0.56],[-1.37,0.01,0.91,0.92],[-0.95,0.04,1,1.03],
+    [-0.35,0.03,1.065,1.14],[0.14,0,1.08,1.13],[0.74,0,1,1.04],[1.07,0.01,0.9,0.95],[1.52,0.06,0.69,0.73]],
+    (j,i) => i===4 || i===5 ? mint : (j===2 || j===4) && (i<2 || i>7) ? spruce : i===0 || i===9 ? mint : jade)
+  barrel(tail,[[-2.46,-0.53,0.039,0.05],[-1.74,-0.51,0.19,0.22],[-1.42,-0.46,0.23,0.28],[-0.69,-0.27,0.411,0.49],[0.15,0,0.76,0.76]],
+    (j,i) => i===3 || i===4 ? mint : j%2 ? spruce : jade,8)
+  barrel(neck,[[-0.18,0,0.72,0.78],[0.42,0.04,0.77,0.68],[1,0,0.59,0.63]],spruce,8)
+  face(head)
+  return animal(press,{
+    trunk,neck,head,tail,height:2.01,withers:[0,0.03,1],poll:[0,0,0.94],rump:[0,0,-1.54],
+    rear:{x:0.74,y:2.01,z:-1.11,width:0.46},front:{x:0.71,y:1.92,z:0.96,width:0.44},
+    skin:jade,sock:spruce,periods:[1.43,0.64,8],charge:true,
+    pose({clip, phase, wave, pulse, hit, eat, dazed, alert, fall, run, trunk, neck, head, tail}) {
+      const rush = clip === 'charge' ? 1 : run ? 0.53 : hit
+      // Set the frill square to the trespasser, then drop the tips to eye level.
+      trunk.rotation.x += 0.095*rush + 0.07*alert + 0.14*eat
+      trunk.position.z += 0.32*hit - 0.1*alert
+      neck.rotation.set(-0.15 + 0.54*rush + 0.31*alert + 0.66*eat + 0.44*dazed + 0.06*pulse,
+        (0.21*wave + 0.12*eat)*(1-rush)*(1-alert),0)
+      head.rotation.set(0.11 - 0.19*rush + 0.06*alert - 0.47*eat + 0.039*Math.sin(phase*4) + fall*0.38,
+        (1-rush)*(1-alert)*(wave*0.15 - hit*0.33),0.027*wave + 0.13*dazed)
+      tail.rotation.set(0.08*wave+0.24*rush-0.13*dazed,0.29*Math.sin(phase-0.23)+hit*0.33,0)
+    },
+  })
+})
