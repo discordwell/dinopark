@@ -134,6 +134,11 @@ export interface ParkState {
   readonly ipo: IpoRecord | null
   /** The next PenId and ViewId; ids are never reused. */
   readonly nextId: number
+  /**
+   * R76: the walk and its stops as they last stood finished, kept while the walk is open or being
+   * re-routed so the value on screen holds; absent (or null) while the walk is whole or was never finished.
+   */
+  readonly finishedWalk?: { readonly walk: readonly SiteCell[]; readonly stops: readonly ViewId[] } | null
 }
 
 /** A park with every building, as operations, the IPO and the generator need it. */

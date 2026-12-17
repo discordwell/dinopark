@@ -9,7 +9,7 @@
 import type { BuilderCommand, BuildRound } from '../../contract/builder.ts'
 import type { BuildAct, BuilderInput, SeedAct } from '../../contract/game.ts'
 import { SPECIES_IDS } from '../data/species.ts'
-import { applyCommand, checkCommand, eachCost } from '../park/commands.ts'
+import { applyCommand, checkCommand } from '../park/commands.ts'
 import { cashOf } from '../park/footprint.ts'
 import { bestPlacement } from '../ratings/advice.ts'
 import { valueChange } from '../ratings/valueChange.ts'
@@ -43,8 +43,9 @@ export function handChoices(state: SeedAct | BuildAct): HandChoice[] {
     const applied = applyCommand(park, risk, command, round)
     if (!('park' in applied)) return null
     const change = valueChange(park, risk, command, applied.park, applied.risk)
-    // An animal nobody sees yet is shown with its platform paid (R66), so the first-timer counts that price too.
-    return { command, shownM: change.seenDeltaM ?? change.deltaM, costM: check.costM + (change.seenDeltaM === null ? 0 : eachCost('platform')) }
+    // An animal nobody sees yet is shown with the price of seeing it (R66, R75), so the first-timer counts that too.
+    if (change.seenDeltaM !== null && (change.seenCostM ?? null) === null) return null
+    return { command, shownM: change.seenDeltaM ?? change.deltaM, costM: check.costM + (change.seenCostM ?? 0) }
   }
   for (const species of SPECIES_IDS) {
     const corner = penCorner(state, species)

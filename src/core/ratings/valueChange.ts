@@ -5,11 +5,13 @@
  * pen would add once a platform at its fence is on the walk, so the player sees why to build it.
  */
 import type { BuilderCommand } from '../../contract/builder.ts'
-import type { ParkState, RiskRecord } from '../../contract/park.ts'
+import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { Ratings, ValueCause, ValueChange } from '../../contract/ratings.ts'
-import { eachCost } from '../park/commands.ts'
+import { checkCommand, eachCost } from '../park/commands.ts'
+import { neighbours, penCells } from '../park/footprint.ts'
 import { walkCheck } from '../park/facts.ts'
 import { rateWith } from './rate.ts'
+import { shownValue } from './shown.ts'
 
 const moved = (a: number, b: number): boolean => Math.abs(a - b) > 1e-9
 
@@ -24,6 +26,19 @@ function viewCause(before: Ratings, after: Ratings): ValueCause {
   return fresh.gap === 'inside' || fresh.gap === 'fence' ? 'closer' : 'fartherOff'
 }
 
+/** R75: the cheapest platform at `pen`'s fence the builder takes, with its spur; null when none stands. */
+function cheapestPlatformM(park: ParkState, risk: RiskRecord, pen: PenState): number | null {
+  const inside = new Set(penCells(pen))
+  const ring = [...new Set(penCells(pen).flatMap(neighbours))].filter((c) => !inside.has(c))
+  let best: number | null = null
+  for (const cell of ring) {
+    // Priced without the money check: the hand shows the price whether or not it is affordable.
+    const check = checkCommand({ ...park, rounds: [...park.rounds, { kind: 'bridge', amountM: 1e6, demoThrill: null }] }, risk, { kind: 'placeView', view: 'platform', pen: pen.id, cell }, 'betweenDays')
+    if (check.ok && (best === null || check.costM < best)) best = check.costM
+  }
+  return best
+}
+
 /**
  * R66: the honest change in value for `command` on `park`, with its main cause; null when the act
  * would refuse it. `after` is the park the command leaves (applyCommand), passed in so the caller
@@ -32,7 +47,8 @@ function viewCause(before: Ratings, after: Ratings): ValueCause {
 export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderCommand, after: ParkState, afterRisk: RiskRecord): ValueChange {
   const before = rateWith(park, risk, {})
   const next = rateWith(after, afterRisk, {})
-  const deltaM = next.valuationM - before.valuationM
+  // R76: the change the gauge would show (the walk held while it is edited, an unseen animal at cost).
+  const deltaM = shownValue(after, afterRisk).valueM - shownValue(park, risk).valueM
   const change = (cause: ValueCause, seenDeltaM: number | null = null): ValueChange => ({ deltaM, cause, seenDeltaM })
   const wasWhole = walkCheck(park).ok
   const isWhole = walkCheck(after).ok
@@ -44,7 +60,7 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
       if (!pen || next.moments.some((m) => m.pen === pen.id)) return change(next.multiple > before.multiple ? 'scarier' : 'price')
       // What the same pen would be worth seen from a platform at its fence, the platform paid for.
       const seen = rateWith(after, afterRisk, { exhibits: [{ species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')
-      return change('outOfSight', seen - before.valuationM)
+      return { ...change('outOfSight', seen - before.valuationM), seenCostM: cheapestPlatformM(after, afterRisk, pen) }
     }
     case 'setTier': {
       const was = park.pens.find((p) => p.id === command.pen)?.tier ?? command.tier

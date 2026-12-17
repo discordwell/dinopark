@@ -10,6 +10,7 @@ import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
+import { shownValue, type ShownValue } from '../ratings/shown.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
@@ -662,9 +663,20 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   }
 }
 
-/** R66: the value against the gate, as one figure: the demo's Series A in the seed round, the IPO's valuation after. */
-export function gaugeOf(report: GateReport): ValueGauge {
-  return { valueM: report.valuationM, targetM: report.targetM, share: report.targetM > 0 ? Math.max(0, report.valuationM / report.targetM) : 0, gate: report.gate }
+/**
+ * R66: the value against the gate, as one figure: the demo's Series A in the seed round, the IPO's
+ * valuation after, held still while the walk is edited and with unseen animals at cost (R76, `shownValue`).
+ */
+export function gaugeOf(report: GateReport, shown: ShownValue | null = null): ValueGauge {
+  const valueM = shown?.valueM ?? report.valuationM
+  return {
+    valueM,
+    targetM: report.targetM,
+    share: report.targetM > 0 ? Math.max(0, valueM / report.targetM) : 0,
+    gate: report.gate,
+    pendingM: shown?.pendingM ?? null,
+    outOfSightM: shown?.outOfSightM ?? 0,
+  }
 }
 
 // ---------------------------------------------------------------- the walk, ratings and the main button
@@ -780,7 +792,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
     hungryLinks: hungryLinks(park, risk),
     ratings,
-    gauge: gaugeOf(ratings.gate),
+    gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     riskScore: riskScore(risk),

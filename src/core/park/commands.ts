@@ -7,7 +7,7 @@ import type { BuilderEvent } from '../../contract/game.ts'
 import type { MemberId, PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { FenceTier, OpenPark, ParkState, PenState, RiskAct, RiskRecord, SpeciesId, ViewState } from '../../contract/park.ts'
 import { MONEY, SIGHT } from '../data/economy.ts'
-import { FENCES, PARTS, SEED_REMOVE_REFUND } from '../data/parts.ts'
+import { FENCES, PARTS, SEED_REMOVE_REFUND, WALK_SPUR } from '../data/parts.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { RISK } from '../data/risk.ts'
 import { SITE } from '../data/scale.ts'
@@ -315,13 +315,14 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       if (!isCell(cell)) return refuse({ code: 'outsideSite', cells: [] })
       const out: Refusal[] = []
       // In the seed act there is no guest walk yet: the demo's viewing point stands anywhere dry (r4).
-      if (round !== 'seed' && !park.walk.includes(cell)) out.push({ code: 'notOnWalk', cell })
+      const spur = round === 'seed' ? null : spurTo(park, cell)
+      if (round !== 'seed' && !park.walk.includes(cell) && spur === null) out.push({ code: 'notOnWalk', cell })
       out.push(...groundRefusals(park, [cell], true))
       const gap = gapToPen(cell, pen)
       const sees = SIGHT.maxGap + (park.terrain[cell] === 'ridge' ? SIGHT.ridgeGapBonus : 0)
       if (gap > sees) out.push({ code: 'cannotSeePen', cell, pen: pen.id })
       if (command.view === 'deck' && gap !== 0) out.push({ code: 'deckNotAtFence', cell })
-      return { refusals: out, costM: eachCost(command.view), riskPoints: 0 }
+      return { refusals: out, costM: eachCost(command.view) + (spur?.cells.length ?? 0) * cellCost('path'), riskPoints: 0 }
     }
 
     case 'placeGlass': {
@@ -441,6 +442,22 @@ export function checkCommand(park: ParkState, risk: RiskRecord, command: Builder
  * the act's business (src/core/acts) and are refused here.
  */
 export function applyCommand(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): Applied | { readonly refusals: Refusals } {
+  const applied = applyChecked(park, risk, command, round)
+  return 'park' in applied ? { ...applied, park: withFinishedWalk(park, applied.park) } : applied
+}
+
+/**
+ * R76: a command that takes a whole walk apart keeps it as it stood finished, until the walk is
+ * whole again; the value on screen holds to it meanwhile (src/core/ratings/shown.ts).
+ */
+function withFinishedWalk(before: ParkState, after: ParkState): ParkState {
+  if (after.walk === before.walk && after.stops === before.stops) return after
+  if (walkCheck(after).ok) return after.finishedWalk ? { ...after, finishedWalk: null } : after
+  if (before.walk.length > 0 && walkCheck(before).ok) return { ...after, finishedWalk: { walk: before.walk, stops: before.stops } }
+  return after
+}
+
+function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): Applied | { readonly refusals: Refusals } {
   const check = checkCommand(park, risk, command, round)
   if (!check.ok) return { refusals: check.refusals }
   const charged: ParkState = { ...park, spentM: park.spentM + check.costM }
@@ -471,7 +488,9 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
     case 'placeView': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: command.view, cells: [command.cell], dve: 0 }
       const views = [...park.views, view]
-      return placed({ ...charged, views, stops: stopsWith(park.walk, views, park.stops, view.id), nextId: id + 1 })
+      const spur = round === 'seed' ? null : spurTo(park, command.cell)
+      const walk = spur === null ? park.walk : withSpur(park.walk, spur)
+      return placed({ ...charged, walk, views, stops: stopsWith(walk, views, park.stops, view.id), nextId: id + 1 })
     }
     case 'placeGlass': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: 'glass', cells: [...command.cells], dve: 0 }
@@ -490,6 +509,59 @@ export function applyCommand(park: ParkState, risk: RiskRecord, command: Builder
     case 'openPark':
       return { refusals: [{ code: 'notNow', command: command.kind, round }] }
   }
+}
+
+/** A walk cell a spur leaves from (its first index in the walk) and the spur's cells, out to the view's cell. */
+export interface Spur {
+  readonly at: number
+  readonly cells: readonly SiteCell[]
+}
+
+/**
+ * R75 (finding 15): the spur a viewing point at `cell` off a finished walk brings: the shortest way
+ * out to it over free ground from the walk, leaving where the walk first passes, at most
+ * WALK_SPUR.maxCells new cells. Null when the walk is not finished, `cell` is on it, or no such way exists.
+ */
+export function spurTo(park: ParkState, cell: SiteCell): Spur | null {
+  if (park.walk.length === 0 || park.walk.includes(cell) || !walkCheck(park).ok) return null
+  const walk = new Set(park.walk)
+  const free = (c: SiteCell): boolean => !walk.has(c) && groundRefusals(park, [c], true).length === 0
+  if (!free(cell)) return null
+  // Breadth first from the view's cell; the first ring that touches the walk wins, the earliest walk cell on a tie.
+  const prev = new Map<SiteCell, SiteCell | null>([[cell, null]])
+  let ring: SiteCell[] = [cell]
+  for (let length = 1; length <= WALK_SPUR.maxCells && ring.length > 0; length++) {
+    let best: { at: number; from: SiteCell } | null = null
+    for (const c of ring) {
+      for (const n of neighbours(c)) {
+        if (!walk.has(n)) continue
+        const at = park.walk.indexOf(n)
+        if (best === null || at < best.at) best = { at, from: c }
+      }
+    }
+    if (best !== null) {
+      const cells: SiteCell[] = []
+      for (let c: SiteCell | null = best.from; c !== null; c = prev.get(c) ?? null) cells.push(c)
+      return { at: best.at, cells }
+    }
+    const next: SiteCell[] = []
+    for (const c of ring) {
+      for (const n of neighbours(c)) {
+        if (prev.has(n) || !free(n)) continue
+        prev.set(n, c)
+        next.push(n)
+      }
+    }
+    ring = next
+  }
+  return null
+}
+
+/** The walk with `spur` inserted out and back after its cell `spur.at`. */
+export function withSpur(walk: readonly SiteCell[], spur: Spur): SiteCell[] {
+  const from = walk[spur.at] as SiteCell
+  const back = spur.cells.slice(0, -1).reverse()
+  return [...walk.slice(0, spur.at + 1), ...spur.cells, ...back, from, ...walk.slice(spur.at + 1)]
 }
 
 /**
