@@ -39,7 +39,8 @@ function freeMap(page: Page): Promise<Box> {
       left: (left?.right ?? 0) + 12,
       right: (right?.left ?? innerWidth) - 12,
       top: (top?.bottom ?? 0) + 12,
-      bottom: Math.min(bottom?.top ?? innerHeight, help?.top ?? innerHeight) - 12,
+      // The bottom panel grows with the ghost's sentences: keep well clear of where it may reach.
+      bottom: Math.min(bottom?.top ?? innerHeight, help?.top ?? innerHeight, innerHeight - 170) - 12,
     }
   })
 }
