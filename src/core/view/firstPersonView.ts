@@ -23,6 +23,7 @@ import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
+import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -335,7 +336,9 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
     out.push(entity(`hatch:lab:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.labDoor, m)), { clip }))
   }
 
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: out, bounds: boundsOf(out, m) }
+  // R51: the command center is the opening's set; nothing of the park stands inside it.
+  const kept = [...out.filter((e) => !standsOnTheSet(level, e)), ...openingScenery(level)]
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m) }
 }
 
 // ---------------------------------------------------------------- the breach: the frame
@@ -522,8 +525,13 @@ function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number
   return out
 }
 
-/** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
+/** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
+  return openingFrame(act, parkFrame(act, events))
+}
+
+/** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
+function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   const { breach: b, level, park } = act
   const m = level.cellWorldMetres
   const seconds = b.tick / TICK_HZ
@@ -663,5 +671,6 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
     rain: true,
     hud,
     sounds: sounds(events),
+    opening: null,
   }
 }

@@ -20,6 +20,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { mountBuilder } from '../builder/builderScreen.ts'
 import { mountConsole } from '../console/consoleScreen.ts'
 import { mountFirstPerson } from '../fp/fpScreen.ts'
+import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
@@ -144,7 +145,9 @@ export function betweenTicks(view: ScreenView | null, then: PlayerState | null, 
   const { camera } = view.view
   const lag = then && now && Math.hypot(now.at.x - then.at.x, now.at.z - then.at.z) < JUMP_METRES ? 1 - alpha : 0
   const back = (from: number, to: number) => to - (to - from) * lag
-  const at = { ...camera.at, x: back(then?.at.x ?? 0, camera.at.x), z: back(then?.at.z ?? 0, camera.at.z) }
+  // Back by the player's own move since the tick, so an eye the view puts away from the player (the opening's door) stays put.
+  const moved = (axis: 'x' | 'z') => (then && now ? now.at[axis] - then.at[axis] : 0) * lag
+  const at = { ...camera.at, x: camera.at.x - moved('x'), z: camera.at.z - moved('z') }
   const walked = back(then?.walkedMetres ?? 0, camera.walked)
   const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.pitch + look.pitch))
   return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
@@ -193,6 +196,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   document.body.append(help)
   const canvas = stage.renderer.domElement
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
+  const openingSounds = createOpeningSounds()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
   const touch = options.headless ? null : bindTouch(canvas, session.input)
@@ -259,7 +263,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     if (signLine.textContent !== say) signLine.textContent = say
     const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
-    sound?.play(soundsOf(view, events), listenerOf(view))
+    sound?.play([...soundsOf(view, events), ...openingSounds(view)], listenerOf(view))
     stage.render()
   }
 

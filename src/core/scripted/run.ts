@@ -216,6 +216,12 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     }
     if (state.act === 'operations') ticks.operations++
     if (state.act === 'breach') ticks.breach++
+    if (state.act === 'breach' && state.breach.opening !== null) {
+      // R51: the opening's length, from the cut to the map, and its deaths, which the card does not count.
+      tally('openingTick')
+      const deaths = next.state.act === 'breach' ? (next.state.breach.opening?.deaths ?? 0) : 0
+      if (deaths > state.breach.opening.deaths) tally('openingDeath')
+    }
     if (state.act === 'breach' && next.state.act === 'breach') {
       if (next.state.breach.player.underground !== null && state.breach.player.underground === null) tally('underground')
       // R17: a flare thrown in a strike draws the headline for 20 seconds.

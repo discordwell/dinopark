@@ -55,8 +55,7 @@ export function corridorLevel(): BreachLevel {
     detail: {
       injured: [memberId(1)],
       culled: [memberId(3), memberId(4), memberId(5)],
-      companion: memberId(0),
-      withYou: [memberId(0)],
+      inRoom: memberId(3),
       scattered: [{ member: memberId(2), station, act: riskActIndex(0) }],
     },
     rollCall: ['Okafor, with you.', 'Dana, at the east station, covering your inspection.', 'Reyes, injured.', 'Marsh, Abara, Lindqvist: no answer.'],
@@ -74,6 +73,8 @@ export function corridorLevel(): BreachLevel {
     },
     // Facing the door, east: yaw 0 faces -z and a positive yaw turns left (vec2.forward).
     spawn: { at: cellCentreWorld(cell(5, 10), m), yaw: -Math.PI / 2 },
+    // R51: the opening's door on the bunker's east edge, facing east; the pair three cells out.
+    opening: { door: { x: 6 * m, z: 10.5 * m }, outward: -Math.PI / 2, pairCell: cell(9, 10), pair: { large: 'tyrannosaurus', small: 'compy' } },
   }
 }
 
@@ -94,7 +95,8 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     player: { at: level.spawn.at, yaw: level.spawn.yaw, pitch: 0, stance: 'walk', sprintLeft: PLAYER.sprintSeconds, underground: null, inside: null, walkedMetres: 0, cooldown: 0 },
     rounds: level.start.rounds,
     flares: level.start.flares,
-    withYou: level.detail.withYou,
+    // Okafor, as if met at a station: the corridor tests the detail as lives (R52 has you leave alone).
+    withYou: [memberId(0)],
     waiting: level.stations.map((s) => ({ station: s.cell, members: s.waiting })),
     dead: [],
     relaysOn: level.relays.map(() => false),
@@ -104,5 +106,5 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     actors: [],
     activeFlares: [],
   }
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 1 }
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, opening: null }
 }
