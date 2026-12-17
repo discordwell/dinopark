@@ -109,9 +109,9 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 31. Guests a day are 40 times appeal, up to capacity: 400 per platform, 300 per deck, 500 per glass tunnel, and 4,000 at most.
 32. A ticket costs $30 plus $1 per point of appeal, and revenue is guests times ticket times 365.
-33. Operating cost is $4M a year plus $3M per station, $1M per pen and 10% of the animals' prices.
-34. Your headline is your most menacing species (on a tie, the one in the larger pen, then the one placed first), and the multiple is 6 plus its menace times the closeness of its closest moment: inside or at the fence 0.5, near 0.3, far 0.15, never seen 0.
-35. Valuation is yearly profit times the multiple, plus unspent cash.
+33. Operating cost is $4M a year plus $1M per station, $1M per pen and 10% of the animals' prices (R67: a station's upkeep was $3M, which made the stations the regulation needs take most of a first-timer's park; see `docs/design/economy-account.md`).
+34. Your headline is your most menacing species that a moment on the walk sees, or, when no moment sees any, your most menacing species (on a tie, the one in the larger pen, then the one placed first), and the multiple is 6 plus its menace times the closeness of its closest moment: inside or at the fence 0.5, near 0.3, far 0.15, never seen 0. **(R67: the headline was the most menacing species whether seen or not, so a pen placed before its viewing point dropped the multiple; the breach's beast follows the same headline, rule 61.)**
+35. Valuation is yearly profit times the multiple, plus unspent cash; a park that loses money is worth its cash, since a loss is not multiplied (R69).
 
 ### 2.5 Series A: security and buildings
 
@@ -147,8 +147,8 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
 58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
-59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day.
-60. An IPO valuation of $900M or more (R24) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
+59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day. **(R67: the board card's levers include another animal, named, worth the most a new exhibit adds with the bridge round's money; the IPO valuation is never below zero, R69.)**
+60. An IPO valuation of $930M or more (R24, re-measured for R67) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
 ### 2.9 The breach: the bunker and the opening scene
 
@@ -218,6 +218,13 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 98. The map is in your hand from the moment you pick it up at the door: a picture of the park as you built it, with no mark for you. Held up without a break for 3 seconds, a circle shows round where you stand and closes from 120 m to 24 m over 2 seconds; lowering it starts the count again. What differs from the park as built is written on it in blue ink the first time it is within sight, meaning its cell's centre within 2 cells of you with nothing that blocks sight between, or within 1 cell of you whatever stands between: a loose animal's pen (a fence down), each relay still off, each relay you turn on, a member's body where they died for you, the command center (noted as you pick the map up) and the lab when its hatchery's packs are out (broken into), and the viewing point of each operations incident (a wreck). The notes stay through a reload. It replaces the overlay map (R42).
 
+### 2.17 The advisor's order (R36, R67)
+
+99. In Series A and the bridge round, before the walk is laid, the advisor asks for animals one at a time by name, the one worth the most to the park as planned (every pen seen from a platform at its fence) that the money allows after keeping back the command center, the strongpoint, two stations, $8M of walk and a platform for each pen, until the park as planned is worth 1.2 times the IPO gate (`ADVISOR_PLAN`, src/core/data/advisor.ts).
+100. Then it asks for what the park still needs to open in this order: the command center, the walk, a viewing point at each pen's fence, the strongpoint, the stations the regulation needs.
+101. Once the park can open it names the one thing worth the most toward the gate, with the money it has after a spare station: another animal, a feeding deck, a second platform or a lighter fence on a named animal (src/core/ratings/advice.ts); at 1.2 times the gate it says "That's an IPO number"; when nothing affordable helps it says so and names the animal the board might pay for. It never says "your call" while the park is short (R67).
+102. A viewing point placed on the walk joins the stops where the walk first reaches it among them, so it never breaks a finished walk (R67).
+
 ## 3. The numbers
 
 Every constant lives in one table in the simulation core (`rules.ts`), and the game,
@@ -234,15 +241,15 @@ Part and building costs are in table 3.6.
 | Animal delivery | $5M, waived by an errand | J |
 | Guests a day | 40 × appeal, up to capacity, 4,000 at most | J |
 | Ticket | $30 + $1 × appeal | J |
-| Operating cost a year | $4M + $3M per station + $1M per pen + 10% of animal prices | J |
+| Operating cost a year | $4M + $1M per station (R67) + $1M per pen + 10% of animal prices | J, play |
 | Multiple | 6 + headline menace × closeness (0.5 / 0.3 / 0.15 / 0) | J |
 | Incident / kill | −10% of valuation / −2% and half the animal's price | J |
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
-| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24) | play |
+| IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24); with the station's upkeep at $1M, on 48 of 58, no seed within $7M of the gate (R67) | play |
 | Bridge round | $20M, a rebuild, three more days | J |
-| Contain line | $900M: the thrill-seeker's park passes on 39 of 58 seeds; 33 of them sit at exactly $900M, so no line gives half (R6, R24) | play |
+| Contain line | $930M: the thrill-seeker's park passes on 40 of 58 seeds, the nearest $9M away (R67; was $900M, R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
 | Ending card share | contain 100%, escape 35%, −10 points per death, floor 5% | J |
 

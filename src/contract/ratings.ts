@@ -91,7 +91,7 @@ export type Gate = 'seriesA' | 'ipo' | 'contain'
 
 /** One lever the board's card names, with what it is worth in valuation, in millions (r59). */
 export interface GapToGate {
-  readonly lever: 'fear' | 'proximity' | 'novelty' | 'finale' | 'lull' | 'capacity' | 'stations' | 'headline' | 'incidents' | 'drill' | 'cash'
+  readonly lever: 'fear' | 'proximity' | 'novelty' | 'finale' | 'lull' | 'capacity' | 'stations' | 'headline' | 'incidents' | 'drill' | 'cash' | 'animal'
   readonly worthM: number
   /** The board's sentence, such as "guests want to stand closer to a predator". */
   readonly sentence: string

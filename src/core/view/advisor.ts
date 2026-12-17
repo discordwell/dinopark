@@ -7,15 +7,17 @@ import type { Refusal } from '../../contract/builder.ts'
 import type { BuildAct, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import type { AdvisorLine, PaletteEntry } from '../../contract/view.ts'
-import { CONSOLE_LINES, EXPECT_NEEDS_SPECIES, STEP_LINES } from '../data/advisor.ts'
+import { ASK_ANIMAL_LINES, ASK_ORDER, CONSOLE_LINES, EXPECT_NEEDS_SPECIES, STEP_LINES } from '../data/advisor.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { walkCheck } from '../park/facts.ts'
+import { aimM, bestMove, moveSpecies, nextAnimal, plannedValueM, type Move } from '../ratings/advice.ts'
+import { ratePark } from '../ratings/rate.ts'
 
 const line = (key: string, text: string): AdvisorLine => ({ key, text })
 
 /** The step for the first thing the main button still needs. */
-function stepFor(refusal: Refusal): AdvisorLine {
+function stepFor(refusal: Refusal, park: ParkState): AdvisorLine {
   switch (refusal.code) {
     case 'missing':
       switch (refusal.what) {
@@ -29,8 +31,11 @@ function stepFor(refusal: Refusal): AdvisorLine {
           return line('strongpoint', STEP_LINES.strongpoint.replace('{n}', String(PLACEMENT.strongpointMinCellsFromBunker)))
         case 'walk':
           return line('walk', STEP_LINES.walk)
-        case 'view':
-          return line('view', STEP_LINES.view)
+        case 'view': {
+          // The first pen no viewing point looks at.
+          const pen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id)) ?? park.pens[0]
+          return line(`view${pen ? `:${pen.id}` : ''}`, STEP_LINES.view.replace('{species}', pen ? SPECIES[pen.species].name.toLowerCase() : 'animals’'))
+        }
         default:
           return line('demoOther', STEP_LINES.demoOther)
       }
@@ -47,23 +52,51 @@ function stepFor(refusal: Refusal): AdvisorLine {
   }
 }
 
-/**
- * The order the advisor asks for what is missing: what a later part depends on comes first (the
- * strongpoint must stand near the walk, so the walk comes before it), whatever order the rules check in.
- */
-const ASK_ORDER: readonly string[] = ['visitorCenter', 'lab', 'demoPen', 'demoMoment', 'bunker', 'walk', 'view', 'walkNotJoined', 'walkNotClosed', 'stopNotReached', 'strongpoint', 'regulation']
 const askRank = (r: Refusal): number => {
   const i = ASK_ORDER.indexOf(r.code === 'missing' ? r.what : r.code)
   return i < 0 ? ASK_ORDER.length : i
 }
 
-/** The builder's instruction: the first thing the main button needs, or, when it is ready, what to weigh. */
+const lowerName = (species: SpeciesId): string => SPECIES[species].name.toLowerCase()
+
+/** R67: the line that asks for one move, naming its animal. */
+function moveLine(park: ParkState, move: Move): AdvisorLine {
+  const species = moveSpecies(park, move)
+  if (move.kind === 'animal') return line(`animal:${move.species}`, ASK_ANIMAL_LINES[move.species])
+  const text = STEP_LINES[move.kind].replace('{species}', species ? lowerName(species) : 'animals’')
+  return line(`${move.kind}:${move.pen}`, text)
+}
+
+/**
+ * The builder's instruction (R35, R67). In Series A the advisor asks for animals before the walk,
+ * by name, while the park as planned is short of the IPO; then for the first thing the main button
+ * needs; and once the park can open, for the one thing worth the most toward the gate, until the
+ * park is there.
+ */
 export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusals: readonly Refusal[], demo: { thrill: number; needed: number } | null): AdvisorLine {
   if (state.act === 'operations') return line('rebuild', STEP_LINES.rebuild)
+  const { park, risk } = state
+  const round = state.act === 'seed' ? 'seed' : state.round
   const first = [...refusals].sort((a, b) => askRank(a) - askRank(b))[0]
-  if (first) return stepFor(first)
+  if (first) {
+    if (round !== 'seed' && park.walk.length === 0 && askRank(first) >= ASK_ORDER.indexOf('bunker') && plannedValueM(park, risk) < aimM()) {
+      const animal = nextAnimal(park, risk, round)
+      if (animal) return moveLine(park, animal.move)
+    }
+    // The walk is whole: the pens it does not pass yet come before the strongpoint and the stations.
+    const unseen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id))
+    if (unseen && askRank(first) >= ASK_ORDER.indexOf('strongpoint') && walkCheck(park).ok) return stepFor({ code: 'missing', what: 'view' }, park)
+    return stepFor(first, park)
+  }
   if (demo) return demo.thrill < demo.needed ? line('demoLow', STEP_LINES.demoLow) : line('demoReady', STEP_LINES.demoReady)
-  return line('open', STEP_LINES.open)
+  // A pen nobody sees earns nothing: the walk has to come by it first.
+  const unseen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id))
+  if (unseen) return stepFor({ code: 'missing', what: 'view' }, park)
+  if (ratePark(park, risk).valuationM >= aimM()) return line('open', STEP_LINES.open)
+  const move = bestMove(park, risk, round)
+  if (move) return moveLine(park, move.move)
+  const wish = nextAnimal(park, risk, round, 0, false)
+  return wish && wish.move.kind === 'animal' ? line(`short:${wish.move.species}`, STEP_LINES.short.replace('{species}', lowerName(wish.move.species))) : line('open', STEP_LINES.open)
 }
 
 /** The console's instruction: a loose animal first, then the day, then what comes after it. */
