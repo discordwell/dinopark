@@ -1,0 +1,85 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { BreachAct, GameState } from '../../contract/game.ts'
+import { OPENING } from '../../core/data/opening.ts'
+import { TUNE } from '../../core/data/sound.ts'
+import { advanceGame, newGame } from '../../core/game.ts'
+import { seedOf } from '../../core/ids.ts'
+import { scriptedInput } from '../../core/scripted/run.ts'
+import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
+import { admitHiss, repeatKey } from './engine.ts'
+import { growthOf, kindAt, sceneOf } from './scene.ts'
+
+/** A real run's first moment of the breach: the careful player's park, seed 1. */
+let cut: BreachAct
+beforeAll(() => {
+  let state: GameState = newGame(seedOf(1))
+  while (state.act !== 'breach') {
+    const next = advanceGame(state, scriptedInput(state, 'careful'))
+    if (!next.ok) throw new Error('refused')
+    state = next.state
+  }
+  cut = state
+}, 120_000)
+
+const withOpening = (beat: 'dome' | 'tunnel' | 'outside', sinceCut: number): BreachAct => ({ ...cut, breach: { ...cut.breach, opening: { ...cut.breach.opening!, beat, sinceCut } } })
+
+describe('what the beds hear of the game', () => {
+  it('hears the day before the park opens without a crowd, and the seed round sparse', () => {
+    const game = newGame(seedOf(1))
+    const scene = sceneOf(game, viewOf(game, IDLE_UI, []))
+    expect(scene.kind).toBe('day')
+    if (scene.kind !== 'day') return
+    expect(scene.guests).toBe(0)
+    expect(scene.growth).toBeLessThan(TUNE.layers.melody)
+  })
+
+  it('grows the tune to its full band only in an open park with a crowd', () => {
+    expect(growthOf('seed', 3, 0)).toBeLessThan(TUNE.layers.melody)
+    expect(growthOf('operations', 6, 0)).toBeLessThan(TUNE.layers.shaker)
+    expect(growthOf('operations', 6, 200)).toBeGreaterThanOrEqual(TUNE.layers.shaker)
+  })
+
+  it('holds the day through the dome until the claw, then cuts to the room, then the night outside', () => {
+    expect(sceneOf(withOpening('dome', OPENING.clawSeconds / 2), null).kind).toBe('hold')
+    expect(sceneOf(withOpening('dome', OPENING.clawSeconds), null).kind).toBe('room')
+    expect(sceneOf(withOpening('tunnel', OPENING.clawSeconds + 3), null).kind).toBe('room')
+    expect(sceneOf(withOpening('outside', OPENING.clawSeconds + 9), null).kind).toBe('night')
+  })
+
+  it('hushes the insects for a hunter near you, not for a plant-eater', () => {
+    const b = cut.breach
+    const p = b.player.at
+    const place = (kind: 'velociraptor' | 'stegosaurus', metres: number) => ({ ...b.actors[0]!, kind, mode: b.actors[0]!.mode === 'dead' ? 'idle' : b.actors[0]!.mode, at: { x: p.x + metres, z: p.z } }) as (typeof b.actors)[number]
+    const night = (actors: typeof b.actors) => sceneOf({ ...cut, breach: { ...b, opening: null, actors, headline: { ...b.headline, phase: 'away' } } }, null)
+    const raptor = night([place('velociraptor', 12)])
+    const plodder = night([place('stegosaurus', 5)])
+    expect(raptor.kind === 'night' && raptor.hunterMetres).toBeCloseTo(12)
+    expect(plodder.kind === 'night' && plodder.hunterMetres).toBe(Infinity)
+    // The voice a placed cue takes is the animal standing there.
+    expect(kindAt(raptor, { x: p.x + 12, z: p.z })).toBe('velociraptor')
+    expect(kindAt(raptor, { x: p.x - 40, z: p.z })).toBeNull()
+  })
+})
+
+describe('the same sound started again', () => {
+  // Found by playing a night (tools/sound/record.ts death careful 1 firstTimer): three raptors warned
+  // in the same tick and only one hiss was heard, since a repeat was told by name alone.
+  it('is the same sound from the same place, so a pack hissing at once is heard as a pack', () => {
+    const hiss = (x: number) => ({ sound: 'animal.hiss', at: { x, y: 0, z: 4 }, volume: 2 }) as const
+    expect(repeatKey(hiss(3))).not.toBe(repeatKey(hiss(7)))
+    expect(repeatKey(hiss(3))).toBe(repeatKey(hiss(3.2)))
+    expect(repeatKey({ sound: 'step.walk', at: null, volume: 0.4 })).toBe('step.walk')
+  })
+
+  // Found rendering a real death (careful seed 1, first-timer): the pack re-hissed about four times a
+  // second for thirteen seconds and every hiss started, a wall of noise louder than the death itself.
+  it('lets two hisses sound at once, and a third only when it is clearly nearer', () => {
+    const now = 10
+    const two = [{ metres: 8, until: 10.5 }, { metres: 12, until: 10.7 }]
+    expect(admitHiss([], 30, now)).toBe(true)
+    expect(admitHiss(two.slice(0, 1), 30, now)).toBe(true)
+    expect(admitHiss(two, 7, now)).toBe(false)
+    expect(admitHiss(two, 5, now)).toBe(true)
+    expect(admitHiss(two, 30, 10.6)).toBe(true)
+  })
+})

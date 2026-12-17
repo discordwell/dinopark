@@ -8,7 +8,7 @@ export default define('ground.verge', (press, variant) => {
   const gate = variant === 2 || variant === 3
   const left = corner ? 12 : variant === 2 ? -1 : -12
   const right = variant === 3 ? 1 : 12
-  flat(m, '#58965c', 0, 0, 0, 24, 24)
+  if (m.night) flat(m, '#58965c', 0, 0, 0, 24, 24)
   const profile = [
     [0, 0.015, paper],
     [0.6, 0.015, '#e6b773'],

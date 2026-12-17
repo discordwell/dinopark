@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T21:50Z by the coordinator.
+Updated 2026-12-17T23:00Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `7522b8b`**, published 2026-12-17T21:50Z. `/version.txt` there shows what is live. This is the largest change to the night since your notes: everything the two strangers' nights led to is in it (below, "The night, as of this build"). It also has the way in finished (a new game opens on the gate, the forecourt, the visitor center and the lab; guests arrive off the shuttle once the park is open), and Astra's newest art on the site but not yet placed by the game: doors a stranger can read at night ([photographs](docs/art/looks/brochure/doors/review.md)) and what the guests left behind ([photographs](docs/art/looks/brochure/left/review.md)).
+**https://dinopark.discordwell.com serves `main` at `598ecee`**, published 2026-12-17T23:00Z. `/version.txt` there shows what is live. It has the night as changed after two strangers played it (below, "The night, as of this build"), the way in (a new game opens on the gate, the forecourt, the visitor center and the lab; guests arrive off the shuttle once the park is open), and since `7522b8b`: guests stop at the fence beside each viewing point and some wave; a security station in your hand lights the cells where it fits; the walk tool lays path by dragging; a breakout in a pen your seat watches finds its team already on the way. A fourth stranger played the first half through in 48 actions with no refused click ([`docs/play/fourth-half/`](docs/play/fourth-half/README.md)); its two hard lines, "I was never near failing" and "the six days were 13 minutes of watching a bar", are rulings R93 and R94 and the economy lane's work now. **Next onto the site, within the hour:** Astra redrew the land and the life of the park from a blind judge's reading of the game's frames: Caldera Reserve becomes an island in a lagoon with a meadow for a lawn ([photographs](docs/art/looks/brochure/land/review.md)), guests in bright clothes on walks with stalls, flags and flowerbeds ([photographs](docs/art/looks/brochure/crowd/review.md)); and the game gets sound: until now every sound was a placeholder beep.
 
 **What is in the game on the site now, from your notes:**
 
@@ -95,7 +95,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 1000 tests pass (the whole suite takes about 24 minutes on this machine; a split that loads the rules natively, measured at well under half that, is merged next). `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 1009 tests pass (the suite runs in two projects now, the rules loaded natively: 16 minutes on this loaded machine where it took 24). `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.

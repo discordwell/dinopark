@@ -129,9 +129,20 @@ export default define('platform.deck', (press) => {
       }
     }
     for (let i = 0; i < 3; i++) {
-      m.post(glass, 1.85 + i * 0.9, 3.04, 1.14, 0.34, 0.69, 0.41)
-      m.post(gold, 1.85 + i * 0.9, 3.39, 1.14, 0.43, 0.09, 0.43)
-      m.post(red, 1.85 + i * 0.9, 3.49, 1.14, 0.36, 0.12, 0.31)
+      m.post(glass, 1.85 + i * 0.9, 3.04, 1.14, 0.34, 0.69, 0.41, 6)
+      m.post(gold, 1.85 + i * 0.9, 3.39, 1.14, 0.43, 0.09, 0.43, 6)
+      m.post(red, 1.85 + i * 0.9, 3.49, 1.14, 0.36, 0.12, 0.31, 6)
+    }
+    // A gold canvas lean-to over the feed pails, opposite the hook.
+    // Keep the open end at the steps and leave the stage centre clear.
+    for (const x of [1.32, 4.63]) {
+      m.box(sea, x, 3.8, -.25, .138, 2.22, .138)
+      m.beam(gold, [x, 4.12, -.25], [x, 4.63, 1.7], .093)
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = .984 + i * .8, col = i % 2 ? paper : gold
+      m.quad(col, [x, 4.945, -.35], [x + .8, 4.945, -.35], [x + .8, 4.52, 2.52], [x, 4.52, 2.52])
+      m.panel(col, x + .4, 4.374, 2.52, .8, .293)
     }
   }
   for (let j = 0; j < 14; j++) {
