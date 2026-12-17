@@ -181,7 +181,7 @@ const roster = {
   Lindqvist: portrait(lindqvist()),
 }
 
-export const detail = { ...roster, ...Object.values(roster) }
+export const detail = Object.assign(Object.values(roster), roster)
 
 // Keep the shield and portrait round as the name field grows. The root
 // uses the host's CSS pixels, with the centre of the field at 50% + 50.
