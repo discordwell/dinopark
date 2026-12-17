@@ -14,6 +14,8 @@ import { createPanel, createTopDownScene, esc, money, mountOverlay, type CellMar
 
 const COLOUR = { ok: 0x4caf50, bad: 0xe53935, covered: 0x3f8f5a, uncovered: 0xff5a36, stop: 0xffd23f, hungry: 0xff3b3b } as const
 
+const FEAR_BAND = { tooTame: 'too tame', right: 'just right', tooScary: 'too scary' } as const
+
 const ROUND_LABEL = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild between days' } as const
 
 /** Two tools are the same palette entry when they differ only in the member they name. */
@@ -167,7 +169,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const g = r.gate
     const rows: [string, string][] = [
       ['Thrill', r.thrill.toFixed(1)],
-      ['Fear', `${r.fear.toFixed(1)} (${r.fearBand})`],
+      ['Fear', `${r.fear.toFixed(1)} (${FEAR_BAND[r.fearBand]})`],
       ['Appeal', r.appeal.toFixed(1)],
       ['Guests a day', `${Math.round(r.guestsPerDay)}`],
       ['Ticket', `$${r.ticketDollars.toFixed(0)}`],
@@ -247,7 +249,8 @@ export const mountBuilder: MountBuilder = (host) => {
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewHover = cursor.hover
       const { marks, lines } = marksOf(view)
-      scene.frame(frameSeconds, view.entities, marks, lines)
+      const labels = view.stops.map((s) => ({ cell: s.cell, text: `${s.order + 1}` }))
+      scene.frame(frameSeconds, view.entities, marks, lines, labels)
       top.set(topHtml(view))
       left.set(leftHtml(view))
       right.set(rightHtml(view))

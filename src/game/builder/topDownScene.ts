@@ -25,9 +25,15 @@ export interface MarkLine {
   readonly colour: number
 }
 
+/** A short text pinned over a cell, such as a stop's number. */
+export interface CellLabel {
+  readonly cell: SiteCell
+  readonly text: string
+}
+
 export interface TopDownScene {
-  /** Moves the camera for held keys, then shows `entities`, `marks` and `lines`. */
-  frame(seconds: number, entities: readonly EntityView[], marks: readonly CellMark[], lines?: readonly MarkLine[]): void
+  /** Moves the camera for held keys, then shows `entities`, `marks`, `lines` and `labels`. */
+  frame(seconds: number, entities: readonly EntityView[], marks: readonly CellMark[], lines?: readonly MarkLine[], labels?: readonly CellLabel[]): void
   /** The site cell under the pointer, or null. */
   hover(): SiteCell | null
   dispose(): void
@@ -98,17 +104,48 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     }
   }
 
+  const labelLayer = document.createElement('div')
+  labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'
+  host.overlay.prepend(labelLayer)
+  const labelEls: HTMLDivElement[] = []
+  const point = new Vector3()
+  const drawLabels = (labels: readonly CellLabel[]) => {
+    while (labelEls.length < labels.length) {
+      const el = document.createElement('div')
+      el.className = 'dp-label'
+      labelLayer.append(el)
+      labelEls.push(el)
+    }
+    const rect = stage.renderer.domElement.getBoundingClientRect()
+    labelEls.forEach((el, i) => {
+      const label = labels[i]
+      if (!label) {
+        el.style.display = 'none'
+        return
+      }
+      const c = cellCentreWorld(label.cell, M)
+      point.set(c.x, 0, c.z).project(stage.camera)
+      const visible = point.z < 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1
+      el.style.display = visible ? 'block' : 'none'
+      el.style.left = `${rect.left + ((point.x + 1) / 2) * rect.width}px`
+      el.style.top = `${rect.top + ((1 - point.y) / 2) * rect.height}px`
+      if (el.textContent !== label.text) el.textContent = label.text
+    })
+  }
+
   return {
-    frame(seconds, entities, marks, lines = []) {
+    frame(seconds, entities, marks, lines = [], labels = []) {
       pointer.frame(seconds)
       layer.sync(entities)
       drawMarks(marks, lines)
+      drawLabels(labels)
     },
     hover() {
       const h = pointer.hover()
       return h ? cellAt(h.cell.i, h.cell.j) : null
     },
     dispose() {
+      labelLayer.remove()
       pointer.dispose()
       layer.dispose()
       lights.dispose()
@@ -149,6 +186,7 @@ export const PANEL_CSS = `
 .dp-left button,.dp-right button{display:block;width:100%}
 .dp-bar{height:6px;background:#2d3b37;border-radius:3px;overflow:hidden;width:160px}
 .dp-bar>div{height:100%;background:#ffd23f}
+.dp-label{position:absolute;transform:translate(-50%,-50%);background:#ffd23f;color:#14201c;font:bold 12px system-ui,sans-serif;padding:1px 5px;border-radius:9px;white-space:nowrap}
 `
 
 /** Adds a panel to the overlay; `html` is set only when it changes, so buttons survive redraws. */
