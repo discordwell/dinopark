@@ -10,7 +10,7 @@ import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
-import { FENCE_LOOK, PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
+import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { createIsoCamera, fitIso, halfHeight, isoScreenAt, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -132,13 +132,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   // Flat ground is all top: the look prints tops at full ink, unlit.
   const ink = (colour: string) => own(new MeshBasicMaterial({ color: colour }))
 
-  // Beyond the site: plainer ground out past any window's edge; the site's meadow in one clean green.
+  // Beyond the site: plainer ground out past any window's edge. The site's meadow is the look's own lawn (ground.park).
   const surround = new Mesh(flat(W * 12, D * 12), ink(PLAN_COLOUR.surround))
   surround.position.set(W / 2, -0.3, D / 2)
   root.add(surround)
-  const meadow = new Mesh(flat(W, D), ink(PLAN_COLOUR.meadow))
-  meadow.position.set(W / 2, 0, D / 2)
-  root.add(meadow)
   const kerb = ink(PLAN_COLOUR.siteEdge)
   const edge = 3
   for (const [x, z, w, d] of [
@@ -150,50 +147,6 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     const strip = new Mesh(flat(w, d), kerb)
     strip.position.set(x, 0.05, z)
     root.add(strip)
-  }
-
-  // Pens: a paddock floor and the fence drawn flat round it by tier, so a pen reads from any height.
-  const penGroup = new Group()
-  root.add(penGroup)
-  const inks = new Map<string, MeshBasicMaterial>()
-  const fenceMaterial = (colour: string) => {
-    let m = inks.get(colour)
-    if (!m) inks.set(colour, (m = ink(colour)))
-    return m
-  }
-  const penGeometries: BufferGeometry[] = []
-  let drawnPens = ''
-  const ring = (x: number, z: number, span: number, width: number, y: number, colour: string) => {
-    const material = fenceMaterial(colour)
-    for (const [cx, cz, w, d] of [
-      [x + span / 2, z + width / 2, span, width],
-      [x + span / 2, z + span - width / 2, span, width],
-      [x + width / 2, z + span / 2, width, span - 2 * width],
-      [x + span - width / 2, z + span / 2, width, span - 2 * width],
-    ] as const) {
-      const geometry = new PlaneGeometry(w, d).rotateX(-Math.PI / 2)
-      penGeometries.push(geometry)
-      const mesh = new Mesh(geometry, material)
-      mesh.position.set(cx, y, cz)
-      penGroup.add(mesh)
-    }
-  }
-  const drawPens = (pens: readonly PenPlan[]) => {
-    const signature = JSON.stringify(pens.map((p) => [p.x, p.z, p.span, p.tier]))
-    if (signature === drawnPens) return
-    drawnPens = signature
-    penGroup.clear()
-    for (const g of penGeometries.splice(0)) g.dispose()
-    pens.forEach((pen, n) => {
-      const geometry = new PlaneGeometry(pen.span, pen.span).rotateX(-Math.PI / 2)
-      penGeometries.push(geometry)
-      const floor = new Mesh(geometry, fenceMaterial(PLAN_COLOUR.paddocks[n % PLAN_COLOUR.paddocks.length]!))
-      floor.position.set(pen.x + pen.span / 2, 0.06, pen.z + pen.span / 2)
-      penGroup.add(floor)
-      const look = FENCE_LOOK[pen.tier]
-      ring(pen.x, pen.z, pen.span, look.width, 0.09, look.colour)
-      if (look.inner) ring(pen.x + look.width, pen.z + look.width, pen.span - 2 * look.width, Math.max(0.8, look.width / 4), 0.1, look.inner)
-    })
   }
 
   const markGroup = new Group()
@@ -331,8 +284,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[], posed: NonNullable<PlanFrame['posed']>, step: number): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
     const held = new Map(posed.map((p) => [p.key, p]))
-    // The plan draws its own meadow (meadow() below) where the walking world's tile would be.
-    return entities.filter((e) => e.asset !== 'ground.park').map((e) => {
+    return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) return e
       const scale = e.scale * grown(e.asset, pen)
@@ -411,7 +363,6 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
-      drawPens(pens)
       drawGlows(commandCenters)
       drawMarks(marks, lines)
       drawLabels(labels)
@@ -447,7 +398,6 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       stage.scene.background = background
       if (stage.scene.fog === null) stage.scene.fog = fog
       root.removeFromParent()
-      for (const g of penGeometries) g.dispose()
       for (const thing of owned) thing.dispose()
       for (const m of materials.values()) m.dispose()
     },

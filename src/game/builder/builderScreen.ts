@@ -583,9 +583,9 @@ export const mountBuilder: MountBuilder = (host) => {
         ...view.pens.map((p) => ({ x: p.x + p.span / 2, z: p.z, text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species] })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
       ]
-      // R38: people about the park. The keepers always; guests once the walk loops back to the visitor center.
+      // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
-      const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) === 1
+      const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
       const guests = looped ? walkers(route, M, time) : []
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()

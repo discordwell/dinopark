@@ -55,6 +55,12 @@ export const PLAN_LOOK = {
   kitSun: [-0.49, 0.55, 0.71],
   /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump. */
   surround: { depthCells: 5, chance: [0.75, 0.55, 0.35, 0.2, 0.1], treesPerCell: 3 },
+  /**
+   * What the look plants along a walk (brochure.md's park): a lamp this far from a straight run's
+   * middle line, flowers along both paving edges, and by chance a tree (palm or sea almond) on the
+   * open ground beside the walk, this many metres beyond the cell's edge, at these sizes.
+   */
+  walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4, treeScale: [1.3, 1.85] },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
@@ -76,7 +82,7 @@ export const PLAN_LOOK = {
    * An animal in its pen is drawn life size close in and grown as the view widens, so that it is never
    * shorter than `animalMinPixels` on screen, nor longer than `animalMaxPenShare` of its pen's side.
    */
-  animalMinPixels: 44,
+  animalMinPixels: 64,
   animalMaxPenShare: 0.5,
   /** Animals amble round their pens at this many metres a second (life size). */
   roamSpeed: 2.2,

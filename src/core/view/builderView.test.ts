@@ -17,12 +17,13 @@ import { OPERATIONS } from '../data/operations.ts'
 import { alarmId, cellCentreWorld, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
 import { newGame } from '../game.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
-import { cashOf, penSide } from '../park/footprint.ts'
+import { cashOf, penCells, penSide } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
 import { checkCommand } from '../park/commands.ts'
-import { builderView, commandAt, penPrice, resultLine, runTo } from './builderView.ts'
+import { builderView, commandAt, gateSide, penNumber, penPrice, resultLine, runTo, walkMasks } from './builderView.ts'
+import { allPenFacts } from '../park/facts.ts'
 import { consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -132,6 +133,71 @@ describe('the builder view', () => {
     expect(builderView({ ...build, park: { ...build.park, bunker: null } }, IDLE_UI.cursor, []).commandCenters).toEqual([])
   })
 
+  // The picked look's grid (brochure.md): three bays a cell edge, the gate in place of one, the pen's number on gate and ground.
+  test('a pen is laid as the look lays one: whole bays round it, the gate in the middle bay of the cell its gate cell faces, its number on gate and ground', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const facts = allPenFacts(build.park, build.risk)
+    const numbers = new Set<number>()
+    for (const pen of build.park.pens) {
+      const n = penNumber(pen.id)
+      expect(n).toBeGreaterThanOrEqual(1)
+      expect(n).toBeLessThanOrEqual(99)
+      numbers.add(n)
+      const mine = v.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:`))
+      const gate = mine.find((e) => e.asset === 'gate.pen')!
+      expect(gate.variant).toBe(n)
+      expect(mine.find((e) => e.asset === 'ground.pen')!.variant).toBe(n)
+      const bay = assetSpec(FENCES[pen.tier].asset).size[0]
+      const fences = mine.filter((e) => e.asset === FENCES[pen.tier].asset)
+      // Every run is whole bays, and the runs and the gate together go once round the pen.
+      for (const f of fences) expect(Math.abs((f.length ?? 0) / bay - Math.round((f.length ?? 0) / bay))).toBeLessThan(1e-9)
+      const side = penSide(pen) * CELL_WORLD_METRES
+      expect(fences.reduce((sum, f) => sum + (f.length ?? 0), 0) + bay).toBeCloseTo(4 * side, 6)
+      // The gate stands on the fence line between the gate cell and the pen cell it faces, in that cell edge's middle bay.
+      const door = gateSide(pen, facts.get(pen.id)!.gate)!
+      expect(door).not.toBeNull()
+      const g = cellCentreWorld(facts.get(pen.id)!.gate, CELL_WORLD_METRES)
+      const toward = door.side === 'north' || door.side === 'south' ? 'z' : 'x'
+      const along = toward === 'z' ? 'x' : 'z'
+      expect(gate.at[along]).toBeCloseTo(g[along], 6)
+      expect(Math.abs(gate.at[toward] - g[toward])).toBeCloseTo(CELL_WORLD_METRES / 2, 6)
+    }
+    expect(numbers.size).toBe(build.park.pens.length)
+  })
+
+  test('walk tiles join their neighbours by the look\'s masks (north 1, east 2, south 4, west 8)', () => {
+    const masks = walkMasks(build.park)
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const walk = new Set(build.park.walk)
+    for (const c of build.park.walk) {
+      const tile = v.entities.find((e) => e.key === `walk:${c}`)!
+      expect(tile.variant).toBe(masks.get(c))
+      const x = c % SITE.width
+      const y = Math.floor(c / SITE.width)
+      const has = (i: number, j: number) => walk.has((j * SITE.width + i) as typeof c)
+      const m = masks.get(c)!
+      // Walk on a side always joins; the rest join only buildings, stations and viewing points.
+      if (has(x, y - 1)) expect(m & 1).toBe(1)
+      if (has(x + 1, y)) expect(m & 2).toBe(2)
+      if (has(x, y + 1)) expect(m & 4).toBe(4)
+      if (has(x - 1, y)) expect(m & 8).toBe(8)
+    }
+    // The walk leaves the visitor center: its first cell joins the hall.
+    expect(masks.get(build.park.walk[0]!)).not.toBe(0)
+  })
+
+  test('the look\'s dressing never stands on a cell anything is built on, and building on a cell clears it', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const trees = v.entities.filter((e) => /^walk:\d+:tree:[a-z]+$/.test(e.key))
+    expect(trees.length).toBeGreaterThan(0)
+    for (const t of trees) {
+      const cell = Math.floor(t.at.z / CELL_WORLD_METRES) * SITE.width + Math.floor(t.at.x / CELL_WORLD_METRES)
+      expect(build.park.terrain[cell]).toBe('open')
+      expect(build.park.walk.includes(cell as never)).toBe(false)
+      expect(build.park.pens.some((p) => penCells(p).includes(cell as never))).toBe(false)
+    }
+  })
+
   test('each pen is on the plan with its square, tier and the key of its animal', () => {
     const v = builderView(build, IDLE_UI.cursor, [])
     expect(v.pens).toHaveLength(park.pens.length)
@@ -201,16 +267,16 @@ describe('the builder view', () => {
     expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' }, hover: null }, []).ghost).toBeNull()
   })
 
-  test('r12: each pen has four fence spans of its tier\'s asset, each the side\'s length, and r13 a gate', () => {
+  test('r12: each pen is fenced in its tier\'s asset all round, and r13 has a gate', () => {
     const v = builderView(build, IDLE_UI.cursor, [])
     for (const pen of park.pens) {
       const fences = v.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:fence:`))
-      expect(fences).toHaveLength(4)
+      // Four sides; the gate's side is two runs either side of the gate.
+      expect(fences).toHaveLength(5)
       for (const f of fences) {
         expect(f.asset).toBe(FENCES[pen.tier].asset)
-        expect(f.length).toBe(penSide(pen) * CELL_WORLD_METRES)
-        // By day an electric fence is live.
-        expect(f.clip).toBe(f.asset === 'fence.electric' ? 'on' : null)
+        // Still, so the plan lays them as whole bays (the look's three a cell edge).
+        expect(f.clip).toBe(null)
       }
       expect(v.entities.some((e) => e.key === `pen:${pen.id}:gate` && e.asset === 'gate.pen')).toBe(true)
     }
