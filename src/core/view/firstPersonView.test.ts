@@ -278,3 +278,17 @@ describe("the pen's number", () => {
     }
   })
 })
+
+describe('dark stations', () => {
+  test('R60: a dark station has no lamp and its locker stays shut beside you', () => {
+    const st = level.stations[0]!
+    const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
+    const beside = { ...act.breach.player, at: { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres } }
+    const v = breachView(withBreach({ player: beside }, dark), [])
+    expect(v.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
+    expect(keyed(v, `station:${st.cell}:ammo`)?.clip).toBe('closed')
+    const lit = breachView(withBreach({ player: beside }), [])
+    expect(lit.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
+    expect(keyed(lit, `station:${st.cell}:ammo`)?.clip).toBe('open')
+  })
+})
