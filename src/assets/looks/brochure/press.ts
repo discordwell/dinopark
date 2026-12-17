@@ -93,7 +93,16 @@ function printShop(night: boolean) {
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         // Walked scenes can lay paths and paddocks at the same grade as the meadow.
-        if(paint.w==2.) gl_Position.z+=.000002*gl_Position.w;
+        if(paint.w==2.) {
+          #ifdef NIGHT
+            gl_Position.z+=.000002*gl_Position.w;
+          #else
+            // The plan spans kilometres in depth. A centimetre between the
+            // lawn and a fan of smaller tiles can vanish at raster precision.
+            // Recess only the lawn in view depth, leaving screen XY alone.
+            gl_Position.z-=.19*projectionMatrix[2][2];
+          #endif
+        }
         st=uv;printUV=uv;
         #ifdef NIGHT
           if(paint.w==16.) {
@@ -117,6 +126,9 @@ function printShop(night: boolean) {
       varying vec2 st, printUV;
       uniform sampler2D sheet,lawn,paving,pen;
       uniform vec3 sun;
+      #ifndef NIGHT
+      uniform float time;
+      #endif
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
@@ -164,23 +176,68 @@ function printShop(night: boolean) {
             base=mix(base,vec3(.04,.23,.26),1.-smoothstep(.08,.96,paint));
           }
         }
-        if(kind==2) {
+        if(kind==2 || kind==${tile.glade} || kind==${tile.summit}) {
           base=texture2D(lawn,world.xz/12.).rgb;
           #ifndef NIGHT
-            // Broad cuts and a dark, meandering verge beyond the stripes.
+            // Grain in metres, independent of the size of the survey or bluff.
             vec2 p=world.xz;
-            float swale=sin(p.x*.047+p.y*.019)+.57*cos(p.y*.085+p.x*.009);
-            float band=step(.5,fract((p.x+.13*p.y)/17.));
-            base*=.96+.04*band;
-            base=mix(base,vec3(.47,.75,.32),.53*smoothstep(.34,1.35,swale));
-            // The final mower pass follows the surveyed rectangle even where
-            // the day map omits the hedge. Local coordinates survive stretching.
-            float margin=320.-max(abs(local.x),abs(local.z));
-            base=mix(vec3(.22,.57,.35),base,smoothstep(1.8,6.,margin));
+            float field=sin(.029*p.x+.036*p.y+.82*cos(.064*p.x))+.71*cos(.043*p.y-.062*p.x)
+                        +.18*sin(.16*p.x+.12*p.y);
+            base+=vec3(.042,.014,-.011)*field+vec3(.012,.014,-.017);
+            base+=vec3(.023,.011,-.008)*smoothstep(.46,1.55,field);
+            if(kind==${tile.glade}) {
+              // Leave a variable-width fringe on each exposed side. Fade
+              // to the exact neighbouring grass, including its small tufts.
+              int sides=int(ink.r*255.+.5);
+              vec4 margin=vec4(12.+local.z,12.-local.x,12.-local.z,12.+local.x);
+              if((sides & 1)!=0) margin.x=24.;
+              if((sides & 2)!=0) margin.y=24.;
+              if((sides & 4)!=0) margin.z=24.;
+              if((sides & 8)!=0) margin.w=24.;
+              float edge=min(min(margin.x,margin.y),min(margin.z,margin.w));
+              float brush=sin(.53*p.x-.49*p.y)+.75*cos(.79*p.y+.17*p.x)+.38*cos(p.x+.73*p.y);
+              float shade=smoothstep(1.,10.,edge+2.3*brush)*smoothstep(.0,2.,edge);
+              base=mix(base,vec3(.29,.65,.29)+vec3(.036,.021,.01)*brush,shade);
+            }
+          #endif
+        }
+        if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
+          // Long crests across the view, broken up along their length.
+          vec2 p=vec2(world.x-world.z,world.x+world.z);
+          float curl=sin(.93*p.y-.61*time+.72*sin(.38*p.x+.37*time)+.93*cos(.23*p.y));
+          float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
+          float flash=smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x));
+          bool channel=kind==${tile.moat};
+          float depth=channel?1.:base.r+.028*wave;
+          #ifdef NIGHT
+            if(!channel) {
+              base=mix(vec3(.48,.43,.32),vec3(.085),smoothstep(.18,.26,depth));
+              base+=.26*(1.-smoothstep(.0,.052,abs(depth-.21)));
+              base*=1.-.63*smoothstep(.25,.93,depth);
+            }
+            base+=.32*flash*smoothstep(.25,.5,depth);
+          #else
+            if(!channel) {
+              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.24,1.,depth));
+              vec3 sand=mix(vec3(.93,.72,.35),vec3(1.,.89,.57),smoothstep(.0,.19,depth));
+              base=mix(sand,pool,smoothstep(.23,.32,depth));
+              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.035,.10,abs(depth-.29)));
+            }
+            base+=smoothstep(.24,.49,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
+          if(kind==${tile.lagoon}) {
+            // Running light on broad shallows and the far reef.
+            vec2 p=vec2(world.x-world.z,world.x+world.z);
+            float swell=sin(.029*p.y+.74*sin(.032*p.x))+.62*cos(.017*p.x-.014*p.y);
+            float reef=sin(.051*p.y+.072*p.x)+.63*sin(.083*p.y-.054*p.x)+.41*cos(.123*p.y+.073*p.x);
+            float fleck=sin(.57*p.y-.55*time+.83*sin(.15*p.x)+reef)+.61*cos(.129*p.x+.24*p.y+.32*time+1.4*swell);
+            float white=smoothstep(1.41,1.75,fleck+.29*cos(.33*p.y+.034*p.x));
+            base+=vec3(.057,.054,.021)*swell+vec3(.43,.32,.21)*white;
+            base+=vec3(.016,.072,.032)*smoothstep(.66,1.94,reef);
+          }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
           gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12)?vec3(1.):tint),1.);

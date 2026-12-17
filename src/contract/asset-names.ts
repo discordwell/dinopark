@@ -66,6 +66,7 @@ export const ASSETS = [
 
   // Terrain and ground, one tile per site cell.
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },
+  { name: 'ground.coast', size: [4096, 36, 4096], pivot: 'base', clips: [], what: 'The Caldera island shelf, lagoon, wooded keys and south causeway. Place with coastPiece.' },
   { name: 'ground.verge', size: [CELL, 0.96, CELL], pivot: 'tile', clips: [], what: 'Outside the surveyed site, a clipped hedge and gravel verge. Local +Z faces the meadow.' },
   { name: 'ground.forecourt', size: [48, 0.03, 48], pivot: 'tile', clips: [], what: 'The 22 m entrance paving flaring into a shuttle loop, island and parking bays outside the verge.' },
   { name: 'ground.drive', size: [48, 0.02, 240], pivot: 'tile', clips: [], what: 'Two-lane road from the shuttle loop, repeating south along Z.' },
@@ -80,6 +81,7 @@ export const ASSETS = [
   { name: 'plant.areca', size: [7.2, 8.5, 7.2], pivot: 'base', clips: [], what: 'Areca palm in forest cells and along the walk.' },
   // Add 3 to heliconia variants 0–2 for low, pale night beds along a walk.
   { name: 'plant.heliconia', size: [5.3, 4.8, 5.3], pivot: 'base', clips: [], what: 'Heliconia clump: understorey in forest cells.' },
+  { name: 'plant.meadow', size: [18, 1.4, 10], pivot: 'base', clips: [], what: 'Low drifts of poppies, daisies or buttercups, with occasional sandy rock gardens.' },
   { name: 'plant.rosette', size: [1.9, 1.5, 1.9], pivot: 'base', clips: [], what: 'Ground rosette scattered over meadow and pen ground.' },
 
   // The parts table: pens, fences and gates.
