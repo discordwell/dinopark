@@ -138,7 +138,7 @@ export function structure(
 }
 
 /** A thick wall with matching fracture plugs. The mouth retains its exposed aggregate edges. */
-export function fracture(b: Masonry, w: number, h: number, front: number, depth: number, color: string) {
+export function fracture(b: Masonry, w: number, h: number, front: number, depth: number, color: string, window?: Outline) {
   const rim: Outline = [
     [-.34, -.29],
     [-.47, -.10],
@@ -160,10 +160,13 @@ export function fracture(b: Masonry, w: number, h: number, front: number, depth:
   const hole: Outline = rim.map(([x, y]) => [x * w * .54, h * (.5 + y)])
   const shape = new T.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => new T.Vector2(x, y)))
   shape.holes.push(new T.Path(hole.map(([x, y]) => new T.Vector2(x, y))))
-  part(b.g, b.m, new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), color, [0, 0, front - depth])
-  const intact = b.group('intact')
-  intact.relief(color, hole, front, depth)
-  const wreck = b.group('wreck')
+  const intact = b.group('intact'), wreck = b.group('wreck')
+  const wall = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+  part(window ? wreck.g : b.g, b.m, wall, color, [0, 0, front - depth])
+  if (window) {
+    shape.holes = [new T.Path(window.map(([x,y]) => new T.Vector2(x,y)))]
+    part(intact.g, b.m, new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), color, [0, 0, front - depth])
+  } else intact.relief(color, hole, front, depth)
   for (const i of [1, 3, 5, 9, 11, 13]) {
     const [x, y] = hole[i]!
     const tip: Vec = [x * .87, y * .84 + .2, front + .3]
