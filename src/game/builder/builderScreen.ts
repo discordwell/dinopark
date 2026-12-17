@@ -5,7 +5,7 @@
  * shows only what the round has introduced; the numbers and the walk's order are one click away on
  * the right, closed until asked for. Beside the pointer, the price, or why not, in a few words.
  */
-import type { BuilderCommand, Refusal } from '../../contract/builder.ts'
+import type { BuilderCommand } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
@@ -15,9 +15,9 @@ import { PARTS } from '../../core/data/parts.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
-import { describeRefusal } from '../../core/park/commands.ts'
 import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
-import { ghostCommand } from '../../core/view/builderView.ts'
+import { ghostCommand, penLabel } from '../../core/view/builderView.ts'
+import { HOW, shortWhy } from '../../core/view/why.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
@@ -26,8 +26,6 @@ import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
 import { createPick } from './pick.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
-
-const ROUND_NAME = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' } as const
 
 const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: string }[] = [
   { key: 'pens', name: 'Animals' },
@@ -54,67 +52,6 @@ const HINT: Readonly<Record<string, PaletteEntry['group']>> = {
   deck: 'walk',
   look: 'walk',
   lighter: 'fences',
-}
-
-/** How the held part is placed, in a few words. */
-const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
-  inspect: '',
-  building: 'Click open ground.',
-  pen: 'Click open ground.',
-  tier: 'Click a pen.',
-  walk: 'Click in line with the walk’s end. Click the walk to take it back to there.',
-  view: 'Click right beside a pen.',
-  glass: 'Click a pen in line with the walk.',
-  station: 'Click near the walk.',
-  tunnel: 'Click a pen.',
-  remove: 'Click what to take away.',
-}
-
-/** Why a part will not go here, in a few words. */
-function shortWhy(r: Refusal, walk: BuilderView['walkState'] = 'open'): string {
-  switch (r.code) {
-    case 'notNow':
-      return 'Not this round'
-    case 'outsideSite':
-      return 'Off the site'
-    case 'onWater':
-      return 'On water'
-    case 'cutOffByWater':
-      return 'Cut off by water'
-    case 'occupied':
-      return 'Something’s there'
-    case 'penTouches':
-      return r.what === 'water' ? 'Touches water' : r.what === 'pen' ? 'Touches a pen' : 'Touches a building'
-    case 'cannotAfford':
-      return `Costs ${money(r.costM)}`
-    case 'notOnWalk':
-      return 'Must be on the walk'
-    case 'walkNotJoined':
-      // First-timer, 2026-12-17: "Must join the walk" with no walk yet, and beside a loop already closed.
-      return walk === 'none' ? 'Start beside the visitor center' : walk === 'closed' ? 'The loop is closed: click the walk to take it back' : 'Must join the walk’s end'
-    case 'walkNotClosed':
-      return 'The walk must loop back'
-    case 'cannotSeePen':
-      return 'Too far from the pen'
-    case 'deckNotAtFence':
-      return 'Must be at a fence'
-    case 'glassNotThroughPen':
-      return 'Must cross a pen'
-    case 'notSouthEdge':
-      return 'South edge only'
-    case 'strongpointTooCloseToBunker':
-      return `${r.cells} cells from the command center; at least ${r.min}`
-    case 'strongpointTooFarFromWalk':
-      return `Within ${r.max} cells of the walk`
-    case 'alreadyPlaced':
-      return 'Already placed'
-    case 'notStarter':
-      return 'Not a starter'
-    case 'demoPenTaken':
-      return 'One demo pen only'
-    default:
-      return describeRefusal(r)
-  }
 }
 
 /** The palette entry's short name: the label without its unit. */
@@ -194,6 +131,57 @@ interface Figure {
   until: number
 }
 
+/** The pen whose ground holds `cell`, as the plan draws it. */
+function penOn(v: BuilderView, cell: SiteCell): PenPlan | undefined {
+  const c = centre(cell, v.site.cellWorldMetres)
+  return v.pens.find((p) => c.x > p.x && c.x < p.x + p.span && c.z > p.z && c.z < p.z + p.span)
+}
+
+/** The plant-eater nearest a hungry predator's pen: what it smells. */
+function preyOf(v: BuilderView, pen: PenPlan): string | null {
+  const mid = (p: PenPlan) => ({ x: p.x + p.span / 2, z: p.z + p.span / 2 })
+  const at = mid(pen)
+  const near = v.pens
+    .filter((p) => p.pen !== pen.pen && SPECIES[p.species].builder.diet === 'herb')
+    .map((p) => ({ p, d: Math.hypot(mid(p).x - at.x, mid(p).z - at.z) }))
+    .sort((a, b) => a.d - b.d)[0]
+  return near ? SPECIES[near.p.species].name.toLowerCase() : null
+}
+
+/** A pen's hunger with what feeds it, or nothing. */
+function hungerLine(v: BuilderView, pen: PenPlan): string {
+  const prey = pen.hungry ? preyOf(v, pen) : null
+  return prey ? `<span class="warn">Hungry: smells the ${esc(prey)}</span>` : ''
+}
+
+/** A pen in a line: its animal and number, and its hunger with what feeds it. */
+function penLine(v: BuilderView, pen: PenPlan): string {
+  const hunger = hungerLine(v, pen)
+  return `<b>${esc(SPECIES[pen.species].name)}</b> ${penLabel(pen.pen)}${hunger ? `<br>${hunger}` : ''}`
+}
+
+/** A pen's card: its animal's picture, name and number, wonder and fear, and its hunger. */
+function penCard(v: BuilderView, pen: PenPlan): string {
+  const s = SPECIES[pen.species]
+  const pip = (cls: string, of: number) => `<i class="${cls}"><b style="width:${(Math.min(10, of) * 10).toFixed(0)}%"></b></i>`
+  return `<div class="dp-pen" style="border-color:${SPECIES_COLOUR[pen.species]}">${glyph({ tool: 'pen', species: pen.species })}<div><div><b>${esc(s.name)}</b> ${penLabel(pen.pen)}</div><span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span>${hungerLine(v, pen)}</div></div>`
+}
+
+/** R39: the middle of the pen's fence side that faces the seat, where a defect it found is mended. */
+function mendAt(pen: PenPlan, seat: { readonly x: number; readonly z: number } | undefined): { x: number; z: number } {
+  const mid = { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2 }
+  if (!seat) return mid
+  const dx = seat.x - mid.x
+  const dz = seat.z - mid.z
+  return Math.abs(dx) >= Math.abs(dz) ? { x: mid.x + Math.sign(dx) * (pen.span / 2), z: mid.z } : { x: mid.x, z: mid.z + Math.sign(dz) * (pen.span / 2) }
+}
+
+/** R76: while the walk is re-routed the value holds, with what finishing would make it beside it. */
+function pendingHtml(v: BuilderView): string {
+  const pending = v.gauge.pendingM
+  return pending === null || pending === undefined ? '' : `<span class="dim"> → ${money(pending)}</span>`
+}
+
 /** Lines said once in a session, so a remount (a new act) does not repeat them. */
 const said = new Set<string>()
 
@@ -207,6 +195,8 @@ export const mountBuilder: MountBuilder = (host) => {
   let last: BuilderView | null = null
   let openGroup: PaletteEntry['group'] | null = null
   const folded = { left: small(), right: true }
+  // The Numbers panel shows three numbers and what would add most; the tables wait for a click (round five: words).
+  let allNumbers = false
   let cause = ''
   const figures: { cash: Figure | null; score: Figure | null } = { cash: null, score: null }
   let previousPens: Map<PenId, string> | null = null
@@ -216,10 +206,10 @@ export const mountBuilder: MountBuilder = (host) => {
     cursor = next
     host.setUi({ cursor })
   }
-  /** R37: the station whose card is open (a click on a station with nothing in hand), or null. */
-  let staffAt: SiteCell | null = null
+  /** The cell whose card is open: a station's (R37) or a pen's, by a click with nothing in hand; or null. */
+  let pinned: SiteCell | null = null
   const pickTool = (tool: BuilderTool) => {
-    staffAt = null
+    pinned = null
     setCursor({ ...cursor, tool, drag: [] })
   }
 
@@ -250,7 +240,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds, 0, 'dry')
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
-      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0], view.walkState) : 'Not now'
+      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0], view.walkState, cursor.tool) : 'Not now'
       advisor.react(REACTION_LINES.refused.replace('{why}', `${why.replace(/\.$/, '')}.`), ADVISOR_TIMING.refusalSeconds)
     }
   }
@@ -259,13 +249,14 @@ export const mountBuilder: MountBuilder = (host) => {
   tip.className = 'dp-tip'
   tip.hidden = true
   host.overlay.append(tip)
-  // R37: the station's card, docked beside the station; a click on it closes it.
-  const staffBox = document.createElement('div')
-  staffBox.hidden = true
-  staffBox.addEventListener('click', () => {
-    staffAt = null
+  // The card a click opens, docked beside what was clicked: a station's (R37) or a pen's; a click on it closes it.
+  const card = document.createElement('div')
+  card.style.cssText = 'position:absolute;left:0;top:0'
+  card.hidden = true
+  card.addEventListener('click', () => {
+    pinned = null
   })
-  host.overlay.append(staffBox)
+  host.overlay.append(card)
 
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
@@ -289,11 +280,16 @@ export const mountBuilder: MountBuilder = (host) => {
         folded[key] = !folded[key]
         break
       }
+      case 'allNumbers':
+        allNumbers = !allNumbers
+        break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
         break
       case 'advance':
         if (view.round === 'betweenDays') host.setUi({ rebuilding: false })
+        // R78: a shut button answers a click with its reason, naming the pen when a pen is why.
+        else if (view.advance.refusals.length > 0) advisor.react(view.advance.refusals[0] ?? '', ADVISOR_TIMING.refusalSeconds, 0, 'concerned')
         else send(view, view.round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' })
         break
       case 'trim':
@@ -338,7 +334,8 @@ export const mountBuilder: MountBuilder = (host) => {
   }
 
   const figureHtml = (figure: Figure | null, text: string, delta: (d: number) => string) => {
-    if (!figure?.shown) return ''
+    // A number not shown yet keeps its place, so the bar's button never moves under the pointer (second first-timer, 2026-12-17).
+    if (!figure?.shown) return `<span class="fig" style="visibility:hidden" aria-hidden="true">${text}</span>`
     const note = time < figure.until && (figure.delta !== 0 || figure.cause) ? ` <small class="${figure.delta < 0 ? 'down' : 'up'}">${figure.delta !== 0 ? delta(figure.delta) : ''} ${esc(figure.cause)}</small>` : ''
     return `<span class="fig">${text}${note}</span>`
   }
@@ -347,18 +344,19 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const topHtml = (v: BuilderView) => {
     const blocked = v.advance.refusals.length > 0
-    const cash = figureHtml(figures.cash, `<b>${money(v.cashM)}</b>`, moneyDelta)
+    const cash = figureHtml(figures.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
       ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, `Value <b>${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
+      : figureHtml(figures.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
       // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
       `<span class="emblem" aria-hidden="true">${emblem[24]}</span>`,
-      `<span class="round">${ROUND_NAME[v.round]}</span>`,
+      `<span class="round">${esc(v.roundName)}</span>`,
       cash,
       score,
-      `<button data-action="advance" class="go" ${blocked ? 'disabled' : ''} title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
+      // Shut, it still takes a click and says why (R78); the reason is also its tip.
+      `<button data-action="advance" class="go${blocked ? ' shut' : ''}" aria-disabled="${blocked}" title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
       '</div>',
     ].join('')
   }
@@ -382,8 +380,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const entry = v.palette.find((e) => sameEntry(e.tool, tool))
     if (!entry || tool.tool === 'inspect') return ''
     const parts = [`<div class="dp-tool"><p>${esc(HOW[tool.tool])}</p>`]
-    if (tool.tool === 'walk' && v.route.length > 0) parts.push('<button data-action="trim">Undo last walk cell</button>')
-    if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Show coverage (R)</button>`)
+    if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? '' : 'on'}">${cursor.showRegulation ? 'Show' : 'Hide'} coverage (R)</button>`)
     parts.push('<button data-action="putDown" class="ghost">Put down (Esc)</button></div>')
     return parts.join('')
   }
@@ -417,13 +414,21 @@ export const mountBuilder: MountBuilder = (host) => {
       parts.push(`<div class="dp-gauge ${d.thrill >= d.needed ? 'ok' : ''}"><div style="width:${(share * 100).toFixed(0)}%"></div></div>`)
       parts.push(d.thrill >= d.needed ? `<div class="ok">Raises ${money(d.raiseM)}.</div>` : '<div class="bad">Investors would pass.</div>')
     } else {
-      const share = Math.max(0, Math.min(1, g.valuationM / g.targetM))
-      parts.push(`<div class="dp-big">${money(g.valuationM)} <span class="dim" style="font-size:13px;font-weight:400">of ${money(g.targetM)}</span></div>`)
+      // The same value as the top bar (R76's gauge), so the two never disagree.
+      const share = Math.max(0, Math.min(1, v.gauge.valueM / v.gauge.targetM))
+      parts.push(`<div class="dp-big">${money(v.gauge.valueM)} <span class="dim" style="font-size:13px;font-weight:400">of ${money(v.gauge.targetM)}</span></div>`)
       parts.push(`<div class="dp-gauge ${g.reached ? 'ok' : ''}"><div style="width:${(share * 100).toFixed(0)}%"></div></div>`)
-      const causes = g.gaps.filter((gap) => gap.worthM >= 0.05)
-      if (causes.length) parts.push('<h3>Would add most</h3>', causes.map((gap) => `<div class="dp-cause"><span>${esc(gap.sentence || gap.lever)}</span><b>+${money(gap.worthM)}</b></div>`).join(''))
+      const most = g.gaps.find((gap) => gap.worthM >= 0.05)
+      if (most) parts.push('<h3>Would add most</h3>', `<div class="dp-cause"><span>${esc(most.sentence || most.lever)}</span><b>+${money(most.worthM)}</b></div>`)
+      const unseen = v.gauge.outOfSightM ?? 0
+      if (unseen >= 0.05) parts.push(`<div class="dim">${money(unseen)} of it is animals nobody sees</div>`)
     }
-    parts.push(`<div class="dp-chips"><div><small>Thrill</small><b>${r.thrill.toFixed(1)}</b></div><div title="Guests want fear from 4 to 7"><small>Fear</small><b>${r.fear.toFixed(1)}</b></div><div><small>Guests</small><b>${Math.round(r.guestsPerDay)}</b></div></div>`)
+    parts.push(`<div class="dp-chips"><div title="Guests want fear from 4 to 7"><small>Fear</small><b>${r.fear.toFixed(1)}</b></div><div><small>Guests</small><b>${Math.round(r.guestsPerDay)}</b></div></div>`)
+    parts.push(`<button class="more" data-action="allNumbers">${allNumbers ? 'Fewer' : 'All the numbers'}</button>`)
+    if (!allNumbers) {
+      parts.push('</div>')
+      return parts.join('')
+    }
     if (r.guestQuote) parts.push(`<div class="dim"><i>"${esc(r.guestQuote)}"</i></div>`)
     // The walk's order is the puzzle: each stop with its thrill and fear, to move up or down.
     if (v.stops.length > 0) {
@@ -455,11 +460,21 @@ export const mountBuilder: MountBuilder = (host) => {
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
     // R37: a station says a click shows who works there.
-    const staffed = v.staff.some((s) => s.station === cursor.hover && s.station !== staffAt)
-    if (!g) return v.hoverName ? { html: esc(v.hoverName) + (staffed ? ' <span class="dim">click to see who works here</span>' : ''), ok: true } : null
-    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState) : 'Not here')}</span>`, ok: false }
+    const staffed = v.staff.some((s) => s.station === cursor.hover && s.station !== pinned)
+    if (!g) {
+      // A part in hand with nothing to act on here says how it is placed (second first-timer: the glass tunnel's silent click).
+      if (cursor.tool.tool !== 'inspect') return cursor.hover !== null && HOW[cursor.tool.tool] ? { html: `<span class="bad">${esc(HOW[cursor.tool.tool])}</span>`, ok: false } : null
+      const pen = cursor.hover === null ? undefined : penOn(v, cursor.hover)
+      if (pen && cursor.hover !== pinned) return { html: penLine(v, pen), ok: true }
+      return v.hoverName && cursor.hover !== pinned ? { html: esc(v.hoverName) + (staffed ? ' <span class="dim">click to see who works here</span>' : ''), ok: true } : null
+    }
+    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState, cursor.tool) : 'Not here')}</span>`, ok: false }
     // R39: the look tool over another command center moves in.
-    const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
+    const command = ghostCommand(g)
+    const lines = [command?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
+    // A viewing point says which pen it faces (second first-timer, and again by play: one between two pens went to the other).
+    const faces = command?.kind === 'placeView' || command?.kind === 'placeGlass' ? v.pens.find((p) => p.pen === command.pen) : undefined
+    if (faces) lines.push(`<b>${esc(SPECIES[faces.species].name)}</b> ${penLabel(faces.pen)}`)
     const after = g.after
     if (after) {
       if (v.demo) {
@@ -471,7 +486,9 @@ export const mountBuilder: MountBuilder = (host) => {
     const value = !v.demo ? g.value : null
     if (value) {
       if (Math.abs(value.deltaM) >= 0.05) lines.push(`<span class="${value.deltaM >= 0 ? 'up' : 'down'}">Value ${moneyDelta(value.deltaM)}</span> <span class="dim">${esc(VALUE_CAUSES[value.cause])}</span>`)
-      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>`)
+      // R75: what seeing it would add, and what seeing it costs (its platform and the path it brings).
+      const seenCost = value.seenCostM ? ` <span class="dim">for ${money(value.seenCostM)}</span>` : ''
+      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>${seenCost}`)
     }
     return { html: lines.join(' '), ok: true }
   }
@@ -490,22 +507,30 @@ export const mountBuilder: MountBuilder = (host) => {
     tip.style.transform = `translate(${x}px, ${y}px)`
   }
 
-  const drawStaff = (v: BuilderView) => {
-    const open = v.staff.find((s) => s.station === staffAt)
-    const at = open && scene ? scene.toScreen(centre(open.station, v.site.cellWorldMetres).x, centre(open.station, v.site.cellWorldMetres).z) : null
-    staffBox.hidden = !open || !at
-    if (!open || !at) return
-    const html = staffCard(open.staff)
-    if (staffBox.innerHTML !== html) staffBox.innerHTML = html
-    // The card's pointer at the station's roof, the card kept inside the window.
-    const x = Math.min(at.x + 30, window.innerWidth - 272)
-    const y = Math.min(Math.max(8, at.y - 82), window.innerHeight - 196)
-    staffBox.style.transform = `translate(${x}px, ${y}px)`
+  /** The open card: a station's member (R37), or a pen's animal and number; beside what was clicked. */
+  const drawCard = (v: BuilderView) => {
+    const station = v.staff.find((s) => s.station === pinned)
+    const pen = station || pinned === null ? undefined : penOn(v, pinned)
+    const M = v.site.cellWorldMetres
+    const point = station ? centre(station.station, M) : pen && scene ? scene.animalAt(pen) : null
+    const at = point && scene ? scene.toScreen(point.x, point.z) : null
+    card.hidden = !at
+    if (!at) return
+    const html = station ? staffCard(station.staff) : pen ? penCard(v, pen) : ''
+    if (card.innerHTML !== html) card.innerHTML = html
+    // The card's pointer at what was clicked, the card kept inside the window.
+    const box = card.firstElementChild as HTMLElement | null
+    const x = Math.min(at.x + 30, window.innerWidth - (box?.offsetWidth ?? 264) - 8)
+    const y = Math.min(Math.max(8, at.y - 82), window.innerHeight - (box?.offsetHeight ?? 116) - 80)
+    card.style.transform = `translate(${x}px, ${y}px)`
   }
 
   const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
     if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
+    // R78: the path a viewing point brings, cell by cell, under its ghost.
+    for (const cell of v.fits) marks.push({ cell, colour: PLAN_COLOUR.ghostOk, opacity: PLAN_LOOK.fitsOpacity })
+    if (v.ghost?.ok) for (const cell of v.ghost.spur ?? []) marks.push({ cell, colour: PLAN_COLOUR.ghostPath, opacity: PLAN_LOOK.ghostPathOpacity })
     if (v.ghost) for (const cell of v.ghost.cells) marks.push({ cell, colour: v.ghost.ok ? PLAN_COLOUR.ghostOk : PLAN_COLOUR.ghostBad, opacity: v.ghost.ok ? PLAN_LOOK.ghostOkOpacity : PLAN_LOOK.ghostBadOpacity })
     return marks
   }
@@ -513,18 +538,21 @@ export const mountBuilder: MountBuilder = (host) => {
   /**
    * R36: the first large predator's arrival. The view glides to its pen, the panels step aside, and
    * the animal stands doing nothing much, turning its head slowly round; a pause, then the owner's
-   * line. A few seconds, once a run; any click skips straight to the line.
+   * line. A few seconds, once a run; any click skips straight to the line. The first animal fed by
+   * hand (R50) has the same beat at its deck, and the owner's third line (`fed`).
    */
-  let beat: { pen: PenPlan; t: number } | null = null
+  let beat: { pen: PenPlan; t: number; kind: 'arrival' | 'fed' } | null = null
   const beatLength = () => PLAN_LOOK.arrival.glideSeconds + ADVISOR_TIMING.beatSeconds
   const endBeat = () => {
     if (!beat) return
+    const { kind } = beat
     beat = null
     host.overlay.classList.remove('dp-beat')
     window.removeEventListener('pointerdown', skipBeat, true)
     // The view goes back to the park as it was (first-timer, 2026-12-17: the close-up stayed until zoomed out by hand).
     scene?.glideBack(PLAN_LOOK.arrival.glideSeconds)
-    advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, 0, 'dry')
+    if (kind === 'arrival') advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, 0, 'dry')
+    else once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds, 0, 'pleased')
   }
   const skipBeat = (e: Event) => {
     // A click on the park only ends the beat (it places nothing); a click on a panel also does what it says.
@@ -534,18 +562,18 @@ export const mountBuilder: MountBuilder = (host) => {
     }
     endBeat()
   }
-  const startBeat = (pen: PenPlan) => {
-    beat = { pen, t: 0 }
+  const startBeat = (pen: PenPlan, kind: 'arrival' | 'fed') => {
+    beat = { pen, t: 0, kind }
     host.overlay.classList.add('dp-beat')
     // In the capture phase, before the park's pointer sees the press.
     window.addEventListener('pointerdown', skipBeat, true)
     if (!scene) return
-    const at = scene.animalAt(pen)
+    const at = kind === 'fed' && pen.feeding ? pen.feeding : scene.animalAt(pen)
     scene.glide(at.x, at.z, PLAN_LOOK.arrival.step, PLAN_LOOK.arrival.glideSeconds)
   }
-  /** The animal in its pen while the beat lasts: standing, its head (the whole animal, from above) turning slowly. */
+  /** The animal in its pen while the arrival's beat lasts: standing, its head (the whole animal, from above) turning slowly; one fed by hand goes on eating. */
   const beatPose = (): NonNullable<PlanFrame['posed']> => {
-    if (!beat) return []
+    if (!beat || beat.kind !== 'arrival') return []
     const { turnRadians, facing } = PLAN_LOOK.arrival
     const k = Math.min(1, beat.t / beatLength())
     return [{ key: beat.pen.animal, facing: facing - turnRadians / 2 + turnRadians * (k * k * (3 - 2 * k)), clip: 'idle', clipTime: beat.t * 0.6 }]
@@ -561,7 +589,7 @@ export const mountBuilder: MountBuilder = (host) => {
           // The first large predator: a beat with the animal in view, then the owner's line.
           if (!said.has('underwhelmed')) {
             said.add('underwhelmed')
-            startBeat(p)
+            startBeat(p, 'arrival')
           }
         } else advisor.react(ARRIVAL_LINES[p.species], ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
       }
@@ -570,13 +598,20 @@ export const mountBuilder: MountBuilder = (host) => {
     if (previous) {
       if (v.demo && previous.demo && previous.demo.thrill < previous.demo.needed && v.demo.thrill >= v.demo.needed) advisor.react(REACTION_LINES.demoReached, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
       if (!v.demo && !previous.ratings.gate.reached && v.ratings.gate.reached) advisor.react(REACTION_LINES.gateReached, ADVISOR_TIMING.reactionSeconds, 0, 'pleased')
-      // R39: a seat by the animals is called risky, and what it sees is said once a pen.
-      seatLines(previous, v).forEach((l, i) => {
-        if (l.key.startsWith('defect:')) once(l.key, l.text, ADVISOR_TIMING.reactionSeconds, i * ADVISOR_TIMING.reactionSeconds, 'pleased')
-        else advisor.react(l.text, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
-      })
-      // R50: the owner's line naming a diplodocus waits until the park has one.
-      if (expectLineOn() && previous.pensOnWalk <= 1 && v.pensOnWalk > 1) once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds)
+      // R39: moving in, the view glides to the seat taken (the glow travels there in the scene), and the
+      // first seat by the animals is called risky, once; what it sees is drawn on the map.
+      const was = previous.commandCenters.find((c) => c.occupied)
+      const seat = v.commandCenters.find((c) => c.occupied)
+      if (was && seat && was.corner !== seat.corner) scene?.glide(seat.x, seat.z, Infinity, PLAN_LOOK.seatMove.glideSeconds)
+      for (const l of seatLines(previous, v)) once('seatNear', l.text, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
+      // R50: the owner's line naming a diplodocus that eats from guests' hands waits for that moment: the
+      // first animal fed by hand from a deck, with the view gliding to it as for the tyrannosaur.
+      const before = previous
+      const fed = v.pens.find((p) => p.feeding !== null && !before.pens.some((q) => q.pen === p.pen && q.feeding !== null))
+      if (fed && expectLineOn() && !beat && !said.has('fed')) {
+        said.add('fed')
+        startBeat(fed, 'fed')
+      }
     }
     previous = v
   }
@@ -600,8 +635,10 @@ export const mountBuilder: MountBuilder = (host) => {
       if (taken !== null) {
         const command = ghostCommand(view.ghost)
         if (command) send(view, command)
-        // R37: with nothing in hand, a click on a station opens its card, and a click elsewhere closes it.
-        else if (cursor.tool.tool === 'inspect') staffAt = taken !== staffAt && view.staff.some((s) => s.station === taken) ? taken : null
+        // With nothing in hand, a click on a station (R37) or a pen opens its card, and a click elsewhere closes it.
+        else if (cursor.tool.tool === 'inspect') pinned = taken !== pinned && (view.staff.some((s) => s.station === taken) || penOn(view, taken) !== undefined) ? taken : null
+        // A part in hand that has nothing to act on here says how it is placed, so no click goes unanswered.
+        else advisor.react(HOW[cursor.tool.tool], ADVISOR_TIMING.refusalSeconds)
       }
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
@@ -610,7 +647,8 @@ export const mountBuilder: MountBuilder = (host) => {
       if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
       // The round's name heads the bar, so the money it brought needs no second label.
       figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
-      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, false, '')
+      // R66: the round's goal is on the bar from the first frame, so the bar keeps its width when it would first move.
+      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, true, '')
       react(view)
       if (beat) {
         beat.t += frameSeconds
@@ -620,12 +658,16 @@ export const mountBuilder: MountBuilder = (host) => {
       advisor.frame(frameSeconds)
       const M = view.site.cellWorldMetres
       const labels = [
-        // A pen's name rides with its animal; a hungry predator says so on its own pen, at every zoom (r15).
-        ...view.pens.map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
-        ...view.pens.filter((p) => p.hungry).map((p) => ({ ...scene!.animalAt(p), text: 'Hungry', kind: 'need', lift: PLAN_LOOK.labelLift })),
+        // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
+        ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
+        // R78: a pen nobody can see is named on the map as unseen, at every zoom.
+        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ ...scene!.animalAt(p), text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen', lift: PLAN_LOOK.labelLift })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
-        // The two buildings the walk starts and ends at, named on the map (first-timer, 2026-12-17: 17 minutes closing the loop at the lab).
-        ...view.entities.filter((e) => e.key === 'building:visitorCenter' || e.key === 'building:lab').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS[e.key === 'building:lab' ? 'lab' : 'visitorCenter'].name, kind: 'place', lift: PLAN_LOOK.labelLift })),
+        // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
+        ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
+        // The visitor center, where every walk starts, named on the map (first-timer, 2026-12-17). The lab's name went with
+        // R78: no walk is closed at it any more (round five: words).
+        ...view.entities.filter((e) => e.key === 'building:visitorCenter').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS.visitorCenter.name, kind: 'place', lift: PLAN_LOOK.labelLift })),
       ]
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
@@ -634,7 +676,7 @@ export const mountBuilder: MountBuilder = (host) => {
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
-      drawStaff(view)
+      drawCard(view)
     },
     dispose() {
       window.removeEventListener('pointerdown', skipBeat, true)
@@ -644,7 +686,7 @@ export const mountBuilder: MountBuilder = (host) => {
       scene?.dispose()
       for (const p of [top, left, right]) p.dispose()
       tip.remove()
-      staffBox.remove()
+      card.remove()
       advisor.dispose()
       style.remove()
       unmountOverlay()

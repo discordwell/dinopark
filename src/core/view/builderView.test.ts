@@ -18,13 +18,14 @@ import { OPERATIONS } from '../data/operations.ts'
 import { alarmId, cellCentreWorld, memberId, penId, seedOf, tickOf, viewId } from '../ids.ts'
 import { newGame } from '../game.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
+import { SPECIES } from '../data/species.ts'
 import { cashOf, penCells, penSide } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
 import { checkCommand } from '../park/commands.ts'
-import { builderView, commandAt, gateSide, penNumber, penPrice, runTo, surroundTrees, walkMasks } from './builderView.ts'
-import { allPenFacts, defectRoll, watchedPens } from '../park/facts.ts'
+import { advanceWhy, builderView, commandAt, gateSide, penNumber, penPrice, runTo, surroundTrees, walkMasks } from './builderView.ts'
+import { allPenFacts, defectRoll, gapBetween, watchedPens } from '../park/facts.ts'
 import { seatLines } from './advisor.ts'
 import { consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
@@ -345,6 +346,48 @@ describe('the builder view', () => {
     expect(look.hoverName).toBe(PARTS.bunker.name)
   })
 
+  test('R78, found by the second first-timer: a shut "Open the park" says why in a few words, naming the pen', () => {
+    const view = build.park.views[0]!
+    const pen = build.park.pens.find((p) => p.id === view.pen)!
+    const name = `${SPECIES[pen.species].name.toLowerCase()} ${String(penNumber(pen.id)).padStart(2, '0')}`
+    expect(advanceWhy(build.park, { code: 'stopNotReached', view: view.id })).toBe(`The walk misses the ${name}'s viewing point`)
+    expect(advanceWhy(build.park, { code: 'missing', what: 'strongpoint' })).toBe('Needs a strongpoint')
+  })
+
+  test('found by the second first-timer: a glass tunnel click on a pen in line with the walk lays the glass right across it', () => {
+    const thrill = buildPark(PLANS.THRILL_SEEKER)
+    // The thrill-seeker's walk led to (11, 13), at the dilophosaurus pen's west fence (as in commands.test.ts).
+    const lead: ParkState = { ...thrill, rounds: [...thrill.rounds, { kind: 'bridge', amountM: 100, demoThrill: null }], walk: [...thrill.walk, cell(10, 16), cell(10, 15), cell(10, 14), cell(10, 13), cell(11, 13)] }
+    const at = commandAt(lead, { ...IDLE_UI.cursor, tool: { tool: 'glass' }, hover: cell(13, 13) })
+    expect(at?.cells).toEqual([cell(12, 13), cell(13, 13), cell(14, 13)])
+    expect(checkCommand(lead, riskOf(PLANS.THRILL_SEEKER), at!.command, 'seriesA')).toMatchObject({ ok: true })
+  })
+
+  test('found by play: a strongpoint in hand shows every corner it would go, and a station in hand shows the coverage', () => {
+    const held = { ...IDLE_UI.cursor, tool: { tool: 'building', building: 'strongpoint' } } as const
+    const unbuilt: BuildAct = { ...build, park: { ...build.park, strongpoint: null } }
+    const fits = builderView(unbuilt, held, []).fits
+    expect(fits.length).toBeGreaterThan(0)
+    for (const corner of fits) expect(checkCommand(unbuilt.park, build.risk, { kind: 'placeBuilding', building: 'strongpoint', corner }, 'seriesA')).toMatchObject({ ok: true })
+    expect(builderView(build, held, []).fits).toEqual([])
+    expect(builderView(build, IDLE_UI.cursor, []).fits).toEqual([])
+    expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' } }, []).regulation).not.toBeNull()
+    expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' }, showRegulation: true }, []).regulation).toBeNull()
+  })
+
+  test('found by play: a viewing point as near two pens faces the one nobody sees yet', () => {
+    const thrill = buildPark(PLANS.THRILL_SEEKER)
+    const [seen, unseen] = thrill.pens
+    const park: ParkState = { ...thrill, views: thrill.views.filter((v) => v.pen === seen!.id) }
+    const ties = Array.from({ length: SITE.width * SITE.height }, (_, i) => cell(i % SITE.width, Math.floor(i / SITE.width)))
+      .filter((c) => gapBetween([c], penCells(seen!)) === gapBetween([c], penCells(unseen!)) && park.pens.every((p) => gapBetween([c], penCells(p)) >= gapBetween([c], penCells(seen!))))
+    expect(ties.length).toBeGreaterThan(0)
+    for (const c of ties) {
+      const at = commandAt(park, { ...IDLE_UI.cursor, tool: { tool: 'view', kind: 'platform' }, hover: c })
+      expect(at?.command).toMatchObject({ kind: 'placeView', pen: unseen!.id })
+    }
+  })
+
   test('found by a first-timer: the walk tool on the walk takes it back to there, so a loop can turn to a new pen', () => {
     const walk = build.park.walk
     const at = 3
@@ -372,7 +415,7 @@ describe('the builder view', () => {
     const afar = builderView({ ...build, park: { ...build.park, bunker: far, otherCenters: [build.park.bunker as SiteCell] } }, IDLE_UI.cursor, [])
     const lines = seatLines(afar, near)
     expect(lines[0]?.text).toMatch(/^Right next to the [a-z. ]+\? Risky, boss\./)
-    expect(lines.slice(1).every((l) => l.key.startsWith('defect:'))).toBe(true)
+    expect(lines).toHaveLength(1)
     expect(seatLines(near, afar)).toEqual([])
     expect(seatLines(near, near)).toEqual([])
     expect(lines.every((l) => !ROSTER.some((name) => l.text.includes(name)))).toBe(true)
