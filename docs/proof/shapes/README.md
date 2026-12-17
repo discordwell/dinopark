@@ -8,25 +8,25 @@ Both parks hold the same animals behind the same fences (a stegosaurus behind wi
 
 | | Linear | Sprawling |
 |---|---|---|
-| Tour, walking distance in cells (section 4, step 9) | 31 | 62 |
-| Tour, cells stepped through | 31 | 62 |
-| Turns along the tour | 11 | 20 |
+| Tour, walking distance in cells (section 4, step 9) | 34 | 63 |
+| Tour, cells stepped through | 34 | 63 |
+| Turns along the tour | 10 | 20 |
 | Relays | 5 | 5 |
 | Stations | 2 | 3 |
 | Fodder packs | 4 | 4 |
-| Distinct cells the tour crosses | 29 | 61 |
-| Tour bounding box, cells | 15 x 6 | 25 x 9 |
-| Share of the site inside that box | 15% | 38% |
-| Share of the site on the tour or beside it | 13% | 27% |
-| Farthest relay from the bunker door, cells | 10 | 14.3 |
+| Distinct cells the tour crosses | 32 | 62 |
+| Tour bounding box, cells | 15 x 9 | 25 x 9 |
+| Share of the site inside that box | 23% | 38% |
+| Share of the site on the tour or beside it | 15% | 28% |
+| Farthest relay from the bunker door, cells | 11.4 | 15.3 |
 | Public cells (walk, viewing points) | 27 | 56 |
 | Public cells on the tour or beside it (R20) | 23 (85%) | 38 (68%) |
-| Generator estimate, minutes | 27.2 | 41.5 |
-| The scripted breach, game clock | 11.2 min, escape | 16.2 min, escape |
-| Beat `door` reached at | 21 s | 25 s |
-| Beat `firstRelay` reached at | 214 s | 210 s |
-| Beat `midRoute` reached at | 453 s | 466 s |
-| Beat `strongpoint` reached at | 634 s | 963 s |
+| Generator estimate, minutes | 28.6 | 42 |
+| The scripted breach, game clock | 11.3 min, escape | 17.7 min, escape |
+| Beat `door` reached at | 22 s | 24 s |
+| Beat `firstRelay` reached at | 234 s | 209 s |
+| Beat `midRoute` reached at | 467 s | 464 s |
+| Beat `strongpoint` reached at | 660 s | 1048 s |
 
 The numbers come from `levelNumbers` in tools/shapes/numbers.ts; tools/shapes/shapes.test.ts fails if the two levels stop differing in them.
 
@@ -62,10 +62,10 @@ Linear:
   4 ........~~~~~.................
   5 ..............................
   6 ..............................
-  7 ............ssss..............
-  8 ...fff......ssss......^^^^^...
-  9 ..fffff.....ssss..............
- 10 ..fffff...+5ssss$+...K........
+  7 ............ssss.....K:+......
+  8 ...fff......ssss......:+^^^...
+  9 ..fffff.....ssss......:+......
+ 10 ..fffff...+5ssss$+....:+......
  11 ..fffff...$####4########......
  12 ...fff....+.##ddd2cccc+1......
  13 ..........###fddd#cccc...f....
@@ -90,8 +90,8 @@ Sprawling:
   6 ..............................
   7 ..........ssss................
   8 ...fff....ssss........^^^^^...
-  9 ..fffff..+ssss1++K.......cccc.
- 10 ..fffff++2ssss#.+:..$+++5cccc.
+  9 ..fffff..+ssss1+++K......cccc.
+ 10 ..fffff++2ssss#..::.$+++5cccc.
  11 ..fff####################cccc.
  12 ...ff#......fffff...+...#cccc.
  13 ...3##+.....ffffff..+...#f....

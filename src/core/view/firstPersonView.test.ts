@@ -7,8 +7,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
-import { EYES, WARNING } from '../data/look.ts'
+import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
+import { EYES, FOOTFALLS, STAMP, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -253,31 +253,33 @@ describe('the truce on screen', () => {
     expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
   })
 
-  test('R59, R61: a warned hunter stops feeding and watches you; the large one bares its teeth once as it warns', () => {
+  test('R55, R59, R61: a warned animal shows its warning (warn) from the moment it warns, standing or shadowing; a feeder keeps its heading', () => {
     const b = act.breach
     const near = { x: b.player.at.x + 12, z: b.player.at.z }
-    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: near, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
-    const clipOf = (actor: typeof raptor | typeof apex, attention: { state: 'warning' | 'ignoring'; seconds: number; by: 'sight' | 'relay' | null; noticed: number }) =>
-      keyed(breachView(withBreach({ actors: [actor], attention: [attention] }), []), `actor:${actor.id}`)
-    expect(clipOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0 })?.clip).toBe('eat')
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: near, facing: 0.7, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    type Seen = { state: 'warning' | 'ignoring'; seconds: number; by: 'sight' | 'relay' | 'companion' | null; noticed: number }
+    const viewOf = (actor: BreachAct['breach']['actors'][number], attention: Seen, patch: Partial<BreachAct['breach']> = {}) =>
+      keyed(breachView(withBreach({ actors: [{ ...actor, id: actorId(0) }], attention: [attention], ...patch }), []), 'actor:0')
+    const toYou = Math.atan2(b.player.at.x - near.x, b.player.at.z - near.z)
+    // Feeding, its sight clock at rest, it keeps the heading it came to its food with wherever you stand (art/truce).
+    const unnoticed: Seen = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
+    const feeding = viewOf(raptor, unnoticed)
+    expect(feeding?.clip).toBe('eat')
+    const elsewhere = viewOf(raptor, unnoticed, { player: { ...b.player, at: { x: b.player.at.x, z: b.player.at.z + 9 } } })
+    expect(elsewhere?.facing).toBeCloseTo(feeding!.facing)
     // R59: its sight clock running, it has looked up from its food and watches you before it warns.
-    expect(clipOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })?.clip).toBe('idle')
-    expect(clipOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })?.clip).toBe('idle')
+    expect(viewOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })).toMatchObject({ clip: 'idle', facing: expect.closeTo(toYou) })
+    expect(viewOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.2), facing: expect.closeTo(toYou) })
     const apex = { ...raptor, kind: 'tyrannosaurus' as const, pack: null, mode: 'rest' as const }
-    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'roar', clipTime: 0.5 })
-    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - WARNING.roarSeconds - 0.1, by: 'relay', noticed: 0 })?.clip).toBe('idle')
-    expect(clipOf(apex, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.3 })).toMatchObject({ clip: 'roar' })
-  })
-
-  // Found playing the owner's moment (2026-12-17): three warned compys standing at their mark walked on the spot.
-  test('R55: a shadowing animal walks while it closes on its mark from you and stands watching you there', () => {
-    const b = act.breach
-    const compy = (metres: number) => ({ id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + metres, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null })
-    const clip = (metres: number) => keyed(breachView(withBreach({ actors: [compy(metres)], attention: [{ state: 'warning', seconds: 0, by: 'companion', noticed: 0 }] }), []), 'actor:0')?.clip
-    expect(clip(COMPANION.shadowMetres)).toBe('idle')
-    expect(clip(COMPANION.shadowMetres + WARNING.standMetres / 2)).toBe('idle')
-    expect(clip(COMPANION.shadowMetres + 4)).toBe('walk')
-    expect(clip(COMPANION.shadowMetres - 4)).toBe('walk')
+    expect(viewOf(apex, { state: 'warning', seconds: TRUCE.wakeWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.5) })
+    // The companion's warning runs on its clock, so a pack shows it rising together, standing or shadowing; an attack keeps its own clip.
+    const compy = { ...raptor, kind: 'compy' as const, mode: 'stalk' as const }
+    const companion = { companion: { ...b.companion, seconds: COMPANION.warnSeconds + 0.3, stage: 'warning' as const } }
+    const byCompanion: Seen = { state: 'warning', seconds: 0, by: 'companion', noticed: 0 }
+    for (const c of [compy, { ...compy, mode: 'rest' as const }]) expect(viewOf(c, byCompanion, companion)).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.3) })
+    const pack = breachView(withBreach({ actors: [compy, { ...compy, id: actorId(1) }], attention: [byCompanion, byCompanion], ...companion }), [])
+    expect(keyed(pack, 'actor:1')?.clipTime).toBeCloseTo(keyed(pack, 'actor:0')!.clipTime)
+    expect(viewOf({ ...compy, mode: 'leap', timer: 0.1 }, byCompanion, companion)?.clip).toBe('leap')
   })
 
   test('R54, R59: the eyes of an animal on you: none while it feeds, pale while its sight clock runs, red once it warns, none turned away', () => {
@@ -291,7 +293,7 @@ describe('the truce on screen', () => {
     expect(warned.map((g) => g.kind)).toEqual(['marked', 'marked'])
     // At its head, on the side toward you, one either side of its snout.
     for (const g of warned) {
-      expect(g.at.y).toBeCloseTo(EYES.assets['animal.velociraptor'].watch[0])
+      expect(g.at.y).toBeCloseTo(EYES.assets['animal.velociraptor'].warn[1])
       expect(g.at.x).toBeLessThan(raptor.at.x)
     }
     expect(warned[0]!.at.z).not.toBeCloseTo(warned[1]!.at.z)
@@ -299,6 +301,12 @@ describe('the truce on screen', () => {
     expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'stalk', Math.PI / 2).map((g) => g.kind)).toEqual(['marked', 'marked'])
     expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'stalk', -Math.PI / 2)).toEqual([])
     expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'dead')).toEqual([])
+    // The diplodocus lowers its head into place as it warns: no eyes until it settles, then at its raised skull.
+    const diplo = { ...raptor, kind: 'diplodocus' as const, pack: null, mode: 'wander' as const, facing: -Math.PI / 2, at: { x: b.player.at.x + 20, z: b.player.at.z } }
+    const settled = (after: number) =>
+      breachView(withBreach({ actors: [diplo], attention: [{ state: 'warning', seconds: 0, by: 'companion', noticed: 0 }], companion: { ...b.companion, seconds: COMPANION.warnSeconds + after, stage: 'warning' } }), []).glints
+    expect(settled(EYES.assets['animal.diplodocus'].settleSeconds / 2)).toEqual([])
+    expect(settled(EYES.assets['animal.diplodocus'].settleSeconds + 0.1).map((g) => g.at.y)).toEqual([expect.closeTo(EYES.assets['animal.diplodocus'].warn[1]), expect.closeTo(EYES.assets['animal.diplodocus'].warn[1])])
   })
 
   test('R55, R59: a warned animal hisses again and again while it shadows you, each its own moment; a hiss is listed once per occurrence', () => {
@@ -331,6 +339,25 @@ describe('the truce on screen', () => {
     }
     expect(heard.map((k) => k.split(':')[1])).toEqual(['0', '2', '1'])
     expect(cues).toEqual(['animal.roar', 'animal.call', 'animal.call'])
+  })
+
+  test('R50: the diplodocus stamps as its swing ends, and its footfalls are heard near it', () => {
+    const b = act.breach
+    const diplo = { id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + 5, z: b.player.at.z }, facing: 0, mode: 'swing' as const, timer: LARGE.swingSeconds - 0.2, rounds: 1, pack: null, pen: null, cause: null }
+    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
+    expect(keyed(breachView(withBreach({ actors: [diplo], attention: [ignoring] }), []), 'actor:0')).toMatchObject({ clip: 'attack', clipTime: expect.closeTo((STAMP.clipSeconds * 0.2) / LARGE.swingSeconds) })
+    // The rules' swing is played across the stamp, so its foot lands as the swing ends however long it is.
+    expect(keyed(breachView(withBreach({ actors: [{ ...diplo, timer: 0 }], attention: [ignoring] }), []), 'actor:0')?.clipTime).toBeCloseTo(STAMP.clipSeconds)
+    const steps = (metres: number) => {
+      const keys = new Set<string>()
+      for (let tick = 0; tick < 90; tick++) {
+        const v = breachView(withBreach({ tick: tickOf(2000 + tick), actors: [{ ...diplo, mode: 'wander', at: { x: b.player.at.x + metres, z: b.player.at.z } }], attention: [ignoring] }), [])
+        for (const m of v.moments) if (m.cue.sound === 'animal.step') keys.add(m.key)
+      }
+      return keys.size
+    }
+    expect(steps(20)).toBeGreaterThanOrEqual(4)
+    expect(steps(FOOTFALLS['animal.diplodocus'].metres + 10)).toBe(0)
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {

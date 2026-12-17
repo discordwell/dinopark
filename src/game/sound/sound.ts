@@ -54,6 +54,8 @@ const TONES: Readonly<Record<SoundName, Tone>> = {
   'animal.charge': tone(60, 0.6, 'sawtooth', 90),
   // R55, R59: the warning the owner wrote, a hiss: breath through the teeth, rising then cut.
   'animal.hiss': tone(3200, 0.7, 'noise', 5200),
+  // R50: a footfall of something very large, felt more than heard.
+  'animal.step': tone(48, 0.35, 'sine', 30),
   'pack.chitter': tone(1800, 0.2, 'square', 2400),
   'member.shout': tone(350, 0.3, 'sawtooth', 280),
   'member.die': tone(260, 0.6, 'sawtooth', 90),
