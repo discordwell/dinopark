@@ -91,8 +91,8 @@ export const LEVEL_WORLD = {
  * farthest station is staffed. R74 (2026-12-17, "no park arms you at the door"): the first rifle is
  * at least `minWalkSeconds` of walking from the door, a step on the walk taking `secondsPerStep` (a
  * cell at walking pace). A staffed station nearer than that has no power until a relay comes on: the
- * relay for which the walk from the door to it and on to the station is the shortest that is at
- * least `minWalkSeconds` (or the longest there is); till then it is dark. One loose hunter pack (a
+ * relay for which the walk from the door to it, its hold (HOLDS.relaySeconds) and on to the station is
+ * the shortest that is at least `minWalkSeconds` (or the longest there is); till then it is dark. One loose hunter pack (a
  * velociraptor or dilophosaurus pack) feeds on the way to the first rifle (through that relay, where
  * the station waits for one) instead of at its relay: on the middle cell of that way, along the walk,
  * among those more than DOOR.clearCells from the door (R30), so the walk to the rifle crosses a

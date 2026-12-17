@@ -542,6 +542,11 @@ function nearLarge(level: BreachLevel, b: BreachState): Actor | null {
   return b.actors.find((a) => (a.mode === 'charge' || a.mode === 'swing') && distance(a.at, b.player.at) < BOT.flareLargeCells * level.cellWorldMetres) ?? null
 }
 
+/** R17: where a flare is still to be had: the strongpoint and each lit station you have not taken one from. */
+function flareSources(level: BreachLevel, b: BreachState): SiteCell[] {
+  return [level.strongpoint, ...level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)].filter((c) => !b.flaredStations.includes(c))
+}
+
 /** r93: the headline's gate, a flare into its pen, then hold use. */
 function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const { level, breach: b } = act
@@ -550,6 +555,12 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const pen = act.park.pens.find((x) => x.id === level.headline.pen)
   const cells = new Set(pen ? penCells(pen) : [])
   const away = distance(b.player.at, gate.at)
+  // r92: with nobody left to take the headline's blow, back to the strongpoint to choose again (found
+  // in round five: thrill-seeker seed 59 lost its last member on the contain walk and was taken by the
+  // gate on every reload for 200 minutes).
+  if (b.withYou.length === 0 && b.headline.lure === null) {
+    return walkTo(level, b, { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }, true, p)
+  }
   if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
     // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
     const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
@@ -561,7 +572,10 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
   })
   if (!lured) {
     if (b.flares === 0) {
-      const station = nearestRefuge(level, b, [level.strongpoint, ...level.stations.map((s) => s.cell)], p, false)
+      // A flare is in a lit station's locker or the strongpoint's, the first time you come in (R17);
+      // a dark one has none (found in round five: thrill-seeker seed 59 went for a flare to the dark
+      // station by the gate, came out empty-handed and was taken on the contain walk for 200 minutes).
+      const station = nearestRefuge(level, b, flareSources(level, b), p, false)
       return station ? walkTo(level, b, station, false, p) : IDLE_INPUT
     }
     // Throw into the pen: face its middle.
@@ -665,7 +679,8 @@ export function nextBreachStep(
   if (b.opening !== null) return out(openingInput(level, b, learned(profile, b.opening.deaths)))
 
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
-  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 ? atStrongpoint : 'escape' })
+  // r93 also needs a flare for the pen: with none in hand and none left to take, it escapes.
+  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
@@ -682,7 +697,10 @@ export function nextBreachStep(
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
   const sneakRound = (to: Goal): [SiteCell[], boolean] => [sneaking ? hunterCells(level, b).filter((c) => c !== to.cell && c !== here) : [], true]
-  if (b.player.underground !== null) return out(underground(level, b, mind.downAt))
+  // Where it went down this time: on the first tick under, the cell it stands in (found in round five:
+  // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
+  // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
+  if (b.player.underground !== null) return out(underground(level, b, downAt))
 
   if (reacting) {
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.

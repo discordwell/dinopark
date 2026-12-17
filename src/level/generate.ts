@@ -10,7 +10,7 @@ import type { BreachLevel, Cause, CellKind, LevelAnimal, LevelDraws, LevelPack, 
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE, TRUCE } from '../core/data/animals.ts'
-import { AMMO, DETAIL_BREACH, DOOR } from '../core/data/breach.ts'
+import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -418,6 +418,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // R60: the stations near the door are dark; the detail waits only at the others, or, when every
   // station is near, at the farthest. R74: one nearer than the first rifle's walk waits for a relay's power.
   const minSteps = FIRST_RIFLE.minWalkSeconds / FIRST_RIFLE.secondsPerStep
+  const holdSteps = HOLDS.relaySeconds / FIRST_RIFLE.secondsPerStep
   const far = reachable.filter((s) => walking(door, s) > FIRST_RIFLE.darkWithinSteps)
   const farthest = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)[0]
   const staffable = far.length > 0 ? far : farthest === undefined ? [] : [farthest]
@@ -534,7 +535,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const lit = lampsByRelay(grid, visited.map((c) => c.cell))
   const relays: LevelRelay[] = visited.map((c, i) => ({ id: relayId(i), cell: c.cell, view: c.view, pen: c.pen, kind: c.kind, lamps: lit[i] ?? [] }))
   const relayOf = new Map(visited.map((c, i) => [c, relays[i] as LevelRelay]))
-  const waypoints: TourWaypoint[] = tour.order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
   const thrillOf = new Map(visited.map((c, i) => [i, c.thrill]))
 
   // Step 11: packs (r78, r79).
@@ -593,8 +593,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
         if (hunterNear(a) !== hunterNear(b)) return hunterNear(a) ? 1 : -1
         const la = loop(a, station)
         const lb = loop(b, station)
-        const okA = la >= minSteps
-        const okB = lb >= minSteps
+        // The hold counts: the first rifle's walk is door to relay, its 45 s, and on to the station.
+        const okA = la + holdSteps >= minSteps
+        const okB = lb + holdSteps >= minSteps
         return okA !== okB ? (okA ? -1 : 1) : okA ? la - lb || a.id - b.id : lb - la || a.id - b.id
       })[0] ?? null
   const power = new Map(unpowered.flatMap((station) => {
@@ -643,8 +644,25 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // The roll call (r66, R5).
   const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf, [...power].map(([station, relay]) => ({ station, relay: relay.cell })))
 
-  const tourCells = tour.distance
-  const touredPublic = tour.covered
+  // R74: the tour takes a station waiting for a relay's power after that relay.
+  const order = [...tour.order]
+  for (const [station, relay] of power) {
+    const at = order.findIndex((o) => o.relay === null && o.cell === station)
+    const after = order.findIndex((o) => o.relay !== null && relayOf.get(o.relay)?.id === relay.id)
+    if (at < 0 || after < 0 || at > after) continue
+    const [moved] = order.splice(at, 1)
+    order.splice(after, 0, moved as (typeof order)[number])
+  }
+  let tourCells = 0
+  const walked: SiteCell[] = [door]
+  let from = door
+  for (const stop of [...order.map((o) => o.cell), strongpoint]) {
+    tourCells += walking(from, stop)
+    walked.push(...legCells(from, stop).slice(1))
+    from = stop
+  }
+  const touredPublic = coveredBy(walked)
+  const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
   const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
   const geometry = buildGeometry(park, grid, CELL_WORLD_METRES)
   return {
@@ -662,7 +680,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     territories,
     tunnels: site.tunnels,
     relays,
-    tour: { waypoints, cells: tour.cells },
+    tour: { waypoints, cells: walked },
     packs,
     strikeDistances: [...draws.strikeDistances],
     memberRolls: [...draws.memberRolls],

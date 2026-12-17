@@ -5,6 +5,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { relayId, seedOf } from '../ids.ts'
 import { FIRST_RIFLE } from '../data/level.ts'
+import { HOLDS } from '../data/breach.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -81,8 +82,10 @@ describe('R74: no park arms you at the door', () => {
     const relay = level.relays.find((r) => r.id === staffed[0]?.poweredBy)
     expect(relay).toBeDefined()
     const steps = (a: number, b: number) => Math.abs((a % 30) - (b % 30)) + Math.abs(Math.floor(a / 30) - Math.floor(b / 30))
-    // At least the walk, as the crow flies on the grid (the generator measures it along the ground).
-    expect(steps(level.door, relay!.cell) + steps(relay!.cell, staffed[0]!.cell)).toBeGreaterThanOrEqual(Math.floor(FIRST_RIFLE.minWalkSeconds / FIRST_RIFLE.secondsPerStep) - 1)
+    // At least the walk with the relay's hold, the cells counted on the grid (the generator measures
+    // them along the ground, where a step off the path costs more).
+    const seconds = (steps(level.door, relay!.cell) + steps(relay!.cell, staffed[0]!.cell)) * FIRST_RIFLE.secondsPerStep + HOLDS.relaySeconds
+    expect(seconds).toBeGreaterThanOrEqual(FIRST_RIFLE.minWalkSeconds - 2 * FIRST_RIFLE.secondsPerStep)
     expect(level.rollCall.some((l) => l.startsWith('No power') && l.includes(`(${relay!.cell % 30}, ${Math.floor(relay!.cell / 30)})`))).toBe(true)
   })
 })

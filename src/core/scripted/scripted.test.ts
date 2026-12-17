@@ -62,16 +62,17 @@ function sectionNine() {
     act,
     [
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves and gives nothing
-      { kind: 'goTo', cell: cell(10, 11) }, // beat 2: west along the walk, short of the dilophosaurus pack at (9,11) (R60)
-      { kind: 'goTo', cell: cell(10, 10) }, // round it, out of its sight in the dark (R59)
+      { kind: 'restore', relay: relayAt(12, 11) }, // beat 2, R74: unarmed, the relay that powers the west station
+      { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen, two cells from the dilophosaurus pack at (9,10)
+      { kind: 'goTo', cell: cell(11, 7) }, // round it, out of its sight in the dark (R59)
+      { kind: 'goTo', cell: cell(9, 7) },
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
-      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 1, its packs and the dilophosaurus pack woken
+      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 0, the dilophosaurus pack shot from the station's door
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
-      { kind: 'restore', relay: relayAt(12, 11) }, // beat 5: relay 2, through the stegosaurus's ground; the strike at 12
-      { kind: 'restore', relay: relayAt(13, 11) }, // beat 6: relay 3
-      { kind: 'restore', relay: relayAt(15, 12) }, // beat 7: relay 5
-      { kind: 'restore', relay: relayAt(21, 12) }, // beat 8: relay 4, the glass tunnel's, at its mouth (R29)
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: the call at 12, the strike at 15 ends at the dark station
+      { kind: 'restore', relay: relayAt(13, 11) }, // beat 5: the call at 9; the strike at 12 loses you
+      { kind: 'restore', relay: relayAt(21, 12) }, // beat 6: the glass tunnel's, at its mouth (R29); the strike at 15 loses you
+      { kind: 'restore', relay: relayAt(15, 12) }, // beat 7
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 8: back to the dark station
     ],
     15 * 60 * TICK_HZ,
   )
@@ -83,7 +84,8 @@ describe("section 9's paper playtest", () => {
   // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
-  // station by the door is dark. The script walks round the pack in the dark, unarmed, as R59 allows.
+  // station by the door is dark. R74: the west station has no power until relay (12,11) is on, so
+  // the script holds it unarmed first, then walks round the pack in the dark, as R59 allows.
   // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
   // nobody dies. R62: it walks off the companion clock as the skilled player does.
@@ -231,6 +233,20 @@ describe('runs that once never ended before the first rifle', () => {
       const run = runToEnd({ seed: seedOf(22), persona, maxInputs: 400_000, profile: 'firstTimer' })
       expect(run.ended, `${persona}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, persona).toBeLessThan(10)
+    }
+  }, 240_000)
+})
+
+// Found by play in round five after R74: twist-aware seed 15's first-timer went down a keeper tunnel
+// and up again at one hatch for 200 minutes (on the first tick under it forgot where it went down and
+// took the end it faced); thrill-seeker seed 59's skilled player lost its last member on the contain
+// walk, went for a flare to a dark station that has none, and was taken by the gate on every reload.
+describe('runs that once never ended after R74', () => {
+  it('twist-aware seed 15 (first-timer) and thrill-seeker seed 59 (skilled) end', () => {
+    for (const [persona, seed, profile] of [['twistAware', 15, 'firstTimer'], ['thrillSeeker', 59, 'skilled']] as const) {
+      const run = runToEnd({ seed: seedOf(seed), persona, maxInputs: 400_000, profile })
+      expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
   }, 240_000)
 })

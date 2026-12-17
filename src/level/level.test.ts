@@ -206,18 +206,21 @@ describe("section 9's level", () => {
     for (const name of ['Okafor', 'Dana', 'Reyes', 'Marsh', 'Abara', 'Lindqvist']) expect(text).toContain(name)
   })
 
-  // Section 9: six relays (R20: every moment), the west station first, 11 packs ($720M: four crowd
+  // Section 9: six relays (R20: every moment), the west station after relay (12,11), 11 packs ($720M: four crowd
   // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
-  test('relays in tour order, the west station first, packs by r78 and r79 (R20: all six moments)', () => {
+  test('relays in tour order, the west station after its power, packs by r78 and r79 (R20: all six moments)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
     expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
     expect(inOrder.map((r) => r.kind)).toEqual(['moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
     // R30: relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
-    // R60: the dilophosaurus pack feeds on the walk to the first rifle, at (9,11), not at its relay.
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([2, 0, 0, 0, 4, 4])
-    expect(l.packs.filter((p) => p.cell === cell(9, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
+    // R60, R74: the west station (9,8) waits for relay (12,11)'s power, and the dilophosaurus pack
+    // feeds on the way through it, at relay 0's cell (9,10), out of (12,11)'s earshot.
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([3, 0, 0, 0, 4, 4])
+    expect(l.packs.filter((p) => p.cell === cell(9, 10)).map((p) => p.species)).toContain('dilophosaurus')
+    expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[1]?.id)
+    // R74: the tour reaches a powered station only after the relay that powers it.
+    expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { relay: inOrder[1]?.id }, { station: cell(9, 8) }])
     expect(l.packs).toHaveLength(11)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
