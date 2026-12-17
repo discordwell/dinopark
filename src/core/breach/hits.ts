@@ -3,16 +3,45 @@
  * you, who stops the threat and dies 65% (fodder) or 85% (large, headline) of the time; with no
  * member, the player dies and reloads.
  */
-import type { AnimalTickResult, BreachEvent, BreachState } from '../../contract/breach.ts'
+import type { AnimalTickResult, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { todo } from '../todo.ts'
+import { DETAIL_BREACH } from '../data/breach.ts'
 
 /** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
 export function resolveHits(state: BreachState, level: BreachLevel, hits: AnimalTickResult['hits']): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
-  return todo('breach-core: resolveHits')
+  let next = state
+  const events: BreachEvent[] = []
+  for (const landing of hits) {
+    // r84: the member who has been with you longest takes it.
+    const member = next.withYou[0]
+    if (member === undefined) {
+      // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
+      events.push({ kind: 'hit', hit, by: landing.by })
+      return { state: { ...next, hits: [...next.hits, hit] }, events }
+    }
+    const n = next.hits.filter((h) => h.takenBy !== 'player').length
+    // With no rolls drawn (n % 0 is NaN) the member dies.
+    const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
+    const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
+    const died = roll < chance
+    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died }
+    events.push({ kind: 'hit', hit, by: landing.by })
+    next = {
+      ...next,
+      hits: [...next.hits, hit],
+      withYou: died ? next.withYou.slice(1) : next.withYou,
+      dead: died ? [...next.dead, member] : next.dead,
+    }
+  }
+  return { state: next, events }
 }
+
+/** Whether a hit list ends in the player's death. */
+export const playerDied = (before: BreachState, after: BreachState): boolean =>
+  after.hits.slice(before.hits.length).some((h) => h.takenBy === 'player')
 
 /** r86: restore the save (the snapshot whole), keep hits and add a reload. */
 export function reload(state: BreachState): BreachState {
-  return todo('breach-core: reload')
+  return { ...state, ...state.save.snapshot, reloads: state.reloads + 1, holding: null }
 }

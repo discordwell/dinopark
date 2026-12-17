@@ -3,7 +3,7 @@
  * cells; speeds are world metres a second. Numbers marked [contract J] are the contract's
  * judgment for the walked world where the document gives none; the referee may change any of them.
  */
-import type { SpeciesId } from '../../contract/park.ts'
+import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
 
 /** r62 to r65 and table 3.5's cull note. */
 export const DETAIL_BREACH = {
@@ -26,7 +26,20 @@ export const AMMO = {
   /** [contract J] */
   fireSeconds: 0.3,
   rangeCells: 3,
+  /** [contract J] r82: a flare lands this far ahead where you look, or at the first wall. */
+  flareThrowMetres: 12,
 } as const
+
+/** [contract J] How wide a target the rifle's ray meets, world metres, by what the actor is. */
+export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
+  compy: 0.4,
+  dilophosaurus: 0.7,
+  velociraptor: 0.7,
+  gallimimus: 0.9,
+  stegosaurus: 2,
+  triceratops: 2,
+  tyrannosaurus: 2.2,
+}
 
 /** r80 */
 export const PLAYER = {
@@ -41,6 +54,10 @@ export const PLAYER = {
   eyeHeight: 1.65,
   useRangeMetres: 3,
   sprintRecoverPerSecond: 1,
+  /** [contract J] Looking up or down stops short of straight up or down. */
+  pitchLimit: 1.4,
+  /** [contract J] World metres between footstep sounds. */
+  strideMetres: 0.8,
 } as const
 
 /** r77, r93 */
