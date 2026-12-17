@@ -66,7 +66,7 @@ function plate(rig: AnimalRig, spine: Weight, z: number, y: number, s: number, h
 export const stegosaurus = specimen(
   'animal.stegosaurus',
   [2.25, 4.15, 8.15],
-  { idle: 5.1, graze: 5.8, walk: 2.72, run: 1.27, attack: 1.95, stunned: 3.7, death: 3.15 },
+  { idle: 5.1, roar: 2.6, eat: 5.8, walk: 2.72, run: 1.27, attack: 1.95, stunned: 3.7, death: 3.15 },
   (rig) => {
     const { joint, loft, oval, sweep } = rig
     const hip = joint([0, 2.6, 0]),
@@ -235,7 +235,8 @@ export const stegosaurus = specimen(
     return { materials, pose(bones, clip, u) {
       const a = u * tau,
         walk = Number(clip === 'walk'), run = Number(clip === 'run'),
-        graze = Number(clip === 'graze')
+        graze = Number(clip === 'eat')
+      const call = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
       const asleep = Number(clip === 'stunned'),
         dead = clip === 'death' ? smooth((u - 0.05) / 0.43) : 0
       const attack = Number(clip === 'attack')
@@ -262,16 +263,16 @@ export const stegosaurus = specimen(
       )
       bones[chest]!.rotation.set(0.035 * breath + 0.12 * graze + 0.11 * asleep, 0.23 * lash, 0)
       bones[neck]!.rotation.set(
-        0.03 * breath + 0.38 * graze + +.047*dead - 0.04 * asleep - 0.29 * lash,
+        -.47 * call + 0.03 * breath + 0.38 * graze + +.047*dead - 0.04 * asleep - 0.29 * lash,
         0.13 * breath + 0.51 * lash + 0-.13 * dead + .68 * asleep,
         0,
       )
       bones[head]!.rotation.set(
-        0.044 * rock + 0.22 * graze - 0.16 * lash,
+        -.30 * call + 0.044 * rock + 0.22 * graze - 0.16 * lash,
         0.12 * breath + 0.4 * lash + 0.16 * dead,
         -0.09 * lash - .42 * asleep,
       )
-      bones[jaw]!.rotation.x = 0.022 + graze * (0.09 + 0.077 * Math.cos(3 * a)) + 0.07 * dead
+      bones[jaw]!.rotation.x = .72 * call + 0.022 + graze * (0.09 + 0.077 * Math.cos(3 * a)) + 0.07 * dead
       for (const [i, b] of [tail1, tail2, tail3].entries()) {
         const wave = Math.sin(a - i * 0.69) * (1 - dead)
         bones[b]!.rotation.set(
