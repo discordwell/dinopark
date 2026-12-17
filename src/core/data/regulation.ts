@@ -14,4 +14,10 @@ export const PLACEMENT = {
   /** r41 */
   strongpointMinCellsFromBunker: 10,
   strongpointMaxCellsFromWalk: 10,
+  /**
+   * r9: the buildings a pen may not touch. The bunker and stations are left out because section 8's
+   * maps stand them against pen fences (the thrill-seeker's bunker and both its stations touch the
+   * stegosaurus pen). "Touch" is sharing a side.
+   */
+  penKeepsClearOf: ['visitorCenter', 'lab', 'strongpoint'],
 } as const

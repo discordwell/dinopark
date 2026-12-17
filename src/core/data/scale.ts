@@ -11,6 +11,29 @@ export const SITE = {
   cellPaperMetres: 50,
 } as const
 
+/**
+ * Rule 2: what the map seed draws on the site. One river runs west to east through the northern
+ * rows, two ridges and four forest patches stand anywhere dry, and the southern rows stay free of
+ * water so the visitor center always fits on the south edge (r4). [J]
+ */
+export const TERRAIN = {
+  rivers: 1,
+  /** The rows the river may wander between. */
+  riverMinRow: 1,
+  riverMaxRow: 6,
+  /** Chance per column that the river steps one row north or south. */
+  riverBendChance: 0.35,
+  ridges: 2,
+  ridgeMinCells: 4,
+  ridgeMaxCells: 7,
+  forests: 4,
+  /** A forest patch is the cells within this many cells (straight line) of its centre. */
+  forestMinRadius: 1.2,
+  forestMaxRadius: 2.3,
+  /** The southern rows that never hold water. */
+  drySouthRows: 2,
+} as const
+
 /** Metres of the walked world per site cell. */
 export const CELL_WORLD_METRES = 24
 
