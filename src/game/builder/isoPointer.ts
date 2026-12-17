@@ -21,6 +21,8 @@ export interface IsoPointer {
   hover(): Hover | null
   /** Looks at `target`, zoomed in to `step` or closer. */
   focus(target: Vec2, step: number): void
+  /** Shows exactly `view` (kept on the site). */
+  show(view: IsoView): void
   dispose(): void
 }
 
@@ -236,6 +238,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     focus(target, step) {
       show({ target, step: Math.min(view.step, step) })
     },
+    show,
     dispose() {
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)

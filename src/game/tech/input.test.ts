@@ -106,3 +106,19 @@ describe('input', () => {
     expect(input.take().moveZ).toBe(0)
   })
 })
+
+describe('the map key', () => {
+  it('R42, R56: M or Tab held is the map up for the rules, released it is down; an injected hold does the same', () => {
+    const input = createInput()
+    expect(input.take().map).toBeUndefined()
+    input.press('KeyM', false)
+    expect(input.take().map).toBe(true)
+    input.release('KeyM')
+    input.press('Tab', false)
+    expect(input.take().map).toBe(true)
+    input.release('Tab')
+    expect(input.take().map).toBeUndefined()
+    input.act({ map: true })
+    expect(input.take().map).toBe(true)
+  })
+})

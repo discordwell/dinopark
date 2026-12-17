@@ -111,7 +111,8 @@ await driveBuild(3 * 3600, async (page, url) => {
           // Off the site, so no cell is highlighted under the pointer.
           await page.mouse.move(4, 4)
         }
-        await page.evaluate(() => window.__dino!.step(0))
+        // The map is up in the hands once the rules have seen M held; 4.2 s shows its circle closing on you (R56).
+        await page.evaluate((s) => window.__dino!.step(s), frame.map ? 4.2 : 0)
       }
       const png = await page.screenshot({ path: file, timeout: 300_000 })
       if (frame.map) await page.keyboard.up('KeyM')

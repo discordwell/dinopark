@@ -70,7 +70,8 @@ await driveBuild(3600, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     if (f.map) await page.keyboard.down('KeyM')
     if (f.eye) await page.evaluate((eye) => ((window as unknown as { __fpEye?: unknown }).__fpEye = eye), f.eye)
-    await page.evaluate(() => window.__dino!.step(0))
+    // The map is up in the hands once the rules have seen M held; 4.2 s shows its circle closing on you (R56).
+    await page.evaluate((s) => window.__dino!.step(s), f.map ? 4.2 : 0)
     await page.screenshot({ path: join(out, `${f.name}.png`), timeout: 300_000 })
     if (f.map) await page.keyboard.up('KeyM')
     const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)

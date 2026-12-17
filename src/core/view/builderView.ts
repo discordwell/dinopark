@@ -10,7 +10,7 @@ import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate } from '../../contract/ratings.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { BONUS, MONEY, PEN_FACTS } from '../data/economy.ts'
@@ -66,35 +66,77 @@ const buildingAsset = (kind: BuildingKind): AssetName => PARTS[BUILDING_PART[kin
 
 const BUILDING_CLIP = { visitorCenter: null, lab: null, bunker: 'closed', strongpoint: 'closed' } as const
 
-/** The four fence sides of a pen as spans, and its gate on the edge that faces the walk (r12, r13). */
+/** The pen's number as its gate and ground print it, 1 to 99: its id counted from one (the breach's gate shows the same). */
+export const penNumber = (pen: PenId): number => (pen % 99) + 1
+
+/** The side of a pen its gate stands on, and which cell along that side (counted from the low corner) the gate cell faces. */
+export interface GateSide {
+  readonly side: Side
+  readonly along: number
+}
+
+type Side = 'north' | 'east' | 'south' | 'west'
+
+/** Where the gate cell `gate` touches the pen: the side it is on and the pen cell it faces along that side. */
+export function gateSide(pen: ParkState['pens'][number], gate: SiteCell): GateSide | null {
+  const n = penSide(pen)
+  const dx = cellX(gate) - cellX(pen.corner)
+  const dy = cellY(gate) - cellY(pen.corner)
+  if (dy === -1 && dx >= 0 && dx < n) return { side: 'north', along: dx }
+  if (dy === n && dx >= 0 && dx < n) return { side: 'south', along: dx }
+  if (dx === -1 && dy >= 0 && dy < n) return { side: 'west', along: dy }
+  if (dx === n && dy >= 0 && dy < n) return { side: 'east', along: dy }
+  return null
+}
+
+/** Each side's outward facing (an asset's +Z front turned out of the pen) and how to walk along it from the low corner. */
+const SIDE_LAY: Readonly<Record<Side, { readonly facing: number; readonly start: (x0: number, z0: number, span: number) => readonly [number, number]; readonly along: readonly [number, number] }>> = {
+  north: { facing: Math.PI, start: (x0, z0) => [x0, z0], along: [1, 0] },
+  south: { facing: 0, start: (x0, z0, span) => [x0, z0 + span], along: [1, 0] },
+  west: { facing: -Math.PI / 2, start: (x0, z0) => [x0, z0], along: [0, 1] },
+  east: { facing: Math.PI / 2, start: (x0, z0, span) => [x0 + span, z0], along: [0, 1] },
+}
+
+/**
+ * A pen as the picked look lays one (brochure.md, "Grid conventions"): its paddock ground stretched
+ * over the square, fences in bays along each side (r12, r13), and on the side that faces the walk the
+ * gate in place of the middle bay of the cell the gate cell touches; gate and ground print the pen's number.
+ */
 function penEntities(pen: ParkState['pens'][number], gate: SiteCell, tint: EntityView['tint']): EntityView[] {
   const side = penSide(pen)
   const x0 = cellX(pen.corner) * M
   const z0 = cellY(pen.corner) * M
   const span = side * M
   const fence = FENCES[pen.tier].asset
+  const bay = assetSpec(fence).size[0]
+  const baysPerCell = Math.round(M / bay)
+  const number = penNumber(pen.id)
   const out: EntityView[] = []
-  const cells = penCells(pen)
-  const mid = centreOf(cells)
-  out.push(entity(`pen:${pen.id}:ground`, 'ground.pen', v3(mid.x, LAYER.pen, mid.z), { scale: span / assetSpec('ground.pen').size[0], tint }))
-  const sides = [
-    ['n', v3(x0 + span / 2, 0, z0), 0],
-    ['s', v3(x0 + span / 2, 0, z0 + span), 0],
-    ['w', v3(x0, 0, z0 + span / 2), Math.PI / 2],
-    ['e', v3(x0 + span, 0, z0 + span / 2), Math.PI / 2],
-  ] as const
-  // By day an electric fence is live.
-  const clip = fence === 'fence.electric' ? 'on' : null
-  for (const [name, at, facing] of sides) out.push(entity(`pen:${pen.id}:fence:${name}`, fence, at, { facing, length: span, tint, clip }))
-  // The gate stands on the fence between the gate cell and the pen cell beside it.
-  const inside = neighbours(gate).find((n) => cells.includes(n))
-  if (inside !== undefined) {
-    const a = cellCentreWorld(gate, M)
-    const b = cellCentreWorld(inside, M)
-    const facing = cellX(gate) === cellX(inside) ? 0 : Math.PI / 2
-    out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing, clip: 'closed', tint }))
+  const mid = centreOf(penCells(pen))
+  const gd = assetSpec('ground.pen').size[2]
+  out.push(entity(`pen:${pen.id}:ground`, 'ground.pen', v3(mid.x, LAYER.pen, mid.z), { length: span, scale: span / gd, tint, variant: number }))
+  const door = gateSide(pen, gate)
+  for (const name of ['north', 'east', 'south', 'west'] as const) {
+    const lay = SIDE_LAY[name]
+    const [sx, sz] = lay.start(x0, z0, span)
+    const [ax, az] = lay.along
+    const at = (metres: number) => v3(sx + ax * metres, 0, sz + az * metres)
+    // A run of bays from `a` to `b` metres along the side, still, so its bays are laid whole and shared.
+    const run = (key: string, a: number, b: number) => {
+      if (b - a < bay / 2) return
+      out.push(entity(`pen:${pen.id}:fence:${name}${key}`, fence, at((a + b) / 2), { facing: lay.facing, length: b - a, tint }))
+    }
+    if (door?.side !== name) {
+      run('', 0, span)
+      continue
+    }
+    const gateBay = door.along * baysPerCell + Math.floor(baysPerCell / 2)
+    run(':a', 0, gateBay * bay)
+    run(':b', (gateBay + 1) * bay, span)
+    out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', at((gateBay + 0.5) * bay), { facing: lay.facing, clip: 'closed', tint, variant: number }))
   }
-  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint, scale: TOP_DOWN.animalScale }))
+  // Life size: the plan grows it with the view, as it does the guests, so it reads at every zoom.
+  out.push(entity(`pen:${pen.id}:animal`, SPECIES[pen.species].asset, mid, { clip: 'idle', tint }))
   return out
 }
 
@@ -120,14 +162,19 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
 }
 
 const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
+/** A tree's colourway: green in turn, and now and then the look's orange crown (variant 2) as an accent. */
+const treeVariant = (roll: number, i: number): number => (roll < PLAN_LOOK.orangeTreeShare ? 2 : i % 2)
+
+/** The woods beyond the site: canopy only. */
+const CANOPY = ['plant.sea-almond', 'plant.sea-almond', 'plant.areca'] as const satisfies readonly AssetName[]
 
 /** Trees on a forest cell, placed by a stream named by the cell, so the same seed grows the same forest. */
-function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint']): EntityView[] {
+function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], count: number): EntityView[] {
   const rng = createRng(seed).fork(`builder-trees:${cell}`)
-  return Array.from({ length: TOP_DOWN.treesPerForestCell }, (_, i) => {
+  return Array.from({ length: count }, (_, i) => {
     const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
     const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
-    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.5 * rng.next(), tint })
+    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: PLAN_LOOK.forestTreeScale[0] + (PLAN_LOOK.forestTreeScale[1] - PLAN_LOOK.forestTreeScale[0]) * rng.next(), tint, variant: treeVariant(rng.next(), i) })
   })
 }
 
@@ -147,8 +194,94 @@ export function surroundTrees(seed: number, tint: EntityView['tint']): EntityVie
       for (let k = 0; k < treesPerCell; k++) {
         const x = (i + 0.1 + 0.8 * rng.next()) * M
         const z = (j + 0.1 + 0.8 * rng.next()) * M
-        out.push(entity(`surround:${i}:${j}:${k}`, FOREST_TREES[(i + j + k) & 3]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.6 * rng.next(), tint }))
+        const [lo, hi] = PLAN_LOOK.surround.scale
+        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: lo + (hi - lo) * rng.next(), tint, variant: treeVariant(rng.next(), k) }))
       }
+    }
+  }
+  return out
+}
+
+/** The look's walk tile masks (brochure.md, "Grid conventions"): an 8 m walk joining north 1, east 2, south 4, west 8. */
+const MASK = { north: 1, east: 2, south: 4, west: 8 } as const
+const STEP_OF: Readonly<Record<keyof typeof MASK, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
+
+/**
+ * Each walk cell's tile mask: the sides on which it joins more walk, the visitor center (where the
+ * walk starts and ends), a viewing point or a station. A cell that joins nothing is a whole paved square (0).
+ */
+export function walkMasks(park: ParkState): Map<SiteCell, number> {
+  const joins = new Set<SiteCell>([...park.walk, ...buildingCells('visitorCenter', park.visitorCenter), ...park.stations])
+  for (const v of park.views) if (v.kind !== 'glass') for (const c of v.cells) joins.add(c)
+  return new Map(park.walk.map((c) => [c, joinMask(c, joins)]))
+}
+
+/** The sides on which `c` meets a cell of `joins`, as the look's tiles take them (north 1, east 2, south 4, west 8). */
+function joinMask(c: SiteCell, joins: ReadonlySet<SiteCell>): number {
+  let mask = 0
+  for (const side of ['north', 'east', 'south', 'west'] as const) {
+    const n = cellAt(cellX(c) + STEP_OF[side][0], cellY(c) + STEP_OF[side][1])
+    if (n !== null && joins.has(n)) mask |= MASK[side]
+  }
+  return mask
+}
+
+/** Each water and ridge cell's tile mask: the sides on which it meets more of the same, so a run reads as one river or one bluff. */
+export function terrainMasks(park: ParkState): Map<SiteCell, number> {
+  const of = { water: new Set<SiteCell>(), ridge: new Set<SiteCell>() }
+  park.terrain.forEach((t, i) => {
+    if (t === 'water' || t === 'ridge') of[t].add(i as SiteCell)
+  })
+  const out = new Map<SiteCell, number>()
+  for (const cells of Object.values(of)) for (const c of cells) out.set(c, joinMask(c, cells))
+  return out
+}
+
+/**
+ * What the look plants along a walk (drawn only, seeded by the map): a lamp beside each straight
+ * run, flowers at the paving's edge, and now and then a tree on the open ground beside it. A tree
+ * stands only on a cell that is open ground now, so building there clears it.
+ */
+function walkDressing(park: ParkState, masks: ReadonlyMap<SiteCell, number>, tint: EntityView['tint']): EntityView[] {
+  const out: EntityView[] = []
+  const d = PLAN_LOOK.walkDressing
+  const taken = new Set<SiteCell>([...park.walk, ...park.stations, ...park.pens.flatMap(penCells), ...park.views.flatMap((v) => v.cells)])
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const corner = park[kind]
+    if (corner !== null) for (const c of buildingCells(kind, corner)) taken.add(c)
+  }
+  for (const [cell, mask] of masks) {
+    const rng = createRng(park.mapSeed).fork(`walk-dress:${cell}`)
+    const c = cellCentreWorld(cell, M)
+    const alongX = mask === (MASK.east | MASK.west)
+    const alongZ = mask === (MASK.north | MASK.south)
+    if (alongX || alongZ) {
+      // Lamps alternate sides down a straight run; flowers line both edges.
+      const side = (cellX(cell) + cellY(cell)) % 2 === 0 ? 1 : -1
+      const [lx, lz] = alongX ? [0, side * d.lampOffset] : [side * d.lampOffset, 0]
+      out.push(entity(`walk:${cell}:lamp`, 'prop.lamp', v3(c.x + lx, 0, c.z + lz), { facing: alongX ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2, tint }))
+      for (const edge of [-1, 1]) {
+        for (let k = 0; k < d.flowersPerEdge; k++) {
+          const t = (k + 0.5) / d.flowersPerEdge - 0.5 + (rng.next() - 0.5) * 0.08
+          const [fx, fz] = alongX ? [t * M, edge * d.flowerOffset] : [edge * d.flowerOffset, t * M]
+          out.push(entity(`walk:${cell}:flower:${edge}:${k}`, 'plant.rosette', v3(c.x + fx, 0, c.z + fz), { facing: rng.next() * 2 * Math.PI, scale: d.flowerScale, tint, variant: 1 + (k % 3) }))
+        }
+      }
+    }
+    // A tree on the open ground beside the walk, near its edge.
+    for (const side of ['north', 'east', 'south', 'west'] as const) {
+      if ((mask & MASK[side]) !== 0 || rng.next() > d.treeChance) continue
+      const n = cellAt(cellX(cell) + STEP_OF[side][0], cellY(cell) + STEP_OF[side][1])
+      if (n === null || taken.has(n) || park.terrain[n] !== 'open') continue
+      const [sx, sz] = STEP_OF[side]
+      const out_ = M / 2 + d.treeBeyond[0] + rng.next() * (d.treeBeyond[1] - d.treeBeyond[0])
+      const across = (rng.next() - 0.5) * M * 0.7
+      const x = c.x + sx * out_ + (sz !== 0 ? across : 0)
+      const z = c.z + sz * out_ + (sx !== 0 ? across : 0)
+      const palm = rng.next() < d.palmShare
+      const scale = d.treeScale[0] + rng.next() * (d.treeScale[1] - d.treeScale[0])
+      out.push(entity(`walk:${cell}:tree:${side}`, palm ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: treeVariant(rng.next(), cellX(cell)) }))
+      out.push(entity(`walk:${cell}:tree:${side}:foot`, 'plant.rosette', v3(x + 0.87 * scale, 0, z + 0.46 * scale), { scale, tint, variant: Math.floor(rng.next() * 4) }))
     }
   }
   return out
@@ -166,29 +299,43 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
   out.push(...surroundTrees(park.mapSeed, tint))
+  const penned = new Set(park.pens.flatMap(penCells))
+  const terrainMask = terrainMasks(park)
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
-    // A forest is its trees on the lawn, as the picked look draws woods; the dark forest-floor tile is for eye level.
-    if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint))
-    else out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
+    if (t !== 'forest') {
+      out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint, variant: terrainMask.get(c) ?? 0 }))
+      return
+    }
+    // A forest is its floor (shade, as the look draws it) and its trees; inside a pen the paddock's ground and one tree.
+    if (!penned.has(c)) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z), { tint }))
+    out.push(...forestTrees(park.mapSeed, c, tint, penned.has(c) ? PLAN_LOOK.treesPerPenForestCell : TOP_DOWN.treesPerForestCell))
   })
 
   const facts = allPenFacts(park, risk)
   for (const pen of park.pens) out.push(...penEntities(pen, facts.get(pen.id)?.gate ?? pen.corner, tint))
 
   const walk = new Set(park.walk)
+  const masks = walkMasks(park)
   for (const c of walk) {
     const w = cellCentreWorld(c, M)
-    out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { tint }))
+    out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { tint, variant: masks.get(c) ?? 0 }))
   }
+  out.push(...walkDressing(park, masks, tint))
 
-  const roads = new Set<SiteCell>()
-  for (const road of serviceRoads(park).values()) for (const c of road) if (!walk.has(c)) roads.add(c)
-  for (const c of roads) {
+  // A service road strip runs along its own z: turned to lie along the road through each cell.
+  const roads = new Map<SiteCell, number>()
+  for (const road of serviceRoads(park).values()) {
+    road.forEach((c, i) => {
+      const next = road[i + 1] ?? road[i - 1] ?? c
+      if (!walk.has(c) && !roads.has(c)) roads.set(c, cellX(next) !== cellX(c) ? Math.PI / 2 : 0)
+    })
+  }
+  for (const [c, facing] of roads) {
     const w = cellCentreWorld(c, M)
-    out.push(entity(`road:${c}`, 'ground.service-road', v3(w.x, LAYER.road, w.z), { tint }))
+    out.push(entity(`road:${c}`, 'ground.service-road', v3(w.x, LAYER.road, w.z), { tint, facing }))
   }
 
   for (const view of park.views) {
@@ -237,6 +384,37 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     }
   }
   return out
+}
+
+/**
+ * The ground the view opens on: every cell something stands on (buildings, pens, the walk, viewing
+ * points, stations) and PLAN_LOOK.openingRoomCells of ground round them, kept on the site.
+ */
+export function openingGround(park: ParkState): GroundBox {
+  const cells: SiteCell[] = [...park.walk, ...park.stations, ...park.views.flatMap((v) => v.cells), ...park.pens.flatMap(penCells)]
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const corner = park[kind]
+    if (corner !== null) cells.push(...buildingCells(kind, corner))
+  }
+  if (cells.length === 0) return { min: { x: 0, z: 0 }, max: { x: SITE.width * M, z: SITE.height * M } }
+  const room = park.pens.length === 0 ? PLAN_LOOK.openingRoomCells.beforePens : PLAN_LOOK.openingRoomCells.withPens
+  const xs = cells.map(cellX)
+  const ys = cells.map(cellY)
+  return {
+    min: { x: Math.max(0, Math.min(...xs) - room) * M, z: Math.max(0, Math.min(...ys) - room) * M },
+    max: { x: Math.min(SITE.width, Math.max(...xs) + 1 + room) * M, z: Math.min(SITE.height, Math.max(...ys) + 1 + room) * M },
+  }
+}
+
+/**
+ * R39: the park's command centers and which one the player sits in. Today a park has one, and the
+ * player occupies it from the moment it stands; choosing among several is the rules' to add.
+ */
+export function commandCenters(park: ParkState): CommandCenterView[] {
+  if (park.bunker === null) return []
+  const footprint = PARTS[BUILDING_PART.bunker].footprint ?? { w: 1, h: 1 }
+  const at = centreOf(buildingCells('bunker', park.bunker))
+  return [{ x: at.x, z: at.z, span: Math.max(footprint.w, footprint.h) * M, occupied: true }]
 }
 
 // ---------------------------------------------------------------- rounds, the palette and the ghost
@@ -577,6 +755,9 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain, cellWorldMetres: M },
     entities: parkEntities(park, risk),
     pens: penPlans(park, risk),
+    opening: openingGround(park),
+    plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
+    commandCenters: commandCenters(park),
     cashM: cashOf(park),
     palette: palette(park, risk, round, cursor).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),

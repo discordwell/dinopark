@@ -5,13 +5,13 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
-import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, PlayerState } from '../../../contract/breach.ts'
-import type { PackId, SiteCell } from '../../../contract/ids.ts'
+import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, PlayerState } from '../../../contract/breach.ts'
+import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH } from '../../data/animals.ts'
+import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
-import { HOLDS } from '../../data/breach.ts'
+import { COMPANION, HOLDS } from '../../data/breach.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
@@ -37,11 +37,18 @@ interface Tick {
   readonly flares: readonly Flare[]
   readonly events: BreachEvent[]
   readonly hits: Hit[]
+  /** R54: each actor's attention this tick, by actor id, and the actors that heard a loud act this tick. */
+  readonly attention: readonly ActorAttention[]
+  readonly heard: ReadonlySet<ActorId>
 }
+
+/** R43: the truce's resting state. */
+export const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: null }
 
 export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalTickResult {
   const player = input.player
   const safe = player.underground !== null || player.inside !== null
+  const { attention, heard } = attend(level, input)
   const t: Tick = {
     level,
     input,
@@ -52,12 +59,69 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     flares: burnFlares(input),
     events: [],
     hits: [],
+    attention,
+    heard,
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
   const actors = input.actors.map((a, i) => stepActor(t, a, i, alerted))
   const headline = stepHeadline(t, input.headline)
-  return { actors, headline, activeFlares: t.flares, hits: t.hits, events: t.events }
+  return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events }
+}
+
+// ---------------------------------------------------------------- the truce (R43, R54)
+
+/** An actor's attention this tick; an actor the input has none for ignores you (R43). */
+const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? IGNORING
+
+/**
+ * R54: hostility runs down and, with no new cause, goes back to ignoring; then every loud act makes
+ * the animals within its reach hostile for its time, a pack as one. R55: a warning lasts only while
+ * the companion clock is past its first mark, and holds every animal that sees you; its break makes
+ * every animal within its radius hostile, as a loud act would.
+ */
+function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorAttention[]; heard: Set<ActorId> } {
+  const attention: ActorAttention[] = input.actors.map((a) => {
+    const was = input.attention[a.id] ?? IGNORING
+    if (was.state !== 'hostile') return IGNORING
+    const seconds = was.seconds - TICK_SECONDS
+    return seconds > EPSILON ? { ...was, seconds } : IGNORING
+  })
+  const heard = new Set<ActorId>()
+  const m = level.cellWorldMetres
+  const provoke = (at: Vec2, cells: number, seconds: number, by: ActorAttention['by']): void => {
+    const packs = new Set<PackId>()
+    const near = input.actors.filter((a) => a.mode !== 'dead' && distance(a.at, at) / m <= cells + EPSILON)
+    for (const a of near) if (a.pack !== null) packs.add(a.pack)
+    const hearers = input.actors.filter((a) => a.mode !== 'dead' && (near.includes(a) || (a.pack !== null && packs.has(a.pack))))
+    for (const a of hearers) {
+      heard.add(a.id)
+      const was = attention[a.id] ?? IGNORING
+      attention[a.id] = was.state === 'hostile' ? { ...was, seconds: Math.max(was.seconds, seconds) } : { state: 'hostile', seconds, by }
+    }
+  }
+  for (const noise of input.noises) provoke(noise.at, noise.cells, TRUCE.noise[noise.kind].seconds, noise.kind)
+  const signal = input.companion
+  if (signal?.stage === 'break') provoke(signal.at, COMPANION.breakCells, COMPANION.hostileSeconds, 'companion')
+  if (signal?.stage === 'warning') {
+    const colliders = levelColliders(level)
+    for (const a of input.actors) {
+      if (a.mode === 'dead' || attention[a.id]?.state !== 'ignoring') continue
+      if (distance(a.at, signal.at) / m <= COMPANION.seenCells + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = WARNING
+    }
+  }
+  return { attention, heard }
+}
+
+const WARNING: ActorAttention = { state: 'warning', seconds: 0, by: null }
+
+/** R55: a warned animal shadows you `shadowMetres` off, facing you. */
+function shadow(t: Tick, a: Actor, speed: number): Actor {
+  const gap = distance(a.at, t.player.at)
+  const k = gap <= EPSILON ? 0 : COMPANION.shadowMetres / gap
+  const spot = { x: t.player.at.x + (a.at.x - t.player.at.x) * k, z: t.player.at.z + (a.at.z - t.player.at.z) * k }
+  const moved = distance(a.at, spot) <= 0.5 ? a : walkTo(t, a, spot, speed)
+  return { ...moved, facing: yawTo(moved.at, t.player.at) }
 }
 
 // ---------------------------------------------------------------- flares (r82)
@@ -86,28 +150,18 @@ function lure(t: Tick, at: Vec2): Flare | null {
 
 // ---------------------------------------------------------------- fodder (r81, table 3.7, section 5)
 
-/** Packs whose feeding animals notice you this tick, that you shot, or that a relay's start wakes (R19). */
+/**
+ * Packs whose feeding animals come for you this tick: one you shot, one that heard a loud act (R54;
+ * a relay's hold wakes its own packs and any within 6 cells, R19), or a hostile one that notices you.
+ * Under the truce an ignoring pack never notices a quiet player (R43).
+ */
 function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
-  const woken = wokenByRelay(t)
   for (const a of t.input.actors) {
     if (a.pack === null || a.mode !== 'feeding') continue
-    if (a.id === t.input.shotHit || woken.has(a.pack) || noticesYou(t, a)) out.add(a.pack)
+    if (a.id === t.input.shotHit || t.heard.has(a.id) || (attentionOf(t, a).state === 'hostile' && noticesYou(t, a))) out.add(a.pack)
   }
   return [...out].sort((x, y) => x - y)
-}
-
-/** R19: starting a relay wakes every pack waiting at it and any hunting pack within 6 cells of it. */
-function wokenByRelay(t: Tick): ReadonlySet<PackId> {
-  const relay = t.input.relayStarted
-  if (relay === null) return new Set()
-  const m = t.level.cellWorldMetres
-  const at = cellCentreWorld(relay, m)
-  return new Set(
-    t.level.packs
-      .filter((p) => p.cell === relay || (p.behaviour === 'hunting' && distance(cellCentreWorld(p.cell, m), at) / m <= HOLDS.relayWakeHuntingCells + EPSILON))
-      .map((p) => p.id),
-  )
 }
 
 function noticesYou(t: Tick, a: Actor): boolean {
@@ -124,6 +178,8 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
   switch (a.mode) {
     case 'feeding': {
       if (a.pack !== null && alerted.includes(a.pack)) return { ...a, mode: 'alert', timer: FODDER.alertSeconds, facing: yawTo(a.at, t.player.at) }
+      // R55: warned, it leaves its food to shadow you, hissing.
+      if (attentionOf(t, a).state === 'warning' && !t.packSafe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'stalk', timer: 0 }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
       const members = t.input.actors.filter((b) => b.pack === a.pack)
@@ -131,8 +187,12 @@ function stepFodder(t: Tick, a: Actor, index: number, alerted: readonly PackId[]
       return walkTo(t, a, spot, speedOf(a.kind))
     }
     case 'alert':
+      // R54: hostility run out, it goes back to feeding.
+      if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
       return a.timer - dt <= EPSILON ? { ...a, mode: 'stalk', timer: 0 } : { ...a, timer: a.timer - dt }
     case 'stalk': {
+      if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
+      if (attentionOf(t, a).state === 'warning') return t.packSafe ? a : { ...shadow(t, a, speedOf(a.kind)), timer: 0 }
       const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
       const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
       // Section 5: a hunting pack comes for you from 6 cells without sight.
@@ -187,7 +247,11 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
+      // R55: warned, it shadows you through its ground, but still hurts what blunders into it.
+      if (attentionOf(t, a).state === 'warning' && !t.safe && inTerritory && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return shadow(t, a, LARGE.wanderSpeed)
       if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return wander(t, a, territoryOf(t.level, a))
+      // R54: unless hostile, it lets you pass, but not blunder into it.
+      if (attentionOf(t, a).state !== 'hostile' && distance(a.at, t.player.at) > TRUCE.blunderMetres + EPSILON) return wander(t, a, territoryOf(t.level, a))
       if (role.kind !== 'large') return a
       if (role.attack === 'tailSwing') {
         return cells <= LARGE.tailSwingCells + EPSILON ? { ...a, mode: 'swing', timer: LARGE.swingSeconds, facing: yawTo(a.at, t.player.at) } : a

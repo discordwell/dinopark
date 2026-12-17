@@ -18,8 +18,8 @@ import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { FirstPersonView } from '../src/contract/view.ts'
 import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
-import { GRAB_AT, planPoint } from '../src/core/breach/opening.ts'
-import { OPENING_PLAN } from '../src/core/data/opening.ts'
+import { GRAB_AT, openingPoint, planPoint } from '../src/core/breach/opening.ts'
+import { OPENING, OPENING_PLAN } from '../src/core/data/opening.ts'
 import { scriptedInput } from '../src/core/scripted/run.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
 
@@ -201,6 +201,15 @@ await driveBuild(3600, async (page, url) => {
 
   l = await until(page, 'the map to pick up', (x) => opening(x.game)?.beat === 'map', 4)
   if (!/map/i.test(l.help)) fail(`at the map the help line says "${l.help}", not how to take it`)
+  // The map lies a few steps ahead along the turned view (OPENING_PLAN.map): walk to it, then take it.
+  await page.keyboard.down('KeyW')
+  l = await until(page, 'within reach of the map', (x) => {
+    const g = x.game
+    if (g.act !== 'breach') return false
+    const map = openingPoint(g.level, OPENING_PLAN.map)
+    return Math.hypot(map.x - g.breach.player.at.x, map.z - g.breach.player.at.z) <= OPENING.mapReachMetres
+  }, 4, STEP)
+  await page.keyboard.up('KeyW')
   await page.keyboard.down('KeyE')
   l = await until(page, 'the map in hand', (x) => x.game.act === 'breach' && x.game.breach.opening === null, 3, STEP)
   await page.keyboard.up('KeyE')

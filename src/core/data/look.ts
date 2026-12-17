@@ -99,10 +99,18 @@ export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [n
 /**
  * Lights an asset carries only in one clip, in the same frame and power as ASSET_LIGHTS. The
  * console's three screens light the dome in the opening (R41: the dome lit by its console), half a
- * metre in front of them at their height; dead, they are dark.
+ * metre in front of them at their height; dead, they are dark. The wrecked jeep keeps a headlamp and
+ * its red roof flasher.
  */
 export const CLIP_LIGHTS: Readonly<Partial<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, number])[]>>>>> = {
   'bunker.console': { idle: [[0, 1.3, 0.5, 2]] },
+  // The wrecked jeep's surviving headlamp and its red roof flasher (src/lookspage/world/README.md, "Scene handoff").
+  'prop.jeep': {
+    wreck: [
+      [-0.674, 0.971, 2.22, 1.05],
+      [0.495, 2.111, 0.051, -2.66],
+    ],
+  },
 }
 
 /**
@@ -233,10 +241,40 @@ export const DRESSING = {
 
 /** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */
 export const TOP_DOWN = {
-  /** Animals are drawn this much larger than life from above, so one reads in its 72 m to 120 m pen. */
+  /** How much larger than life the looks page's herd draws a live animal (src/lookspage/herd). The builder draws its animals life size and grows them with the view (PLAN_LOOK.animalMinPixels). */
   animalScale: 3.4,
   /** Trees on each forest cell: a forest is its trees on the lawn (no dark floor), so it needs enough of them to read as woods. */
-  treesPerForestCell: 7,
+  treesPerForestCell: 3,
   /** Below this window size (a phone held sideways) the side panels start folded. */
   foldPanelsBelow: { width: 760, height: 440 },
+} as const
+
+/**
+ * The map in your hands (R42, R56; src/game/fp/mapFace.ts): the park in the builder's day inks on
+ * map paper, blue ink for what has changed, and the circle that closes on you. `pixels` is the face's
+ * canvas (the sheet's printed face is 0.476 by 0.302 m), `margin` the paper round the site, in
+ * canvas pixels; the circle is `circleShare` of the face's height in radius once grown, over
+ * `circleGrowSeconds` from when the rules first show it.
+ */
+export const MAP_FACE = {
+  /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
+  lift: 0.1,
+  pixels: [512, 325],
+  margin: 12,
+  circleShare: 0.3,
+  circleGrowSeconds: 0.35,
+  paper: '#f4e9c8',
+  line: '#123849',
+  gold: '#ffb928',
+  red: '#ed4034',
+  blue: '#2347b5',
+  ground: {
+    meadow: '#d5e2a6',
+    forest: '#7ba363',
+    water: '#6fb3d6',
+    pen: '#c4d99a',
+    building: '#3d5a66',
+    walk: '#f2cf8d',
+    road: '#bdb4a0',
+  },
 } as const

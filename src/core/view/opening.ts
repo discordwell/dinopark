@@ -14,6 +14,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, RAPTOR_AT, openingPoint, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -119,9 +120,6 @@ const sceneAsset = (kind: SceneAnimal['kind']): AssetName => (kind in SPECIES ? 
 
 // ---------------------------------------------------------------- the still set and the ground it clears
 
-/** Keys of the breach scenery that stood for the command center and its door before the opening had a plan (the door's debris stood in front of the pair). */
-const OLD_BUNKER = new Set(['building:bunker', 'bunker:interior', 'bunker:console', 'door:debris', 'door:radio'])
-
 /** Whether a plan point lies on the set's ground: the tunnel and its door, or the dome, with a margin. */
 function onTheSet(p: PlanPoint): boolean {
   const margin = 0.6
@@ -154,7 +152,6 @@ function footprint(e: EntityView): Vec2[] {
 
 /** Whether an entity of the park stands where the set does, so the set must not show it through its walls. */
 export function standsOnTheSet(level: BreachLevel, e: EntityView): boolean {
-  if (OLD_BUNKER.has(e.key)) return true
   return footprint(e).some((p) => onTheSet(planPoint(level, p)))
 }
 
@@ -273,7 +270,9 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   const facing = setFacing(level)
   const out: EntityView[] = []
   const torn = o === null || o.sinceCut >= OPENING.clawSeconds
-  out.push(entity('opening:dome', 'opening.dome', at(level, { u: 0, v: SET.domeCentre }), { facing, clip: torn ? 'breached' : 'idle' }))
+  // Once the opening is over nobody goes back in: from outside the dome is the command center's own breach form, torn.
+  const dome = at(level, { u: 0, v: SET.domeCentre })
+  out.push(o === null ? entity('opening:dome', 'building.bunker', dome, { facing, clip: 'breached' }) : entity('opening:dome', 'opening.dome', dome, { facing, clip: torn ? 'breached' : 'idle' }))
   // The door: open until use is held at it, swung shut by how far, then shaking for a while as the raptor hits it.
   const slam = o?.raptor?.clip === 'attack' && o.doorShut >= 1 ? o.raptor.clipSeconds : 0
   out.push(entity('opening:door', 'opening.door', at(level, { u: 0, v: 0 }), { facing, clip: o === null || o.doorShut > 0 ? 'closed' : 'open', clipTime: o === null ? DOOR_AT_REST : o.doorShut >= 1 ? 1 + slam : o.doorShut }))
@@ -371,10 +370,10 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
 
 /** Hands only: the breach starts unarmed (R53). They work the door while it is being shut, and hold the map up once it is picked up. */
 function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null): EntityView[] {
-  const kept = base.filter((e) => e.key !== 'held:rifle' && e.key !== 'held:flare')
+  const kept = base.filter((e) => e.key !== 'held:rifle' && e.key !== 'held:flare' && (raisedFor === null || e.key !== 'held:map'))
   return kept.flatMap((e) => {
     if (e.key !== 'held:hands') return [e]
-    if (raisedFor !== null) return [{ ...e, clip: 'interact' as ClipName, clipTime: 0.6 }, entity('held:map', 'fp.map', v3(0, 0, 0), { clip: 'idle', clipTime: raisedFor })]
+    if (raisedFor !== null) return [{ ...e, clip: 'interact' as ClipName, clipTime: 0.6 }, entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raisedFor })]
     if (o?.beat === 'door' && o.doorShut > 0) return [{ ...e, clip: 'interact' as ClipName, clipTime: o.doorShut * OPENING.doorShutSeconds }]
     return [e]
   })

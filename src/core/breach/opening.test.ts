@@ -148,13 +148,22 @@ describe('R51 outside and map', () => {
     expect(f.x * out.x + f.z * out.z).toBeGreaterThan(0.99)
   })
 
-  test('the pair stands a few cells out on walkable ground the door faces', () => {
-    const pair = level.opening.pairCell
-    expect(level.grid[pair]).not.toBe('blocked')
+  test('the bite lands 13 m beyond where you stand outside, straight out from the door, in the cell outside it', () => {
+    const bite = openingPoint(level, OPENING_PLAN.bite)
+    expect(level.opening.pairCell).toBe(level.door)
+    expect(cellOfWorld(bite, level.cellWorldMetres)).toBe(level.door)
+    const you = openingPoint(level, OPENING_PLAN.outside)
     const f = forward(level.opening.outward)
-    const d = { x: cellX(pair) - cellX(level.door), z: cellY(pair) - cellY(level.door) }
-    expect(d.x * f.x + d.z * f.z).toBeGreaterThanOrEqual(1)
-    expect(Math.hypot(d.x, d.z)).toBeLessThanOrEqual(CHOMP.cells + 2)
+    const d = { x: bite.x - you.x, z: bite.z - you.z }
+    expect(d.x * f.x + d.z * f.z).toBeCloseTo(13, 5)
+    expect(Math.abs(d.x * f.z - d.z * f.x)).toBeLessThan(1e-9)
+  })
+
+  test('the map lies 3.5 m ahead of you along the view the game turned you to', () => {
+    const you = openingPoint(level, OPENING_PLAN.outside)
+    const map = openingPoint(level, OPENING_PLAN.map)
+    const f = forward(level.opening.outward)
+    expect((map.x - you.x) * f.x + (map.z - you.z) * f.z).toBeCloseTo(3.5, 5)
   })
 
   test('the game turns the view to the pair over about four seconds; you cannot move or look', () => {
@@ -167,7 +176,7 @@ describe('R51 outside and map', () => {
     expect(act.breach.opening?.view?.share).toBeGreaterThan(0.95)
     act = step(act, IDLE_INPUT).act
     expect(act.breach.opening?.beat).toBe('map')
-    const bite = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
+    const bite = openingPoint(level, OPENING_PLAN.bite)
     const face = forward(act.breach.player.yaw)
     const to = { x: bite.x - at.x, z: bite.z - at.z }
     expect((face.x * to.x + face.z * to.z) / Math.hypot(to.x, to.z)).toBeGreaterThan(0.999)
@@ -179,7 +188,11 @@ describe('R51 outside and map', () => {
   test('picking the map up with use ends the opening; the breach proper starts with the roll call and the door save', () => {
     let act = outside
     while (act.breach.opening?.beat !== 'map') act = step(act, IDLE_INPUT).act
-    const idle = step(act, IDLE_INPUT).act
+    let idle = step(act, { ...IDLE_INPUT, use: true }).act
+    // Out of reach where the turn left you, use does nothing: walk on to it.
+    expect(idle.breach.opening?.beat).toBe('map')
+    const map = openingPoint(level, OPENING_PLAN.map)
+    while (distance(idle.breach.player.at, map) > OPENING.mapReachMetres - 0.2) idle = step(idle, { ...IDLE_INPUT, moveZ: 1 }).act
     expect(idle.breach.opening?.beat).toBe('map')
     const taken = step(idle, { ...IDLE_INPUT, use: true })
     expect(taken.act.breach.opening).toBeNull()

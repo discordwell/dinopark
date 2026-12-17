@@ -119,12 +119,22 @@ export const PANEL_CSS = `
 @media (max-width:1100px),(max-height:620px){
   .dp-panel{font-size:12px}
   .dp-left,.dp-right{width:248px;max-height:calc(100% - 16px);z-index:3}
-  .dp-top{max-width:calc(100% - 200px);padding:5px 8px;gap:3px}
+  /* Between the folded drawers' headings (Build, Numbers), never under them. */
+  .dp-top{max-width:calc(100% - 300px);padding:5px 8px;gap:3px}
+  .dp-top .row{gap:3px 10px}
+  .dp-top button.go{font-size:14px;padding:4px 10px}
+  /* What moved a number stays a colour on the number, not words: the bar keeps one line. */
+  .dp-top .fig small{display:none}
   .dp-top .round{font-size:18px}
   .dp-top .purpose,.dp-top .fig{white-space:nowrap}
   .dp-top .todo{display:none}
   .dp-top.open .todo{display:flex}
 }
+/* R36: the arrival's beat. The panels step back so the animal has the screen; a click anywhere ends it. */
+.dp-panel,.dp-tip,.dp-labels{transition:opacity .4s}
+.dp-beat .dp-panel{opacity:.2}
+.dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
+.dp-beat .dp-advisor{opacity:0;transition:opacity .3s}
 .dp-turn{display:none}
 @media (orientation:portrait) and (max-width:600px){
   .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:var(--ink);color:var(--stock);font:700 18px/1.4 system-ui,sans-serif;pointer-events:auto}

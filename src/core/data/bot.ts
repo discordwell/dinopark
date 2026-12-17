@@ -7,6 +7,10 @@ export const BOT = {
   lookaheadNavCells: 4,
   /** Packs still feeding are shot from this many cells, inside the rifle's reach (table 3.7: they notice at 2). */
   shootFeedingCells: 1.9,
+  /** R54: the packs at a relay wake when it comes on (R19), so the bot opens fire on them from this many cells, inside the rifle's reach, before it holds use among them. */
+  openFireCells: 2.5,
+  /** R55: the bot steps away from a member once the companion clock passes this share of its first mark. */
+  companionShare: 0.5,
   /** The widest aim error, radians, at skill 0; it shrinks as skill rises. */
   aimErrorRadians: 0.03,
   /** A flare goes at a large animal charging or swinging within this many cells (r82). */
@@ -48,10 +52,10 @@ export const BREACH_PROFILES = {
     /** The share of rounds aimed true; the rest go wide by `missRadians`. */
     hitShare: 1,
     missRadians: 0.35,
-    /** Shoots packs still feeding within reach, before they notice. */
-    shootsFeeding: true,
-    /** Sprints only while the headline strikes (otherwise also to a station with packs coming). */
-    sprintOnlyInStrike: false,
+    /** Shoots packs still feeding within reach, before they notice. R54: under the truce a shot is the loudest act, so no profile does. */
+    shootsFeeding: false,
+    /** Sprints only while the headline strikes (otherwise also to a station with packs coming). R54: a sprint is loud, so every profile keeps it for a strike. */
+    sprintOnlyInStrike: true,
     /** How much dearer than its slowness the bot counts ground off the firm walk (1: just its slowness). */
     offWalkCost: 1,
     /** Each death closes this share of the gap to the skilled profile's reaction and aim: the level is no longer unseen. */
