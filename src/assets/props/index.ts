@@ -1,3 +1,4 @@
+import { bench } from './bench.ts'
 import { debris } from './debris.ts'
 import { jeep } from './jeep.ts'
 import { exhibitSign } from './exhibit.ts'
@@ -9,4 +10,4 @@ import { carcass } from './carcass.ts'
 import type { AssetDef } from '../../contract/assets.ts'
 
 /** The assets of this folder, registered by `src/assets/registry.ts`. Add each definition here. */
-export const assets: AssetDef[] = [carcass, flare, radio, lamp, regulationSign, exhibitSign, jeep, debris]
+export const assets: AssetDef[] = [carcass, flare, radio, lamp, regulationSign, exhibitSign, jeep, debris, bench]

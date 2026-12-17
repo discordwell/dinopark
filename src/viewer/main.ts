@@ -66,9 +66,13 @@ interface Params {
   bg: 'pen' | 'plain' | 'studio'
 }
 
-function parkFixture(asset: string) {
-  return facilities.some(def => def.name === asset) || asset.startsWith('marker.') ||
+function furniture(asset: string) {
+  return asset.startsWith('marker.') ||
     (asset.startsWith('prop.') && !['prop.carcass', 'prop.flare', 'prop.radio'].includes(asset))
+}
+
+function parkFixture(asset: string) {
+  return furniture(asset) || facilities.some(def => def.name === asset)
 }
 
 function parseParams(query: URLSearchParams): Params {
@@ -232,6 +236,7 @@ function showAsset() {
       camera.updateProjectionMatrix()
     } else if (top) {
       target.copy(bounds.getCenter(new Vector3()))
+      if (furniture(params.asset)) target.set(0, height * .5, 0)
       applyTopDown(camera, {
         target: { x: target.x, z: target.z },
         distance: facility

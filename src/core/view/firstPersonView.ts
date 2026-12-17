@@ -216,6 +216,7 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
     out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
     const sign = assetSpec('platform.viewing').size[0] / 2
+    out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - Math.cos(facing) * (sign + 1.2), 0, at.z + Math.sin(facing) * (sign + 1.2)), { facing }))
     out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + Math.cos(facing) * sign, 0, at.z - Math.sin(facing) * sign), { facing }))
   }
   return out
