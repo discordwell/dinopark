@@ -355,31 +355,51 @@ export function paperHeading(at: (x: number, y: number) => readonly [number, num
 }
 
 /**
- * You: a red dot where you stand and a red wedge `length` pixels long of what is in front of you,
- * `MAP_FACE.wedgeDegrees` wide in the world, its edges and its middle each put on the paper by
- * `heading`, outlined so it reads at the night's print (F11). The wide end is the way you face.
+ * You: a red dot where you stand and a red wedge `length` pixels long about the way you face as the
+ * paper draws it (`heading`), `MAP_FACE.wedgeDegrees` wide on the paper and the same either side, so
+ * its middle is the way you face at every heading (edges projected one by one leaned off the heading
+ * by up to 7 degrees where the paper squeezes north and south). Outlined so it reads at the night's
+ * print (F11). The wide end is the way you face.
  */
 function you(ctx: CanvasRenderingContext2D, x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
+  const [hx, hy] = heading(yaw)
   const half = (F.wedgeDegrees * Math.PI) / 360
-  // A positive yaw turns left, so yaw + half is the wedge's left edge.
-  const edges = [yaw + half, yaw + half / 2, yaw, yaw - half / 2, yaw - half].map((a) => heading(a))
+  const edges = [-1, -0.5, 0, 0.5, 1].map((k) => {
+    const a = k * half
+    return [hx * Math.cos(a) - hy * Math.sin(a), hx * Math.sin(a) + hy * Math.cos(a)] as const
+  })
+  const wedge = () => {
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    for (const [dx, dy] of edges) ctx.lineTo(x + dx * length, y + dy * length)
+    ctx.closePath()
+  }
+  const dot = () => {
+    ctx.beginPath()
+    ctx.arc(x, y, Math.max(line * 1.2, length * 0.12), 0, Math.PI * 2)
+  }
   ctx.save()
-  ctx.strokeStyle = F.line
-  ctx.lineWidth = line
   ctx.lineJoin = 'round'
-  ctx.beginPath()
-  ctx.moveTo(x, y)
-  for (const [dx, dy] of edges) ctx.lineTo(x + dx * length, y + dy * length)
-  ctx.closePath()
+  // A paper halo first, so the mark stands off a red roof or a dark wood under it.
+  ctx.strokeStyle = F.paper
+  ctx.lineWidth = line * 3
+  wedge()
+  ctx.stroke()
   // See-through, so the paper under it (the walk, the relay's blot) still reads.
   ctx.globalAlpha = F.wedgeAlpha
   ctx.fillStyle = F.red
   ctx.fill()
   ctx.globalAlpha = 1
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line
   ctx.stroke()
-  ctx.beginPath()
-  ctx.arc(x, y, Math.max(line * 1.2, length * 0.12), 0, Math.PI * 2)
+  dot()
+  ctx.strokeStyle = F.paper
+  ctx.lineWidth = line * 3
+  ctx.stroke()
   ctx.fill()
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line
   ctx.stroke()
   ctx.restore()
 }

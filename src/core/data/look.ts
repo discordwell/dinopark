@@ -329,14 +329,14 @@ export const MAP_FACE = {
    */
   northUp: true,
   /**
-   * You: a dot where you stand and a wedge of what is in front of you, `wedgeDegrees` wide in the
-   * world, each edge drawn through the paper's own projection, so the wide end is unmistakably the way
-   * you face and a turn of the head is a turn of the wedge. Its length is this share of the circle's
+   * You: a dot where you stand and a wedge about the way you face as the paper's own projection draws
+   * it, `wedgeDegrees` wide on the paper, so the wide end is unmistakably the way you face, its middle is
+   * that way, and a turn of the head is a turn of the wedge. Its length is this share of the circle's
    * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
   wedgeOpenPixels: 30,
-  wedgeDegrees: 60,
+  wedgeDegrees: 44,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
   wedgeLine: 3,
