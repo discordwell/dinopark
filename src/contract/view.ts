@@ -57,7 +57,7 @@ export type SoundName =
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
   | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
   | 'step.walk' | 'step.sprint'
-  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'pack.chitter'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'pack.chitter'
   | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {

@@ -50,11 +50,19 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   let pic: Picture | null | undefined
   let shown = ''
 
+  // R42: the part of the builder's picture the park stands on, at the face's shape (`fitted`).
+  let crop = { x: 0, y: 0, w: 1, h: 1 }
   /** A point of the site in canvas pixels: on the builder's picture, or on the fallback's grid. */
   const at = (cx: number, cy: number): [number, number] => {
     if (!pic) return [grid.x0 + cx * grid.px, grid.y0 + cy * grid.px]
     const { u, v } = pic.toPicture(cx * metres, cy * metres)
-    return [margin + u * (W - 2 * margin), margin + v * (H - 2 * margin)]
+    return [margin + ((u - crop.x) / crop.w) * (W - 2 * margin), margin + ((v - crop.y) / crop.h) * (H - 2 * margin)]
+  }
+  /** The builder's picture, its park filling the paper. */
+  const paint = (): void => {
+    if (!pic) return
+    const { width, height } = pic.canvas
+    ctx.drawImage(pic.canvas, crop.x * width, crop.y * height, crop.w * width, crop.h * height, margin, margin, W - 2 * margin, H - 2 * margin)
   }
 
   return {
@@ -77,17 +85,23 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       })
     },
     draw(map) {
-      if (pic === undefined) pic = picture()
+      if (pic === undefined) {
+        pic = picture()
+        if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
+      }
       const grow = map.circle ? Math.min(1, Math.max(0, (map.raisedSeconds - MAP.circleAfterSeconds) / F.circleGrowSeconds)) : 0
       const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2), map.circle.radius.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2)])
       if (key === shown) return
       shown = key
       ctx.fillStyle = F.paper
       ctx.fillRect(0, 0, W, H)
-      if (pic) ctx.drawImage(pic.canvas, margin, margin, W - 2 * margin, H - 2 * margin)
+      if (pic) paint()
       else cells(ctx, map, grid)
-      const ink = Math.max(4, H * 0.022)
-      for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink)
+      // A note is about a site cell across on the paper, so the broken command center reads at a glance.
+      const [ox, oy] = at(0, 0)
+      const [ux, uy] = at(1, 0)
+      const ink = Math.max(F.noteMin, Math.hypot(ux - ox, uy - oy) * F.noteCells)
+      for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
         const r = F.circleShare * H * (0.35 + 0.65 * grow)
@@ -109,9 +123,9 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.translate(-px0, -py0)
         ctx.fillStyle = F.paper
         ctx.fillRect(px0 - r / near, py0 - r / near, (2 * r) / near, (2 * r) / near)
-        if (pic) ctx.drawImage(pic.canvas, margin, margin, W - 2 * margin, H - 2 * margin)
+        if (pic) paint()
         else cells(ctx, map, grid)
-        for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink / near)
+        for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink / near, F.noteLine / near)
         ctx.restore()
         // The way you face, as the map draws it (the builder's picture turns north up and to the left).
         const f = forward(map.facing)
@@ -133,6 +147,40 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   }
 }
 
+/**
+ * R42: the share of the builder's picture (0 to 1 from the top left) that the park as built stands on:
+ * its walk, roads, pens and buildings and every place the map marks, `MAP_FACE.fitCells` round them,
+ * widened to the face's `aspect` about its middle and kept inside the picture. The picture frames the
+ * whole site; the park sits small in its field until it is cut out like this.
+ */
+export function fitted(pic: Picture, map: MapView, metres: number, aspect: number): { x: number; y: number; w: number; h: number } {
+  const xs: number[] = []
+  const ys: number[] = []
+  map.ground.forEach((g, i) => {
+    if (g === 'walk' || g === 'road' || g === 'pen' || g === 'building') xs.push(i % SITE.width) && ys.push(Math.floor(i / SITE.width))
+  })
+  for (const m of map.markers) if (m.kind !== 'player' && m.kind !== 'territory' && m.kind !== 'pack') xs.push(Math.floor(m.x)) && ys.push(Math.floor(m.y))
+  if (xs.length === 0) return { x: 0, y: 0, w: 1, h: 1 }
+  const pad = F.fitCells
+  const [x0, x1, y0, y1] = [Math.min(...xs) - pad, Math.max(...xs) + 1 + pad, Math.min(...ys) - pad, Math.max(...ys) + 1 + pad]
+  const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => pic.toPicture(x! * metres, y! * metres))
+  const us = corners.map((c) => c.u)
+  const vs = corners.map((c) => c.v)
+  const { width, height } = pic.canvas
+  // In picture pixels, so the shape is the shape seen.
+  let w = (Math.max(...us) - Math.min(...us)) * width
+  let h = (Math.max(...vs) - Math.min(...vs)) * height
+  if (w / h < aspect) w = h * aspect
+  else h = w / aspect
+  w = Math.min(w, width)
+  h = Math.min(h, height)
+  const cx = ((Math.max(...us) + Math.min(...us)) / 2) * width
+  const cy = ((Math.max(...vs) + Math.min(...vs)) / 2) * height
+  const x = Math.min(width - w, Math.max(0, cx - w / 2))
+  const y = Math.min(height - h, Math.max(0, cy - h / 2))
+  return { x: x / width, y: y / height, w: w / width, h: h / height }
+}
+
 /** The park cell by cell, in the builder's day inks, when there is no picture of it. */
 function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: number; readonly x0: number; readonly y0: number }): void {
   const { px, x0, y0 } = f
@@ -146,10 +194,10 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
   for (const p of map.pens) ctx.strokeRect(x0 + p.x * px, y0 + p.y * px, p.side * px, p.side * px)
 }
 
-/** One note in blue ink, `s` across. */
-function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: number, s: number): void {
+/** One note in blue ink, `s` across, its strokes `line` wide: bold enough to survive the night's print of the map in your hands. */
+function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: number, s: number, line: number): void {
   ctx.strokeStyle = F.blue
-  ctx.lineWidth = Math.max(1, s * 0.22)
+  ctx.lineWidth = line
   ctx.lineCap = 'round'
   ctx.beginPath()
   switch (kind) {
@@ -174,7 +222,9 @@ function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: nu
       ctx.lineTo(x - s * 0.5, y + s * 0.5)
       break
     case 'brokenIn':
-      // Hatched over the building.
+      // Ringed and hatched over the building: the ring reads on the grass round a building drawn in blue.
+      ctx.moveTo(x + s, y)
+      ctx.arc(x, y, s, 0, Math.PI * 2)
       for (let k = -1; k <= 1; k++) {
         ctx.moveTo(x - s * 0.6 + k * s * 0.5, y + s * 0.6)
         ctx.lineTo(x + s * 0.6 + k * s * 0.5, y - s * 0.6)

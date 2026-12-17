@@ -7,8 +7,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
-import { EYES, WARNING } from '../data/look.ts'
+import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
+import { EYES, FOOTFALLS, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -331,6 +331,23 @@ describe('the truce on screen', () => {
     }
     expect(heard.map((k) => k.split(':')[1])).toEqual(['0', '2', '1'])
     expect(cues).toEqual(['animal.roar', 'animal.call', 'animal.call'])
+  })
+
+  test('R50: the diplodocus stamps as its swing ends, and its footfalls are heard near it', () => {
+    const b = act.breach
+    const diplo = { id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + 5, z: b.player.at.z }, facing: 0, mode: 'swing' as const, timer: LARGE.swingSeconds - 0.2, rounds: 1, pack: null, pen: null, cause: null }
+    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
+    expect(keyed(breachView(withBreach({ actors: [diplo], attention: [ignoring] }), []), 'actor:0')).toMatchObject({ clip: 'attack', clipTime: expect.closeTo(0.2) })
+    const steps = (metres: number) => {
+      const keys = new Set<string>()
+      for (let tick = 0; tick < 90; tick++) {
+        const v = breachView(withBreach({ tick: tickOf(2000 + tick), actors: [{ ...diplo, mode: 'wander', at: { x: b.player.at.x + metres, z: b.player.at.z } }], attention: [ignoring] }), [])
+        for (const m of v.moments) if (m.cue.sound === 'animal.step') keys.add(m.key)
+      }
+      return keys.size
+    }
+    expect(steps(20)).toBeGreaterThanOrEqual(4)
+    expect(steps(FOOTFALLS['animal.diplodocus'].metres + 10)).toBe(0)
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {

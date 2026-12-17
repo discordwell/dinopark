@@ -14,8 +14,8 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { EYES, MAP_FACE, WARNING } from '../data/look.ts'
-import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
+import { EYES, FOOTFALLS, MAP_FACE, WARNING } from '../data/look.ts'
+import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -416,12 +416,33 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
       clipTime = since
     } else clip = clipOf(asset, 'idle')
   } else if (warning) clip = clipOf(asset, 'walk') ?? clip
+  // R50: the gentle one's stamp lands as its swing ends: its attack runs on the seconds since the swing began.
+  if (a.mode === 'swing' && gentle(a)) clipTime = LARGE.swingSeconds - Math.max(0, a.timer)
   // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you.
   const facing = warning || looking ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
+
+/** R50: an animal of a gentle species (the diplodocus). */
+const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
+
+/**
+ * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
+ * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
+ */
+function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  const out: OpeningMoment[] = []
+  for (const e of entities) {
+    const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
+    if (!steps || e.clip !== 'walk' || !e.key.startsWith('actor:')) continue
+    if (Math.hypot(e.at.x - player.x, e.at.z - player.z) > steps.metres) continue
+    const k = Math.floor(seconds / steps.everySeconds)
+    if (seconds - k * steps.everySeconds < WARNING.momentWindow) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
+  }
+  return out
+}
 
 /** Clips in which an animal's head is carried as it moves; in any other it stands, head up. */
 const MOVING_CLIPS: ReadonlySet<ClipName> = new Set(['walk', 'run', 'charge', 'leap', 'attack'])
@@ -821,7 +842,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: true,
     hud,
     sounds: sounds(events),
-    moments: truceMoments(b),
+    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
   }
