@@ -10,7 +10,7 @@ import { generateBreachLevel } from '../../level/generate.ts'
 import { openingRunner } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { openingPoint, planPoint } from '../breach/opening.ts'
+import { mapInReach, openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -156,12 +156,32 @@ describe('R41 the opening, beat by beat on screen', () => {
   test('7, the map: it lies at the door; one instruction; picked up, it is held up to the eye', () => {
     const lying = at((s) => s.act.breach.opening?.beat === 'map')
     expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
-    expect(lying.line).toBe('Press E to pick up the map.')
+    // Where the turn leaves you the map is out of reach, and nothing tells you to press E yet.
+    expect(mapInReach(level, lying.act.breach.player.at)).toBe(false)
+    expect(lying.line).toBe('')
+    const reached = at((s) => s.act.breach.opening?.beat === 'map' && mapInReach(level, s.act.breach.player.at))
+    expect(reached.line).toBe('Press E to pick up the map.')
     const held = at((s) => s.act.breach.opening === null)
     expect(held.view.opening).toMatchObject({ beat: 'inHand', mapRaised: true })
     expect(keyed(held.view, 'held:map')?.asset).toBe('fp.map')
     expect(keyed(held.view, 'opening:map')).toBeUndefined()
     expect(run.at(-1)!.view.opening).toBeNull()
+  })
+
+  // Proof, round four (2026-12-17): "PRESS E TO PICK UP THE MAP" showed from the start of the beat while E did nothing out of reach.
+  test('the map\'s line shows exactly when E would take the map, and E takes it whenever the line shows', () => {
+    const atMap = run.filter((s) => s.act.breach.opening?.beat === 'map')
+    const shown = atMap.filter((s) => s.line !== '')
+    expect(shown.length).toBeGreaterThan(0)
+    expect(shown.length).toBeLessThan(atMap.length)
+    for (const s of atMap) expect(s.line !== '', `at ${distance(s.act.breach.player.at, openingPoint(level, OPENING_PLAN.map)).toFixed(2)} m`).toBe(mapInReach(level, s.act.breach.player.at))
+    for (const s of shown) {
+      // Pressed standing, or while already stepping back out of reach: the screen said E, so E takes it.
+      for (const input of [{ ...IDLE_INPUT, use: true }, { ...IDLE_INPUT, use: true, moveZ: -1, sprint: true }]) {
+        const next = advanceBreach(s.act, input)
+        expect(next.ok && next.state.act === 'breach' && next.state.breach.opening === null).toBe(true)
+      }
+    }
   })
 
   test('the help line never says more than one thing, and nothing before the raptor is in', () => {

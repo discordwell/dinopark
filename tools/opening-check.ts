@@ -200,7 +200,8 @@ await driveBuild(3600, async (page, url) => {
   await frame(page, '06-outside', 'outside, the view turned for you: the large animal takes the small one', l)
 
   l = await until(page, 'the map to pick up', (x) => opening(x.game)?.beat === 'map', 4)
-  if (!/map/i.test(l.help)) fail(`at the map the help line says "${l.help}", not how to take it`)
+  // Out of reach no line: E would do nothing there (proof, round four).
+  if (l.help !== '') fail(`out of reach of the map the help line says "${l.help}", though E does nothing there`)
   // The map lies a few steps ahead along the turned view (OPENING_PLAN.map): walk to it, then take it.
   await page.keyboard.down('KeyW')
   l = await until(page, 'within reach of the map', (x) => {
@@ -210,6 +211,7 @@ await driveBuild(3600, async (page, url) => {
     return Math.hypot(map.x - g.breach.player.at.x, map.z - g.breach.player.at.z) <= OPENING.mapReachMetres
   }, 4, STEP)
   await page.keyboard.up('KeyW')
+  if (!/map/i.test(l.help)) fail(`within reach of the map the help line says "${l.help}", not how to take it`)
   await page.keyboard.down('KeyE')
   l = await until(page, 'the map in hand', (x) => x.game.act === 'breach' && x.game.breach.opening === null, 3, STEP)
   await page.keyboard.up('KeyE')

@@ -12,7 +12,7 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { GRAB_AT, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
+import { GRAB_AT, mapInReach, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -445,7 +445,7 @@ function tunnelFrom(level: BreachLevel, b: BreachState): string {
 /**
  * R35: the opening's one instruction, only where the player would otherwise be stuck. None at the cut:
  * the tunnel behind you is the only way out. Once the raptor is in (or after it has caught you) and
- * you are not running, how to run; at the door, how to shut it; at the map, how to take it.
+ * you are not running, how to run; at the door, how to shut it; within reach of the map, how to take it.
  */
 export function openingLine(act: BreachAct, controls: Controls): string {
   const { breach: b, level } = act
@@ -465,6 +465,7 @@ export function openingLine(act: BreachAct, controls: Controls): string {
     case 'outside':
       return ''
     case 'map':
-      return words.map
+      // Only where use would take it; until then the map's own light draws the eye (proof, round four: the line lied out of reach).
+      return mapInReach(level, b.player.at) ? words.map : ''
   }
 }
