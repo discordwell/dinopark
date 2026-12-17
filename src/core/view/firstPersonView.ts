@@ -288,7 +288,9 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
     else if (kind === 'forest') {
       tile('ground.forest')
       out.push(...treesIn(cell, m, level.seed, trunks.get(cell) ?? []))
-    } else if (terrain === 'ridge' && kind === 'open') tile('ground.ridge')
+    }
+    // A ridge cell stays meadow: the walked world is flat (the player's eye never rises), and a
+    // 6 m ground.ridge tile would bury the player walking over it.
   })
 
   for (const pen of park.pens) {
