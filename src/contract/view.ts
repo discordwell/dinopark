@@ -422,6 +422,14 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly staff: StaffView | null; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
   /** R70: who it puts at risk: guests at this viewing point, and the member a stun takes along (unnamed before the break, R37). */
   readonly atRisk: { readonly guests: ViewId | null; readonly member: MemberId | null }
+  /**
+   * R86: what each button costs, so a siren is a choice. Guests hurt (an option's `hurtChance`) cost
+   * `incidentM` off the value shown; lethal rounds cost `killM` (a share of the value and half the
+   * animal's price, r52); a stun sends the station's member, who is injured with
+   * `injuryChance`, which costs `incidentM` too and leaves them out of the detail for the night.
+   * Null once the alarm is answered.
+   */
+  readonly costs: { readonly incidentM: number; readonly killM: number; readonly injuryChance: number } | null
 }
 
 /**

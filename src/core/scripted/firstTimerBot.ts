@@ -8,9 +8,12 @@
  */
 import type { BuilderCommand, BuildRound } from '../../contract/builder.ts'
 import type { BuildAct, BuilderInput, OperationsAct, SeedAct } from '../../contract/game.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
-import { applyCommand, checkCommand } from '../park/commands.ts'
+import { SPRAWLING_JOIN } from '../data/advisor.ts'
+import { applyCommand, checkCommand, joinRuns } from '../park/commands.ts'
+import { deadEnds } from '../park/loop.ts'
 import { cashOf } from '../park/footprint.ts'
 import { bestPlacement } from '../ratings/advice.ts'
 import { valueChange } from '../ratings/valueChange.ts'
@@ -38,16 +41,7 @@ export function handChoices(state: SeedAct | BuildAct): HandChoice[] {
   const { park, risk } = state
   const round = roundOf(state)
   const out: HandChoice[] = []
-  const shown = (command: BuilderCommand): HandChoice | null => {
-    const check = checkCommand(park, risk, command, round)
-    if (!check.ok) return null
-    const applied = applyCommand(park, risk, command, round)
-    if (!('park' in applied)) return null
-    const change = valueChange(park, risk, command, applied.park, applied.risk)
-    // An animal nobody sees yet is shown with the price of seeing it (R66, R75), so the first-timer counts that too.
-    if (change.seenDeltaM !== null && (change.seenCostM ?? null) === null) return null
-    return { command, shownM: change.seenDeltaM ?? change.deltaM, costM: check.costM + (change.seenCostM ?? 0) }
-  }
+  const shown = handOf(state)
   for (const species of SPECIES_IDS) {
     const corner = penCorner(state, species)
     const choice = corner === null ? null : shown({ kind: 'placePen', species, corner })
@@ -57,6 +51,41 @@ export function handChoices(state: SeedAct | BuildAct): HandChoice[] {
     for (const kind of ['deck', 'look', 'lighter'] as const) {
       const placed = bestPlacement(park, risk, round, { kind, pen: pen.id })
       const choice = placed?.command ? shown(placed.command) : null
+      if (choice) out.push(choice)
+    }
+  }
+  return out
+}
+
+/** What the hand shows for `command` in this act, or null when the act refuses it. */
+function handOf(state: SeedAct | BuildAct): (command: BuilderCommand) => HandChoice | null {
+  const { park, risk } = state
+  const round = roundOf(state)
+  return (command) => {
+    const check = checkCommand(park, risk, command, round)
+    if (!check.ok) return null
+    const applied = applyCommand(park, risk, command, round)
+    if (!('park' in applied)) return null
+    const change = valueChange(park, risk, command, applied.park, applied.risk)
+    // An animal nobody sees yet is shown with the price of seeing it (R66, R75), so the first-timer counts that too.
+    if (change.seenDeltaM !== null && (change.seenCostM ?? null) === null) return null
+    return { command, shownM: change.seenDeltaM ?? change.deltaM, costM: check.costM + (change.seenCostM ?? 0) }
+  }
+}
+
+/**
+ * R85: the joins a sprawling player sees: from each dead end of the walk, free ground (at most
+ * SPRAWLING_JOIN.maxCells) to a part of the walk farther round, the nearest few, laid with the walk
+ * tool, with what the hand shows.
+ */
+export function joinChoices(state: SeedAct | BuildAct): HandChoice[] {
+  const { park } = state
+  const shown = handOf(state)
+  const tips = [...new Set(deadEnds(park.walk).map((i) => park.walk[i] as SiteCell))]
+  const out: HandChoice[] = []
+  for (const tip of tips) {
+    for (const cells of joinRuns(park, tip, SPRAWLING_JOIN.maxCells).slice(0, SPRAWLING_JOIN.perDeadEnd)) {
+      const choice = shown({ kind: 'extendWalk', cells })
       if (choice) out.push(choice)
     }
   }
@@ -130,7 +159,19 @@ export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan,
     }
     return told
   }
-  return bestByHand(state, taste)?.command ?? OPEN
+  return sprawlingJoin(state, plan) ?? bestByHand(state, taste)?.command ?? OPEN
+}
+
+/** R85: a sprawling player joins two parts of its walk whenever the hand shows that gains, before anything else; the linear player never does. */
+function sprawlingJoin(state: SeedAct | BuildAct, plan: FollowerPlan): BuilderCommand | null {
+  if (plan.shape !== 'sprawling') return null
+  const cash = cashOf(state.park)
+  const loop = joinChoices(state)
+    .filter((c) => c.shownM > 0 && c.costM <= cash)
+    .sort((a, b) => b.shownM - a.shownM)[0]
+  // A first-timer's habit: it does not look past the join to the move it would make next, so a join
+  // can take the ground that move wanted (R85, measured in docs/design/economy-account.md).
+  return loop?.command ?? null
 }
 
 const OPEN: BuilderCommand = { kind: 'openPark' }
@@ -141,14 +182,14 @@ const ok = (state: SeedAct | BuildAct, command: BuilderCommand): boolean => chec
  * for a pen nobody sees yet, as the advisor would ask, else the move the hand shows is worth most
  * by `taste`; null when nothing affordable adds value or the console refuses it.
  */
-export function seriesBCommand(state: OperationsAct, plan: FollowerPlan, taste: Taste = byTheNumber): BuilderCommand | null {
+export function seriesBCommand(state: OperationsAct, plan: FollowerPlan, taste: Taste = byTheNumber, joins = true): BuilderCommand | null {
   // Between days a part costs what it cost in Series A (rule 56), so the hand is read as in Series A.
   const asBuilt: BuildAct = { version: 1, act: 'build', seed: state.seed, park: state.park, risk: state.risk, round: 'seriesA' }
   const seen = new Set(state.park.views.map((v) => v.pen))
   const unseen = state.park.pens.find((p) => !seen.has(p.id))
   const told = unseen ? followLine(asBuilt, { key: `view:${unseen.id}`, text: '' }, plan) : null
-  // Only the platform itself: between days a hand-laid walk is not touched.
-  const command = unseen ? (told?.kind === 'placeView' ? told : null) : (bestByHand(asBuilt, taste)?.command ?? null)
+  // Only the platform itself: between days the walk is touched only by a sprawling player's join (R85).
+  const command = unseen ? (told?.kind === 'placeView' ? told : null) : ((joins ? sprawlingJoin(asBuilt, plan) : null) ?? bestByHand(asBuilt, taste)?.command ?? null)
   return command !== null && checkCommand(state.park, state.risk, command, 'betweenDays').ok ? command : null
 }
 

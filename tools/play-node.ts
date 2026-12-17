@@ -4,10 +4,17 @@
 //                                                       the first half only (R67): the value at each
 //                                                       bell, minutes at the console, builder commands,
 //                                                       and the builder commands that moved value most
-//   pnpm play:node arc [persona|all] [from] [count] [workers]
-//                                                       the first half as an arc (R75): each round of
-//                                                       building, the days between, minutes, the park
-//                                                       at the bell, and the night it makes (skilled)
+//   pnpm play:node arc [persona|all] [from] [count] [workers] [night|noNight]
+//                                                       the first half as an arc (R75, R83): each round
+//                                                       of building, the days between, minutes, the park
+//                                                       at the bell, the contain offer, the largest move
+//                                                       in the value shown, and the night it makes
+//                                                       (skilled; noNight stops at the break)
+//   pnpm play:node sirens [persona] [from] [count] [workers]
+//                                                       the opening week's sirens (R86): the persona
+//                                                       builds, and the sirens are answered with the
+//                                                       first button (nearest station, stun) or by
+//                                                       reading what each button costs; to the first bell
 //   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
 //                                                       many runs on seeds from..from+count-1, in up
 //                                                       to `workers` processes (default 4), and a report
@@ -26,8 +33,13 @@ import { SPECIES } from '../src/core/data/species.ts'
 import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { ratePark } from '../src/core/ratings/rate.ts'
+import { shownValue } from '../src/core/ratings/shown.ts'
+import { walkCheck } from '../src/core/park/facts.ts'
+import { walkedAgain } from '../src/core/park/loop.ts'
+import { FUNDING } from '../src/core/data/economy.ts'
 import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
-import { seriesBToSpend } from '../src/core/ratings/funding.ts'
+import { seriesBToSpend, sirenCostsM } from '../src/core/ratings/funding.ts'
+import { hurtChance, injuryChance, routeSteps, teamRoute } from '../src/core/ops/response.ts'
 import { FOLLOWERS, PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
 import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
 
@@ -362,10 +374,15 @@ interface ArcRun {
   readonly rounds: readonly ArcRound[]
   /** Opening days played between rounds, in order: the count in each stretch at the console. */
   readonly dayStretches: readonly number[]
-  readonly bells: readonly { readonly valueM: number; readonly outcome: string }[]
+  readonly bells: readonly { readonly valueM: number; readonly outcome: string; readonly pastContainLine: boolean }[]
+  /** R76, R83: the largest change one builder command made to the value shown, and the command's kind; a walk finished while the gauge showed it pending is left out. */
+  readonly largestMove: { readonly deltaM: number; readonly kind: string }
   readonly consoleMinutes: number
   readonly pens: number
   readonly walkCells: number
+  /** R85: walk cells walked again at the bell (spurs' ways back), and the joins that made a loop. */
+  readonly walkedAgain: number
+  readonly loops: number
   readonly views: number
   readonly profitAYearM: number
   readonly night: { readonly minutes: number; readonly relays: number; readonly tourCells: number; readonly publicCells: number; readonly animals: number; readonly ending: string | null } | null
@@ -409,11 +426,13 @@ function playerInput(state: GameState, who: Player): GameInput | null {
   return personaInput(state, follower)
 }
 
-function playArc(persona: Player, seed: number): ArcRun {
+function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
   let state: GameState = newGame(seedOf(seed))
   const rounds: ArcRound[] = []
   const dayStretches: number[] = []
-  const bells: { valueM: number; outcome: string }[] = []
+  const bells: { valueM: number; outcome: string; pastContainLine: boolean }[] = []
+  let largestMove = { deltaM: 0, kind: 'none' }
+  let loops = 0
   let open: { name: string; commands: number; clicks: number; cashIn: number; spent: number } | null = null
   let ticks = 0
   let inputs = 0
@@ -427,7 +446,7 @@ function playArc(persona: Player, seed: number): ArcRun {
     open = null
   }
   for (; inputs < MAX_INPUTS && state.act !== 'breach' && state.act !== 'ending'; inputs++) {
-    if (state.act === 'ipo' && !inIpo) bells.push({ valueM: state.valuation.totalM, outcome: state.outcome })
+    if (state.act === 'ipo' && !inIpo) bells.push({ valueM: state.valuation.totalM, outcome: state.outcome, pastContainLine: state.park.ipo.pastContainLine })
     inIpo = state.act === 'ipo'
     const input = playerInput(state, persona)
     if (input === null) {
@@ -458,6 +477,14 @@ function playArc(persona: Player, seed: number): ArcRun {
       }
       open.commands++
       open.clicks += clicksOf(command)
+      if ('park' in next.state && command.kind !== 'openPark' && command.kind !== 'presentDemo') {
+        const before = shownValue(state.park, state.risk)
+        // R76: a move that finishes a walk the gauge showed as pending was announced; it is not ordinary.
+        const announced = before.pendingM !== null && walkCheck(next.state.park).ok
+        const deltaM = shownValue(next.state.park, next.state.risk).valueM - before.valueM
+        if (command.kind === 'extendWalk' && walkCheck(next.state.park).ok && walkedAgain(next.state.park.walk) < walkedAgain(state.park.walk)) loops++
+        if (!announced && Math.abs(deltaM) > Math.abs(largestMove.deltaM)) largestMove = { deltaM, kind: command.kind }
+      }
       if ('park' in next.state) {
         open.spent += next.state.park.spentM - state.park.spentM
         open.cashIn += funded(next.state) - funded(state)
@@ -478,7 +505,7 @@ function playArc(persona: Player, seed: number): ArcRun {
   if (daysInStretch > 0) dayStretches.push(daysInStretch)
   const park = 'park' in state ? state.park : null
   let night: ArcRun['night'] = null
-  if (state.act === 'breach') {
+  if (state.act === 'breach' && withNight) {
     const level = state.level
     const before: RunResult = { final: state, ended: false, inputs, ticks: { operations: ticks, breach: 0 }, log: [], refusals: 0, counts: {} }
     const run = runOnFrom(before, { seed: seedOf(seed), persona: isFirstTimer(persona) ? FIRST_TIMERS[persona] : persona, maxInputs: MAX_INPUTS, profile: 'skilled' })
@@ -497,9 +524,12 @@ function playArc(persona: Player, seed: number): ArcRun {
     rounds,
     dayStretches,
     bells,
+    largestMove,
     consoleMinutes: ticks / TICK_HZ / 60,
     pens: park?.pens.length ?? 0,
     walkCells: new Set(park?.walk ?? []).size,
+    walkedAgain: walkedAgain(park?.walk ?? []),
+    loops,
     views: park?.views.length ?? 0,
     profitAYearM: 'park' in state ? ratePark(state.park, state.risk).profitM : 0,
     night,
@@ -522,8 +552,12 @@ function reportArc(all: readonly ArcRun[]): void {
       console.log(`  ${name} (${rs.length} runs): commands ${med((x) => x.commands)}, clicks ${med((x) => x.clicks)}, minutes ${f1(median(rs.map((x) => x.clicks / BUILDER_CLICKS_A_MINUTE)))}, cash in ${m(median(rs.map((x) => x.cashInM)))}, spent ${m(median(rs.map((x) => x.spentM)))}, value after ${m(median(rs.map((x) => x.endValueM)))}`)
     }
     const at = (f: (r: ArcRun) => number): string => `${f1(median(runs.map(f)))} (p10 ${f1(quantile(runs.map(f), 0.1))}, p90 ${f1(quantile(runs.map(f), 0.9))})`
-    console.log(`  at the bell: pens ${at((r) => r.pens)}, walk cells ${at((r) => r.walkCells)}, views ${at((r) => r.views)}, profit a year ${at((r) => r.profitAYearM)}M; first bell ${m(median(runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM] : []))))}`)
+    console.log(`  at the bell: pens ${at((r) => r.pens)}, walk cells ${at((r) => r.walkCells)} (walked again ${at((r) => r.walkedAgain)}, loops made ${at((r) => r.loops)}), views ${at((r) => r.views)}, profit a year ${at((r) => r.profitAYearM)}M; first bell ${m(median(runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM] : []))))}`)
     console.log(`  minutes: console ${at((r) => r.consoleMinutes)}, all (builder clicks / ${BUILDER_CLICKS_A_MINUTE} + console + cards) ${at(minutesOf)}; building rounds ${at((r) => r.rounds.length)}`)
+    const firstBells = runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM / FUNDING.ipoGateM] : []))
+    const contain = runs.filter((r) => r.bells.some((b) => b.pastContainLine)).length
+    const moves = runs.map((r) => Math.abs(r.largestMove.deltaM) / FUNDING.ipoGateM)
+    console.log(`  R83: first bell in gates ${f2(median(firstBells))} (p10 ${f2(quantile(firstBells, 0.1))}, p90 ${f2(quantile(firstBells, 0.9))}); contain offered ${contain} of ${runs.length}; largest move in gates ${f2(median(moves))} (max ${f2(Math.max(...moves))}, by ${JSON.stringify(tally(runs, (r) => [r.largestMove.kind]))})`)
     const nights = runs.flatMap((r) => (r.night ? [r.night] : []))
     if (nights.length > 0) {
       const n = (f: (x: NonNullable<ArcRun['night']>) => number): string => f1(median(nights.map(f)))
@@ -533,7 +567,9 @@ function reportArc(all: readonly ArcRun[]): void {
   }
 }
 
-async function arcBatch(which: string, from: number, count: number, workers: number): Promise<void> {
+const f2 = (x: number): string => x.toFixed(2)
+
+async function arcBatch(which: string, from: number, count: number, workers: number, withNight: boolean): Promise<void> {
   const everyone: readonly Player[] = [...PERSONAS, ...(Object.keys(FIRST_TIMERS) as Player[])]
   const personas = which === 'all' ? everyone : which === 'firstTimers' ? (Object.keys(FIRST_TIMERS) as Player[]) : [which as Player]
   const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i })))
@@ -544,7 +580,7 @@ async function arcBatch(which: string, from: number, count: number, workers: num
     lanes.map(
       (lane) =>
         new Promise<void>((resolve, reject) => {
-          const child = fork(self, ['arcWorker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+          const child = fork(self, ['arcWorker', JSON.stringify(lane), withNight ? 'night' : 'noNight'], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
           child.on('message', (msg) => results.push(msg as ArcRun))
           child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
         }),
@@ -561,14 +597,134 @@ const profilesOf = (arg: string | undefined): BreachProfile[] => {
 }
 
 const [mode, ...args] = process.argv.slice(2)
+// ---------------------------------------------------------------- the sirens (R86)
+
+/** What one siren's answer cost: guests hurt, a member injured, an animal killed. */
+interface SirenRun {
+  readonly persona: Persona
+  readonly policy: SirenPolicy
+  readonly seed: number
+  readonly sirens: number
+  readonly stuns: number
+  readonly lethals: number
+  readonly incidents: number
+  readonly injured: number
+  readonly killsM: number
+  readonly incidentsM: number
+  readonly bellM: number
+  readonly outcome: string
+}
+
+/**
+ * How a player answers a siren. `first`: the first button, the nearest station with stun rounds (the
+ * console's defaults). `reads`: the button that costs least by what the console shows, a member hurt
+ * counted as a guest hurt (an incident's share of the value).
+ */
+type SirenPolicy = 'first' | 'reads'
+
+function sirenAnswer(state: Extract<GameState, { act: 'operations' }>, policy: SirenPolicy): GameInput | null {
+  const { ops, park } = state
+  if (ops.phase.phase !== 'day') return null
+  const alarm = ops.alarms.find((a) => a.state.phase === 'loose')
+  if (!alarm) return null
+  const busy = new Set(ops.alarms.flatMap((a) => (a.state.phase === 'responding' ? [a.state.team.station] : [])))
+  const { incidentM, killM } = sirenCostsM(park, state.risk, alarm.pen)
+  let best: { station: (typeof park.stations)[number]; rounds: 'stun' | 'lethal'; cost: number } | null = null
+  for (const station of park.stations) {
+    if (busy.has(station)) continue
+    const route = teamRoute(park, station, alarm.pen)
+    if (route === null) continue
+    const steps = routeSteps(route)
+    for (const rounds of policy === 'first' ? (['stun'] as const) : (['stun', 'lethal'] as const)) {
+      const hurt = hurtChance(park, alarm.pen, steps, rounds) * incidentM
+      const cost = policy === 'first' ? steps : hurt + (rounds === 'stun' ? injuryChance(park, alarm.pen) * incidentM : killM)
+      if (best === null || cost < best.cost) best = { station, rounds, cost }
+    }
+  }
+  if (best === null) return null
+  return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'dispatch', alarm: alarm.id, station: best.station, rounds: best.rounds } } } }
+}
+
+function playSirens(persona: Persona, seed: number, policy: SirenPolicy): SirenRun {
+  let state: GameState = newGame(seedOf(seed))
+  let bell: { valueM: number; outcome: string; incidentsM: number; killsM: number } | null = null
+  // The first bell ends the run: the sirens of the opening week are what it measures.
+  for (let i = 0; i < MAX_INPUTS && bell === null && state.act !== 'breach' && state.act !== 'ending'; i++) {
+    const input = (state.act === 'operations' ? sirenAnswer(state, policy) : null) ?? personaInput(state, persona)
+    if (input === null) break
+    const next = advanceGame(state, input)
+    if (!next.ok) break
+    state = next.state
+    if (state.act === 'ipo') bell = { valueM: state.valuation.totalM, outcome: state.outcome, incidentsM: state.valuation.incidentsM, killsM: state.valuation.killsM }
+  }
+  const events = 'park' in state ? (state.park.operations?.events ?? []) : []
+  return {
+    persona,
+    policy,
+    seed,
+    sirens: events.length,
+    stuns: events.filter((e) => e.rounds === 'stun').length,
+    lethals: events.filter((e) => e.rounds === 'lethal').length,
+    incidents: events.filter((e) => e.incident !== null).length,
+    injured: events.filter((e) => e.injured !== null).length,
+    killsM: -(bell?.killsM ?? 0),
+    incidentsM: -(bell?.incidentsM ?? 0),
+    bellM: bell?.valueM ?? 0,
+    outcome: bell?.outcome ?? 'none',
+  }
+}
+
+async function sirensBatch(persona: Persona, from: number, count: number, workers: number): Promise<void> {
+  const jobs = (['first', 'reads'] as const).flatMap((policy) => Array.from({ length: count }, (_, i) => ({ persona, policy, seed: from + i })))
+  const results: SirenRun[] = []
+  const self = fileURLToPath(import.meta.url)
+  const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
+  await Promise.all(
+    lanes.map(
+      (lane) =>
+        new Promise<void>((resolve, reject) => {
+          const child = fork(self, ['sirenWorker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+          child.on('message', (msg) => results.push(msg as SirenRun))
+          child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
+        }),
+    ),
+  )
+  for (const policy of ['first', 'reads'] as const) {
+    const runs = results.filter((r) => r.policy === policy)
+    const mean = (f: (r: SirenRun) => number): string => f1(runs.reduce((a, r) => a + f(r), 0) / Math.max(1, runs.length))
+    const per = (f: (r: SirenRun) => number): string => f1(runs.reduce((a, r) => a + f(r), 0) / Math.max(1, runs.reduce((a, r) => a + r.sirens, 0)))
+    console.log(
+      `${persona} ${policy} (${runs.length} seeds): sirens a run ${mean((r) => r.sirens)} (stun ${mean((r) => r.stuns)}, lethal ${mean((r) => r.lethals)}); ` +
+        `a run's cost: guests hurt ${mean((r) => r.incidents)} times, members injured ${mean((r) => r.injured)}, incidents of both $${mean((r) => r.incidentsM)}M, kills $${mean((r) => r.killsM)}M; ` +
+        `a siren's cost: $${per((r) => r.incidentsM + r.killsM)}M and ${per((r) => r.injured)} members; bell median $${f1(median(runs.map((r) => r.bellM)))}M; ` +
+        `outcomes ${JSON.stringify(tally(runs, (r) => [r.outcome]))}`,
+    )
+  }
+  // Seed by seed: the same sirens come to both (the days roll by seed), so the bells compare pair by pair.
+  const reads = new Map(results.filter((r) => r.policy === 'reads').map((r) => [r.seed, r]))
+  const pairs = results.filter((r) => r.policy === 'first').flatMap((f) => {
+    const r = reads.get(f.seed)
+    return r ? [{ gainM: r.bellM - f.bellM, members: f.injured - r.injured }] : []
+  })
+  console.log(
+    `reads against first, seed by seed (${pairs.length}): bell higher on ${pairs.filter((p) => p.gainM > 0.05).length}, equal on ${pairs.filter((p) => Math.abs(p.gainM) <= 0.05).length}, ` +
+      `lower on ${pairs.filter((p) => p.gainM < -0.05).length}; mean gain $${f1(pairs.reduce((a, p) => a + p.gainM, 0) / Math.max(1, pairs.length))}M; ` +
+      `members kept for the night ${f1(pairs.reduce((a, p) => a + p.members, 0) / Math.max(1, pairs.length))} a run`,
+  )
+}
+
 if (mode === 'worker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.persona, job.seed, job.profiles))
 } else if (mode === 'firstWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number }[]) process.send?.(playFirstHalf(job.persona, job.seed))
 } else if (mode === 'arcWorker') {
-  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) process.send?.(playArc(job.persona, job.seed))
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) process.send?.(playArc(job.persona, job.seed, args[1] !== 'noNight'))
+} else if (mode === 'sirenWorker') {
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; policy: SirenPolicy; seed: number }[]) process.send?.(playSirens(job.persona, job.seed, job.policy))
+} else if (mode === 'sirens') {
+  await sirensBatch((args[0] ?? 'thrillSeeker') as Persona, Number(args[1] ?? 1), Number(args[2] ?? 10), Number(args[3] ?? 4))
 } else if (mode === 'arc') {
-  await arcBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 10), Number(args[3] ?? 4))
+  await arcBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 10), Number(args[3] ?? 4), args[4] !== 'noNight')
 } else if (mode === 'first') {
   await firstHalfBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 20), Number(args[3] ?? 4))
 } else if (mode === 'batch') {

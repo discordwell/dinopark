@@ -38,6 +38,8 @@ export const STEP_LINES = {
   stations: 'Security stations by the walk. Press R to see the gaps.',
   // R67: once nothing is missing, the line names what is worth the most toward the IPO, or says the park is there.
   open: 'That’s an IPO number. Open when you’re ready.',
+  /** R75: the advisor's aim in Series A is two thirds of the gate; it never calls that an IPO number (a stranger opened at $314M of $355M on it). */
+  openEarly: 'That’ll open. The rest of the way to the IPO is yours.',
   deck: 'A feeding deck at the {species} fence. Lunchtime sells.',
   look: 'Another platform on the {species}. A second look sells.',
   /** By the tier it goes down to, so two steps down one fence never read the same. */
@@ -89,6 +91,13 @@ export const ADVISOR_PLAN = {
   exhibitWalkM: 4,
   rerouteWalkM: 12,
 } as const
+
+/**
+ * R85: the sprawling first-timer's habit once it chooses for itself: a dead end of the walk at most
+ * `maxCells` of free ground from a part of the walk farther round, it joins to it when the hand shows
+ * that gains, weighing the nearest `perDeadEnd` such parts.
+ */
+export const SPRAWLING_JOIN = { maxCells: 8, perDeadEnd: 3 } as const
 
 /**
  * R75, the owner's `expect` line: the advisor's own taste. While it asks for animals it asks for
@@ -149,7 +158,8 @@ export const LOOSE_RISK = {
   guests: 'Guests at the {place} are in reach.',
   team: 'A stun puts a keeper in reach.',
   both: 'Guests at the {place} are in reach, and a stun puts a keeper in reach.',
-  nobody: 'Nobody’s in reach yet.',
+  // R86: "Nobody's in reach yet" went: every stun now sends a member, so without one to send only lethal is left.
+  animal: 'Lethal rounds cost the animal.',
 } as const
 
 /** A viewing point's kind as a guest would say it. */
