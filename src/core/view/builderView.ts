@@ -78,7 +78,9 @@ function penEntities(pen: ParkState['pens'][number], gate: SiteCell, tint: Entit
     ['w', v3(x0, 0, z0 + span / 2), Math.PI / 2],
     ['e', v3(x0 + span, 0, z0 + span / 2), Math.PI / 2],
   ] as const
-  for (const [name, at, facing] of sides) out.push(entity(`pen:${pen.id}:fence:${name}`, fence, at, { facing, length: span, tint }))
+  // By day an electric fence is live.
+  const clip = fence === 'fence.electric' ? 'on' : null
+  for (const [name, at, facing] of sides) out.push(entity(`pen:${pen.id}:fence:${name}`, fence, at, { facing, length: span, tint, clip }))
   // The gate stands on the fence between the gate cell and the pen cell beside it.
   const inside = neighbours(gate).find((n) => cells.includes(n))
   if (inside !== undefined) {

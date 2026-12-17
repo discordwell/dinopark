@@ -112,6 +112,8 @@ describe('the builder view', () => {
       for (const f of fences) {
         expect(f.asset).toBe(FENCES[pen.tier].asset)
         expect(f.length).toBe(penSide(pen) * CELL_WORLD_METRES)
+        // By day an electric fence is live.
+        expect(f.clip).toBe(f.asset === 'fence.electric' ? 'on' : null)
       }
       expect(v.entities.some((e) => e.key === `pen:${pen.id}:gate` && e.asset === 'gate.pen')).toBe(true)
     }
