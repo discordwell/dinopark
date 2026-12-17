@@ -10,7 +10,7 @@ Pip still smiles over the ticket windows. The grin is shallower, the eye smaller
 
 Give the map a clear hierarchy. The largest signs belong to attractions, the next to pens, the smallest to people following the walk. Repeat the gold, cream and red on parasols, lamp banners, flower beds and fence pennants. Pale uprights and sea-green rails keep the animal visible. Put the two-digit number on the floor and on both faces of both gate posts. The leaves can swing away without taking the number with them.
 
-The 52 walkers in the close park wear four combinations of hat, hair, skin, pack and shirt. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
+The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
 
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night use grey scales and teeth. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
@@ -27,6 +27,40 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 * **Eyes.** The old `EYES.watch` anchors miss the raised skull. Use [the warning positions below](#warning-eyes) for the marked glints. Keep the existing idle and walking anchors for other states. The stock does not add extra point sprites or lights.
 * **Stamp.** The breach diplodocus takes **elapsed** `attack` seconds, 0–0.6 inclusive. At this checkout `actorEntity` passes `abs(a.timer)` and swing counts down. Supply `0.6 * (1 - remaining / duration)` for this animal alone. Show 0.6 on the contact tick even when the rules change mode. Keep stegosaurus on its countdown. I recommend 1.2 s for the diplodocus alone (36 ticks). A roughly 1.8 m fall from rest needs about 0.6 s under gravity. [Current](brochure/truce/stamp.png) and [longer](brochure/truce/slow.png) use the same asset.
 * **Opening.** Keep the existing R71 collision, restart facing and stage lamps. The sill is solid through 2.05 m and the opening is overhead. White ribs and the shared pool across the threshold are part of the two meshes and stock shader. They cost no additional light slot.
+
+### The ice cream walk
+
+[Near, middle, widest and eye height](brochure/crowd/review.md) · [Frame comparison and costs](brochure/crowd/frames.md) · [Layout](../../../src/assets/looks/brochure/walk.ts) · [Example scene](../../../src/lookspage/crowd/main.ts)
+
+**Builder and console.** In `src/core/view/guests.ts` use 12 outfits for the public walk. Keep the stable walker index modulo 12, current lanes, pauses and wave timing. Keepers still use two. In `src/game/builder/topDownScene.ts` import `guestOutfits` and `guestScale` from the brochure index. Pass `guestOutfits` as the third argument of the walk's `createCrowd` and use the following in `drawPeople`.
+
+```ts
+const a = guestCrowd.draw(guests, time, guestScale(halfHeight(pointer.view().step)))
+```
+
+Keep `grow()` for keepers and animals. Keep `arrivalCrowd` at 1× with the existing four outfits and lane schedule. The walk stays at the old sizes through step 6 and grows from 3.2× to 4.35× at step 7 and 4.6× at step 8. This gives the widest hat about five pixels at 1440 × 900. On foot use 1×. One `person.guest` batch key still covers every outfit. The kit sets instance colour on the torso once, when the batch is built.
+
+**Layout and level.** Use the [same ordered 8 m public walks](#what-the-day-left-behind) as `leftPieces`, in world metres. Place the required sites, rails and lamps first. The caller knows their positions. Pass a pure `clear(point, radius)` that rejects any horizontal disc touching a gate or its approach, a viewing platform, deck, sightline to the pen, stairs, queue, station, door or its approach, fixture, plant, fence, junction, another walk, water, service road, pickup or earlier run's reservations. Include the whole cell and its access to the walk for each gate, door and viewing stop. Keep the first 6 m around junctions free. Use the **union** of both looks' footprints including overhangs, even at night. Place optional meadow scatter last and keep it out of these reservations. The helper checks bends and the full width of its own path. An empty or blocked run is legal.
+
+Import `leftPieces`, `walkPieces` and `walkRadius` from the brochure index on the renderer side. Cache both layouts until paths or reservations change. Start `party` and `stop` at zero for the park. Do this once per run before adding its discs to the shared reservations.
+
+```ts
+const seats = leftPieces(id, points, 'builder', party, clear)
+const fallen = leftPieces(id, points, 'breach', party, clear)
+const day = walkPieces(id, points, 'builder', clear, seats, stop)
+const night = walkPieces(id, points, 'breach', clear, seats, stop)
+party += seats.filter(e => e.asset === 'prop.left').length
+stop += day.length
+for (const e of [...day, ...seats, ...fallen]) reserve(e.at, walkRadius(e.asset))
+plan.push(...seats, ...day)
+level.push(...fallen, ...night)
+```
+
+Supply the **day** seats to both calls. Append each set once. `walkRadius` already includes map enlargement. The first piece is 8 m in, then gaps repeat at 11, 14, 9, 8, 13, 10 and 16 m. A failed placement tries the other verge, then advances 3 m. The ten stops cycle through bed, flags, table, bin, kiosk, Pip, bed, table, flags and bin. That gives a kiosk about every 116 m without putting an identical pair opposite each other. Local +Z faces the paving. Keep the returned scale, orientation, height and keys. No new prices, admissions, lights, navigation or interaction.
+
+**Renderer.** Add `prop.flowerbed`, `prop.flags`, `prop.parasol`, `prop.bin`, `prop.ices`, `prop.sign.pip` and `prop.left` to `INSTANCED` in `src/game/render/instanced.ts`. Use the ordinary still stencil. In the live plan, pull out the `flutter` entries before still instancing, batch those separately under one key with `batchCopies`, and call `setPose('flutter', seconds + e.clipTime)` on each source before updating that batch. The cloth swings over two seconds. The poles carry a fixed six-triangle silhouette, so their pass can be built once. In `parkPicture.ts` freeze the builder at its initial flag phases. In `fpScreen.ts` use the breach set, all clips null. Do not animate the shutter or add a light. The bent parasol and the half-shut kiosk are built into the night stock.
+
+**Pens and destinations.** The plan's `penEntities` already supplies the floor and gate variants. Leave them and the gate opening unchanged. The floor uses the same number at night. Keep whole 8 m bays, +Z out, and the existing electric state. Wire has a deep teal rail and white posts, electric a gold rail and red caps, heavy a continuous cream wall. The low guest rail stays red. The broken bay still has a gap. Colour at the widest step comes from the viewing platform's red stripes, the feed deck's gold canvas, the station's turquoise roof, and runs of red awnings, teal parasols and gold flags. For `station.security` select **12** in builder, console and paper-map placements (including previews). Keep the current map scales and the night duty variants 0–11. The platforms need no new variants.
 
 ### What the day left behind
 
@@ -248,7 +282,7 @@ const silhouettes = shadowPass([tiles.root, pack.root])
 silhouettes.update()
 ```
 
-Pass detached roots in world space, add the batch root once and keep the sources off scene. For guests use exactly `person.guest` across outfits. Otherwise each key must distinguish name, variant and visible topology, including the pose where it changes visibility. The example assumes all floors use mask 5. `batchPack` supplies a common key for a single species and geometry. It uses the same visible traversal as `batchCopies`, so paired limbs flatten correctly and hidden shells stay out. Guest torsos share per outfit and limbs by name. Call `update()` after posing sources, before the shadow update. Rebuild on membership or visibility changes. The old `compyPack` import remains an alias for the first-person reader. Dispose passes and batches, then source instances. Leave shared stock and maps alive.
+Pass detached roots in world space, add the batch root once and keep the sources off scene. For guests use exactly `person.guest` across outfits. Otherwise each key must distinguish name, variant and visible topology, including the pose where it changes visibility. The example assumes all floors use mask 5. `batchPack` supplies a common key for a single species and geometry. It uses the same visible traversal as `batchCopies`, so paired limbs flatten correctly and hidden shells stay out. Guest torsos share by hat shape and limbs by name. The per-instance colours carry shirt and skin respectively. Call `update()` after posing sources, before the shadow update. Rebuild on membership or visibility changes. The old `compyPack` import remains an alias for the first-person reader. Dispose passes and batches, then source instances. Leave shared stock and maps alive.
 
 ## Grid and placement
 
@@ -274,7 +308,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 ### Pens and passages
 
 * Scale `ground.pen` by [width/40, 1, depth/32]. On the plan give it and `gate.pen` the same positive variant from 1–99. On foot add 100 to the gate variant only. Zero defaults to 07. The floor and both faces of each post keep the number when the gate opens. The queue parasols, pennants and dropped maps remain part of their parent assets.
-* Three 8 m bays fill one cell edge. Point +Z out. Replace one with an 8.12 m gate, overlapping each neighbour by 6 cm. Set the gate open or closed and electric wire on or dead. Use `fence.wire` for the thin survey line and `fence.broken` for a failed bay. `ground.moat` shares the heavy wall's pivot and occupies local Z −3.84 to −0.84 on the pen side. The opaque meadow covers a true excavation, so narrowing courses suggest the 2.5 m drop.
+* Three 8 m bays fill one cell edge. Point +Z out. Replace one with an 8.12 m gate, overlapping each neighbour by 6 cm. Set the gate open or closed and electric wire on or dead. Use `fence.wire` for the teal survey line and `fence.broken` for a failed bay. `ground.moat` shares the heavy wall's pivot and occupies local Z −3.84 to −0.84 on the pen side. The opaque meadow covers a true excavation, so narrowing courses suggest the 2.5 m drop.
 * Variant 1 leaves `fence.heavy` unscored and `tunnel.glass` intact. Use it on just one `fence.light` to show a lost scarf. The ordinary rail buckles at night. Variant 2 breaks through it. Repeat glass and keeper spans along X, three per cell. The keeper variant changes dust. Bury its first metre on the plan. Place `tunnel.keeper.hatch` on dry ground and drive open/closed independently.
 * Put `prop.sign.regulation` and `prop.sign.exhibit` clear of moving guests. The regulation comes from game data. The two-faced exhibit takes the one-based index in `SPECIES_IDS`, with zero for Tyrannosaurus. The type is sized to read on foot.
 
@@ -284,7 +318,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 * Keep the separate `station.ammo` cabinet beside a staffed station, clear of the doorway. The staffed room includes the rifle rack and radio desk. The empty room includes a bench. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together. The dead mast shows two red bands. The box stays dark until thrown.
 * At night put the helicopter's skids and the eye's floor on the strongpoint pad at Y 8.01. Drive the vault closed/open separately from aircraft idle/takeoff. At takeoff, the child named `tail light` and its spill move together. Scale the eye height only by moving the floor beneath it.
 * Benches, crates, debris, radio, carcass and road flare use ordinary base placement. Leave room for the tray at the feeding site. Mount the radio beside the ruined door. The ground flare uses burn. Pose each `prop.lamp` on/dead. Place posts 1.4 m beyond the walk if using the game spacing.
-* `person.guest` uses outfit modulo four. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death and the breach diplodocus stamp use elapsed time.
+* `person.guest` uses outfit modulo twelve. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death and the breach diplodocus stamp use elapsed time.
 
 ### Opening, hands and effects
 
@@ -433,7 +467,7 @@ atDraw(ray, tracerDraw())
 
 ## Measured limits
 
-Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks, all outfits and representative scatter seeds. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets.
+Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks and representative scatter seeds. The first seven guest indices cover the four cuts. The crowd tests check all twelve outfits. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets.
 
 | Asset | Builder triangles | Breach triangles | Draws day/night | Extra day stencil |
 |---|---:|---:|---:|---:|
@@ -453,7 +487,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fence.electric` | 261 | 261 | 2/2 | 14 |
 | `fence.heavy` | 222 | 231 | 1/1 | 12 |
 | `fence.light` | 180 | 198 | 1/1 | 8 |
-| `fence.wire` | 188 | 152 | 1/1 | 6 |
+| `fence.wire` | 186 | 152 | 1/1 | 6 |
 | `fp.flare` | 317 | 317 | 2/2 | 0 |
 | `fp.hands` | 1618 | 1618 | 4/4 | 0 |
 | `fp.map` | 622 | 622 | 2/2 | 0 |
@@ -493,19 +527,25 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `plant.heliconia` | 466 | 466 | 1/1 | 466 |
 | `plant.rosette` | 80 | 80 | 1/1 | 8 |
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
-| `platform.deck` | 2448 | 2008 | 1/1 | 144 |
+| `platform.deck` | 2444 | 2008 | 1/1 | 144 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
 | `prop.balloons` | 224 | 127 | 1/1 | 8 |
 | `prop.bench` | 210 | 284 | 1/1 | 14 |
+| `prop.bin` | 208 | 210 | 1/1 | 12 |
 | `prop.carcass` | 532 | 555 | 1/1 | 12 |
 | `prop.crate` | 190 | 202 | 1/1 | 12 |
 | `prop.debris` | 434 | 443 | 1/1 | 24 |
 | `prop.flare` | 192 | 192 | 2/2 | 0 |
+| `prop.flags` | 248 | 248 | 2/2 | 6 |
+| `prop.flowerbed` | 434 | 434 | 1/1 | 12 |
+| `prop.ices` | 440 | 358 | 1/1 | 12 |
 | `prop.jeep` | 1870 | 1870 | 1/1 | 24 |
 | `prop.lamp` | 338 | 338 | 2/2 | 22 |
 | `prop.left` | 410 | 420 | 1/1 | 12 |
+| `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
 | `prop.sign.exhibit` | 218 | 228 | 1/1 | 6 |
+| `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `relay.box` | 336 | 280 | 2/2 | 14 |
@@ -524,6 +564,8 @@ The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,20
 
 ## Photographs
 
+[The ice cream walk](brochure/crowd/review.md) uses `look-crowd.html`. Left and right change view, B recalls the 1.14 s control or toggles day and night in the customer studies. Up and down step the live photograph by a quarter second. Run `node src/lookspage/crowd/shots.ts --publish` to replace the new photographs.
+
 [What the day left behind](brochure/left/review.md) uses `look-left.html`. Left and right change sheets, up and down inspect individual photographs. Run `node src/lookspage/left/shots.ts --publish` to replace the sheets.
 
 [The door approaches](brochure/doors/review.md) use `look-doors.html`. Left and right step the photographs, up and down step the clock by a quarter second and B recalls the original.
@@ -538,11 +580,11 @@ The overview uses a two-cell-square hall and a 48 m pen. The 12 × 8 park shows 
 
 | View | Triangles | Calls |
 |---|---:|---:|
-| builder | 89,335 | 42 |
-| builder-near | 86,579 | 32 |
-| builder-far | 89,429 | 43 |
-| builder-park | 92,423 | 65 |
+| builder | 89,283 | 42 |
+| builder-near | 86,527 | 32 |
+| builder-far | 89,377 | 43 |
+| builder-park | 92,383 | 65 |
 | breach-gate | 17,793 | 25 |
 | breach-center | 22,425 | 19 |
-| breach-path | 21,131 | 32 |
-| pair | 108,122 | 48 |
+| breach-path | 21,113 | 32 |
+| pair | 108,070 | 48 |
