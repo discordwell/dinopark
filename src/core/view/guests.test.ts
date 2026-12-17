@@ -18,6 +18,24 @@ describe('guests on the walk', () => {
     expect(walkers(walk, M, 0).length).toBeGreaterThan(walk.length)
   })
 
+  it('round six: guests stop at the fence beside a viewing point, facing it, and walk on', () => {
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const stops = park.views.filter((v) => v.kind !== 'glass').map((v) => v.cells[0]!)
+    expect(walkers(walk, M, 5).every((g) => g.clip === undefined)).toBe(true)
+    const times = Array.from({ length: 40 }, (_, i) => i * 1.7)
+    const still = times.flatMap((t) => walkers(walk, M, t, stops).filter((g) => g.clip !== undefined))
+    expect(still.length).toBeGreaterThan(0)
+    const at = stops.map((c) => cellCentreWorld(c, M))
+    for (const g of still) {
+      // Within a cell and a half of a viewing point, turned toward one.
+      const near = at.filter((c) => Math.hypot(c.x - g.x, c.z - g.z) <= M * 1.5)
+      expect(near.length).toBeGreaterThan(0)
+      expect(near.some((c) => Math.cos(Math.atan2(c.x - g.x, c.z - g.z) - g.facing) > 0.5)).toBe(true)
+    }
+    // Nobody stays: one guest is somewhere else a few seconds on.
+    expect(walkers(walk, M, 3, stops)[0]).not.toEqual(walkers(walk, M, 3 + PLAN_LOOK.guestStopSeconds + 1, stops)[0])
+  })
+
   it('every guest stands on the walk, within its cells', () => {
     const centres = walk.map((c) => cellCentreWorld(c, M))
     for (const t of [0, 7.3, 29.9]) {

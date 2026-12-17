@@ -450,6 +450,8 @@ export interface GuestView {
   readonly z: number
   readonly facing: number
   readonly variant: number
+  /** Standing at a fence looking in (idle), or waving at what is in there; walking when absent. */
+  readonly clip?: 'idle' | 'wave'
 }
 
 export interface ConsoleView {

@@ -20,7 +20,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceOperations, legalOperationsInputs, startOperations } from '../acts/operations.ts'
 import { breachPoints } from './chance.ts'
 import { ordersToCommand } from './orders.ts'
-import { hurtChance, incidentView, nearStrongpoint, stationMember, stunMember, teamRoute } from './response.ts'
+import { hurtChance, incidentView, nearStrongpoint, stationMember, routeSteps, stunMember, teamRoute } from './response.ts'
 import { rollDay, TICKS_PER_DAY } from './schedule.ts'
 
 const LIVE = true
@@ -76,7 +76,9 @@ describe('the response (r49, r50)', () => {
   })
 
   test('the team walks from its station to the pen along walk and roads', () => {
-    const route = teamRoute(opening, cell(14, 10), penId(1))
+    // From a seat that watches no pen (R39's head start is its own test below).
+    const blind = Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).find((c) => watchedPens(opening, c).length === 0)
+    const route = teamRoute({ ...opening, bunker: blind as SiteCell }, cell(14, 10), penId(1))
     expect(route).not.toBeNull()
     expect(route?.[0]).toBe(cell(14, 10))
     expect(route?.at(-1)).toBe(allPenFacts(thrill, thrillRisk).get(penId(1))?.gate)
@@ -265,12 +267,20 @@ describe('guests hurt and members (r50, r51, r55)', () => {
     expect(hurtChance(afar, penId(2), 200, 'stun')).toBeCloseTo((HURT.maxPercent * HURT.strongpointMultiplier) / 100, 10)
   })
 
-  test('R39: a breach in a pen the seat watches is answered as if the walk were shorter', () => {
+  test('R39: a breach in a pen the seat watches is answered sooner: its team is seen already on its way, SEAT.soonerCells along', () => {
     const pen = opening.pens[0]!
     expect(watchedPens(afar).some((p) => p.id === pen.id)).toBe(false)
     expect(watchedPens(opening).some((p) => p.id === pen.id)).toBe(true)
-    expect(hurtChance(opening, pen.id, 9, 'lethal')).toBeCloseTo(hurtChance(afar, pen.id, 9 - SEAT.soonerCells, 'lethal'), 10)
-    expect(hurtChance(opening, pen.id, 9, 'lethal')).toBeLessThan(hurtChance(afar, pen.id, 9, 'lethal'))
+    for (const station of opening.stations) {
+      const far = teamRoute(afar, station, pen.id)!
+      const near = teamRoute(opening, station, pen.id)!
+      // The same walk, the first cells already behind the team.
+      expect(near).toEqual(far.slice(Math.min(SEAT.soonerCells, far.length - 1)))
+      expect(routeSteps(near)).toBeLessThanOrEqual(routeSteps(far))
+      // The chance guests are hurt reads the walk left, so the head start lowers it as it shortens the walk.
+      expect(hurtChance(opening, pen.id, routeSteps(near), 'lethal')).toBeCloseTo(hurtChance(afar, pen.id, Math.max(0, routeSteps(far) - SEAT.soonerCells), 'lethal'), 10)
+    }
+    expect(opening.stations.some((s) => routeSteps(teamRoute(opening, s, pen.id)!) < routeSteps(teamRoute(afar, s, pen.id)!))).toBe(true)
   })
 
   test('r51: the incident is at the first viewing point on the walk that faces the pen', () => {

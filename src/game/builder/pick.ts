@@ -15,13 +15,30 @@ export interface Pick {
    * click whose tool has since changed is dropped (it would place the new tool's part).
    */
   take(viewHover: SiteCell | null, viewTool: BuilderTool): SiteCell | null
+  /**
+   * The player puts the part down (Esc, a right click): true when it can go now; with a click
+   * waiting, false, and `putDownNow` says when that click has been placed or dropped.
+   */
+  putDown(): boolean
+  /** True once, when a put-down that waited on a click may happen. */
+  putDownNow(): boolean
 }
 
 const same = (a: BuilderTool, b: BuilderTool) => JSON.stringify(a) === JSON.stringify(b)
 
 export function createPick(): Pick {
   let pending: { cell: SiteCell; tool: BuilderTool } | null = null
+  let downAfter = false
   return {
+    putDown() {
+      downAfter = pending !== null
+      return !downAfter
+    },
+    putDownNow() {
+      if (!downAfter || pending !== null) return false
+      downAfter = false
+      return true
+    },
     click(cell, tool) {
       pending = { cell, tool }
     },

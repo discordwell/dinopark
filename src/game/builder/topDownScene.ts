@@ -88,7 +88,13 @@ const LIGHT = PLAN_LOOK.light
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
 
-export function createTopDownScene(host: ScreenHost, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void): TopDownScene {
+/** A press that draws (R85: the walk tool in hand) instead of panning: whether one does now, and the cells it crosses. */
+export interface Drawing {
+  readonly draws: () => boolean
+  readonly onDraw: (cells: readonly SiteCell[], done: boolean) => void
+}
+
+export function createTopDownScene(host: ScreenHost, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void, drawing?: Drawing): TopDownScene {
   const { stage } = host
   const M = site.cellWorldMetres
   const W = site.width * M
@@ -136,6 +142,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const cell = cellAt(h.cell.i, h.cell.j)
       if (cell !== null) onPick?.(cell)
     },
+    draws: drawing?.draws,
+    onDraw: drawing && ((cells, done) => drawing.onDraw(cells.flatMap((c) => cellAt(c.i, c.j) ?? []), done)),
   })
 
   const owned: { dispose(): void }[] = []

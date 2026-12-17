@@ -34,6 +34,10 @@ export interface IsoPointerOptions {
   bounds: Bounds
   view: IsoView
   onPick?: (hover: Hover) => void
+  /** Whether a press now draws (the walk tool in hand) instead of panning the view. */
+  draws?: () => boolean
+  /** The cells a drawing press has crossed, in order, while it moves; `done` when it is let go. */
+  onDraw?: (cells: readonly Cell[], done: boolean) => void
 }
 
 /** A press that moves less than this many CSS pixels is a click, not a drag. */
@@ -51,12 +55,32 @@ const PAN_KEYS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0],
 }
 
-export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: initial, onPick }: IsoPointerOptions): IsoPointer {
+/**
+ * The cells a drawing press crosses: `line` and then the cells from its last to `to`, a step at a time
+ * along one side then the other, as a road is laid; a cell already on the line takes the line back to it.
+ */
+export function drawTo(line: readonly Cell[], to: Cell): Cell[] {
+  const out = [...line]
+  const at = (c: Cell) => out.findIndex((d) => d.i === c.i && d.j === c.j)
+  const first = out[out.length - 1]
+  if (!first) return [to]
+  let last: Cell = first
+  while (last.i !== to.i || last.j !== to.j) {
+    const next: Cell = last.i !== to.i ? { i: last.i + Math.sign(to.i - last.i), j: last.j } : { i: last.i, j: last.j + Math.sign(to.j - last.j) }
+    const back = at(next)
+    if (back >= 0) out.length = back + 1
+    else out.push(next)
+    last = next
+  }
+  return out
+}
+
+export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: initial, onPick, draws, onDraw }: IsoPointerOptions): IsoPointer {
   let view = clampIso(initial, bounds)
   let pointer: { x: number; y: number } | null = null
   /** The mouse anywhere in the window, for panning at its edges. */
   let mouse: { x: number; y: number } | null = null
-  let press: { id: number; x: number; y: number; grab: Vec2 | null; dragging: boolean } | null = null
+  let press: { id: number; x: number; y: number; grab: Vec2 | null; dragging: boolean; line: Cell[] | null } | null = null
   const fingers = new Map<number, { x: number; y: number }>()
   let pinch: { gap: number } | null = null
   let wheel = 0
@@ -114,7 +138,9 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     }
     // A finger has no hover: where it lands is where the pointer is.
     pointer = { x: e.clientX, y: e.clientY }
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, grab: groundAt(pointer), dragging: false }
+    const grab = groundAt(pointer)
+    const inPark = grab && grab.x >= bounds.min.x && grab.x < bounds.max.x && grab.z >= bounds.min.z && grab.z < bounds.max.z
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, grab, dragging: false, line: inPark && draws?.() ? [cellOf(grid, grab)] : null }
   }
   const onMove = (e: PointerEvent) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -133,6 +159,13 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     }
     pointer = { x: e.clientX, y: e.clientY }
     if (press && press.id === e.pointerId && !press.dragging) press.dragging = Math.hypot(e.clientX - press.x, e.clientY - press.y) >= CLICK_SLOP
+    updateHover()
+    if (press?.dragging && press.line) {
+      // Drawing: the line follows the pointer cell by cell, and the view stays put.
+      if (hovered) press.line = drawTo(press.line, hovered.cell)
+      onDraw?.(press.line, false)
+      return
+    }
     if (press?.dragging && press.grab) {
       // Keep the grabbed ground point under the pointer.
       const under = groundAt(pointer)
@@ -145,8 +178,10 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     if (fingers.size < 2) pinch = null
     if (e.button !== 0 || !press || press.id !== e.pointerId) return
     const click = !press.dragging
+    const line = press.line
     press = null
     updateHover()
+    if (!click && line) onDraw?.(line, true)
     if (click && hovered) onPick?.(hovered)
   }
   /** The browser took the press over (a system gesture): it is no click. */
@@ -215,8 +250,8 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
         across += x
         up += z
       }
-      // At the window's edges, as the city builders pan.
-      if (mouse && !press) {
+      // At the window's edges, as the city builders pan; a line being drawn goes on with the view.
+      if (mouse && (!press || press.line)) {
         const edge = PLAN_LOOK.edgePanPixels
         if (mouse.x <= edge) across -= 1
         if (mouse.x >= window.innerWidth - 1 - edge) across += 1
@@ -232,6 +267,10 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       }
       place()
       updateHover()
+      if (press?.dragging && press.line && hovered && (across || up)) {
+        press.line = drawTo(press.line, hovered.cell)
+        onDraw?.(press.line, false)
+      }
     },
     view: () => view,
     hover: () => hovered,
