@@ -1,0 +1,240 @@
+/**
+ * Unit `proof`. A person's paths through the built game with real mouse and keyboard events:
+ * placing the seed buildings and a pen by clicking the palette and the map, laying the guest walk
+ * by clicks, the demo walk with W and the mouse, dispatching a team on the console, and walking
+ * and shooting in the breach. Anything a person would do with a button is done with that button;
+ * window.__dino only moves the clock (`step`) and reads the state to aim the next click.
+ */
+import type { Page } from 'playwright'
+import type { BuilderCommand } from '../../src/contract/builder.ts'
+import type { GameState } from '../../src/contract/game.ts'
+import type { SiteCell } from '../../src/contract/ids.ts'
+import type { ScreenView } from '../../src/contract/view.ts'
+import { cellX, cellY } from '../../src/core/ids.ts'
+import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+
+export const state = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
+export const view = (page: Page): Promise<ScreenView> => page.evaluate(() => window.__dino!.view())
+export const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => window.__dino!.step(s), seconds)
+
+interface Box {
+  readonly left: number
+  readonly right: number
+  readonly top: number
+  readonly bottom: number
+}
+
+/** The part of the canvas no builder panel covers. */
+function freeMap(page: Page): Promise<Box> {
+  return page.evaluate(() => {
+    const rect = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null
+    const left = rect('.dp-left')
+    const right = rect('.dp-right')
+    const top = rect('.dp-top')
+    const bottom = rect('.dp-bottom')
+    const help = rect('.help')
+    return {
+      left: (left?.right ?? 0) + 12,
+      right: (right?.left ?? innerWidth) - 12,
+      top: (top?.bottom ?? 0) + 12,
+      bottom: Math.min(bottom?.top ?? innerHeight, help?.top ?? innerHeight) - 12,
+    }
+  })
+}
+
+/** The cell the held tool's ghost stands on: what the pointer hovers, as the builder reads it. */
+function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
+  if (!command) return null
+  switch (command.kind) {
+    case 'placeBuilding':
+    case 'placePen':
+      return command.corner
+    case 'placeView':
+    case 'placeStation':
+      return command.cell
+    case 'extendWalk':
+    case 'placeGlass':
+      return command.cells.at(-1) ?? null
+    default:
+      return null
+  }
+}
+
+async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
+  await page.mouse.move(x, y)
+  await step(page, 0)
+  await step(page, 0)
+  const v = await view(page)
+  if (v.screen !== 'builder' || !v.view.ghost) return null
+  const command = (v.view.ghost as { command?: BuilderCommand }).command
+  const cell = hoverOf(command)
+  return cell === null || !command ? null : { cell, command }
+}
+
+/**
+ * Moves the pointer until the held tool's ghost stands on `cell`, panning the map by a drag when
+ * the cell is under a panel. Returns the point and the ghost's command there.
+ */
+export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
+  const tx = cellX(cell)
+  const ty = cellY(cell)
+  for (let pan = 0; pan < 4; pan++) {
+    const free = await freeMap(page)
+    const cx = (free.left + free.right) / 2
+    const cy = (free.top + free.bottom) / 2
+    // Three samples give the local map from screen to cells; then step toward the target.
+    const a = await hovered(page, cx, cy)
+    const b = await hovered(page, cx + 40, cy)
+    const c = await hovered(page, cx, cy + 40)
+    if (!a || !b || !c) throw new Error('the map shows no ghost under the pointer; is a tool held?')
+    const j = [
+      [(cellX(b.cell) - cellX(a.cell)) / 40, (cellX(c.cell) - cellX(a.cell)) / 40],
+      [(cellY(b.cell) - cellY(a.cell)) / 40, (cellY(c.cell) - cellY(a.cell)) / 40],
+    ] as const
+    const det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
+    if (Math.abs(det) < 1e-6) throw new Error('cannot read the map scale from the pointer')
+    let x = cx
+    let y = cy
+    let at = a
+    for (let k = 0; k < 8; k++) {
+      const dx = tx - cellX(at.cell)
+      const dy = ty - cellY(at.cell)
+      if (dx === 0 && dy === 0) return { x, y, command: at.command }
+      x += (j[1][1] * dx - j[0][1] * dy) / det
+      y += (-j[1][0] * dx + j[0][0] * dy) / det
+      if (x < free.left || x > free.right || y < free.top || y > free.bottom) break
+      const next = await hovered(page, x, y)
+      if (!next) break
+      at = next
+    }
+    // Under a panel: drag the ground so the target point comes to the middle of the free map.
+    const sx = Math.max(-200, Math.min(200, cx - x))
+    const sy = Math.max(-150, Math.min(150, cy - y))
+    await page.mouse.move(cx, cy)
+    await page.mouse.down()
+    for (let s = 1; s <= 8; s++) await page.mouse.move(cx + (sx * s) / 8, cy + (sy * s) / 8)
+    await page.mouse.up()
+    await step(page, 0)
+  }
+  throw new Error(`could not point at cell (${tx}, ${ty})`)
+}
+
+/** Clicks the first visible button whose text starts with `text`. */
+export async function button(page: Page, text: string, within = 'body'): Promise<void> {
+  const target = page.locator(`${within} button:not([disabled])`, { hasText: text }).first()
+  await target.click({ timeout: 5000 })
+  await step(page, 0)
+}
+
+/** Picks the palette entry for a command, and its escort when the command names one. */
+export async function pickTool(page: Page, command: BuilderCommand): Promise<boolean> {
+  const label = paletteLabel(command)
+  if (label === null) return false
+  await page.locator('.dp-left button', { hasText: label }).first().click()
+  await step(page, 0)
+  if (command.kind === 'placePen' && command.errand !== null) {
+    await page.locator('.dp-left select[data-action="errand"]').selectOption(String(command.errand))
+    await page.locator('.dp-left select[data-action="errand"]').dispatchEvent('click')
+    await step(page, 0)
+  }
+  return true
+}
+
+const SPECIES_LABEL: Record<string, string> = {
+  gallimimus: 'Gallimimus pen',
+  stegosaurus: 'Stegosaurus pen',
+  triceratops: 'Triceratops pen',
+  dilophosaurus: 'Dilophosaurus pen',
+  velociraptor: 'Velociraptor pen',
+  tyrannosaurus: 'Tyrannosaurus pen',
+}
+const BUILDING_LABEL: Record<string, string> = { visitorCenter: 'Visitor center', lab: 'Research lab', bunker: 'Command bunker', strongpoint: 'Strongpoint' }
+
+function paletteLabel(command: BuilderCommand): string | null {
+  switch (command.kind) {
+    case 'placeBuilding':
+      return BUILDING_LABEL[command.building] ?? null
+    case 'placePen':
+      return SPECIES_LABEL[command.species] ?? null
+    case 'placeView':
+      return command.view === 'platform' ? 'Viewing platform' : 'Feeding deck'
+    case 'placeStation':
+      return 'Security station'
+    case 'extendWalk':
+      return 'Guest walk'
+    default:
+      return null
+  }
+}
+
+/** The cells a click lands on to make `command`: one per command, or a walk's corners and end. */
+export function clickCells(command: BuilderCommand): SiteCell[] {
+  switch (command.kind) {
+    case 'placeBuilding':
+    case 'placePen':
+      return [command.corner]
+    case 'placeView':
+    case 'placeStation':
+      return [command.cell]
+    case 'extendWalk': {
+      const cells = command.cells
+      return cells.filter((c, i) => {
+        const prev = cells[i - 1]
+        const next = cells[i + 1]
+        if (prev === undefined || next === undefined) return next === undefined || i === 0
+        return next - c !== c - prev
+      })
+    }
+    default:
+      return []
+  }
+}
+
+/** The yaw that faces from `a` to `b`, as forward(yaw) does. */
+export const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
+export const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+export { distance }
+
+// ---------------------------------------------------------------- first person: the mouse and the keys
+
+const LOOK_RADIANS_PER_PIXEL = 0.0025
+
+let lookX = 480
+
+/** Turns the view by `radians` (positive turns left) with the mouse: pointer-locked movement, or a drag. */
+export async function turn(page: Page, radians: number): Promise<void> {
+  const pixels = Math.round(-radians / LOOK_RADIANS_PER_PIXEL)
+  if (pixels === 0) return
+  const locked = await page.evaluate(() => document.pointerLockElement !== null)
+  const parts = Math.max(1, Math.ceil(Math.abs(pixels) / 100))
+  if (!locked) {
+    lookX = 480
+    await page.mouse.move(lookX, 300)
+    await page.mouse.down()
+  }
+  for (let k = 0; k < parts; k++) {
+    lookX += Math.round(pixels / parts)
+    await page.mouse.move(lookX, 300)
+  }
+  if (!locked) await page.mouse.up()
+}
+
+/** Which keys are down, so a move presses and releases only what changes. */
+export function keyboard(page: Page) {
+  const down = new Set<string>()
+  return {
+    async set(codes: readonly string[]): Promise<void> {
+      for (const code of [...down]) if (!codes.includes(code)) {
+        await page.keyboard.up(code)
+        down.delete(code)
+      }
+      for (const code of codes) if (!down.has(code)) {
+        await page.keyboard.down(code)
+        down.add(code)
+      }
+    },
+    async press(code: string): Promise<void> {
+      await page.keyboard.press(code)
+    },
+  }
+}

@@ -105,6 +105,9 @@ describe('the breach world', () => {
     expect(keyed(lit, 'relay:0')?.clip).toBe('on')
     expect(keyed(lit, 'beacon:0')?.clip).toBe('on')
     expect(keyed(lit, 'building:strongpoint')?.clip).toBe('open')
+    for (const view of [dark, lit]) for (const lamp of view.lamps) {
+      expect(keyed(view, lamp.key)).toMatchObject({ asset: 'prop.lamp', clip: lamp.on ? 'on' : 'dead' })
+    }
     expect(lit.lamps.filter((l) => l.on).length).toBeGreaterThan(dark.lamps.filter((l) => l.on).length)
   })
 
@@ -157,10 +160,10 @@ describe('the breach world', () => {
     expect(of(loose.id).find((e) => e.asset === 'gate.pen')?.clip).toBe('open')
   })
 
-  test('the scenery puts a station and its regulation sign at every station, and a lamp along the walk', () => {
+  test('the scenery puts a station and its regulation sign at every station', () => {
     const s = breachScenery(level, park)
     const assets = new Set(s.entities.map((e) => e.asset))
-    for (const a of ['station.security', 'prop.sign.regulation', 'prop.lamp', 'building.bunker', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+    for (const a of ['station.security', 'prop.sign.regulation', 'building.bunker', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
   })
 })
 

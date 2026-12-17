@@ -57,7 +57,7 @@ export function specimen(
       function setPose(clip: string, t: number) {
         if (!Object.hasOwn(lengths, clip)) clip = 'idle'
         const time = t / lengths[clip]!
-        const once = clip === 'attack' || clip === 'death'
+        const once = clip === 'attack' || clip === 'death' || clip === 'leap'
         source.pose(bones, clip, once ? T.MathUtils.clamp(time, 0, 1) : T.MathUtils.euclideanModulo(time, 1))
       }
       live++

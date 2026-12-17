@@ -1,25 +1,30 @@
 # Status
 
-Updated 2026-12-16T23:50Z by the coordinator.
+Updated 2026-12-17T01:45Z by the coordinator.
 
 ## Playable now
 
-No game yet. What runs on `main`:
+A rough whole game. `pnpm dev`, open `/`, and you can play from the seed round through demo day, Series A, six days of operations and the IPO into the breach at night. Each screen has one line saying what to do next.
 
-- The toolchain, an empty game page, a headless boot check.
-- The asset viewer and the look page: the chosen art style as one fenced pen with the large predator, in four views. Final frames are in [`docs/art/look/`](docs/art/look/).
-- A tech demo (`tech.html?mode=walk` or `?mode=build`): first-person walking with collision, and top-down panning and cell picking, on a test yard of boxes.
+- Checked by a script, not yet by a person: `pnpm play:headless` plays that run in a real (headless) browser and saves a screenshot of each act. On this machine it reached the roll call at the start of the breach; I have not yet seen it reach an ending in the browser.
+- `pnpm play:node thrillSeeker 1` plays a whole run to an ending in Node in two seconds, with three scripted personas (`careful`, `thrillSeeker`, `twistAware`).
+- It is far too short and too easy: a scripted breach takes about six minutes of game time with one strike by the big animal and no fights. Pacing is the next work on the gameplay side.
+- The walk, roads, fences and props still draw as labelled boxes in places. Those models are being built now.
+
+Three frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png).
+
+Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each finished asset (names in `src/contract/asset-names.ts`).
 
 ## How to run
 
 ```
 pnpm install
-pnpm build          # typecheck and build to dist/ (works from any subpath)
-pnpm test           # vitest, 48 tests
-pnpm dev            # then open /look.html, /viewer.html?asset=animal.apex, /tech.html?mode=walk
-pnpm shots          # photographs every registered asset into shots/
-pnpm shots:look     # photographs the look page's four views
-pnpm play:headless  # boots the built game headless; will grow into a whole run
+pnpm build              # typecheck and build to dist/ (works from any subpath)
+pnpm test               # vitest: 361 pass, 2 wait
+pnpm dev                # the game at /
+pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
+pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (ten minutes or more without a GPU)
+pnpm shots <name>       # photographs an asset into shots/
 ```
 
 ## Where the work is
@@ -27,11 +32,19 @@ pnpm play:headless  # boots the built game headless; will grow into a whole run
 | Stage | State |
 |---|---|
 | 1. Five blind mechanics drafts, each with a simulation | Done. [`docs/design/drafts/`](docs/design/drafts/) |
-| 2. Judges, synthesis, referee | Judges done. The synthesis into `docs/design/01-mechanics.md` is being written; the referee and the merged simulation follow it. |
-| 3. The typed contract | Being written alongside the synthesis. |
-| 4. The headless game | Next. |
-| 5. A rough build playable from start to end | Next. The target was six hours from the start (02:30Z). The drafts took 2 h 40 min, so it will land late; the core and the browser screens are built in parallel to recover what can be recovered. |
-| Asset stream | The style is chosen and its kit is on `main` with 13 assets. Batches for the other species and buildings start when the contract names every asset. |
+| 2. Judges, synthesis, referee | Done. The rules are [`docs/design/01-mechanics.md`](docs/design/01-mechanics.md), 94 numbered rules. The referee checked them against your notes line by line: [`docs/design/owner-ledger.md`](docs/design/owner-ledger.md). The merged simulation that tunes the numbers is still running. |
+| 3. The typed contract | Done. [`docs/dev/architecture.md`](docs/dev/architecture.md) |
+| 4. The headless game | Whole runs play in Node. The gameplay integrator is making the breach long and dangerous enough, and running 60 runs per persona for the numbers. |
+| 5. A rough build playable from start to end | On `main` since 01:39Z, five hours ten minutes after the start (the target was six). The browser integrator is playing it act by act, with the mouse and keyboard as well, and fixing what stops a player. |
+| 6. Gameplay, graphics, proof lanes | After the integrators report. |
+| Asset stream | 55 of 68 assets on `main`: seven animals, four kinds of people, the first-person hands, rifle and flare, the effects, the buildings and tunnels, the pen kit. Ground tiles, fences and the feeding deck are built and being merged. Props and markers are being built. Reviews from photographs sent the people, the hands and rifle, three buildings and some effects back for a second pass. |
+
+## Known open problems
+
+- A careful first-time player cannot reach the IPO gate with the numbers as written: the careful scripted park lists at $374M against a $600M gate and is sold. The merged simulation's results decide which numbers move.
+- Your line that less than a third of the map is easy to cross at night is not met yet: the generator covers about 30% of public ground with slow ground against a target of 70%. My leaning is to light only the walk and the service roads, so everything else is slow in the dark. I will decide after walking it in the real game.
+- The six members of the detail look alike at night. The second pass gives each an outline and a colour of their own.
+- Buildings carry no light of their own at night, so the strongpoint, the goal of the level, does not stand out in the dark. That is in the buildings' second pass.
 
 ## Decisions you might want to change
 
@@ -49,6 +62,9 @@ pnpm play:headless  # boots the built game headless; will grow into a whole run
 5. **Both halves run in a pure simulation core with fixed steps.** The browser only draws it. That is what lets a script play the whole game with no browser.
 6. **The Codex (Astra) mechanics draft was last under every lens.** Its simulation could not fail its own dominance test. Astra is doing the art, where its first three looks were all strong.
 7. Draft folders are named `seat-a` to `seat-e` so that judges could not tell the angle or the model. The map is in [`docs/design/drafts/README.md`](docs/design/drafts/README.md).
+
+8. **The park is called "Caldera Reserve"** on the visitor center's sign. Astra chose the name; nothing else uses it yet.
+9. **In first person you are the founder.** I asked for the arms to be dressed as the founder model (cream jacket, coral scarf), so the ending card shows who you have been.
 
 ## Known mistakes
 

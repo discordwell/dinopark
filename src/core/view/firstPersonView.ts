@@ -133,6 +133,9 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   for (const { edge, from, fixed, alongX } of edges) {
     const facing = EDGE_FACING[edge]
     if (state === 'loose') {
+      if (edge === gateEdge) {
+        out.push(entity(`pen:${pen.id}:debris`, 'prop.debris', point(alongX, gateAlong + gateWidth / 2, fixed), { facing }))
+      }
       // Every other cell of the edge keeps a displaced bay; the rest is gone.
       for (let i = 0; i < side; i += 2) {
         out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))
@@ -213,6 +216,7 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
     out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
     const sign = assetSpec('platform.viewing').size[0] / 2
+    out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - Math.cos(facing) * (sign + 1.2), 0, at.z + Math.sin(facing) * (sign + 1.2)), { facing }))
     out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + Math.cos(facing) * sign, 0, at.z - Math.sin(facing) * sign), { facing }))
   }
   return out
@@ -273,6 +277,10 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
   const walk = new Set(park.walk)
   const trunks = new Map<SiteCell, Vec2[]>()
   for (const c of level.geometry.colliders) {
+    if (c.shape.kind === 'box' && (c.id.startsWith('prop.jeep:') || c.id.startsWith('prop.crate:'))) {
+      const { min, max } = c.shape
+      out.push(entity(c.id, c.id.startsWith('prop.jeep:') ? 'prop.jeep' : 'prop.crate', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2)))
+    }
     if (c.shape.kind !== 'circle') continue
     const cell = cellAt(Math.floor(c.shape.center.x / m), Math.floor(c.shape.center.z / m))
     if (cell !== null && level.grid[cell] === 'forest') trunks.set(cell, [...(trunks.get(cell) ?? []), c.shape.center])
@@ -324,8 +332,6 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
     out.push(entity(`hatch:pen:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.hatch, m)), { clip }))
     out.push(entity(`hatch:lab:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.labDoor, m)), { clip }))
   }
-
-  for (const lamp of walkLamps(level)) out.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z)))
 
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: out, bounds: boundsOf(out, m) }
 }
@@ -569,6 +575,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true))
 
   const lamps: LampView[] = walkLamps(level).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
+  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
 
   const relaysOn = b.relaysOn.filter(Boolean).length

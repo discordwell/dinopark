@@ -25,6 +25,11 @@
       .card .gaps li, .card .deaths li { color: #7a2e17; }
       .card .score { margin: 16px 0 0; font-size: 22px; font-weight: 700; }
 
+      /* The first-run help line (src/core/view/help.ts): one sentence, bottom centre, above every screen. */
+      .help { position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); max-width: min(720px, 70vw); z-index: 5; pointer-events: none;
+        background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 14px system-ui, sans-serif; padding: 5px 12px; border-radius: 6px; text-align: center; }
+      .help:empty { display: none; }
+
       .placeholder { position: absolute; top: 16px; left: 16px; max-width: 420px; }
     </style>
   </head>

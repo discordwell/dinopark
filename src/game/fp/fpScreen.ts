@@ -53,7 +53,6 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     root.add(light)
     return light
   })
-  const bulbs = createBulbs(root)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
 
@@ -92,13 +91,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
 
       placeLamps(view.lamps, camera.position, lights)
-      bulbs.sync(view.lamps)
       hud.draw(view, frameSeconds)
       stage.render()
     },
     dispose() {
       hud.dispose()
-      bulbs.dispose()
       lighting?.scene.dispose()
       still.dispose()
       moving.dispose()
@@ -139,44 +136,4 @@ function placeLamps(lamps: readonly LampView[], eye: T.Vector3, lights: readonly
       light.color.setHex(lamp.colour)
     }
   })
-}
-
-/** A small glowing bulb at every lamp: bright when on, dark when off. */
-function createBulbs(parent: T.Object3D) {
-  const geometry = new T.SphereGeometry(0.3, 10, 8)
-  const dark = new T.MeshBasicMaterial({ color: 0x2a2a2a })
-  const glow = new Map<number, T.MeshBasicMaterial>()
-  const live = new Map<string, T.Mesh>()
-  return {
-    sync(lamps: readonly LampView[]) {
-      const seen = new Set<string>()
-      for (const lamp of lamps) {
-        seen.add(lamp.key)
-        let bulb = live.get(lamp.key)
-        if (!bulb) {
-          bulb = new T.Mesh(geometry, dark)
-          live.set(lamp.key, bulb)
-          parent.add(bulb)
-        }
-        bulb.position.set(lamp.at.x, lamp.at.y, lamp.at.z)
-        let lit = glow.get(lamp.colour)
-        if (!lit) {
-          lit = new T.MeshBasicMaterial({ color: lamp.colour })
-          glow.set(lamp.colour, lit)
-        }
-        bulb.material = lamp.on ? lit : dark
-      }
-      for (const [key, bulb] of live) {
-        if (seen.has(key)) continue
-        bulb.removeFromParent()
-        live.delete(key)
-      }
-    },
-    dispose() {
-      for (const bulb of live.values()) bulb.removeFromParent()
-      geometry.dispose()
-      dark.dispose()
-      for (const m of glow.values()) m.dispose()
-    },
-  }
 }
