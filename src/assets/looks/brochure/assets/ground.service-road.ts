@@ -16,7 +16,7 @@ export default define('ground.service-road',(press)=>{
   for(const s of [-1,1]){
     flat(m,'#758a7f',s*10,.005,0,1.42,24)
     flat(m,paper,s*9.2,.007,0,.29,24)
-    for(let j=-3;j<3;j++) flat(m,gold,s*10,.009,j*4+1,1.1,2.3)
+    for(let j=-3;j<3;j++) flat(m,gold,s*10,.009,j*4+2,1.1,2.3)
     // Twin tyre tracks terminate in a fishtail at night.
     for(const x of [2.06,5.76]){
       flat(m,m.night?'#363837':'#b5ae91',s*x,.006,0,.62,24)
