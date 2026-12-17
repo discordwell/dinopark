@@ -135,7 +135,7 @@ Played again after steps 1 to 4, on lane/proof2 at `3a1b38d` (trunk `33b4c97` me
 | First relay | not reached | not reached | not reached | not reached |
 | An ending | no | no | no | no |
 
-The first second-night death in B came at 10.5 min wall. The later tries ran 8.0 min each, so the drop from three deaths to one is not a like-for-like count. What did change is how the deaths came. On the second night every death was a hiss from the right and nothing to see. Later, both packs in B were in view before I heard them (`24`: a dilophosaurus pack with its red frills, 2 cells off). The one death came from a pack I had not seen: I stopped at the first hiss, turned toward it, and saw it before it reached me (`25`).
+The first second-night death in B came at 10.5 min wall. The later tries ran 8.0 min each, so the drop from three deaths to one is not a like-for-like count. What did change is how the deaths came. On the second night every death was a hiss from the right and nothing to see. Later, both packs in B were in view before I heard them (`24`: a dilophosaurus pack with its red frills). The one death came from a pack I had not seen: I stopped at the first hiss, turned toward it, and saw it before it reached me (`25`).
 
 New this time:
 
@@ -143,4 +143,4 @@ New this time:
 - **A station saves you without saying so.** In A, `station.save` played twice as I walked past a building. I learned it was a station only by going round the SECURITY kiosk to its open side. Inside was an empty locker with a hanger and a bench, with no word and no prompt, and E did nothing. A person would not know whether the rifle was taken, never there, or somewhere else.
 - **"PRESS E TO PICK UP THE MAP" while E does nothing.** In B's first try I stood still after the door. Two presses of E did nothing while the prompt stayed up. A step forward and E worked. The map beat shows the prompt from its start, and E takes the map only within reach of it (`src/core/breach/opening.ts`, `afterTheDoor`). Sent to opening.
 - **The map's arrow is still unreliable.** In B it agreed with the way I walked twice, then pointed the opposite way after a walk of 12 s. I still navigated mostly by trial walks and checking the map.
-- **Where a death sends you.** I woke at the command center's start, not at the station I had passed. In B I had passed no station, so the door save stood, as R12 says.
+- **Where a death sends you.** I woke at the command center, where the map had been. In B I had passed no station, so that was the door save, as R12 says, and nothing on screen said so.
