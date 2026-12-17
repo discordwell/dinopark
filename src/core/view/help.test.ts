@@ -69,6 +69,6 @@ describe('helpLine', () => {
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
     // The opening names the left thumb only where a touch player is stuck (src/core/view/opening.test.ts);
     // the scripted player never is, so here the touch controls are named by the later lines.
-    expect([...lines].join(' ')).toMatch(/hold Use/)
+    expect([...lines].join(' ')).toMatch(/[Hh]old Use/)
   }, 180_000)
 })
