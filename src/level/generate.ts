@@ -17,6 +17,7 @@ import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
+import { BITE } from '../core/data/opening.ts'
 import { cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
 import { buildingCells, keeperHatch, neighbours, penCells, straightCells } from '../core/park/footprint.ts'
@@ -694,7 +695,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ending: { containOffered: park.ipo.pastContainLine, headlineGate: gateInside(park, headlinePen).inside },
     geometry,
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
-    opening: openingPlace(park, doors.bunker, headline.species),
+    opening: openingPlace(doors.bunker, headline.species),
   }
 }
 
@@ -722,17 +723,23 @@ function lampsByRelay(grid: readonly CellKind[], relayCells: readonly SiteCell[]
 /**
  * R51, R41 beat 5: the opening's door stands on the edge between the command center's cell and the
  * cell outside it, facing out. The pair's bite lands in the cell outside the door
- * (`OPENING_PLAN.bite`, 15 m out). The large one is the park's tyrannosaurus if it has one, else the
- * headline's species; the small one a gallimimus, big enough to read in the night's fog.
+ * (`OPENING_PLAN.bite`, 15 m out). R82: the large one is the animal that tore the dome, the headline,
+ * and the small one the first of `BITE.prey` smaller than it. (It was the park's tyrannosaurus if it
+ * had one, else the headline, with a gallimimus: a careful park showed a raptor over a gallimimus.)
  */
-function openingPlace(park: PublicPark, door: Door, headline: SpeciesId): BreachLevel['opening'] {
+function openingPlace(door: Door, headline: SpeciesId): BreachLevel['opening'] {
   const m = CELL_WORLD_METRES
   const dx = cellX(door.outside) - cellX(door.inside)
   const dy = cellY(door.outside) - cellY(door.inside)
   const at = { x: (cellX(door.inside) + 0.5 + dx / 2) * m, z: (cellY(door.inside) + 0.5 + dy / 2) * m }
   const outward = Math.atan2(-dx, -dy) + 0
-  const large: SpeciesId = park.pens.some((p) => p.species === 'tyrannosaurus') ? 'tyrannosaurus' : headline
-  return { door: at, outward, pairCell: door.outside, pair: { large, small: 'gallimimus' } }
+  return { door: at, outward, pairCell: door.outside, pair: { large: headline, small: biteOf(headline) } }
+}
+
+/** R82: what the dome-breaker takes outside: the first prey smaller than it. */
+export function biteOf(breaker: SpeciesId): SpeciesId | PackSpecies {
+  const length = BITE.lengthMetres[breaker]
+  return BITE.prey.find((p) => BITE.lengthMetres[p] < length) ?? 'compy'
 }
 
 // ---------------------------------------------------------------- helpers

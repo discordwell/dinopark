@@ -19,7 +19,9 @@ import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
-import { capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
+import { biteOf, capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
+import { BITE } from '../core/data/opening.ts'
+import { SPECIES_IDS } from '../core/data/species.ts'
 import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
 import { buildingRefusals } from '../core/park/commands.ts'
 import { buildingCells } from '../core/park/footprint.ts'
@@ -436,6 +438,18 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(l.spawn.at).toEqual(cellCentre(l, l.bunker))
     const f = forward(l.spawn.yaw)
     expect(f.x * (cellX(l.door) - cellX(l.bunker)) + f.z * (cellY(l.door) - cellY(l.bunker))).toBeCloseTo(1, 6)
+  })
+
+  // R82, found by the stranger's night (docs/play/first-night, finding 4): a careful park showed a small
+  // raptor standing over a gallimimus. The bite is always the dome-breaker's, on something smaller.
+  test('R82: the bite outside is the headline taking something smaller than itself, in every park', () => {
+    for (const plan of Object.values(PLANS)) {
+      const l = generateBreachLevel(buildPark(plan), riskOf(plan), seed)
+      const { large, small } = l.opening.pair
+      expect(large).toBe(l.headline.species)
+      expect(BITE.lengthMetres[small], `${large} takes ${small}`).toBeLessThan(BITE.lengthMetres[large])
+    }
+    for (const species of SPECIES_IDS) expect(BITE.lengthMetres[biteOf(species)], species).toBeLessThan(BITE.lengthMetres[species])
   })
 
   // Found by economy (R75's bigger parks): a spawn facing straight along an axis had yaw -0, which a

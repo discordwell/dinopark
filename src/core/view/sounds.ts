@@ -88,8 +88,9 @@ function cuesOf(event: GameEvent): SoundCue[] {
     // R72: the small ones running from a loud act, heard where each one stood (gameplay lane; look may pick a better sound)
     case 'scatter':
       return [cue('pack.chitter', ground(event.at), 0.3)]
+    // R80: no rifle is heard by a player who has none (gameplay lane, 2026-12-17)
     case 'reloaded':
-      return [cue('rifle.reload')]
+      return event.armed ? [cue('rifle.reload')] : []
     case 'saved':
       return [cue('station.save', atCell(event.at))]
     case 'refilled':

@@ -363,7 +363,8 @@ export type BreachEvent =
    * draws its tail back, the diplodocus lifts a foot.
    */
   | { readonly kind: 'windup'; readonly actor: ActorId; readonly at: Vec2; readonly attack: 'charge' | 'swing' | 'stamp' }
-  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline' }
+  /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2 }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
   | { readonly kind: 'clawTear'; readonly at: Vec2 }
@@ -381,7 +382,8 @@ export type BreachEvent =
   | { readonly kind: 'scatter'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2; readonly noise: NoiseKind }
   /** R62: a member you left waiting at a station's door. */
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
-  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door' }
+  /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
+  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
@@ -436,7 +438,7 @@ export interface AnimalTickResult {
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
-  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly cause: Cause; readonly large: boolean; readonly stepIn?: Vec2 }[]
+  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean; readonly stepIn?: Vec2 }[]
   readonly events: readonly BreachEvent[]
   /** R77: the fall-on, begun or one tick on; null when there is none. */
   readonly fallOn: FallOn | null

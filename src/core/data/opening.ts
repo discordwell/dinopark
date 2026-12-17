@@ -33,6 +33,17 @@ export const OPENING_PLAN = {
   bite: { u: 0, v: -15 },
 } as const
 
+/**
+ * R82 (2026-12-17): "a large dino chomps a small dino". The bite outside is always the animal that
+ * tore the dome (the headline), taking something smaller than itself: the first of `prey` whose
+ * `lengthMetres` is under the headline's (the gallimimus reads in the night's fog; the compy is for a
+ * raptor or a dilophosaurus, which a gallimimus would be as big as or bigger than). Body lengths, metres.
+ */
+export const BITE = {
+  lengthMetres: { compy: 1, velociraptor: 2, dilophosaurus: 6, gallimimus: 6, stegosaurus: 9, triceratops: 9, tyrannosaurus: 12, diplodocus: 26 },
+  prey: ['gallimimus', 'compy'],
+} as const
+
 export const OPENING = {
   /** R41 beat 2: "like a second later" the claw comes through the dome. */
   clawSeconds: 1,

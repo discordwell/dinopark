@@ -632,10 +632,10 @@ function land(t: Tick, a: Actor, large: boolean): boolean {
     const gap = distance(a.at, t.player.at)
     const toward = gap <= EPSILON ? t.player.at : { x: t.player.at.x + ((a.at.x - t.player.at.x) / gap) * COMPANION.stepInMetres, z: t.player.at.z + ((a.at.z - t.player.at.z) / gap) * COMPANION.stepInMetres }
     t.steppedIn = toward
-    t.hits.push({ by: a.id, cause, large, stepIn: toward })
+    t.hits.push({ by: a.id, at: a.at, cause, large, stepIn: toward })
     return true
   }
-  t.hits.push({ by: a.id, cause, large })
+  t.hits.push({ by: a.id, at: a.at, cause, large })
   return true
 }
 
@@ -691,7 +691,7 @@ function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
     ? { ...h, ...walkPoint(t, h.at, p.at, speed), unseenFor }
     : { ...h, at: ahead(t, h.at, h.facing, speed), unseenFor }
   if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON) return moved
-  t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   // r84, r91: a member stops it, or you die and reload the save, which restores the headline too.
   return endStrike(t, moved, 'member')
 }
@@ -711,7 +711,7 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
   const moved = { ...h, ...walkPoint(t, h.at, t.player.at, speed) }
   if (!reaches(t, moved.at)) return moved
-  t.hits.push({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   return { ...moved, at: home }
 }
 

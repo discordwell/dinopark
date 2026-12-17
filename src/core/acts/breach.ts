@@ -161,7 +161,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
     const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
     const back = { ...restored, phase, headline, tick: b.tick }
-    events.push({ kind: 'reloaded', at: back.save.at })
+    events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     return { ok: true, state: { ...act, breach: back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
