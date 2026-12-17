@@ -25,7 +25,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 export type ClipName =
   | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'warn' | 'charge' | 'leap'
-  | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic'
+  | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter'
   | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
 
 export interface AssetSpec {
@@ -59,6 +59,7 @@ export const ASSETS = [
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
@@ -99,6 +100,7 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
+  // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },
@@ -125,6 +127,12 @@ export const ASSETS = [
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
+  { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },
+  { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },
+  { name: 'prop.parasol', size: [4.4, 3.4, 4.4], pivot: 'base', clips: [], what: 'Picnic table and stools under a striped sunshade.' },
+  { name: 'prop.ices', size: [5, 5.4, 3.6], pivot: 'base', clips: [], what: 'Ice cream kiosk with a striped awning and a double scoop on its roof.' },
+  { name: 'prop.bin', size: [2.4, 1.3, 1.3], pivot: 'base', clips: [], what: 'Paired litter bins with a gold lid and a white lid.' },
+  { name: 'prop.sign.pip', size: [3, 4, 0.8], pivot: 'base', clips: [], what: 'Pip signpost pointing along the walk.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },
   { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },
