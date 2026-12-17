@@ -44,13 +44,20 @@ await driveBuild(3600, async (page, url) => {
       if (g.act !== 'breach') return null
       // The attention of every actor not ignoring you, so a frame can be read against the rules.
       const noticed = Object.entries(g.breach.attention).filter(([, a]) => a.state !== 'ignoring' || a.noticed > 0).map(([id, a]) => `${id}:${a.state}${a.by ? `/${a.by}` : ''}@${a.noticed.toFixed(1)}`)
-      return { x: g.breach.player.at.x, z: g.breach.player.at.z, yaw: g.breach.player.yaw, noticed: noticed.join(' ') }
+      const c = g.breach.companion
+      const p = g.breach.player.at
+      // The companion clock and how far each member with you stands, for R55's scene.
+      const close = g.breach.party.map((m) => Math.hypot(m.at.x - p.x, m.at.z - p.z).toFixed(1)).join('/')
+      const clock = c.seconds > 0 || c.breaks > 0 ? `  clock ${c.seconds.toFixed(1)} ${c.stage} breaks ${c.breaks}` : ''
+      return { x: p.x, z: p.z, yaw: g.breach.player.yaw, noticed: noticed.join(' ') + clock + (close ? `  party ${close} m` : '') }
     })
+    // What the view asked to be heard since the last frame, footsteps aside.
+    const heard = await page.evaluate(() => ((window as unknown as { __fpHeard?: () => { sound: string; volume: number }[] }).__fpHeard?.() ?? []).filter((s) => !s.sound.startsWith('step.')).map((s) => `${s.sound}@${s.volume.toFixed(2)}`))
     const name = `${String(n++).padStart(3, '0')}-${label}.png`
     await page.screenshot({ path: join(out, name) })
     const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
     const compys = cost?.meshes['animal.compy'] ?? 0
-    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}${where.noticed ? `  ${where.noticed}` : ''}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}`)
+    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}${where.noticed ? `  ${where.noticed}` : ''}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
   }
   const box = await page.locator('body > canvas').boundingBox()
   const cx = (box?.x ?? 0) + (box?.width ?? 960) / 2
