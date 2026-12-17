@@ -84,7 +84,7 @@ function frame(index: number, col: number) {
         case 'window': face(.28, 1.9, 2.19, -.27, 1.67); break
         case 'door': inside(-1.87, 1.93, -.67, 1.52, -1.68); break
         case 'inside': inside(-1.85, 1.05, .18, 1.54, -1.49); break
-        case 'rack': inside(-1.49, .04, -1.52, 1.62, -1.57); break
+        case 'rack': inside(-1.49, .383, -1.44, 1.57, -1.57); break
         case 'desk': inside(-.6, .18, .75, 1.42, -1.28); break
         case 'board': inside(-1.65, -.36, -2.72, 1.78, -.5); break
       }

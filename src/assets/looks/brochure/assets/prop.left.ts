@@ -12,7 +12,8 @@ function pushchair(m: Cut) {
     for (const s of [-1, 1]) {
       for (const z of [-.36, .36]) {
         const r = z < 0 ? .176 : .132
-        m.at([s * .324, r, z], 0, () => {
+        // The upper casters knocked inwards on their forks.
+        m.at([s * .324, r, z], m.night && s < 0 ? .76 : 0, () => {
           m.post(tyre, 0, 0, 0, r, .094, r, 8)
           if (m.night) m.surface = tile.enamelRed
           m.disc(paper, 0, .049, 0, r * .79, r * .79, 8)
@@ -51,7 +52,7 @@ function pushchair(m: Cut) {
 function pip(m: Cut) {
   // The crown, blue snout, cream bib and the sawtooth smile of plates.dino.
   // Roll him onto one cheek. The loose ear of the care tag faces up.
-  m.at(m.night ? [-.367, .279, -.089] : [0, 0, .16], m.night ? -.81 : 0, () => {
+  m.at(m.night ? [-.36, .31, .051] : [0, 0, .16], m.night ? -.215 : 0, () => {
     m.lathe(i => i === 0 || i === 7 ? paper : blue,
       [[.012, .13, .11], [.18, .185, .145], [.42, .126, .109]], 8)
     for (const s of [-1, 1]) {
@@ -61,7 +62,7 @@ function pip(m: Cut) {
       m.beam(blue, [s * .111, .351, .018], [s * .213, .24, .16], .109)
     }
     // Cheeks widen behind the muzzle.
-    if (m.night) m.surface = tile.enamelRed
+    m.surface = tile.leaflet
     loft(m, [[-.19, .526, .076, .111], [-.058, .564, .211, .217], [.115, .532, .20, .191],
       [.319, .512, .174, .13], [.379, .505, .105, .085]], (j, i) =>
       j < 3 && (i === 3 || i === 4) ? paper : blue, 8)
@@ -88,7 +89,7 @@ function pip(m: Cut) {
       m.panel(paper, 0, 0, 0, .133, .078)
       m.label(title, 0, .009, .004, .122, .039, true)
     })
-  }, 1, m.night ? -PI / 2 : 0)
+  }, 1, m.night ? -PI / 2 : 0, m.night ? -.47 : 0)
   m.shadowShape(c => c.panel(ink, 0, .417, 0, .427, .766))
 }
 
