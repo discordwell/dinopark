@@ -1,83 +1,105 @@
 /**
- * Breach numbers (section 3 of docs/design/01-mechanics.md: table 3.7, rules 46 to 57, rulings
- * R4, R5, R12, R13). World speeds and ranges, marked [contract J], are the contract's judgment for
- * the walked world at CELL_WORLD_METRES; the referee and the simulation may change any of them here.
+ * The breach (docs/design/01-mechanics.md rules 61 to 94 and tables 3.5 and 3.7). Cells are paper
+ * cells; speeds are world metres a second. Numbers marked [contract J] are the contract's
+ * judgment for the walked world where the document gives none; the referee may change any of them.
  */
-import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 
+/** r62 to r65 and table 3.5's cull note. */
 export const DETAIL_BREACH = {
-  /** r46 */
-  size: 5,
-  /** R4: the cull's size by the headline's strength; one member always leaves with you. */
-  cullByStrength: { 1: 1, 2: 1, 3: 1 } as Readonly<Record<number, number>>,
-  alwaysWithYou: 1,
-  /** r54: chance a member who takes a lethal hit for you dies. */
+  companions: 1,
+  /** r63: the cull kills this many by the headline's strength, one fewer with a bolt hole. */
+  cullPerStrength: 1,
+  boltHoleSaves: 1,
+  /** r64: the first this many risky acts scatter a member. */
+  scatteredActs: 2,
+  /** r84 */
   dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
+/** r67, r83 */
 export const AMMO = {
-  /** r53 */
   startRounds: 12,
-  stationRefill: 24,
-  roundsPerPackStrength: 3,
-  startFlares: 2,
-  stationFlares: 2,
+  startFlares: 1,
+  stationRounds: 24,
+  stationFlares: 1,
   /** [contract J] */
-  fireCooldownSeconds: 0.35,
-  rangeMetres: 40,
+  fireSeconds: 0.3,
+  rangeCells: 3,
 } as const
 
-/** R13 and seat-d r56: the headline's strikes. Distances are paper metres. */
-export const HEADLINE = {
-  /** The walking distance to each strike is drawn uniformly from this range. */
-  strikeWalkPaperMetres: { min: 600, max: 1100 },
-  callPaperMetres: 150,
-  loseSightSeconds: 4,
-  /** [contract J] */
-  huntSpeed: 6.5,
-  attackRangeMetres: 4,
-} as const
-
-/** r49 and table 3.7: territories and encounters. */
-export const TERRITORY = {
-  cells: 5,
-  encounterPerCell: 0.04,
-  quietCellsAfter: 15,
-} as const
-
-/** Flares (R13, seat-b): a flare draws the headline off. */
-export const FLARE = {
-  burnSeconds: 12,
-  lureRadiusMetres: 60,
-} as const
-
-/** Rule 57 and R1: the founder share, only as the ending card's score line. */
-export const FOUNDER_SHARE = {
-  contain: 1,
-  escape: 0.35,
-  perDeath: 0.1,
-  floor: 0.05,
-  /** R1: the score line counts these deaths. */
-} as const
-
-/** Movement and fights in the walked world. All [contract J]. */
+/** r80 */
 export const PLAYER = {
-  walkSpeed: 2.2,
-  sprintSpeed: 5,
-  crouchSpeed: 1.1,
+  walk: 3,
+  sprint: 6,
+  sprintSeconds: 6,
+  crouch: 1.5,
+  /** r74 */
+  forestSpeedFactor: 0.5,
+  /** [contract J] */
   radius: 0.35,
   eyeHeight: 1.65,
-  interactRadius: 2.5,
-  /** R13: a strike also ends when the player reaches a station. */
-  stationRadius: 6,
+  useRangeMetres: 3,
+  sprintRecoverPerSecond: 1,
 } as const
 
-export const ANIMAL_BREACH: Readonly<Record<SpeciesId | PackSpecies | 'compy', { readonly speed: number; readonly health: number; readonly radius: number; readonly biteRange: number; readonly sightMetres: number }>> = {
-  gallimimus: { speed: 7, health: 3, radius: 0.6, biteRange: 0, sightMetres: 20 },
-  stegosaurus: { speed: 2.5, health: 40, radius: 2, biteRange: 4, sightMetres: 15 },
-  triceratops: { speed: 6, health: 40, radius: 1.8, biteRange: 3.5, sightMetres: 25 },
-  dilophosaurus: { speed: 4.5, health: 3, radius: 0.6, biteRange: 1.8, sightMetres: 25 },
-  velociraptor: { speed: 6, health: 3, radius: 0.5, biteRange: 1.8, sightMetres: 35 },
-  tyrannosaurus: { speed: 6.5, health: Infinity, radius: 2.2, biteRange: 4, sightMetres: 45 },
-  compy: { speed: 4, health: 1, radius: 0.25, biteRange: 1, sightMetres: 15 },
+/** r77, r93 */
+export const HOLDS = {
+  relaySeconds: 10,
+  containSeconds: 10,
+  /** r93: the headline strikes as you come within this many cells of its pen. */
+  containStrikeCells: 3,
+} as const
+
+/** r81, table 3.7: fodder. */
+export const FODDER = {
+  packSize: 3,
+  /** Rounds per animal = strength, plus one if hungry. */
+  hungryExtraRounds: 1,
+  noticeCells: 2,
+  noticeCellsCrouched: 1,
+  noticeCellsAfterShot: 3,
+  crouchSeconds: 0.8,
+} as const
+
+/** r70, table 3.7: large animals. */
+export const LARGE = {
+  territoryCells: 5,
+  sightCells: 4,
+  restWalkCells: 15,
+  /** Table 3.5: the stegosaurus swings at anyone within this many cells. */
+  tailSwingCells: 1,
+} as const
+
+/** r88 to r91 */
+export const HEADLINE = {
+  strikeCells: { min: 20, max: 36 },
+  /** How many strike distances the generator draws. */
+  strikeDraws: 12,
+  callCells: 3,
+  loseSightSeconds: 5,
+} as const
+
+/** r82 [contract J for the burn and lure numbers] */
+export const FLARE = {
+  burnSeconds: 15,
+  lureCells: 4,
+} as const
+
+/** r94 and R1: the founder share, only as the ending card's score line. */
+export const FOUNDER_SHARE = {
+  containPercent: 100,
+  escapePercent: 35,
+  perDeathPercent: 10,
+  floorPercent: 5,
+} as const
+
+/** Table 3.5: the cull note (T. rex 3; velociraptor, triceratops, stegosaurus 2; dilophosaurus 1). Equals strength. */
+export const CULL_BY_SPECIES: Readonly<Record<SpeciesId, number>> = {
+  gallimimus: 1,
+  stegosaurus: 2,
+  triceratops: 2,
+  dilophosaurus: 1,
+  velociraptor: 2,
+  tyrannosaurus: 3,
 }

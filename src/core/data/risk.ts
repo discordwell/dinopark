@@ -1,36 +1,33 @@
 /**
- * Personal risk (rules 36 to 38, R2, R5) and the pen walk. The first half cannot hurt the player;
- * that fact is for designers and tests only (R2). The game shows these warnings instead.
+ * Personal risk (docs/design/01-mechanics.md rules 3, 5, 6, 11, 17, 42 to 45; R2) and the pen walk.
+ * Nothing in the first half can hurt the player; that is for designers and tests only (r6). The
+ * game shows these warnings instead (r44).
  */
 import type { RiskActKind } from '../../contract/park.ts'
 
-export const RISK: Readonly<Record<RiskActKind, { readonly points: number; readonly warning: string }>> = {
-  inspect: { points: 8, warning: 'Walking into an occupied pen is dangerous. Staff are advised not to enter.' },
-  errand: { points: 8, warning: 'Escorting a live delivery takes a member of your detail away from you.' },
-  testRide: { points: 10, warning: 'Standing on the feeding deck during a run is dangerous.' },
+export const RISK: Readonly<Record<RiskActKind, { readonly points: number; readonly role: string; readonly warning: string }>> = {
+  inspect: { points: 8, role: 'cover', warning: 'Entering an active pen is dangerous. {member} will cover you from the gate.' },
+  errand: { points: 8, role: 'escort', warning: 'Escorting a live delivery is dangerous. {member} will ride with the animal.' },
+  testRide: { points: 10, role: 'spotter', warning: 'Standing on the feeding deck during a run is dangerous. {member} will spot for you.' },
 }
 
-export const DETAIL = {
-  /** The five named members (rule 46). */
-  names: ['Reyes', 'Okafor', 'Dana', 'Marsh', 'Ilse'] as readonly string[],
-} as const
+/** r5: the warning on the demo walk. */
+export const DEMO_WALK_WARNING = 'Entering an active pen is dangerous.'
 
+/** r3: six named members in roster order; the first is the companion (r62). */
+export const ROSTER: readonly string[] = ['Reyes', 'Okafor', 'Dana', 'Marsh', 'Ilse', 'Tomas']
+
+/** r17, r42 */
 export const DEFECTS = {
-  /** r37: share of pens with a hidden defect. */
   chance: 0.35,
-  /** Breach points a day while unfixed (table 3.4). */
-  points: 6,
-  /** r37: an inspected pen's sweet spot. */
-  sweetSpotThrill: 1.15,
 } as const
 
-/** The first-person pen walk, in world metres and seconds. Numbers are the contract's [J]. */
+/** The first-person pen walk, world metres and seconds [contract J]; speeds as the breach (r80). */
 export const PEN_WALK = {
-  walkSpeed: 1.6,
-  sprintSpeed: 4,
-  crouchSpeed: 0.8,
-  radius: 0.35,
   eyeHeight: 1.65,
+  radius: 0.35,
   /** Metres from a marker that count as reaching it. */
   findRadius: 2,
+  /** Seconds of holding use at the gate that end the walk. */
+  leaveHoldSeconds: 1,
 } as const

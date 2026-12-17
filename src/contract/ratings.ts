@@ -1,10 +1,11 @@
 /**
- * The ratings: what investors and guests think of the park. Every number is computed by
- * `rate(park)` from the park alone, and each comes with the factors that made it, so a screen can
+ * The ratings: what investors and guests think of the park (rules 20 to 35, tables 3.1 to 3.3).
+ * Never stored: `ratePark(park, risk)` computes every number from the park and the risk record
+ * (inspections give sweet spots), and each comes with the factors that made it, so a screen can
  * show the breakdown line by line.
  */
-import type { PenId, ViewingPointId } from './ids.ts'
-import type { SpeciesId, ViewingKind } from './park.ts'
+import type { PenId, ViewId } from './ids.ts'
+import type { SpeciesId, ViewKind } from './park.ts'
 
 /** Where a moment stands relative to the fence: inside (glass), at the fence (gap 0), near (1), far (2). */
 export type Gap = 'inside' | 'fence' | 'near' | 'far'
@@ -14,13 +15,13 @@ export interface Factor {
   readonly label: string
   readonly op: 'times' | 'plus'
   readonly value: number
-  /** The rule in docs/design/01-mechanics.md this factor comes from, such as "r19". */
-  readonly rule: string
+  /** The rule in section 2 of docs/design/01-mechanics.md this factor comes from. */
+  readonly rule: number
 }
 
 export interface Moment {
-  readonly view: ViewingPointId
-  readonly kind: ViewingKind
+  readonly view: ViewId
+  readonly kind: ViewKind
   readonly pen: PenId
   readonly species: SpeciesId
   /** Position among the walk's moments, 0 first. */
@@ -38,7 +39,7 @@ export interface Moment {
 
 /** A stretch of the walk with no moment, long enough to cost thrill. */
 export interface Lull {
-  /** Walk route indices, from and to. */
+  /** Indices into `park.walk`, from and to. */
   readonly from: number
   readonly to: number
   readonly cells: number
@@ -88,7 +89,7 @@ export interface BreakdownLine {
 /** Which bar the valuation is measured against. */
 export type Gate = 'seriesA' | 'ipo' | 'contain'
 
-/** One lever the board's card names, with what it is worth in valuation, in millions (rule: bridge card). */
+/** One lever the board's card names, with what it is worth in valuation, in millions (r59). */
 export interface GapToGate {
   readonly lever: 'fear' | 'proximity' | 'novelty' | 'finale' | 'lull' | 'capacity' | 'stations' | 'headline' | 'incidents' | 'drill' | 'cash'
   readonly worthM: number
@@ -105,12 +106,14 @@ export interface GateReport {
   readonly gaps: readonly [GapToGate, GapToGate]
 }
 
-/** The IPO valuation: the ratings' valuation with what operations and risk added or took away. */
+/** The IPO valuation (r51, r52, r57, r58): the rating with what operations, the drill and the ride did. */
 export interface IpoValuation {
-  readonly baseM: number
+  readonly ratingM: number
   readonly incidentsM: number
   readonly killsM: number
-  readonly drillM: number
+  readonly afterOperationsM: number
+  readonly drillCells: number
+  readonly drillLossM: number
   readonly testRideM: number
   readonly totalM: number
   readonly lines: readonly BreakdownLine[]

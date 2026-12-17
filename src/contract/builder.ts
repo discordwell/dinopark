@@ -1,107 +1,129 @@
 /**
- * The builder's discrete commands (seed act, Series A and the bridge round, and the tuning allowed
- * between console days), and why one is refused.
+ * The builder's discrete commands (the seed act, Series A, the bridge round, and rebuilding
+ * between operations days, r56), and why one is refused.
  */
-import type { MemberId, PenId, SiteCell, StationId, TunnelId, ViewingPointId } from './ids.ts'
-import type { BuildingKind, FenceTier, SpeciesId } from './park.ts'
+import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
+import type { FenceTier, SpeciesId } from './park.ts'
 
-/** Something placed that a `remove` can name. */
+export type BuildingKind = 'visitorCenter' | 'lab' | 'bunker' | 'strongpoint'
+
+/** Something placed that `remove` can name. */
 export type PlacedRef =
-  | { readonly kind: 'pen'; readonly id: PenId }
-  | { readonly kind: 'viewingPoint'; readonly id: ViewingPointId }
-  | { readonly kind: 'station'; readonly id: StationId }
-  | { readonly kind: 'tunnel'; readonly id: TunnelId }
-  | { readonly kind: 'building'; readonly building: BuildingKind }
+  | { readonly kind: 'pen'; readonly pen: PenId }
+  | { readonly kind: 'view'; readonly view: ViewId }
+  | { readonly kind: 'station'; readonly cell: SiteCell }
+  | { readonly kind: 'tunnel'; readonly pen: PenId }
+  | { readonly kind: 'building'; readonly building: 'bunker' | 'strongpoint' }
 
 export type BuilderCommand =
+  /** r4, r39, r41. The visitor center and the lab only in the seed act. */
   | { readonly kind: 'placeBuilding'; readonly building: BuildingKind; readonly corner: SiteCell }
-  /** `errand` sends a detail member to escort the delivery instead of paying the escort (a risky act). */
+  /** r9 to r11. `errand` names the member who escorts the delivery, waiving the fee (a risky act). */
   | { readonly kind: 'placePen'; readonly species: SpeciesId; readonly corner: SiteCell; readonly errand: MemberId | null }
-  | { readonly kind: 'setFence'; readonly pen: PenId; readonly tier: FenceTier }
-  /** Extend the walk by these cells, in order; each must touch the previous one. Glass cells go through `placeGlass`. */
+  /** r12 */
+  | { readonly kind: 'setTier'; readonly pen: PenId; readonly tier: FenceTier }
+  /** r18, r19: extend the walk by these cells in order; each touches the one before. */
   | { readonly kind: 'extendWalk'; readonly cells: readonly SiteCell[] }
   /** Take this many cells off the end of the walk. */
   | { readonly kind: 'trimWalk'; readonly count: number }
-  | { readonly kind: 'placeViewingPoint'; readonly viewKind: 'platform' | 'deck'; readonly pen: PenId; readonly cell: SiteCell }
+  /** r20, r21: a platform or deck on a walk cell, facing one pen. */
+  | { readonly kind: 'placeView'; readonly view: 'platform' | 'deck'; readonly pen: PenId; readonly cell: SiteCell }
+  /** r19, r22: a glass tunnel through one pen; extends the walk through these cells. */
   | { readonly kind: 'placeGlass'; readonly pen: PenId; readonly cells: readonly SiteCell[] }
+  /** r36, r37 */
   | { readonly kind: 'placeStation'; readonly cell: SiteCell }
+  /** r16 */
   | { readonly kind: 'placeTunnel'; readonly pen: PenId }
   | { readonly kind: 'remove'; readonly target: PlacedRef }
-  /** Fix an inspected pen's defect (free). */
-  | { readonly kind: 'fixDefect'; readonly pen: PenId }
-  /** Start the first-person walk into a pen: the seed act's demo walk, or an inspection (a risky act). */
-  | { readonly kind: 'walkIntoPen'; readonly pen: PenId }
-  /** Seed act: show the demo moment to investors. */
+  /** r5: the seed act's one walk into the demo pen. Starts a pen walk. */
+  | { readonly kind: 'demoWalk' }
+  /** r42, r44: an inspection, a risky act; `cover` is the member it names. Starts a pen walk. */
+  | { readonly kind: 'inspect'; readonly pen: PenId; readonly cover: MemberId }
+  /** r7: show the demo moment to investors. */
   | { readonly kind: 'presentDemo' }
-  /** Series A or the bridge round: open to guests. Refused with every reason the park cannot open. */
+  /** Open to guests. Refused with every reason the park cannot open. */
   | { readonly kind: 'openPark' }
 
 export type BuilderCommandKind = BuilderCommand['kind']
 
+/** Which round a builder command is made in; some commands belong to some rounds only. */
+export type BuildRound = 'seed' | 'seriesA' | 'bridge' | 'betweenDays'
+
 /** Why a command is refused. A screen turns each into a sentence with `describeRefusal`. */
 export type Refusal =
-  | { readonly code: 'notNow'; readonly command: BuilderCommandKind }
+  | { readonly code: 'notNow'; readonly command: BuilderCommandKind; readonly round: BuildRound }
   | { readonly code: 'outsideSite'; readonly cells: readonly SiteCell[] }
-  | { readonly code: 'blocked'; readonly cells: readonly SiteCell[]; readonly by: 'water' | 'pen' | 'building' | 'station' | 'path' }
+  | { readonly code: 'onWater'; readonly cells: readonly SiteCell[] }
+  | { readonly code: 'occupied'; readonly cells: readonly SiteCell[]; readonly by: 'pen' | 'building' | 'station' | 'walk' }
+  /** r9: pens may not touch each other, water or buildings. */
   | { readonly code: 'penTouches'; readonly cells: readonly SiteCell[]; readonly what: 'pen' | 'water' | 'building' }
   | { readonly code: 'cannotAfford'; readonly costM: number; readonly cashM: number }
   | { readonly code: 'notOnWalk'; readonly cell: SiteCell }
-  | { readonly code: 'notBesidePen'; readonly cell: SiteCell; readonly pen: PenId }
-  | { readonly code: 'deckNotAtFence'; readonly cell: SiteCell }
-  | { readonly code: 'glassNotThroughPen'; readonly cells: readonly SiteCell[] }
-  | { readonly code: 'tooClose'; readonly what: 'strongpointToBunker'; readonly paperMetres: number; readonly minPaperMetres: number }
-  | { readonly code: 'tooFar'; readonly what: 'strongpointToWalk'; readonly paperMetres: number; readonly maxPaperMetres: number }
-  | { readonly code: 'unknown'; readonly target: string }
-  | { readonly code: 'alreadyPlaced'; readonly building: BuildingKind }
   | { readonly code: 'walkNotJoined'; readonly at: SiteCell }
   | { readonly code: 'walkNotClosed' }
-  | { readonly code: 'memberUnavailable'; readonly member: MemberId }
-  | { readonly code: 'noDefect'; readonly pen: PenId }
-  | { readonly code: 'starterOnly'; readonly species: SpeciesId }
+  /** r20: farther than gap 2 (or 3 from a ridge). */
+  | { readonly code: 'cannotSeePen'; readonly cell: SiteCell; readonly pen: PenId }
+  /** r21 */
+  | { readonly code: 'deckNotAtFence'; readonly cell: SiteCell }
+  | { readonly code: 'glassNotThroughPen'; readonly cells: readonly SiteCell[] }
+  /** r4: the visitor center stands on the south edge. */
+  | { readonly code: 'notSouthEdge'; readonly corner: SiteCell }
+  /** r41 */
+  | { readonly code: 'strongpointTooCloseToBunker'; readonly cells: number; readonly min: number }
+  | { readonly code: 'strongpointTooFarFromWalk'; readonly cells: number; readonly max: number }
+  | { readonly code: 'unknownPen'; readonly pen: PenId }
+  | { readonly code: 'unknownView'; readonly view: ViewId }
+  | { readonly code: 'alreadyPlaced'; readonly building: BuildingKind }
+  | { readonly code: 'noSuchMember'; readonly member: MemberId }
+  | { readonly code: 'notStarter'; readonly species: SpeciesId }
+  | { readonly code: 'demoPenTaken' }
   | { readonly code: 'demoWalkTaken' }
-  | { readonly code: 'missing'; readonly what: BuildingKind | 'demoPen' | 'demoMoment' | 'walk' | 'viewingPoint' }
-  | { readonly code: 'notOnWalkOrder'; readonly view: ViewingPointId }
-  /** The 500 m rule (R10): these walk cells are not covered. */
+  | { readonly code: 'alreadyInspected'; readonly pen: PenId }
+  | { readonly code: 'trimTooLong'; readonly count: number; readonly length: number }
+  | { readonly code: 'missing'; readonly what: BuildingKind | 'demoPen' | 'demoMoment' | 'demoWalk' | 'walk' | 'view' }
+  /** r36: these walk cells are more than 10 cells from a station along walk and roads. */
   | { readonly code: 'regulation'; readonly uncovered: readonly SiteCell[] }
 
 /** The verdict on one command before it is applied. `costM` is what it would charge. */
 export type CommandCheck =
-  | { readonly ok: true; readonly costM: number }
+  | { readonly ok: true; readonly costM: number; readonly riskPoints: number }
   | { readonly ok: false; readonly refusals: readonly [Refusal, ...Refusal[]] }
 
 /**
- * The regulation overlay: every public cell (walk, viewing points, visitor center) and how far it
- * is from the nearest station along the walk and service roads, in paper metres. A cell is covered
- * when that distance is at most REGULATION.radiusPaperMetres. `null` distance means no station
- * reaches it at all.
+ * The regulation overlay (r36): every walk cell and its distance in cells to the nearest station,
+ * measured along the walk and service roads. Covered when at most REGULATION.radiusCells; null
+ * when no station reaches it.
  */
 export interface RegulationOverlay {
-  readonly cells: readonly { readonly cell: SiteCell; readonly paperMetres: number | null; readonly covered: boolean; readonly station: StationId | null }[]
+  readonly cells: readonly { readonly cell: SiteCell; readonly cells: number | null; readonly station: SiteCell | null; readonly covered: boolean }[]
   readonly uncovered: readonly SiteCell[]
   /** The owner's sentence as the game shows it (R10). */
   readonly sentence: string
 }
 
-/** Whether the walk is joined up and closed, and the order in which it reaches each viewing point. */
+/** Whether the walk is joined up and closed (r18), and where it first reaches each view. */
 export type WalkCheck =
   | {
       readonly ok: true
-      /** Each viewing point with the index in `walk.cells` where the walk first reaches it, in that order. */
-      readonly stops: readonly { readonly view: ViewingPointId; readonly at: number }[]
+      /** Each view with the index in `park.walk` where the walk first reaches it, in walk order. */
+      readonly stops: readonly { readonly view: ViewId; readonly at: number }[]
     }
   | { readonly ok: false; readonly refusals: readonly [Refusal, ...Refusal[]] }
 
-/** Which round a builder command is made in; some commands are allowed only in some rounds. */
-export type BuildRound = 'seed' | 'seriesA' | 'bridge' | 'tuning'
-
-/** A pen's facts that follow from where things are (rules: habitat, hungry, vet care, tunnel). */
+/** A pen's facts that follow from where things are (r13 to r17). */
 export interface PenFacts {
   readonly pen: PenId
   readonly cells: readonly SiteCell[]
+  /** Four times the side (r12). */
   readonly fenceCells: number
+  /** r13: the fence cell nearest the walk. */
+  readonly gate: SiteCell
   readonly habitat: boolean
   readonly hungry: boolean
-  readonly vetCare: boolean
   readonly tunnel: boolean
-  readonly hasDeck: boolean
+  readonly deck: boolean
+  /** r17: has a defect that no inspection has found. */
+  readonly defect: boolean
+  /** r42: inspected, so its moments get the sweet spot. */
+  readonly inspected: boolean
 }

@@ -1,118 +1,120 @@
 /**
- * The parts table (section 3 of docs/design/01-mechanics.md, table "Parts and their two
- * meanings"), the fence tiers and the viewing kinds. Every price is in millions of dollars.
+ * Table 3.6 of docs/design/01-mechanics.md (parts and their two meanings), with the costs of table
+ * 3.1 and the fence factors of table 3.2. Prices are millions of dollars.
  */
-import type { FenceSpec, PartId, PartSpec, ViewingSpec } from '../../contract/catalog.ts'
-import type { BuildingKind, FenceTier, ViewingKind } from '../../contract/park.ts'
+import type { BuildingKind } from '../../contract/builder.ts'
+import type { FenceDef, PartDef, PartKind, ViewDef } from '../../contract/catalog.ts'
+import type { FenceTier, ViewKind } from '../../contract/park.ts'
 
-export const PARTS: Readonly<Record<PartId, PartSpec>> = {
+export const PARTS: Readonly<Record<PartKind, PartDef>> = {
   pen: {
-    id: 'pen', label: 'Pen', cost: { per: 'penSide', costM: { 3: 2, 4: 3, 5: 5 } }, upkeepM: 1, footprint: null,
-    assets: ['ground.pen', 'fence.wire', 'gate.pen'],
-    placement: 'A square whose side the species sets; may not touch another pen, water or a building.',
-    builderMeaning: 'Holds one species; its size and terrain set habitat.',
-    breachMeaning: 'An arena if its animal is held; a shortcut if empty.',
-    rules: ['r6', 'r7', 'r8'],
+    kind: 'pen', name: 'Pen', cost: { per: 'side', costM: { 3: 2, 4: 3, 5: 5 } }, upkeepPerYearM: 1, footprint: null,
+    assets: ['ground.pen', 'fence.wire'],
+    builderMeaning: 'Holds one species; terrain sets habitat; distance to herbivores sets hungry.',
+    breachMeaning: 'An arena with its animal home, or open ground and a shortcut when it is loose.',
+    rules: [9, 10, 12, 14, 15],
+  },
+  gate: {
+    kind: 'gate', name: 'Pen gate', cost: { per: 'each', costM: 0 }, upkeepPerYearM: 0, footprint: null,
+    assets: ['gate.pen'],
+    builderMeaning: 'Where keepers enter; faces the walk.',
+    breachMeaning: 'The only way into a held pen on foot; the contain point for the headline.',
+    rules: [13, 69, 93],
   },
   fence2: {
-    id: 'fence2', label: 'Electric fence (tier 2)', cost: { per: 'fenceCell', costM: 0.25 }, upkeepM: 0, footprint: null,
+    kind: 'fence2', name: 'Electric fence (tier 2)', cost: { per: 'fenceCell', costM: 0.25 }, upkeepPerYearM: 0, footprint: null,
     assets: ['fence.electric'],
-    placement: 'Upgrades a whole pen.',
-    builderMeaning: 'Less visibility and fear, fewer small breaches.',
-    breachMeaning: 'Holds strength 1; the seed decides at 2.',
-    rules: ['r7'],
+    builderMeaning: 'Lowers visibility and fear; fewer small breaches.',
+    breachMeaning: 'Decides who is loose: holds strength 1, ties at 2.',
+    rules: [12, 68],
   },
   fence3: {
-    id: 'fence3', label: 'Moat and wall (tier 3)', cost: { per: 'fenceCell', costM: 0.6 }, upkeepM: 0, footprint: null,
+    kind: 'fence3', name: 'Moat and wall (tier 3)', cost: { per: 'fenceCell', costM: 0.6 }, upkeepPerYearM: 0, footprint: null,
     assets: ['fence.heavy', 'ground.moat'],
-    placement: 'Upgrades a whole pen.',
-    builderMeaning: 'Much less visibility and fear; the fewest small breaches.',
-    breachMeaning: 'Holds strength 2; the seed decides at 3.',
-    rules: ['r7'],
+    builderMeaning: 'Lowers visibility and fear the most; the fewest small breaches.',
+    breachMeaning: 'Decides who is loose: holds strength 2, ties at 3.',
+    rules: [12, 68],
   },
   path: {
-    id: 'path', label: 'Path', cost: { per: 'cell', costM: 0.2 }, upkeepM: 0, footprint: null,
+    kind: 'path', name: 'Guest walk', cost: { per: 'cell', costM: 0.2 }, upkeepPerYearM: 0, footprint: null,
     assets: ['ground.path', 'fence.light'],
-    placement: 'Any dry open, forest or ridge cell outside pens and buildings; paid once per cell.',
-    builderMeaning: 'Orders the moments; sets reveals and lulls.',
-    breachMeaning: 'The spine of the level.',
-    rules: ['r12', 'r13'],
+    builderMeaning: 'Orders the moments; sets novelty, reveals, the finale and lulls.',
+    breachMeaning: 'The spine of the level and the public cells the tour must cover.',
+    rules: [18, 19, 24, 25, 26, 27],
   },
   glass: {
-    id: 'glass', label: 'Glass tunnel', cost: { per: 'cell', costM: 1.5 }, upkeepM: 0, footprint: null,
+    kind: 'glass', name: 'Glass tunnel', cost: { per: 'cell', costM: 1.5 }, upkeepPerYearM: 0, footprint: null,
     assets: ['tunnel.glass'],
-    placement: 'A straight run of cells through one pen, joining the walk on both sides.',
-    builderMeaning: 'An inside moment: x2 thrill, no fence to dim or calm it.',
-    breachMeaning: 'A corridor through an empty pen, or a fishbowl with the animal home.',
-    rules: ['r13', 'r16'],
+    builderMeaning: 'An inside moment, x2 thrill, 500 guests.',
+    breachMeaning: 'A corridor through an empty pen, or a fishbowl past a held animal that cannot reach you.',
+    rules: [19, 22, 31],
   },
   platform: {
-    id: 'platform', label: 'Viewing platform', cost: { per: 'each', costM: 2 }, upkeepM: 0, footprint: { w: 1, h: 1 },
-    assets: ['platform.viewing'],
-    placement: 'On the walk, facing one pen, at the fence or one or two cells from it.',
+    kind: 'platform', name: 'Viewing platform', cost: { per: 'each', costM: 2 }, upkeepPerYearM: 0, footprint: { w: 1, h: 1 },
+    assets: ['platform.viewing', 'prop.sign.exhibit'],
     builderMeaning: 'A moment; 400 guests a day.',
-    breachMeaning: 'A relay site; packs feed there.',
-    rules: ['r14', 'r15'],
+    breachMeaning: 'A relay site where crowd packs feed.',
+    rules: [20, 21, 31],
   },
   deck: {
-    id: 'deck', label: 'Feeding deck', cost: { per: 'each', costM: 4 }, upkeepM: 0, footprint: { w: 1, h: 1 },
+    kind: 'deck', name: 'Feeding deck', cost: { per: 'each', costM: 4 }, upkeepPerYearM: 0, footprint: { w: 1, h: 1 },
     assets: ['platform.deck'],
-    placement: 'On the walk at the fence of one pen.',
-    builderMeaning: 'x1.5 thrill, x1.2 fear; its pen breaches 4 points more a day.',
-    breachMeaning: 'A relay site where the crowd was thickest.',
-    rules: ['r15'],
+    builderMeaning: 'x1.5 thrill, x1.2 fear, +4 breach points.',
+    breachMeaning: "A relay site where the crowd was thickest; the test ride's stage.",
+    rules: [21, 28, 43],
   },
   station: {
-    id: 'station', label: 'Security station', cost: { per: 'each', costM: 10 }, upkeepM: 3, footprint: { w: 1, h: 1 },
+    kind: 'station', name: 'Security station', cost: { per: 'each', costM: 10 }, upkeepPerYearM: 3, footprint: { w: 1, h: 1 },
     assets: ['station.security', 'station.ammo', 'prop.sign.regulation'],
-    placement: 'Any dry cell outside pens; gets a free service road to the walk.',
-    builderMeaning: 'Required within 500 m of every public area; sends response teams.',
-    breachMeaning: 'Refills to 24 rounds and saves; scattered members wait here.',
-    rules: ['r30'],
+    builderMeaning: 'Required within 500 m of the walk; its team answers console breaches.',
+    breachMeaning: 'Refill to 24 rounds and a flare, a save, and where scattered members wait.',
+    rules: [36, 37, 83],
+  },
+  serviceRoad: {
+    kind: 'serviceRoad', name: 'Service road', cost: { per: 'cell', costM: 0 }, upkeepPerYearM: 0, footprint: null,
+    assets: ['ground.service-road'],
+    builderMeaning: 'Joins a building to the walk; counts for the regulation.',
+    breachMeaning: "Walkable ground; the drill's route.",
+    rules: [38, 57],
   },
   keeperTunnel: {
-    id: 'keeperTunnel', label: 'Keeper tunnel', cost: { per: 'cell', costM: 0.4 }, upkeepM: 0, footprint: null,
+    kind: 'keeperTunnel', name: 'Keeper tunnel', cost: { per: 'cell', costM: 0.4 }, upkeepPerYearM: 0, footprint: null,
     assets: ['tunnel.keeper', 'tunnel.keeper.hatch'],
-    placement: 'From the lab to one pen; paid per cell between them.',
-    builderMeaning: 'Its pen breaches 4 points less a day.',
-    breachMeaning: 'A safe way between the lab and the pen; opens only when that pen is loose.',
-    rules: ['r34', 'R7'],
+    builderMeaning: '-4 breach points for its pen.',
+    breachMeaning: 'A safe passage from the lab to a hatch inside the pen, open only while the pen is empty.',
+    rules: [16, 73],
   },
   bunker: {
-    id: 'bunker', label: 'Command bunker', cost: { per: 'each', costM: 4 }, upkeepM: 0, footprint: { w: 1, h: 1 },
+    kind: 'bunker', name: 'Command bunker', cost: { per: 'each', costM: 4 }, upkeepPerYearM: 0, footprint: { w: 1, h: 1 },
     assets: ['building.bunker', 'bunker.interior', 'bunker.console'],
-    placement: 'Anywhere on dry land.',
-    builderMeaning: 'Response time: incidents rise for every cell beyond 300 m from a pen; the drill times it at the IPO.',
-    breachMeaning: 'Where the breach and the cull start.',
-    rules: ['r32', 'R3'],
+    builderMeaning: 'Where the console is; far away is a bolt hole that the IPO drill prices.',
+    breachMeaning: 'Where the breach and the cull start; a bolt hole saves one member.',
+    rules: [39, 40, 57, 63],
   },
   strongpoint: {
-    id: 'strongpoint', label: 'Strongpoint', cost: { per: 'each', costM: 6 }, upkeepM: 0, footprint: { w: 1, h: 1 },
+    kind: 'strongpoint', name: 'Strongpoint', cost: { per: 'each', costM: 6 }, upkeepPerYearM: 0, footprint: { w: 1, h: 1 },
     assets: ['building.strongpoint', 'vehicle.helicopter'],
-    placement: 'At least 500 m from the bunker and within 500 m of the walk.',
-    builderMeaning: 'Shelter halves incidents within 500 m.',
-    breachMeaning: 'The goal and the ending.',
-    rules: ['r33'],
+    builderMeaning: "The regulator's vault and helipad; halves guest harm within 10 cells.",
+    breachMeaning: 'The goal, a station, and the ending.',
+    rules: [41, 75, 83, 92],
   },
   lab: {
-    id: 'lab', label: 'Research lab', cost: { per: 'each', costM: 6 }, upkeepM: 0, footprint: { w: 2, h: 2 },
+    kind: 'lab', name: 'Research lab', cost: { per: 'each', costM: 6 }, upkeepPerYearM: 0, footprint: { w: 2, h: 2 },
     assets: ['building.lab'],
-    placement: 'Any dry land outside pens.',
-    builderMeaning: 'Vet care within 500 m: pens there breach 3 points less a day.',
-    breachMeaning: 'Two compy packs at the nearest relay; the root of every keeper tunnel.',
-    rules: ['r35', 'r51'],
+    builderMeaning: 'The seed building; every keeper tunnel starts here.',
+    breachMeaning: "Two hatchery compy packs at the nearest relay; the tunnels' hub.",
+    rules: [4, 16, 78],
   },
   visitorCenter: {
-    id: 'visitorCenter', label: 'Visitor center', cost: { per: 'each', costM: 6 }, upkeepM: 0, footprint: { w: 2, h: 2 },
+    kind: 'visitorCenter', name: 'Visitor center', cost: { per: 'each', costM: 6 }, upkeepPerYearM: 0, footprint: { w: 2, h: 2 },
     assets: ['building.visitor-center'],
-    placement: 'On the south edge of the site.',
-    builderMeaning: 'Start and end of the guest walk.',
-    breachMeaning: "Where the walk's spine begins.",
-    rules: ['r2', 'r12'],
+    builderMeaning: 'Start and end of the walk.',
+    breachMeaning: 'Public cells the tour should cover; scenery.',
+    rules: [4, 18],
   },
 }
 
-export const BUILDING_PART: Readonly<Record<BuildingKind, PartId>> = {
+export const BUILDING_PART: Readonly<Record<BuildingKind, PartKind>> = {
   visitorCenter: 'visitorCenter',
   lab: 'lab',
   bunker: 'bunker',
@@ -120,14 +122,14 @@ export const BUILDING_PART: Readonly<Record<BuildingKind, PartId>> = {
 }
 
 /** Table 3.2, the fence columns. */
-export const FENCES: Readonly<Record<FenceTier, FenceSpec>> = {
-  1: { tier: 1, label: 'Wire', asset: 'fence.wire', visibility: 1.0, fear: 1.2, costPerFenceCellM: 0, holds: 0, ties: 1 },
-  2: { tier: 2, label: 'Electric', asset: 'fence.electric', visibility: 0.9, fear: 1.0, costPerFenceCellM: 0.25, holds: 1, ties: 2 },
-  3: { tier: 3, label: 'Moat and wall', asset: 'fence.heavy', visibility: 0.7, fear: 0.6, costPerFenceCellM: 0.6, holds: 2, ties: 3 },
+export const FENCES: Readonly<Record<FenceTier, FenceDef>> = {
+  1: { tier: 1, name: 'Wire', asset: 'fence.wire', visibility: 1.0, fear: 1.2, costPerFenceCellM: 0, holds: 0, ties: 1 },
+  2: { tier: 2, name: 'Electric', asset: 'fence.electric', visibility: 0.9, fear: 1.0, costPerFenceCellM: 0.25, holds: 1, ties: 2 },
+  3: { tier: 3, name: 'Moat and wall', asset: 'fence.heavy', visibility: 0.7, fear: 0.6, costPerFenceCellM: 0.6, holds: 2, ties: 3 },
 }
 
-/** Rule 25's capacities. */
-export const VIEWING: Readonly<Record<ViewingKind, ViewingSpec>> = {
+/** Rule 31's capacities. */
+export const VIEWS: Readonly<Record<ViewKind, ViewDef>> = {
   platform: { kind: 'platform', part: 'platform', capacity: 400 },
   deck: { kind: 'deck', part: 'deck', capacity: 300 },
   glass: { kind: 'glass', part: 'glass', capacity: 500 },

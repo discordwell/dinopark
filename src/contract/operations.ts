@@ -1,68 +1,71 @@
 /**
- * The operations act: console days in real time at 30 Hz. The park opens, small breaches happen,
- * and the player sends teams from stations with stun or lethal rounds (R9: a small live map).
- * Between incidents the player may tune the park with builder commands and take the test ride.
+ * The operations act (rules 46 to 56, R8, R9): console days in real time at 30 Hz. Each day is
+ * 30 seconds of sped-up guests; small breaches sound an alarm, and the player sends a station's
+ * team with stun or lethal rounds and watches it walk there on a small live map. Between days the
+ * player may rebuild at full price and choose the test ride for the next day.
  */
-import type { BuilderCommand } from './builder.ts'
-import type { IncidentId, MemberId, PenId, StationId, TeamId, Tick, ViewingPointId } from './ids.ts'
+import type { BuilderCommand, Refusal } from './builder.ts'
+import type { AlarmId, MemberId, PenId, SiteCell, Tick, ViewId } from './ids.ts'
 import type { Rounds } from './park.ts'
 
-/** A point on the console map in site cells (fractional), x east and y south. */
-export interface MapPoint {
-  readonly x: number
-  readonly y: number
-}
-
-export type IncidentPhase =
-  /** Loose and waiting for a dispatch. Guests may be hurt every tick it waits. */
-  | { readonly phase: 'loose' }
-  | { readonly phase: 'responding'; readonly team: TeamId; readonly rounds: Rounds }
-  | { readonly phase: 'resolved'; readonly killed: boolean; readonly stunned: boolean }
-
-export interface Incident {
-  readonly id: IncidentId
-  readonly pen: PenId
-  readonly startedTick: Tick
-  readonly at: MapPoint
-  readonly state: IncidentPhase
-  readonly guestsHurt: number
-  readonly hurtAt: ViewingPointId | null
-}
-
 export interface Team {
-  readonly id: TeamId
-  readonly station: StationId
-  readonly members: readonly MemberId[]
+  readonly station: SiteCell
   readonly rounds: Rounds
-  readonly incident: IncidentId
-  /** The cells the team drives, along the walk and service roads, and how far along it is. */
-  readonly route: readonly MapPoint[]
+  /** r55: the detail member who goes along to stun a strength-3 animal, or null. */
+  readonly member: MemberId | null
+  /** The cells the team walks along paths and service roads, station first, at one cell a second (r49). */
+  readonly route: readonly SiteCell[]
   readonly progressCells: number
 }
 
-export type OpsSpeed = 0 | 1 | 2 | 4
+export type AlarmState =
+  /** Waiting for a dispatch. */
+  | { readonly phase: 'loose' }
+  | { readonly phase: 'responding'; readonly team: Team }
+  | { readonly phase: 'resolved'; readonly guestsHurt: boolean }
+
+/** One small breach on the console. Resolved alarms are written to `park.operations.events`. */
+export interface Alarm {
+  readonly id: AlarmId
+  readonly pen: PenId
+  readonly day: number
+  readonly startedTick: Tick
+  readonly state: AlarmState
+}
+
+export type OpsPhase =
+  | { readonly phase: 'day'; readonly tickInDay: Tick }
+  /** The day ended. Rebuild, pick the test ride, then start the next day or ring the bell. */
+  | { readonly phase: 'betweenDays' }
+
+export type OpsSpeed = 0 | 1 | 2
 
 export interface OperationsState {
-  /** 1-based. The act runs OPERATIONS.days days, or OPERATIONS.bridgeDays after a bridge round. */
+  /** The current or last day: 1 to 6, or 7 to 9 after a bridge round. */
   readonly day: number
-  readonly daysPlanned: number
-  readonly tickInDay: Tick
+  readonly lastDay: number
+  readonly phase: OpsPhase
   readonly speed: OpsSpeed
-  readonly incidents: readonly Incident[]
-  readonly teams: readonly Team[]
-  /** Breaches rolled for today that have not started yet, by tick in the day. */
-  readonly scheduled: readonly { readonly tick: Tick; readonly pen: PenId }[]
-  readonly testRideTaken: boolean
+  readonly alarms: readonly Alarm[]
+  /** Today's breaches, rolled at the start of the day (r47, r48), by tick in the day. */
+  readonly schedule: readonly { readonly tick: Tick; readonly pen: PenId }[]
+  /** Breaches that reached the console so far; after the fourth, keepers catch the rest (r48). */
+  readonly consoleBreaches: number
+  /** Pens killed by a lethal response wait for a replacement the next day (r52). */
+  readonly replacing: readonly PenId[]
+  /** The test ride chosen for a day (r43). */
+  readonly testRide: { readonly deck: ViewId; readonly spotter: MemberId; readonly day: number } | null
 }
 
 /** What the player does at the console. One per tick at most; most ticks carry none. */
 export type ConsoleCommand =
-  | { readonly kind: 'dispatch'; readonly incident: IncidentId; readonly station: StationId; readonly rounds: Rounds }
+  | { readonly kind: 'dispatch'; readonly alarm: AlarmId; readonly station: SiteCell; readonly rounds: Rounds }
   | { readonly kind: 'setSpeed'; readonly speed: OpsSpeed }
-  /** A builder command between incidents (moving a viewing point, a fence upgrade). Refused while an incident is live. */
-  | { readonly kind: 'tune'; readonly command: BuilderCommand }
-  /** Stand on a feeding deck while the walk runs (a risky act). */
-  | { readonly kind: 'testRide'; readonly deck: ViewingPointId; readonly member: MemberId }
+  /** r56: between days only. */
+  | { readonly kind: 'rebuild'; readonly command: BuilderCommand }
+  /** r43, r44: between days, for the next day; once per run. A risky act naming its spotter. */
+  | { readonly kind: 'testRide'; readonly deck: ViewId; readonly spotter: MemberId }
+  | { readonly kind: 'startDay' }
   /** After the last day: ring the IPO bell. */
   | { readonly kind: 'ringBell' }
 
@@ -71,21 +74,25 @@ export interface OpsTickInput {
 }
 
 /**
- * Standing orders for the scripted player only (R9): how it answers every incident without a
- * person. `ordersToCommands` turns them into this tick's console command.
+ * Standing orders, for the scripted player only (R9): how it answers every alarm without a person.
+ * `ordersToCommand(act, orders)` turns them into this tick's console command.
  */
 export interface StandingOrders {
-  readonly rounds: Rounds | 'stunHerbivoresOnly'
+  readonly rounds: Rounds | 'stunUnlessStrength3'
   readonly station: 'nearest'
-  readonly tune: readonly BuilderCommand[]
-  readonly testRide: boolean
+  readonly rebuild: readonly BuilderCommand[]
+  readonly testRide: { readonly day: number; readonly spotter: MemberId } | null
 }
 
 export type OpsRefusal =
-  | { readonly code: 'noSuchIncident'; readonly incident: IncidentId }
-  | { readonly code: 'alreadyResponding'; readonly incident: IncidentId }
-  | { readonly code: 'stationBusy'; readonly station: StationId }
-  | { readonly code: 'incidentLive' }
+  | { readonly code: 'noSuchAlarm'; readonly alarm: AlarmId }
+  | { readonly code: 'alreadyAnswered'; readonly alarm: AlarmId }
+  | { readonly code: 'notAStation'; readonly cell: SiteCell }
+  | { readonly code: 'stationBusy'; readonly station: SiteCell }
+  | { readonly code: 'dayRunning' }
+  | { readonly code: 'notBetweenDays' }
   | { readonly code: 'daysLeft'; readonly days: number }
+  | { readonly code: 'noDaysLeft' }
   | { readonly code: 'testRideTaken' }
-  | { readonly code: 'notADeck'; readonly view: ViewingPointId }
+  | { readonly code: 'notADeck'; readonly view: ViewId }
+  | { readonly code: 'rebuild'; readonly refusal: Refusal }

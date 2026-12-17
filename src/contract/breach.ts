@@ -1,13 +1,14 @@
 /**
- * The breach in first person: state, the per-tick input and the events a tick emits. Advanced by
- * `advanceBreach(act, input)` at 30 Hz. Positions are world metres (see level.ts).
+ * The breach at run time (docs/design/01-mechanics.md sections 2.9 to 2.13 and 10): state, the
+ * per-tick input and the events a tick emits. `advanceBreach(act, input)` steps it at 30 Hz.
+ * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
-import type { AnimalId, FlareId, MemberId, PackSiteId, RelayId, StationId, Tick } from './ids.ts'
-import type { BuilderCause } from './level.ts'
+import type { ActorId, FlareId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 
-/** One tick of first-person input. Also the input of the builder's pen walks. */
+/** One tick of first-person input: the breach, and the builder's pen walks and test ride. */
 export interface FirstPersonInput {
   /** Strafe: -1 left to 1 right. */
   readonly moveX: number
@@ -17,15 +18,17 @@ export interface FirstPersonInput {
   readonly yawDelta: number
   /** Radians to add to the pitch; positive looks up. */
   readonly pitchDelta: number
+  /** Held. */
   readonly sprint: boolean
+  /** Held. */
   readonly crouch: boolean
+  /** Held: turn a relay on, contain at the gate (r77, r93), take a station, end a pen walk. */
+  readonly use: boolean
   /** Pressed since the previous tick. */
   readonly fire: boolean
-  /** Pressed since the previous tick: throw a breaker, refill, open a hatch, call a member. */
-  readonly interact: boolean
-  /** Pressed since the previous tick: throw a flare. */
+  /** Pressed since the previous tick: throw a flare where you look (r82). */
   readonly flare: boolean
-  /** At the strongpoint when the choice is offered: contain or escape (R6). */
+  /** At the strongpoint, when offered (r92). */
   readonly choose: 'contain' | 'escape' | null
 }
 
@@ -36,147 +39,160 @@ export const IDLE_INPUT: FirstPersonInput = {
   pitchDelta: 0,
   sprint: false,
   crouch: false,
+  use: false,
   fire: false,
-  interact: false,
   flare: false,
   choose: null,
 }
 
-export interface PlayerBody {
+export type Stance = 'walk' | 'sprint' | 'crouch'
+
+export interface PlayerState {
   readonly at: Vec2
   readonly yaw: number
   readonly pitch: number
-  readonly crouched: boolean
-  /** Metres walked in total, for the head-bob and the headline's strike distance. */
+  readonly stance: Stance
+  /** Seconds of sprint left (r80). */
+  readonly sprintLeft: number
+  /** In a keeper tunnel, by its pen; nothing attacks there (r73). */
+  readonly underground: PenId | null
+  /** Inside a station or the strongpoint, by its cell. */
+  readonly inside: SiteCell | null
+  /** World metres walked in all, for the head-bob. */
   readonly walkedMetres: number
-  /** Ticks left in the current hit stagger, fire cooldown or reload. */
-  readonly busyTicks: number
+  /** Ticks until the rifle can fire again. */
+  readonly cooldown: number
 }
 
-export type MemberStatus =
-  | { readonly kind: 'withYou' }
-  | { readonly kind: 'waiting'; readonly station: StationId }
-  | { readonly kind: 'dead'; readonly tick: Tick | null; readonly cause: BuilderCause }
-  | { readonly kind: 'culled' }
-  | { readonly kind: 'injured' }
+/** What an actor is doing (section 10). Every actor is in exactly one state. */
+export type ActorMode =
+  | 'feeding' | 'alert' | 'stalk' | 'crouch' | 'leap' | 'dead'
+  | 'wander' | 'charge' | 'swing' | 'rest' | 'home' | 'flee' | 'lured'
 
-export interface BreachMember {
-  readonly id: MemberId
-  readonly status: MemberStatus
-  /** Where the member stands; followers trail the player. */
-  readonly at: Vec2
-}
-
-/** What an animal is doing. Every animal is in exactly one of these. */
-export type Behaviour =
-  | { readonly mode: 'home' }
-  | { readonly mode: 'roam'; readonly target: Vec2 }
-  | { readonly mode: 'feed'; readonly site: PackSiteId }
-  | { readonly mode: 'alert'; readonly ticks: number }
-  | { readonly mode: 'hunt'; readonly unseenTicks: number }
-  | { readonly mode: 'charge'; readonly toward: Vec2; readonly ticks: number }
-  | { readonly mode: 'attack'; readonly ticks: number; readonly target: 'player' | MemberId }
-  | { readonly mode: 'lured'; readonly flare: FlareId }
-  | { readonly mode: 'withdrawn' }
-  | { readonly mode: 'dead'; readonly tick: Tick }
-
-export interface BreachAnimal {
-  readonly id: AnimalId
-  readonly species: SpeciesId | PackSpecies
-  readonly kind: 'headline' | 'large' | 'flock' | 'pack'
+export interface Actor {
+  readonly id: ActorId
+  readonly kind: SpeciesId | PackSpecies
   readonly at: Vec2
   readonly facing: number
-  readonly health: number
-  readonly behaviour: Behaviour
-  readonly cause: BuilderCause
-  /** The pack site this animal belongs to, if it is a pack member. */
-  readonly site: PackSiteId | null
+  readonly mode: ActorMode
+  /** Seconds in this mode, or until it ends; the mode says which. */
+  readonly timer: number
+  /** Rounds still needed to drop it (r81); Infinity is not JSON, so large animals hold -1. */
+  readonly rounds: number
+  readonly pack: PackId | null
+  readonly pen: PenId | null
+  readonly cause: Cause | null
 }
 
-/** The headline between strikes and during one (R13). */
-export type HeadlineState =
-  | { readonly phase: 'away'; readonly walkedSinceStrikePaperM: number; readonly strikes: number }
-  | { readonly phase: 'calling'; readonly walkedSinceStrikePaperM: number; readonly strikes: number }
-  | { readonly phase: 'striking'; readonly strikes: number }
+export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
 
-export interface ActiveFlare {
+export interface HeadlineState {
+  /** Index into level.strikeDistances of the next strike. */
+  readonly strikeIndex: number
+  /** Cells walked above ground outside stations since the last strike (r89). */
+  readonly walkedCells: number
+  readonly phase: HeadlinePhase
+  readonly at: Vec2
+  readonly facing: number
+  /** Seconds the player has been out of its sight during a strike (r91). */
+  readonly unseenFor: number
+}
+
+export interface Flare {
   readonly id: FlareId
   readonly at: Vec2
-  readonly ticksLeft: number
+  readonly secondsLeft: number
 }
 
-/** Who died, when, to what, and the builder choice that put the threat there (R14). */
-export interface BreachDeath {
+/** What a save stores; a reload restores it whole (r83, r86). */
+export interface BreachSnapshot {
   readonly tick: Tick
-  readonly who: 'player' | MemberId
-  readonly killer: AnimalId
-  readonly cause: BuilderCause
-}
-
-export type EndingKind = 'contain' | 'escape'
-
-export type BreachPhase =
-  /** The cull: the headline is in the bunker and you get out with one member. */
-  | { readonly kind: 'bunker' }
-  /** The radio roll call at the bunker door (R5). Any input dismisses it. */
-  | { readonly kind: 'rollCall' }
-  | { readonly kind: 'roaming' }
-  /** All relays on and you stand at the strongpoint door: contain or escape, if earned. */
-  | { readonly kind: 'choice'; readonly containOffered: boolean }
-  | { readonly kind: 'over'; readonly ending: EndingKind }
-
-/** What a save point keeps (R12). A death returns the breach to this. */
-export interface Checkpoint {
-  readonly tick: Tick
-  readonly station: StationId | null
-  readonly player: PlayerBody
+  readonly player: PlayerState
   readonly rounds: number
   readonly flares: number
-  readonly members: readonly BreachMember[]
-  readonly relaysOn: readonly RelayId[]
-  readonly animals: readonly BreachAnimal[]
+  readonly withYou: readonly MemberId[]
+  readonly waiting: readonly { readonly station: SiteCell; readonly members: readonly MemberId[] }[]
+  readonly dead: readonly MemberId[]
+  /** By relay id. */
+  readonly relaysOn: readonly boolean[]
   readonly headline: HeadlineState
+  readonly actors: readonly Actor[]
+  readonly activeFlares: readonly Flare[]
 }
 
-export interface BreachState {
+/** A lethal hit and who took it (r84, r87). Survives reloads, so the ending card counts deaths. */
+export interface Hit {
   readonly tick: Tick
-  readonly phase: BreachPhase
-  readonly player: PlayerBody
-  readonly rounds: number
-  readonly flares: number
-  readonly members: readonly BreachMember[]
-  readonly animals: readonly BreachAnimal[]
-  readonly headline: HeadlineState
-  readonly relaysOn: readonly RelayId[]
-  readonly activeFlares: readonly ActiveFlare[]
-  /** The last save. Before the first station it is the bunker door with what you had there (R12). */
-  readonly checkpoint: Checkpoint
-  /** Every death in this breach, the player's included, in order. Never cleared by a reload. */
-  readonly deaths: readonly BreachDeath[]
+  readonly cause: Cause
+  readonly takenBy: MemberId | 'player'
+  readonly died: boolean
+}
+
+export type BreachPhase = 'bunker' | 'crossing' | 'atStrongpoint' | 'contain' | 'ended'
+
+export interface BreachState extends BreachSnapshot {
+  readonly save: { readonly at: SiteCell | 'door'; readonly snapshot: BreachSnapshot }
+  readonly hits: readonly Hit[]
+  /** Player deaths. */
   readonly reloads: number
+  readonly phase: BreachPhase
+  /** Holding use at a relay or the headline's gate (r77, r93). */
+  readonly holding: { readonly target: { readonly relay: RelayId } | { readonly gate: SiteCell }; readonly seconds: number } | null
+  readonly ending: null | { readonly kind: 'contain' | 'escape'; readonly sharePercent: number }
   readonly nextId: number
 }
 
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
 export type BreachEvent =
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: AnimalId | null }
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null }
   | { readonly kind: 'dryFire' }
-  | { readonly kind: 'animalHurt'; readonly animal: AnimalId }
-  | { readonly kind: 'animalDied'; readonly animal: AnimalId }
-  | { readonly kind: 'memberSaved'; readonly member: MemberId; readonly from: AnimalId }
-  | { readonly kind: 'memberDied'; readonly member: MemberId; readonly cause: BuilderCause }
-  | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: StationId }
-  | { readonly kind: 'playerDied'; readonly cause: BuilderCause }
-  | { readonly kind: 'reloaded'; readonly station: StationId | null }
-  | { readonly kind: 'saved'; readonly station: StationId }
-  | { readonly kind: 'refilled'; readonly rounds: number }
+  | { readonly kind: 'actorDown'; readonly actor: ActorId }
+  | { readonly kind: 'packAlerted'; readonly pack: PackId }
+  | { readonly kind: 'leap'; readonly actor: ActorId }
+  | { readonly kind: 'charge'; readonly actor: ActorId }
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline' }
+  | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
+  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door' }
+  | { readonly kind: 'saved'; readonly at: SiteCell }
+  | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
+  | { readonly kind: 'holdProgress'; readonly share: number }
   | { readonly kind: 'relayOn'; readonly relay: RelayId }
   | { readonly kind: 'doorOpen' }
+  | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
-  | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'flare' }
+  | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'flare' | 'member' }
   | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
-  | { readonly kind: 'packAlerted'; readonly site: PackSiteId }
-  | { readonly kind: 'charge'; readonly animal: AnimalId }
-  | { readonly kind: 'footstep'; readonly sprint: boolean }
-  | { readonly kind: 'ended'; readonly ending: EndingKind }
+  | { readonly kind: 'footstep'; readonly stance: Stance }
+  | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
+
+// ---------------------------------------------------------------- the seam between breach-core and breach-animals
+
+/**
+ * One tick of the animals and the headline, as the breach tick asks for it. breach-core owns the
+ * player, the detail, stations, relays and saves; breach-animals owns `stepAnimals`. Neither
+ * reaches into the other's fields: the animals read the player and return the hits that would land.
+ */
+export interface AnimalTickInput {
+  readonly tick: Tick
+  readonly player: PlayerState
+  /** Where the player fired from this tick, or null; fodder notices a shot within 3 cells (table 3.7). */
+  readonly shotFrom: Vec2 | null
+  /** The actor the shot hit, if any; breach-core resolves the ray, breach-animals the damage. */
+  readonly shotHit: ActorId | null
+  readonly flareThrown: Flare | null
+  readonly actors: readonly Actor[]
+  readonly headline: HeadlineState
+  readonly activeFlares: readonly Flare[]
+  /** Cells the player walked this tick above ground outside stations, for the strike distance. */
+  readonly walkedCells: number
+}
+
+export interface AnimalTickResult {
+  readonly actors: readonly Actor[]
+  readonly headline: HeadlineState
+  readonly activeFlares: readonly Flare[]
+  /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
+  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly cause: Cause; readonly large: boolean }[]
+  readonly events: readonly BreachEvent[]
+}

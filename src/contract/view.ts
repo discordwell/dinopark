@@ -7,9 +7,9 @@
  * World positions are metres: x east, y up, z south.
  */
 import type { AssetName, ClipName } from './asset-names.ts'
-import type { Refusal, RegulationOverlay } from './builder.ts'
-import type { BuildingKind, FenceTier, SpeciesId, Terrain } from './park.ts'
-import type { IncidentId, MemberId, PenId, SiteCell, StationId, ViewingPointId } from './ids.ts'
+import type { BuildingKind, Refusal, RegulationOverlay } from './builder.ts'
+import type { FenceTier, SpeciesId, Terrain } from './park.ts'
+import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
@@ -142,22 +142,23 @@ export type BuilderTool =
   | { readonly tool: 'inspect' }
   | { readonly tool: 'building'; readonly building: BuildingKind }
   | { readonly tool: 'pen'; readonly species: SpeciesId; readonly errand: MemberId | null }
-  | { readonly tool: 'fence'; readonly tier: FenceTier }
-  | { readonly tool: 'path' }
-  | { readonly tool: 'viewingPoint'; readonly kind: 'platform' | 'deck' }
+  | { readonly tool: 'tier'; readonly tier: FenceTier }
+  | { readonly tool: 'walk' }
+  | { readonly tool: 'view'; readonly kind: 'platform' | 'deck' }
   | { readonly tool: 'glass' }
   | { readonly tool: 'station' }
   | { readonly tool: 'tunnel' }
   | { readonly tool: 'remove' }
+  | { readonly tool: 'inspectPen'; readonly cover: MemberId }
 
 export interface BuilderCursor {
   readonly tool: BuilderTool
   /** The site cell under the pointer, or null when it is off the site. */
   readonly hover: SiteCell | null
-  /** A path or glass drag in progress, first cell first. */
+  /** A walk or glass drag in progress, first cell first. */
   readonly drag: readonly SiteCell[]
   readonly showRegulation: boolean
-  readonly selected: PenId | ViewingPointId | null
+  readonly selected: PenId | ViewId | null
 }
 
 export interface GhostView {
@@ -197,7 +198,7 @@ export interface RatingsPanel {
 }
 
 export interface WalkMarker {
-  readonly view: ViewingPointId
+  readonly view: ViewId
   readonly cell: SiteCell
   readonly order: number
   readonly thrill: number
@@ -207,7 +208,7 @@ export interface WalkMarker {
 
 export interface BuilderView {
   readonly act: ActName
-  readonly round: 'seed' | 'seriesA' | 'bridge' | 'tuning'
+  readonly round: 'seed' | 'seriesA' | 'bridge' | 'betweenDays'
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[]; readonly cellWorldMetres: number }
   /** Everything placed, as 3D entities for the top-down rig. */
   readonly entities: readonly EntityView[]
@@ -224,23 +225,25 @@ export interface BuilderView {
   /** Why the main button (present the demo, open the park) is refused, if it is. */
   readonly advance: { readonly label: string; readonly refusals: readonly string[] }
   readonly riskScore: number
+  /** The detail roster with who is free to name in a risky act (r44). */
+  readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly named: boolean }[]
   readonly lighting: LightingPreset
   readonly sounds: readonly SoundCue[]
 }
 
 // ---------------------------------------------------------------- the console
 
-export interface ConsoleIncidentView {
-  readonly incident: IncidentId
+export interface ConsoleAlarmView {
+  readonly alarm: AlarmId
   readonly pen: PenId
   readonly species: SpeciesId
   readonly x: number
   readonly y: number
   readonly phase: 'loose' | 'responding' | 'resolved'
   readonly secondsLoose: number
-  readonly guestsHurt: number
-  /** Each station that could respond, nearest first, with its response time and the chance guests are hurt. */
-  readonly options: readonly { readonly station: StationId; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
+  readonly guestsHurt: boolean
+  /** Each station that could respond, nearest first, with its path, response time and the chance guests are hurt (r50). */
+  readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
 }
 
 export interface ConsoleView {
@@ -248,18 +251,23 @@ export interface ConsoleView {
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly day: number
-  readonly daysPlanned: number
-  /** 0 to 1 through the day. */
-  readonly dayProgress: number
+  readonly lastDay: number
+  /** 0 to 1 through the day; null between days. */
+  readonly dayProgress: number | null
   readonly speed: number
-  readonly incidents: readonly ConsoleIncidentView[]
+  readonly alarms: readonly ConsoleAlarmView[]
   readonly teams: readonly { readonly key: string; readonly x: number; readonly y: number; readonly rounds: Rounds }[]
   readonly valuationM: number
   readonly gate: GateReport
   readonly log: readonly string[]
-  readonly canTune: boolean
-  readonly testRide: { readonly available: boolean; readonly warning: string }
+  /** Between days: rebuild at full price (r56) through the builder screen. */
+  readonly canRebuild: boolean
+  readonly canStartDay: boolean
   readonly canRingBell: boolean
+  /** r43, r44: the decks it can take, the warning, and the spotter it names. */
+  readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly taken: boolean }
+  /** The bolt-hole and drill note the console shows (r40, r57). */
+  readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   readonly sounds: readonly SoundCue[]
 }
 
