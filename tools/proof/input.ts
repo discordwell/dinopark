@@ -77,7 +77,7 @@ async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCe
 export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
   const tx = cellX(cell)
   const ty = cellY(cell)
-  for (let pan = 0; pan < 4; pan++) {
+  for (let zoom = 0; zoom < 4; zoom++) {
     const free = await freeMap(page)
     const cx = (free.left + free.right) / 2
     const cy = (free.top + free.bottom) / 2
@@ -106,13 +106,9 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
       if (!next) break
       at = next
     }
-    // Under a panel: drag the ground so the target point comes to the middle of the free map.
-    const sx = Math.max(-200, Math.min(200, cx - x))
-    const sy = Math.max(-150, Math.min(150, cy - y))
+    // Under a panel: zoom out with the wheel at the middle of the free map, so more of the site fits.
     await page.mouse.move(cx, cy)
-    await page.mouse.down()
-    for (let s = 1; s <= 8; s++) await page.mouse.move(cx + (sx * s) / 8, cy + (sy * s) / 8)
-    await page.mouse.up()
+    await page.mouse.wheel(0, 400)
     await step(page, 0)
   }
   throw new Error(`could not point at cell (${tx}, ${ty})`)
