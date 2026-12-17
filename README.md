@@ -9,84 +9,84 @@ IPO bell, and anything that hints at it, goes below the spoiler line. -->
 
 ## How to play
 
-Each screen has one line at the bottom that says what to do next. The game saves your run as you play, from your first pen on; when you open the page again it offers to continue the run or start a new one.
+An advisor from the lab says the one thing to do next at the bottom of the screen. The game saves your run as you play, from your first pen on; when you open the page again it offers to continue the run or start a new one.
 
 ### The builder (the seed round and Series A)
 
-You see the site from above, in daylight.
+You see the site from above, in daylight, at a fixed angle. The visitor center and the research lab already stand on the south edge.
 
 | Input | What it does |
 | --- | --- |
-| Click a part on the left, then click the site | Places that part. A green shadow means it fits; a red one lists why not. |
-| Guest walk: click a cell in line with the end of the walk | Lays the walk in a straight run to that cell. Start beside the visitor center and come back to it. |
-| Undo last walk cell | Takes back the last cell of the walk. |
-| Esc, or Look | Puts the part down and goes back to looking. |
-| R, or Regulation | Shows which walk cells are within 500 m of a security station. |
-| Drag, or W A S D or the arrow keys | Pans the view. |
-| Mouse wheel | Zooms toward the pointer. |
-| Q and E | Turn the view a quarter. |
-| up and down in Stops | Change the order in which guests meet the viewing points. |
+| Click a part in Build on the left, then click the site | Places that part. Before the click the ghost shows what it costs and what it adds; red cells and a short reason mean it does not fit there. |
+| Guest walk: click a cell in line with the end of the walk | Lays the walk in a straight run to that cell. Start beside the visitor center, pass each pen right at its fence (a viewing point stands on the walk, against the fence), and close the loop by clicking back onto the walk where the ghost says Free. |
+| Undo last walk cell | Takes back the last cell of the walk (shown while the walk is in hand). |
+| Send a guard with it | Shown with an animal in hand: no delivery fee, some risk. |
+| Esc, or Put down | Puts the part down. |
+| R, or Show coverage with a station in hand | Shows which walk cells are within 500 m of a security station. |
+| Drag, W A S D, the arrow keys, or the pointer at the window's edge | Pans the view. |
+| Mouse wheel, or + and - | Zooms in steps toward the pointer. |
+| The arrow beside Numbers, on the right | Opens the park's ratings, money and the order of the stops; up and down there change the order in which guests meet the viewing points. |
+| The button in the top bar | Present the demo in the seed round, Open the park in Series A. |
+
+On a phone or tablet, a tap places, a drag pans and a pinch zooms.
 
 ### The console (operations)
 
-You watch the park from above at dusk, one day at a time.
+You watch the park from above, one day at a time.
 
 | Input | What it does |
 | --- | --- |
-| Start day | Opens the gates for one day (30 seconds at Play). |
+| Start day | Opens the gates for one day. |
 | Pause, Play, Fast | Set the clock while a day runs. |
-| A siren: stun or lethal, then Dispatch | Sends a station's team to a pen that broke out. Lethal costs money now; a stunned animal learns the way out and will be loose in the breach. |
-| Rebuild (full price) | Opens the builder between days. |
-| Book the test ride | Books a test ride on a feeding deck for the next day, for 10% on the IPO. The game warns that it is dangerous. |
+| A siren: Stun or Lethal, then Send team | The game stops when a pen breaks out. Each Send team button says how long that team takes and the chance someone is hurt. Lethal costs value now; a stunned animal learns the way out. |
+| Rebuild | Opens the builder between days, at full price. |
+| Book the test ride | With a feeding deck built: books a test ride for the next day, for 10% on the IPO. The game warns that it is dangerous. |
 | Ring the IPO bell | Ends operations after the last day. |
 
-### The cards (demo day, the IPO, the ending)
+### The cards (demo day, the IPO)
 
-Read the card and press its button, or Enter.
-
-On a phone or tablet, a tap places and a drag pans in the builder.
+Read the card and press its button, or Enter. Why opens the reasons behind a result.
 
 ## How a run goes
 
-1. **The seed round.** The visitor center and the research lab already stand on the south edge of the site. Place one starter pen (gallimimus, stegosaurus or dilophosaurus) with a viewing platform beside it, then present the demo. You are trying to show investors a thrilling first exhibit.
+1. **The seed round.** Pick one starter animal (gallimimus, stegosaurus or dilophosaurus), place its pen, and a viewing platform beside it on the pen's fence. Then present the demo. You are trying to show investors a thrilling first exhibit.
 2. **Demo day.** Investors rate the demo's thrill. If it is high enough you raise a Series A of about $100M; if not, you rebuild the demo and try again.
-3. **Series A.** Build the park: pens and their fences (wire, electric, or a moat and wall), the guest walk from the visitor center round the pens and back, viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The panel on the right rates thrill and fear and shows how far the park is from the IPO gate. The regulation requires a security station within 500 m of every part of the walk. You also place the command bunker and a strongpoint. Inspections and errands are risky acts: the game warns you, each pays at once, and each has a cost you do not see yet. Then open the park.
-4. **Operations.** Six days. When a pen breaks out, choose stun or lethal rounds and send a team from a station. Incidents and kills lower the valuation. You may book a test ride for 10% on the valuation. Then ring the IPO bell.
-5. **The IPO.** The underwriters time a drill from your bunker. At $355M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. (These numbers live in `src/core/data/economy.ts`, `FUNDING`, and move as the game is tuned.)
+3. **Series A.** Build the park: a command center, the guest walk from the visitor center round the pens and back, more pens and their fences (wire, electric, or a moat and wall), viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The regulation requires a security station within 500 m of every part of the walk, and the insurers want a strongpoint. The top bar shows the park's value against the IPO's $355M; a scarier park is worth more, and every station costs value. Then open the park.
+4. **Operations.** Six days. When a pen breaks out, choose stun or lethal rounds and send a team. Incidents and kills lower the valuation. Then ring the IPO bell.
+5. **The IPO.** At $355M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. (These numbers live in `src/core/data/economy.ts`, `FUNDING`, and move as the game is tuned.)
 
 ## Spoilers: the second half
 
 Everything below this line gives away what happens when the park goes public. Play the first half before you read on.
 
-In the second half, on the night of the IPO, the animals break out and you walk the park you built in first person, in the dark and the rain, to reach the strongpoint alive. The first-person half needs a keyboard and a mouse.
+On the night of the IPO, whether the park went public or was sold, the game cuts without warning to first person inside the command center's dome, in the dark. Everything you build in the first half becomes the level of the second: your walk is the route, your viewing points hold the relays you must turn on, your security stations are where you find a rifle, refill and save, and the risks you took decide who of your security detail is waiting for you and where. At $900M or more the IPO passes the contain line.
 
-Everything you build in the first half becomes the level of the second: your walk is the route, your viewing points hold the relays you must turn on, your security stations are where you refill and save, and the risks you took decide who of your security detail is waiting for you and where. At $900M or more the IPO passes the contain line.
+### The opening
+
+A second after the cut a claw tears through the dome and takes the man at the console. The tunnel you came in by is behind you: turn round and run (hold Shift and W), because a velociraptor drops in and chases. At the tunnel's end, hold E to shut the door on it. Outside, at your command center's place in the park, the game turns your view to a large animal taking a small one; then walk to the map lying ahead of you and pick it up (E). If you are caught, the scene starts again at the grab, already turned toward the tunnel. It takes about 14 seconds.
 
 ### The breach (first person, at night)
 
 | Input | What it does |
 | --- | --- |
-| Click the view | Lets the game hold the mouse; a sign says so until it does. Esc gives the mouse back and pauses the night until you click the view again. |
-| Mouse | Looks around. |
-| W A S D, or the arrow keys | Walk. |
-| Shift (held) | Sprint, for a few seconds at a time. |
+| Mouse | Looks around. The IPO card's click already holds the mouse; Esc gives it back and pauses, and a click on the view takes it again. |
+| W A S D, or the arrow keys | Walk. You are slower than every animal that hunts. |
+| Shift (held) | Sprint, for a few seconds at a time. Loud, and it makes you easier to see. |
 | C (held) | Crouch. |
-| Left click | Fires the rifle. |
-| E (held) | Turns on a relay (45 seconds in all; progress is kept if you let go). At the end, holds the headline's gate shut to contain it. |
-| F | Throws your flare where you look. A burning flare draws the big animal to it for 20 seconds. |
-| M or Tab (held) | Shows the map: relays, stations, your detail, the strongpoint, packs and animal territories. |
+| Left click | Fires the rifle, once a staffed security station has given you one. |
+| E (held) | Shuts the opening's door, picks up the map, turns on a relay (45 seconds in all; progress is kept if you let go), and at the end holds the headline's gate shut to contain it. At a station's door it tells the member with you to wait there, or to come. |
+| F | Throws a flare where you look. You start with none and carry one at most; a station gives you one when you come in without one. A burning flare draws the big animal to it for 20 seconds. |
+| M or Tab (held) | Raises the map: the picture of your park. Held up for a few seconds, a circle closes in on where you are; what has changed since is noted in blue ink as you come across it. |
 | 1 or 2, or the buttons | At the strongpoint: 1 goes back to contain the park (only if your IPO passed the contain line), 2 escapes by helicopter. |
 
 On a phone or tablet the first-person half shows its own controls: a stick under the left thumb to walk (push it far to sprint), a drag on the right half of the screen to look, and Fire, Use, Flare and Map buttons. A keyboard and mouse play best.
 
-Walk into a security station to refill your rifle, take its one flare, pick up anyone waiting there and save. If you die, you start again from the last station you saved at, or from the bunker door before the first.
-
 ### How the second half goes
 
-1. **The breach.** That night the park's headline animal breaks into the bunker. The radio roll call says who is with you and who is waiting at which station, and which of your choices sent them there. Turn on every relay at the viewing points along your walk, fetch your people from the stations, fight off the packs and keep away from the headline when you hear its call. When every relay is on, the strongpoint opens: escape by helicopter, or, past the contain line, go back and contain the park.
+1. **The breach.** You start alone and unarmed. The animals keep a truce: the small ones and the plant-eaters ignore a quiet player, but a hunter that sees you turns, shadows you and hisses, then comes, so stay out of lamp light and out of its sight. Loud acts (a shot, a sprint, a flare, a relay coming on) turn on you whatever hears them. The stations near the door are dark refuges that save; the first staffed one gives you the rifle, rounds, a flare and a member of your detail, who follows close. Stand too long beside a member in sight of any animal and every animal near comes; the first time, a member takes the hit, and never again. Turn on every relay at the viewing points along your walk and keep away from the headline when you hear its call. When every relay is on, the strongpoint opens: escape by helicopter, or, past the contain line, go back and contain the park.
 2. **The ending.** A card shows the valuation, the share of the park you keep (more for containing it, less for each death, nothing if it was sold), each member's fate and what caused each death.
 
-**How long it takes.** A first run takes roughly 30 to 60 minutes: 10 to 30 minutes of building, about 5 minutes of operations (six 30-second days and the choices between them), and the breach. The scripted players finish the breach in about 11 minutes of game time (`pnpm play:node careful 1`, and the same for `thrillSeeker` and `twistAware`); a person new to it takes longer. The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
+**How long it takes.** A first run takes roughly an hour: 10 minutes to over an hour of building (a first-timer took 25 minutes on one site, and on another was still laying the guest walk after 50), about 10 minutes of operations (six days and the choices between them), and the breach. The scripted players finish the breach in 9 to 13 minutes of game time (`pnpm play:headless 1 --player careful`, and the same for `thrillSeeker` and `twistAware`); a person new to it takes longer. The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
 
 ## Run it locally
 
@@ -99,7 +99,7 @@ pnpm dev
 
 Then open the address Vite prints. The game is at `/`. Add `?seed=N` to play another site; the seed decides the terrain and every random draw, so the same seed and the same inputs always give the same run.
 
-`pnpm shots`, `pnpm play:headless`, `pnpm proof:shapes` and `pnpm tech:check` drive a headless Chromium from Playwright. If it is missing, run `pnpm exec playwright install chromium`.
+`pnpm shots`, `pnpm play:headless`, `pnpm check:first-half`, `pnpm check:opening`, `pnpm proof:shapes` and `pnpm tech:check` drive a headless Chromium from Playwright. If it is missing, run `pnpm exec playwright install chromium`.
 
 ## Scripts
 
@@ -110,7 +110,9 @@ Then open the address Vite prints. The game is at `/`. Add `?seed=N` to play ano
 | `pnpm build` | Type-checks, then builds every page into `dist/`. The build works from any subpath, which the headless tools check by serving it from one. |
 | `pnpm test` | Runs the unit tests in Node: the rules of each act, the level generator, the view models, the scripted players' whole runs, that the rules code never touches the browser, and that every model the game asks for is a real asset. |
 | `pnpm play:node [persona] [seed]` | Plays a whole run from the seed round to the ending card in Node with a scripted player (`careful`, `thrillSeeker` or `twistAware`) and prints its log, in a few seconds. Proves the rules reach an ending. `pnpm play:node batch all 1 60 4` plays 60 seeds of each in four processes and reports. |
-| `pnpm play:headless [seed]` | Builds the game and plays a whole run in a headless browser through `window.__dino`, saving a screenshot of each act under `shots/play/`, then replays its inputs in Node and requires the same final state. Proves the built game plays start to end and matches the rules. About half an hour on a machine without a GPU. `--player <persona>` uses a persona; `--input` plays with mouse and keyboard events instead. See [docs/dev/headless.md](docs/dev/headless.md). |
+| `pnpm play:headless [seed]` | Builds the game and plays a whole run in a headless browser through `window.__dino`, saving a screenshot of each act under `shots/play/`, then replays its inputs in Node and requires the same final state. Proves the built game plays start to end, through the opening, and matches the rules. 9 to 13 minutes on a busy machine without a GPU. `--player <persona>` uses a persona; `--input` plays with mouse and keyboard events instead. See [docs/dev/headless.md](docs/dev/headless.md). |
+| `pnpm check:first-half` | Plays the seed round, Series A and the console on the built page, with real clicks where a person clicks, and holds every visible line against the spoiler list and the detail's names. Proves nothing before the IPO hints at the second half. |
+| `pnpm check:opening [seed]` | Plays the opening scene on the built page with real keys and the mouse from the IPO card's click to the map, then again standing still until caught, and saves a frame of each beat under `docs/proof/opening/`. |
 | `pnpm proof:shapes [seed]` | Builds a linear park and a sprawling park on the same seed, plays both into the breach, and saves the same frames of each under `docs/proof/shapes/` with a table of how their levels differ. Proves the park's shape becomes the level's shape. See [docs/proof/shapes/README.md](docs/proof/shapes/README.md). |
 | `pnpm check:clean-clone` | Clones the repository at HEAD into a temporary folder and runs `pnpm install --frozen-lockfile`, `pnpm build` and `pnpm test` there. Proves a fresh clone builds and passes with nothing but what git holds. |
 | `pnpm shots [asset ...]` | Builds, then saves viewer screenshots of each named asset, or of every registered asset, under `shots/<asset>/`. |
