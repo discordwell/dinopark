@@ -99,6 +99,8 @@ export interface MapMarker {
   readonly progress?: number
   /** A station that still holds its one flare (R18). */
   readonly flare?: boolean
+  /** R79: a station with a member at its door (a dark one has none, R60): ringed in the man's blue ink at pickup. */
+  readonly staffed?: boolean
 }
 
 /** What a site cell is on the breach map, under the markers. */
