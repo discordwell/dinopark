@@ -20,6 +20,7 @@ import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
+import { glideOn, type Glide } from './glide.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayGround, islandForms } from './island.ts'
@@ -396,7 +397,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return pass
   }
 
-  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number } | null = null
+  let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
   let before: IsoView | null = null
 
@@ -434,7 +435,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     framed = { key, again }
   }
   const glideTo = (to: IsoView, seconds: number) => {
-    gliding = { from: pointer.view(), to, t: 0, seconds }
+    // The glide starts from the view as it stands, the player's last move included.
+    placed = pointer.view()
+    gliding = { from: placed, to, t: 0, seconds }
   }
 
   return {
@@ -446,17 +449,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const hall = hallOf(entities)
       if (opening) frameOn(opening, firstFrame ? hall : null, reframe)
       // The player's own pan or zoom takes the view back from a glide.
-      if (gliding && gliding.t > 0 && moved()) gliding = null
-      if (gliding) {
-        gliding.t = Math.min(gliding.seconds, gliding.t + seconds)
-        const k = gliding.seconds === 0 ? 1 : gliding.t / gliding.seconds
-        const ease = k * k * (3 - 2 * k)
-        const { from, to } = gliding
-        // The ground slides and the zoom eases together (a step is a ratio, so the zoom eases evenly in or out).
-        pointer.show({ target: { x: from.target.x + (to.target.x - from.target.x) * ease, z: from.target.z + (to.target.z - from.target.z) * ease }, step: from.step + (to.step - from.step) * ease })
-        placed = pointer.view()
-        if (gliding.t >= gliding.seconds) gliding = null
-      }
+      const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
+      gliding = on?.glide ?? null
+      if (on) place(on.view)
       pointer.frame(seconds)
       const ambled = amble(entities, pens, posed, seconds)
       // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
