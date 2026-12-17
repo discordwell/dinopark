@@ -17,6 +17,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getAsset, listAssets } from '../assets/registry.ts'
 import type { Size } from '../contract/assets.ts'
+import { isAssetName } from '../contract/asset-names.ts'
 import { createStage } from '../gfx/stage.ts'
 
 declare global {
@@ -69,6 +70,7 @@ const stage = createStage()
 const { scene, camera } = stage
 
 const size = listAssets().find((def) => def.name === params.asset)?.size ?? UNKNOWN_ASSET_SIZE
+if (!isAssetName(params.asset)) throw new Error(`${params.asset} is not on the asset list (src/contract/asset-names.ts)`)
 const instance = getAsset(params.asset, size)
 if (params.clip !== null && !instance.clips.includes(params.clip)) {
   throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)

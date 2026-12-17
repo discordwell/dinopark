@@ -1,0 +1,17 @@
+/** The regulation and the placement distances of buildings (rules 36, 38, 40, 41). Cells are 50 m. */
+export const REGULATION = {
+  /** r36: every walk cell within this many cells of a station, along the walk and service roads. */
+  radiusCells: 10,
+  // Owner's wording, 2026-12-16: "Regulations require a security station located within 500m of all public areas." (O21 typed "Re gulatuons"; ruling R10 fixes the slip)
+  sentence: 'Regulations require a security station located within 500m of all public areas.',
+} as const
+
+export const PLACEMENT = {
+  /** r4: the visitor center's footprint touches the site's last row. */
+  visitorCenterSouthEdge: true,
+  /** r40: a bunker at least this many cells, in a straight line, from every pen is a bolt hole. */
+  boltHoleCells: 12,
+  /** r41 */
+  strongpointMinCellsFromBunker: 10,
+  strongpointMaxCellsFromWalk: 10,
+} as const

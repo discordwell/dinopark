@@ -1,0 +1,143 @@
+/**
+ * BreachLevel: the contract between the two halves (docs/design/01-mechanics.md sections 2.9 to
+ * 2.12 and 10). `generateBreachLevel(park, risk, seed)` in src/level builds it from the park and
+ * the risk record alone, and resolves every random draw into it: tie rolls, the cull, the strike
+ * distances and the member-death rolls. The breach runtime draws nothing.
+ *
+ * Two layers. The cell layer (`grid`, relays, packs, the tour) is the paper level the rules and the
+ * simulation speak about, in site cells. The world layer (`geometry`) is the same level in world
+ * metres for walking: colliders and a nav grid spec, built at `cellWorldMetres` per cell.
+ */
+import type { Collider } from '../core/geom/shapes.ts'
+import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
+import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
+import type { PackSpecies, SpeciesId } from './park.ts'
+
+/**
+ * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
+ */
+export type Cause =
+  | { readonly kind: 'headline' }
+  /** Loose by fence tier or on a tie (r68). */
+  | { readonly kind: 'fence'; readonly pen: PenId }
+  /** Loose because it was stunned in operations (r72). */
+  | { readonly kind: 'stun'; readonly pen: PenId; readonly day: number }
+  /** A fodder pack from the lab hatchery, the IPO crowd or an operations incident (r78, r79). A loose exhibit's own packs carry its fence or stun cause. */
+  | { readonly kind: 'feeding'; readonly site: 'lab' | 'crowd' | 'incident'; readonly view: ViewId | null }
+  /** A hunting pack drawn by risk (r78). */
+  | { readonly kind: 'scatter' }
+
+export type CellKind =
+  | 'blocked' | 'path' | 'open' | 'forest'
+  | 'emptyPen' | 'heldPen' | 'gate' | 'glass'
+  | 'station' | 'strongpoint' | 'bunker'
+
+/** The level in world metres. Plain data; `levelColliders` and `levelNav` in src/level build the indexes. */
+export interface LevelGeometry {
+  readonly bounds: Bounds
+  /** Held pens' fences, buildings, water edges, tree trunks, glass tunnel walls. */
+  readonly colliders: readonly Collider[]
+  readonly navCellSize: number
+  readonly agentRadius: number
+  /** Where nothing attacks (r73, r91): keeper tunnels, station and strongpoint interiors. */
+  readonly safeZones: readonly { readonly kind: 'underground' | 'station' | 'strongpoint'; readonly cell: SiteCell; readonly bounds: Bounds }[]
+  /** r74: forest cells, where walking speed halves. */
+  readonly slowCells: readonly SiteCell[]
+}
+
+export interface LevelAnimal {
+  readonly pen: PenId
+  readonly species: SpeciesId
+  readonly state: 'headline' | 'loose' | 'held'
+  /** Null for held animals; a held animal still attacks anyone who enters its pen (r70). */
+  readonly cause: Cause | null
+}
+
+export interface LevelPack {
+  readonly id: PackId
+  readonly cell: SiteCell
+  readonly species: PackSpecies
+  readonly behaviour: 'feeding' | 'hunting'
+  readonly strength: 1 | 2 | 3
+  /** Three animals a pack (r81). */
+  readonly count: number
+  readonly cause: Cause
+}
+
+export interface LevelRelay {
+  readonly id: RelayId
+  readonly cell: SiteCell
+  readonly view: ViewId
+  readonly pen: PenId
+  /** `exhibit`: an exhibit's best moment; `padding`: added to fit the minutes band (r76). */
+  readonly kind: 'exhibit' | 'padding'
+}
+
+export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }
+
+/**
+ * Every random draw the generator makes, as data. `generateBreachLevel` draws them from its seed
+ * (`drawLevel` in src/level/generate.ts); a test passes some of them in instead, as section 9's
+ * paper playtest does ("the cull takes Marsh, Abara, Lindqvist").
+ */
+export interface LevelDraws {
+  /** r68: one roll in [0, 1) per pen whose strength ties its fence tier, in pen order; below 0.5 is loose. */
+  readonly ties: readonly number[]
+  /** r63: who the cull takes, in this order of preference; the cull takes the first it may (never the companion). */
+  readonly cull: readonly MemberId[]
+  readonly strikeDistances: readonly number[]
+  readonly memberRolls: readonly number[]
+}
+
+export interface BreachLevel {
+  readonly version: 1
+  readonly rulesVersion: string
+  readonly seed: number
+  readonly cellWorldMetres: number
+
+  // ---- the cell layer
+  readonly grid: readonly CellKind[]
+  /** Outside the bunker: the restart point before any station (r86). */
+  readonly door: SiteCell
+  readonly bunker: SiteCell
+  readonly strongpoint: SiteCell
+  readonly lab: SiteCell
+  /** r61: for a dilophosaurus or velociraptor headline, its pack's alpha breaks in. */
+  readonly headline: { readonly pen: PenId; readonly species: SpeciesId; readonly alpha: boolean; readonly strength: 1 | 2 | 3 }
+  readonly animals: readonly LevelAnimal[]
+  /** r70: every walkable cell within 5 cells of a loose large animal's pen. */
+  readonly territories: readonly { readonly pen: PenId; readonly cells: readonly SiteCell[] }[]
+  readonly tunnels: readonly { readonly pen: PenId; readonly labDoor: SiteCell; readonly hatch: SiteCell; readonly lengthCells: number; readonly open: boolean }[]
+  readonly relays: readonly LevelRelay[]
+  /** The order the generator expects, and every cell it walks. */
+  readonly tour: { readonly waypoints: readonly TourWaypoint[]; readonly cells: readonly SiteCell[] }
+  readonly packs: readonly LevelPack[]
+  /** r89: cells of walking before each strike, drawn in order; the runtime uses them in turn. */
+  readonly strikeDistances: readonly number[]
+  /**
+   * r84: the member-death rolls in [0, 1), in the order members take hits; the n-th member hit of
+   * the breach uses entry n (cycling). Section 10 keeps a stream in the snapshot instead; drawing
+   * them here keeps the runtime free of random state and lets a test inject them (section 9).
+   */
+  readonly memberRolls: readonly number[]
+  readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[] }[]
+  readonly detail: {
+    readonly injured: readonly MemberId[]
+    readonly culled: readonly MemberId[]
+    readonly companion: MemberId
+    readonly withYou: readonly MemberId[]
+    readonly scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: RiskActIndex }[]
+  }
+  /** r66: the radio's lines at the bunker door, in order. */
+  readonly rollCall: readonly string[]
+  readonly start: { readonly rounds: number; readonly flares: number }
+  readonly estimate: { readonly minutes: number; readonly tourCells: number; readonly packs: number; readonly relays: number }
+  /** R11: distinct public cells, and those the tour walks. Target share 0.7 or more. */
+  readonly coverage: { readonly publicCells: number; readonly touredPublicCells: number; readonly share: number }
+  readonly ending: { readonly containOffered: boolean; readonly headlineGate: SiteCell }
+
+  // ---- the world layer
+  readonly geometry: LevelGeometry
+  /** In the bunker, facing the door. */
+  readonly spawn: { readonly at: Vec2; readonly yaw: number }
+}

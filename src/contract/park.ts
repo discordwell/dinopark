@@ -1,0 +1,170 @@
+/**
+ * The park (docs/design/01-mechanics.md section 10): what the builder writes, what operations
+ * appends, and what the level generator reads. Plain JSON data. It stores decisions, never facts
+ * that follow from them: pen cells, gates, habitat, hungry, defects, service roads, the walk's
+ * moments, coverage and every rating are computed by pure functions in src/core, named beside
+ * each field. The personal risk record is kept beside the park, not in it (`RiskRecord`).
+ */
+import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
+
+// ---------------------------------------------------------------- catalog keys
+
+export type SpeciesId = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'dilophosaurus' | 'velociraptor' | 'tyrannosaurus'
+/** What a pack of fodder is made of. The lab's compys are never exhibited. */
+export type PackSpecies = 'compy' | 'dilophosaurus' | 'velociraptor'
+export type Terrain = 'open' | 'forest' | 'ridge' | 'water'
+export type FenceTier = 1 | 2 | 3
+export type ViewKind = 'platform' | 'deck' | 'glass'
+export type Rounds = 'stun' | 'lethal'
+
+// ---------------------------------------------------------------- what the builder places
+
+export interface PenState {
+  readonly id: PenId
+  readonly species: SpeciesId
+  /** The pen's top-left cell; its side comes from the species (rule 9). */
+  readonly corner: SiteCell
+  readonly tier: FenceTier
+  /** 0 in version 1; a later DVE reuses the shape (O28). */
+  readonly dve: number
+  // derived (src/core/park/facts.ts): cells, gate (r13), habitat (r14), hungry (r15),
+  // defect = defectRoll(mapSeed, id) < 0.35 and not inspected (r17)
+}
+
+export interface ViewState {
+  readonly id: ViewId
+  readonly pen: PenId
+  readonly kind: ViewKind
+  /** One walk cell for a platform or a deck; every cell of a glass tunnel, in walk order. */
+  readonly cells: readonly SiteCell[]
+  readonly dve: number
+  // derived (src/core/ratings): gap, ridge, walk index, thrill, fear, moment order
+}
+
+export interface KeeperTunnel {
+  readonly pen: PenId
+  /** From the lab's door to the hatch, the pen cell nearest the lab (r16, r73). */
+  readonly cells: readonly SiteCell[]
+}
+
+/** Later rounds append (O28). */
+export interface FundingRound {
+  readonly kind: 'seed' | 'seriesA' | 'bridge'
+  readonly amountM: number
+  /** Series A only: the demo moment's thrill that set it. */
+  readonly demoThrill: number | null
+}
+
+export interface Member {
+  readonly id: MemberId
+  readonly name: string
+}
+
+// ---------------------------------------------------------------- what operations leaves
+
+/** One console breach after it resolved (keeper-caught breaches are not stored, r48). */
+export interface OperationsEvent {
+  /** 1 to 6, then 7 to 9 in a bridge round. */
+  readonly day: number
+  readonly pen: PenId
+  /** The station whose team the player chose. */
+  readonly team: SiteCell
+  readonly rounds: Rounds
+  /** The team's path length in cells. */
+  readonly pathCells: number
+  /** The viewing point where guests were hurt (r51), or null. */
+  readonly incident: ViewId | null
+  /** The member injured stunning a strength-3 animal (r55), or null. */
+  readonly injured: MemberId | null
+}
+
+export interface OperationsRecord {
+  readonly events: readonly OperationsEvent[]
+  readonly testRideDay: number | null
+  /** 2 means the park was sold (r59). */
+  readonly bridgeRounds: 0 | 1 | 2
+  // derived: stunned pens (learned the way out, r54), incident views, injured members
+}
+
+/** A snapshot at the bell. */
+export interface IpoRecord {
+  readonly valuationAfterOperationsM: number
+  readonly drillCells: number
+  readonly drillLossM: number
+  /** The IPO valuation (r58). */
+  readonly valuationM: number
+  /** False only when the park was sold. */
+  readonly reached: boolean
+  /** r60: past the contain line. Nothing in the breach takes it away. */
+  readonly pastContainLine: boolean
+}
+
+// ---------------------------------------------------------------- the park
+
+export interface ParkState {
+  readonly version: 1
+  readonly rulesVersion: string
+  readonly mapSeed: number
+  /** SITE.width x SITE.height cells, generated from mapSeed and stored so later rules cannot move rivers. */
+  readonly terrain: readonly Terrain[]
+  readonly rounds: readonly FundingRound[]
+  /** Cash is derived: the sum of `rounds` less `spentM` (`cashOf`). */
+  readonly spentM: number
+  /** Six, in roster order (r3). */
+  readonly detail: readonly Member[]
+  /** Top-left cell of each 2x2 building; null until the seed act places it. */
+  readonly visitorCenter: SiteCell | null
+  readonly lab: SiteCell | null
+  /** Required before opening. */
+  readonly bunker: SiteCell | null
+  readonly strongpoint: SiteCell | null
+  readonly stations: readonly SiteCell[]
+  readonly pens: readonly PenState[]
+  readonly views: readonly ViewState[]
+  /** Ordered, visitor center to visitor center; may repeat cells; each distinct cell is paid once (r18). */
+  readonly walk: readonly SiteCell[]
+  /**
+   * r18: the order the player sets for the viewing points. Section 10 leaves it implicit; it is
+   * stored because a walk that reuses its path passes a view more than once. A view's moment is the
+   * first time the walk reaches it after the previous stop's moment (`walkCheck`).
+   */
+  readonly stops: readonly ViewId[]
+  readonly keeperTunnels: readonly KeeperTunnel[]
+  readonly operations: OperationsRecord | null
+  readonly ipo: IpoRecord | null
+  /** The next PenId and ViewId; ids are never reused. */
+  readonly nextId: number
+}
+
+/** A park with every building, as operations, the IPO and the generator need it. */
+export type OpenPark = ParkState & {
+  readonly visitorCenter: SiteCell
+  readonly lab: SiteCell
+  readonly bunker: SiteCell
+  readonly strongpoint: SiteCell
+}
+
+/** A park after the bell: frozen from here on. */
+export type PublicPark = OpenPark & {
+  readonly operations: OperationsRecord
+  readonly ipo: IpoRecord
+}
+
+// ---------------------------------------------------------------- personal risk
+
+export type RiskActKind = 'inspect' | 'errand' | 'testRide'
+
+export interface RiskAct {
+  readonly kind: RiskActKind
+  /** Null for the test ride. */
+  readonly pen: PenId | null
+  /** The inspection's cover, the errand's escort or the ride's spotter (r44). */
+  readonly member: MemberId
+  readonly points: number
+}
+
+/** Written by the builder and operations beside the park. Score, inspected pens and errand pens are derived. */
+export interface RiskRecord {
+  /** In the order taken (r45). */
+  readonly acts: readonly RiskAct[]
+}

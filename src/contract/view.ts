@@ -1,0 +1,293 @@
+/**
+ * View models: everything src/game needs to draw a frame, and nothing else. The graphics lane
+ * draws only from these and never reaches into GameState. Each is built by a pure function in
+ * src/core/view/ from the state, the events of the last advance, and (for the builder) the screen's
+ * own cursor, so the Node runner can read the same views a person sees.
+ *
+ * World positions are metres: x east, y up, z south.
+ */
+import type { AssetName, ClipName } from './asset-names.ts'
+import type { BuildingKind, Refusal, RegulationOverlay } from './builder.ts'
+import type { FenceTier, SpeciesId, Terrain } from './park.ts'
+import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
+import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
+import type { ActName } from './game.ts'
+import type { Rounds } from './park.ts'
+
+export interface Vec3 {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}
+
+/** One drawable thing. `key` is stable across frames so a renderer can keep its instance. */
+export interface EntityView {
+  readonly key: string
+  readonly asset: AssetName
+  readonly at: Vec3
+  /** Rotation about +Y in radians, as three.js sets it: 0 leaves the asset's front facing +Z. */
+  readonly facing: number
+  readonly clip: ClipName | null
+  /** Absolute seconds into `clip`; the asset's setPose is a pure function of (clip, time). */
+  readonly clipTime: number
+  /** Uniform scale, 1 for most. Spans (fences) use `length` instead. */
+  readonly scale: number
+  /** For `span` assets: metres along x to cover by repeating bays. */
+  readonly length: number | null
+  readonly tint: 'none' | 'ghostOk' | 'ghostBad' | 'highlight' | 'stunned' | 'dim'
+}
+
+export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'
+
+export interface LampView {
+  readonly key: string
+  readonly at: Vec3
+  readonly colour: number
+  readonly on: boolean
+}
+
+/** Sounds to start this frame. Built from the events of the last advance. */
+export type SoundName =
+  | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card'
+  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'radio.chatter' | 'radio.rollCall'
+  | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
+  | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
+  | 'step.walk' | 'step.sprint'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'pack.chitter'
+  | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
+
+export interface SoundCue {
+  readonly sound: SoundName
+  /** Null for sounds without a place (UI, radio, music). */
+  readonly at: Vec3 | null
+  readonly volume: number
+}
+
+// ---------------------------------------------------------------- first person: breach and pen walks
+
+export interface CameraView {
+  readonly at: Vec3
+  readonly yaw: number
+  readonly pitch: number
+  readonly fovDegrees: number
+  /** Metres walked, for the head-bob. */
+  readonly walked: number
+  /** Seconds since a hit to shake for, or null. */
+  readonly hitSecondsAgo: number | null
+}
+
+export interface Prompt {
+  /** What pressing interact does here, e.g. "Throw the breaker", "Refill and save". */
+  readonly text: string
+  readonly key: 'interact' | 'choose' | 'any'
+  /** For the strongpoint choice: the two options, or one when contain is not earned. */
+  readonly options: readonly ('contain' | 'escape')[]
+}
+
+export interface MapMarker {
+  readonly kind: 'relay' | 'relayOn' | 'station' | 'member' | 'strongpoint' | 'player' | 'pack' | 'territory' | 'tunnel'
+  /** Site cell coordinates, fractional. */
+  readonly x: number
+  readonly y: number
+  readonly label: string
+}
+
+export interface HudView {
+  readonly rounds: number
+  readonly roundsMax: number
+  readonly flares: number
+  readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly state: 'withYou' | 'waiting' | 'dead' | 'culled' | 'injured' }[]
+  readonly relaysOn: number
+  readonly relaysTotal: number
+  readonly objective: string
+  readonly prompt: Prompt | null
+  /** True while the headline's call has sounded and the strike has not ended (R13). */
+  readonly headlineNear: boolean
+  readonly crosshair: boolean
+  /** The open map, when the player holds the map key, or the roll call screen. */
+  readonly map: readonly MapMarker[] | null
+  /** Lines of the radio roll call while it is on screen (R5). */
+  readonly rollCall: readonly string[] | null
+  /** A full-screen caption: "Saved", "Reloading at the north station", the R2 warning on a pen walk. */
+  readonly caption: string | null
+  readonly reloads: number
+}
+
+export interface FirstPersonView {
+  readonly mode: 'breach' | 'penWalk'
+  readonly camera: CameraView
+  /** Things that move or change: animals, members, relays, gates, flares, effects, the hands. */
+  readonly entities: readonly EntityView[]
+  readonly lamps: readonly LampView[]
+  readonly lighting: LightingPreset
+  readonly rain: boolean
+  readonly hud: HudView
+  readonly sounds: readonly SoundCue[]
+}
+
+/**
+ * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
+ * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
+ */
+export interface SceneryView {
+  readonly key: string
+  readonly entities: readonly EntityView[]
+  readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
+}
+
+// ---------------------------------------------------------------- the builder
+
+/** The builder screen's own state: which tool is in hand and where the pointer is. Not game state. */
+export type BuilderTool =
+  | { readonly tool: 'inspect' }
+  | { readonly tool: 'building'; readonly building: BuildingKind }
+  | { readonly tool: 'pen'; readonly species: SpeciesId; readonly errand: MemberId | null }
+  | { readonly tool: 'tier'; readonly tier: FenceTier }
+  | { readonly tool: 'walk' }
+  | { readonly tool: 'view'; readonly kind: 'platform' | 'deck' }
+  | { readonly tool: 'glass' }
+  | { readonly tool: 'station' }
+  | { readonly tool: 'tunnel' }
+  | { readonly tool: 'remove' }
+  | { readonly tool: 'inspectPen'; readonly cover: MemberId }
+
+export interface BuilderCursor {
+  readonly tool: BuilderTool
+  /** The site cell under the pointer, or null when it is off the site. */
+  readonly hover: SiteCell | null
+  /** A walk or glass drag in progress, first cell first. */
+  readonly drag: readonly SiteCell[]
+  readonly showRegulation: boolean
+  readonly selected: PenId | ViewId | null
+}
+
+export interface GhostView {
+  readonly cells: readonly SiteCell[]
+  readonly ok: boolean
+  readonly costM: number
+  /** One sentence per refusal, from `describeRefusal`. */
+  readonly why: readonly string[]
+  readonly refusals: readonly Refusal[]
+}
+
+export interface PaletteEntry {
+  readonly tool: BuilderTool
+  readonly label: string
+  readonly costM: number
+  readonly affordable: boolean
+  readonly allowed: boolean
+  /** R2: the risky acts carry a warning in the game. */
+  readonly warning: string | null
+}
+
+export interface RatingsPanel {
+  readonly thrill: number
+  readonly fear: number
+  readonly fearBand: FearBand
+  readonly guestQuote: string
+  readonly appeal: number
+  readonly guestsPerDay: number
+  readonly ticketDollars: number
+  readonly revenueM: number
+  readonly multiple: number
+  readonly valuationM: number
+  readonly lines: readonly BreakdownLine[]
+  readonly moments: readonly Moment[]
+  /** The next gate and the two largest gaps to it. */
+  readonly gate: GateReport
+}
+
+export interface WalkMarker {
+  readonly view: ViewId
+  readonly cell: SiteCell
+  readonly order: number
+  readonly thrill: number
+  readonly fear: number
+  readonly tags: readonly ('reveal' | 'finale' | 'hungry' | 'deck' | 'glass' | 'ridge' | 'sweetSpot')[]
+}
+
+export interface BuilderView {
+  readonly act: ActName
+  readonly round: 'seed' | 'seriesA' | 'bridge' | 'betweenDays'
+  readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[]; readonly cellWorldMetres: number }
+  /** Everything placed, as 3D entities for the top-down rig. */
+  readonly entities: readonly EntityView[]
+  readonly cashM: number
+  readonly palette: readonly PaletteEntry[]
+  readonly ghost: GhostView | null
+  /** The derived walk in order, and its moments, for the route line and the order list. */
+  readonly route: readonly SiteCell[]
+  readonly stops: readonly WalkMarker[]
+  readonly regulation: RegulationOverlay | null
+  /** Pens that are hungry, as a line from predator to herbivore. */
+  readonly hungryLinks: readonly { readonly from: PenId; readonly to: PenId }[]
+  readonly ratings: RatingsPanel
+  /** Why the main button (present the demo, open the park) is refused, if it is. */
+  readonly advance: { readonly label: string; readonly refusals: readonly string[] }
+  readonly riskScore: number
+  /** The detail roster with who is free to name in a risky act (r44). */
+  readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly named: boolean }[]
+  readonly lighting: LightingPreset
+  readonly sounds: readonly SoundCue[]
+}
+
+// ---------------------------------------------------------------- the console
+
+export interface ConsoleAlarmView {
+  readonly alarm: AlarmId
+  readonly pen: PenId
+  readonly species: SpeciesId
+  readonly x: number
+  readonly y: number
+  readonly phase: 'loose' | 'responding' | 'resolved'
+  readonly secondsLoose: number
+  readonly guestsHurt: boolean
+  /** Each station that could respond, nearest first, with its path, response time and the chance guests are hurt (r50). */
+  readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
+}
+
+export interface ConsoleView {
+  readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[] }
+  /** The park drawn as a small live map: the same entities as the builder, dimmed. */
+  readonly entities: readonly EntityView[]
+  readonly day: number
+  readonly lastDay: number
+  /** 0 to 1 through the day; null between days. */
+  readonly dayProgress: number | null
+  readonly speed: number
+  readonly alarms: readonly ConsoleAlarmView[]
+  readonly teams: readonly { readonly key: string; readonly x: number; readonly y: number; readonly rounds: Rounds }[]
+  readonly valuationM: number
+  readonly gate: GateReport
+  readonly log: readonly string[]
+  /** Between days: rebuild at full price (r56) through the builder screen. */
+  readonly canRebuild: boolean
+  readonly canStartDay: boolean
+  readonly canRingBell: boolean
+  /** r43, r44: the decks it can take, the warning, and the spotter it names. */
+  readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly taken: boolean }
+  /** The bolt-hole and drill note the console shows (r40, r57). */
+  readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
+  readonly sounds: readonly SoundCue[]
+}
+
+// ---------------------------------------------------------------- cards
+
+export type CardView =
+  | { readonly card: 'demoDay'; readonly title: string; readonly lines: readonly string[]; readonly passed: boolean; readonly button: string }
+  | { readonly card: 'ipo'; readonly title: string; readonly lines: readonly string[]; readonly gaps: readonly string[]; readonly outcome: 'public' | 'bridge' | 'sold'; readonly button: string }
+  | { readonly card: 'ending'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string }
+
+/** The screens' own state, kept by the shell and never in GameState. */
+export interface ScreenUi {
+  readonly cursor: BuilderCursor
+  /** Between operations days: the builder is up for r56's rebuild instead of the console. */
+  readonly rebuilding: boolean
+}
+
+/** Which screen to show and its view. `viewOf(state, ui, events)` in src/core/view/screen.ts builds it. */
+export type ScreenView =
+  | { readonly screen: 'builder'; readonly view: BuilderView }
+  | { readonly screen: 'firstPerson'; readonly view: FirstPersonView }
+  | { readonly screen: 'console'; readonly view: ConsoleView }
+  | { readonly screen: 'card'; readonly view: CardView }
