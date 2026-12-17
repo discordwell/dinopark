@@ -50,7 +50,7 @@ src/core/data/       the rule tables, one file per topic; rules.ts gathers them
 src/core/ids.ts      id makers, cell <-> (x, y) <-> world
 src/core/rng.ts      seeded, forkable Rng
 src/core/geom/       2D ground plane: shapes, collider sets, moveCircle, raycast, nav grid, findPath
-src/core/park/       the builder's rules: footprints, facts, commands, regulation, pen walks, terrain
+src/core/park/       the builder's rules: footprints, facts, commands, regulation, terrain
 src/core/ratings/    moments, ratings, demo day, gates, drill, IPO valuation
 src/core/ops/        breach chance, schedule, team route, guests hurt, standing orders
 src/core/acts/       one file per act: start, advance, legal inputs
@@ -82,9 +82,9 @@ tools/               play-node, play-headless, drive, shots, tech-check
 
 - One advance per act: `advanceSeed`, `advanceDemoDay`, `advanceBuild`, `advanceOperations`,
   `advanceIpo`, `advanceBreach`; `advanceGame` routes and refuses input for the wrong act.
-- A pen walk (`PenWalk`) is a first-person interlude inside an act, not an act: the demo walk in
-  the seed act (r5), an inspection in the build act (r42), the test ride in operations (r43). While
-  one runs the act takes `{ kind: 'walk', input }` and refuses commands.
+- Before the breach the player has no body (R31) and the risky acts resolve at once (R33): an
+  inspection is a build command (r42), and the test ride (r43) is booked between operations days
+  and taken the next day.
 - Between operations days the console offers the rebuild (r56) through the builder screen
   (`ScreenUi.rebuilding`); its commands go through `checkCommand` with round `betweenDays`.
 - `legalInputs(state)` gives at least one accepted input in every act until the ending; the
@@ -97,8 +97,8 @@ tools/               play-node, play-headless, drive, shots, tech-check
 | r1 | Acts in order | `core/game.ts`, `core/acts/*` | |
 | r2 | Site, terrain | `core/park/site.ts` `generateTerrain` | `scale.ts` |
 | r3 | Roster | `core/park/newPark.ts` | `risk.ts` `ROSTER` |
-| r4, r39 | Seed placements, bunker | `core/park/commands.ts` (round `seed`) | `economy.ts`, `parts.ts` |
-| r5, r6 | Demo walk; nothing hurts in the first half | `core/park/penWalk.ts`, `core/acts/seed.ts` | `risk.ts` `DEMO_WALK_WARNING`, `PEN_WALK` |
+| r4, r39 | Seed placements, bunker | `core/park/newPark.ts` (R34: the visitor center and lab), `core/park/commands.ts` (round `seed`) | `economy.ts`, `parts.ts` |
+| r5, r6 | No demo walk (R31); nothing hurts in the first half | `core/acts/seed.ts` | |
 | r7, r8 | Demo day, cash counts | `core/ratings/funding.ts` `demoDay`, `core/acts/demoDay.ts`, `park/footprint.ts` `cashOf` | `economy.ts` `MONEY` |
 | r9 to r13 | Pens, prices, errands, tiers, gates | `park/commands.ts`, `park/facts.ts` `gateOf` | `species.ts`, `parts.ts` |
 | r14 to r17 | Habitat, hungry, tunnels, defects | `park/facts.ts` `penFacts`, `defectRoll` | `economy.ts` `PEN_FACTS`, `risk.ts` `DEFECTS` |
@@ -107,7 +107,7 @@ tools/               play-node, play-headless, drive, shots, tech-check
 | r31 to r35 | Guests, ticket, costs, headline, valuation | `ratings/rate.ts` | `economy.ts` `GUESTS`, `MONEY` |
 | r36 to r38, R10 | Regulation, stations, service roads | `park/regulation.ts`, `park/facts.ts` `serviceRoads`, `networkDistances` | `regulation.ts` (owner's sentence, dated) |
 | r40, r41 | Bolt hole, strongpoint | `ratings/funding.ts` `isBoltHole`, `park/commands.ts` | `regulation.ts` `PLACEMENT` |
-| r42 to r45, R2 | Risky acts and warnings | `park/penWalk.ts`, `park/commands.ts` (errand), `acts/operations.ts` (test ride) | `risk.ts` |
+| r42 to r45, R2 | Risky acts and warnings | `acts/build.ts` (inspection), `park/commands.ts` (errand), `acts/operations.ts` (test ride) | `risk.ts` |
 | r46 to r48 | Days, breach chance, the minimum two | `ops/schedule.ts` `rollDay`, `ops/chance.ts` `breachPoints` | `operations.ts` |
 | r49, r50, r55, R9 | Dispatch, guests hurt, injuries, standing orders | `ops/response.ts`, `ops/orders.ts`, `acts/operations.ts` | `operations.ts` `HURT`, `STUN` |
 | r51 to r54, r56 | Incidents, kills, stuns, rebuild | `acts/operations.ts` (records `OperationsEvent`) | |
@@ -129,7 +129,7 @@ change in a file it does not own asks its owner (or the integrator) instead of e
 
 | Unit | Lane | Owns | Needs |
 |---|---|---|---|
-| `park` | gameplay | `src/core/park/{site,newPark,commands,regulation,penWalk,facts,footprint}.ts`, `park.test.ts`, `src/core/acts/{seed,build,demoDay}.ts`, `src/core/data/{species,parts,regulation,risk,scale,rules}.ts` | |
+| `park` | gameplay | `src/core/park/{site,newPark,commands,regulation,facts,footprint}.ts`, `park.test.ts`, `src/core/acts/{seed,build,demoDay}.ts`, `src/core/data/{species,parts,regulation,risk,scale,rules}.ts` | |
 | `ratings` | gameplay | `src/core/ratings/*`, `src/core/data/economy.ts` | |
 | `ops` | gameplay | `src/core/ops/*`, `src/core/acts/{operations,ipo}.ts`, `src/core/data/operations.ts` | |
 | `level` | gameplay | `src/level/*`, `src/core/data/level.ts` | |
