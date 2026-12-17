@@ -202,7 +202,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const touch = options.headless ? null : bindTouch(canvas, session.input)
 
   // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
-  // leaving the window) gives the mouse back, the first-person half also waits for that click.
+  // leaving the window) gives the mouse back, the first-person half also waits for that click, as
+  // it does when the page opens on it (a continued breach), so the night never runs unwatched.
   const sign = document.createElement('div')
   sign.className = 'lock'
   sign.hidden = true
@@ -212,8 +213,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     document.addEventListener('pointerlockchange', () => {
       away = document.pointerLockElement !== canvas && firstPerson()
     })
-    // Anywhere, so a click on the strongpoint's Contain or Escape button counts too.
-    window.addEventListener('mousedown', () => {
+    // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
+    window.addEventListener('pointerdown', () => {
       away = false
     })
   }
@@ -240,10 +241,11 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     const view = attempt(() => viewOf(game, ui, events), missing)
     const key = mountKey(game, ui) + (view ? '' : ':placeholder')
     if (mounted?.key !== key) {
+      const opening = mounted === null
       mounted?.dispose()
       overlay.replaceChildren()
       session.input.releaseAll()
-      away = false
+      away = opening && !options.headless && firstPerson()
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
       const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
@@ -251,8 +253,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     // Headless draws each tick exactly as it is.
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
     const touchUp = touch?.sync(firstPerson()) ?? false
-    sign.hidden = options.headless || touchUp || !firstPerson() || document.pointerLockElement === canvas
-    const say = away ? 'Paused. Click the view to go on.' : 'Click the view to look around.'
+    sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
+    const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
     if (sign.textContent !== say) sign.textContent = say
     const line = helpLine(game, ui)
     if (help.textContent !== line) help.textContent = line
