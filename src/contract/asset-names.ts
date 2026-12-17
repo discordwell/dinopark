@@ -66,6 +66,8 @@ export const ASSETS = [
   // Terrain and ground, one tile per site cell.
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },
   { name: 'ground.verge', size: [CELL, 0.96, CELL], pivot: 'tile', clips: [], what: 'Outside the surveyed site, a clipped hedge and gravel verge. Local +Z faces the meadow.' },
+  { name: 'ground.forecourt', size: [48, 0.03, 48], pivot: 'tile', clips: [], what: 'The 22 m entrance paving flaring into a shuttle loop, island and parking bays outside the verge.' },
+  { name: 'ground.drive', size: [48, 0.02, 240], pivot: 'tile', clips: [], what: 'Two-lane road from the shuttle loop, repeating south along Z.' },
   { name: 'ground.pen', size: [40, 0.01, 32], pivot: 'tile', clips: [], what: 'Paddock ground inside a pen.' },
   { name: 'ground.forest', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'Forest floor tile for a forest cell; plant.* stand on it.' },
   { name: 'ground.ridge', size: [CELL, 6, CELL], pivot: 'tile', clips: [], what: 'A raised ridge cell; a viewing point on it sees one cell farther.' },
@@ -85,6 +87,7 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },
+  { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 
   // The parts table: the guest walk and its viewing points.
   { name: 'platform.viewing', size: [15.9, 7.94, 4.85], pivot: 'base', clips: [], what: 'Viewing platform with a striped canopy: a moment in the builder, a relay site and feeding site in the breach.' },
@@ -116,6 +119,10 @@ export const ASSETS = [
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
+  { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },
+  { name: 'prop.welcome', size: [5, 4, 2], pivot: 'base', clips: [], what: 'Two-sided welcome board and shuttle stop flag at the kerb.' },
+  { name: 'vehicle.shuttle', size: [3, 3.6, 11], pivot: 'base', clips: [], what: 'Park shuttle with an open step on local +X at the forecourt.' },
+  { name: 'vehicle.car', size: [2.2, 1.7, 4.6], pivot: 'base', clips: [], what: 'Parked two-tone saloon at the visitor drop-off, in three liveries.' },
   { name: 'prop.sign.regulation', size: [2, 2.4, 0.42], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
   { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.8], pivot: 'base', clips: [], what: 'Habitat field plate at a viewing point overlooking the animals.' },
   { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
