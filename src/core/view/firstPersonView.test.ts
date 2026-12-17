@@ -8,7 +8,7 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -51,6 +51,7 @@ describe('the breach view', () => {
 const withBreach = (patch: Partial<BreachAct['breach']>, lvl: BreachAct['level'] = level): BreachAct => ({ ...act, level: lvl, breach: { ...act.breach, ...patch } })
 const at = (x: number, y: number) => corridorPoint(x, y)
 const keyed = (v: { entities: readonly EntityView[] }, key: string) => v.entities.find((e) => e.key === key)
+const at3 = corridorPoint(3, 10)
 
 describe('the breach HUD', () => {
   test('r67, r83: rounds count against the station refill of 24', () => {
@@ -94,6 +95,16 @@ describe('the breach HUD', () => {
     expect(helpLine(holding, IDLE_UI)).toBe('')
     const away = withBreach({ ...near.breach, player: { ...near.breach.player, at: at(3, 10) } })
     expect(helpLine(away, IDLE_UI)).toBe('')
+  })
+
+  // Regression (2026-12-17, the first stranger's night): HOLD M FOR THE MAP was the only line on screen all night.
+  test('the map\'s words show once, for a short while, then never', () => {
+    const tick = (s: number) => tickOf(Math.round(s * 30))
+    const at = (s: number) => helpLine(withBreach({ phase: 'crossing', tick: tick(s), relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }), IDLE_UI)
+    expect(at(BREACH_HUD.mapHintSeconds - 1)).toBe('')
+    expect(at(BREACH_HUD.mapHintSeconds + 1)).toBe('Hold M for the map')
+    expect(at(BREACH_HUD.mapHintSeconds + BREACH_HUD.mapHintShowSeconds + 1)).toBe('')
+    expect(at(BREACH_HUD.mapHintSeconds * 5)).toBe('')
   })
 
   test('r92: at the strongpoint the choice offers contain only past the contain line', () => {

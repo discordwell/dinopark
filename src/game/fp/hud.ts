@@ -8,7 +8,7 @@
  * - the detail, each by their face as the night prints it (Astra's art/faces: plain, hit, lost), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time;
  * - the hold at a relay or a gate, as a bar that fills;
- * - the headline's tell (R13), a red pulse at the frame's edge;
+ * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
  * - the strongpoint's choice, two buttons;
  * The map is not here: it is held up in the hands (mapFace.ts, R42).
  *
@@ -47,7 +47,7 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .choose button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--copy);background:rgba(0,0,0,.55);border:2px solid var(--copy);padding:8px 14px;cursor:pointer}
 .fp-hud .choose button:focus-visible,.fp-hud .choose button:hover{border-color:var(--red)}
 .fp-hud .choose kbd{font:inherit;margin-right:8px;opacity:.6}
-.fp-hud .near{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,21,6,.42);animation:fp-pulse 1.1s ease-in-out infinite}
+.fp-hud .near{position:absolute;inset:0;animation:fp-pulse 1.1s ease-in-out infinite}
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
@@ -103,7 +103,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
       opening.draw(view)
       const now = marks.frame(view, frameSeconds)
-      show(el.near, hud.headlineNear)
+      // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
+      const bearing = hud.headlineNear ? bearingOf(view, 'headline') : null
+      show(el.near, bearing !== null)
+      if (bearing !== null) {
+        const glow = `linear-gradient(${Math.round(bearing)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`
+        if (el.near.style.background !== glow) el.near.style.background = glow
+      }
       show(el.cross, hud.crosshair)
 
       shown(el.members, now.members)
@@ -189,6 +195,18 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed }
     },
   }
+}
+
+/** Degrees clockwise from straight ahead to the entity keyed `key` (0 ahead, 90 to the right), or null when it is not in the view. */
+export function bearingOf(view: FirstPersonView, key: string): number | null {
+  const e = view.entities.find((x) => x.key === key)
+  if (!e) return null
+  const { at, yaw } = view.camera
+  const dx = e.at.x - at.x
+  const dz = e.at.z - at.z
+  const ahead = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
+  const side = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+  return ((Math.atan2(side, ahead) * 180) / Math.PI + 360) % 360
 }
 
 /** A member's face as the night prints it: hurt with the aid mark, struck through when lost, plain otherwise (src/assets/looks/brochure/ui/detail.ts). */

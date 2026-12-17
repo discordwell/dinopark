@@ -133,7 +133,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         const f = forward(map.facing)
         const [ax, ay] = at(c.x + f.x, c.y + f.z)
         const along = Math.max(1e-6, Math.hypot(ax - px0, ay - py0))
-        you(ctx, cx, cy, (ax - px0) / along, (ay - py0) / along, Math.max(4, r * 0.1))
+        you(ctx, cx, cy, (ax - px0) / along, (ay - py0) / along, r * F.arrowShare)
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
         ctx.beginPath()
@@ -263,15 +263,23 @@ function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: nu
   ctx.stroke()
 }
 
-/** You, at the circle's centre: a red point toward (dx, dy), the way you face on the map. */
-function you(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, s: number): void {
+/**
+ * You, at the circle's centre: a red arrowhead `length` pixels from its notched tail to its tip
+ * toward (dx, dy), the way you face on the map, outlined so it reads at the night's print (F11).
+ */
+function you(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, length: number): void {
+  const s = length / 2
+  const px = -dy
+  const py = dx
   ctx.fillStyle = F.red
   ctx.strokeStyle = F.line
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = Math.max(2, length * 0.08)
+  ctx.lineJoin = 'round'
   ctx.beginPath()
-  ctx.moveTo(x + dx * s * 1.6, y + dy * s * 1.6)
-  ctx.lineTo(x - dy * s * 0.8 - dx * s * 0.6, y + dx * s * 0.8 - dy * s * 0.6)
-  ctx.lineTo(x + dy * s * 0.8 - dx * s * 0.6, y - dx * s * 0.8 - dy * s * 0.6)
+  ctx.moveTo(x + dx * s, y + dy * s)
+  ctx.lineTo(x - dx * s + px * s * 0.75, y - dy * s + py * s * 0.75)
+  ctx.lineTo(x - dx * s * 0.45, y - dy * s * 0.45)
+  ctx.lineTo(x - dx * s - px * s * 0.75, y - dy * s - py * s * 0.75)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()

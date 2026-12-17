@@ -1,0 +1,60 @@
+/**
+ * The HUD's facts (hud.ts), from the first stranger's night (2026-12-17): the red edge never said where
+ * (F18), and the six faces first showed after a death, tied to it, though none had been lost (F19, R80).
+ */
+import { describe, expect, it } from 'vitest'
+import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
+import { memberId } from '../../core/ids.ts'
+import { bearingOf, createMarks } from './hud.ts'
+
+type Row = HudView['detail'][number]
+const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
+const headline = (x: number, z: number): EntityView =>
+  ({ key: 'headline', asset: 'animal.apex', at: { x, y: 0, z }, facing: 0, clip: 'walk', clipTime: 0, scale: 1, length: null, tint: 'none' })
+const view = (detail: readonly Row[], more: Partial<FirstPersonView> = {}, hud: Partial<HudView> = {}): FirstPersonView => ({
+  camera: { at: { x: 0, y: 1.65, z: 0 }, yaw: 0, pitch: 0, fovDegrees: 52, walked: 0, hitSecondsAgo: null },
+  entities: [],
+  lamps: [],
+  lighting: 'breachNight',
+  rain: false,
+  hud: { detail, rounds: 0, roundsMax: 0, flares: 0, reloads: 0, ...hud } as unknown as HudView,
+  sounds: [],
+  moments: [],
+  glints: [],
+  opening: null,
+  ...more,
+})
+
+describe('the HUD says where and only what was lost', () => {
+  it('the red tell is on the side the headline is: ahead, right, behind, left', () => {
+    // Yaw 0 faces -z; +x is to the right.
+    const at = (x: number, z: number) => bearingOf(view([], { entities: [headline(x, z)] }), 'headline')
+    expect(at(0, -10)).toBeCloseTo(0)
+    expect(at(10, 0)).toBeCloseTo(90)
+    expect(at(0, 10)).toBeCloseTo(180)
+    expect(at(-10, 0)).toBeCloseTo(270)
+    expect(bearingOf(view([]), 'headline')).toBeNull()
+  })
+
+  it('the faces show when a member is lost, that one marked, and not for a hit on you or a member joining', () => {
+    const marks = createMarks()
+    const all = [row(0, 'waiting'), row(1, 'waiting')]
+    expect(marks.frame(view(all), 0.1).members).toBe(false)
+    // You are hit and reload; a member joins you: nobody lost.
+    expect(marks.frame(view(all, {}, { reloads: 1 }), 0.1).members).toBe(false)
+    expect(marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1).members).toBe(false)
+    const lost = marks.frame(view([row(0, 'dead'), row(1, 'waiting')]), 0.1)
+    expect(lost.members).toBe(true)
+    expect([...lost.changed]).toEqual([0])
+  })
+
+  it('in the opening the row shows once, when the claw takes its man, with the culled marked', () => {
+    const marks = createMarks()
+    const rows = [row(0, 'culled'), row(1, 'waiting')]
+    const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
+    expect(marks.frame(view(rows, { opening }), 0.1).members).toBe(false)
+    const grab = marks.frame(view(rows, { opening, sounds: [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds'] }), 0.1)
+    expect(grab.members).toBe(true)
+    expect([...grab.changed]).toEqual([0])
+  })
+})

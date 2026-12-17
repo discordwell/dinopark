@@ -160,9 +160,9 @@ export const MOVING_REACH = {
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
  * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
- * breach.
+ * breach, for `mapHintShowSeconds` and never again.
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, facePixels: 40, deathRed: 0.75 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held `holdSeconds`, the eye
@@ -247,6 +247,8 @@ export const MAP_FACE = {
   ringGap: 0.45,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
+  /** The stranger's F11: you, at the circle's centre, an arrow this share of the circle's radius from tail to tip, so the way you face reads at the night's print. */
+  arrowShare: 0.5,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',
