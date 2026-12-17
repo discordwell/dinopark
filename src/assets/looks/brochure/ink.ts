@@ -52,6 +52,16 @@ export const tile = {
   threshold: 23,
   tunnelFloor: 24,
   brush: 25,
+  flank: 26,
+  joint: 27,
+  fence: 28,
+  lantern: 29,
+  cladding: 30,
+  alarm: 31,
+  lab: 32,
+  dome: 33,
+  rail: 34,
+  wire: 35,
 }
 export interface Press {
   night: boolean

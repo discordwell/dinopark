@@ -370,7 +370,7 @@ const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'comp
 
 /**
  * Seconds since this warning began, from the rules' clocks: its sight clock past the warning mark,
- * its relay's countdown, or the companion clock past its warning (which all of a companion warning
+ * the countdown of the loud act that woke it, or the companion clock past its warning (which all of a companion warning
  * share, so a pack rises together).
  */
 function warnedFor(att: ActorAttention, companion: number): number | null {
@@ -737,6 +737,22 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       clipTime: ago,
       variant: hit.takenBy,
     }))
+  }
+
+  // R77: the member who stepped in front of you at the first break, once r84 has shown them falling
+  // in front of you, lies where they fell, the animals on them, for the rest of the breach.
+  const fallOn = b.companion.fallOn
+  if (fallOn) {
+    const begun = b.tick - Math.round((COMPANION.fallOnSeconds - fallOn.seconds) * TICK_HZ)
+    const fell = [...b.hits].reverse().find((h) => h.takenBy !== 'player' && (fallOn.seconds <= 0 || h.tick <= begun))
+    if (fell && fell.takenBy !== 'player' && !entities.some((e) => e.key === `member:${fell.takenBy}`)) {
+      entities.push(entity(`member:${fell.takenBy}`, 'person.detail', on(fallOn.at), {
+        facing: facingToward({ x: fallOn.at.x - b.player.at.x, z: fallOn.at.z - b.player.at.z }),
+        clip: 'death',
+        clipTime: (b.tick - fell.tick) / TICK_HZ,
+        variant: fell.takenBy,
+      }))
+    }
   }
 
   level.relays.forEach((r, i) => {

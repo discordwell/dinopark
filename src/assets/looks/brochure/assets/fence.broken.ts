@@ -6,7 +6,9 @@ export default define('fence.broken', (press) => {
   // A single full-height alarm still works. Its world light in game/scene/brief
   // is fixed to this point. Keep the middle clear even when the bay stands alone.
   for (const x of [-3.62, 3.62]) m.box(sea, x, 0.38, -0.43, 0.76, 0.76, 1.26)
+  if (m.night) m.surface = tile.fence
   m.beam(cream, [3.62, 0.54, -0.43], [3.72, 4.28, -0.25], 0.42)
+  m.surface = tile.enamel
   m.box(gold, 3.72, 4.22, -0.25, 0.54, 0.16, 0.57)
   m.surface = tile.stop
   m.post(red, 3.72, 4.51, -0.25, 0.27, 0.42, 0.2, 6)
@@ -74,4 +76,4 @@ export default define('fence.broken', (press) => {
     c.panel(ink, 0, 0.3, 1, 3.7, 0.5)
   })
   return instance(m.finish())
-}, () => [[3.72, 4.51, -0.25, eventPower.alarm]])
+}, () => [[3.72, 4.51, -0.25, eventPower.alarm, 'fence']])

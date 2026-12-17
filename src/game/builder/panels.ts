@@ -3,6 +3,8 @@
  * that sets its HTML only when it changes (so buttons survive redraws), and the overlay's pointer
  * rule. The panels hold the edges of the window; the park is the picture.
  */
+import type { StaffView } from '../../contract/view.ts'
+import { detail, stationFrame } from '../../assets/looks/brochure/ui/detail.ts'
 
 /** Escapes text for innerHTML. */
 export const esc = (text: string): string =>
@@ -18,6 +20,22 @@ export const moneyDelta = (m: number): string => `${m < 0 ? '-' : '+'}$${Math.ab
  * One stylesheet for both screens. Wide windows dock the panels at the edges; a short or narrow
  * window (a phone, 960 by 540) turns them into drawers over the park, closed until asked for.
  */
+/** R37: a member's face (Astra's day print) at the given size; the roster index keys the print. */
+export const staffFace = (staff: StaffView): string => `<span class="dp-face" aria-hidden="true">${detail[staff.member]?.day ?? ''}</span>`
+
+/**
+ * R37: a line that names a member, face first. `data-named` marks the one place a name may show
+ * before the break (tools/first-half-check.ts reads it).
+ */
+export const namedLine = (staff: StaffView | null, html: string, tag = 'div', attrs = '', cls = ''): string =>
+  staff
+    ? `<${tag} class="dp-named ${cls}" data-named="${esc(staff.name)}" ${attrs}>${staffFace(staff)}<span>${html}</span></${tag}>`
+    : `<${tag} class="${cls}" ${attrs}>${html}</${tag}>`
+
+/** R37: the card a click on a security station opens: Astra's frame, the face at 96 px and the name. */
+export const staffCard = (staff: StaffView): string =>
+  `<div class="dp-staff" data-named="${esc(staff.name)}">${stationFrame}${staffFace(staff)}<strong>${esc(staff.name)}</strong></div>`
+
 export const PANEL_CSS = `
 .dp-panel,.dp-tip,.dp-labels,.dp-turn{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--leaf:#148363;--orange:#ff793a;--paving:#ffe2ad;--rule:rgba(18,56,73,.16);--dim:rgba(18,56,73,.62)}
 .dp-panel[hidden]{display:none!important}
@@ -141,7 +159,19 @@ export const PANEL_CSS = `
   .dp-top.open .todo{display:flex}
 }
 /* R36: the arrival's beat. The panels step back so the animal has the screen; a click anywhere ends it. */
+.dp-top .emblem{display:block;flex:none;width:24px;height:24px}
+.dp-top .emblem svg{display:block;width:100%;height:100%}
 .dp-panel,.dp-tip,.dp-labels{transition:opacity .4s}
+/* R37: a member's face beside their name (Astra's prints, ui/detail.ts: 40 px beside a name, 96 in the open card). */
+.dp-face{display:inline-block;flex:none;width:40px;height:40px;vertical-align:middle}
+.dp-face svg{display:block;width:100%;height:100%}
+.dp-named{display:flex;align-items:center;gap:8px}
+.dp-staff{position:absolute;left:0;top:0;width:264px;height:116px;color:var(--ink);filter:drop-shadow(3px 4px 0 rgba(18,56,73,.35));pointer-events:auto;--stock:#fff5d5;--ink:#123849}
+.dp-staff>svg{position:absolute;inset:0}
+.dp-staff .dp-face{position:absolute;left:10px;top:10px;width:96px;height:96px}
+.dp-staff strong{position:absolute;left:110px;right:10px;top:62px;text-align:center;font:850 22px/32px system-ui,sans-serif}
+.dp-staff::before{content:'';position:absolute;right:100%;top:70px;border:12px solid transparent;border-right:18px solid var(--ink)}
+.dp-beat .dp-staff{opacity:0}
 .dp-beat .dp-panel{opacity:.2}
 .dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}

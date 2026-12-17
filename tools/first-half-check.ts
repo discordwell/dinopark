@@ -5,16 +5,19 @@
 //      Present the demo; the demo day card. No first-person screen.
 //   3. Series A by the proof player's commands, but its seat by clicks (R39): a second command
 //      center beside the headline's pen by its tile, then a click on it to move in; the advisor
-//      answers with a line at once and the glow moves.
-//   4. The console: days run by their buttons, and nothing on the way names a member.
+//      answers with a line at once and the glow moves. R37: a click on a station opens its card, the
+//      face and name of the member who works there.
+//   4. The console: days run by their buttons, and nothing on the way names a member but a small
+//      breakout's lines (R37).
 // Every visible text on the way, and the page's title and description, are held against the
-// spoiler list (src/core/view/spoilers.ts) and the roster. Saves screenshots to outDir (default shots/first-half).
+// spoiler list (src/core/view/spoilers.ts) and the roster: a member's name only on their station's card
+// and in a small breakout's line (the elements marked data-named, with that one name). Saves screenshots to outDir (default shots/first-half).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import type { BuilderCommand } from '../src/contract/builder.ts'
 import type { GameState } from '../src/contract/game.ts'
-import { ROSTER } from '../src/core/data/risk.ts'
+import { ROSTER, STATION_STAFF } from '../src/core/data/risk.ts'
 import { cellX, cellY } from '../src/core/ids.ts'
 import { seatSteps } from '../src/core/scripted/builderBot.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
@@ -30,18 +33,26 @@ const check = (ok: boolean, what: string): void => {
   if (!ok) throw new Error(`FAILED: ${what}`)
   log(`  ok: ${what}`)
 }
-const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`)
+const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`, 'g')
 
 /** What a person can read on the page now: the panels, the advisor, the cards, the signs. */
 const visibleText = (page: Page): Promise<string> => page.evaluate(() => document.body.innerText)
 const seen = new Set<string>()
 async function read(page: Page, where: string): Promise<string> {
   const text = await visibleText(page)
+  // R37: the lines a name may show in, each with the one name it may carry.
+  const named = new Map(
+    await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-named]')].flatMap((el) => el.innerText.split('\n').map((l) => [l.trim(), el.dataset.named ?? ''] as [string, string])),
+    ),
+  )
   for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
     if (seen.has(line)) continue
     seen.add(line)
     const leaks = spoilersIn(line)
-    if (leaks.length > 0 || NAMED.test(line)) throw new Error(`FAILED: ${where}: ${JSON.stringify(line)} gives away ${leaks.join(', ') || 'a name'}`)
+    const names = line.match(NAMED) ?? []
+    const stray = names.filter((n) => n !== named.get(line))
+    if (leaks.length > 0 || stray.length > 0) throw new Error(`FAILED: ${where}: ${JSON.stringify(line)} gives away ${leaks.join(', ') || stray.join(', ')}`)
   }
   return text
 }
@@ -81,6 +92,36 @@ async function placeByClick(page: Page, command: BuilderCommand): Promise<void> 
   await page.keyboard.press('Escape')
   if (JSON.stringify(await state(page)) === JSON.stringify(before)) throw new Error(`clicking ${command.kind} at (${cellX(cell)}, ${cellY(cell)}) changed nothing`)
   log(`  clicked ${command.kind} at (${cellX(cell)}, ${cellY(cell)})`)
+}
+
+/** R37, by clicks: the look tool over the first station says a click shows who works there; the click opens its card. */
+async function stationCard(page: Page): Promise<void> {
+  const now = await state(page)
+  const station = now.act === 'build' ? now.park.stations[0] : undefined
+  if (station === undefined) throw new Error('no station to open')
+  await pickTool(page, { kind: 'placeStation', cell: station })
+  const at = await aim(page, station)
+  await page.keyboard.press('Escape')
+  await page.mouse.move(at.x, at.y)
+  await step(page, 0)
+  await step(page, 0)
+  const tip = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-tip')?.innerText ?? '')
+  check(/who works here/.test(tip), `the station says a click shows who works there (${JSON.stringify(tip)})`)
+  await page.mouse.click(at.x, at.y)
+  await step(page, 0)
+  await step(page, 0)
+  const card = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('.dp-staff')
+    return el && el.offsetParent !== null ? { name: el.dataset.named ?? '', text: el.innerText, prints: el.querySelectorAll('svg').length } : null
+  })
+  const who = ROSTER[STATION_STAFF.firstMember]
+  check(card !== null && card.name === who && card.text.includes(who ?? '-') && card.prints >= 2, `a click on the first station opens its card: ${who}, the frame and the face`)
+  await read(page, 'the station card')
+  await shot(page, 'station-card')
+  await page.mouse.click(at.x, at.y)
+  await step(page, 0)
+  await step(page, 0)
+  check((await page.evaluate(() => document.querySelector<HTMLElement>('.dp-staff')?.offsetParent ?? null)) === null, 'a second click closes it')
 }
 
 await driveBuild(3000, async (page, url) => {
@@ -157,6 +198,7 @@ await driveBuild(3000, async (page, url) => {
       check(/Risky, boss/.test(said), 'the advisor answers the near seat with a line')
       await read(page, 'the seat')
       await shot(page, 'seat')
+      await stationCard(page)
       seated = true
       continue
     }
@@ -174,7 +216,13 @@ await driveBuild(3000, async (page, url) => {
   await step(page, 0)
   for (let i = 0; s.act === 'operations' && i < 400; i++) {
     if (s.ops.alarms.some((a) => a.state.phase === 'loose')) {
-      await button(page, 'Send team')
+      // R37: the team is named by its station's member, face beside the name.
+      const send = await page.evaluate(() => {
+        const b = document.querySelector<HTMLElement>('button[data-action="dispatch"]')
+        return b ? { name: b.dataset.named ?? '', prints: b.querySelectorAll('svg').length, text: b.innerText } : null
+      })
+      check(send !== null && ROSTER.includes(send.name) && send.prints === 1 && send.text.includes(send.name), `the siren's first team is named with a face (${JSON.stringify(send?.text)})`)
+      await button(page, 'Send ')
       await step(page, 1 / 30)
     } else if (s.ops.phase.phase === 'betweenDays') {
       if (s.ops.day >= 2) break
@@ -186,7 +234,7 @@ await driveBuild(3000, async (page, url) => {
     s = await state(page)
   }
   await shot(page, 'console')
-  log(`  ${seen.size} distinct visible lines read, none gives the second half away or names a member`)
+  log(`  ${seen.size} distinct visible lines read, none gives the second half away, a name only on a station's card or a small breakout's line`)
 
   log('5. The first screen again on a desktop-sized window')
   await page.setViewportSize({ width: 1440, height: 900 })

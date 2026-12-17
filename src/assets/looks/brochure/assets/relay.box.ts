@@ -2,6 +2,7 @@ import { define, Cut, gold, ink, switchPose, paper, red, sea, tile, stripe } fro
 
 export default define('relay.box', (press) => {
   const m = new Cut(press)
+  if (press.night) return breaker(m)
   m.box(ink, 0, 0.14, 0, 1.22, 0.28, 0.84)
   m.box(sea, 0, 0.47, -0.07, 0.86, 0.54, 0.53)
   m.box(gold, 0, 1.2, -0.046, 1.32, 1.12, 0.66)
@@ -52,4 +53,66 @@ export default define('relay.box', (press) => {
     a.post(on ? paper : red, 0, 2.07, -0.075, 0.255, 0.26, 0.205)
     return a
   }, { root, cast: false })
-}, clip => [[0, 2.07, -0.075, clip === 'on' ? 1.25 : -1.25]])
+}, clip => clip === 'on' ? [[0, 2.07, -.075, 1.25]] : [])
+
+// Recess the switchgear so even the throw of the handle fits the 90 cm case.
+function breaker(m: Cut) {
+  const black = '#070f15'
+  m.box(ink, 0, .15, 0, 1.21, .3, .84)
+  m.box(sea, 0, .47, -.17, .71, .54, .51)
+  m.box(ink, 0, 1.24, -.164, 1.36, 1.29, .53)
+  m.box(paper, 0, 1.87, -.14, 1.4, .072, .61)
+  m.surface = tile.leaflet
+  m.panel('#a3a89c', 0, 1.25, .11, 1.28, 1.15)
+  m.panel(black, .164, 1.27, .118, .701, 1)
+  for (const x of [-.57, .57]) for (const y of [.75, 1.74]) {
+    m.panel(black, x, y, .13, .073, .073)
+    m.panel(paper, x, y, .14, .057, .014)
+  }
+  // Porcelain terminals, visible travel and a single way to close the knife.
+  for (const x of [-.072, .4]) {
+    m.box(paper, x, 1.28, .162, .127, .162, .11)
+    m.box(gold, x, 1.66, .158, .14, .182, .068)
+  }
+  for (const y of [1.3, 1.49]) for (const s of [-1, 1]) {
+    m.at([.164 + s * .07, y, .129], 0, () => m.panel(paper, 0, 0, 0, .194, .055), 1, -s * .72)
+  }
+  for (const z of [.125, -.437]) {
+    m.at([z > 0 ? -.412 : 0, 1.32, z], 0, () => {
+      m.tri(black, [-.22, -.16, 0], [.22, -.16, 0], [0, .27, 0])
+      m.tri(red, [-.175, -.135, .002], [.175, -.135, .002], [0, .2, .002])
+      m.quad(paper, [-.059, -.02, .004], [.016, -.02, .004], [.046, .091, .004], [-.025, .091, .004])
+      m.tri(paper, [-.025, -.128, .004], [.069, .013, .004], [-.028, .013, .004])
+    }, z > 0 ? 1 : [-2, 2, -1])
+  }
+  // Horn and spreading sound under the lightning warning. No lettering.
+  m.panel(black, -.55, .986, .142, .094, .102)
+  m.quad(black, [-.53, .94, .142], [-.419, .871, .142], [-.419, 1.102, .142], [-.53, 1.031, .142])
+  for (const r of [.09, .163]) {
+    const p = (i: number, a: number): [number, number, number] =>
+      [-.438 + a * Math.cos(i * .48), .986 + a * Math.sin(i * .48), .142]
+    for (let i = -2; i < 2; i++) m.quad(black, p(i, r), p(i, r + .032), p(i + 1, r + .032), p(i + 1, r))
+  }
+  m.label(stripe, 0, .66, .125, 1.21, .117)
+  // Two exposed leads disappear under the mast, out past the right shoe.
+  for (const s of [-1, 1]) {
+    m.beam(black, [s * .49, .63, 0], [s * .55, .35, .24], .109)
+    m.beam(gold, [s * .55, .38, .24], [s * .56, .3, .24], .123)
+  }
+  m.surface = tile.enamel
+  m.box(black, 0, 1.944, -.075, .56, .097, .42)
+  const root = m.finish(false)
+  return switchPose('dead', 'on', on => {
+    const a = new Cut(m.press)
+    a.surface = tile.leaflet
+    const y = on ? 1.68 : .91
+    for (const x of [-.072, .4]) a.beam(paper, [x, 1.27, .21], [x, y, .355], .081)
+    a.surface = tile.enamelRed
+    a.box(red, .164, y, .354, .84, .182, .185)
+    for (const x of [-.193, -.14, .467, .52]) a.panel(ink, x, y, .448, .028, .181)
+    if (on) a.surface = tile.lit
+    else a.surface = tile.enamel
+    a.post(on ? paper : black, 0, 2.078, -.075, .248, .244, .21, 6)
+    return a
+  }, { root, cast: false })
+}

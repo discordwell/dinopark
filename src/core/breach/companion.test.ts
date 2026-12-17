@@ -11,13 +11,13 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { COMPANION } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { memberId, seedOf } from '../ids.ts'
+import { memberId, packId, seedOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { spawnActors } from './animals/spawn.ts'
-import { IGNORING } from './animals/step.ts'
+import { feedingSpot, spawnActors } from './animals/spawn.ts'
+import { IGNORING, shadowSpot } from './animals/step.ts'
 import { tickClock } from './party.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -146,6 +146,98 @@ describe('R44, R55: the companion clock', () => {
     const first = fought.act.breach.hits[0]
     expect(first?.takenBy).toBe('player')
     expect(fought.events.some((e) => e.kind === 'reloaded')).toBe(true)
+  })
+})
+
+describe('R77: the first break is lived through', () => {
+  const twoWithYou = () => {
+    const act = closeAct()
+    const b = act.breach
+    return { ...act, breach: { ...b, withYou: [memberId(0), memberId(3)], party: [...b.party, { member: memberId(3), at: b.player.at, facing: 0, next: 3 }] } }
+  }
+  const tickOf = (events: readonly { kind: string }[], kind: string) => events.findIndex((e) => e.kind === kind)
+
+  test('the pack leaps as one, a member steps in and takes the one leap; nobody else is hit for the fall-on', () => {
+    const broke = play(twoWithYou(), COMPANION.breakSeconds + 0.1).act
+    expect(broke.breach.companion.breaks).toBe(1)
+    // Standing still: the pack's leap lands about 1.4 s after the break, then the fall-on.
+    const after = play(broke, 1.5 + COMPANION.fallOnSeconds)
+    const hits = after.act.breach.hits
+    expect(hits).toHaveLength(1)
+    expect(hits[0]).toMatchObject({ takenBy: memberId(0), died: true })
+    const stepped = after.events.find((e) => e.kind === 'steppedIn')
+    expect(stepped).toMatchObject({ kind: 'steppedIn', member: memberId(0) })
+    expect(tickOf(after.events, 'steppedIn')).toBeLessThan(tickOf(after.events, 'hit'))
+    expect(after.events.some((e) => e.kind === 'reloaded')).toBe(false)
+    expect(after.act.breach.withYou).toEqual([memberId(3)])
+    // The compies still alive are on the body, not on you.
+    const fall = after.act.breach.companion.fallOn
+    expect(fall?.at).toBeDefined()
+    for (const { x } of compies(after.act)) if (x.mode !== 'dead' && fall) expect(distance(x.at, fall.at)).toBeLessThan(3)
+  })
+
+  test('when the moment is over they come for you, and nobody steps in again', () => {
+    const broke = play(twoWithYou(), COMPANION.breakSeconds + 0.1).act
+    const later = play(broke, 1.5 + COMPANION.fallOnSeconds + 10)
+    expect(later.act.breach.hits.length).toBeGreaterThan(1)
+    expect(later.events.filter((e) => e.kind === 'steppedIn')).toHaveLength(1)
+  })
+
+  test('running at the moment keeps you alive: they stay on the body while you go', () => {
+    const broke = play(twoWithYou(), COMPANION.breakSeconds + 0.1).act
+    let a = broke
+    let stepped = false
+    for (let i = 0; i < 10 * TICK_HZ && !stepped; i++) {
+      const r = play(a, 1 / TICK_HZ)
+      a = r.act
+      stepped = r.events.some((e) => e.kind === 'steppedIn')
+    }
+    expect(stepped).toBe(true)
+    const west: FirstPersonInput = { ...IDLE_INPUT, moveZ: -1, sprint: true }
+    const ran = play(a, COMPANION.fallOnSeconds, () => west)
+    expect(ran.act.breach.hits.filter((h) => h.takenBy === 'player')).toEqual([])
+    expect(distance(ran.act.breach.player.at, a.breach.player.at)).toBeGreaterThan(15)
+  })
+})
+
+describe('R77: one pounce never costs more than one life', () => {
+  test('a hostile pack crouched round you leaps as one; with two members beside you one hit lands, the rest are spent', () => {
+    const act = closeAct()
+    const b = act.breach
+    const p = b.player.at
+    let k = 0
+    const actors = b.actors.map((x) => (x.kind === 'compy' ? { ...x, at: { x: p.x + 4 * Math.cos(2.1 * k), z: p.z + 4 * Math.sin(2.1 * k++) }, mode: 'crouch' as const, timer: 0.1 } : x))
+    const attention = b.attention.map((x, id) => (b.actors[id]?.kind === 'compy' ? { ...x, state: 'hostile' as const, seconds: 30, by: 'shot' as const } : x))
+    const two: BreachAct = { ...act, breach: { ...b, actors, attention, withYou: [memberId(0), memberId(3)], party: [...b.party, { member: memberId(3), at: p, facing: 0, next: 3 }] } }
+    const r = play(two, 1)
+    expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(3)
+    expect(r.act.breach.hits).toHaveLength(1)
+    expect(r.events.some((e) => e.kind === 'reloaded')).toBe(false)
+  })
+})
+
+describe('the truce as a person sees it (asked by look and the coordinator, 2026-12-17)', () => {
+  test('a warned pack fans its shadow spots round you, the middle one on the line, so a person counts them', () => {
+    const b = closeAct().breach
+    const att = { state: 'warning' as const, seconds: 0, by: 'companion' as const, noticed: 0 }
+    const spots = b.actors.filter((a) => a.kind === 'compy').map((a) => shadowSpot(level, a, att, b.player.at))
+    for (const s of spots) expect(distance(s, b.player.at)).toBeCloseTo(COMPANION.shadowMetres, 5)
+    for (let i = 1; i < spots.length; i++) expect(distance(spots[i]!, spots[i - 1]!)).toBeGreaterThan(2)
+  })
+
+  test('two packs at one feeding cell stand apart, animal by animal', () => {
+    const two: BreachLevel = { ...level, packs: [level.packs[0]!, { ...level.packs[0]!, id: packId(1) }] }
+    const spots = two.packs.flatMap((p) => Array.from({ length: p.count }, (_, i) => feedingSpot(two, p, i)))
+    for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) expect(distance(spots[i]!, spots[j]!)).toBeGreaterThan(0.5)
+  })
+
+  test('a plant-eater that sees the warning turns and shadows you, but never starts the clock', () => {
+    const b = closeAct().breach
+    const actors = b.actors.map((a) => (a.kind === 'compy' ? { ...a, kind: 'stegosaurus' as const, pack: null, pen: null, mode: 'wander' as const, rounds: -1 } : a))
+    const steg = closeAct({ actors, attention: actors.map(() => IGNORING), companion: { seconds: COMPANION.warnSeconds + 0.5, stage: 'warning', breaks: 0 } })
+    const r = play(steg, 1 / TICK_HZ).act
+    expect(r.breach.attention.some((x) => x.state === 'warning' && x.by === 'companion')).toBe(true)
+    expect(tickClock(level, { ...steg.breach, companion: { seconds: 0, stage: 'quiet', breaks: 0 } }, steg.breach.player, steg.breach.party, false).clock.seconds).toBe(0)
   })
 })
 
