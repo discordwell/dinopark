@@ -21,6 +21,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { mountBuilder } from '../builder/builderScreen.ts'
 import { mountConsole } from '../console/consoleScreen.ts'
 import { mountFirstPerson } from '../fp/fpScreen.ts'
+import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
@@ -198,6 +199,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   document.body.append(help)
   const canvas = stage.renderer.domElement
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
+  const openingSounds = createOpeningSounds()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
   const touch = options.headless ? null : bindTouch(canvas, session.input)
@@ -264,7 +266,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     if (signLine.textContent !== say) signLine.textContent = say
     const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
-    sound?.play(soundsOf(view, events), listenerOf(view))
+    sound?.play([...soundsOf(view, events), ...openingSounds(view)], listenerOf(view))
     stage.render()
   }
 

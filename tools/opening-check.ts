@@ -1,0 +1,213 @@
+// Usage: pnpm check:opening [seed]
+// Plays the breach's opening scene (R41, R51) on the built page with real keys and the mouse, and
+// photographs each beat into docs/proof/opening/01-cut.png to 07-map.png.
+// Node plays a scripted run to the IPO card; the page opens on that card (`?state=`), and a real click
+// on its button is the cut. From there the probe holds keys and moves the mouse as a person would
+// (turn to the tunnel, hold Shift and W, look back once, hold E at the door, E at the map) while it
+// steps the page's clock itself (requestAnimationFrame is stubbed, as tools/save-check.ts does), so
+// a software-drawn frame cannot make a beat pass unseen. It fails if the click does not hold the
+// mouse, if a beat is not reached, or if the player is stuck for a while in one beat.
+// Then it plays the cut again standing still: the raptor catches the player, the scene starts again
+// at the grab, the mouse is still held, and the screen is the same one (nothing remounts): frames
+// still-1-caught.png and still-2-restart.png.
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Page } from 'playwright'
+import type { OpeningState } from '../src/contract/breach.ts'
+import type { BreachAct, GameState } from '../src/contract/game.ts'
+import type { FirstPersonView } from '../src/contract/view.ts'
+import { advanceGame, newGame } from '../src/core/game.ts'
+import { seedOf } from '../src/core/ids.ts'
+import { GRAB_AT, planPoint } from '../src/core/breach/opening.ts'
+import { OPENING_PLAN } from '../src/core/data/opening.ts'
+import { scriptedInput } from '../src/core/scripted/run.ts'
+import { driveBuild, isFlat, root } from './drive.ts'
+
+const seedArg = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 1)
+const out = join(root, 'docs', 'proof', 'opening')
+const log = (line: string): void => console.log(line)
+const fail = (what: string): never => {
+  throw new Error(`FAILED: ${what}`)
+}
+
+/** The run as the IPO card shows it, played in Node by the scripted thrill-seeker. */
+function toTheCard(): GameState {
+  let state: GameState = newGame(seedOf(seedArg))
+  for (let i = 0; i < 400_000; i++) {
+    if (state.act === 'ipo' && state.outcome !== 'bridge') return state
+    const next = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+    if (!next.ok) fail(`the scripted run was refused in ${state.act}`)
+    state = next.state
+  }
+  return fail('the scripted run never reached a public IPO')
+}
+
+/** One mouse pixel turns this many radians at the standard look speed (src/game/tech/input.ts). */
+const RADIANS_PER_PIXEL = 0.0025
+const STEP = 1 / 30
+
+interface Look {
+  readonly game: GameState
+  readonly view: FirstPersonView | null
+  readonly help: string
+  readonly locked: boolean
+}
+
+const look = (page: Page): Promise<Look> =>
+  page.evaluate(() => {
+    const view = window.__dino!.view()
+    return {
+      game: window.__dino!.state().game,
+      view: view.screen === 'firstPerson' ? view.view : null,
+      help: document.querySelector('.help')?.textContent ?? '',
+      locked: document.pointerLockElement === document.querySelector('canvas'),
+    }
+  })
+const opening = (s: GameState): OpeningState | null => (s.act === 'breach' ? s.breach.opening : null)
+
+/** Advances the page's clock by `seconds` in ticks, as its frame loop would, drawing once. */
+const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => window.__dino!.step(s), seconds)
+
+/** Turns the view by `radians` (positive turns left) with real mouse moves under the held pointer. */
+let mouseX = 480
+async function turn(page: Page, radians: number): Promise<void> {
+  const pixels = Math.round(-radians / RADIANS_PER_PIXEL)
+  mouseX += pixels
+  await page.mouse.move(mouseX, 270, { steps: 12 })
+}
+
+/** Where the player is in the scene, for a failure's message. */
+function where(l: Look): string {
+  if (l.game.act !== 'breach') return `act ${l.game.act}`
+  const { breach: b, level } = l.game
+  const o = b.opening
+  const p = planPoint(level, b.player.at)
+  return `beat ${o?.beat ?? b.phase}, ${o ? `${o.sinceCut.toFixed(1)} s after the cut, ${o.deaths} deaths, ` : ''}at u ${p.u.toFixed(1)} v ${p.v.toFixed(1)}, ${b.player.stance}, mouse ${l.locked ? 'held' : 'free'}`
+}
+
+/** Steps until `done`, failing if `seconds` of game time pass first: the player would be stuck. */
+async function until(page: Page, what: string, done: (l: Look) => boolean, seconds: number, each = 0.1): Promise<Look> {
+  let l = await look(page)
+  for (let t = 0; !done(l); t += each) {
+    if (t > seconds) fail(`stuck: ${what} did not happen within ${seconds} s (${where(l)}, help "${l.help}")`)
+    await step(page, each)
+    l = await look(page)
+  }
+  return l
+}
+
+async function frame(page: Page, file: string, what: string, l: Look): Promise<void> {
+  const path = join(out, `${file}.png`)
+  const png = await page.screenshot({ path, timeout: 300_000 })
+  if (await isFlat(page, png)) fail(`${file} is one flat colour`)
+  const o = opening(l.game)
+  log(`  docs/proof/opening/${file}.png: ${what} (beat ${o?.beat ?? (l.game.act === 'breach' ? l.game.breach.phase : l.game.act)}, ${o ? `${o.sinceCut.toFixed(1)} s after the cut` : 'after the opening'}; help "${l.help}")`)
+}
+
+/** Opens the page on the IPO card with its clock stubbed, and clicks the card's button: the cut. */
+async function cut(page: Page, url: (file: string) => string): Promise<Look> {
+  await page.goto(url(`index.html?seed=${seedArg}&state=opening/ipo.json`))
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await page.evaluate(() => window.__dino!.step(0))
+  const button = page.locator('.card button.primary')
+  log(`  the card says "${(await page.locator('.card h1').textContent()) ?? ''}" and its button "${(await button.textContent()) ?? ''}"`)
+  mouseX = 480
+  await page.mouse.move(mouseX, 270)
+  await button.click()
+  await step(page, STEP)
+  const l = await look(page)
+  if (opening(l.game)?.beat !== 'dome') fail(`the button did not cut to the dome (act ${l.game.act})`)
+  if (!l.locked) fail('the click that cut to the breach did not hold the mouse')
+  if (await page.locator('.lock').isVisible()) fail('a "click to look" sign stands between the card and the claw')
+  log('  ok: the card\'s click holds the mouse; no sign between the card and the dome')
+  return l
+}
+
+await driveBuild(3600, async (page, url) => {
+  const started = performance.now()
+  const card = toTheCard()
+  log(`seed ${seedArg}: the scripted run reached the IPO card (${card.act === 'ipo' ? card.outcome : card.act}) in ${Math.round((performance.now() - started) / 1000)} s`)
+  await mkdir(join(root, 'dist', 'opening'), { recursive: true })
+  await writeFile(join(root, 'dist', 'opening', 'ipo.json'), JSON.stringify(card))
+  await rm(out, { recursive: true, force: true })
+  await mkdir(out, { recursive: true })
+  // The page's frame loop runs only through window.__dino.step from here.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0
+  })
+
+  // ---- the first play: run, look back once, shut the door, take the map
+  log('playing the opening as a person would')
+  let l = await cut(page, url)
+  await step(page, 0.2)
+  await frame(page, '01-cut', 'the cut: in the dome, facing the console', await look(page))
+
+  l = await until(page, 'the claw taking the member', (x) => (opening(x.game)?.claw?.sweep ?? 0) >= 0.6, 3, STEP)
+  await frame(page, '02-claw', 'the claw tears in above the console and has the member', l)
+
+  await until(page, 'the grab', (x) => (opening(x.game)?.sinceCut ?? 0) >= GRAB_AT + 0.1, 2, STEP)
+  // The tunnel is behind: turn round, then run for it.
+  await turn(page, Math.PI)
+  await page.keyboard.down('ShiftLeft')
+  await page.keyboard.down('KeyW')
+  l = await until(page, 'running into the tunnel', (x) => opening(x.game)?.beat === 'tunnel' && opening(x.game)!.raptor !== null, 6)
+  const act = () => l.game as BreachAct
+  await frame(page, '03-tunnel', 'running down the tunnel toward the door', l)
+
+  // Look back once, while still running.
+  l = await until(page, 'the raptor in the tunnel behind', (x) => {
+    const o = opening(x.game)
+    return o?.raptor != null && planPoint((x.game as BreachAct).level, o.raptor.at).v < OPENING_PLAN.tunnel.lengthMetres - 2
+  }, 4)
+  await turn(page, Math.PI)
+  await step(page, STEP)
+  l = await look(page)
+  const gap = Math.hypot(l.game.act === 'breach' && l.game.breach.opening?.raptor ? l.game.breach.opening.raptor.at.x - act().breach.player.at.x : 0, l.game.act === 'breach' && l.game.breach.opening?.raptor ? l.game.breach.opening.raptor.at.z - act().breach.player.at.z : 0)
+  await frame(page, '04-raptor', `looking back: the raptor in the tunnel ${gap.toFixed(1)} m behind`, l)
+  await turn(page, -Math.PI)
+
+  l = await until(page, 'reaching the door', (x) => opening(x.game)?.beat === 'door', 8)
+  await page.keyboard.up('KeyW')
+  await page.keyboard.up('ShiftLeft')
+  if (!/door/i.test(l.help)) fail(`at the door the help line says "${l.help}", not how to shut it`)
+  await page.keyboard.down('KeyE')
+  l = await until(page, 'the door half shut', (x) => (opening(x.game)?.doorShut ?? 0) >= 0.55, 3, STEP)
+  await frame(page, '05-door', 'holding E: the door swinging shut, its bar half full', l)
+  l = await until(page, 'outside, the door shut', (x) => opening(x.game)?.beat === 'outside', 3)
+  await page.keyboard.up('KeyE')
+
+  // The game turns the view to the pair; the bite is drawn once the view shows them.
+  l = await until(page, 'the large animal taking the small one', (x) => {
+    const large = x.view?.entities.find((e) => e.key === 'opening:large')
+    return large?.clip === 'attack' && large.clipTime >= 0.15
+  }, 8, STEP)
+  await frame(page, '06-outside', 'outside, the view turned for you: the large animal takes the small one', l)
+
+  l = await until(page, 'the map to pick up', (x) => opening(x.game)?.beat === 'map', 4)
+  if (!/map/i.test(l.help)) fail(`at the map the help line says "${l.help}", not how to take it`)
+  await page.keyboard.down('KeyE')
+  l = await until(page, 'the map in hand', (x) => x.game.act === 'breach' && x.game.breach.opening === null, 3, STEP)
+  await page.keyboard.up('KeyE')
+  l = await until(page, 'the map held up', (x) => x.view?.opening?.mapRaised === true && x.view.entities.some((e) => e.key === 'held:map'), 1, STEP)
+  await step(page, 0.6)
+  l = await look(page)
+  await frame(page, '07-map', 'the map picked up and held up: the park from above', l)
+  if (!l.locked) fail('the mouse was let go during the opening')
+  log(`  ok: from the cut to the map in ${(act().breach.tick / 30).toFixed(1)} s of game time, ${act().breach.opening?.deaths ?? 0} deaths, the mouse held throughout`)
+
+  // ---- the second play: stand still
+  log('standing still')
+  await cut(page, url)
+  await page.evaluate(() => document.querySelector('.fp-hud')?.setAttribute('data-probe', 'first'))
+  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, 6, STEP)
+  await frame(page, 'still-1-caught', 'caught: the frame goes red and the scene starts again at the grab', l)
+  const o = opening(l.game)!
+  if (Math.abs(o.sinceCut - GRAB_AT) > 0.2 || !o.taken?.held) fail(`the restart is not at the grab (${o.sinceCut.toFixed(2)} s, held ${o.taken?.held})`)
+  if (!l.locked) fail('the mouse was let go at the restart')
+  const same = await page.evaluate(() => document.querySelector('.fp-hud')?.getAttribute('data-probe') === 'first')
+  if (!same) fail('the screen was mounted again at the restart')
+  await step(page, 0.5)
+  l = await look(page)
+  await frame(page, 'still-2-restart', 'half a second after the restart: the claw still has the member; the line says how to run', l)
+  log(`  ok: caught after standing still, back at the grab with the same screen and the mouse held; the help line says "${l.help}"`)
+})

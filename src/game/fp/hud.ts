@@ -5,6 +5,7 @@
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { drawMap } from './map.ts'
+import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
 /** Seconds a caption stays after the frame that raised it. */
@@ -65,6 +66,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     prompt: q('.prompt'), caption: q('.caption'), rollcall: q('.rollcall'), lines: q('.rollcall .lines'),
     map: q('.map'), canvas: q<HTMLCanvasElement>('.map canvas'),
   }
+  const opening = createOpeningHud(root)
 
   // Display-only: holding the map key shows the map; it sends no game input.
   let mapHeld = false
@@ -102,6 +104,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   return {
     draw(view, frameSeconds) {
       const hud = view.hud
+      const raised = opening.draw(view)
       const breach = view.mode === 'breach'
       show(el.near, hud.headlineNear)
       show(el.detail, hud.detail.length > 0)
@@ -126,8 +129,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.rollcall, hud.rollCall !== null)
       set(el.lines, (hud.rollCall ?? []).map((l) => `<div>${esc(l)}</div>`).join(''))
 
-      show(el.map, mapHeld && hud.map !== null)
-      if (mapHeld && hud.map) drawMap(el.canvas, hud.map)
+      show(el.map, (mapHeld || raised) && hud.map !== null)
+      if ((mapHeld || raised) && hud.map) drawMap(el.canvas, hud.map)
     },
     dispose() {
       window.removeEventListener('keydown', down)

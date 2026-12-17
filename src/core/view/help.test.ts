@@ -16,8 +16,10 @@ describe('helpLine', () => {
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const card = view.screen === 'card'
-      // Exactly one of: the help line, the advisor, a card's own button.
-      expect([line.length > 10, advice.length > 10, card].filter(Boolean)).toHaveLength(1)
+      // Exactly one of: the help line, the advisor, a card's own button. The opening (R41) says at
+      // most one, and nothing where the scene itself shows the way (2026-12-17: its first seconds need no words).
+      const opening = state.act === 'breach' && state.breach.opening !== null
+      expect([line.length > 10, advice.length > 10, card].filter(Boolean).length).toBe(opening && line === '' ? 0 : 1)
       seen.add(state.act)
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
