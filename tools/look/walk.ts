@@ -41,13 +41,16 @@ await driveBuild(3600, async (page, url) => {
   const shot = async (label: string) => {
     const where = await page.evaluate(() => {
       const g = window.__dino!.state().game
-      return g.act === 'breach' ? { x: g.breach.player.at.x, z: g.breach.player.at.z, yaw: g.breach.player.yaw } : null
+      if (g.act !== 'breach') return null
+      // The attention of every actor not ignoring you, so a frame can be read against the rules.
+      const noticed = Object.entries(g.breach.attention).filter(([, a]) => a.state !== 'ignoring' || a.noticed > 0).map(([id, a]) => `${id}:${a.state}${a.by ? `/${a.by}` : ''}@${a.noticed.toFixed(1)}`)
+      return { x: g.breach.player.at.x, z: g.breach.player.at.z, yaw: g.breach.player.yaw, noticed: noticed.join(' ') }
     })
     const name = `${String(n++).padStart(3, '0')}-${label}.png`
     await page.screenshot({ path: join(out, name) })
     const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
     const compys = cost?.meshes['animal.compy'] ?? 0
-    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}`)
+    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}${where.noticed ? `  ${where.noticed}` : ''}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}`)
   }
   const box = await page.locator('body > canvas').boundingBox()
   const cx = (box?.x ?? 0) + (box?.width ?? 960) / 2
