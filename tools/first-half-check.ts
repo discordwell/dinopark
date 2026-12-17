@@ -6,7 +6,8 @@
 //   3. Series A by the proof player's commands, but its seat by clicks (R39): a second command
 //      center beside the headline's pen by its tile, then a click on it to move in; the advisor
 //      answers with a line at once and the glow moves. R37: a click on a station opens its card, the
-//      face and name of the member who works there.
+//      face and name of the member who works there; a pen names its animal and number on hover, and a
+//      click opens its card; the top bar's button has not moved since the round began.
 //   4. The console: days run by their buttons, and nothing on the way names a member but a small
 //      breakout's lines (R37).
 // Every visible text on the way, and the page's title and description, are held against the
@@ -21,6 +22,8 @@ import { ROSTER, STATION_STAFF } from '../src/core/data/risk.ts'
 import { cellX, cellY } from '../src/core/ids.ts'
 import { seatSteps } from '../src/core/scripted/builderBot.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
+import { penNumber } from '../src/core/view/builderView.ts'
+import { SPECIES } from '../src/core/data/species.ts'
 import { driveBuild, root } from './drive.ts'
 import { aim, button, pickTool, state, step, view } from './proof/input.ts'
 import { idsOf, seedSteps } from './proof/plan.ts'
@@ -124,6 +127,39 @@ async function stationCard(page: Page): Promise<void> {
   check((await page.evaluate(() => document.querySelector<HTMLElement>('.dp-staff')?.offsetParent ?? null)) === null, 'a second click closes it')
 }
 
+/** The second first-timer: a pen showed no name on hover or click. By hand: the headline's pen names its animal and number on hover, and a click opens its card. */
+async function penCard(page: Page): Promise<void> {
+  const now = await state(page)
+  const pen = now.act === 'build' ? now.park.pens[now.park.pens.length - 1] : undefined
+  if (!pen) throw new Error('no pen to open')
+  const name = `${SPECIES[pen.species].name} ${String(penNumber(pen.id)).padStart(2, '0')}`
+  await pickTool(page, { kind: 'placeStation', cell: pen.corner })
+  const at = await aim(page, pen.corner)
+  await page.keyboard.press('Escape')
+  await page.mouse.move(at.x, at.y)
+  await frames(page, 2)
+  const tip = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-tip')?.innerText ?? '')
+  check(tip.includes(name), `the pen says its animal and number on hover (${JSON.stringify(tip)})`)
+  await page.mouse.click(at.x, at.y)
+  await frames(page, 2)
+  const card = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('.dp-pen')
+    return el && el.offsetParent !== null ? { text: el.innerText, prints: el.querySelectorAll('svg').length } : null
+  })
+  check(card !== null && card.text.includes(name) && card.prints === 1, `a click on the pen opens its card with its picture: ${JSON.stringify(card?.text)}`)
+  await shot(page, 'pen-card')
+  await page.mouse.click(at.x, at.y)
+  await frames(page, 2)
+  check((await page.evaluate(() => document.querySelector<HTMLElement>('.dp-pen')?.offsetParent ?? null)) === null, 'a second click closes it')
+}
+
+/** Where the top bar's main button stands on the page. */
+const advanceAt = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const r = document.querySelector<HTMLElement>('button[data-action="advance"]')?.getBoundingClientRect()
+    return r ? `${Math.round(r.x)},${Math.round(r.y)}` : ''
+  })
+
 await driveBuild(3000, async (page, url) => {
   // ?headless=1: the clock and the drawing move only by step, so each hover is drawn before it is read.
   await page.goto(url('index.html?headless=1&seed=1'))
@@ -164,6 +200,17 @@ await driveBuild(3000, async (page, url) => {
   await step(page, 0)
   s = await state(page)
   check(s.act === 'build', 'Enter on the card starts Series A')
+  await frames(page, 2)
+  // The second first-timer: the bar's button moved under the pointer when a number first showed.
+  const goAt = await advanceAt(page)
+  // Every line the advisor says from here, in order (round five: the seat's line comes once, the first time).
+  await page.evaluate(() => {
+    const said: string[] = ((window as unknown as { __said: string[] }).__said = [])
+    new MutationObserver(() => {
+      const line = document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? ''
+      if (line && said[said.length - 1] !== line) said.push(line)
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
 
   log('3. Series A by commands, its seat by clicks')
   const player = proofPlayer()
@@ -173,6 +220,8 @@ await driveBuild(3000, async (page, url) => {
     const move = player.next(s)
     const input = move.act && 'act' in move.act && move.act.act === 'build' && move.act.input.kind === 'command' ? move.act.input.command : null
     if (input?.kind === 'openPark' && !seated && s.act === 'build') {
+      await frames(page, 2)
+      check((await advanceAt(page)) === goAt, `the bar's button stays where it was as the numbers move (${goAt})`)
       // R39, by clicks: a second command center where no pen is seen, moved into; then back into the
       // first, beside the headline, which the advisor calls risky.
       const first = s.park.bunker
@@ -195,10 +244,13 @@ await driveBuild(3000, async (page, url) => {
       await frames(page, 2)
       const said = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? document.body.innerText)
       log(`  the advisor: ${JSON.stringify(said)}`)
-      check(/Risky, boss/.test(said), 'the advisor answers the near seat with a line')
+      const lines = await page.evaluate(() => (window as unknown as { __said: string[] }).__said)
+      const risky = lines.filter((l) => /Risky, boss/.test(l)).length
+      check(risky === 1, `the advisor answers a near seat with a line once, the first time (${risky} times in ${lines.length} lines)`)
       await read(page, 'the seat')
       await shot(page, 'seat')
       await stationCard(page)
+      await penCard(page)
       seated = true
       continue
     }

@@ -21,18 +21,19 @@ export const EXPECT_NEEDS_SPECIES = 'diplodocus'
 
 /** The one instruction on screen, by what the round still needs. `{n}` is filled from the rules' tables. */
 export const STEP_LINES = {
-  demoPen: 'Pick an animal from the lab’s list. Then give it a pen.',
+  demoPen: 'Pick an animal, then give it a pen.',
   demoView: 'Investors need somewhere to stand. A viewing platform, right by the pen.',
   demoOther: 'Nearly there. One more thing for the investors.',
   demoLow: 'Thrill’s thin. A scarier animal, or a closer view.',
   demoReady: 'That’ll do. Present the demo when you’re ready.',
   bunker: 'You’ll want a command center. Somewhere to run the park from.',
   strongpoint: 'And a strongpoint, at least {n} cells from the command center. The insurers insist.',
-  walk: 'Guests need a walk. Out of the visitor center, past every pen, back.',
-  view: 'Now a viewing point on the walk, at the {species} fence.',
-  walkLoop: 'The walk has to come back to the visitor center.',
+  // R78: the walk lays itself. No line speaks of the walk's end or of closing a loop.
+  walk: 'Guests need a way in. A viewing point at a pen brings its own path.',
+  view: 'Now a viewing point at the {species} fence.',
+  walkLoop: 'The walk has to reach the visitor center.',
   /** A viewing point the walk has not reached yet: the walk is still being laid, so no scolding (first-timer, 2026-12-17). */
-  walkOn: 'Keep the walk going: past each viewing point, then back to the visitor center.',
+  walkOn: 'Each viewing point needs the walk to reach it.',
   walkOrder: 'The walk misses a viewing point. Reroute it, or change the order.',
   stations: 'Security stations by the walk. Press R to see the gaps.',
   // R67: once nothing is missing, the line names what is worth the most toward the IPO, or says the park is there.
@@ -131,10 +132,9 @@ export const REACTION_LINES = {
   demoReached: 'That should impress them.',
   gateReached: 'That’s an IPO number.',
   removed: 'Gone. No refunds, sadly.',
-  // R39: the advisor calls a seat by the animals risky, once each time you move into one; `{species}` is the nearest it watches.
+  // R39: the advisor calls a seat by the animals risky, the first time you move into one; `{species}` is the nearest it watches.
+  // What the seat finds is drawn on the map (a mended bay on the fence), not said.
   seatNear: 'Right next to the {species}? Risky, boss. You’ll see everything from there, mind.',
-  // R39: what a near seat shows that a far one cannot: the hidden defect an inspection would have found (r17).
-  defectFound: 'From here you can see it: a weak fence on the {species} pen. Fixed.',
   refused: 'Can’t. {why}',
 } as const
 

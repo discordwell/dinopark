@@ -196,7 +196,7 @@ function report(all: readonly Summary[], profiles: readonly BreachProfile[]): vo
   console.log('\n== event counts over every run')
   console.log(Object.entries(totals).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k} ${v}`).join('\n'))
   const watched = [
-    'siren', 'dispatched:stun', 'dispatched:lethal', 'guestsHurt', 'memberInjured', 'keepersCaught', 'riskTaken:testRide', 'riskTaken:inspect',
+    'siren', 'dispatched:stun', 'dispatched:lethal', 'guestsHurt', 'memberInjured', 'keepersCaught', 'riskTaken:seat',
     'actChanged:ipo->build', 'rollCall', 'relayOn', 'memberJoined', 'packAlerted', 'leap', 'charge', 'actorDown', 'hit', 'hit:headline', 'hit:fence',
     'hit:stun', 'hit:feeding', 'hit:scatter', 'reloaded', 'headlineCall', 'strikeStart', 'strikeLured', 'stationFlare', 'strikeEnd:station',
     'strikeEnd:lostSight', 'strikeEnd:member', 'strikeEnd:underground', 'flareThrown', 'dryFire', 'doorOpen', 'ended:contain', 'ended:escape', 'underground',
