@@ -1,3 +1,4 @@
+import { dinnerJacket } from '../people/jacket.ts'
 import { serviceCarbine, sleeveReach } from '../people/service-carbine.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
@@ -84,7 +85,7 @@ export function person(name: AssetName, w: Wardrobe) {
     const detail=w.role==='detail', guest=w.role==='guest', founder=w.role==='founder', keeper=w.role==='keeper'
     const torso: Weight = p=>[hip,chest,smooth((p.y-1.01)/.15)]
     tailor(rig,0,[[1.504,-.005,.085,.081],[1.47,0,.191,.129],[1.405,.001,.218,.152],
-      [1.303,.009,.207,.15],[1.17,.002,.174,.126],[1.052,-.004,.187,.131],[1.027,0,.179,.122]],w.shirt,torso)
+      [1.303,.009,.207,.15],[1.17,.002,.174,.126],[1.052,-.004,.187,.131],[1.027,0,.179,.122]],founder?'#69594c':w.shirt,torso)
     tailor(rig,0,[[1.067,0,.169,.119],[1.032,-.002,.181,.132],[.936,-.009,.192,.144],
       [.868,-.008,.163,.127],[.831,0,.102,.087]],w.trousers,hip)
     oval([0,1.509,.01],[.077,.09,.072],w.skin,chest)
@@ -125,22 +126,24 @@ export function person(name: AssetName, w: Wardrobe) {
       sweep([[-.122,1.464,.034],[-.104,1.421,.123],[.031,1.262,.164],
         [.116,1.113,.118],[.165,1.03,.098]],[.012,.017,.020,.017,.014],leather,torso,1.24)
     }
-    if (founder || guest) {
+    if (guest) {
       if (guest && w.crown==='brim') {
         sweep([[-.134,1.45,.074],[-.061,1.33,.167],[.113,1.10,.127]], [.019,.018,.016],leather,torso)
         tailor(rig,.119,[[1.147,.126,.048,.031],[1.133,.135,.057,.04],[1.057,.132,.056,.039]],petrol,hip)
       }
       for (const s of [-1,1]) {
         sweep([[s*.071,1.49,.055],[s*.082,1.459,.111],[s*.058,1.401,.147]], [.029,.038,.005],
-          founder ? ivory : w.accent,chest,1.25)
+          w.accent,chest,1.25)
       }
     }
     if (founder) {
-      tailor(rig,0,[[1.153,0,.176,.132],[1.05,-.012,.197,.146],[.93,-.019,.222,.158]],w.shirt,hip)
-      sweep([[-.070,1.478,.091],[0,1.433,.141],[.066,1.286,.161],[.10,1.226,.148]],
-        [.021,.037,.033,.015],w.accent,chest,1.3)
+      dinnerJacket(rig,w.shirt,torso)
+      tailor(rig,0,[[1.539,.008,.082,.080],[1.517,.008,.098,.091],[1.482,.008,.107,.098],
+        [1.458,.017,.089,.095]],w.accent,chest)
+      sweep([[-.066,1.508,.070],[-.096,1.483,.085],[-.108,1.474,-.011],
+        [-.129,1.448,-.10],[-.157,1.338,-.132]],[.034,.041,.040,.039,.023],w.accent,chest,1.22)
     }
-    if (!guest) {
+    if (detail || keeper) {
       tailor(rig,0,[[1.057,-.002,.185,.136],[1.006,-.002,.190,.138]],leather,hip)
       oval([0,1.031,.14],[.038,.019,.009],ivory,hip)
     }
