@@ -1,8 +1,10 @@
-// Usage: pnpm play:headless [seed]
+// Usage: pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware] [--input]
 // Builds the game, boots it with ?headless=1 and plays a whole run through window.__dino with the
-// proof's player (tools/proof/player.ts): builder commands through act, pen walks, the console days
-// and the breach as held input and step. Saves shots/play/NN-<what>.png at each act change, at the
-// regulation overlay, the roll call, the breach's first strike and the ending card. Fails on a page
+// proof's player (tools/proof/player.ts) or the scripted player of a persona: builder commands
+// through act, pen walks, the console days and the breach as held input and step. With --input the
+// run is played by mouse and keyboard events instead (tools/proof/byHand.ts), as a person would.
+// Saves shots/play/NN-<what>.png (shots/hand/ with --input) at each act change, at the regulation
+// overlay, the roll call, the breach's first strike and the ending card. Fails on a page
 // or console error, a refused input, or no ending within the budget. Then replays the transcript
 // in Node through the shell's session and requires the same final GameState.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -12,12 +14,24 @@ import type { Advance, GameState } from '../src/contract/game.ts'
 import type { DinoAct } from '../src/contract/hooks.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
-import { proofPlayer } from './proof/player.ts'
+import type { Persona } from '../src/core/scripted/personas.ts'
+import { playByHand } from './proof/byHand.ts'
+import { proofPlayer, scriptedPlayer, type Player } from './proof/player.ts'
 import { jsonDiff, playRun, replayTranscript, type Engine } from './proof/run.ts'
 
-const seed = seedOf(Number(process.argv[2] ?? 1))
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i < 0 ? null : (args[i + 1] ?? null)
+}
+const seed = seedOf(Number(args.find((a) => /^\d+$/.test(a)) ?? 1))
+const who = flag('--player') ?? 'proof'
+const byHand = args.includes('--input')
+const PERSONAS: readonly Persona[] = ['careful', 'thrillSeeker', 'twistAware']
+if (who !== 'proof' && !PERSONAS.includes(who as Persona)) throw new Error(`--player takes proof or one of ${PERSONAS.join(', ')}`)
+const player = (): Player => (who === 'proof' ? proofPlayer() : scriptedPlayer(who as Persona))
 const BUDGET = { moves: 20_000, clockSeconds: 2 * 3600 }
-const dir = join(root, 'shots', 'play')
+const dir = join(root, 'shots', byHand ? 'hand' : 'play')
 
 function pageEngine(page: Page): Engine {
   return {
@@ -35,19 +49,30 @@ await driveBuild(1500, async (page, url) => {
     const name = `${String(shot++).padStart(2, '0')}-${what}.png`
     const png = await page.screenshot({ path: join(dir, name) })
     if (await isFlat(page, png)) throw new Error(`${name} is one flat colour`)
-    console.log(`shots/play/${name}`)
+    console.log(`shots/${byHand ? "hand" : "play"}/${name}`)
   }
 
   await page.goto(url(`index.html?headless=1&seed=${seed}`))
   await page.waitForFunction(() => window.__dino?.ready === true)
   await snap('seed')
 
+  if (byHand) {
+    const started = performance.now()
+    const final = await playByHand(page, (line) => console.log(line), snap)
+    await page.evaluate(() => window.__dino!.step(0))
+    await snap(final.act)
+    console.log(`seed ${seed} by hand: reached ${final.act} in ${Math.round((performance.now() - started) / 1000)} s of wall clock`)
+    if (final.act !== 'ending') throw new Error(`the hand-played run stopped in ${final.act}`)
+    return
+  }
+
   let struck = false
   let rollCall = false
   let regulation = false
   const started = performance.now()
-  const outcome = await playRun(seed, pageEngine(page), proofPlayer(), BUDGET, {
-    async afterMove(before: GameState, after: GameState) {
+  const outcome = await playRun(seed, pageEngine(page), player(), BUDGET, {
+    async afterMove(before: GameState, after: GameState, move: number) {
+      if (move % 200 === 0) console.log(`  move ${move}: ${after.act} at ${Math.round((performance.now() - started) / 1000)} s`)
       if (after.act !== before.act) {
         await page.evaluate(() => window.__dino!.step(0))
         await snap(after.act)

@@ -38,9 +38,9 @@ export interface Move {
 
 const TICK = 1 / 30
 /** Seconds of clock between the player's looks during a pen walk, a day and the breach. */
-export const WALK_STEP = 0.5
+export const WALK_STEP = 1
 export const DAY_STEP = 1
-export const BREACH_STEP = 0.25
+export const BREACH_STEP = 0.5
 /** The proof's breach player fires at fodder this close, and walks on past fodder farther off. */
 const ENGAGE_METRES = 20
 
@@ -53,10 +53,13 @@ const wrap = (state: GameState, command: BuilderCommand): GameInput => {
 const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [], testRide: { day: 3, spotter: memberId(5) } }
 
 /** Angle in (-PI, PI]. */
-/** A held first-person move: a turn takes one tick (a held yawDelta turns again on every tick), a straight move `seconds`. */
+/**
+ * A held first-person move for `seconds`. The session treats yawDelta and pitchDelta as presses
+ * (the first tick only), so a turn and a walk go in one move; fire, flare and choose take one tick.
+ */
 export const hold = (input: FirstPersonInput, seconds: number, note: string): Move => ({
   act: { hold: input },
-  step: Math.abs(input.yawDelta) > 1e-4 || input.fire || input.flare || input.choose !== null ? TICK : seconds,
+  step: input.fire || input.flare || input.choose !== null ? TICK : seconds,
   note,
 })
 
@@ -180,9 +183,8 @@ function breachBot(start: BreachAct): BreachBot {
     while (path.length > 1 && distance(me, path[0]!) < 1.5) path.shift()
     const target = path[0] ?? at
     const turn = wrapAngle(yawTo(me, target) - yaw)
-    if (Math.abs(turn) > 0.05) return hold({ ...IDLE_INPUT, yawDelta: turn }, TICK, 'turn')
     const near = distance(me, target) < 3 * BREACH_STEP * 3
-    return hold({ ...IDLE_INPUT, moveZ: 1, sprint }, near ? TICK * 3 : BREACH_STEP, note)
+    return hold({ ...IDLE_INPUT, yawDelta: turn, moveZ: 1, sprint }, near ? TICK * 3 : BREACH_STEP, note)
   }
 
   return {
@@ -223,7 +225,7 @@ function breachBot(start: BreachAct): BreachBot {
         pathFor = -1
         return hold(IDLE_INPUT, TICK, 'station')
       }
-      if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true }, BREACH_STEP, 'hold relay')
+      if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true }, 1, 'hold relay')
       return steer(i, goal.at, `to ${goal.kind}`, false)
     },
   }
