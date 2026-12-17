@@ -1,0 +1,186 @@
+// Usage: node tools/first-half-check.ts [outDir]
+// R31 to R34 and R37 on the built page, one browser, with real clicks where a person clicks:
+//   1. A new run opens on the park with the visitor center and the lab standing and one instruction.
+//   2. The seed round: the demo's animal and pen, then its viewing point, by palette and map clicks;
+//      Present the demo; the demo day card. No first-person screen.
+//   3. Series A by the proof player's commands, but its first inspection by a click on the pen: the
+//      advisor answers with a line at once.
+//   4. The console: Book the test ride by its button; the console answers with a line.
+// Every visible text on the way, and the page's title and description, are held against the
+// spoiler list (src/core/view/spoilers.ts) and the roster. Saves screenshots to outDir (default shots/first-half).
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Page } from 'playwright'
+import type { BuilderCommand } from '../src/contract/builder.ts'
+import type { GameState } from '../src/contract/game.ts'
+import { ROSTER } from '../src/core/data/risk.ts'
+import { cellX, cellY } from '../src/core/ids.ts'
+import { spoilersIn } from '../src/core/view/spoilers.ts'
+import { driveBuild, root } from './drive.ts'
+import { aim, button, pickTool, state, step, view } from './proof/input.ts'
+import { idsOf, seedSteps } from './proof/plan.ts'
+import { proofPlayer } from './proof/player.ts'
+
+const out = process.argv[2] ?? join(root, 'shots', 'first-half')
+mkdirSync(out, { recursive: true })
+const log = (line: string): void => console.log(line)
+const check = (ok: boolean, what: string): void => {
+  if (!ok) throw new Error(`FAILED: ${what}`)
+  log(`  ok: ${what}`)
+}
+const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`)
+
+/** What a person can read on the page now: the panels, the advisor, the cards, the signs. */
+const visibleText = (page: Page): Promise<string> => page.evaluate(() => document.body.innerText)
+const seen = new Set<string>()
+async function read(page: Page, where: string): Promise<string> {
+  const text = await visibleText(page)
+  for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+    if (seen.has(line)) continue
+    seen.add(line)
+    const leaks = spoilersIn(line)
+    if (leaks.length > 0 || NAMED.test(line)) throw new Error(`FAILED: ${where}: ${JSON.stringify(line)} gives away ${leaks.join(', ') || 'a name'}`)
+  }
+  return text
+}
+const advice = async (page: Page): Promise<string> => {
+  const v = await view(page)
+  return v.screen === 'builder' || v.screen === 'console' ? v.view.advice.text : ''
+}
+const frames = (page: Page, n: number): Promise<void> =>
+  page.evaluate((n) => new Promise<void>((done) => {
+    let left = n
+    const frame = (): void => void (--left <= 0 ? done() : requestAnimationFrame(frame))
+    requestAnimationFrame(frame)
+  }), n)
+const shot = async (page: Page, name: string): Promise<void> => {
+  await frames(page, 2)
+  writeFileSync(join(out, `${name}.png`), await page.screenshot())
+  log(`  saved ${join(out, `${name}.png`)}`)
+}
+
+/** Places a pen or a view as a person does: its palette tile, then a click on its cell. */
+async function placeByClick(page: Page, command: BuilderCommand): Promise<void> {
+  const before = await state(page)
+  const picked = await pickTool(page, command)
+  if (!picked || (command.kind !== 'placePen' && command.kind !== 'placeView')) throw new Error(`no palette tile for ${command.kind}`)
+  const cell = command.kind === 'placePen' ? command.corner : command.cell
+  const at = await aim(page, cell)
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
+  if (hit !== 'CANVAS') throw new Error(`a panel (${hit}) covers the map at (${cellX(cell)}, ${cellY(cell)})`)
+  await page.mouse.click(at.x, at.y)
+  await step(page, 0)
+  await step(page, 0)
+  await page.keyboard.press('Escape')
+  if (JSON.stringify(await state(page)) === JSON.stringify(before)) throw new Error(`clicking ${command.kind} at (${cellX(cell)}, ${cellY(cell)}) changed nothing`)
+  log(`  clicked ${command.kind} at (${cellX(cell)}, ${cellY(cell)})`)
+}
+
+/** Inspects a pen as a person does: the Inspect tile, then a click on the pen (aimed with the station tool, whose ghost is the cell). */
+async function inspectByClick(page: Page, command: Extract<BuilderCommand, { kind: 'inspect' }>): Promise<void> {
+  const s = await state(page)
+  const pen = s.act === 'build' ? s.park.pens.find((p) => p.id === command.pen) : undefined
+  if (!pen) throw new Error('no pen to inspect')
+  await pickTool(page, { kind: 'placeStation', cell: pen.corner })
+  const at = await aim(page, pen.corner)
+  await pickTool(page, command)
+  await page.mouse.move(at.x, at.y)
+  await step(page, 0)
+  await page.mouse.click(at.x, at.y)
+  await step(page, 0)
+  await step(page, 0)
+  log(`  clicked inspect on pen ${command.pen}`)
+}
+
+await driveBuild(3000, async (page, url) => {
+  await page.goto(url('index.html?seed=1'))
+  await page.evaluate(() => window.localStorage.clear())
+  await page.reload()
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await step(page, 0)
+
+  log('1. The first screen')
+  const head = await page.evaluate(() => `${document.title} ${document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''}`)
+  check(spoilersIn(head).length === 0, `the title and description give nothing away: ${JSON.stringify(head)}`)
+  let s: GameState = await state(page)
+  check(s.act === 'seed' && s.park.visitorCenter !== null && s.park.lab !== null, 'the run opens on the seed round with the visitor center and the lab placed')
+  check((await view(page)).screen === 'builder', 'the screen is the builder')
+  const first = await advice(page)
+  log(`  the instruction: ${JSON.stringify(first)}`)
+  check(first.length > 0, 'one instruction')
+  await read(page, 'the first screen')
+  await shot(page, 'first-screen')
+
+  log('2. The seed round by clicks')
+  for (const make of seedSteps()) {
+    s = await state(page)
+    if (s.act !== 'seed') throw new Error(`left the seed early: ${s.act}`)
+    await placeByClick(page, make(idsOf(s.park)))
+    check((await view(page)).screen === 'builder', 'still the builder, never first person')
+    log(`  the instruction: ${JSON.stringify(await advice(page))}`)
+    await read(page, 'the seed round')
+  }
+  await shot(page, 'seed-end')
+  await button(page, 'Present the demo')
+  s = await state(page)
+  check(s.act === 'demoDay', 'Present the demo goes straight to demo day: no walk')
+  await read(page, 'the demo day card')
+  await shot(page, 'demo-day')
+  await page.keyboard.press('Enter')
+  await step(page, 0)
+  s = await state(page)
+  check(s.act === 'build', 'Enter on the card starts Series A')
+
+  log('3. Series A by commands, its first inspection by a click')
+  const player = proofPlayer()
+  for (let moves = 0; s.act === 'build'; moves++) {
+    if (moves > 400) throw new Error('Series A did not open')
+    const move = player.next(s)
+    const input = move.act && 'act' in move.act && move.act.act === 'build' && move.act.input.kind === 'command' ? move.act.input.command : null
+    if (input?.kind === 'inspect' && !s.risk.acts.some((a) => a.kind === 'inspect')) {
+      await inspectByClick(page, input)
+      const after = await state(page)
+      check(after.act === 'build' && after.risk.acts.some((a) => a.kind === 'inspect' && a.pen === input.pen), 'the inspection is recorded at once')
+      await frames(page, 2)
+      const said = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? document.body.innerText)
+      log(`  the advisor: ${JSON.stringify(said)}`)
+      check(/thrill \d+% more/.test(said), 'the advisor answers the inspection with a line')
+      await read(page, 'the inspection')
+      await shot(page, 'inspection')
+      await page.keyboard.press('Escape')
+    } else if (move.act) {
+      const result = await page.evaluate((i) => window.__dino!.act(i), move.act)
+      if (result && !result.ok) throw new Error(`refused: ${JSON.stringify(result.refusal)}`)
+    }
+    if (move.step !== undefined) await page.evaluate((t) => window.__dino!.step(t), move.step)
+    s = await state(page)
+  }
+  check(s.act === 'operations', 'the park opens')
+
+  log('4. The console: the test ride by its button')
+  for (let i = 0; s.act === 'operations' && i < 400; i++) {
+    const v = await view(page)
+    if (v.screen === 'console' && v.view.canStartDay && v.view.day >= 1 && !v.view.testRide.taken && v.view.testRide.decks.length > 0) {
+      await button(page, 'Book the test ride')
+      await step(page, 1 / 30)
+      await step(page, 0)
+      const text = await read(page, 'the console after booking')
+      const line = text.split('\n').find((l) => /Test ride/.test(l)) ?? ''
+      log(`  the console: ${JSON.stringify(line)}`)
+      check(/booked for day \d/.test(line), 'the booking answers with a line')
+      check((await view(page)).screen === 'console', 'still the console, never first person')
+      await shot(page, 'test-ride')
+      break
+    }
+    if (s.ops.alarms.some((a) => a.state.phase === 'loose')) {
+      await button(page, 'Send team')
+      await step(page, 1 / 30)
+    } else if (s.ops.phase.phase === 'betweenDays') {
+      await button(page, 'Start day')
+      await step(page, 1 / 30)
+    } else await step(page, 1)
+    await read(page, 'the console')
+    s = await state(page)
+  }
+  log(`  ${seen.size} distinct visible lines read, none gives the second half away or names a member`)
+})

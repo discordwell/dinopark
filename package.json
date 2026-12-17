@@ -15,6 +15,7 @@
     "play:node": "node tools/play-node.ts",
     "tech:check": "node tools/tech-check.ts",
     "proof:shapes": "node tools/proof-shapes.ts",
+    "check:first-half": "node tools/first-half-check.ts",
     "check:clean-clone": "tools/clean-clone-check.sh"
   },
   "dependencies": {
