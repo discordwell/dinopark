@@ -165,6 +165,18 @@ export const BOARD = {
   animal: 'Guests want more to see: a {species} pen on the walk.',
 } as const
 
+/**
+ * R69: a park that misses the bell says why in its own terms, on the IPO card, one sentence. The
+ * first that fits: it makes no money; what went wrong this week took more than it fell short by;
+ * otherwise what it earns and what investors pay for it. `{...}` are filled from the ratings.
+ */
+export const MISS_WHY = {
+  noProfit: 'The park loses {loss} a year: {guests} guests a day at {ticket} don’t cover its running costs, and investors pay nothing for a loss.',
+  operations: 'The park was worth the IPO until this week: guests hurt, animals shot and the drill took {lost} off it.',
+  earns: 'The park clears {profit} a year from {guests} guests a day, and investors pay {multiple} times that{headline}. It needed {gap} more.',
+  headline: ' for the {species} they can see',
+} as const
+
 /** R66: the one or two words beside a part in hand that say why the value would move. */
 export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
   outOfSight: 'out of sight',

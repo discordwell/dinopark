@@ -5,7 +5,7 @@
 // run is played by mouse and keyboard events instead (tools/proof/byHand.ts), as a person would;
 // it saves the GameState at each act it reaches (shots/hand/<act>.json), and `--state` starts it there.
 // Saves shots/play/NN-<what>.png (shots/hand/ with --input) at each act change, at the regulation
-// overlay, the roll call, the breach's first strike and the ending card. Fails on a page
+// overlay, the end of the opening (the map in hand), the breach's first strike and the ending card. Fails on a page
 // or console error, a refused input, or no ending within the budget. Then replays the transcript
 // in Node through the shell's session and requires the same final GameState.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -74,7 +74,7 @@ await driveBuild(byHand ? 3600 : 2700, async (page, url) => {
   }
 
   let struck = false
-  let rollCall = false
+  let opened = false
   let regulation = false
   const started = performance.now()
   const outcome = await playRun(seed, pageEngine(page), player(), BUDGET, {
@@ -94,10 +94,10 @@ await driveBuild(byHand ? 3600 : 2700, async (page, url) => {
         await page.keyboard.press('r')
       }
       if (after.act !== 'breach') return
-      // r66, R5: the roll call at the bunker door.
-      if (!rollCall && before.act === 'breach' && before.breach.phase === 'bunker' && after.breach.phase !== 'bunker') {
-        rollCall = true
-        await snap('roll-call')
+      // R41, R51: the opening scene ends when the map is picked up.
+      if (!opened && before.act === 'breach' && before.breach.phase === 'bunker' && after.breach.phase !== 'bunker') {
+        opened = true
+        await snap('map')
       }
       // r89 to r91: the headline's first strike.
       if (!struck && after.breach.headline.phase === 'striking') {
@@ -113,7 +113,7 @@ await driveBuild(byHand ? 3600 : 2700, async (page, url) => {
   )
   console.log(`  acts: ${outcome.acts.map((a) => `${a.act}@${Math.round(a.clockSeconds)}s`).join(' ')}`)
   if (!outcome.ended) throw new Error(`no ending within ${BUDGET.moves} moves or ${BUDGET.clockSeconds} s of game clock`)
-  if (!rollCall) throw new Error('the breach never left the bunker, so no roll call was shown')
+  if (!opened) throw new Error('the opening scene never ended: the map was not picked up')
 
   await writeFile(join(dir, 'transcript.json'), JSON.stringify(outcome.transcript))
   const node = JSON.parse(JSON.stringify(await replayTranscript(outcome.transcript, seed))) as unknown

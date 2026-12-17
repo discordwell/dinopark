@@ -64,9 +64,11 @@ export const ASK_ANIMAL_LINES: Readonly<Record<SpeciesId, string>> = {
  * less than `aimShare` of the IPO gate (above it, for the week's incidents and the drill), keeping
  * back what the park still needs to open: the command center, the strongpoint, `stations` security
  * stations (`spareStations` once one stands, for a walk that grows) and `walkM` of walk, and a
- * platform for each pen. It prices a new exhibit with `exhibitWalkM` of walk to reach it.
+ * platform for each pen. It prices a new exhibit with `exhibitWalkM` of walk to reach it, or
+ * `rerouteWalkM` once the walk is laid: a pen added to a finished walk re-routes part of it (the
+ * sprawling follower, seed 20, spent $12.6M on its bridge round's re-route).
  */
-export const ADVISOR_PLAN = { aimShare: 1.2, stations: 3, spareStations: 1, walkM: 8, exhibitWalkM: 4 } as const
+export const ADVISOR_PLAN = { aimShare: 1.2, stations: 3, spareStations: 1, walkM: 8, exhibitWalkM: 4, rerouteWalkM: 12 } as const
 
 /**
  * The order the advisor asks for what is missing: what a later part depends on comes first (the
@@ -107,11 +109,23 @@ export const CONSOLE_LINES = {
   nextDay: 'Day {day} done. Start the next, or rebuild.',
   lastDay: 'That’s the week. Ring the bell.',
   running: 'Guests in. Watch the pens.',
-  loose: '{species} is out. Stun or lethal, then send a team.',
+  // R70: the siren says who is at risk; `{risk}` is one of LOOSE_RISK.
+  loose: '{species} is out. {risk} Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
   /** The advisor's reaction on the console when a guest is hurt (with the concerned face). */
   guestHurt: 'A guest got hurt. The papers will have it by morning.',
 } as const
+
+/** R70: who a loose animal puts at risk, said in the siren's line. `{place}` is the viewing point facing it. */
+export const LOOSE_RISK = {
+  guests: 'Guests at the {place} are in reach.',
+  team: 'A stun puts a keeper in reach.',
+  both: 'Guests at the {place} are in reach, and a stun puts a keeper in reach.',
+  nobody: 'Nobody’s in reach yet.',
+} as const
+
+/** A viewing point's kind as a guest would say it. */
+export const VIEW_PLACES = { platform: 'platform', deck: 'feeding deck', glass: 'glass tunnel' } as const
 
 /**
  * R68: the line each operations day ends with, said over the console. `{species}`, `{place}`,

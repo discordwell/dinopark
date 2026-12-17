@@ -92,10 +92,21 @@ function berm(m: Cut) {
 export default define('opening.tunnel', (press) => {
   const m = new Cut(press)
   berm(m)
+  m.surface = tile.tunnelFloor
   m.box('#526870', 0, 0.04, 0, 3, 0.08, 24)
+  m.surface = tile.enamel
   m.box(ink, 0, 3, 0, 2.5, 0.09, 24)
   for (const s of [-1, 1]) {
     m.box('#b4bdb1', s * 1.35, 1.5, 0, 0.3, 3, 24)
+    // Return the light along the inner cheeks. The first three ribs
+    // separate in perspective before the player crosses the threshold.
+    m.surface = tile.leaflet
+    m.at([s * 1.19, 1.61, -8.5], Math.PI / 2, () => m.panel(paper, 0, 0, 0, 7, 1.71))
+    m.surface = tile.lit
+    m.at([s * 0.683, 0.091, -8.5], 0, () => m.panel(paper, 0, 0, 0, 0.16, 7), 1, 0, -PI / 2)
+    for (const z of [-11.77, -8.84, -5.84])
+      m.panel(paper, s * 1.02, 1.57, z, 0.13, 1.91)
+    m.surface = tile.enamel
     m.box(sea, s * 1.2, 0.466, 0, 0.046, 0.86, 24)
     m.box(tar, s * 1.18, 0.146, 0, 0.08, 0.21, 24)
     m.box(tar, s * 0.947, 2.686, 0, 0.37, 0.12, 24)
@@ -150,7 +161,7 @@ export default define('opening.tunnel', (press) => {
         m.panel(gold, 0, 0, 0, 0.091, 24)
         m.surface = tile.enamel
         m.panel(ink, s * 0.198, 0, 0, 0.18, 24)
-        for (let j = 0; j < 48; j++) m.panel('#638186', s * 0.198, j * 0.5 - 11.75, 0.003, 0.173, 0.13)
+        for (let j = 0; j < 42; j++) m.panel('#638186', s * 0.198, (j + 0.5) * 24 / 42 - 12, 0.003, 0.173, 0.14)
       },
       1,
       0,

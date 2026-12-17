@@ -5,8 +5,7 @@ import { clamp, ease, sides, step, solveJoint, restOnFloor } from './motion.ts'
 
 export function hide(press: Press, low = false) {
   const m = new Cut(press)
-  // The apex hide falls almost to black below 2.45 m. Use the press's worn
-  // monochrome separation for parts that have to read in the player's light.
+  // Use the wall grain on the herd and the finer scales on the hunters.
   m.surface = low && press.night ? tile.enamel : tile.hide
   return m
 }

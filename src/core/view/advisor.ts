@@ -7,12 +7,13 @@ import type { Refusal } from '../../contract/builder.ts'
 import type { BuildAct, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import type { AdvisorLine, BuilderView, PaletteEntry } from '../../contract/view.ts'
-import { ASK_ANIMAL_LINES, ASK_ORDER, CONSOLE_LINES, EXPECT_NEEDS_SPECIES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
+import { ASK_ANIMAL_LINES, ASK_ORDER, CONSOLE_LINES, EXPECT_NEEDS_SPECIES, LOOSE_RISK, REACTION_LINES, STEP_LINES, VIEW_PLACES } from '../data/advisor.ts'
+import { atRisk } from '../ops/response.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { walkCheck } from '../park/facts.ts'
 import { aimM, bestMove, moveSpecies, nextAnimal, plannedValueM, type Move } from '../ratings/advice.ts'
-import { ratePark } from '../ratings/rate.ts'
+import { ipoValueM } from '../ratings/funding.ts'
 
 const line = (key: string, text: string): AdvisorLine => ({ key, text })
 
@@ -96,7 +97,8 @@ export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusal
   // A pen nobody sees earns nothing: the walk has to come by it first.
   const unseen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id))
   if (unseen) return stepFor({ code: 'missing', what: 'view' }, park)
-  if (ratePark(park, risk).valuationM >= aimM()) return line('open', STEP_LINES.open)
+  // The bridge round keeps the week's incidents, kills and drill: the IPO number is what the bell would say, not the rating.
+  if (ipoValueM(park, risk) >= aimM()) return line('open', STEP_LINES.open)
   const move = bestMove(park, risk, round)
   if (move) return moveLine(park, move.move)
   const wish = nextAnimal(park, risk, round, 0, false)
@@ -110,7 +112,11 @@ export function consoleAdvice(act: OperationsAct): AdvisorLine {
   if (loose) {
     const pen = park.pens.find((p) => p.id === loose.pen)
     const name = pen ? SPECIES[pen.species].name : 'Something'
-    return line(`loose:${loose.id}`, CONSOLE_LINES.loose.replace('{species}', name))
+    // R70: the siren says who is at risk.
+    const who = pen ? atRisk(park, pen.id) : { guests: null, member: null }
+    const view = park.views.find((v) => v.id === who.guests)
+    const risk = view ? (who.member !== null ? LOOSE_RISK.both : LOOSE_RISK.guests) : who.member !== null ? LOOSE_RISK.team : LOOSE_RISK.nobody
+    return line(`loose:${loose.id}`, CONSOLE_LINES.loose.replace('{species}', name).replace('{risk}', risk.replace('{place}', view ? VIEW_PLACES[view.kind] : '')))
   }
   if (ops.alarms.some((a) => a.state.phase === 'responding')) return line('responding', CONSOLE_LINES.responding)
   if (ops.phase.phase === 'day') return line('running', CONSOLE_LINES.running)

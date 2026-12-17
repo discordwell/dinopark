@@ -6,7 +6,7 @@ import type { DemoDayResult } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState, RiskRecord } from '../../contract/park.ts'
 import type { BreakdownLine, Gate, GapToGate, GateReport, IpoValuation } from '../../contract/ratings.ts'
-import { BOARD, CITE, FUNDING, MONEY } from '../data/economy.ts'
+import { BOARD, CITE, FUNDING, MISS_WHY, MONEY } from '../data/economy.ts'
 import { PARTS, VIEWS } from '../data/parts.ts'
 import { PLACEMENT } from '../data/regulation.ts'
 import { SEAT } from '../data/risk.ts'
@@ -177,3 +177,29 @@ export function gateReport(park: ParkState, risk: RiskRecord, gate: Gate): GateR
 }
 
 const platformCostM = (): number => (PARTS.platform.cost.per === 'each' ? PARTS.platform.cost.costM : 0)
+
+const millions = (m: number): string => (Math.abs(m) >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${Math.round(m)}M`)
+const fill = (line: string, words: Readonly<Record<string, string>>): string => line.replace(/\{(\w+)\}/g, (_, k: string) => words[k] ?? '')
+
+/**
+ * R69: why an open park's valuation falls short of `targetM`, in the park's own terms (MISS_WHY);
+ * null when it does not.
+ */
+export function missWhy(park: OpenPark, risk: RiskRecord, targetM: number): string | null {
+  const ipo = ipoOf(park, risk)
+  if (ipo.totalM >= targetM) return null
+  const rating = ratePark(park, risk)
+  const guests = String(Math.round(rating.guestsPerDay))
+  if (rating.profitM <= 0) return fill(MISS_WHY.noProfit, { loss: millions(-rating.profitM), guests, ticket: `$${Math.round(rating.ticketDollars)}` })
+  const lostM = ipo.ratingM - ipo.totalM
+  if (ipo.ratingM >= targetM && lostM > 0) return fill(MISS_WHY.operations, { lost: millions(lostM) })
+  const headline = rating.headline !== null && rating.headline.closeness > 0 ? fill(MISS_WHY.headline, { species: SPECIES[rating.headline.species].name.toLowerCase() }) : ''
+  return fill(MISS_WHY.earns, { profit: millions(rating.profitM), guests, multiple: rating.multiple.toFixed(1), headline, gap: millions(targetM - ipo.totalM) })
+}
+
+/**
+ * What the IPO would value the park at now: the rating, less what operations, the drill and the
+ * ride have done once the park has run (the bridge round), as the bell computes it.
+ */
+export const ipoValueM = (park: ParkState, risk: RiskRecord): number =>
+  isOpen(park) && park.operations !== null ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM

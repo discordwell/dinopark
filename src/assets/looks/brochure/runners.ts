@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Cut, gold, ink, instance, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { clamp, ease, sides, step, twins, knee } from './motion.ts'
+import { clamp, ease, sides, step, twins, knee, warningDisplay } from './motion.ts'
 
 export const dark = '#231e37'
 
@@ -115,6 +115,7 @@ function face(m: Cut, jaw: Cut, d: Runner) {
       ],
       (_, i) => (i === 0 || i === 7 ? mouth : bib),
     )
+    if (jaw.night) jaw.surface = tile.display
     loft(
       jaw,
       [
@@ -167,6 +168,7 @@ function face(m: Cut, jaw: Cut, d: Runner) {
       }
     })
   }
+  if (!tiny) m.surface = tile.display
   d.crown(m)
 }
 
@@ -175,6 +177,7 @@ function hindLegs(root: T.Group, press: Press, d: Runner) {
     b = new Cut(press),
     c = new Cut(press)
   const { flank, back, bib, tiny } = d
+  if (press.night && !tiny) a.surface = b.surface = c.surface = tile.hide
   if (tiny) {
     a.lathe(
       flank,
@@ -338,11 +341,13 @@ function shoulders(m: Cut, d: Runner) {
     rotation = new T.Quaternion(),
     angles = new T.Euler()
   const joints = origins.map((v) => new T.Vector3(...v))
-  function flap(spread: number, beat: number) {
+  function flap(spread: number, beat: number, brace: boolean) {
     const size = (pos.count - first) / 2
     for (const [i, s] of sides.entries()) {
       const origin = joints[i]!
-      rotation.setFromEuler(angles.set(-spread * 1.09 + s * beat, 0.12 * s * spread, s * 0.71 * spread))
+      rotation.setFromEuler(brace
+        ? angles.set(0.42, s * 0.32, s * spread)
+        : angles.set(-spread * 1.09 + s * beat, 0.12 * s * spread, s * 0.71 * spread))
       for (let j = first + i * size; j < first + (i + 1) * size; j++) {
         p.fromBufferAttribute(bindP, j).sub(origin).applyQuaternion(rotation).add(origin)
         pos.setXYZ(j, p.x, p.y, p.z)
@@ -367,6 +372,7 @@ export function runner(press: Press, d: Runner) {
     tailCut = new Cut(press),
     skull = new Cut(press),
     chin = new Cut(press)
+  if (press.night && !d.tiny) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
   m.endShadow()
   const { trunk, flap } = shoulders(m, d)
@@ -375,9 +381,11 @@ export function runner(press: Press, d: Runner) {
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
+  const display = !d.tiny ? warningDisplay(jaw, head, d.sickle) : null
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)
+  head.name = 'skull'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const legs = hindLegs(balance, press, d)
@@ -397,7 +405,10 @@ export function runner(press: Press, d: Runner) {
     stunned: 1.54,
     death: 0.84,
   }
+  if (!d.tiny) lengths.warn = d.sickle ? 1.8 : 2.4
   const model = instance(root, lengths, (clip, t) => {
+    const warn = !d.tiny && clip === 'warn'
+    display?.(warn)
     const period = lengths[clip] ?? 1,
       u = clip === 'death' || clip === 'leap' || clip === 'attack' ? clamp(t / period) : t / period,
       a = tau * u
@@ -444,7 +455,7 @@ export function runner(press: Press, d: Runner) {
     const [neckY, neckZ] = d.neck
     head.position.set(0, neckY, neckZ)
     const glance = feed
-      ? 0.328 * Math.cos(a)
+      ? d.tiny ? 0.328 * Math.cos(a) : 0.34 + 0.18 * Math.cos(a)
       : stunned
         ? 0.41 * Math.sin(a)
         : watch
@@ -474,7 +485,15 @@ export function runner(press: Press, d: Runner) {
       feed * (0.05 + 0.29 * (1 - peck)) +
       0.33 * fall +
       0.1 * stagger
-    flap(0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger, 0.33 * swing)
+    if (warn) {
+      // Brace on the same feet and rock the breast back. Counter-rotate
+      // at the skull so the eyes stay square through the breathing cycle.
+      trunk.rotation.x = (d.sickle ? -0.44 : -0.34) - 0.028 * breath
+      tail.rotation.x = -trunk.rotation.x * 0.73
+      head.rotation.set(-trunk.rotation.x + (d.sickle ? -0.12 : 0.055), 0, 0)
+      jaw.rotation.x = 0.77 + 0.09 * Math.cos(a)
+    }
+    flap(warn ? (d.sickle ? 0.93 : 0.45) + 0.053 * breath : 0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger, 0.33 * swing, warn)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const stance = running ? 0.309 : walkContact

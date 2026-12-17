@@ -18,6 +18,9 @@ function penOf(park: ParkState, pen: PenId) {
 /** r13: the cell outside the fence where a team arrives. */
 export const gateCell = (park: ParkState, pen: PenId): SiteCell => penFacts(park, NO_RISK, penOf(park, pen)).gate
 
+/** R70: where a loose animal stands while it waits for the team: outside its gate, where the team meets it (r13, r49). */
+export const looseCell = gateCell
+
 /**
  * The team's walk from a station to the pen's gate along the walk and service roads, or null.
  * A gate off the network (a pen far from the walk) is reached across dry open ground instead.
@@ -87,3 +90,16 @@ export function stunMember(park: ParkState, pen: PenId, rounds: Rounds, injured:
 /** Members injured in operations so far (r55). */
 export const injuredMembers = (park: ParkState): MemberId[] =>
   (park.operations?.events ?? []).flatMap((e) => (e.injured === null ? [] : [e.injured]))
+
+/**
+ * R70: who a loose animal puts at risk. Guests, at the viewing point that faces it (r51), when even
+ * the nearest station's team could arrive too late for them (r50); and the member a stun takes
+ * along (r55), who is not named before the break (R37).
+ */
+export function atRisk(park: OpenPark, pen: PenId): { readonly guests: ViewId | null; readonly member: MemberId | null } {
+  const view = incidentView(park, pen)
+  const nearest = Math.min(...park.stations.map((s) => teamRoute(park, s, pen)).flatMap((r) => (r ? [routeSteps(r)] : [])))
+  const reachable = Number.isFinite(nearest)
+  const guests = view !== null && (!reachable || hurtChance(park, pen, nearest, 'lethal') > 0) ? view : null
+  return { guests, member: stunMember(park, pen, 'stun', injuredMembers(park)) }
+}

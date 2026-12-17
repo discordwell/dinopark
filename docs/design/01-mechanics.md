@@ -226,8 +226,15 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 110. In Series A and the bridge round, before the walk is laid, the advisor asks for animals one at a time by name, the one worth the most to the park as planned (every pen seen from a platform at its fence) that the money allows after keeping back the command center, the strongpoint, two stations, $8M of walk and a platform for each pen, until the park as planned is worth 1.2 times the IPO gate (`ADVISOR_PLAN`, src/core/data/advisor.ts).
 111. Then it asks for what the park still needs to open in this order: the command center, the walk, a viewing point at each pen's fence, the strongpoint, the stations the regulation needs.
-112. Once the park can open it names the one thing worth the most toward the gate, with the money it has after a spare station: another animal, a feeding deck, a second platform or a lighter fence on a named animal (src/core/ratings/advice.ts); at 1.2 times the gate it says "That's an IPO number"; when nothing affordable helps it says so and names the animal the board might pay for. It never says "your call" while the park is short (R67).
+112. Once the park can open it names the one thing worth the most toward the gate, with the money it has after a spare station: another animal, a feeding deck, a second platform or a lighter fence on a named animal (src/core/ratings/advice.ts); at 1.2 times the gate, counted as the bell would count it (in the bridge round, less the week's incidents, kills and drill), it says "That's an IPO number"; a new animal on a finished walk is priced with $12M of walk for its re-route; when nothing affordable helps it says so and names the animal the board might pay for. It never says "your call" while the park is short (R67).
 113. A viewing point placed on the walk joins the stops where the walk first reaches it among them, so it never breaks a finished walk (R67).
+
+### 2.19 What a day and a miss say (R68, R69, R70)
+
+114. Each operations day ends with one line, one number and one cell, the first that fits: guests hurt (the incident's viewing point, the 10% it costs, rule 51); a breach the team answered (the pen's gate, its seconds to the gate, rule 49); a pen whose breach roll for the day (rule 47) landed under 1.5 times its chance without breaching (the pen's gate, its chance); otherwise the moment guests loved, a different one each quiet day, best first (its viewing point, its share of the day's takings by thrill) (R68; `DAY_LINES`, `DAY_REPORT`, src/core/ops/dayReport.ts).
+115. A loose animal stands outside its pen at the gate where the team meets it (rule 13) until the team arrives, and the console shows it there (R70).
+116. The siren says who is at risk: guests at the viewing point that faces the pen (rule 51) when even the nearest station's team arrives too late for them (rule 50), and a keeper when stunning takes one (rule 55), unnamed before the break (R37) (R70; `LOOSE_RISK`).
+117. An IPO that misses says why in the park's terms, the first that fits: it loses money; incidents, kills and the drill took it under a gate its rating cleared; otherwise what it clears a year from how many guests, the multiple investors pay and how far short it is (R69; `MISS_WHY`).
 
 ## 3. The numbers
 

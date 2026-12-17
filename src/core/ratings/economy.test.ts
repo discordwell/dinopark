@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { BuildAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
-import { MONEY } from '../data/economy.ts'
+import { FUNDING, MONEY } from '../data/economy.ts'
 import { PARTS } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { penId, seedOf, viewId } from '../ids.ts'
@@ -17,7 +17,7 @@ import { walkCheck } from '../park/facts.ts'
 import { cashOf } from '../park/footprint.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { builderAdvice } from '../view/advisor.ts'
-import { gateReport, ipoValuation } from './funding.ts'
+import { gateReport, ipoValuation, missWhy } from './funding.ts'
 import { ratePark } from './rate.ts'
 
 const careful = buildPark(PLANS.CAREFUL)
@@ -68,6 +68,29 @@ describe('R69: the valuation is never below zero', () => {
   })
 })
 
+describe('R69: a miss says why in the park\'s own terms', () => {
+  const opened = { ...careful, operations: { events: [], testRideDay: null, bridgeRounds: 0 as const } }
+  const incident = { day: 1, pen: penId(0), team: careful.stations[0] as SiteCell, rounds: 'lethal' as const, pathCells: 9, incident: careful.views[0]?.id ?? viewId(0), injured: null }
+
+  it('a park that makes no money says so, in guests and the ticket', () => {
+    const why = missWhy({ ...opened, walk: [] }, carefulRisk, FUNDING.ipoGateM)
+    expect(why).toMatch(/^The park loses \$\d+M a year: 0 guests a day at \$\d+/)
+  })
+
+  it('a park the week cost the IPO says what the week took', () => {
+    const r = ratePark(opened, carefulRisk)
+    expect(r.valuationM).toBeGreaterThan(FUNDING.ipoGateM * 0.9)
+    const park = { ...opened, operations: { ...opened.operations, events: [incident, incident] } }
+    expect(missWhy(park, carefulRisk, r.valuationM - 1)).toMatch(/until this week/)
+  })
+
+  it('otherwise it says what the park clears, what investors pay for it, and how far short it is', () => {
+    const why = missWhy(opened, carefulRisk, 2000)
+    expect(why).toMatch(/^The park clears \$\d+M a year from \d+ guests a day, and investors pay [\d.]+ times that.*It needed \$\d+(\.\d+B|M) more\.$/)
+    expect(missWhy(opened, carefulRisk, 1)).toBeNull()
+  })
+})
+
 describe('R67: a viewing point on a finished walk', () => {
   it('joins the stops where the walk reaches it, so the walk stays whole', () => {
     expect(walkCheck(careful).ok).toBe(true)
@@ -93,6 +116,19 @@ describe('R67: a viewing point on a finished walk', () => {
 
 describe('R67: the advisor names what closes the gap', () => {
   const act = (park: ParkState): BuildAct => ({ version: 1, act: 'build', seed: seedOf(1), park, risk: carefulRisk, round: 'bridge' })
+
+  it('in the bridge round, a park whose incidents keep it under the gate is not told it has an IPO number', () => {
+    // Found by the sprawling follower, seed 20: rated $463M, valued $333M at the bell for its
+    // incidents, then told "That's an IPO number" in the bridge round and sold at the second bell.
+    const thrill = buildPark(PLANS.THRILL_SEEKER)
+    const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
+    const incident = { day: 1, pen: penId(0), team: thrill.stations[0] as SiteCell, rounds: 'stun' as const, pathCells: 9, incident: thrill.views[0]?.id ?? viewId(0), injured: null }
+    const park: ParkState = { ...thrill, operations: { events: Array.from({ length: 7 }, () => incident), bridgeRounds: 1 } }
+    expect(ratePark(park, thrillRisk).valuationM).toBeGreaterThan(FUNDING.ipoGateM * 1.2)
+    expect(gateReport(park, thrillRisk, 'ipo').reached).toBe(false)
+    const line = builderAdvice({ version: 1, act: 'build', seed: seedOf(1), park, risk: thrillRisk, round: 'bridge' }, [], null)
+    expect(line.key).not.toBe('open')
+  })
 
   it('a park that can open but is short of the IPO is told one thing to build, not "your call"', () => {
     // The careful park with one exhibit's views: a park that could open, far short of the gate.

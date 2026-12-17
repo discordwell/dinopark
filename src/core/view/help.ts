@@ -19,16 +19,18 @@ export type Controls = 'keys' | 'touch'
  * (src/game/fp/hud.ts). R35 and the owner's "There's way too much text": one short instruction, only
  * where the player would otherwise be stuck, gone when acted on.
  */
-const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'map' | 'contain', string>>>> = {
+const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'press' | 'map' | 'contain', string>>>> = {
   keys: {
     move: 'W A S D to walk, the mouse to look',
     use: 'Hold E',
+    press: 'E:',
     map: 'Hold M for the map',
     contain: 'Throw a flare (F) into its pen, then hold E at the gate',
   },
   touch: {
     move: 'The left thumb walks, a drag on the right looks',
     use: 'Hold Use',
+    press: 'Use:',
     map: 'Hold Map for the map',
     contain: 'Throw a flare into its pen, then hold Use at the gate',
   },
@@ -56,7 +58,12 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
         case 'crossing':
           // A relay is found by its light and the lamps say when it comes on; the words only say how to work it.
           if (b.holding) return ''
-          if (promptOf(state)?.key === 'interact') return words.use
+          {
+            const p = promptOf(state)
+            // R62: a station's door takes one press, and says what it does there.
+            if (p?.key === 'press') return `${words.press} ${p.text}`
+            if (p?.key === 'interact') return words.use
+          }
           if (!walked) return words.move
           if (!b.relaysOn.some(Boolean) && b.tick / TICK_HZ >= BREACH_HUD.mapHintSeconds) return words.map
           return ''
