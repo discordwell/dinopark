@@ -40,8 +40,10 @@ export default define('tunnel.glass', (press, variant) => {
     for (let i = -1; i <= 10; i++) {
       const depth = w < 0.15 ? 0.093 : 0.21
       m.quad(rib, pane(x, i), pane(x + w, i), pane(x + w, i + 1), pane(x, i + 1))
-      m.quad(w < 0.15 ? joint : gold, pane(x, i, depth), pane(x + w, i, depth),
+      if (m.night && w > 0.15) m.surface = tile.leaflet
+      m.quad(w < 0.15 ? joint : m.night ? '#81898a' : gold, pane(x, i, depth), pane(x + w, i, depth),
         pane(x + w, i + 1, depth), pane(x, i + 1, depth))
+      m.surface = tile.enamel
       for (const u of [x, x + w]) {
         if (Math.abs(u) === 4) continue
         m.quad(joint, pane(u, i), pane(u, i + 1), pane(u, i + 1, depth), pane(u, i, depth))
@@ -66,6 +68,7 @@ export default define('tunnel.glass', (press, variant) => {
     }
   }
   if (m.night && variant === 0) {
+    m.surface = tile.leaflet
     // Pressure star above the child rail. The outer ply has given way.
     // Alternate intact bays (variant 1) can flank a single damaged one.
     const point = (x: number, y: number): V => [x, y, 2.45 - Math.max(0, y - 1.5) * 0.16]

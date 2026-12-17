@@ -24,6 +24,9 @@ export default define('prop.sign.regulation', (press) => {
     // A corner has buckled up under the visor. Leave the entire rule intact.
     m.tri(ink, [0.79, 2.232, 0.084], [0.906, 2.032, 0.18], [0.93, 2.232, 0.084])
     m.tri(paper, [0.79, 2.232, 0.084], [0.906, 2.032, 0.18], [0.75, 2.132, 0.119])
+    // Jagged break at the corner of the frame, above the writing.
+    m.tri(ink, [0.49, 2.4, 0.2], [0.73, 2.4, 0.2], [0.81, 2.259, 0.2])
+    m.tri(paper, [0.56, 2.36, 0.202], [0.7, 2.373, 0.202], [0.81, 2.259, 0.202])
     m.panel(red, 0.76, 0.69, 0.009, 0.12, 0.34)
   }
   m.shadowShape((c) => {

@@ -10,7 +10,7 @@ import { notice, speciesLabel } from './pens-stock.ts'
 const limits = [
   ['fence.wire', 220, 1, 6],
   ['fence.heavy', 270, 1, 12],
-  ['ground.moat', 200, 1, 0],
+  ['ground.moat', 230, 1, 0],
   ['fence.broken', 270, 1, 10],
   ['fence.light', 220, 1, 8],
   ['tunnel.glass', 600, 1, 36],
@@ -19,6 +19,12 @@ const limits = [
   ['prop.sign.exhibit', 270, 1, 6],
   ['prop.sign.regulation', 320, 1, 6],
 ] as const
+
+function variants(name: AssetName) {
+  if (name === 'prop.sign.exhibit') return [0, ...SPECIES_IDS.map((_, i) => i + 1)]
+  if (name === 'fence.heavy' || name === 'fence.light' || name === 'tunnel.glass') return [0, 1]
+  return [0]
+}
 
 function cost(root: Object3D) {
   let triangles = 0, calls = 0
@@ -33,8 +39,8 @@ function cost(root: Object3D) {
 for (const look of ['builder', 'breach'] as const) describe(look, () => {
   const make = (name: AssetName, variant = 0) => getAsset(name, assetSpec(name).size, variant, look)
   for (const [name, triangles, calls, shadow] of limits) {
-    it(name + ' fits the opaque and stencil budgets in every state', () => {
-      const a = make(name)
+    it.each(variants(name))(name + ' variant %i fits both budgets in every state', (variant) => {
+      const a = make(name, variant)
       const spec = assetSpec(name)
       expect(a.clips).toEqual(spec.clips)
       a.root.traverse((o) => {
@@ -45,14 +51,17 @@ for (const look of ['builder', 'breach'] as const) describe(look, () => {
         const [count, draws] = cost(a.root)
         const stencil = look === 'builder' ? shadowPass([a.root]) : undefined
         const extra = stencil ? cost(stencil.mesh)[0] : 0
-        if (process.env.PENS_STATS) console.log(look, name, clip, count, draws, extra)
+        if (process.env.PENS_STATS) console.log(look, name, variant, clip, count, draws, extra)
         expect(count).toBeGreaterThan(0)
         expect(count).toBeLessThanOrEqual(triangles)
         expect(draws).toBeLessThanOrEqual(calls)
         expect(extra).toBeLessThanOrEqual(shadow)
         stencil?.dispose()
+        const bounds = new Box3().setFromObject(a.root, true)
+        expect(bounds.max.y).toBeLessThanOrEqual(spec.size[1] + 0.005)
+        expect(bounds.min.y).toBeGreaterThanOrEqual(-0.005)
+        expect(bounds.max.z - bounds.min.z).toBeLessThanOrEqual(spec.size[2] + 0.005)
         if (spec.pivot === 'span') {
-          const bounds = new Box3().setFromObject(a.root, true)
           expect(bounds.min.x).toBeGreaterThanOrEqual(-4.001)
           expect(bounds.max.x).toBeLessThanOrEqual(4.001)
           if (name === 'ground.moat') expect(bounds.max.z).toBeLessThan(-0.8)

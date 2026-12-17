@@ -21,6 +21,14 @@ export default define('relay.box', (press) => {
     m.beam(ink, [x, 0.74, 0.13], [x, 0.48, 0.21], 0.087)
     m.beam(ink, [x, 0.48, 0.21], [x * 0.74, 0.28, 0.28], 0.087)
   }
+  // A knurled knob and exposed slotted bolts give the eye something
+  // to hold on to during the long restart.
+  for (const x of [-0.53, 0.53]) {
+    for (const y of [0.79, 1.61]) {
+      m.panel(gold, x, y, 0.352, 0.063, 0.065)
+      m.panel(ink, x, y, 0.354, 0.043, 0.012)
+    }
+  }
   // The mark is large enough to identify even when the switch faces away.
   for (const [x, y, z, k] of [[-0.242, 1.24, 0.351, 1], [0, 1.22, -0.381, 1.46]] as const) {
     m.at([x, y, z], 0, () => {
@@ -41,6 +49,7 @@ export default define('relay.box', (press) => {
   const states = [false, true].map((on) => {
     const a = new Cut(press)
     a.box(red, 0.25, on ? 1.4 : 1.09, 0.401, 0.47, 0.15, 0.096)
+    for (let i = -2; i <= 2; i++) a.panel('#a5292c', 0.25 + i * 0.073, on ? 1.4 : 1.09, 0.45, 0.028, 0.104)
     a.surface = on ? tile.lit : tile.stop
     a.post(on ? paper : red, 0, 2.07, -0.075, 0.255, 0.26, 0.205)
     const state = a.finish(false)

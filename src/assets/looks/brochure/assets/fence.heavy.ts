@@ -1,10 +1,10 @@
 import { define } from '../definition.ts'
-import { Cut, blue, cream, gold, ink, instance, paper, sea, type V } from '../ink.ts'
+import { Cut, blue, cream, gold, ink, instance, paper, sea, tile, type V } from '../ink.ts'
 import { footprint } from '../plates.ts'
 
 // An uninterrupted concrete core. The hotel side gets a scalloped cornice
 // and track medallion. The keeper side gets the full force of the animal.
-export default define('fence.heavy', (press) => {
+export default define('fence.heavy', (press, variant) => {
   const m = new Cut(press)
   m.box(sea, 0, 0.49, 0, 8, 0.98, 1.49)
   m.box(cream, 0, 2.46, 0, 8, 3.16, 1.04)
@@ -25,14 +25,22 @@ export default define('fence.heavy', (press) => {
       m.quad(sea, edge(a, left), edge(b, right), edge(b, 3.83), edge(a, 3.83))
       m.quad(gold, edge(a, left - 0.13), edge(b, right - 0.13), edge(b, right), edge(a, left))
     }
-    m.panel(paper, s * 2.06, 1.26, 0.54, 2.51, 0.13)
+    if (!m.night) m.panel(paper, s * 2.06, 1.26, 0.54, 2.51, 0.13)
+    else {
+      // Raised reflectors let the visitor count intact joints down the wall.
+      m.surface = tile.leaflet
+      m.panel(cream, s * 3.62, 1.74, 0.693, 0.47, 0.093)
+      m.surface = tile.enamel
+    }
   }
+  if (m.night) m.surface = tile.leaflet
   m.at([0, 2.81, 0.55], 0, () => {
     m.disc(paper, 0, 0, 0, 0.93, 0.93, 12)
     m.disc(gold, 0, 0.012, 0, 0.81, 0.81, 12)
   }, 1, 0, Math.PI / 2)
+  m.surface = tile.enamel
   m.label(footprint, 0, 2.81, 0.582, 1.32, 1.32)
-  if (m.night) {
+  if (m.night && variant !== 1) {
     // Long parallel scores stop short of the coping on the pen side.
     for (const i of [-1, 0, 1]) {
       const x = 0.43 * i

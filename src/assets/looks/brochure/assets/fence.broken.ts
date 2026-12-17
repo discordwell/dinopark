@@ -1,6 +1,6 @@
 import { define } from '../definition.ts'
 import { Cut, cream, gold, ink, instance, paper, red, sea, tile, type V } from '../ink.ts'
-import { warning } from '../plates.ts'
+import { footprint, warning } from '../plates.ts'
 
 export default define('fence.broken', (press) => {
   const m = new Cut(press)
@@ -34,7 +34,11 @@ export default define('fence.broken', (press) => {
         m.quad(paper, up(p), up(q), back(q), back(p))
         m.quad(ink, p, q, back(q), back(p))
       }
-      m.tri(cream, c, [x, c[1] + 0.18, c[2]], [x - s * 0.31, c[1] - 0.04, c[2] + 0.15])
+      // Bare fractures return the torch more strongly than painted steel.
+      if (m.night) m.surface = tile.leaflet
+      m.tri(paper, c, [x, c[1] + 0.18, c[2]], [x - s * 0.31, c[1] - 0.04, c[2] + 0.15])
+      m.tri(paper, b, [b[0], b[1] + 0.087, b[2] + 0.025], [x, c[1] + 0.083, c[2] + 0.025])
+      m.surface = tile.enamel
       if (i === 2) m.tri(red, b, c, [x + s * 0.4, c[1] - 0.91, c[2] - 0.17])
     }
   }
@@ -42,11 +46,26 @@ export default define('fence.broken', (press) => {
     m.box(ink, 0, 0, 0, 1.03, 1.26, 0.081)
     m.label(warning, 0, 0, 0.055, 0.94, 1.16, m.night)
   }, 1, -0.37)
+  // One length of string hangs from the mast that went down with the bay.
+  m.beam(paper, [-2.64, 2.18, 1.44], [-1.86, 0.22, 1.17], 0.055)
+  m.tri(red, [-2.62, 2.18, 1.45], [-2.32, 1.36, 1.34], [-1.72, 1.48, 1.64])
+  m.tri(gold, [-2.32, 1.36, 1.34], [-2, 0.51, 1.21], [-1.48, 0.83, 1.59])
   m.beam(sea, [-1.84, 0.32, 0.35], [1.43, 0.16, 0.82], 0.21)
   m.beam(gold, [-2, 0.22, 1.16], [1, 0.13, 1.72], 0.17)
+  if (m.night) m.surface = tile.leaflet
   for (let i = 0; i < 4; i++) {
     const x = i * 0.78 - 1.65, z = i * 0.13 + 0.36
     m.quad(paper, [x, 0.29, z], [x + 0.15, 0.29, z], [x - 0.02, 0.17, z + 0.86], [x - 0.19, 0.17, z + 0.86])
+  }
+  // The track goes out, across the displaced panel and onto the walk.
+  m.at([0.3, 0.036, -0.31], Math.PI - 0.18, () => {
+    m.label(footprint, 0, 0, 0, 1.46, 1.24)
+  }, 1, 0, -Math.PI / 2)
+  if (m.night) {
+    m.surface = tile.enamel
+    for (const u of [-0.37, -0.04, 0.42]) {
+      m.tri(ink, [u, 0.039, 0], [u + 0.21, 0.039, -0.04], [u - 0.13, 0.039, 1.93])
+    }
   }
   m.shadowShape((c) => {
     c.panel(ink, 3.62, 2.2, -0.4, 0.57, 4.4)
