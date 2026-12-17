@@ -56,6 +56,18 @@ async function playUntil(page: Page, done: (s: GameState) => boolean, seen: (s: 
   return state
 }
 
+/** Waits for `n` more frames of the page's own frame loop: a software-drawn night can take over a second a frame. */
+const frames = (page: Page, n: number): Promise<void> =>
+  page.evaluate(
+    (n) =>
+      new Promise<void>((done) => {
+        let left = n
+        const frame = (): void => void (--left <= 0 ? done() : requestAnimationFrame(frame))
+        requestAnimationFrame(frame)
+      }),
+    n,
+  )
+
 const firstScreen = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? null)
 
 await driveBuild(3600, async (page, url) => {
@@ -177,15 +189,15 @@ await driveBuild(3600, async (page, url) => {
   check(await page.evaluate(() => document.pointerLockElement === null), 'the pointer is free')
   const paused = await sign()
   check(paused.shown && paused.text.startsWith('Paused. Click the view to go on.'), `the sign says so: ${JSON.stringify(paused.text)}`)
-  await page.waitForTimeout(2000)
-  check(jsonDiff(breach, await game(page)) === null, 'two seconds later not one tick has run')
+  await frames(page, 5)
+  check(jsonDiff(breach, await game(page)) === null, 'five frames later not one tick has run')
   await page.locator('.lock .speed input').click()
-  await page.waitForTimeout(1000)
+  await frames(page, 2)
   const stored = await page.evaluate(() => window.localStorage.getItem('dinopark.lookSpeed'))
   check(stored !== null && Number(stored) !== 1, `the look speed slider set and stored a speed (${stored})`)
   check(jsonDiff(breach, await game(page)) === null && (await sign()).text.startsWith('Paused'), 'and the night is still paused')
   await page.mouse.click(200, 200)
-  await page.waitForTimeout(1500)
+  await frames(page, 3)
   const resumed = await game(page)
   check(resumed.act === 'breach' && breach.act === 'breach' && resumed.breach.tick > breach.breach.tick, 'a click on the view starts the night')
 
