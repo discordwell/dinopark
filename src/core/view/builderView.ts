@@ -346,11 +346,20 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
   }
 }
 
-function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): GhostView | null {
+/**
+ * The ghost with the command a click would send. `GhostView` has no command field, so the screen
+ * reads it through this type (reported to the integrator as a contract gap).
+ */
+export type BuilderGhost = GhostView & { readonly command: BuilderCommand }
+
+export const ghostCommand = (ghost: GhostView | null): BuilderCommand | null =>
+  ghost !== null && 'command' in ghost ? (ghost as BuilderGhost).command : null
+
+function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): BuilderGhost | null {
   const at = commandAt(park, cursor)
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [] }
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,
@@ -358,6 +367,7 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
     costM: short?.code === 'cannotAfford' ? short.costM : 0,
     why: check.refusals.map(describeRefusal),
     refusals: check.refusals,
+    command: at.command,
   }
 }
 
