@@ -8,7 +8,7 @@ import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { startOperations } from '../acts/operations.ts'
 import { cashOf } from '../park/footprint.ts'
 import { builderView } from './builderView.ts'
-import { consoleView, withEveryEscape } from './consoleView.ts'
+import { alsoOut, consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
 
 const thrill = buildPark(PLANS.THRILL_SEEKER)
@@ -19,7 +19,8 @@ describe("the day's report", () => {
     const [a, b, c] = thrill.pens
     const out = (day: number, pen: typeof a): OperationsEvent => ({ day, pen: pen!.id, team: thrill.stations[0]!, rounds: 'stun', pathCells: 6, incident: null, injured: null })
     const park: OpenPark = { ...thrill, operations: { events: [out(5, c), out(6, a), out(6, b)], bridgeRounds: 0 } }
-    const line = withEveryEscape(dayReport(seedOf(1), park, risk, 6), park).line.toLowerCase()
+    const report = dayReport(seedOf(1), park, risk, 6)
+    const line = [report.line, ...alsoOut(report, park)].join(' ').toLowerCase()
     for (const pen of [a!, b!]) expect(line).toContain(SPECIES[pen.species].name.toLowerCase())
     if (c!.species !== a!.species && c!.species !== b!.species) expect(line).not.toContain(SPECIES[c!.species].name.toLowerCase())
   })
@@ -28,8 +29,7 @@ describe("the day's report", () => {
     const [a] = thrill.pens
     const park: OpenPark = { ...thrill, operations: { events: [{ day: 2, pen: a!.id, team: thrill.stations[0]!, rounds: 'stun', pathCells: 6, incident: null, injured: null }], bridgeRounds: 0 } }
     for (const day of [2, 3]) {
-      const report = dayReport(seedOf(1), park, risk, day)
-      expect(withEveryEscape(report, park)).toEqual(report)
+      expect(alsoOut(dayReport(seedOf(1), park, risk, day), park)).toEqual([])
     }
   })
 })

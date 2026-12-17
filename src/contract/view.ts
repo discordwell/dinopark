@@ -521,6 +521,8 @@ export interface ConsoleView {
   readonly advice: AdvisorLine
   /** R68: between days, what the day that ended came to: one line, one number, one cell; null while a day runs and before the first. */
   readonly dayReport: DayReport | null
+  /** The other animals that got out on the report's day, a few words each, said after its line; empty otherwise. */
+  readonly alsoOut: readonly string[]
   readonly sounds: readonly SoundCue[]
 }
 

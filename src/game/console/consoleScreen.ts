@@ -54,7 +54,7 @@ export const mountConsole: MountConsole = (host) => {
     const report = v.dayReport
     if (report && report.day > reportedDay) {
       reportedDay = report.day
-      advisor.react(report.line, ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
+      advisor.react([report.line, ...v.alsoOut].join(' '), ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
     }
   }
   /** R68: the day's one number, on the cell it happened at, until the next day starts. */

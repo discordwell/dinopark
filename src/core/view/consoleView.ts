@@ -189,18 +189,20 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRingBell: lastDayDone,
     drill: made.drill,
     advice: consoleAdvice(act),
-    dayReport: betweenDays && ops.report ? withEveryEscape(ops.report, park) : null,
+    dayReport: betweenDays && ops.report ? ops.report : null,
+    alsoOut: betweenDays ? alsoOut(ops.report ?? null, park) : [],
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ, park.views.filter((v) => v.kind !== 'glass').flatMap((v) => v.cells.slice(0, 1))),
     sounds: soundsOf(events),
   }
 }
 
 /**
- * The day's report names every animal that got out that day, the first in its own line and each after it
- * in a few words (the fourth stranger: day six's line named only the first of its two escapes).
+ * The other animals that got out on the report's day, a few words each: the report is the rules' one line
+ * about the first (R68), and the console says these after it (the fourth stranger: day six's line named
+ * only the first of its two escapes).
  */
-export function withEveryEscape(report: DayReport, park: OpenPark): DayReport {
-  if (report.kind !== 'hurt' && report.kind !== 'caught') return report
+export function alsoOut(report: DayReport | null, park: OpenPark): string[] {
+  if (!report || (report.kind !== 'hurt' && report.kind !== 'caught')) return []
   const out = (park.operations?.events ?? []).filter((e) => e.day === report.day)
   const named = (pen: number) => {
     const p = park.pens.find((x) => x.id === pen)
@@ -208,8 +210,7 @@ export function withEveryEscape(report: DayReport, park: OpenPark): DayReport {
   }
   // The report's own line is about the first, or the one that hurt guests; every other one follows it.
   const lead = report.kind === 'hurt' ? out.find((e) => e.incident !== null) : out[0]
-  const rest = out.filter((e) => e !== lead).map((e) => DAY_LINES.alsoOut.replace('{species}', named(e.pen)))
-  return rest.length === 0 ? report : { ...report, line: [report.line, ...rest].join(' ') }
+  return out.filter((e) => e !== lead).map((e) => DAY_LINES.alsoOut.replace('{species}', named(e.pen)))
 }
 
 /**
