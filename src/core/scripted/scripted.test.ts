@@ -209,6 +209,20 @@ describe('R27: the breach profiles', () => {
       under = act.act === 'breach' && act.breach.player.underground !== null
     }
     expect(under).toBe(true)
+    // Regression (the save test on economy's twist-aware park, seed 20261217): the stateless player
+    // took the cell it stood in for where it went down and turned round at a cell edge every tick, so
+    // it never came up. Without a memory it waits out the strike under ground, then comes up at the
+    // end nearer its goal, turning round at most once.
+    let turns = 0
+    for (let i = 0; i < 90 * TICK_HZ && act.act === 'breach' && act.breach.player.underground !== null; i++) {
+      const input = nextBreachInput(act, 0.7)
+      if (Math.abs(input.yawDelta) > Math.PI / 2) turns += 1
+      const next = advanceGame(act, { act: 'breach', input })
+      if (!next.ok) throw new Error('refused')
+      act = next.state
+    }
+    expect(act.act === 'breach' && act.breach.player.underground).toBeNull()
+    expect(turns).toBeLessThanOrEqual(1)
   }, 270_000)
 })
 

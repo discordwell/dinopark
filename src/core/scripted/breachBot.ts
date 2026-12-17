@@ -361,6 +361,12 @@ export interface BotMind {
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false }
+/**
+ * The mind of a caller that keeps none (`nextBreachInput`): underground it goes on the way it faces.
+ * Found by the save test on economy's twist-aware park (seed 20261217): taking the cell it stood in as
+ * where it went down, the stateless player turned round at a cell edge in a keeper tunnel every tick.
+ */
+const NO_MEMORY: BotMind = { ...FRESH_MIND }
 
 const ticksOf = (seconds: number): number => Math.round(seconds * TICK_HZ)
 
@@ -402,18 +408,25 @@ function tunnelRoute(level: BreachLevel, b: BreachState, goal: Vec2, p: Profile,
   return best !== null && best.cost < costFrom(level, toGoal, b.player.at) - m ? best.goal : null
 }
 
-/** Underground (r73): walk through to the end it did not go down at, and come up there. */
-function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null): FirstPersonInput {
+/**
+ * Underground (r73): walk through to the end it did not go down at, and come up there. A caller with
+ * no memory (`downAt` null) cannot know that end: it waits out a strike under ground and otherwise
+ * comes up at the end nearer its goal, which does not change as it walks, so it never turns round.
+ * Found in play: the end it faced turned it back up where it went down; the end it stood in turned it
+ * round at a cell edge every tick (twist-aware seeds 2 and 20261217 on economy's parks).
+ */
+function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null, goal: Goal | null, p: Profile): FirstPersonInput {
   const t = level.tunnels.find((x) => x.pen === b.player.underground)
   if (!t) return { ...IDLE_INPUT, moveZ: 1 }
   const m = level.cellWorldMetres
   const [lab, hatch] = [cellCentreWorld(t.labDoor, m), cellCentreWorld(t.hatch, m)]
-  // With nothing remembered (the first tick under, or a caller without a mind), go on the way you
-  // face. Found in play: taking the end you stand in as where you went down turned the stateless
-  // player round at every cell edge, and it walked on the spot under twist-aware seed 2's park.
-  const ahead = forward(b.player.yaw)
-  const facing = (to: Vec2): number => (to.x - b.player.at.x) * ahead.x + (to.z - b.player.at.z) * ahead.z
-  const exit = downAt === null ? (facing(hatch) >= facing(lab) ? hatch : lab) : downAt === t.labDoor ? hatch : lab
+  let exit: Vec2
+  if (downAt !== null) exit = downAt === t.labDoor ? hatch : lab
+  else if (b.headline.phase === 'striking' || goal === null) return IDLE_INPUT
+  else {
+    const field = fieldTo(level, goal.at, p.offWalkCost, [])
+    exit = costFrom(level, field, hatch) <= costFrom(level, field, lab) ? hatch : lab
+  }
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, exit)) }
 }
 
@@ -674,7 +687,7 @@ export function nextBreachStep(
   skill: number,
   atStrongpoint: 'contain' | 'escape' = 'escape',
   profile: BreachProfile = 'skilled',
-  mind: BotMind = FRESH_MIND,
+  mind: BotMind = NO_MEMORY,
 ): { readonly input: FirstPersonInput; readonly mind: BotMind } {
   const { level, breach: b } = act
   const p = learned(profile, b.reloads)
@@ -694,7 +707,7 @@ export function nextBreachStep(
   const paused = hissed && !mind.hissed ? -1 : mind.pauseUntil
   const pauseUntil = Math.max(paused, arrived ? tick + ticksOf(p.waypointPauseSeconds) : -1, fightOver ? tick + ticksOf(p.fightPauseSeconds) : -1, gawk !== null ? tick + ticksOf(p.gawkSeconds) : -1)
   const threatSince = threat ? (mind.threatSince >= 0 ? mind.threatSince : tick) : -1
-  const downAt = b.player.underground === null ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
+  const downAt = b.player.underground === null || mind === NO_MEMORY ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
   const emptySince = b.rounds > 0 ? -1 : mind.emptySince >= 0 ? mind.emptySince : tick
   const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed }
   const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
@@ -727,7 +740,7 @@ export function nextBreachStep(
   // Where it went down this time: on the first tick under, the cell it stands in (found in round five:
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
-  if (b.player.underground !== null) return out(underground(level, b, downAt))
+  if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
 
   if (reacting) {
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
