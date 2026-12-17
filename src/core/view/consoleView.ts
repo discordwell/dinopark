@@ -15,7 +15,7 @@ import { buildingCells, cashOf, penCells, penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
-import { commandCenters, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
+import { commandCenters, meadowOf, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
@@ -54,6 +54,7 @@ interface ParkParts {
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
   readonly opening: ConsoleView['opening']
+  readonly meadow: ConsoleView['meadow']
   readonly commandCenters: ConsoleView['commandCenters']
   readonly gate: ConsoleView['gate']
   readonly drill: ConsoleView['drill']
@@ -82,6 +83,7 @@ function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
     entities: parkEntities(park, risk, 'dim'),
     pens: penPlans(park, risk),
     opening: openingGround(park),
+    meadow: meadowOf(park),
     commandCenters: commandCenters(park),
     gate: gateReport(park, risk, 'ipo'),
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
@@ -170,6 +172,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     entities,
     pens: made.pens,
     opening: made.opening,
+    meadow: made.meadow,
     commandCenters: made.commandCenters,
     day: ops.day,
     lastDay: ops.lastDay,

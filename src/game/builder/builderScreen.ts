@@ -666,7 +666,7 @@ export const mountBuilder: MountBuilder = (host) => {
       const staff = [...keepers(view.plaza, M, time), ...(opened ? [] : walking.filter((_, i) => i % PLAN_LOOK.keepersOnWalkEvery === 0))]
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving: opened, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving: opened, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff })
       redraw()
       drawTip(view)
       drawCard(view)

@@ -202,7 +202,7 @@ export const mountConsole: MountConsole = (host) => {
         ...reportLabel(view),
       ]
       follow(view)
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, meadow: view.meadow, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)
       left.set(leftBody)

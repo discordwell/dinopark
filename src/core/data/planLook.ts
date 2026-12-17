@@ -79,12 +79,6 @@ export const PLAN_LOOK = {
    * their number, not their size. The seeded draw stays, so each tree keeps its place.
    */
   treeScale: [1, 1],
-  /**
-   * The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, and
-   * trees in a clump (canopy trees only: undergrowth would not show from here). The first ring is the
-   * verge's hedge and gravel (art/ingame), so it holds none, and nothing stands before its opening.
-   */
-  surround: { depthCells: 4, chance: [0, 0.5, 0.28, 0.12], treesPerCell: 3 },
   /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
   orangeTreeShare: 0.14,
   /** Trees on a forest cell outside a pen. */
@@ -97,15 +91,17 @@ export const PLAN_LOOK = {
   walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4 },
   /**
    * The open meadow's clumps (round six): the chance a cell of open ground with nothing built on or
-   * beside it holds one, how many trees (from, to), how many flowers at their feet, and the share of palms.
+   * beside it holds one, how many trees (from, to), and the share of palms (the flowers are art/land's meadow).
    */
-  meadowDressing: { chance: 0.14, trees: [2, 4], flowers: 3, palmShare: 0.35 },
+  meadowDressing: { chance: 0.14, trees: [2, 4], palmShare: 0.35 },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
   patchMetres: 240,
-  /** The far woods round the site are one patch: wider than the world, so one draw a part for all of them. */
-  farWoodsPatchMetres: 100000,
+  /** The paper map's water is still: held at this moment of its motion, in seconds (art/land's handoff). */
+  pictureWaterSeconds: 1.14,
+  /** The island's meadow flowers (art/land) are one patch: wider than the world, so one draw a variant for all of them. */
+  meadowPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
   /**
@@ -214,8 +210,8 @@ export const PLAN_COLOUR = {
    * (first-timer, 2026-12-17: "the grass is the same green on both sides of a thin tan line").
    */
   meadow: '#addb5b',
-  // art/ingame: the field beyond the verge, so the outer tile disappears into it.
-  surround: '#58965c',
+  /** art/land: the sea round the island, behind the coast (brochure.md "The island"). */
+  sea: '#139ec5',
   /** A pen's floor: sand, and the next pens take the next ink, so neighbouring pens tell apart from above. */
   paddock: '#eedd89',
   paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],

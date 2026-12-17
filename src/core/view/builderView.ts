@@ -11,7 +11,7 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
 import { shownValue, type ShownValue } from '../ratings/shown.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, MeadowView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { MONEY } from '../data/economy.ts'
@@ -197,31 +197,6 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], cou
   })
 }
 
-/**
- * The woods round the site, drawn only (R38, the picked look's ring of trees): clumps thick at the
- * site's edge and thinning outwards, so the far zoom's ground is not an empty plane. Seeded by the
- * map, so the same park has the same woods.
- */
-export function surroundTrees(seed: number, tint: EntityView['tint'], gate: number | null = null): EntityView[] {
-  const rng = createRng(seed).fork('builder-surround')
-  const { depthCells, chance, treesPerCell } = PLAN_LOOK.surround
-  const out: EntityView[] = []
-  for (let j = -depthCells; j < SITE.height + depthCells; j++) {
-    for (let i = -depthCells; i < SITE.width + depthCells; i++) {
-      const out_ = Math.max(-i, i - SITE.width + 1, -j, j - SITE.height + 1)
-      if (out_ <= 0 || rng.next() > chance[out_ - 1]!) continue
-      // The way in through the verge's opening south of the visitor center stays clear.
-      if (gate !== null && j >= SITE.height && (i === gate || i === gate + 1)) continue
-      for (let k = 0; k < treesPerCell; k++) {
-        const x = (i + 0.1 + 0.8 * rng.next()) * M
-        const z = (j + 0.1 + 0.8 * rng.next()) * M
-        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: treeSize(rng.next()), tint, variant: treeVariant(rng.next(), k) }))
-      }
-    }
-  }
-  return out
-}
-
 /** The look's walk tile masks (brochure.md, "Grid conventions"): an 8 m walk joining north 1, east 2, south 4, west 8. */
 const MASK = { north: 1, east: 2, south: 4, west: 8 } as const
 const STEP_OF: Readonly<Record<keyof typeof MASK, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
@@ -307,20 +282,35 @@ function walkDressing(park: ParkState, masks: ReadonlyMap<SiteCell, number>, tin
   return out
 }
 
-/**
- * The open meadow, dressed (drawn only, seeded by the map): now and then a clump of trees with flowers
- * at their feet on a cell of open ground with nothing built on or beside it, so the lawn between
- * things is a meadow and not an empty plane (round six: the far zoom was mostly bare lawn). Building
- * on or beside a clump's cell clears it.
- */
-function meadowDressing(park: ParkState, tint: EntityView['tint']): EntityView[] {
-  const { chance, trees, flowers, palmShare } = PLAN_LOOK.meadowDressing
-  const taken = new Set<SiteCell>([...park.walk, ...park.stations, ...park.pens.flatMap(penCells), ...park.views.flatMap((v) => v.cells), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))])
+/** Every cell something is built on: pens, the walk, viewing points, stations, buildings, service roads and keeper tunnels' two ends. */
+function builtCells(park: ParkState): Set<SiteCell> {
+  const taken = new Set<SiteCell>([...park.walk, ...park.stations, ...park.pens.flatMap(penCells), ...park.views.flatMap((v) => v.cells), ...park.keeperTunnels.flatMap((t) => [t.cells[0], t.cells[t.cells.length - 1]].filter((c) => c !== undefined)), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))])
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     const corner = park[kind]
     if (corner !== null) for (const c of buildingCells(kind, corner)) taken.add(c)
   }
   for (const road of serviceRoads(park).values()) for (const c of road) taken.add(c)
+  return taken
+}
+
+/**
+ * The open meadow the island's flowers may grow on (art/land's `meadowPieces`, laid by the screens):
+ * open ground with nothing built on it, and the map's seed that lays them.
+ */
+export function meadowOf(park: ParkState): MeadowView {
+  const taken = builtCells(park)
+  return { seed: park.mapSeed, clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i as SiteCell) ? [i as SiteCell] : [])) }
+}
+
+/**
+ * The open meadow, dressed (drawn only, seeded by the map): now and then a clump of trees on a cell
+ * of open ground with nothing built on or beside it, so the lawn between things is a meadow and not
+ * an empty plane (round six: the far zoom was mostly bare lawn). The flowers at their feet are the
+ * island's meadow now (art/land). Building on or beside a clump's cell clears it.
+ */
+function meadowDressing(park: ParkState, tint: EntityView['tint']): EntityView[] {
+  const { chance, trees, palmShare } = PLAN_LOOK.meadowDressing
+  const taken = builtCells(park)
   const out: EntityView[] = []
   park.terrain.forEach((t, i) => {
     const cell = i as SiteCell
@@ -342,11 +332,6 @@ function meadowDressing(park: ParkState, tint: EntityView['tint']): EntityView[]
       const scale = treeSize(rng.next())
       out.push(entity(`meadow:${cell}:tree:${k}`, rng.next() < palmShare ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: treeVariant(rng.next(), k) }))
     }
-    for (let k = 0; k < flowers; k++) {
-      const x = c.x + (rng.next() - 0.5) * M * 0.8
-      const z = c.z + (rng.next() - 0.5) * M * 0.8
-      out.push(entity(`meadow:${cell}:flower:${k}`, k === 0 ? 'plant.heliconia' : 'plant.rosette', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, tint, variant: k === 0 ? 0 : Math.floor(rng.next() * 4) }))
-    }
   })
   return out
 }
@@ -362,7 +347,6 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   const height = SITE.height * M
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
-  out.push(...surroundTrees(park.mapSeed, tint, park.visitorCenter === null ? null : cellX(park.visitorCenter)))
   const penOfCell = new Map(park.pens.flatMap((p) => penCells(p).map((c) => [c, p] as const)))
   const penned = new Set(penOfCell.keys())
   const terrainMask = terrainMasks(park)
@@ -954,6 +938,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     entities: parkEntities(park, risk),
     pens: penPlans(park, risk),
     opening: openingGround(park),
+    meadow: meadowOf(park),
     plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
     commandCenters: commandCenters(park),
     staff: allStationStaff(park),

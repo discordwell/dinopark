@@ -217,7 +217,7 @@ export interface SceneryView {
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
-  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] }
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
 }
@@ -372,6 +372,8 @@ export interface BuilderView {
   readonly pens: readonly PenPlan[]
   /** The ground the view opens on, in world metres: the outline of what stands and the open ground beside it. */
   readonly opening: GroundBox | GroundOutline
+  /** Where the island's meadow flowers grow. */
+  readonly meadow: MeadowView
   /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
@@ -444,6 +446,12 @@ export interface GroundBox {
   readonly max: { readonly x: number; readonly z: number }
 }
 
+/** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
+export interface MeadowView {
+  readonly seed: number
+  readonly clear: readonly SiteCell[]
+}
+
 /** Ground in world metres as the corners of its outline, a convex polygon (the view frames all of it). */
 export type GroundOutline = readonly { readonly x: number; readonly z: number }[]
 
@@ -466,6 +474,8 @@ export interface ConsoleView {
   readonly pens: readonly PenPlan[]
   /** The ground the view opens on: the outline of the park and the ground round it. */
   readonly opening: GroundBox | GroundOutline
+  /** Where the island's meadow flowers grow. */
+  readonly meadow: MeadowView
   /** R39: each command center, and whether the player occupies it. */
   readonly commandCenters: readonly CommandCenterView[]
   readonly day: number

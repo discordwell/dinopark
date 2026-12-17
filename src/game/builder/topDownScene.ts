@@ -9,7 +9,7 @@ import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, M
 import { arrivals, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, PenPlan } from '../../contract/view.ts'
+import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { createIsoCamera, fitIso, halfHeight, isoScreenAt, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
@@ -22,6 +22,7 @@ import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
+import { islandForms, meadowFlowers } from './island.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
 export interface CellMark {
@@ -60,6 +61,8 @@ export interface PlanFrame {
   readonly commandCenters?: readonly CommandCenterView[]
   /** The ground to frame: the view opens on it, and glides to it as it grows while the player has not moved the view. */
   readonly opening?: GroundBox | GroundOutline
+  /** Where the island's meadow flowers grow (art/land). */
+  readonly meadow?: MeadowView
   /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
   readonly reframe?: string
   /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
@@ -90,6 +93,8 @@ const LIGHT = PLAN_LOOK.light
 
 /** The plan draws its fences and lamps instanced too: a park lays hundreds of the same bay and post. */
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+/** The island's meadow flowers, instanced by asset and variant; the coast is one mesh. */
+const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
 
 /** A press that draws (R85: the walk tool in hand) instead of panning: whether one does now, and the cells it crosses. */
@@ -110,11 +115,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const movingRoot = new Group()
   root.add(stillRoot, movingRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
-  // The far woods round the site: one batch for all of them (a patch wider than the world), and no
-  // projected shadow, which would cost as many triangles again for trees at the window's edge.
-  const woodsRoot = new Group()
-  root.add(woodsRoot)
-  const woods = createEntityLayer(woodsRoot, { shareStill: true, patchMetres: PLAN_LOOK.farWoodsPatchMetres })
+  // The island (art/land): the coast round the site and the meadow's flowers, one batch for all of them
+  // (a patch wider than the world) and no projected shadow; the coast is one mesh and casts none.
+  const islandRoot = new Group()
+  root.add(islandRoot)
+  const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
   const movers = createEntityLayer(movingRoot)
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
@@ -127,11 +132,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const sun = new DirectionalLight(LIGHT.sun, LIGHT.sunIntensity)
   sun.position.set(...LIGHT.sunFrom)
   root.add(sky, sun)
-  // No fog and no horizon: beyond the site is the same plain ground to the window's edge.
+  // No fog and no horizon: beyond the island's coast is the sea to the window's edge.
   const fog = stage.scene.fog
   stage.scene.fog = null
   const background = stage.scene.background
-  stage.scene.background = new Color(PLAN_COLOUR.surround)
+  stage.scene.background = new Color(PLAN_COLOUR.sea)
 
   const camera = createIsoCamera()
   stage.useCamera(camera)
@@ -159,18 +164,28 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   // Flat ground is all top: the look prints tops at full ink, unlit.
   const ink = (colour: string) => own(new MeshBasicMaterial({ color: colour }))
 
-  // Beyond the site: plainer ground out past any window's edge. The site's meadow is the look's own lawn (ground.park).
-  const surround = new Mesh(flat(W * 12, D * 12), ink(PLAN_COLOUR.surround))
-  surround.position.set(W / 2, -0.3, D / 2)
-  root.add(surround)
-  // The site's edge and the way in (wayIn.ts), drawn only: made again when the hall moves.
-  let verge: { hall: string; entities: EntityView[] } | null = null
-  const vergeOf = (entities: readonly EntityView[]): readonly EntityView[] => {
+  // The site's edge, the way in and the coast (wayIn.ts), drawn only: made again when the hall moves. The
+  // coast goes in the island's layer, the rest with the park's still scenery.
+  let verge: { hall: string; entities: EntityView[]; coast: EntityView[] } | null = null
+  const vergeOf = (entities: readonly EntityView[]) => {
     const hall = hallOf(entities)
     const key = hall ? `${hall.at.x},${hall.at.z},${hall.scale}` : ''
-    if (verge?.hall !== key) verge = { hall: key, entities: wayIn(site, hall) }
-    return verge.entities
+    if (verge?.hall !== key) {
+      const pieces = wayIn(site, hall)
+      verge = { hall: key, entities: pieces.filter((e) => e.asset !== 'ground.coast'), coast: pieces.filter((e) => e.asset === 'ground.coast') }
+    }
+    return verge
   }
+  // The meadow's flowers, laid again only when what is built changes.
+  let flowers: { key: string; entities: EntityView[] } | null = null
+  const flowersOf = (meadow: MeadowView | undefined): EntityView[] => {
+    if (!meadow) return []
+    const key = `${meadow.seed}:${meadow.clear.join(',')}`
+    if (flowers?.key !== key) flowers = { key, entities: meadowFlowers(site, meadow) }
+    return flowers.entities
+  }
+  // The terrain's shores and forest edges, formed again only when the still scenery changes.
+  let formed: { key: string; entities: EntityView[] } = { key: '', entities: [] }
 
   const markGroup = new Group()
   root.add(markGroup)
@@ -427,8 +442,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false }) {
+    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false }) {
       time += seconds
+      // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
+      shop.setLights({ time })
       pointer.light(pointing)
       const hall = hallOf(entities)
       if (opening) frameOn(opening, firstFrame ? hall : null, reframe)
@@ -450,13 +467,14 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
       const { still, moving } = splitStill(shown)
-      const far = still.filter((e) => e.key.startsWith('surround:'))
-      const near = far.length > 0 ? still.filter((e) => !e.key.startsWith('surround:')) : still
-      layer.sync([...near, ...vergeOf(entities)])
-      woods.sync(far)
+      const near = still
+      const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
+      if (stillKey !== formed.key) formed = { key: stillKey, entities: islandForms(near) }
+      const ring = vergeOf(entities)
+      layer.sync([...formed.entities, ...ring.entities])
+      island.sync([...ring.coast, ...flowersOf(meadow)])
       movers.sync(moving)
       const crowdChanged = drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
-      const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
@@ -503,7 +521,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         pass?.dispose()
       }
       layer.dispose()
-      woods.dispose()
+      island.dispose()
       movers.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()

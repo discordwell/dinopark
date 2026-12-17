@@ -24,7 +24,7 @@ import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
 import { checkCommand } from '../park/commands.ts'
-import { advanceWhy, builderView, commandAt, drawnWalk, gateSide, penNumber, penPrice, runTo, surroundTrees, walkMasks } from './builderView.ts'
+import { advanceWhy, builderView, commandAt, drawnWalk, gateSide, penNumber, penPrice, runTo, walkMasks } from './builderView.ts'
 import { allPenFacts, defectRoll, gapBetween, watchedPens } from '../park/facts.ts'
 import { seatLines } from './advisor.ts'
 import { consoleView } from './consoleView.ts'
@@ -569,17 +569,3 @@ describe('the console view', () => {
 
 })
 
-describe('the site\'s verge (art/ingame)', () => {
-  test('the woods leave the verge\'s ring clear, and nothing stands before its opening by the visitor center', () => {
-    const gate = 10
-    const trees = surroundTrees(7, 'none', gate)
-    expect(trees.length).toBeGreaterThan(50)
-    for (const t of trees) {
-      const i = Math.floor(t.at.x / CELL_WORLD_METRES)
-      const j = Math.floor(t.at.z / CELL_WORLD_METRES)
-      const ring = Math.max(-i, i - SITE.width + 1, -j, j - SITE.height + 1)
-      expect(ring, `${t.key}`).toBeGreaterThan(1)
-      if (j >= SITE.height) expect(i === gate || i === gate + 1, `${t.key} before the opening`).toBe(false)
-    }
-  })
-})
