@@ -152,7 +152,8 @@ export interface MarksNow {
  * or a dry trigger, the detail for BREACH_HUD.detailSeconds only when a member is lost (R80: a
  * stranger tied every face that showed to the death before it), that one outlined. The claw's man
  * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
- * shout in the opening). Presentation state only, kept from the frames; the first frame raises nothing.
+ * shout in the opening). A row that first appears (the roll call at the map) is no loss. Presentation
+ * state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
   let ammoLeft = 0
@@ -172,7 +173,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
       if (lastStates !== null) {
-        const now = new Set([...states].filter(([m, s]) => lost(s) && !lost(lastStates!.get(m))).map(([m]) => m))
+        const now = new Set([...states].filter(([m, s]) => lost(s) && lastStates!.has(m) && !lost(lastStates!.get(m))).map(([m]) => m))
         if (now.size > 0) {
           changed = now
           membersLeft = BREACH_HUD.detailSeconds
