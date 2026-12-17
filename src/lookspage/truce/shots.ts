@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { driveBuild, root } from '../../../tools/drive.ts'
-import { ranges, stampTimes } from './views.ts'
+import { ranges, slowTimes, stampTimes } from './views.ts'
 
 const dir = join(root, 'shots/truce')
 await mkdir(dir, { recursive: true })
@@ -14,7 +14,7 @@ await driveBuild(600, async (page, url) => {
     await page.goto(url('look-truce.html?view=' + view))
     await page.waitForFunction(() => window.__viewerReady)
     for (const m of distances) {
-      const shots = view === 'stamp' ? stampTimes.map(t => ({ clip: 'attack', t })) : [
+      const shots = view === 'stamp' || view === 'slow' ? (view === 'slow' ? slowTimes : stampTimes).map(t => ({ clip: 'attack', t })) : [
         { clip: 'eat', t: view === 'compy' ? 0.35 : view === 'velociraptor' ? 1.14 : 2.6 },
         { clip: 'idle', t: 1.14 }, { clip: 'warn', t: 1.14 },
       ]

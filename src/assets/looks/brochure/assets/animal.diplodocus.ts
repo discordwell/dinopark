@@ -163,6 +163,8 @@ export default define('animal.diplodocus', (press) => {
   const arch = [0.98, 0.95, 0.78, 0.51, 0.16, -0.26, -0.67, -1.1, -1.15, -0.64, -0.2]
   const stoop = [1.15, 1.08, 0.8, -0.025, -0.59, -1.14, -1.41, -1.4, -1.08, -0.45, -0.1]
   const hook = [0.8, 1.05, 1.06, 0.56, -0.36, -1.14, -1.4, -1.36, -1.04, -0.56, 0]
+  const rearHip = -1.95
+  const brace = [0.73, 0.65, 0.54, 0.39, 0.26, 0.16, 0.04, -0.06, -0.18, -0.31, -0.34]
   return animal(press, {
     trunk,
     neck,
@@ -172,14 +174,29 @@ export default define('animal.diplodocus', (press) => {
     withers: [0, 0, 2.41],
     poll: [0, 0, 0],
     rump: [0, 0, -3.12],
-    rear: { x: 1.08, y: 3.67, z: -1.95, width: 0.759 },
+    rear: { x: 1.08, y: 3.67, z: rearHip, width: 0.759 },
     front: { x: 0.942, y: 3.24, z: 1.88, width: 0.634 },
     skin: lagoon,
     sock: deep,
     periods: [2.35, 1.37, 4.3],
     charge: true,
     warn: 4.2,
-    pose({ clip, time, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+    stamp: press.night,
+    pose({ clip, time, cycle, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+      if (clip === 'attack' && press.night) {
+        // Rock about the rear axle. Sink into the loaded legs before
+        // lifting, then let the neck and tail counter the rising chest.
+        const load = Math.sin(Math.PI * Math.min(1, cycle / 0.24)) ** 2
+        const pitch = 0.405 * hit
+        trunk.rotation.set(-pitch, 0, 0)
+        trunk.position.set(0, 3.67 - 0.16 * load - rearHip * Math.sin(pitch),
+          rearHip * (1 - Math.cos(pitch)) - 0.47 * hit)
+        const end = crane(neck, i => browse[i]! * (1 - hit) + brace[i]! * hit - pitch, () => 0)
+        head.position.copy(end)
+        head.rotation.set(pitch + 0.12 + 0.25 * hit, 0, 0)
+        whip(tail, i => 0.26 - 0.046 * i - 0.58 * pitch, i => 0.024 * i * hit)
+        return
+      }
       if (clip === 'warn') {
         const down = ease(time / 0.85)
         trunk.rotation.set(0, 0, 0)

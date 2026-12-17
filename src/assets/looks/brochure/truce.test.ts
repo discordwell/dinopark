@@ -74,3 +74,35 @@ for (const name of ['animal.compy', 'animal.gallimimus', 'animal.stegosaurus',
     a.dispose()
   })
 }
+
+it('rears onto two fixed hind feet, then stamps on the final tick and holds', () => {
+  const a = make('animal.diplodocus')
+  const feet = a.root.getObjectByName('feet') as InstancedMesh
+  const sole = feet.geometry.getAttribute('position')
+  function sample(t: number) {
+    a.setPose('attack', t)
+    a.root.updateMatrixWorld(true)
+    return Array.from({ length: 4 }, (_, i) => {
+      const matrix = new Matrix4(), p = new Vector3()
+      feet.getMatrixAt(i, matrix)
+      matrix.premultiply(feet.matrixWorld)
+      let y = Infinity
+      for (let j = 0; j < sole.count; j++) y = Math.min(y, p.fromBufferAttribute(sole, j).applyMatrix4(matrix).y)
+      return { matrix, y }
+    })
+  }
+  expect(a.clipLength('attack')).toBe(0.6)
+  const start = sample(0)
+  for (let tick = 0; tick <= 18; tick++) {
+    const feet = sample(tick / 30)
+    expect(feet.slice(0, 2)).toEqual(start.slice(0, 2))
+    for (const foot of feet.slice(2)) {
+      if (tick >= 8 && tick <= 10) expect(foot.y).toBeGreaterThan(1.65)
+      if (tick >= 2 && tick < 18) expect(foot.y).toBeGreaterThan(0)
+      if (tick === 18) expect(foot.y).toBeCloseTo(0, 5)
+    }
+  }
+  expect(sample(3)).toEqual(start)
+  expect(sample(0.3)[2]!.y).toBeGreaterThan(1.65)
+  a.dispose()
+})

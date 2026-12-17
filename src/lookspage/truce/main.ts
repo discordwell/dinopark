@@ -10,7 +10,7 @@ import { ranges, type View } from './views.ts'
 const params = new URLSearchParams(location.search)
 const view = (params.get('view') ?? 'compy') as View
 let range = Number(params.get('m') ?? ranges[view][1])
-const stamp = view === 'stamp'
+const stamp = view === 'stamp' || view === 'slow'
 let clip = params.get('clip') ?? (stamp ? 'attack' : 'warn')
 let time = Number(params.get('t') ?? (stamp ? 0.32 : 1.14))
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true })
@@ -49,17 +49,17 @@ scene.add(pack?.root ?? actors[0]!.root)
 
 function expose() {
   camera.position.set(0, PLAYER.eyeHeight, range)
-  const target = view === 'diplodocus' || (stamp && range > 6) ? 4.35 : stamp ? 0.94 : PLAYER.eyeHeight
+  const target = view === 'diplodocus' || (stamp && range > 6) ? 4.35 : stamp ? 0.69 : PLAYER.eyeHeight
   camera.lookAt(0, target, 0)
   actors.forEach((actor, i) => {
     const p = actor.root.position
     const x = offsets[i]!
     p.set(x, 0, range - Math.sqrt(range * range - x * x))
     const bearing = Math.atan2(-p.x, range - p.z)
-    actor.root.rotation.y = bearing + (stamp ? (range > 6 ? 1.25 : 0.28) : clip === 'eat' ? Math.PI / 2 : 0)
+    actor.root.rotation.y = bearing + (stamp ? (range > 6 ? 1.43 : 0.28) : clip === 'eat' ? Math.PI / 2 : 0)
     // On the old rig use the moving warning the view selected in stalk.
     const pose = clip === 'warn' && !actor.clips.includes('warn') ? 'walk' : clip
-    actor.setPose(pose, time + (pose === 'eat' || pose === 'idle' ? i * 0.19 : 0))
+    actor.setPose(pose, (view === 'slow' ? time / 2 : time) + (pose === 'eat' || pose === 'idle' ? i * 0.19 : 0))
   })
   pack?.update()
   print.render(scene, camera)

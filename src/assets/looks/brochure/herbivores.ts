@@ -48,6 +48,7 @@ interface Leg {
 interface Frame {
   clip: string
   time: number
+  cycle: number
   phase: number
   moving: boolean
   run: boolean
@@ -80,6 +81,7 @@ interface Animal {
   periods: [walk: number, run: number, speed: number]
   charge?: boolean
   swing?: boolean
+  stamp?: boolean
   warn: number
   pose(frame: Frame): void
 }
@@ -203,7 +205,7 @@ export function animal(press: Press, spec: Animal) {
     idle: 4.6,
     walk,
     run: runPeriod,
-    attack: spec.swing ? 0.6 : 1.3,
+    attack: spec.swing || spec.stamp ? 0.6 : 1.3,
     roar: 2,
     death: spec.height > 3 ? 2.9 : 1.64,
     eat: 5.2,
@@ -230,16 +232,22 @@ export function animal(press: Press, spec: Animal) {
     const running = clip === 'run' || clip === 'charge',
       moving = running || clip === 'walk'
     const duration = lengths[clip] ?? 4
-    // firstPersonView supplies remaining seconds for the swing and the charge.
+    // Only the tail swing and the charge count down. Stamp is a
+    // one-shot in elapsed seconds, held at contact on overshoot.
+    const stamping = spec.stamp && clip === 'attack'
     const elapsed = clip === 'charge' || (spec.swing && clip === 'attack') ? duration - time : time
     const cycle =
-      clip === 'death' ? clamp(time / duration) : elapsed / duration - Math.floor(elapsed / duration)
+      clip === 'death' || stamping ? clamp(time / duration) : elapsed / duration - Math.floor(elapsed / duration)
     const phase = tau * cycle,
       wave = Math.sin(phase),
       pulse = Math.sin(phase * 2)
     const alert = clip === 'roar' ? 0.87 - 0.13 * Math.cos(phase) : 0
     const eat = clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
-    const hit = clip === 'attack' ? (spec.swing ? ease(1 - time / duration) : Math.sin(phase / 2) ** 6) : 0
+    // Push off after loading the hindquarters, then accelerate all
+    // the way to contact. An eased landing reads as a careful step.
+    const hit = stamping
+      ? cycle < 0.5 ? ease((cycle - 0.08) / 0.42) : 1 - (2 * cycle - 1) ** 2
+      : clip === 'attack' ? (spec.swing ? ease(1 - time / duration) : Math.sin(phase / 2) ** 6) : 0
     const fall = clip === 'death' ? ease(cycle / 0.88) : 0
     const dazed = clip === 'stunned' ? 0.87 + wave * 0.05 + Math.sin(phase * 7) * 0.03 : 0
     const h = spec.height
@@ -260,6 +268,7 @@ export function animal(press: Press, spec: Animal) {
     spec.pose({
       clip,
       time,
+      cycle,
       moving,
       run: running,
       phase,
@@ -297,6 +306,12 @@ export function animal(press: Press, spec: Animal) {
         sole + (moving ? lift * height * (running ? 0.26 : 0.127) : 0),
         leg.z + reach + (front ? 1 : -1) * height * fall * 0.24,
       )
+      if (stamping && front) {
+        // Fold the wrists on ascent and reach forward as the shoulders
+        // descend. The hind soles keep their original contact points.
+        ankle.y += 1.96 * hit
+        ankle.z -= hit * (0.4 + 0.31 * wave)
+      }
       if (spec.swing && clip === 'attack') {
         // Pivot in two diagonal steps. While one pair takes its step the
         // other stays at a fixed angle in the world, countering body yaw.
@@ -317,7 +332,7 @@ export function animal(press: Press, spec: Animal) {
       }
       link(0, hip, joint)
       link(1, joint, ankle)
-      rotation.setFromAxisAngle(lateral, moving ? 0.29 * lift : 0)
+      rotation.setFromAxisAngle(lateral, moving ? 0.29 * lift : stamping && front ? 0.26 * hit : 0)
       ankle.sub(direction.set(0, sole, 0).applyQuaternion(rotation))
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
