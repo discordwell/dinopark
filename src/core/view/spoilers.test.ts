@@ -1,0 +1,110 @@
+/**
+ * R31, R32, R37: before the breach the player has no body, nothing says a first-person game exists,
+ * and no member of the detail is named. Plays whole scripted runs of every persona to the breach and
+ * holds every string the view models, the help line and the saved-run line give on the way (with
+ * each builder tool in hand over a spread of cells, and the rebuild between days), and the text of
+ * index.html, against src/core/view/spoilers.ts and the roster.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import type { GameEvent, GameState } from '../../contract/game.ts'
+import type { ScreenUi } from '../../contract/view.ts'
+import { advanceGame, newGame } from '../game.ts'
+import { ROSTER } from '../data/risk.ts'
+import { cellAt, seedOf } from '../ids.ts'
+import { whereSaved } from '../save.ts'
+import { PERSONAS, type Persona } from '../scripted/personas.ts'
+import { scriptedInput } from '../scripted/run.ts'
+import { helpLine } from './help.ts'
+import { IDLE_UI, screenOf, viewOf } from './screen.ts'
+import { spoilersIn } from './spoilers.ts'
+
+/** R37: any member of the detail by name. */
+const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`)
+
+/** Fields that name an asset, a clip, a sound or a draw key: identifiers, never shown as text. */
+const NOT_TEXT = new Set(['key', 'asset', 'clip', 'sound', 'terrain', 'tint', 'lighting'])
+
+function stringsIn(value: unknown, out: Set<string>): void {
+  if (typeof value === 'string') out.add(value)
+  else if (Array.isArray(value)) for (const v of value) stringsIn(v, out)
+  else if (value !== null && typeof value === 'object') for (const [k, v] of Object.entries(value)) if (!NOT_TEXT.has(k)) stringsIn(v, out)
+}
+
+/** Cells a tool is held over: a grid across the site, so ghosts land on pens, the walk, water and open ground. */
+const PROBE_CELLS = Array.from({ length: 6 * 5 }, (_, i) => cellAt(2 + (i % 6) * 5, 1 + Math.floor(i / 6) * 4)).filter((c) => c !== null)
+
+/** The UIs a screen can be in for this state: at rest, each palette tool over each probe cell, the rebuild. */
+function uisFor(state: GameState): ScreenUi[] {
+  const uis: ScreenUi[] = [IDLE_UI]
+  if (state.act === 'operations' && state.ops.phase.phase === 'betweenDays') uis.push({ ...IDLE_UI, rebuilding: true })
+  const builder = uis.flatMap((ui) => {
+    const view = viewOf(state, ui, [])
+    return view.screen === 'builder' ? [{ ui, view: view.view }] : []
+  })
+  for (const { ui, view } of builder) {
+    for (const entry of view.palette) for (const hover of PROBE_CELLS) uis.push({ ...ui, cursor: { ...ui.cursor, tool: entry.tool, hover, showRegulation: true } })
+  }
+  return uis
+}
+
+/** Every string shown before the breach in one persona's run, with where it was first seen. */
+function preBreachText(persona: Persona, seed: number): { readonly text: Map<string, string>; readonly firstPerson: string[] } {
+  const text = new Map<string, string>()
+  const firstPerson: string[] = []
+  let state: GameState = newGame(seedOf(seed))
+  let events: readonly GameEvent[] = []
+  let lastAct = ''
+  let lastPhase = ''
+  for (let i = 0; i < 400_000 && state.act !== 'breach' && state.act !== 'ending'; i++) {
+    // A new act, day or siren, or a pen or a viewing point more: hold every tool over the site again.
+    const phase = state.act === 'operations' ? `${state.ops.day}:${state.ops.phase.phase}:${state.ops.alarms.length}` : `${state.park.pens.length}:${state.park.views.length}`
+    const look = state.act !== lastAct || phase !== lastPhase || events.length > 0 || state.act !== 'operations'
+    if (look) {
+      const at = `${persona} seed ${seed}, ${state.act} input ${i}`
+      const uis = state.act !== lastAct || phase !== lastPhase ? uisFor(state) : [IDLE_UI]
+      for (const ui of uis) {
+        if (screenOf(state, ui) === 'firstPerson') firstPerson.push(at)
+        const found = new Set<string>([helpLine(state, ui), helpLine(state, ui, 'touch'), whereSaved(state)])
+        stringsIn(viewOf(state, ui, events), found)
+        for (const s of found) if (!text.has(s)) text.set(s, at)
+      }
+    }
+    lastAct = state.act
+    lastPhase = phase
+    const next = advanceGame(state, scriptedInput(state, persona))
+    if (!next.ok) throw new Error(`${persona} seed ${seed} in ${state.act} refused: ${JSON.stringify(next.refusal)}`)
+    state = next.state
+    events = next.events
+  }
+  expect(state.act).toBe('breach')
+  return { text, firstPerson }
+}
+
+describe('R31, R32: nothing before the breach gives the second half away', () => {
+  // On seed 1 the careful park misses its first bell and bridges; on seed 3 it misses twice and is sold.
+  for (const [persona, seed] of [...PERSONAS.map((p) => [p, 1] as const), ['careful', 3] as const]) {
+    it(`${persona} on seed ${seed}: no first-person screen and no spoiler in any view or help line`, () => {
+      const { text, firstPerson } = preBreachText(persona, seed)
+      const leaks = [...text].flatMap(([s, at]) => (spoilersIn(s).length > 0 ? [`${at}: ${JSON.stringify(s)} has ${spoilersIn(s).join(', ')}`] : []))
+      const names = [...text].flatMap(([s, at]) => (NAMED.test(s) ? [`${at}: ${JSON.stringify(s)}`] : []))
+      expect({ firstPerson: firstPerson.slice(0, 3), leaks, names: names.slice(0, 5) }).toEqual({ firstPerson: [], leaks: [], names: [] })
+      expect(text.size).toBeGreaterThan(50)
+    }, 240_000)
+  }
+
+  it('index.html: the title, the loading line and the page itself', () => {
+    const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8')
+    expect(spoilersIn(html)).toEqual([])
+    expect(html).toMatch(/<title>[^<]+<\/title>/)
+  })
+
+  it('the list catches what it is for', () => {
+    expect(spoilersIn("Click 'Walk into the demo pen' to see your animal up close.")).toEqual(['walk into'])
+    expect(spoilersIn('W A S D to walk, the mouse to look')).toEqual(['w a s d', 'mouse to look'])
+    expect(spoilersIn('Opening day is still yours to attend.')).toEqual(['to attend'])
+    expect(spoilersIn('You cannot lay the guest walk in the seed round.')).toEqual([])
+    expect(NAMED.test('Escort duty takes Dana off the rota.')).toBe(true)
+    expect(NAMED.test('Investors pay for seeing your most dangerous animal up close.')).toBe(false)
+  })
+})
