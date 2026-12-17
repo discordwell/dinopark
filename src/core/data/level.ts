@@ -52,12 +52,10 @@ export const ESTIMATE = {
   cellsPerStationStop: 28,
 } as const
 
-/** r78, r79 */
+/** r78, r79. A loose fodder exhibit's packs are its species' `packsWhenLoose` (table 3.5, src/core/data/species.ts). */
 export const PACK_SPAWNS = {
   labPacks: 2,
   valuationPerCrowdPackM: 150,
-  packsPerLooseDilophosaurus: 1,
-  packsPerLooseVelociraptor: 2,
   riskPerHuntingPack: 20,
   perIncident: 1,
 } as const

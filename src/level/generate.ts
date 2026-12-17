@@ -354,7 +354,7 @@ function cheapestOrder(
 }
 
 /** Table 3.7's estimate in minutes. */
-export function estimateMinutes(tourCells: number, packs: number, relays: number): number {
+function estimateMinutes(tourCells: number, packs: number, relays: number): number {
   const e = ESTIMATE
   return e.scale * (e.opening + e.perCell * tourCells + e.perPack * packs + e.perRelay * relays + (e.perStationStop * tourCells) / e.cellsPerStationStop)
 }

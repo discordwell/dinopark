@@ -15,7 +15,7 @@ import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
-import { networkCells, occupancy, penFacts } from '../core/park/facts.ts'
+import { gapBetween, networkCells, occupancy, penFacts } from '../core/park/facts.ts'
 import { buildingCells, neighbours, penCells } from '../core/park/footprint.ts'
 
 // ---------------------------------------------------------------- cell facts shared with the generator
@@ -83,13 +83,25 @@ export const relayCellOf = (view: Pick<ViewState, 'kind' | 'cells'>): SiteCell =
   return cell
 }
 
-/** The pen cell just inside a pen's gate (r13 puts the gate on the fence, facing the walk). */
+/**
+ * The gate as a step through the fence: the pen cell just inside it and the cell outside (r13 puts
+ * the gate on the fence, facing the walk). A gate cannot open into a glass tunnel, which is a closed
+ * tube; then the gate moves to the nearest fence step that does not.
+ */
 export function gateInside(park: ParkState, pen: ParkState['pens'][number]): Door {
-  const outside = penFacts(park, { acts: [] }, pen).gate
-  const cells = new Set(penCells(pen))
-  const inside = neighbours(outside).filter((c) => cells.has(c)).sort((a, b) => a - b)[0]
-  if (inside === undefined) throw new Error(`level: pen ${pen.id}'s gate is not beside it`)
-  return { inside, outside }
+  const gate = penFacts(park, { acts: [] }, pen).gate
+  const cells = penCells(pen)
+  const own = new Set(cells)
+  const glass = new Set(park.views.flatMap((v) => (v.kind === 'glass' ? v.cells : [])))
+  const steps: Door[] = []
+  for (const inside of cells) {
+    if (glass.has(inside)) continue
+    for (const outside of neighbours(inside)) if (!own.has(outside)) steps.push({ inside, outside })
+  }
+  const far = (d: Door): number => gapBetween([d.outside], [gate])
+  const door = steps.sort((a, b) => far(a) - far(b) || a.outside - b.outside || a.inside - b.inside)[0]
+  if (!door) throw new Error(`level: pen ${pen.id} has no fence cell for a gate`)
+  return door
 }
 
 // ---------------------------------------------------------------- the world layer
