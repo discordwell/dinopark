@@ -61,6 +61,10 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
       })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
     }
+    if (asset === 'platform.deck') {
+      await show({ asset, angle: '4', inside: '1', t: '0' })
+      await shoot(join(dir, '6-on-deck.png'))
+    }
     if (asset === 'bunker.interior') {
       await show({ asset, angle: '5', inside: '1', clip: 'breached', t: '1' })
       await shoot(join(dir, '6-inside-breach.png'))
