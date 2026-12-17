@@ -197,13 +197,18 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   }
 
   // Park vehicles and stores are solid cover. The breach draws them at the centre of these boxes.
-  const cover = (asset: 'prop.jeep', cell: SiteCell, dx: number, dz: number): void => {
+  const cover = (asset: 'prop.jeep' | 'prop.crate', cell: SiteCell, dx: number, dz: number): void => {
     const at = cellCentreWorld(cell, m)
     const [w, , d] = assetSpec(asset).size
     const x = at.x + dx * m, z = at.z + dz * m
     box(`${asset}:${cell}`, { x: x - w/2, z: z - d/2 }, { x: x + w/2, z: z + d/2 }, true)
   }
-  for (const station of park.stations) cover('prop.jeep', station, -.28, 0)
+  for (const station of park.stations) {
+    cover('prop.jeep', station, -.28, 0)
+    cover('prop.crate', station, .23, -.19)
+  }
+  // A station can occupy the lab approach. Its case already supplies that cell.
+  if (!park.stations.includes(doors.lab.outside)) cover('prop.crate', doors.lab.outside, .29, .29)
 
   // Glass tunnels are tubes open only where the walk steps through them; r69: held pens are fenced
   // except at the gate.
