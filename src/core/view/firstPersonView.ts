@@ -145,8 +145,8 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
       if (edge === gateEdge) {
         out.push(entity(`pen:${pen.id}:debris`, 'prop.debris', point(alongX, gateAlong + gateWidth / 2, fixed), { facing }))
       }
-      // Every other cell of the edge keeps a displaced bay; the rest is gone.
-      for (let i = 0; i < side; i += 2) {
+      // Each cell of the edge keeps a displaced bay with its alarm lamp; the rest is down. No collider stands here (r69).
+      for (let i = 0; i < side; i++) {
         out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))
       }
       continue

@@ -86,6 +86,8 @@ export const DRESSING = {
   penTreeChance: 0.22,
   penPlants: 2,
   bankPlants: 2,
+  /** Chance a meadow cell inside a loose animal's territory (r70) has wreckage lying on it. */
+  wreckageChance: 0.35,
 } as const
 
 /** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */
