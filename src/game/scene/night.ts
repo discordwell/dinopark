@@ -19,7 +19,7 @@
 import * as T from 'three'
 import { lookStock, type Light } from '../../assets/looks/brochure/index.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { ASSET_LIGHTS, NIGHT_PRINT, WET_GROUND } from '../../core/data/look.ts'
+import { ASSET_LIGHTS, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 
@@ -33,6 +33,8 @@ export interface NightLight {
   apply(root: T.Object3D, asset: string): void
   /** This frame's lamps (the brief lights first, then the lit lamps and the lights the scenery carries nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
   frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number): void
+  /** The lights the scenery carries (ASSET_LIGHTS), in the world. */
+  readonly carried: readonly Light[]
   dispose(): void
 }
 
@@ -70,11 +72,12 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     const kind: Kind = {
       lit,
       wet: lit && asset in WET_GROUND ? WET_GROUND[asset as keyof typeof WET_GROUND] : 0,
+      reflect: lit && asset in REFLECTIVE ? REFLECTIVE[asset as keyof typeof REFLECTIVE] : 0,
       added: material.blending === T.AdditiveBlending,
       // Ground lies flat under the eye: snapping it would open cracks between tiles.
       snap: !asset.startsWith('ground.'),
     }
-    const key = `${material.uuid}:${kind.wet}:${kind.snap}`
+    const key = `${material.uuid}:${kind.wet}:${kind.reflect}:${kind.snap}`
     const done = patched.get(key)
     if (done) return done
     const copy = material.clone()
@@ -88,6 +91,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
 
   const lights: Light[] = []
   return {
+    carried,
     apply(root, asset) {
       root.traverse((node) => {
         if ((node as T.Light).isLight) node.visible = false
@@ -123,6 +127,8 @@ interface Kind {
   readonly lit: boolean
   /** How wet a ground is, 0 for dry. */
   readonly wet: number
+  /** How much of the eye's light a surface sends straight back whichever way it faces (reflective paint), 0 for none. */
+  readonly reflect: number
   /** Drawn by adding light: the fog takes it away instead of turning it to mist. */
   readonly added: boolean
   readonly snap: boolean
@@ -132,16 +138,17 @@ interface Kind {
 function print(material: T.Material, kind: Kind, uniforms: Uniforms): void {
   const own = material.onBeforeCompile
   const ownKey = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => `${ownKey}|night:${kind.lit ? 'lit' : 'basic'}:${kind.wet > 0}:${kind.added}:${kind.snap}`
+  material.customProgramCacheKey = () => `${ownKey}|night:${kind.lit ? 'lit' : 'basic'}:${kind.wet > 0}:${kind.reflect > 0}:${kind.added}:${kind.snap}`
   ;(material as T.Material & { fog: boolean }).fog = false
   material.onBeforeCompile = (shader, renderer) => {
     own.call(material, shader, renderer)
-    Object.assign(shader.uniforms, uniforms, { lookWet: { value: kind.wet } })
+    Object.assign(shader.uniforms, uniforms, { lookWet: { value: kind.wet }, lookReflect: { value: kind.reflect } })
     shader.defines = {
       ...shader.defines,
       LOOK_LAMPS: P.lamp.slots,
       ...(kind.lit ? { LOOK_LIT: 1 } : {}),
       ...(kind.wet > 0 ? { LOOK_WET: 1 } : {}),
+      ...(kind.reflect > 0 ? { LOOK_REFLECT: 1 } : {}),
       ...(kind.added ? { LOOK_ADDED: 1 } : {}),
       ...(kind.snap ? { LOOK_SNAP: 1 } : {}),
     }
@@ -166,7 +173,7 @@ const SNAP = `
 const HEAD = `
 uniform vec4 lookLamps[LOOK_LAMPS];
 uniform vec2 lookViewport;
-uniform float lookTime, lookWet;
+uniform float lookTime, lookWet, lookReflect;
 uniform sampler2D lookPatina;
 varying vec3 lookView;
 vec3 lookGlow = vec3(0.);
@@ -219,7 +226,11 @@ const LIGHT = `{
       lookGlow += colour * ${f(P.glow.strength)} * abs(power) * exp(-off * (power < 0. ? ${f(P.glow.red)} : ${f(P.glow.white)})) * (1. - smoothstep(${f(P.glow.from)}, ${f(P.glow.by)}, along));
   }
   vec2 lookSpot = (gl_FragCoord.xy - .5 * lookViewport) / lookViewport.y;
-  lookLight += ${f(P.eye.power)} * exp(-dot(lookSpot, lookSpot) * ${f(P.eye.spread)}) * max(0., dot(-lookEye, lookN)) * (1. - smoothstep(${f(P.eye.from)}, ${f(P.eye.by)}, lookDistance));
+  float lookEyeLight = ${f(P.eye.power)} * exp(-dot(lookSpot, lookSpot) * ${f(P.eye.spread)}) * (1. - smoothstep(${f(P.eye.from)}, ${f(P.eye.by)}, lookDistance));
+  lookLight += lookEyeLight * max(0., dot(-lookEye, lookN));
+  #ifdef LOOK_REFLECT
+    lookLight += lookEyeLight * lookReflect;
+  #endif
   vec3 lookOut = lookBase * lookLight + lookGrey * lookRed + lookShine;
   reflectedLight.directDiffuse = sRGBTransferEOTF(vec4(lookOut, 1.)).rgb;
   reflectedLight.indirectDiffuse = vec3(0.);

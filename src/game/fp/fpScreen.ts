@@ -14,6 +14,8 @@ import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
 import { createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
+import { createKerb } from '../scene/kerb.ts'
+import { createFarPoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
 
@@ -42,10 +44,17 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const breach = scenery.key.startsWith('breach:')
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
+  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  if (points && printer) printer.over.add(points.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
   still.sync(scenery.entities)
+  const kerb = night ? createKerb(scenery.entities) : null
+  if (kerb && night) {
+    night.apply(kerb, 'kerb')
+    sceneryGroup.add(kerb)
+  }
   const reach = cullSpheres(sceneryGroup)
   const moving = createEntityLayer(movingGroup, { prepare, look })
   const held = createEntityLayer(eyeGroup, { prepare, look })
@@ -105,18 +114,26 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
       night?.frame(lamps, brief.frame(view, camera.position, time), camera.position, time)
+      if (night) points?.set(farLights(night.carried, view.lamps, view.entities), time)
       hud.draw(view, frameSeconds)
     },
     dispose() {
       hud.dispose()
       lighting?.scene.dispose()
       still.dispose()
+      if (kerb) {
+        kerb.removeFromParent()
+        kerb.geometry.dispose()
+        ;(kerb.material as T.Material).dispose()
+      }
       moving.dispose()
       held.dispose()
       eyeGroup.removeFromParent()
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()
       night?.dispose()
+      points?.object.removeFromParent()
+      points?.dispose()
       if (printer) {
         stage.setPrint(null)
         printer.dispose()
