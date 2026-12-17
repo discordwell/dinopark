@@ -139,14 +139,15 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
         ctx.stroke()
-        // R88: a stop of the man's route beyond the circle (it hid the first leg, round five's replay)
-        // shows on the circle's rim in its direction, as its own mark: the way to go from where you are.
+        // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
+        // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
         for (const stop of map.route) {
           const [sx, sy] = at(stop.x, stop.y)
           const dx = (sx - px0) * near
           const dy = (sy - py0) * near
           const d = Math.hypot(dx, dy)
-          if (d <= r) continue
+          const covered = Math.hypot(sx - cx, sy - cy) <= r
+          if (d <= r || !covered) continue
           rimMark(ctx, stop.kind, cx + (dx / d) * r, cy + (dy / d) * r, ink * F.rimShare, F.noteLine)
         }
       }
