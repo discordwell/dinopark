@@ -1,59 +1,102 @@
 import * as T from 'three'
 import type { AssetDef, Size } from '../../contract/assets.ts'
-import { animalRig, type AnimalRig } from './animal.ts'
+import { animalRig, type AnimalRig, type Weight } from './animal.ts'
 import { disposeTree } from './materials.ts'
+import { pebble } from './hide.ts'
 
-type Pose = (bones: T.Bone[], clip: string, fraction: number) => void
+export const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1)
+export const tau = Math.PI * 2
+export type Pose = (bones: T.Bone[], clip: string, u: number) => void
 
-/** Keep bind-space meshes for the life of a herd. Each instance owns its bone tree and GPU skinning palette. */
-export function specimen(name: string, size: Size, durations: Record<string, number>,
-  sculpt: (rig: AnimalRig) => { materials: T.Material[]; pose: Pose }): AssetDef {
-  function bake() {
-    const rig = animalRig()
-    const { materials, pose } = sculpt(rig)
-    const skeleton = rig.bind(materials)
-    const meshes = rig.root.children.filter(child => child instanceof T.SkinnedMesh)
-    const parents = rig.bones.map(bone => rig.bones.indexOf(bone.parent as T.Bone))
-    return { rig, skeleton, meshes, parents, pose, live: 0 }
+/** Skin weights along the bind-space spine from tail tip to bill. */
+export function vertebrae(stops: [number, number][]): Weight {
+  return (p) => {
+    for (let i = 1; i < stops.length; i++) {
+      const [z, b] = stops[i]!,
+        [last, a] = stops[i - 1]!
+      if (p.z <= z) return [a, b, smooth((p.z - last) / (z - last))]
+    }
+    const end = stops.at(-1)![1]
+    return [end, end, 0]
   }
-  let shared: ReturnType<typeof bake> | undefined
-  const clips = Object.keys(durations)
+}
+
+function specimenMaterials(gloss: boolean) {
+  const scales = pebble()
+  const materials = [
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      map: scales,
+      bumpMap: scales,
+      bumpScale: 0.018,
+      roughness: 0.66,
+    }),
+  ]
+  if (gloss) materials.push(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.36 }))
+  return materials
+}
+
+/** A shared bind mesh, with private bones and bone texture for every animal. */
+export function specimen(
+  name: string,
+  size: Size,
+  lengths: Record<string, number>,
+  sculpt: (rig: AnimalRig) => Pose | { pose: Pose; materials: T.Material[] },
+  gloss = false,
+): AssetDef {
+  function build() {
+    const rig = animalRig()
+    const result = sculpt(rig)
+    const pose = typeof result === 'function' ? result : result.pose
+    const materials = typeof result === 'function' ? specimenMaterials(gloss) : result.materials
+    const skeleton = rig.bind(materials)
+    const parents = rig.bones.map((b) => rig.bones.indexOf(b.parent as T.Bone))
+    const meshes = rig.root.children.filter((o): o is T.SkinnedMesh => o instanceof T.SkinnedMesh)
+    return { rig, skeleton, parents, meshes, pose }
+  }
+  let template: ReturnType<typeof build> | undefined
+  let live = 0
+  const clips = Object.keys(lengths)
   return {
-    name, size,
+    name,
+    size,
     make() {
-      const batch = shared ??= bake()
-      batch.live++
+      const source = (template ??= build())
       const root = new T.Group()
       root.name = name
-      const bones = batch.rig.bones.map(b => b.clone(false))
-      bones.forEach((b, i) => (bones[batch.parents[i]!] ?? root).add(b))
-      const skeleton = new T.Skeleton(bones, batch.skeleton.boneInverses)
-      for (const template of batch.meshes) {
-        const mesh = new T.SkinnedMesh(template.geometry, template.material)
-        mesh.castShadow = mesh.receiveShadow = true
-        mesh.frustumCulled = false
-        mesh.bind(skeleton, template.bindMatrix)
-        root.add(mesh)
+      const bones = source.rig.bones.map((b) => b.clone(false))
+      bones.forEach((b, i) => (bones[source.parents[i]!] ?? root).add(b))
+      const skeleton = new T.Skeleton(bones, source.skeleton.boneInverses)
+      for (const mesh of source.meshes) {
+        const copy = mesh.clone(false)
+        copy.bind(skeleton, mesh.bindMatrix)
+        root.add(copy)
       }
-      const clipLength = (clip: string) => Object.hasOwn(durations, clip) ? durations[clip]! : 0
-      const setPose = (clip: string, t: number) => {
-        if (!clipLength(clip)) clip = 'idle'
-        const phase = t / durations[clip]!
-        const once = clip === 'death' || clip === 'attack'
-        batch.pose(bones, clip, once ? T.MathUtils.clamp(phase, 0, 1) : phase - Math.floor(phase))
+      function setPose(clip: string, t: number) {
+        if (!Object.hasOwn(lengths, clip)) clip = 'idle'
+        const time = t / lengths[clip]!
+        const once = clip === 'attack' || clip === 'death'
+        source.pose(bones, clip, once ? T.MathUtils.clamp(time, 0, 1) : T.MathUtils.euclideanModulo(time, 1))
       }
+      live++
+      let disposed = false
       setPose('idle', 0)
-      let released = false
-      return { root, clips, clipLength, setPose, dispose() {
-        if (released) return
-        released = true
-        skeleton.dispose()
-        if (--batch.live === 0) {
-          disposeTree(batch.rig.root)
-          batch.skeleton.dispose()
-          shared = undefined
-        }
-      } }
+      return {
+        root,
+        clips,
+        clipLength: (clip) => (Object.hasOwn(lengths, clip) ? lengths[clip]! : 0),
+        setPose,
+        dispose() {
+          if (disposed) return
+          disposed = true
+          skeleton.dispose()
+          if (--live === 0) {
+            source.skeleton.dispose()
+            disposeTree(source.rig.root)
+            template = undefined
+          }
+        },
+      }
     },
   }
 }

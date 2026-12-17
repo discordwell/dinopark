@@ -11,13 +11,15 @@ export interface HindLegProfile {
   joints: [[number, number], [number, number], [number, number], [number, number]]
   /** Descending rings [height, longitudinal centre, half width, half length]. */
   rings: Ring[]
-  flank: string
+  flank: string | ((p: T.Vector3) => T.Color)
   footColor: string
   footScale: number
+  /** Omit individual toe scutes and use fewer radial sections on flock animals. */
+  lowDetail?: boolean
 }
 
 /** The pelvis, femur, tibia and hock share a continuous muscle envelope down to the toe pivot. */
-export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile, sides = 20, steps = 2) {
+export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile, sides = profile.lowDetail ? 10 : 20, steps = profile.lowDetail ? 1 : 2) {
   const { joint, bones, loft } = rig
   const [thighAt, kneeAt, hockAt, toeAt] = profile.joints
   const x = s * profile.hipWidth
@@ -38,7 +40,7 @@ export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLe
     legBind,
     (p) =>
       new T.Color(profile.footColor).lerp(
-        new T.Color(profile.flank),
+        typeof profile.flank === 'string' ? new T.Color(profile.flank) : profile.flank(p),
         smooth((p.y - hockAt[0] - .19 * profile.footScale) / (thighAt[0] - hockAt[0]) * 1.52),
       ),
     { leg: x, sides, steps },
@@ -56,9 +58,9 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
     p: Vec,
   ): Vec => [x + (p[0] - x) * footScale, toeAt[0] + (p[1] - .22) * footScale, toeAt[1] + (p[2] + .05) * footScale]
   const pad = (p: Vec, size: Vec, color: string, rot: Vec = [0, 0, 0], detail = 10) =>
-    oval(footPoint(p), size.map((v) => v * footScale) as Vec, color, toe, rot, 0, detail)
+    oval(footPoint(p), size.map((v) => v * footScale) as Vec, color, toe, rot, 0, profile.lowDetail ? 6 : detail)
   const digit = (points: Vec[], radii: number[], color: string, bone = toe) =>
-    sweep(points.map(footPoint), radii.map((r) => r * footScale), color, bone)
+    sweep(points.map(footPoint), radii.map((r) => r * footScale), color, bone, 1, 0, profile.lowDetail ? 5 : 7)
   pad([x, 0.18, 0.04], [0.245, 0.16, 0.31], profile.footColor)
   for (const f of [-1, 0, 1]) {
     const spread = f * 0.39,
@@ -73,7 +75,7 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
       [0.128, 0.112, 0.088, 0.054],
       profile.footColor,
     )
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < (profile.lowDetail ? 0 : 3); j++) {
       const u = (j + 1) * 0.22
       pad(
         [x + spread * u, 0.195 - 0.043 * u, 0.15 + u * (len - 0.14)],
@@ -114,6 +116,7 @@ export function plantLeg(
   target: T.Vector3,
   toePitch: number,
   hockPitch: number,
+  kneeDirection = 1,
 ) {
   const pelvis = rig.bones[hip]!
   const thigh = rig.bones[leg.thigh]!, shin = rig.bones[leg.shin]!
@@ -126,7 +129,7 @@ export function plantLeg(
   const a = shin.position.length(), b = ankle.position.length()
   const distance = T.MathUtils.clamp(axis.length(), Math.abs(a - b) + .001, a + b - .001)
   axis.normalize()
-  const pole = new T.Vector3(0, 0, 1)
+  const pole = new T.Vector3(0, 0, kneeDirection)
   pole.addScaledVector(axis, -pole.dot(axis)).normalize()
   const along = (a * a - b * b + distance * distance) / (2 * distance)
   const knee = start.clone().addScaledVector(axis, along).addScaledVector(
