@@ -4,8 +4,8 @@ import * as T from 'three'
 import type { Ring } from '../kit/animal.ts'
 import { muzzle } from '../kit/jaws.ts'
 import { runnerStep, type HindLegProfile } from '../kit/limbs.ts'
-import { stunnedPose, specimen, vertebrae } from '../kit/specimen.ts'
-import { countershade, ease, placeFoot, pulse, runnerLeg, scaleHide, tau } from '../kit/theropod.ts'
+import { specimen, vertebrae } from '../kit/specimen.ts'
+import { countershade, drapeSpine, ease, placeFoot, pulse, runnerLeg, scaleHide, tau } from '../kit/theropod.ts'
 
 const mulberry = '#a95588', cornflower = '#8077ed', buff = '#f5aac4'
 
@@ -81,6 +81,8 @@ export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
     const material = scaleHide(.0018)
     coatPattern(material, .303, 'chevrons', '#eae4ff', '#623a99')
     const tailBones = [tail, mid, tip]
+    const stunnedPose = drapeSpine({ hip, chest, neck, head, jaw, tail:tailBones },
+      { height:.151, roll:.89, pitch:1.30, turn:1.03, chin:.19, curl:-.91, slope:-.39 })
     return { materials: [material], pose(b, clip, u) {
       const p = tau * u, run = Number(clip === 'run'), idle = Number(clip === 'idle')
       const feed = Number(clip === 'eat'), dead = clip === 'death' ? ease((u - .025) / .43) : 0
@@ -111,14 +113,14 @@ export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
         b[arm]!.rotation.set(-.62 + .38 * run + s * .18 * sway - .74 * hop - .53 * feed,
           0, s * (.16 + .33 * hop + .23 * dead) + (s < 0 ? .78 * dead : 0))
       }
-      if (clip === 'stunned') stunnedPose(b,hip,chest,neck,head,jaw,tailBones,u,.16,1.11,-.38)
+      if (clip === 'stunned') stunnedPose(b, u)
       for (const leg of legs) {
         const s = leg.s, step = runnerStep(u,s,Boolean(run), run ? .40 : .62, run ? .31 : .23, run ? .185 : .083)
         placeFoot(b, hip, leg, s * (.052 + .018 * feed) * (1 - dead) + (.172 + s * .034) * dead,
           .014 + (run+walk) * step.lift + (.235 + s * .025) * hop ,
           s * .029 * (1-run-walk) + (run+walk) * step.z + .045*dazed + (.22 + s * .047) * hop + s * .046 * feed + s * .085 * dead,
           .72 * run * step.lift + .48 * hop - .08 * dead,
-          3.0 * (run+walk) * step.lift - .73*dazed - .76 * hop - .69 * dead)
+          3.0 * (run+walk) * step.lift - .73*dazed - .76 * hop - .69 * dead, s<0?3.56*dazed:0)
       }
     } }
   })

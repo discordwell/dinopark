@@ -4,8 +4,8 @@ import * as T from 'three'
 import type { Ring } from '../kit/animal.ts'
 import { runnerStep, type HindLegProfile } from '../kit/limbs.ts'
 import { muzzle, tooth } from '../kit/jaws.ts'
-import { stunnedPose, specimen, vertebrae } from '../kit/specimen.ts'
-import { countershade, ease, hideFinishes, placeFoot, pulse, runnerLeg, tau } from '../kit/theropod.ts'
+import { specimen, vertebrae } from '../kit/specimen.ts'
+import { countershade, drapeSpine, ease, hideFinishes, placeFoot, pulse, runnerLeg, tau } from '../kit/theropod.ts'
 
 const rose = '#b85e72', throat = '#f8abb5', wine = '#7d394f'
 const duration = { idle: 3.5, walk: 1.37, run: .72, attack: 1.02, leap: 1.34, eat: 2.1, roar: 2.6, stunned: 1.42, death: 1.72 }
@@ -113,6 +113,8 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
   body.build()
   coatPattern(materials[0]!, 1.81, 'crests', '#de3979', '#ffb4bd')
   const tailBones = [tail, mid, tip]
+  const stunnedPose = drapeSpine({ hip, chest, neck, head, jaw, tail:tailBones },
+    { height:.94, roll:.76, pitch:1.58, turn:.96, chin:.024, curl:1.16, slope:-.44 })
   return { materials, pose(b, clip, u) {
     const p = tau * u, run = clip === 'run', gait = run || clip === 'walk', attack = clip === 'attack'
     const active = gait || clip === 'idle' ? 1 : 0, sway = Math.sin(p) * active
@@ -140,18 +142,18 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
     }
     for (const { s, arm, forearm } of arms) {
       b[arm]!.rotation.set(-.14 - .92 * leap - .68 * strike + .22 * Number(run) + s * .17 * sway * Number(gait),
-        0, s * (.09 + .22 * strike + .42 * drop) + (s < 0 ? 1.18 * fallen : 0))
+        0, s * (.09 + .22 * strike + .42 * drop) + (s < 0 ? 1.18 * fallen - .49 * dizzy : 0))
       b[forearm]!.rotation.x = -.12 - .16 * wind + .24 * strike + .35 * fallen
     }
-    if (clip === 'stunned') stunnedPose(b,hip,chest,neck,head,jaw,tailBones,u,1.00,1.05,-.26)
-      for (const leg of legs) {
+    if (clip === 'stunned') stunnedPose(b, u)
+    for (const leg of legs) {
       const s = leg.s, step = runnerStep(u,s,Boolean(run), run ? .44 : .61,
         run ? 1.83 : 1.49, run ? 1.1 : .53)
       const lift = gait ? step.lift : 0
       placeFoot(b, hip, leg, s * .32 * (1 - drop) + (.9 + s * .27) * fallen + s*.41*dizzy,
         .079 + (1.34 + s * .15) * leap + lift + .001 * fallen + .067 * Math.max(0, kick * s),
         (1.34 + s * .28) * leap + (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen + (.14 - s*.10)*dizzy,
-        .38 * lift, .76 * lift - .76 * fallen - .19 * dizzy + .20 * strike)
+        .38 * lift, .76 * lift - .76 * fallen - .19 * dizzy + .20 * strike, s<0?1.05*dizzy:0)
     }
   } }
 })

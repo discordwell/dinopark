@@ -1,10 +1,10 @@
 import { trunk } from '../kit/trunk.ts'
 import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
-import { scaleHide } from '../kit/theropod.ts'
+import { drapeSpine, scaleHide } from '../kit/theropod.ts'
 import type { HindLegProfile } from '../kit/limbs.ts'
 import { foldOnFlank, hindLeg, plantLeg, runnerStep } from '../kit/limbs.ts'
-import { stunnedPose, smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
+import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
 export const gallimimus = specimen(
   'animal.gallimimus',
@@ -167,6 +167,8 @@ export const gallimimus = specimen(
     const material = scaleHide(.012)
     coatPattern(material, 1.9, 'saddle', '#2447a1', '#ffe9a1')
     const tailBones = [tail, tip]
+    const stunnedPose = drapeSpine({ hip, chest, neck, nape, head, jaw, tail:tailBones },
+      { height:.94, roll:.97, pitch:1.39, turn:1.13, chin:.14, curl:-.94, slope:-.61 })
     return {materials: [material], pose(bones, clip, u) {
       const a = u * tau,
         walking = clip === 'walk',
@@ -196,12 +198,12 @@ export const gallimimus = specimen(
       for (const [i, b] of arms.entries()) {
         const s = i === 0 ? -1 : 1
         bones[b]!.rotation.set(
-          -0.12 - .6 * kick + 0.24 * s * rock * Number(gait) - .89 * run + 0.35 * graze,
+          -0.12 - .6 * kick + 0.24 * s * rock * Number(gait) - .89 * run + 0.35 * graze + .55 * dazed,
           s * (0.05 + 0.17 * run),
           s * (0.11 + .07 * run + 0.31 * graze + .78 * call + .66 * kick - 0.58 * dead),
         )
       }
-      if (clip === 'stunned') stunnedPose(bones,hip,chest,neck,head,jaw,tailBones,u,1.03,1.49,-.27,nape)
+      if (clip === 'stunned') stunnedPose(bones, u)
       for (const leg of legs) {
         const step = runnerStep(u,leg.s,running,
           running ? .42 : .62, running ? 2.76 : 1.66, running ? .89 : .45)
@@ -211,7 +213,7 @@ export const gallimimus = specimen(
           0.095 + lift + (leg.s > 0 ? 1.27 * kick : 0),
           (gait ? step.z : leg.s * 0.233) + (leg.s > 0 ? 1.65 * kick : 0) + leg.s * .82 * dead - .33*dazed,
         )
-        plantLeg({ bones }, hip, leg, target, .3 * lift, .60 * lift - .55 * dead - .19*dazed)
+        plantLeg({ bones }, hip, leg, target, .3 * lift, .60 * lift - .55 * dead - .19*dazed, 1, 0, leg.s<0?.40*dazed:0)
         if (dead) foldOnFlank(bones,leg,dead)
       }
     } }
