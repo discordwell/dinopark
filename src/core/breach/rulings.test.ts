@@ -9,9 +9,9 @@ import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { FLARE, HEADLINE } from '../data/animals.ts'
-import { AMMO, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
+import { AMMO, DOOR, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { actorId, flareId, memberId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -39,6 +39,7 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     headline: startHeadline(level),
     activeFlares: [],
     walkedCells: 0,
+    doorGrace: false,
     ...over,
   }
 }
@@ -275,5 +276,69 @@ describe('R23: one hit, one member', () => {
     const r = resolveHits(one, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])
     expect(r.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), 'player'])
     expect(r.state.withYou).toEqual([memberId(0)])
+  })
+})
+
+// R30 (coordinator, 2026-12-17): an inaccurate player died within 6 to 12 seconds of stepping out of
+// the bunker, and the restart put every animal back the same way.
+describe('R30: the door is not a killing floor', () => {
+  const park = buildPark(PLANS.THRILL_SEEKER)
+  const risk = riskOf(PLANS.THRILL_SEEKER)
+  // A hunting pack 5 cells east of the door (6,10): inside the 6 cells it hunts from, outside the 4 kept clear.
+  const hunted: BreachLevel = {
+    ...level,
+    packs: [...level.packs, { id: packId(1), cell: cell(11, 10), species: 'compy', behaviour: 'hunting', strength: 1, count: 3, cause: { kind: 'scatter' } }],
+  }
+  const east: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
+  /** Ticks `input` until `stop` or `limit` ticks; returns the act and the tick of the first pack alert (or null). */
+  function play(from: BreachAct, each: (a: BreachAct) => FirstPersonInput, limit: number, stop: (a: BreachAct) => boolean = () => false) {
+    let a = from
+    let alerted: number | null = null
+    for (let i = 0; i < limit && !stop(a); i++) {
+      const next = advanceBreach(a, each(a))
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      a = next.state
+      if (alerted === null && next.events.some((e) => e.kind === 'packAlerted')) alerted = a.breach.tick
+    }
+    return { act: a, alerted }
+  }
+  const outside = (): { act: BreachAct; out: number } => {
+    const b = startBreach(park, risk, hunted)
+    const start: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: hunted, breach: b }
+    const r = play(start, () => east, 10 * TICK_HZ, (a) => a.breach.phase === 'crossing')
+    expect(r.alerted).toBeNull()
+    return { act: r.act, out: r.act.breach.tick }
+  }
+  const inDoor = (a: BreachAct): boolean => cellOfWorld(a.breach.player.at, m) === hunted.door
+
+  it('standing in the door\'s cell, no pack hunts you for 10 seconds after you step out; then it comes', () => {
+    expect(DOOR.graceSeconds).toBe(10)
+    const { act, out } = outside()
+    const r = play(act, () => IDLE_INPUT, 15 * TICK_HZ)
+    expect(inDoor(r.act)).toBe(true)
+    expect(r.alerted).not.toBeNull()
+    expect((r.alerted as number) - out).toBeGreaterThanOrEqual(DOOR.graceSeconds * TICK_HZ - 1)
+    expect((r.alerted as number) - out).toBeLessThanOrEqual(DOOR.graceSeconds * TICK_HZ + 1)
+  })
+
+  it('leaving the door\'s cell ends the grace at once', () => {
+    const { act, out } = outside()
+    const r = play(act, () => ({ ...east, sprint: true }), 15 * TICK_HZ, (a) => !inDoor(a))
+    const left = r.act.breach.tick
+    expect(left - out).toBeLessThan(DOOR.graceSeconds * TICK_HZ)
+    const alerted = r.alerted ?? play(r.act, () => IDLE_INPUT, 2 * TICK_HZ).alerted
+    expect(alerted).not.toBeNull()
+    expect((alerted as number) - left).toBeLessThanOrEqual(1)
+  })
+
+  it('a restart at the door gives the same 10 seconds', () => {
+    const { act } = outside()
+    // Out of the door's cell and alone, then killed: the reload puts you back at the door.
+    const away = play(act, () => ({ ...east, sprint: true }), 15 * TICK_HZ, (a) => !inDoor(a)).act
+    const died: BreachState = { ...away.breach, withYou: [], hits: [{ tick: away.breach.tick, cause: { kind: 'scatter' }, takenBy: 'player', died: true }] }
+    const back: BreachAct = { ...away, breach: { ...reload(died, hunted), tick: away.breach.tick } }
+    expect(inDoor(back)).toBe(true)
+    const r = play(back, () => IDLE_INPUT, 15 * TICK_HZ)
+    expect((r.alerted as number) - back.breach.tick).toBeGreaterThanOrEqual(DOOR.graceSeconds * TICK_HZ - 1)
   })
 })

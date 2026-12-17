@@ -10,7 +10,7 @@ import type { BreachLevel, Cause, CellKind, LevelAnimal, LevelDraws, LevelPack, 
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
-import { AMMO, DETAIL_BREACH } from '../core/data/breach.ts'
+import { AMMO, DETAIL_BREACH, DOOR } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { ESTIMATE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -436,7 +436,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     .flatMap((m) => {
       const view = views.get(m.view)
       if (!view) return []
-      const cell = relayCellOf(view)
+      const cell = relayCellOf(view, park.walk)
       if (taken.has(cell)) return []
       taken.add(cell)
       const kind: LevelRelay['kind'] = best.get(m.pen) === m.order ? 'exhibit' : 'moment'
@@ -518,8 +518,19 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Step 11: packs (r78, r79).
   const packs: LevelPack[] = []
+  // R30: no pack begins within 4 cells of the door (the cell outside the bunker, where you restart).
+  // A pack whose relay is that close waits at the relay beyond them with the fewest packs so far,
+  // the nearest to its own on a tie: piled onto one relay, the moved packs made a stand nobody survives.
+  const restart = doors.bunker.outside
+  const clear = (c: SiteCell): boolean => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.clearCells
+  const awayFromDoor = (c: SiteCell): SiteCell => {
+    if (clear(c)) return c
+    const count = (r: LevelRelay): number => packs.filter((p) => p.cell === r.cell).length
+    const beyond = relays.filter((r) => clear(r.cell)).sort((a, b) => count(a) - count(b) || walking(c, a.cell) - walking(c, b.cell) || a.id - b.id)
+    return beyond[0]?.cell ?? c
+  }
   const place = (cell: SiteCell, species: PackSpecies, behaviour: LevelPack['behaviour'], strength: number, cause: Cause): void => {
-    packs.push({ id: packId(packs.length), cell, species, behaviour, strength: clampStrength(strength), count: FODDER.packSize, cause })
+    packs.push({ id: packId(packs.length), cell: awayFromDoor(cell), species, behaviour, strength: clampStrength(strength), count: FODDER.packSize, cause })
   }
   const nearestRelay = (fromCell: SiteCell): LevelRelay | undefined =>
     [...relays].sort((a, b) => walking(fromCell, a.cell) - walking(fromCell, b.cell) || a.id - b.id)[0]
@@ -545,7 +556,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   for (const { view } of incidents) {
     const v = views.get(view)
     if (!v) continue
-    for (let i = 0; i < PACK_SPAWNS.perIncident; i++) place(relayCellOf(v), 'compy', 'feeding', compy, { kind: 'feeding', site: 'incident', view })
+    for (let i = 0; i < PACK_SPAWNS.perIncident; i++) place(relayCellOf(v, park.walk), 'compy', 'feeding', compy, { kind: 'feeding', site: 'incident', view })
   }
 
   // The roll call (r66, R5).
