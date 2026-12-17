@@ -13,11 +13,16 @@ import { join } from 'node:path'
 import type { Actor, ActorAttention } from '../../src/contract/breach.ts'
 import type { GameState } from '../../src/contract/game.ts'
 import { HUNTER_SIGHT } from '../../src/core/data/animals.ts'
+import { COMPANION } from '../../src/core/data/breach.ts'
 import { forward, right } from '../../src/core/geom/vec2.ts'
 import { actorId, packId } from '../../src/core/ids.ts'
 import { root } from '../drive.ts'
 
-const [from, to, where, yawDegrees, ...animals] = process.argv.slice(2)
+// `--warned-for s` (default 2): the companion clock stands this many seconds past its warning, how far a warned animal's warn has played.
+const argv = process.argv.slice(2)
+const flagAt = argv.indexOf('--warned-for')
+const warnedFor = flagAt >= 0 ? Number(argv.splice(flagAt, 2)[1]) : 2
+const [from, to, where, yawDegrees, ...animals] = argv
 if (!from || !to || !where || yawDegrees === undefined) throw new Error('usage: node tools/look/tableau.ts <from> <to> x,z yawDegrees "kind:state:metres:bearing[:count]" ...')
 const dir = join(root, '.audit', 'look-states')
 const game = JSON.parse(await readFile(join(dir, from), 'utf8')) as GameState
@@ -46,6 +51,6 @@ animals.forEach((spec, group) => {
     )
   }
 })
-const staged: GameState = { ...game, breach: { ...game.breach, player: { ...game.breach.player, at: { x, z }, yaw, pitch: 0 }, actors, attention, party: [], withYou: [] } }
+const staged: GameState = { ...game, breach: { ...game.breach, player: { ...game.breach.player, at: { x, z }, yaw, pitch: 0 }, actors, attention, party: [], withYou: [], companion: attention.some((a) => a.state === 'warning') ? { ...game.breach.companion, seconds: COMPANION.warnSeconds + warnedFor, stage: 'warning' } : game.breach.companion } }
 await writeFile(join(dir, to), JSON.stringify(staged))
 console.log(`${to}: you at ${x}, ${z} facing ${yawDegrees}; ${actors.length} animals`)

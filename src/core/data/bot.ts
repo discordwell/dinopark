@@ -33,6 +33,8 @@ export const BOT = {
   backOffMetres: 4,
   /** R62: a gawker stops to look at small ones feeding once they are this near, world metres, well inside a hunter's dark sight (18 m). */
   gawkMetres: 12,
+  /** R62: walking off the companion clock, it walks on until the clock has run back to this many seconds. */
+  crowdedUntilSeconds: 0.5,
 } as const
 
 /**
