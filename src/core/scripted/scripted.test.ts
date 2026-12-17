@@ -48,7 +48,7 @@ function sectionNine() {
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 6: Dana joins
       { kind: 'enterStation', cell: cell(14, 10) }, // beats 8 and 9: back east to the station
       { kind: 'restore', relay: relayAt(15, 12) }, // beat 9: relay 5, the call
-      { kind: 'restore', relay: relayAt(20, 12) }, // beat 10: relay 4, the glass tunnel's
+      { kind: 'restore', relay: relayAt(21, 12) }, // beat 10: relay 4, the glass tunnel's, at its mouth (R29)
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 10: the strike ends at the station
     ],
     15 * 60 * TICK_HZ,
@@ -57,7 +57,10 @@ function sectionNine() {
 }
 
 describe("section 9's paper playtest", () => {
-  it('the call at walked 9, the strike at 12 ended by a station; three leaps in one tick take Okafor, Dana and you (R23); the reload keeps Dana dead (R22)', () => {
+  // R29 and R30 moved this level's packs: none waits within 4 cells of the door, and the glass
+  // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
+  // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
+  it('the call at walked 9, the strike at 12 ended by a station; Dana joins at the west station; nobody dies', () => {
     const { level, result } = sectionNine()
     expect(result.stepsDone).toBe(10)
     const events = result.events
@@ -66,15 +69,12 @@ describe("section 9's paper playtest", () => {
     expect(events.find((e) => e.event.kind === 'strikeStart')?.walkedCells).toBeCloseTo(12, 0)
     expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'station' }])
     const b = result.act.breach
-    // R23: one tick, three leaps from the lab's and the crowd's packs at the glass tunnel's relay.
-    expect(b.hits.map((h) => [h.takenBy, h.died])).toEqual([[memberId(0), false], [memberId(2), true], ['player', true]])
-    expect(new Set(b.hits.map((h) => h.tick)).size).toBe(1)
-    expect(b.reloads).toBe(1)
-    expect(b.dead).toEqual([memberId(2)])
-    expect(b.withYou).toEqual([memberId(0)])
-    // R22: the reload at the east station gave back what was saved there, before relay (15,12) went on.
+    expect(b.hits).toEqual([])
+    expect(b.reloads).toBe(0)
+    expect(b.withYou).toEqual([memberId(0), memberId(2)])
+    // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
-    expect(off).toEqual([cell(15, 12), cell(15, 14)])
+    expect(off).toEqual([cell(15, 14)])
     expect(b.rounds).toBe(24)
   }, 60_000)
 })
@@ -110,6 +110,21 @@ describe('R27: the breach profiles', () => {
     expect(run.final.park.keeperTunnels.length).toBe(1)
     expect(run.counts.underground ?? 0).toBeGreaterThan(0)
   }, 60_000)
+})
+
+// Found by play after R29 and R30 moved packs (no counted reload loop since any of these fixes):
+// twist-aware seed 10, alone in a lured strike, ran for the keeper hatch past nine stalking compys and
+// died there on every reload; thrill-seeker seed 13 walked through a loose stegosaurus's swing on
+// every reload. The bot now shoots fodder coming at it while the flare holds the headline, walks
+// round a loose large animal near it, and steps off a triceratops's charge when it has no flare.
+describe('runs that once never ended', () => {
+  it('twist-aware seed 10 and thrill-seeker seed 13 end for the skilled profile', () => {
+    for (const [persona, seed] of [['twistAware', 10], ['thrillSeeker', 13]] as const) {
+      const run = runToEnd({ seed: seedOf(seed), persona, maxInputs: 400_000, profile: 'skilled' })
+      expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
+    }
+  }, 120_000)
 })
 
 describe('properties of any run', () => {

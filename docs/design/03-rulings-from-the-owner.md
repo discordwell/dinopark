@@ -71,3 +71,27 @@ A rough version that hits all seven beats comes before a polished one that hits 
 **R48. A look test first (Owner's agent, adopted).** Three candidate pairs of looks from Astra, each showing one spot twice: a pen, an animal, the visitor center, a path and guests in the builder look, then the same spot from eye height in the breach look. A blind panel picks. The candidates go on the hosted site on a page the game does not link to, and STATUS names the page and the pick. Nobody waits for the owner: the pick is built on, and he corrects what he sees.
 
 **R49. The order of the new art.** What the player meets first is made first: the builder's ground, buildings, pens, people and animals; then the opening scene's set (the dome, the tunnel, the door, the claw, the map); then the rest of the breach.
+
+## The opening and the truce in rules
+
+These settle what the owner's scene and the truce need from the rules where his notes are silent. All are readings.
+
+**R51. The opening is part of the breach's state, in phases.** `dome`, `tunnel`, `door`, `outside`, `map`, then `sneak`, which is the breach proper. The command center's inside (a domed room with the console, and a tunnel at the back that ends in a door) is one fixed layout in metres, the same for every park. Its door opens onto the cell outside the command center the player occupied, facing away from it.
+
+- `dome`: the player can look but the claw comes about a second after the cut. It takes a member of the detail who was in the room. Then the player can move. Staying in the room more than a few seconds after the grab is death.
+- `tunnel`: a velociraptor comes in behind the player a set time after the grab. It is faster than a walk and slower than a sprint over the tunnel's length, so a player who runs at once makes the door and one who hesitates does not.
+- `door`: the player shuts the door by holding use at it. Shut in time, the raptor hits the door. Too late is death.
+- A death anywhere in the opening restarts it at the grab. It costs no member and is not counted on the ending card: the scene is there to be felt, not to be failed.
+- `outside`: the game turns the player's view, over about four seconds, to a large animal taking a small one a few cells away. The pair are placed by the level for this purpose. The player cannot move or look until it ends.
+- `map`: the map lies at the door. Picking it up (use) ends the opening.
+
+**R52. You leave alone.** The owner: "later on you'll get an NPC". This overturns the earlier ruling that one member always leaves the bunker with you. The member in the room is the one the claw takes. The others are at security stations, as before, and the first one found is the first companion.
+
+**R53. Unarmed, slow, blurred.** The breach starts with no weapon and no flare. The first security station gives the rifle, rounds and a flare, and saves. Walking is slower than every animal that hunts; a sprint is short and loud. The view is blurred beyond a short distance (a number the screen reads from the data tables).
+
+**R54. Attention.** Every animal or pack is `ignoring`, `warning` or `hostile`. Under the truce everything starts `ignoring` unless a rule says otherwise. A loud act (a shot, a sprint's footfalls, a flare, a relay coming on, a door) makes those that hear it `hostile` for a time, within a radius set per act; after that time without a new cause they return to `ignoring`. A quiet player walking past an `ignoring` animal is left alone at any distance, though large animals still hurt what blunders into them. What was already true and stands: a relay coming on wakes its packs (R19, now by its noise); the animal that broke into the command center hunts in strikes with its call first; R29 and R30.
+
+**R55. The companion rule.** While a member of the detail is within a few metres of the player and any animal can see them, a clock runs. Past a first mark, every animal that sees them goes to `warning`: it shadows the player and hisses. Past a second mark, every animal within a wide radius goes `hostile` at once. Moving away from the companion runs the clock back. Members follow at a distance by themselves; standing next to one is the player's own doing. The first time the second mark is reached, a member takes the hit as a life. From the second time on in the same breach, none does.
+
+**R56. The map's state.** The breach keeps: whether the map is picked up, how long it has been held up without a break (the position circle shows after about three seconds and closes in), and the list of notes in blue ink. A note is made when the player first comes within sight of something that differs from the park as built: a fence bay down, a relay dead, a wreck, a body, a building broken into. Each note has a place and a kind. Restored relays are noted too.
+

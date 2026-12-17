@@ -1,25 +1,31 @@
-/** The first-run help line: a next step on every screen of a whole run, and the regulation's sentence as the owner wrote it. */
+/** Every screen of a whole run says what to do next once: the help line, or the advisor where it speaks (R35, R36). */
 import { describe, expect, it } from 'vitest'
 import type { GameState } from '../../contract/game.ts'
-import { REGULATION } from '../data/regulation.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
-import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { helpLine } from './help.ts'
-import { IDLE_UI } from './screen.ts'
+import { IDLE_UI, viewOf } from './screen.ts'
 
 describe('helpLine', () => {
-  it('R34: starts the seed act with the visitor center and the lab built and the first choice to make', () => {
-    expect(helpLine(newGame(seedOf(1)), IDLE_UI)).toBe('Your visitor center and lab are built. Pick a starter pen (gallimimus, stegosaurus or dilophosaurus) and click open ground: this is your demo.')
+  it('R34: a new game opens with the visitor center and the lab built and one instruction, to pick the demo\'s animal', () => {
+    const state = newGame(seedOf(1))
+    expect([state.park.visitorCenter, state.park.lab].every((c) => c !== null)).toBe(true)
+    const view = viewOf(state, IDLE_UI, [])
+    expect(view.screen === 'builder' ? view.view.advice.key : null).toBe('demoPen')
+    expect(helpLine(state, IDLE_UI)).toBe('')
   })
 
-  it('r1: says one sentence in every act of a scripted run', () => {
+  it('r1, R35: every act of a scripted run says one next step, never two at once', () => {
     let state: GameState = newGame(seedOf(1))
     const seen = new Set<string>()
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
       const line = helpLine(state, IDLE_UI)
-      expect(line.length).toBeGreaterThan(10)
+      const view = viewOf(state, IDLE_UI, [])
+      const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
+      const card = view.screen === 'card'
+      // Exactly one of: the help line, the advisor, a card's own button.
+      expect([line.length > 10, advice.length > 10, card].filter(Boolean)).toHaveLength(1)
       seen.add(state.act)
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
@@ -41,10 +47,4 @@ describe('helpLine', () => {
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
     expect([...lines].join(' ')).toMatch(/left thumb/)
   }, 60_000)
-
-  it('r36, R10: a park short of stations is told the regulation in the owner\'s words', () => {
-    const park = { ...buildPark(PLANS.THRILL_SEEKER), stations: [] }
-    const state: GameState = { version: 1, act: 'build', seed: seedOf(1), park, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA' }
-    expect(helpLine(state, IDLE_UI).startsWith(REGULATION.sentence)).toBe(true)
-  })
 })

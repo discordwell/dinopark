@@ -14,7 +14,7 @@ import { HEADLINE, LARGE } from '../core/data/animals.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { cellX, cellY, memberId, penId, riskActIndex, seedOf } from '../core/ids.ts'
 import { gapBetween } from '../core/park/facts.ts'
-import { GROUND } from '../core/data/breach.ts'
+import { DOOR, GROUND } from '../core/data/breach.ts'
 import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
@@ -121,7 +121,9 @@ describe('the level is playable', () => {
   test('R20: every moment on the walk holds a relay, and 70% of public cells lie on the tour or beside it', () => {
     each((name, park, risk) => {
       const level = generateBreachLevel(park, risk, seeds[0] ?? seedOf(1))
-      const momentCells = new Set(park.views.map((v) => (v.kind === 'glass' ? v.cells.at(-1) : v.cells[0])))
+      // R29: a glass tunnel's moment stands at its mouth, the walk cell after the tunnel's last.
+      const mouth = (last: SiteCell | undefined): SiteCell | undefined => park.walk[park.walk.indexOf(last as SiteCell) + 1]
+      const momentCells = new Set(park.views.map((v) => (v.kind === 'glass' ? mouth(v.cells.at(-1)) : v.cells[0])))
       expect(new Set(level.relays.map((r) => r.cell)), name).toEqual(momentCells)
       expect(level.relays.length).toBeLessThanOrEqual(LEVEL.relays.max)
       // Each exhibit's best moment is its `exhibit` relay: one per exhibit with a moment.
@@ -202,13 +204,14 @@ describe("section 9's level", () => {
   })
 
   // Section 9: six relays (R20: every moment), the west station first, 11 packs ($720M: four crowd
-  // packs). The glass relay is the tunnel's last cell, (20,12), as the walk passes it west to east.
+  // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
   test('relays in tour order, the west station first, packs by r78 and r79 (R20: all six moments)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(20, 12)])
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
     expect(inOrder.map((r) => r.kind)).toEqual(['moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 2, 3, 2, 3])
+    // R30: relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([3, 0, 0, 0, 4, 4])
     expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
     expect(l.packs).toHaveLength(11)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
@@ -348,6 +351,38 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
       expect(glass.has(t.hatch)).toBe(false)
       expect(open.relays.map((r) => r.cell)).not.toContain(t.hatch)
     }
+  })
+
+  // R29 (coordinator, 2026-12-17): the careful park's relay inside the headline's own pen was where
+  // both scripted profiles died most, and a stand nobody survives is a loop under R12.
+  test('R29: no relay stands inside a pen; a glass tunnel\'s relay stands at its mouth, where the walk leaves it', () => {
+    each((name, park, risk) => {
+      for (const s of seeds) {
+        const level = generateBreachLevel(park, risk, s)
+        const inPen = new Set(park.pens.flatMap((p) => penCells(p)))
+        for (const r of level.relays) expect(inPen.has(r.cell), `${name}: relay ${r.id} at ${cellX(r.cell)},${cellY(r.cell)}`).toBe(false)
+      }
+    })
+    // The thrill-seeker's T. rex glass runs (16,12) to (20,12) west to east; the walk leaves it at (21,12).
+    const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
+    const glass = thrillPark.views.find((v) => v.kind === 'glass')
+    expect(l.relays.find((r) => r.view === glass?.id)?.cell).toBe(cell(21, 12))
+    // Its three packs (the T. rex's crowd packs and the hunting pack) wait there, outside the pen.
+    expect(l.packs.filter((p) => p.cell === cell(21, 12)).length).toBeGreaterThan(0)
+  })
+
+  // R30 (coordinator, 2026-12-17): the door is not a killing floor.
+  test('R30: no pack begins within 4 cells of the door; a pack whose relay is that close waits at a relay beyond them', () => {
+    each((name, park, risk) => {
+      for (const s of seeds) {
+        const level = generateBreachLevel(park, risk, s)
+        const door = cellCentre(level, level.door)
+        const far = (c: SiteCell): boolean => Math.hypot(cellCentre(level, c).x - door.x, cellCentre(level, c).z - door.z) / level.cellWorldMetres > DOOR.clearCells
+        for (const p of level.packs) expect(far(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBe(true)
+        // Every pack still waits at a relay.
+        for (const p of level.packs) expect(level.relays.map((r) => r.cell), name).toContain(p.cell)
+      }
+    })
   })
 
   test('r74, R21: water and buildings block, but the bunker cell; at night the walk is firm, meadow and pens 70%, forest 50%', () => {

@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameEvent, GameState } from '../../contract/game.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { advanceGame, newGame } from '../game.ts'
+import { ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { ROSTER } from '../data/risk.ts'
 import { cellAt, seedOf } from '../ids.ts'
 import { whereSaved } from '../save.ts'
@@ -93,6 +94,12 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
     }, 240_000)
   }
 
+  it('every line the advisor can say, the reactions the screens add included (R36)', () => {
+    const lines = [OWNER_LINES, STEP_LINES, ARRIVAL_LINES, REACTION_LINES, CONSOLE_LINES].flatMap((table) => Object.values(table) as string[])
+    expect(lines.length).toBeGreaterThan(30)
+    expect(lines.filter((l) => spoilersIn(l).length > 0 || NAMED.test(l))).toEqual([])
+  })
+
   it('index.html: the title, the loading line and the page itself', () => {
     const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8')
     expect(spoilersIn(html)).toEqual([])
@@ -104,6 +111,7 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
     expect(spoilersIn('W A S D to walk, the mouse to look')).toEqual(['w a s d', 'mouse to look'])
     expect(spoilersIn('Opening day is still yours to attend.')).toEqual(['to attend'])
     expect(spoilersIn('You cannot lay the guest walk in the seed round.')).toEqual([])
+    expect(spoilersIn('Your hands are shaking.')).toEqual(['your hands'])
     expect(NAMED.test('Escort duty takes Dana off the rota.')).toBe(true)
     expect(NAMED.test('Investors pay for seeing your most dangerous animal up close.')).toBe(false)
   })

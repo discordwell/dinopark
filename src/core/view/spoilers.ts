@@ -2,7 +2,8 @@
  * R32: the switch to first person is a complete surprise, so no text a player can see before the
  * breach may name a control, a view or a tool of the second half, or put the player's body in the
  * park. This is the one list of words that give it away: src/core/view/spoilers.test.ts plays whole
- * runs and holds every pre-breach string, the saved-run line and index.html against it.
+ * runs and holds every pre-breach string, every line the advisor can say, the saved-run line and
+ * index.html against it.
  */
 
 /** Words and phrases that belong to the breach only, matched without regard to case. */
@@ -22,7 +23,8 @@ export const SPOILERS: readonly string[] = [
   'reload',
   'sprint',
   'crouch',
-  'hands',
+  // The player's hands; the owner's `expect` line has guests eat from "their hands" (R36).
+  'your hands',
   'your character',
   'walk into',
   'walk back',

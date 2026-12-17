@@ -149,6 +149,11 @@ export interface BreachState extends BreachSnapshot {
   readonly holding: { readonly target: { readonly relay: RelayId } | { readonly gate: SiteCell }; readonly seconds: number } | null
   readonly ending: null | { readonly kind: 'contain' | 'escape'; readonly sharePercent: number }
   readonly nextId: number
+  /**
+   * R30: the tick you stepped out of the bunker, or restarted at its door, while you have not yet left
+   * the door's cell and 10 seconds have not passed: no pack hunts you. Absent or null otherwise.
+   */
+  readonly doorSince?: Tick | null
 }
 
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
@@ -197,6 +202,8 @@ export interface AnimalTickInput {
   readonly activeFlares: readonly Flare[]
   /** Cells the player walked this tick above ground outside stations, for the strike distance. */
   readonly walkedCells: number
+  /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
+  readonly doorGrace: boolean
 }
 
 export interface AnimalTickResult {
