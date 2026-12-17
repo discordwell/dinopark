@@ -31,6 +31,8 @@ export interface FirstPersonInput {
   readonly flare: boolean
   /** At the strongpoint, when offered (r92). */
   readonly choose: 'contain' | 'escape' | null
+  /** Held: the map up in your hand (R42, R56). Absent is down. */
+  readonly map?: boolean
 }
 
 export const IDLE_INPUT: FirstPersonInput = {
@@ -104,6 +106,32 @@ export interface HeadlineState {
   readonly lure: { readonly at: Vec2; readonly secondsLeft: number } | null
 }
 
+/**
+ * R43, R54: how an animal or pack regards you. Under the truce everything starts `ignoring`: it
+ * leaves a quiet player alone. A loud act makes what hears it `hostile` for a time. `warning` is the
+ * companion rule's (R55): it shadows you and hisses.
+ */
+export type AttentionState = 'ignoring' | 'warning' | 'hostile'
+
+/** R54: the loud acts. `door` is a station's door as you go in or out. */
+export type NoiseKind = 'shot' | 'sprint' | 'flare' | 'relay' | 'door'
+
+/** One actor's attention, by actor id in `BreachSnapshot.attention`. A pack's animals share theirs. */
+export interface ActorAttention {
+  readonly state: AttentionState
+  /** Seconds of `hostile` left; 0 otherwise. */
+  readonly seconds: number
+  /** What made it hostile: a loud act or the companion rule (R55); null while ignoring or warning. */
+  readonly by: NoiseKind | 'companion' | null
+}
+
+/** R54: a loud act this tick: where, and how far it carries (site cells, straight line, through walls). */
+export interface Noise {
+  readonly kind: NoiseKind
+  readonly at: Vec2
+  readonly cells: number
+}
+
 export interface Flare {
   readonly id: FlareId
   readonly at: Vec2
@@ -114,6 +142,8 @@ export interface Flare {
 export interface BreachSnapshot {
   readonly tick: Tick
   readonly player: PlayerState
+  /** R53: whether you have the rifle; the breach starts without it and the first station gives it. */
+  readonly armed: boolean
   readonly rounds: number
   readonly flares: number
   readonly withYou: readonly MemberId[]
@@ -127,6 +157,8 @@ export interface BreachSnapshot {
   readonly flaredStations: readonly SiteCell[]
   readonly headline: HeadlineState
   readonly actors: readonly Actor[]
+  /** R54: each actor's attention, by actor id (actor ids run from 0 in `actors` order). */
+  readonly attention: readonly ActorAttention[]
   readonly activeFlares: readonly Flare[]
 }
 
@@ -205,8 +237,79 @@ export interface BreachState extends BreachSnapshot {
    * the door's cell and 10 seconds have not passed: no pack hunts you. Absent or null otherwise.
    */
   readonly doorSince?: Tick | null
+  /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
+  readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
   readonly opening: OpeningState | null
+  /** R55: where each member with you stands, in `withYou`'s order; they walk your trail at a distance by themselves. */
+  readonly party: readonly PartyMember[]
+  /** R55: where you have walked lately, oldest first, a point a metre; the party walks it. */
+  readonly trail: readonly TrailPoint[]
+  /** R44, R55: the companion clock. */
+  readonly companion: CompanionClock
+  /** R42, R56: the map, from the moment you pick it up; null before. */
+  readonly map: MapState | null
+}
+
+/**
+ * R42, R56: the map in your hand, a picture of the builder's view of your park. Held up without a
+ * break for `MAP.circleAfterSeconds`, a circle appears and closes in on where you are. What differs
+ * from the park as built is written on it in blue ink as you first come within sight of it.
+ */
+export interface MapState {
+  /** Seconds held up without a break; 0 while it is down. */
+  readonly raisedSeconds: number
+  /** The circle on the map, world metres, once it shows: centred where you stand, closing from `MAP.circleStartMetres` to `MAP.circleEndMetres`. */
+  readonly circle: { readonly at: Vec2; readonly radiusMetres: number } | null
+  /** The blue ink, oldest first. */
+  readonly notes: readonly MapNote[]
+}
+
+/**
+ * R56: what a note says. `fenceDown`: a loose animal's pen; `relayDead`: a relay still off;
+ * `relayRestored`: a relay you turned on; `body`: where a member died; `brokenIn`: the command
+ * center and, when its hatchery's packs are out, the lab; `wreck`: the viewing point of an
+ * operations incident.
+ */
+export type MapNoteKind = 'fenceDown' | 'relayDead' | 'relayRestored' | 'body' | 'brokenIn' | 'wreck'
+
+export interface MapNote {
+  readonly kind: MapNoteKind
+  readonly at: SiteCell
+  readonly tick: Tick
+}
+
+/** R55: a member of the detail with you, where they stand and which trail point they walk to next. */
+export interface PartyMember {
+  readonly member: MemberId
+  readonly at: Vec2
+  readonly facing: number
+  /** The `seq` of the trail point they walk to next. */
+  readonly next: number
+}
+
+export interface TrailPoint {
+  readonly seq: number
+  readonly at: Vec2
+}
+
+/**
+ * R44, R55: while a member stands within a few metres of you and any animal can see you, `seconds`
+ * runs; apart, it runs back. Past the first mark every animal that sees you is `warning` (it shadows
+ * you and hisses); at the second every animal within a wide radius is `hostile` (`by: 'companion'`),
+ * the clock starts again from nothing and `breaks` counts one. The first break's hit is a member's
+ * to take as a life; from the second on, nobody takes a hit for you from an animal it made hostile.
+ */
+export interface CompanionClock {
+  readonly seconds: number
+  readonly stage: 'quiet' | 'warning'
+  readonly breaks: number
+}
+
+/** R55: what the companion clock tells the animals this tick, from where you stand. */
+export interface CompanionSignal {
+  readonly stage: 'warning' | 'break'
+  readonly at: Vec2
 }
 
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
@@ -248,19 +351,23 @@ export interface AnimalTickInput {
   /** The actor the shot hit, if any; breach-core resolves the ray, breach-animals the damage. */
   readonly shotHit: ActorId | null
   readonly flareThrown: Flare | null
-  /** R19: the relay cell whose hold began this tick, or null: its packs wake, and hunting packs near it come. */
-  readonly relayStarted: SiteCell | null
+  /** R54: the loud acts this tick (a shot, a sprint's footfalls, a flare, a relay's hold starting, a station door). */
+  readonly noises: readonly Noise[]
   readonly actors: readonly Actor[]
+  readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
   /** Cells the player walked this tick above ground outside stations, for the strike distance. */
   readonly walkedCells: number
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
+  /** R55: the companion clock past a mark this tick, or null. */
+  readonly companion: CompanionSignal | null
 }
 
 export interface AnimalTickResult {
   readonly actors: readonly Actor[]
+  readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */

@@ -15,6 +15,25 @@ import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
 import { runOnFrom, runToBreach, runToEnd, scriptedInput } from './run.ts'
 import { PERSONAS, type Persona } from './personas.ts'
+import { nextBreachInput } from './breachBot.ts'
+import { playOpening } from '../../testing/opening.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { levelNav } from '../../level/geometry.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+
+/** The nearest open nav cell's centre to a point. */
+function levelNavNear(level: BreachLevel, p: Vec2): Vec2 {
+  const nav = levelNav(level)
+  let best: { at: Vec2; d: number } | null = null
+  for (let k = 0; k < nav.blocked.length; k++) {
+    if (nav.blocked[k]) continue
+    const at = { x: nav.origin.x + ((k % nav.cols) + 0.5) * nav.cellSize, z: nav.origin.z + (Math.floor(k / nav.cols) + 0.5) * nav.cellSize }
+    const d = Math.hypot(at.x - p.x, at.z - p.z)
+    if (best === null || d < best.d) best = { at, d }
+  }
+  return best?.at ?? p
+}
 
 /**
  * Section 9's beats as a script on the real rules: the document prints what this script gives,
@@ -66,8 +85,13 @@ describe("section 9's paper playtest", () => {
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.find((e) => e.event.kind === 'strikeStart')?.walkedCells).toBeCloseTo(12, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'station' }])
+    // R53: the walk is slower and the rifle waits at the east station, so the headline calls again at
+    // walked 12 and strikes at 15 as you reach the east station at the end; both end there.
+    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
+    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
+      { kind: 'strikeEnd', why: 'station' },
+      { kind: 'strikeEnd', why: 'station' },
+    ])
     const b = result.act.breach
     expect(b.hits).toEqual([])
     expect(b.reloads).toBe(0)
@@ -103,13 +127,30 @@ describe('R27: the breach profiles', () => {
     expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
   }, 60_000)
 
-  it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player uses it', () => {
-    // R34: the game places the lab beside the visitor center, so the tunnel starts at the south edge
-    // and saves the player a walk on fewer sites; seed 4's no longer does, seed 47's does.
-    const run = runToEnd({ seed: seedOf(47), persona: 'twistAware', maxInputs: 400_000 })
-    expect(run.ended).toBe(true)
-    expect(run.final.park.keeperTunnels.length).toBe(1)
-    expect(run.counts.underground ?? 0).toBeGreaterThan(0)
+  it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
+    // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the
+    // rifle first and keep it quiet: in 40 seeds no whole run goes under any more (seed 4 and 47
+    // did). So the strike is set up: struck a cell from the tunnel's lab door, with no flare.
+    const before = runToBreach({ seed: seedOf(47), persona: 'twistAware', maxInputs: 400_000 })
+    if (before.final.act !== 'breach') throw new Error('no breach')
+    expect(before.final.park.keeperTunnels.length).toBe(1)
+    let act: GameState = playOpening(before.final).act
+    if (act.act !== 'breach') throw new Error('no breach')
+    const tunnel = act.level.tunnels.find((t) => t.open)
+    if (!tunnel) throw new Error('the T. rex is held: no open tunnel')
+    const m = act.level.cellWorldMetres
+    const door = cellCentreWorld(tunnel.labDoor, m)
+    const at = levelNavNear(act.level, { x: door.x + m, z: door.z })
+    const b = act.breach
+    act = { ...act, breach: { ...b, armed: true, rounds: 24, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
+    let under = false
+    for (let i = 0; i < 20 * TICK_HZ && !under && act.act === 'breach'; i++) {
+      const next = advanceGame(act, { act: 'breach', input: nextBreachInput(act, 0.7) })
+      if (!next.ok) throw new Error('refused')
+      act = next.state
+      under = act.act === 'breach' && act.breach.player.underground !== null
+    }
+    expect(under).toBe(true)
   }, 60_000)
 })
 
@@ -125,6 +166,20 @@ describe('runs that once never ended', () => {
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
+  }, 120_000)
+})
+
+// Found by play under the truce (R54): twist-aware seed 58's first-timer never ended. A relay's hold
+// wakes every pack within 6 cells, so the relays near the east station woke their neighbours' packs
+// too, and a profile landing half its rounds went to the relay with the rounds for its own packs
+// only and was out of them among three packs on every reload. The bot now counts the rounds of every
+// pack a fight there wakes before it goes. The skilled player also walked into a relay's sleeping
+// packs and died on every reload (seed 20261217): it now opens fire on them from range first.
+describe('runs that once never ended under the truce', () => {
+  it('twist-aware seed 58 ends for the first-timer', () => {
+    const run = runToEnd({ seed: seedOf(58), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
+    expect(run.ended, run.log.slice(-3).join(' / ')).toBe(true)
+    expect(run.counts.reloaded ?? 0).toBeLessThan(10)
   }, 120_000)
 })
 

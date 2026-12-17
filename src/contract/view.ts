@@ -13,7 +13,7 @@ import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
-import type { OpeningBeat } from './breach.ts'
+import type { MapNoteKind, OpeningBeat } from './breach.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -111,6 +111,12 @@ export interface MapView {
   readonly markers: readonly MapMarker[]
   /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
   readonly facing: number
+  /** R56: seconds the map has been held up without a break; 0 while it is down. */
+  readonly raisedSeconds: number
+  /** R56: the circle that closes on where you are, in site cells (centre and radius), once it shows. */
+  readonly circle: { readonly x: number; readonly y: number; readonly radius: number } | null
+  /** R56: the blue ink, oldest first, at site cell centres. */
+  readonly notes: readonly { readonly kind: MapNoteKind; readonly x: number; readonly y: number }[]
 }
 
 export interface HudView {
@@ -127,7 +133,7 @@ export interface HudView {
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
-  /** The breach map, drawn while the player holds the map key. */
+  /** The breach map from the moment it is picked up (R42, R56), drawn on the held map's face; null before. */
   readonly map: MapView | null
   /** Lines of the radio roll call while it is on screen (R5). */
   readonly rollCall: readonly string[] | null

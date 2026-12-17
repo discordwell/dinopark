@@ -10,8 +10,11 @@ import type { EntityView } from '../../contract/view.ts'
 import { createInstancedScenery, INSTANCED, type InstancedScenery } from './instanced.ts'
 
 export interface EntityLayer {
-  /** Adds, moves, poses and removes instances so the layer shows exactly `entities`. */
-  sync(entities: readonly EntityView[]): void
+  /**
+   * Adds, moves, poses and removes instances so the layer shows exactly `entities`, except that a
+   * one-shot (`oneShots`) gone from `entities` plays on to its clip's end, `frameSeconds` a frame.
+   */
+  sync(entities: readonly EntityView[], frameSeconds?: number): void
   dispose(): void
 }
 
@@ -35,6 +38,11 @@ export interface EntityLayerOptions {
    * detached and posed, and the batch is rebuilt only when the set of their keys changes.
    */
   packs?: Readonly<Partial<Record<string, (animals: readonly AssetInstance[]) => Pack>>>
+  /**
+   * Effects the view shows only in the frame of the event that made them (a muzzle flash, a spark):
+   * each plays its clip from its start to its end, then goes.
+   */
+  oneShots?: (e: EntityView) => boolean
 }
 
 /** A batch of posed, detached instances drawn together (src/assets/looks/brochure/pack-stock.ts). */
@@ -51,9 +59,11 @@ interface Entry {
   readonly variant: number
   /** True when the root already covers `length` with bays, so only y and z scale. */
   readonly laid: boolean
+  /** A one-shot's clip and how far it has played. */
+  shot?: { readonly clip: string; age: number }
 }
 
-export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', instanced: drawnInstanced = INSTANCED, patchMetres, packs = {} }: EntityLayerOptions = {}): EntityLayer {
+export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', instanced: drawnInstanced = INSTANCED, patchMetres, packs = {}, oneShots }: EntityLayerOptions = {}): EntityLayer {
   const live = new Map<string, Entry>()
   const batches = new Map<string, { readonly from: readonly AssetInstance[]; readonly pack: Pack }>()
   const templates = new Map<string, AssetInstance>()
@@ -101,7 +111,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     live.delete(key)
   }
   return {
-    sync(all) {
+    sync(all, frameSeconds = 0) {
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
       const repeated = shareStill ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
       const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !drawnInstanced.has(e.asset)) : all
@@ -135,7 +145,16 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           const { clips } = entry.instance
           const clip = clips.includes(e.clip) ? e.clip : clips.includes('idle') ? 'idle' : null
           if (clip) entry.instance.setPose(clip, e.clipTime)
+          if (clip && oneShots?.(e)) entry.shot ??= { clip, age: e.clipTime }
         }
+      }
+      // A one-shot the view no longer shows plays on to its clip's end.
+      for (const [key, entry] of live) {
+        if (seen.has(key) || !entry.shot) continue
+        entry.shot.age += frameSeconds
+        if (entry.shot.age >= entry.instance.clipLength(entry.shot.clip)) continue
+        entry.instance.setPose(entry.shot.clip, entry.shot.age)
+        seen.add(key)
       }
       // A pack's batch goes before the instances it was made from, and is made again when they change.
       const packed = new Map<string, AssetInstance[]>()

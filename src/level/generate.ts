@@ -11,7 +11,6 @@ import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId 
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR } from '../core/data/breach.ts'
-import { CHOMP } from '../core/data/opening.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { ESTIMATE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -519,7 +518,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Relays in tour order; a relay's id is its place in that order (`relaysOn` is by id).
   const visited = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
-  const relays: LevelRelay[] = visited.map((c, i) => ({ id: relayId(i), cell: c.cell, view: c.view, pen: c.pen, kind: c.kind }))
+  const lit = lampsByRelay(grid, visited.map((c) => c.cell))
+  const relays: LevelRelay[] = visited.map((c, i) => ({ id: relayId(i), cell: c.cell, view: c.view, pen: c.pen, kind: c.kind, lamps: lit[i] ?? [] }))
   const relayOf = new Map(visited.map((c, i) => [c, relays[i] as LevelRelay]))
   const waypoints: TourWaypoint[] = tour.order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
   const thrillOf = new Map(visited.map((c, i) => [i, c.thrill]))
@@ -602,35 +602,45 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ending: { containOffered: park.ipo.pastContainLine, headlineGate: gateInside(park, headlinePen).inside },
     geometry,
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
-    opening: openingPlace(park, grid, doors.bunker, headline.species),
+    opening: openingPlace(park, doors.bunker, headline.species),
   }
 }
 
 /**
- * R51, R41 beat 5: the opening's door stands on the edge between the command center's cell and the
- * cell outside it, facing out. The pair stands `CHOMP.cells` out along that facing, on the nearest
- * walkable cell to that point among the cells ahead of the door. The large one is the park's
- * tyrannosaurus if it has one, else the headline's species; the small one a compy.
+ * R57: the lamps each relay powers: every walk and service road cell (path or glass) goes to the
+ * relay nearest it (the most cells along either axis; the first relay in tour order on a tie), so a
+ * relay coming on lights its stretch of the park.
  */
-function openingPlace(park: PublicPark, grid: readonly CellKind[], door: Door, headline: SpeciesId): BreachLevel['opening'] {
+function lampsByRelay(grid: readonly CellKind[], relayCells: readonly SiteCell[]): SiteCell[][] {
+  const out: SiteCell[][] = relayCells.map(() => [])
+  grid.forEach((kind, i) => {
+    if (kind !== 'path' && kind !== 'glass') return
+    const c = i as SiteCell
+    let best = -1
+    let bestD = Infinity
+    relayCells.forEach((r, k) => {
+      const d = Math.max(Math.abs(cellX(c) - cellX(r)), Math.abs(cellY(c) - cellY(r)))
+      if (d < bestD) [best, bestD] = [k, d]
+    })
+    if (best >= 0) out[best]?.push(c)
+  })
+  return out
+}
+
+/**
+ * R51, R41 beat 5: the opening's door stands on the edge between the command center's cell and the
+ * cell outside it, facing out. The pair's bite lands in the cell outside the door
+ * (`OPENING_PLAN.bite`, 15 m out). The large one is the park's tyrannosaurus if it has one, else the
+ * headline's species; the small one a gallimimus, big enough to read in the night's fog.
+ */
+function openingPlace(park: PublicPark, door: Door, headline: SpeciesId): BreachLevel['opening'] {
   const m = CELL_WORLD_METRES
   const dx = cellX(door.outside) - cellX(door.inside)
   const dy = cellY(door.outside) - cellY(door.inside)
   const at = { x: (cellX(door.inside) + 0.5 + dx / 2) * m, z: (cellY(door.inside) + 0.5 + dy / 2) * m }
   const outward = Math.atan2(-dx, -dy) + 0
-  const want = { x: cellX(door.outside) + dx * CHOMP.cells, y: cellY(door.outside) + dy * CHOMP.cells }
-  let best: { cell: SiteCell; d: number } | null = null
-  grid.forEach((kind, i) => {
-    if (kind === 'blocked') return
-    const c = i as SiteCell
-    const ahead = (cellX(c) - cellX(door.outside)) * dx + (cellY(c) - cellY(door.outside)) * dy
-    if (ahead < 1) return
-    const d = Math.hypot(cellX(c) - want.x, cellY(c) - want.y)
-    if (best === null || d < best.d) best = { cell: c, d }
-  })
-  const found = best as { cell: SiteCell; d: number } | null
   const large: SpeciesId = park.pens.some((p) => p.species === 'tyrannosaurus') ? 'tyrannosaurus' : headline
-  return { door: at, outward, pairCell: found?.cell ?? door.outside, pair: { large, small: 'compy' } }
+  return { door: at, outward, pairCell: door.outside, pair: { large, small: 'gallimimus' } }
 }
 
 // ---------------------------------------------------------------- helpers

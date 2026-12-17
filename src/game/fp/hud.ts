@@ -9,7 +9,7 @@
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the frame's edge;
  * - the strongpoint's choice, two buttons;
- * - the map while M or Tab is held.
+ * The map is not here: it is held up in the hands (mapFace.ts, R42).
  *
  * The one instruction a player may need is the help line (src/core/view/help.ts), set in the same
  * type here. The objective, the relays' count, the roll call and the captions are not drawn: a
@@ -17,11 +17,9 @@
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { BREACH_HUD } from '../../core/data/look.ts'
-import { drawMap } from './map.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
-const MAP_KEYS = ['KeyM', 'Tab']
 
 /** The look's night palette (NIGHT_PRINT.paper at full and dim value, and signal red) and its type. */
 const CSS = `
@@ -52,8 +50,6 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .choose kbd{font:inherit;margin-right:8px;opacity:.6}
 .fp-hud .near{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px rgba(255,21,6,.42);animation:fp-pulse 1.1s ease-in-out infinite}
 @keyframes fp-pulse{50%{opacity:.5}}
-.fp-hud .map{position:absolute;left:50%;top:12px;transform:translateX(-50%);line-height:0}
-.fp-hud .map canvas{display:block;max-width:calc(100vw - 44px);max-height:calc(100vh - 130px);width:auto;height:auto}
 .fp-hud.opening>.members,.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
@@ -72,32 +68,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
-    <div class="choose" hidden></div>
-    <div class="map" hidden><canvas></canvas></div>`
+    <div class="choose" hidden></div>`
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     near: q('.near'), members: q('.members'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'), map: q('.map'), canvas: q<HTMLCanvasElement>('.map canvas'),
+    cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
-
-  // Display-only: holding the map key shows the map; it sends no game input.
-  let mapHeld = false
-  const down = (e: KeyboardEvent) => {
-    if (!MAP_KEYS.includes(e.code)) return
-    e.preventDefault()
-    mapHeld = true
-  }
-  const up = (e: KeyboardEvent) => {
-    if (MAP_KEYS.includes(e.code)) mapHeld = false
-  }
-  // Leaving the window while the key is down sends no keyup.
-  const lose = () => {
-    mapHeld = false
-  }
-  window.addEventListener('keydown', down)
-  window.addEventListener('keyup', up)
-  window.addEventListener('blur', lose)
 
   const last = new Map<HTMLElement, string>()
   const set = (node: HTMLElement, html: string) => {
@@ -120,7 +97,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   return {
     draw(view, frameSeconds) {
       const hud = view.hud
-      const raised = opening.draw(view)
+      opening.draw(view)
       const now = marks.frame(view, frameSeconds)
       show(el.near, hud.headlineNear)
       show(el.cross, hud.crosshair)
@@ -128,7 +105,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       shown(el.members, now.members)
       set(el.members, hud.detail.map((d) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}"></i>`).join(''))
 
-      shown(el.ammo, now.ammo && hud.roundsMax > 0)
+      shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
       set(el.flares, '<i></i>'.repeat(hud.flares))
 
@@ -137,13 +114,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
       drawChoose(hud)
-      show(el.map, (mapHeld || raised) && hud.map !== null)
-      if ((mapHeld || raised) && hud.map) drawMap(el.canvas, hud.map)
     },
     dispose() {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', lose)
       root.remove()
     },
   }

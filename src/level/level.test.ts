@@ -441,3 +441,15 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(l.estimate.packs).toBe(l.packs.length)
   })
 })
+
+describe('R57: the lamps a relay powers', () => {
+  it('every walk and road cell is lit by exactly one relay, the one nearest it', () => {
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const level = generateBreachLevel(park, riskOf(PLANS.THRILL_SEEKER), seedOf(1))
+    const lit = level.relays.flatMap((r) => r.lamps.map((c) => ({ c, r })))
+    const paved = level.grid.flatMap((k, i) => (k === 'path' || k === 'glass' ? [i as SiteCell] : []))
+    expect(lit.map((x) => x.c).sort((a, b) => a - b)).toEqual(paved)
+    const cheb = (a: SiteCell, b: SiteCell) => Math.max(Math.abs(cellX(a) - cellX(b)), Math.abs(cellY(a) - cellY(b)))
+    for (const { c, r } of lit) for (const other of level.relays) expect(cheb(c, r.cell)).toBeLessThanOrEqual(cheb(c, other.cell))
+  })
+})
