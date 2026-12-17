@@ -2,9 +2,26 @@
 import type { PenId } from '../../contract/ids.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { Factor } from '../../contract/ratings.ts'
-import { todo } from '../todo.ts'
+import { SMALL_BREACH } from '../data/operations.ts'
+import { SPECIES } from '../data/species.ts'
+import { penFacts } from '../park/facts.ts'
+
+/** The rule every term of the breach chance belongs to: r47 adds up rules 14 to 17 and 21. */
+const RULE = 47
 
 /** Points a day (percent) with each term named: base, hungry, deck, defect, habitat, tunnel; never below the floor. */
 export function breachPoints(park: ParkState, risk: RiskRecord, pen: PenId): { readonly points: number; readonly factors: readonly Factor[] } {
-  return todo('ops: breachPoints')
+  const state = park.pens.find((p) => p.id === pen)
+  if (!state) throw new Error(`breachPoints: no pen ${pen}`)
+  const facts = penFacts(park, risk, state)
+  const strength = SPECIES[state.species].breach.strength
+  const term = (label: string, value: number): Factor => ({ label, op: 'plus', value, rule: RULE })
+  const factors: Factor[] = [term('Strength against fence', SMALL_BREACH.perPoint * (strength - state.tier + SMALL_BREACH.offset))]
+  if (facts.hungry) factors.push(term('Hungry', SMALL_BREACH.hungry))
+  if (facts.deck) factors.push(term('Feeding deck', SMALL_BREACH.deck))
+  if (facts.defect) factors.push(term('Hidden defect', SMALL_BREACH.defect))
+  if (facts.habitat) factors.push(term('Habitat', SMALL_BREACH.habitat))
+  if (facts.tunnel) factors.push(term('Keeper tunnel', SMALL_BREACH.keeperTunnel))
+  const sum = factors.reduce((s, f) => s + f.value, 0)
+  return { points: Math.max(SMALL_BREACH.floor, sum), factors }
 }
