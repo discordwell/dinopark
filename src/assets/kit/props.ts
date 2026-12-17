@@ -49,3 +49,14 @@ export function lampPool(b: Masonry) {
   pool.renderOrder = 1
   b.g.add(pool)
 }
+
+/** Front enamel and lettering are one printed surface, with a little return in low light. */
+export function printedFace(b: Masonry, w: number, h: number, pos: [number, number, number],
+  resolution: [number, number], draw: (ctx: CanvasRenderingContext2D) => void) {
+  const map = canvasTexture(...resolution, draw)
+  map.anisotropy = 8
+  const mat = new T.MeshStandardMaterial({
+    map, roughness: .59, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: .18,
+  })
+  return part(b.g, mat, new T.PlaneGeometry(w, h), '#ffffff', pos)
+}
