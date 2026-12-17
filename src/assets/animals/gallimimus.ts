@@ -9,7 +9,7 @@ import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 export const gallimimus = specimen(
   'animal.gallimimus',
   [1.05, 3.27, 5.06],
-  { idle: 3.2, graze: 3.75, walk: 1.34, run: 0.58, stunned: 1.8, death: 1.7 },
+  { idle: 3.2, roar: 2.6, eat: 3.75, attack: .94, walk: 1.34, run: 0.58, stunned: 1.8, death: 1.7 },
   (rig) => {
     const { joint, loft, sweep, oval } = rig
     const hip = joint([0, 1.9, 0]),
@@ -172,8 +172,10 @@ export const gallimimus = specimen(
         running = clip === 'run',
         gait = walking || running
       const run = Number(running),
-        graze = Number(clip === 'graze'),
+        graze = Number(clip === 'eat'),
         dead = clip === 'death' ? smooth((u - 0.04) / 0.44) : 0
+      const kick = clip === 'attack' ? Math.sin(Math.PI * u) ** 4 : 0
+      const call = clip === 'roar' ? Math.sin(Math.PI * u) ** 2 : 0
       const dazed = Number(clip === 'stunned')
       const wave = Math.sin(a) * (1 - dead),
         rock = Math.cos(a) * (1 - dead)
@@ -184,18 +186,18 @@ export const gallimimus = specimen(
       )
       bones[hip]!.rotation.set(0.1 * Number(gait) + 0.19 * run + 0.24 * graze, 0.022 * wave, 0.035 * rock + 1.47 * dead + .23*dazed)
       bones[chest]!.rotation.x = 0.023 * wave + 0.13 * run + 0.11 * graze
-      bones[neck]!.rotation.set(-0.065 * rock + 0.57 * run + 1.04 * graze + .48*dazed, .44*dazed + 0.12 * wave - 0.025 * dead, 0)
+      bones[neck]!.rotation.set(-.47 * call + -0.065 * rock + 0.57 * run + 1.04 * graze + .48*dazed, .44*dazed + 0.12 * wave - 0.025 * dead, 0)
       bones[nape]!.rotation.set(0.055 * wave - 0.14 * run + 0.27 * graze, 0.09 * rock - 0.14 * dead, 0)
-      bones[head]!.rotation.set(0.041 * rock - 0.58 * run + 0.18 * graze, 0.18 * wave + 0.13 * rock, -0.06 * wave + (.25+.13*wave)*dazed)
-      bones[jaw]!.rotation.x = 0.008 + graze * (0.085 + 0.074 * Math.cos(3 * a)) + 0.075 * run + 0.08 * dead
+      bones[head]!.rotation.set(-.30 * call + 0.041 * rock - 0.58 * run + 0.18 * graze, 0.18 * wave + 0.13 * rock, -0.06 * wave + (.25+.13*wave)*dazed)
+      bones[jaw]!.rotation.x = .72 * call + 0.008 + graze * (0.085 + 0.074 * Math.cos(3 * a)) + 0.075 * run + 0.08 * dead
       bones[tail]!.rotation.set(-bones[hip]!.rotation.x - 0.041 * rock + 0.085 * dead, 0.12 * wave + 0.105 * dead, 0)
       bones[tip]!.rotation.set(0.041 * wave, 0.13 * Math.sin(a - 0.76) * (1 - dead) + 0.11 * dead, 0)
       for (const [i, b] of arms.entries()) {
         const s = i === 0 ? -1 : 1
         bones[b]!.rotation.set(
-          -0.12 + 0.24 * s * rock * Number(gait) - .89 * run + 0.35 * graze,
+          -0.12 - .6 * kick + 0.24 * s * rock * Number(gait) - .89 * run + 0.35 * graze,
           s * (0.05 + 0.17 * run),
-          s * (0.11 + .07 * run + 0.31 * graze - 0.58 * dead),
+          s * (0.11 + .07 * run + 0.31 * graze + .78 * call + .66 * kick - 0.58 * dead),
         )
       }
       for (const leg of legs) {
@@ -204,8 +206,8 @@ export const gallimimus = specimen(
         const lift = gait ? step.lift : 0
         target.set(
           leg.s * 0.276 * (1 - dead) + (0.91 + leg.s * 0.17) * dead,
-          0.095 + lift,
-          (gait ? step.z : leg.s * 0.233) + leg.s * .82 * dead - .33*dazed,
+          0.095 + lift + (leg.s > 0 ? .99 * kick : 0),
+          (gait ? step.z : leg.s * 0.233) + (leg.s > 0 ? 1.27 * kick : 0) + leg.s * .82 * dead - .33*dazed,
         )
         plantLeg({ bones }, hip, leg, target, .3 * lift, .60 * lift - .55 * dead - .47*dazed)
       }

@@ -3,6 +3,7 @@
 // Use --lineup for a common-scale profile of all seven species.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
+import { assets as grounds } from '../src/assets/grounds/index.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
 
 const ANGLE_NAMES = ['front', 'side', 'back', 'eye', 'top', 'night']
@@ -38,25 +39,29 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
     const dir = join(root, 'shots', asset)
     await rm(dir, { recursive: true, force: true })
     await mkdir(dir, { recursive: true })
-    const { clips, lengths, cost } = await show({ asset, t: '0' })
+    // The grounds batch turns on the pen it was photographed on, every other batch in the studio.
+    const bg = grounds.some((def) => def.name === asset) ? 'pen' : 'studio'
+    const { clips, lengths, cost } = await show({ asset, bg, t: '0' })
     console.log(asset, cost)
     const studio = async (angle: number, clip?: string, t = 0) =>
       page.evaluate(([angle, name, seconds]) => window.__studioFrame!(angle, name, seconds), [angle, clip, t] as const)
+    const inspectionTime = asset.startsWith('fx.') && clips[0] ? lengths[clips[0]]! / 2 : 0
     for (const [angle, name] of ANGLE_NAMES.slice(0, 4).entries()) {
-      if (angle) await studio(angle)
+      if (angle || inspectionTime) await studio(angle, undefined, inspectionTime)
       await shoot(join(dir, `${angle}-${name}.png`))
     }
+    if (asset.startsWith('fp.')) await show({ asset, fp: '1', bg: 'studio', t: '0' })
     for (const clip of clips) {
       const rearWall = asset === 'building.bunker' && clip === 'breached'
-      const angle = rearWall ? 2 : asset.startsWith('animal.') ? 1 : 0
-      await studio(angle, clip, lengths[clip]! / 2)
+      const side = asset.startsWith('animal.') || clip === 'walk' || clip === 'run' || clip === 'tackle'
+      await studio(rearWall ? 2 : side ? 1 : 0, clip, lengths[clip]! / 2)
       await shoot(join(dir, `${clip}.png`))
     }
     for (const angle of [4, 5]) {
       await show({
         asset,
         angle: String(angle),
-        t: '0',
+        t: String(inspectionTime),
         ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}),
       })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))

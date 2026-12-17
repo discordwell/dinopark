@@ -10,7 +10,7 @@ import { countershade, ease, placeFoot, pulse, runnerLeg, scaleHide, tau } from 
 const mulberry = '#a95588', cornflower = '#8077ed', buff = '#f5aac4'
 
 export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
-  { idle: 1.74, walk: .66, stunned: .91, run: .32, attack: .60, feed: .83, death: .79 }, rig => {
+  { idle: 1.74, walk: .66, stunned: .91, run: .32, leap: .60, attack: .42, eat: .83, death: .79 }, rig => {
     const { joint, sweep } = rig
     const hip = joint([0, .303, 0]), chest = joint([0, .307, .089], hip)
     const neck = joint([0, .328, .153], chest), head = joint([0, .421, .267], neck)
@@ -82,25 +82,26 @@ export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
     coatPattern(material, .303, 'chevrons', '#eae4ff', '#623a99')
     return { materials: [material], pose(b, clip, u) {
       const p = tau * u, run = Number(clip === 'run'), idle = Number(clip === 'idle')
-      const feed = Number(clip === 'feed'), dead = clip === 'death' ? ease((u - .025) / .43) : 0
+      const feed = Number(clip === 'eat'), dead = clip === 'death' ? ease((u - .025) / .43) : 0
       const walk = Number(clip === 'walk'), dazed = Number(clip === 'stunned')
       const wobble = dazed*Math.sin(2*p)
-      const hop = clip === 'attack' ? pulse(u, .14, .48, .83) : 0
-      const recoil = clip === 'attack' ? pulse(u, 0, .13, .25) + pulse(u, .72, .86, 1) : 0
+      const bite = clip === 'attack' ? pulse(u, .15, .49, .82) : 0
+      const hop = clip === 'leap' ? pulse(u, .14, .48, .83) : 0
+      const recoil = clip === 'leap' ? pulse(u, 0, .13, .25) + pulse(u, .72, .86, 1) : 0
       const tug = feed * pulse(u, .53, .73, .96), peck = feed * Math.sin(p)
       const sway = Math.sin(p) * (idle + run)
       b[hip]!.position.set((.006*idle+.035*(walk-run))*Math.cos(p) + .015 * dead,
-        .303 + .004 * sway - (.044 + .013 * Math.cos(2 * p)) * run
-        + .175 * hop - .066 * recoil - .067 * feed - .195 * dead - .121 * dazed - .021 * walk, .128 * hop - .014 * tug)
+        .303 - .045 * bite + .004 * sway - (.044 + .013 * Math.cos(2 * p)) * run
+        + .175 * hop - .066 * recoil - .067 * feed - .195 * dead - .121 * dazed - .021 * walk, .069 * bite + .128 * hop - .014 * tug)
       b[hip]!.rotation.set(.23 * run + .28 * hop + .18 * recoil + .41 * feed,
         -.085 * tug, .041 * sway + 1.51 * dead + .2*dazed)
       b[chest]!.rotation.x = .022 * sway + .10 * feed - .05 * tug
-      b[neck]!.rotation.set(.22 * run + .19 * hop - .4*dazed + .515 * feed - .34 * tug + .027 * peck,
+      b[neck]!.rotation.set(.43 * bite + .22 * run + .19 * hop - .4*dazed + .515 * feed - .34 * tug + .027 * peck,
         .18 * Math.sin(2 * p) * idle + .30 * tug - .20 * dead, 0)
       b[head]!.rotation.set(-.09 * run - .17 * hop - .23 * feed + .15 * tug,
         .24*wobble + .14 * Math.sin(p - .45) * idle + .17 * tug - .12 * dead,
         .13 * sway - .20 * tug)
-      b[jaw]!.rotation.x = .018 + .20 * run + .79 * hop + (.095 - .04 * Math.cos(2 * p)) * feed - .065 * peck + .26 * dead
+      b[jaw]!.rotation.x = .018 + .92 * bite + .20 * run + .79 * hop + (.095 - .04 * Math.cos(2 * p)) * feed - .065 * peck + .26 * dead
       for (const [i, id] of [tail, mid, tip].entries()) {
         b[id]!.rotation.set((i === 0 ? -b[hip]!.rotation.x * .37 : 0) + .10 * hop + .045 * sway + .063 * feed,
           .135 * Math.sin(p - i * .57) * (idle + run) + .075 * dead - .08 * tug, 0)
