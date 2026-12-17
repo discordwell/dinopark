@@ -11,6 +11,8 @@ import { ordersToCommand } from '../ops/orders.ts'
 import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './breachBot.ts'
 import type { BreachProfile } from '../data/bot.ts'
 import { nextBuilderInput } from './builderBot.ts'
+import { seriesBToSpend } from '../ratings/funding.ts'
+import { seriesBCommand, TASTES } from './firstTimerBot.ts'
 import { nextFollowerInput } from './followerBot.ts'
 import { FOLLOWERS, isFollower, PERSONA_PLANS, playStyleOf, type Persona } from './personas.ts'
 
@@ -63,7 +65,10 @@ function tallyKeys(event: GameEvent): string[] {
 /** The persona's input for any act; null when its plan has nothing the act accepts. */
 export function personaInput(state: GameState, persona: Persona): GameInput | null {
   const plan = playStyleOf(persona)
-  const build = (s: Extract<GameState, { act: 'seed' | 'build' }>) => (isFollower(persona) ? nextFollowerInput(s, FOLLOWERS[persona].follower) : nextBuilderInput(s, PERSONA_PLANS[persona]))
+  const build = (s: Extract<GameState, { act: 'seed' | 'build' }>) => {
+    if (isFollower(persona)) return nextFollowerInput(s, FOLLOWERS[persona].follower)
+    return nextBuilderInput(s, PERSONA_PLANS[persona])
+  }
   switch (state.act) {
     case 'seed': {
       const input = build(state)
@@ -76,6 +81,10 @@ export function personaInput(state: GameState, persona: Persona): GameInput | nu
     case 'demoDay':
       return { act: 'demoDay', input: { kind: 'continue' } }
     case 'operations': {
+      // R75: a plan persona spends Series B by the hand, with its own taste, or keeps it.
+      const taste = isFollower(persona) ? null : (PERSONA_PLANS[persona].seriesB ?? null)
+      const spend = taste !== null && seriesBToSpend(state) ? seriesBCommand(state, FOLLOWERS.followerSprawling.follower, TASTES[taste]) : null
+      if (spend !== null) return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'rebuild', command: spend } } } }
       const command = ordersToCommand(state, plan.orders)
       return { act: 'operations', input: { kind: 'tick', input: { command } } }
     }

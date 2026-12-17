@@ -4,6 +4,10 @@
 //                                                       the first half only (R67): the value at each
 //                                                       bell, minutes at the console, builder commands,
 //                                                       and the builder commands that moved value most
+//   pnpm play:node arc [persona|all] [from] [count] [workers]
+//                                                       the first half as an arc (R75): each round of
+//                                                       building, the days between, minutes, the park
+//                                                       at the bell, and the night it makes (skilled)
 //   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
 //                                                       many runs on seeds from..from+count-1, in up
 //                                                       to `workers` processes (default 4), and a report
@@ -14,7 +18,7 @@
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import type { BuilderCommand } from '../src/contract/builder.ts'
-import type { GameState } from '../src/contract/game.ts'
+import type { GameInput, GameState } from '../src/contract/game.ts'
 import type { Cause } from '../src/contract/level.ts'
 import { BREACH_PROFILES, type BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
@@ -22,7 +26,9 @@ import { SPECIES } from '../src/core/data/species.ts'
 import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { ratePark } from '../src/core/ratings/rate.ts'
-import { PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
+import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
+import { seriesBToSpend } from '../src/core/ratings/funding.ts'
+import { FOLLOWERS, PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
 import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
 
 const MAX_INPUTS = 400_000
@@ -324,6 +330,217 @@ async function firstHalfBatch(which: string, from: number, count: number, worker
   reportFirstHalf(results)
 }
 
+// ---------------------------------------------------------------- the first half as an arc (R75)
+
+/** One stretch of building: the seed act, a build act's round, or the rebuilds between two days. */
+interface ArcRound {
+  readonly name: string
+  readonly commands: number
+  /** Estimated clicks: two for each placement or removal (pick the part, place it), one per walk cell, one for a button. */
+  readonly clicks: number
+  readonly cashInM: number
+  readonly spentM: number
+  readonly endValueM: number
+}
+
+interface ArcRun {
+  readonly persona: Player
+  readonly seed: number
+  readonly rounds: readonly ArcRound[]
+  /** Opening days played between rounds, in order: the count in each stretch at the console. */
+  readonly dayStretches: readonly number[]
+  readonly bells: readonly { readonly valueM: number; readonly outcome: string }[]
+  readonly consoleMinutes: number
+  readonly pens: number
+  readonly walkCells: number
+  readonly views: number
+  readonly profitAYearM: number
+  readonly night: { readonly minutes: number; readonly relays: number; readonly tourCells: number; readonly publicCells: number; readonly animals: number; readonly ending: string | null } | null
+  readonly stuck: string | null
+}
+
+const clicksOf = (command: BuilderCommand): number => {
+  switch (command.kind) {
+    case 'extendWalk':
+      return command.cells.length
+    case 'trimWalk':
+      return command.count
+    case 'openPark':
+    case 'presentDemo':
+      return 1
+    default:
+      return 2
+  }
+}
+
+/** The builder's minutes from clicks at the first-timer's measured pace: about 60 clicks in 20 minutes of Series A. */
+const BUILDER_CLICKS_A_MINUTE = 3
+/** The seed act's demo card and each IPO or day card, read: the first-timer's 20 seconds. */
+const CARD_MINUTES = 1 / 3
+
+/** R75's scripted first-timer, by walk shape; it plays the console and the night as the follower of that shape. */
+const FIRST_TIMERS = { firstTimerLinear: 'followerLinear', firstTimerSprawling: 'followerSprawling' } as const
+type Player = Persona | keyof typeof FIRST_TIMERS
+const isFirstTimer = (who: Player): who is keyof typeof FIRST_TIMERS => who in FIRST_TIMERS
+
+function playerInput(state: GameState, who: Player): GameInput | null {
+  if (!isFirstTimer(who)) return personaInput(state, who)
+  const follower = FIRST_TIMERS[who]
+  if (state.act === 'seed' || state.act === 'build') {
+    const input = nextFirstTimerInput(state, FOLLOWERS[follower].follower)
+    return input && ({ act: state.act, input } as GameInput)
+  }
+  // R75: the first-timer spends Series B by the hand, as it chose in Series A.
+  const spend = state.act === 'operations' && seriesBToSpend(state) ? seriesBCommand(state, FOLLOWERS[follower].follower) : null
+  if (spend !== null) return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'rebuild', command: spend } } } }
+  return personaInput(state, follower)
+}
+
+function playArc(persona: Player, seed: number): ArcRun {
+  let state: GameState = newGame(seedOf(seed))
+  const rounds: ArcRound[] = []
+  const dayStretches: number[] = []
+  const bells: { valueM: number; outcome: string }[] = []
+  let open: { name: string; commands: number; clicks: number; cashIn: number; spent: number } | null = null
+  let ticks = 0
+  let inputs = 0
+  let inIpo = false
+  let daysInStretch = 0
+  let stuck: string | null = null
+  const funded = (s: GameState): number => ('park' in s ? s.park.rounds.reduce((a, r) => a + r.amountM, 0) : 0)
+  const close = (s: GameState): void => {
+    if (open === null) return
+    rounds.push({ name: open.name, commands: open.commands, clicks: open.clicks, cashInM: open.cashIn, spentM: open.spent, endValueM: 'park' in s ? ratePark(s.park, s.risk).valuationM : 0 })
+    open = null
+  }
+  for (; inputs < MAX_INPUTS && state.act !== 'breach' && state.act !== 'ending'; inputs++) {
+    if (state.act === 'ipo' && !inIpo) bells.push({ valueM: state.valuation.totalM, outcome: state.outcome })
+    inIpo = state.act === 'ipo'
+    const input = playerInput(state, persona)
+    if (input === null) {
+      stuck = `stopped in ${state.act}`
+      break
+    }
+    const next = advanceGame(state, input)
+    if (!next.ok) {
+      stuck = `${state.act}: ${JSON.stringify(next.refusal)}`
+      break
+    }
+    if (state.act === 'operations') ticks++
+    const command: BuilderCommand | null =
+      (input.act === 'seed' || input.act === 'build') && input.input.kind === 'command'
+        ? input.input.command
+        : input.act === 'operations' && input.input.kind === 'tick' && input.input.input.command?.kind === 'rebuild'
+          ? input.input.input.command.command
+          : null
+    if (command !== null) {
+      if (daysInStretch > 0) {
+        dayStretches.push(daysInStretch)
+        daysInStretch = 0
+      }
+      const name = state.act === 'seed' ? 'seed' : state.act === 'build' ? state.round : `between days ${state.act === 'operations' ? state.ops.day : '?'}`
+      if (open === null || open.name !== name) {
+        close(state)
+        open = { name, commands: 0, clicks: 0, cashIn: rounds.length === 0 ? funded(state) : 0, spent: 0 }
+      }
+      open.commands++
+      open.clicks += clicksOf(command)
+      if ('park' in next.state) {
+        open.spent += next.state.park.spentM - state.park.spentM
+        open.cashIn += funded(next.state) - funded(state)
+      }
+    } else if (state.act === 'operations' && next.state.act === 'operations' && next.state.ops.day > state.ops.day) {
+      close(state)
+      daysInStretch++
+    } else if (state.act !== next.state.act) {
+      // Money a round brings arrives as the act changes (Series A, the bridge): it opens that round.
+      if ('park' in next.state && 'park' in state && funded(next.state) > funded(state)) {
+        close(state)
+        open = { name: next.state.act === 'build' ? next.state.round : next.state.act, commands: 0, clicks: 0, cashIn: funded(next.state) - funded(state), spent: 0 }
+      }
+    }
+    state = next.state
+  }
+  close(state)
+  if (daysInStretch > 0) dayStretches.push(daysInStretch)
+  const park = 'park' in state ? state.park : null
+  let night: ArcRun['night'] = null
+  if (state.act === 'breach') {
+    const level = state.level
+    const before: RunResult = { final: state, ended: false, inputs, ticks: { operations: ticks, breach: 0 }, log: [], refusals: 0, counts: {} }
+    const run = runOnFrom(before, { seed: seedOf(seed), persona: isFirstTimer(persona) ? FIRST_TIMERS[persona] : persona, maxInputs: MAX_INPUTS, profile: 'skilled' })
+    night = {
+      minutes: run.ticks.breach / TICK_HZ / 60,
+      relays: level.relays.length,
+      tourCells: level.tour.cells.length,
+      publicCells: level.coverage.publicCells,
+      animals: level.animals.length,
+      ending: run.final.act === 'ending' ? run.final.card.ending : null,
+    }
+  }
+  return {
+    persona,
+    seed,
+    rounds,
+    dayStretches,
+    bells,
+    consoleMinutes: ticks / TICK_HZ / 60,
+    pens: park?.pens.length ?? 0,
+    walkCells: new Set(park?.walk ?? []).size,
+    views: park?.views.length ?? 0,
+    profitAYearM: 'park' in state ? ratePark(state.park, state.risk).profitM : 0,
+    night,
+    stuck,
+  }
+}
+
+const minutesOf = (r: ArcRun): number => r.rounds.reduce((a, x) => a + x.clicks, 0) / BUILDER_CLICKS_A_MINUTE + r.consoleMinutes + CARD_MINUTES * (1 + r.bells.length + r.dayStretches.reduce((a, b) => a + b, 0))
+
+function reportArc(all: readonly ArcRun[]): void {
+  const m = (x: number): string => `$${x.toFixed(0)}M`
+  for (const persona of [...PERSONAS, ...(Object.keys(FIRST_TIMERS) as Player[])]) {
+    const runs = all.filter((r) => r.persona === persona)
+    if (runs.length === 0) continue
+    console.log(`\n== ${persona}: ${runs.length} seeds; bells ${JSON.stringify(tally(runs, (r) => [r.bells.map((b) => b.outcome).join('>') || 'none']))}; day stretches ${JSON.stringify(tally(runs, (r) => [r.dayStretches.join('+') || 'none']))}`)
+    const names = [...new Set(runs.flatMap((r) => r.rounds.map((x) => x.name)))]
+    for (const name of names) {
+      const rs = runs.flatMap((r) => r.rounds.filter((x) => x.name === name))
+      const med = (f: (x: ArcRound) => number): string => f1(median(rs.map(f)))
+      console.log(`  ${name} (${rs.length} runs): commands ${med((x) => x.commands)}, clicks ${med((x) => x.clicks)}, minutes ${f1(median(rs.map((x) => x.clicks / BUILDER_CLICKS_A_MINUTE)))}, cash in ${m(median(rs.map((x) => x.cashInM)))}, spent ${m(median(rs.map((x) => x.spentM)))}, value after ${m(median(rs.map((x) => x.endValueM)))}`)
+    }
+    const at = (f: (r: ArcRun) => number): string => `${f1(median(runs.map(f)))} (p10 ${f1(quantile(runs.map(f), 0.1))}, p90 ${f1(quantile(runs.map(f), 0.9))})`
+    console.log(`  at the bell: pens ${at((r) => r.pens)}, walk cells ${at((r) => r.walkCells)}, views ${at((r) => r.views)}, profit a year ${at((r) => r.profitAYearM)}M; first bell ${m(median(runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM] : []))))}`)
+    console.log(`  minutes: console ${at((r) => r.consoleMinutes)}, all (builder clicks / ${BUILDER_CLICKS_A_MINUTE} + console + cards) ${at(minutesOf)}; building rounds ${at((r) => r.rounds.length)}`)
+    const nights = runs.flatMap((r) => (r.night ? [r.night] : []))
+    if (nights.length > 0) {
+      const n = (f: (x: NonNullable<ArcRun['night']>) => number): string => f1(median(nights.map(f)))
+      console.log(`  the night (skilled): minutes ${n((x) => x.minutes)}, relays ${n((x) => x.relays)}, tour cells ${n((x) => x.tourCells)}, public cells ${n((x) => x.publicCells)}, animals ${n((x) => x.animals)}; endings ${JSON.stringify(tally(nights, (x) => [x.ending ?? 'none']))}`)
+    }
+    for (const r of runs.filter((x) => x.stuck !== null)) console.log(`  STUCK seed ${r.seed}: ${r.stuck}`)
+  }
+}
+
+async function arcBatch(which: string, from: number, count: number, workers: number): Promise<void> {
+  const everyone: readonly Player[] = [...PERSONAS, ...(Object.keys(FIRST_TIMERS) as Player[])]
+  const personas = which === 'all' ? everyone : which === 'firstTimers' ? (Object.keys(FIRST_TIMERS) as Player[]) : [which as Player]
+  const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i })))
+  const results: ArcRun[] = []
+  const self = fileURLToPath(import.meta.url)
+  const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
+  await Promise.all(
+    lanes.map(
+      (lane) =>
+        new Promise<void>((resolve, reject) => {
+          const child = fork(self, ['arcWorker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+          child.on('message', (msg) => results.push(msg as ArcRun))
+          child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
+        }),
+    ),
+  )
+  results.sort((a, b) => a.persona.localeCompare(b.persona) || a.seed - b.seed)
+  reportArc(results)
+}
+
 const profilesOf = (arg: string | undefined): BreachProfile[] => {
   if (arg === undefined || arg === 'both') return PROFILES
   if (!PROFILES.includes(arg as BreachProfile)) throw new Error(`profile must be one of ${PROFILES.join(', ')} or both, got ${arg}`)
@@ -335,6 +552,10 @@ if (mode === 'worker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.persona, job.seed, job.profiles))
 } else if (mode === 'firstWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number }[]) process.send?.(playFirstHalf(job.persona, job.seed))
+} else if (mode === 'arcWorker') {
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) process.send?.(playArc(job.persona, job.seed))
+} else if (mode === 'arc') {
+  await arcBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 10), Number(args[3] ?? 4))
 } else if (mode === 'first') {
   await firstHalfBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 20), Number(args[3] ?? 4))
 } else if (mode === 'batch') {

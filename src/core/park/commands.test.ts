@@ -177,12 +177,20 @@ describe('commands rule by rule', () => {
     const ridge: ParkState = { ...rich, terrain: rich.terrain.map((t, i) => (i === cell(10, 14) ? 'ridge' : t)) }
     expect(codes(ridge, { kind: 'placeView', view: 'platform', pen: penId(0), cell: cell(10, 14) })).toEqual([])
     expect(codes(ridge, { kind: 'placeView', view: 'platform', pen: penId(0), cell: cell(10, 15) })).toEqual(['cannotSeePen'])
-    expect(codes(rich, { kind: 'placeView', view: 'platform', pen: penId(1), cell: cell(5, 5) })).toEqual(expect.arrayContaining(['notOnWalk']))
+    // R78 (2026-12-17): off the walk is no refusal where a path reaches the cell; (5, 5) still cannot see the pen.
+    expect(codes(rich, { kind: 'placeView', view: 'platform', pen: penId(1), cell: cell(5, 5) })).toEqual(['cannotSeePen'])
   })
 
   it('r21: a platform costs $2M and a deck $4M', () => {
     expect(costOf(rich, { kind: 'placeView', view: 'platform', pen: penId(1), cell: cell(15, 13) })).toBe(PARTS.platform.cost.per === 'each' ? 2 : NaN)
     expect(costOf(rich, { kind: 'placeView', view: 'deck', pen: penId(1), cell: cell(15, 13) })).toBe(4)
+  })
+
+  it('r18, r20: one viewing point to a cell (a scripted player put a second platform on a cell a view stood on, and its stop could never be reached)', () => {
+    const view = rich.views.find((v) => v.kind !== 'glass')
+    if (!view) throw new Error('the fixture has no platform')
+    const at = view.cells[0] as SiteCell
+    expect(codes(rich, { kind: 'placeView', view: 'platform', pen: view.pen, cell: at })).toContain('occupied')
   })
 
   it('r19, r22: a glass tunnel runs fence to fence through one pen at $1.5M a cell', () => {

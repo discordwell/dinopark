@@ -39,10 +39,14 @@ export const STEP_LINES = {
   open: 'That’s an IPO number. Open when you’re ready.',
   deck: 'A feeding deck at the {species} fence. Lunchtime sells.',
   look: 'Another platform on the {species}. A second look sells.',
-  lighter: 'That fence hides the {species}. Lighter wire sells more.',
+  /** By the tier it goes down to, so two steps down one fence never read the same. */
+  lighter: 'That fence hides the {species}. Electric wire sells more.',
+  lighterWire: 'Guests still can’t see the {species} for the fence. Plain wire sells more.',
   short: 'That’s all we can afford. Open, and the board may pay for a {species}.',
   other: 'Something’s missing. Hover the button to see what.',
   rebuild: 'Changes cost full price now. Back to the console when done.',
+  /** R75: Series B is the player's; the advisor says so once and then only what the park still needs. */
+  yours: 'Series B is yours, boss. Spend it where the screams are.',
 } as const
 
 /**
@@ -70,7 +74,27 @@ export const ASK_ANIMAL_LINES: Readonly<Record<SpeciesId, string>> = {
  * two, since a pen's delivery is free (R39): the sprawling follower on seed 4 took the triceratops it
  * was offered and could not then afford the third station its walk needed, and stood stuck.
  */
-export const ADVISOR_PLAN = { aimShare: 1.2, stations: 3, spareStations: 1, walkM: 8, exhibitWalkM: 4, rerouteWalkM: 12 } as const
+export const ADVISOR_PLAN = {
+  aimShare: 1.2,
+  /**
+   * R75: in Series A the advisor leads until the park is worth this share of the gate, then steps
+   * back: the last third is the player's, chosen with the money Series B pays. The bridge round,
+   * after a miss, leads again to `aimShare`.
+   */
+  firstAimShare: 0.67,
+  stations: 3,
+  spareStations: 1,
+  walkM: 8,
+  exhibitWalkM: 4,
+  rerouteWalkM: 12,
+} as const
+
+/**
+ * R75, the owner's `expect` line: the advisor's own taste. While it asks for animals it asks for
+ * these first, in this order, whenever one is affordable and adds value: a good pick, not the best
+ * one (the most dangerous park is still worth more, "But you're the boss!").
+ */
+export const ADVISOR_TASTE: readonly SpeciesId[] = ['velociraptor', 'diplodocus']
 
 /**
  * The order the advisor asks for what is missing: what a later part depends on comes first (the
@@ -108,6 +132,8 @@ export const REACTION_LINES = {
 export const CONSOLE_LINES = {
   firstDay: 'Gates open when you say. Start day one.',
   nextDay: 'Day {day} done. Start the next, or rebuild.',
+  /** R75: the day before Series B; `{amount}` is what the board pays. */
+  seriesB: 'Day {day} done. The board liked the takings: Series B, {amount}. Rebuild with it.',
   lastDay: 'That’s the week. Ring the bell.',
   running: 'Guests in. Watch the pens.',
   // R70: the siren says who is at risk; `{risk}` is one of LOOSE_RISK.
@@ -135,7 +161,12 @@ export const VIEW_PLACES = { platform: 'platform', deck: 'feeding deck', glass: 
 export const DAY_LINES = {
   hurt: 'Guests hurt at the {species} {place}. That one makes the papers.',
   caught: 'The {species} was back behind its fence in {n} seconds. Nobody hurt.',
-  nearMiss: 'The {species} leaned on the {fence} fence today. It held.',
+  /** By the pen's fence tier, so each reads as said ("leaned on the moat and wall fence" did not, round one). */
+  nearMiss: {
+    1: 'The {species} leaned on the wire today. It held.',
+    2: 'The {species} tested the electric fence today. It held.',
+    3: 'The {species} tried the moat and wall today. They held.',
+  },
   loved: 'Guests loved the {species} {place} today.',
 } as const
 

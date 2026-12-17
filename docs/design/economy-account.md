@@ -133,3 +133,68 @@ the advisor says now reaches the gate on 59 of 60 follower runs at the first bel
 at the second; the stations cost 4% of the follower's park, not most of it. What a first-time
 person still cannot see is listed in this lane's report (the value falling as each animal is
 placed before anyone can see it, and the same deck line said twice for one pen).
+
+## R75: the first half as an arc (round two, step 1)
+
+Measured on trunk `9c7a8ba` with `pnpm play:node arc all 1 30 4` (seeds 1 to 30, the night
+played by the skilled breach bot) and `pnpm play:node arc firstTimers 1 30 4` for R75's
+scripted first-timer (`src/core/scripted/firstTimerBot.ts`: it follows the advisor until the
+advisor says the park can open, then buys, one thing at a time, what the part in its hand says
+is worth most among what it can afford). Builder minutes are estimated from clicks at the
+first-timer's measured pace (about 60 clicks in 20 minutes of Series A, so 3 a minute): two
+clicks for a placement or a removal, one per walk cell, one for a button. Console minutes come
+from the rules (six 30-second days). A card read is 20 seconds.
+
+| Player | Rounds of building | Series A commands (clicks) | Days | Pens, walk cells at the bell | First bell (median) | Minutes | The night: minutes, relays, tour cells, animals |
+|---|---|---|---|---|---|---|---|
+| followerLinear | seed, A | 11 (36) | 6 | 3, 7 | $488M | 19 | 6.7, 5, 17, 3 |
+| followerSprawling | seed, A | 11 (30) | 6 | 3, 9 | $488M | 17 | 6.7, 5, 17, 3 |
+| firstTimerLinear | seed, A | 20 (106) | 6 | 3, 7 | $516M | 43 (p10 21) | 8.0, 7, 17, 3 |
+| firstTimerSprawling | seed, A | 14 (47) | 6 | 4, 17 | $455M | 23 | 6.7, 5, 17, 4 |
+| careful | seed, A (bridge on 2) | 16 (76) | 6, +3 on 2 | 4, 24 | $388M | 33 | 11.4, 6, 37, 4 |
+| twistAware | seed, A | 20 (77) | 6 | 3, 30 | $766M | 33 | 15.6, 6, 47, 3 |
+| thrillSeeker | seed, A | 20 (85) | 6 | 3, 34 | $947M | 36 | 13.6, 6, 33, 3 |
+
+Money, every player alike: the seed round pays $28M and the demo spends $11M to $16M of it;
+Series A pays $94M to $103M ($80M plus $3M a point of demo thrill) and is spent to the last
+million or two; the six opening days earn nothing that can be spent (their takings are a line
+on the console, R68); the bridge round, when the first bell misses, pays $20M. The seed act
+of seeds 19 (and 54) stops the three plan personas, as round one reported.
+
+What this says against R75. The whole first half is one round of building: every player
+spends all of Series A before the first opening day, plays six days that change nothing it can
+build with, and rings the bell. The followers' parks are three pens on 7 to 9 walk cells; the
+first-timer, once the advisor stops, spends its last $18M on another animal and on the linear
+walk cannot afford the re-route the advisor then asks for (the regulation needs another
+station), so it takes the animal back: 106 clicks for the same three-pen park. The danger
+ordering holds (thrill $947M, twist $766M, the followers $488M, careful $388M and sold on 1
+seed of 30), but the follower's park is worth more than the careful one's on almost no
+decisions of its own.
+
+### The arc R75 asks for, in this game's rules
+
+- **The seed round ($28M) is for the first decision**: which animal, where its pen goes, where
+  investors stand. The board wants a demo moment of thrill 3. The advisor leads.
+- **Series A ($80M plus $3M a point of demo thrill) is for a park that can open**: the animals
+  the advisor names (its taste is the owner's line, raptors and then a diplodocus), the command
+  center, the walk past every pen, a viewing point at each, the strongpoint and the station the
+  regulation requires. The advisor leads until the park can open, and that park is worth about
+  two thirds of the gate. What money is left is the player's first own choice.
+- **The first opening days (three) are for proving the park and earning the next round.**
+  Each ends in one line on the map (R68). What they earn is Series B.
+- **Series B is for the last third, chosen by the player**: a scarier animal, a closer view, a
+  lighter fence, a nearer seat. It pays what the opening days showed the park earns, so a better
+  park gets more ("If your build is great you get more so it's a virtuous cycle"). The advisor
+  says nothing unless the player stalls (opens Series B again without building while short of
+  the gate). The gauge, the hand's numbers and the day lines carry the decisions.
+- **The last opening days (three) and the bell**: the board wants the IPO gate; past the
+  contain line it offers the contain ending. A miss brings the bridge round and the advisor's
+  line again; a second miss sells the park, as before.
+
+**Decision: a named Series B, not the bridge round as the normal path.** A bridge round on the
+normal path would tell every first-timer at the first bell that they failed, make the second
+bell the one that can sell them, and pay a flat $20M that does not depend on the park, where
+R75 asks that the opening days pay for the next round. Series B reuses what the bridge round
+already has (a build act between operations days, reopening at a later day), costs one more
+round name and one more funding kind, and keeps the six days and the console's three minutes.
+The days are split three and three.
