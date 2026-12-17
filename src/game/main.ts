@@ -1,31 +1,22 @@
+// The app shell (unit `shell`). Until it lands this page boots an empty stage and installs a
+// window.__dino whose game members reach the contract's stubs.
 import { getAsset } from '../assets/registry.ts'
+import type { DinoHooks } from '../contract/hooks.ts'
+import { assetSpec } from '../contract/asset-names.ts'
+import { todo } from '../core/todo.ts'
 import { createStage } from '../gfx/stage.ts'
 
-/** The headless player's handle on the game. See docs/dev/headless.md. */
-export interface DinoHooks {
-  ready: boolean
-  state(): unknown
-  act(input: unknown): void
-  /** Advances the game clock by `seconds` and draws one frame. */
-  step(seconds: number): void
-}
-
-declare global {
-  interface Window {
-    __dino?: DinoHooks
-  }
-}
-
 const stage = createStage()
-stage.scene.add(getAsset('placeholder', [2, 2, 2]).root)
+stage.scene.add(getAsset('demo.crate', assetSpec('demo.crate').size).root)
 stage.camera.position.set(5, 3.5, 7)
 stage.camera.lookAt(0, 1, 0)
 
 let time = 0
 const dino: DinoHooks = {
   ready: false,
-  state: () => ({ time }),
-  act: () => {},
+  state: () => todo('shell: window.__dino.state'),
+  view: () => todo('shell: window.__dino.view'),
+  act: () => todo('shell: window.__dino.act'),
   step(seconds) {
     time += seconds
     stage.render()

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { AssetDef, Size } from '../../contract/assets.ts'
+import type { AssetName } from '../../contract/asset-names.ts'
 import { animalRig, type AnimalRig, type Weight } from './animal.ts'
 import { disposeTree } from './materials.ts'
 
@@ -22,7 +23,7 @@ export function vertebrae(stops: [number, number][]): Weight {
 
 /** A shared bind mesh, with private bones and bone texture for every animal. */
 export function specimen(
-  name: string,
+  name: AssetName,
   size: Size,
   lengths: Record<string, number>,
   sculpt: (rig: AnimalRig) => { pose: Pose; materials: T.Material[] },

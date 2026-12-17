@@ -1,0 +1,137 @@
+/**
+ * Unit `breach-core`: walking (r74, r80), the detail as lives (r84 to r87), stations and saves
+ * (r83, r86), relays (r77, r75) and the ending's share (r94). Uses the hand-built corridor level
+ * from src/testing/levels.ts, not the generator. Tests through `advanceBreach` also run the
+ * animals (unit `breach-animals`). Pending until the unit lands: flip LIVE.
+ */
+import { describe, expect } from 'vitest'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameState } from '../../contract/game.ts'
+import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { memberId, penId, seedOf } from '../ids.ts'
+import { distance } from '../geom/vec2.ts'
+import { pending } from '../../testing/pending.ts'
+import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
+import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { sharePercent } from './ending.ts'
+import { reload, resolveHits } from './hits.ts'
+import { movePlayer } from './player.ts'
+import { startBreach } from './start.ts'
+
+const LIVE = false
+const test = pending('breach-core', LIVE)
+
+const park = buildPark(PLANS.THRILL_SEEKER)
+const risk = riskOf(PLANS.THRILL_SEEKER)
+const level = corridorLevel()
+const DT = 1 / TICK_HZ
+
+function startAct(): BreachAct {
+  return { version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }
+}
+
+/** Plays `input` until `done` or `maxTicks`; returns the last act (or the state it moved to). */
+function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, done: (a: BreachAct) => boolean, maxTicks: number): GameState {
+  let state: GameState = act
+  for (let i = 0; i < maxTicks && state.act === 'breach' && !done(state); i++) {
+    const next = advanceBreach(state, input(state))
+    if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
+    state = next.state
+  }
+  return state
+}
+
+/** Walk straight east along row 10 (yaw is set so forward is +x in the spawn). */
+const east: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
+
+describe('the bell (r62 to r67)', () => {
+  test('you start in the bunker with 12 rounds, a flare, Okafor, and Dana waiting at her station', () => {
+    const b = startBreach(park, risk, level)
+    expect(b.rounds).toBe(AMMO.startRounds)
+    expect(b.flares).toBe(AMMO.startFlares)
+    expect(b.withYou).toEqual([memberId(0)])
+    expect(b.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
+    expect(b.relaysOn).toEqual([false])
+    expect(b.save.at).toBe('door')
+    expect(b.player.at).toEqual(level.spawn.at)
+    expect(JSON.parse(JSON.stringify(b))).toEqual(b)
+  })
+})
+
+describe('walking (r80)', () => {
+  test('3 m/s walking, 6 m/s sprinting, 1.5 m/s crouched; cells walked are world metres over the cell size', () => {
+    const b = corridorBreachState(level)
+    const speeds: [FirstPersonInput, number][] = [
+      [east, PLAYER.walk],
+      [{ ...east, sprint: true }, PLAYER.sprint],
+      [{ ...east, crouch: true }, PLAYER.crouch],
+    ]
+    for (const [input, speed] of speeds) {
+      const moved = movePlayer(level, b.player, input, 1)
+      expect(distance(moved.player.at, b.player.at)).toBeCloseTo(speed, 5)
+      expect(moved.walkedCells).toBeCloseTo(speed / level.cellWorldMetres, 5)
+    }
+  })
+
+  test('sprint runs out after 6 seconds', () => {
+    let player = corridorBreachState(level).player
+    for (let t = 0; t < PLAYER.sprintSeconds * TICK_HZ + 5; t++) player = movePlayer(level, player, { ...east, sprint: true }, DT).player
+    const moved = movePlayer(level, player, { ...east, sprint: true }, 1)
+    expect(distance(moved.player.at, player.at)).toBeCloseTo(PLAYER.walk, 1)
+  })
+})
+
+describe('the detail as lives (r84 to r87)', () => {
+  const withOkafor = (): BreachState => corridorBreachState(level)
+
+  test('Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
+    const first = resolveHits(withOkafor(), level, [{ by: 'headline', cause: { kind: 'scatter' }, large: false }])
+    expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: false, cause: { kind: 'scatter' } })])
+    expect(first.state.withYou).toEqual([memberId(0)])
+    const second = resolveHits(first.state, level, [{ by: 'headline', cause: { kind: 'fence', pen: penId(0) }, large: true }])
+    expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(0), died: true })
+    expect(second.state.withYou).toEqual([])
+    expect(second.state.dead).toEqual([memberId(0)])
+  })
+
+  test('alone, a hit kills you and you reload at your save with what you had there', () => {
+    const alone: BreachState = { ...withOkafor(), withYou: [] }
+    const hit = resolveHits(alone, level, [{ by: 'headline', cause: { kind: 'headline' }, large: true }])
+    expect(hit.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
+    const back = reload(hit.state)
+    expect(back.reloads).toBe(1)
+    expect(back.player).toEqual(alone.save.snapshot.player)
+    expect(back.rounds).toBe(alone.save.snapshot.rounds)
+    expect(back.hits).toEqual(hit.state.hits)
+  })
+})
+
+describe('stations, relays and the ending', () => {
+  test('entering the station refills to 24 rounds and a flare, saves, and hands over Dana (r83)', () => {
+    const end = play(startAct(), () => east, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
+    if (end.act !== 'breach') throw new Error(`left the breach for ${end.act}`)
+    expect(end.breach.save.at).toBe(cell(10, 10))
+    expect(end.breach.rounds).toBe(AMMO.stationRounds)
+    expect(end.breach.withYou).toContain(memberId(2))
+  })
+
+  test('holding use at a relay for 10 seconds turns it on (r77)', () => {
+    const relay = corridorPoint(12, 10)
+    const near = (a: BreachAct) => distance(a.breach.player.at, relay) < PLAYER.useRangeMetres / 2
+    const there = play(startAct(), () => east, near, 120 * TICK_HZ)
+    if (there.act !== 'breach') throw new Error(`left the breach for ${there.act}`)
+    const held = play(there, () => ({ ...IDLE_INPUT, use: true }), (a) => a.breach.relaysOn[0] === true, (HOLDS.relaySeconds + 1) * TICK_HZ)
+    if (held.act !== 'breach') throw new Error(`left the breach for ${held.act}`)
+    expect(held.breach.relaysOn).toEqual([true])
+  })
+
+  test('the share: 100% contain, 35% escape, less 10 per death, never below 5% (r94)', () => {
+    expect(sharePercent('contain', 0)).toBe(FOUNDER_SHARE.containPercent)
+    expect(sharePercent('escape', 0)).toBe(FOUNDER_SHARE.escapePercent)
+    expect(sharePercent('escape', 2)).toBe(15)
+    expect(sharePercent('escape', 4)).toBe(FOUNDER_SHARE.floorPercent)
+    expect(sharePercent('contain', 3)).toBe(70)
+  })
+})

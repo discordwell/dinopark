@@ -26,6 +26,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getAsset, listAssets } from '../assets/registry.ts'
 import type { Size } from '../contract/assets.ts'
+import { isAssetName } from '../contract/asset-names.ts'
 import { createStage } from '../gfx/stage.ts'
 
 declare global {
@@ -96,6 +97,7 @@ if (row || herd) {
 
 function showAsset() {
   const size = listAssets().find((def) => def.name === params.asset)?.size ?? UNKNOWN_ASSET_SIZE
+  if (!isAssetName(params.asset)) throw new Error(`${params.asset} is not on the asset list (src/contract/asset-names.ts)`)
   const instance = getAsset(params.asset, size)
   if (params.clip !== null && !instance.clips.includes(params.clip)) {
     throw new Error(`${params.asset} has no clip ${params.clip}; it has ${instance.clips.join(', ') || 'none'}`)
@@ -224,7 +226,7 @@ function showAsset() {
   if (top || night) {
     scene.remove(ground)
     if (night) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
-    else for (const name of ['ground.park', 'ground.pen']) scene.add(getAsset(name, [40, 0.01, 32]).root)
+    else for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
     lighting = night ? breachNight(scene) : builderDay(scene)
     if (night) {
       stage.renderer.toneMapping = ACESFilmicToneMapping

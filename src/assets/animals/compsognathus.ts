@@ -9,7 +9,7 @@ import { countershade, ease, placeFoot, pulse, runnerLeg, scaleHide, tau } from 
 
 const mulberry = '#a95588', cornflower = '#8077ed', buff = '#f5aac4'
 
-export const compsognathus = specimen('animal.compsognathus', [.20, .49, 1.02],
+export const compsognathus = specimen('animal.compy', [.20, .49, 1.02],
   { idle: 1.74, walk: .66, stunned: .91, run: .32, attack: .60, feed: .83, death: .79 }, rig => {
     const { joint, sweep } = rig
     const hip = joint([0, .303, 0]), chest = joint([0, .307, .089], hip)

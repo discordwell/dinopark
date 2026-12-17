@@ -12,6 +12,7 @@
     "shots:lineup": "node tools/shots.ts --lineup",
     "shots": "node tools/shots.ts",
     "play:headless": "node tools/play-headless.ts",
+    "play:node": "node tools/play-node.ts",
     "tech:check": "node tools/tech-check.ts"
   },
   "dependencies": {
