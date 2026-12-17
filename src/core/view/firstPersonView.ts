@@ -110,7 +110,7 @@ function edgeOf(pen: PenState, cell: SiteCell): Edge {
  * The fence of one pen: spans along its four outer edges, the gate in the middle of the gate
  * cell's edge. A held pen's fence stands; a loose one (r69) leaves broken bays and an open gate.
  */
-function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: number): EntityView[] {
+function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: number, fenceClip: ClipName | null = null): EntityView[] {
   const side = penSide(pen)
   const x0 = cellX(pen.corner) * m
   const z0 = cellY(pen.corner) * m
@@ -147,7 +147,7 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
       : [[from, from + s]]
     pieces.forEach(([a, b], i) => {
       if (b - a <= 0) return
-      out.push(entity(`pen:${pen.id}:fence:${edge}:${i}`, fence, point(alongX, (a + b) / 2, fixed), { facing, length: b - a }))
+      out.push(entity(`pen:${pen.id}:fence:${edge}:${i}`, fence, point(alongX, (a + b) / 2, fixed), { facing, length: b - a, clip: fenceClip }))
       if (pen.tier === 3) out.push(entity(`pen:${pen.id}:moat:${edge}:${i}`, 'ground.moat', point(alongX, (a + b) / 2, fixed), { facing, length: b - a }))
     })
   }
@@ -265,6 +265,11 @@ function walkLamps(level: BreachLevel): readonly WalkLamp[] {
   return lamps
 }
 
+const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
+  const animal = level.animals.find((a) => a.pen === pen.id)
+  return animal && animal.state !== 'held' ? 'loose' : 'held'
+}
+
 /**
  * Ground tiles by cell kind and terrain, fences of held pens with their gates, broken fences of
  * loose pens, buildings, stations with the regulation sign, glass tunnels, keeper hatches, trees in
@@ -302,8 +307,8 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
   })
 
   for (const pen of park.pens) {
-    const animal = level.animals.find((a) => a.pen === pen.id)
-    out.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), animal && animal.state !== 'held' ? 'loose' : 'held', m))
+    // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
+    out.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))
   }
 
   out.push(...viewEntities(park, m, () => true))
@@ -534,6 +539,12 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead' }))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none' }))
   })
+  // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
+  for (const pen of park.pens) {
+    if (FENCES[pen.tier].asset !== 'fence.electric' || penHold(level, pen) === 'loose') continue
+    const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
+    entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
+  }
   const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
   if (b.ending?.kind === 'escape') {

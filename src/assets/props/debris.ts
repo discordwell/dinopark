@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three'
 import { cream, foot, iron, mint, ochre, sea, steel, structure, type Vec } from '../kit/buildings.ts'
 import { part } from '../kit/forms.ts'
 
@@ -32,7 +32,13 @@ export const debris = structure('prop.debris', root => {
   const geo = new BufferGeometry()
   geo.setAttribute('position',new Float32BufferAttribute(points,3))
   geo.computeVertexNormals()
-  part(panel.g,b.m,geo,'#839991')
+  // Faded petrol enamel with iron oxide concentrated on the sheared lip.
+  part(panel.g,b.m,geo,'#74958b')
+  const tint=geo.getAttribute('color'), points3=geo.getAttribute('position')
+  const oxide=new Color('#985234')
+  for(let i=0;i<tint.count;i++) {
+    if(points3.getX(i)>.77) tint.setXYZ(i,oxide.r,oxide.g,oxide.b)
+  }
   panel.bake()
 
   // A wire bay folded in two planes at the impact. Split each diagonal at the crease.
@@ -63,22 +69,44 @@ export const debris = structure('prop.debris', root => {
   shoe.course(foot,[0,0,0],[.74,.24,.76],.11)
   shoe.course(steel,[0,.16,0],[.46,.12,.42],.048)
   shoe.bake()
-  const a: Vec=[.65,.32,-.96], kink: Vec=[.81,.67,-.15], end: Vec=[1.24,.143,1.41]
-  // Rectangular tubing, with an open sheared end and two surviving bands of warning paint.
-  function tube(from: Vec,to: Vec) {
-    const delta = new Vector3(...to).sub(new Vector3(...from))
-    const mid = new Vector3(...from).lerp(new Vector3(...to),.5)
-    const frame = b.group('tube', mid.toArray() as Vec)
-    frame.g.quaternion.setFromUnitVectors(new Vector3(0,0,1),delta.clone().normalize())
-    for (const s of [-1,1]) {
-      frame.box(steel,[s*.116,0,0],[.032,.25,delta.length()])
-      frame.box(sea,[0,s*.109,0],[.205,.032,delta.length()])
-    }
-    for (const z of [-.22,-.05]) frame.box(ochre,[0,0,z],[.269,.256,.078])
-    frame.bake()
+  // Continuous hollow box section. At the buckle the compression face folds
+  // inward and one flange opens. The exposed cut at the far end keeps its wall thickness.
+  type Ring = readonly [x: number, y: number, z: number, halfWidth: number, halfHeight: number, twist: number]
+  const rings: Ring[] = [
+    [.65,.32,-.96,.132,.125,-.05], [.70,.45,-.65,.132,.125,-.05],
+    [.714,.48,-.58,.132,.125,-.05], [.73,.52,-.48,.132,.125,-.05],
+    [.744,.55,-.41,.132,.125,-.05], [.78,.62,-.28,.135,.122,-.03],
+    [.82,.69,-.16,.173,.083,.25], [.86,.63,-.065,.107,.057,-.27],
+    [.90,.62,.08,.151,.101,.16], [.95,.52,.33,.132,.125,.07],
+    [.966,.50,.40,.132,.125,.07], [.99,.46,.50,.132,.125,.07],
+    [1.006,.435,.57,.132,.125,.07], [1.24,.143,1.41,.132,.125,.07],
+  ]
+  function corner(ring: Ring, index: number, inset = 0): Vec {
+    const [x,y,z,w,h,twist] = ring
+    const u = (index === 0 || index === 3 ? -1 : 1)*(w-inset)
+    const v = (index < 2 ? -1 : 1)*(h-inset)
+    return [x + u*Math.cos(twist) - v*Math.sin(twist), y + u*Math.sin(twist) + v*Math.cos(twist), z]
   }
-  tube(a,kink)
-  tube(kink,end)
+  function face(color: string, a: Vec, b1: Vec, c: Vec, d: Vec) {
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position',new Float32BufferAttribute([...a,...b1,...d,...b1,...c,...d],3))
+    geometry.computeVertexNormals()
+    part(b.g,b.m,geometry,color)
+  }
+  for (let i=1;i<rings.length;i++) {
+    const prev = rings[i-1]!, next = rings[i]!
+    const band = [2,4,10,12].includes(i)
+    for (let j=0;j<4;j++) {
+      const k=(j+1)%4
+      const wall = band ? ochre : j%2 ? '#914638' : '#c66943'
+      face(wall,corner(prev,j),corner(prev,k),corner(next,k),corner(next,j))
+      face(iron,corner(next,j,.027),corner(next,k,.027),corner(prev,k,.027),corner(prev,j,.027))
+      if (i===rings.length-1) face('#afb3a6',corner(next,j),corner(next,k),corner(next,k,.027),corner(next,j,.027))
+    }
+  }
+  // Delaminated lips peel away from the outer side of the crease.
+  face('#aaa99c',[.918,.73,-.28],[.981,.76,-.18],[1.026,.80,-.097],[.973,.69,-.16])
+  face('#ad8265',[.968,.68,-.14],[1.012,.69,-.08],[1.052,.72,.036],[.991,.64,.04])
   // A second piece of torn clearance facing, curled back to show its cream reverse.
   const strip = b.group('peeled-trim', [.04,.14,.28])
   strip.g.rotation.y=.77

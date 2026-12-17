@@ -87,6 +87,43 @@ export function runnerLeg(rig: AnimalRig, hip: number, s: number, profile: HindL
 }
 
 export function placeFoot(bones: T.Bone[], hip: number, leg: Leg, x: number, y: number, z: number,
-  pitch: number, hock: number) {
-  plantLeg({ bones }, hip, leg, new T.Vector3(x, y, z), pitch, hock)
+  pitch: number, hock: number, kneeOut = 0) {
+  plantLeg({ bones }, hip, leg, new T.Vector3(x, y, z), pitch, hock, 1, 0, kneeOut)
+}
+
+/** Author the drape in ground space. Turning a pitched local neck on a banked
+ * pelvis alone can lift the jaw back up or hide the turn from above. */
+export function drapeSpine(
+  { hip, chest, neck, nape, head, jaw, tail }: {
+    hip:number; chest:number; neck:number; nape?:number; head:number; jaw:number; tail:number[]
+  },
+  { height, roll, pitch, turn, chin, curl, slope }: {
+    height:number; roll:number; pitch:number; turn:number; chin:number; curl:number; slope:number
+  },
+) {
+  const rotation=new T.Euler(0,0,0,'YXZ')
+  const parent=new T.Quaternion(), absolute=new T.Quaternion()
+  function orient(bone:T.Bone, down:number, yaw:number, bank:number) {
+    absolute.setFromEuler(rotation.set(down,yaw,bank))
+    bone.quaternion.copy(parent).invert().multiply(absolute)
+    parent.copy(absolute)
+  }
+  return (b:T.Bone[],u:number)=>{
+    const breath=Math.sin(tau*u)
+    const pelvis=b[hip]!
+    pelvis.position.set(-.22*height,height*(1+.012*breath),0)
+    pelvis.rotation.set(.09,-.11,roll+.017*breath)
+    b[chest]!.rotation.x=.092+.019*breath
+    parent.copy(pelvis.quaternion).multiply(b[chest]!.quaternion)
+    orient(b[neck]!,pitch+.014*breath,turn,.23)
+    if(nape!==undefined) orient(b[nape]!,pitch+.42,turn+Math.sign(turn)*.25,.46)
+    orient(b[head]!,chin+.016*breath,turn+Math.sign(turn)*.37,roll-.24)
+    b[jaw]!.rotation.x=.046+.016*breath
+
+    parent.copy(pelvis.quaternion)
+    for(let i=0;i<tail.length;i++) {
+      const t=i/(tail.length-1)
+      orient(b[tail[i]!]!,slope*(1-.50*t),curl*(.27+.73*t)+.013*breath,roll*(.62-.41*t))
+    }
+  }
 }

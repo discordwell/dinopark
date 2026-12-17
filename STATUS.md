@@ -1,17 +1,30 @@
 # Status
 
-Updated 2026-12-17T02:52Z by the coordinator.
+Updated 2026-12-17T04:16Z by the coordinator.
+
+## Live
+
+**https://dinopark.discordwell.com serves `main` at `11b303a`**, published 2026-12-17T04:40Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
+
+What that check does not cover: nobody has yet played this commit with a real mouse, a GPU or a phone. An agent went through what a real browser does differently and fixed what it found, proven with real clicks, keys and touch events in a headless browser: the night now waits for a click and pauses on Esc, each frame is drawn once (it was drawn twice), looking and walking are smooth between the 30 Hz steps, loading and a missing WebGL say so, and a phone gets touch controls for the night half (a stick, drag to look, buttons) and taps in the builder. The real Esc key and how it feels on a real screen could not be run here.
+
+Known and being worked on:
+
+- **A reload loses your run.** The page asks before it closes; saving and a Continue button are being built now.
+- **The night half does not yet look like the park you built.** Much of it is a wide lit paved band over open lawn, and a linear and a sprawling park look alike at eye level (frames in [`docs/proof/shapes/`](docs/proof/shapes/README.md)). The graphics lane started on this at 04:20Z: darkness with pools of light, forest and pens that close the view, a narrower walk, a readable map.
+- **On a phone the builder's panels cover most of the map**, and portrait is unusable. Landscape, or a laptop, for now.
+- **It is short**: a breach of about ten minutes against a design of thirty to forty.
 
 ## Playable now
 
-A rough whole game. `pnpm dev`, open `/`, and you can play from the seed round through demo day, Series A, six days of operations and the IPO, then the breach at night to an ending card. Each screen has one line saying what to do next.
+A rough whole game. On the site or with `pnpm dev`: the seed round, demo day, Series A, six days of operations and the IPO, then the breach at night to an ending card. Each screen has one line saying what to do next.
 
-- Checked by a script, not yet by a person: `pnpm play:headless` plays that whole run in a real (headless) browser, saves a screenshot of each act, and checks that replaying its inputs in Node ends in the same state. On this machine (no GPU, busy) it took 32 minutes of wall time for 12 minutes of game clock.
+- `pnpm play:headless` plays that whole run in a real (headless) browser, saves a screenshot of each act, and checks that replaying its inputs in Node ends in the same state. On this machine (no GPU, busy) it took 32 minutes of wall time for 12 minutes of game clock.
 - `pnpm play:node thrillSeeker 1` plays a whole run to an ending in Node in two seconds, with three scripted personas (`careful`, `thrillSeeker`, `twistAware`). `pnpm play:node batch all 1 60 4` plays 60 seeds of each.
-- It is far too short and too safe: a scripted breach takes five to eight minutes of game time, and the scripted players died three times in 180 runs. Pacing and danger are the next work on the gameplay side.
-- Every model is now a real asset (68 of 68 on the list). The ground tiles and fences are first passes and look it: their second pass is being made.
+- It is still too short and too safe. The first round of rulings from play ([`docs/design/02-rulings-from-play.md`](docs/design/02-rulings-from-play.md), R17 to R27) is in: a flare now buys 20 seconds and no longer ends a strike, each station gives one flare once, a relay is a 30-second stand, every viewing point holds a relay, meadow is slow at night. A scripted breach went from about 7 to about 9.5 game minutes; the design asks for 30 to 40 for a first-time player. The gameplay lane is tuning toward that with a first-timer profile.
+- Every model is a real asset (68 of 68 on the list), and every batch has had its second pass from Astra. A separate agent scores each batch from photographs: people, props, ground and effects are all at "ship" except three single assets with one fault each; the buildings (lit at night, a 16 m beacon on the strongpoint) scored 7.5 to 9, all twelve at "ship". A polish pass on ground, props and effects is live (the thrown flare and the broken fence now carry at night); A polish pass on people and animals is live too (each person dies their own way, stunned animals read from above); the buildings' polish is live as well (the bunker room now looks like the bunker from outside).
 
-Five frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png), [the first strike](docs/play/09-first-strike.png), [the ending card](docs/play/10-ending.png). They are from different commits of tonight, so the art differs between them.
+Five frames from the scripted browser run: [the builder with your regulation](docs/play/03-regulation.png), [the console between days](docs/play/04-operations.png), [the roll call](docs/play/08-roll-call.png), [the first strike](docs/play/09-first-strike.png), [the ending card](docs/play/10-ending.png). They are from different commits of tonight, so the art differs between them and from the live build.
 
 Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each finished asset (names in `src/contract/asset-names.ts`). The six members of your detail: [`docs/art/people/crew.png`](docs/art/people/crew.png).
 
@@ -20,7 +33,7 @@ Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each f
 ```
 pnpm install
 pnpm build              # typecheck and build to dist/ (works from any subpath)
-pnpm test               # vitest: 368 pass, 2 wait
+pnpm test               # vitest: 395 pass
 pnpm dev                # the game at /
 pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
 pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)
@@ -34,17 +47,18 @@ pnpm shots <name>       # photographs an asset into shots/
 | 1. Five blind mechanics drafts, each with a simulation | Done. [`docs/design/drafts/`](docs/design/drafts/) |
 | 2. Judges, synthesis, referee | Done. The rules are [`docs/design/01-mechanics.md`](docs/design/01-mechanics.md), 94 numbered rules. The referee checked them against your notes line by line: [`docs/design/owner-ledger.md`](docs/design/owner-ledger.md). The merged simulation that tunes the numbers is still running. |
 | 3. The typed contract | Done. [`docs/dev/architecture.md`](docs/dev/architecture.md) |
-| 4. The headless game | Whole runs play in Node. The gameplay integrator is making the breach long and dangerous enough, and running 60 runs per persona for the numbers. |
+| 4. The headless game | Done. Whole runs play in Node for three personas; 180 runs gave the numbers behind the rulings from play. |
 | 5. A rough build playable from start to end | On `main` since 01:39Z, five hours ten minutes after the start (the target was six). The browser integrator is playing it act by act, with the mouse and keyboard as well, and fixing what stops a player. |
-| 6. Gameplay, graphics, proof lanes | After the integrators report. |
-| Asset stream | All 68 assets on `main`. Every batch is reviewed from photographs by a separate agent, and the findings go back to Astra as a second pass. Second passes merged: people and first-person items, effects and the animals' clips. Being made: ground tiles and fences, buildings (lights of their own at night). To do: props. |
+| 6. Gameplay, graphics, proof lanes | All three running. Gameplay: rulings R17 to R26 merged, first-timer profile and tuning next. Proof: `pnpm proof:shapes`, `pnpm check:clean-clone`, the asset audit ([`docs/proof/assets.md`](docs/proof/assets.md)) and the README are merged. Graphics: started 04:20Z on the night half. |
+| Asset stream | All 68 assets on `main`, each batch with a second pass. Astra is `gpt-6.3-astra` at xhigh from 03:41Z (your instruction); finished assets are not redone for that. Left: one last polish job with the faults that still stand after the reviews. |
 
 ## Known open problems
 
-- A careful first-time player cannot reach the IPO gate with the numbers as written: the careful scripted park lists at $374M against a $600M gate and is sold. The merged simulation's results decide which numbers move.
+- A careful first-time player cannot reach the IPO gate with the numbers as written: the careful scripted park lists at about $370M against a $600M gate and is sold, every time. Ruling R24 moves the gate so that a careful park passes on about 70% of seeds; the gameplay lane is finding the number.
 - Your line that less than a third of the map is easy to cross at night is not met yet: the generator covers about 30% of public ground with slow ground against a target of 70%. My leaning is to light only the walk and the service roads, so everything else is slow in the dark. I will decide after walking it in the real game.
-- The ground tiles show seams and squares, and nothing on the ground glows at night. Their second pass is being made.
-- Buildings carry no light of their own at night, so the strongpoint, the goal of the level, does not stand out in the dark. That is in the buildings' second pass.
+- Brief bright things (a burning flare, a muzzle flash, a relay's spark) do not light the ground around them yet. The browser lane has the ask.
+- The breach is about a quarter of its designed length. See above.
+- The paper simulation that was to tune the numbers has run for over three hours without reporting. The real game's scripted players now do that job; I take the simulation's notes as they stand.
 
 ## Decisions you might want to change
 
@@ -65,6 +79,8 @@ pnpm shots <name>       # photographs an asset into shots/
 
 8. **The park is called "Caldera Reserve"** on the visitor center's sign. Astra chose the name; nothing else uses it yet.
 9. **In first person you are the founder.** I asked for the arms to be dressed as the founder model (cream jacket, coral scarf), so the ending card shows who you have been.
+
+10. **Hosting.** Per your addendum 1, the brief's rule against public hosting is replaced for dinopark.discordwell.com only. I publish only builds that the scripted players finish.
 
 ## Known mistakes
 

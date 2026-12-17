@@ -3,7 +3,7 @@
  * walks: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
  *
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
- * in the world. The screen renders the stage at the end of each draw.
+ * in the world. The app renders the stage after each draw.
  */
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -92,7 +92,6 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       placeLamps(view.lamps, camera.position, lights)
       hud.draw(view, frameSeconds)
-      stage.render()
     },
     dispose() {
       hud.dispose()

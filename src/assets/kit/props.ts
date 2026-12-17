@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { type Masonry } from './buildings.ts'
+import { type Masonry, type Vec } from './buildings.ts'
 import { part } from './forms.ts'
 import { canvasTexture } from './materials.ts'
 
@@ -24,18 +24,48 @@ export function switchPower(root: T.Group) {
   }
 }
 
+/** A camera-facing aureole with a tight core and a broad rain-scattered skirt. */
+export function headGlow(b: Masonry, position: Vec, width: number, height: number, tint: string) {
+  const material = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    // The diffuser already sees ACES. Scatter uses the specified colour
+    // directly, keeping sodium and violet distinct under both presets.
+    toneMapped: false,
+    uniforms: { tint: { value: new T.Color(tint) } },
+    vertexShader: `varying vec2 offset;
+      void main() {
+        offset = uv * 2.0 - 1.0;
+        vec4 eye = modelViewMatrix * vec4(0., 0., 0., 1.);
+        eye.xy += position.xy;
+        gl_Position = projectionMatrix * eye;
+      }`,
+    fragmentShader: `varying vec2 offset;
+      uniform vec3 tint;
+      void main() {
+        float r = length(offset);
+        float glow = exp(-4.2*r*r) * (1. - smoothstep(.55, 1., r));
+        gl_FragColor = vec4(tint * 1.16, glow * .81);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+  const halo = new T.Mesh(new T.PlaneGeometry(width, height), material)
+  halo.position.set(...position)
+  b.g.add(halo)
+}
+
 /** A graded pool of sodium light. Broad broken bands pick out the wet surface close to the pole. */
-export function lampPool(b: Masonry) {
+export function lightPool(b: Masonry, width: number, depth: number, tint: string) {
   const map = canvasTexture(128, 128, (ctx) => {
     const wash = ctx.createRadialGradient(64, 64, 1, 64, 64, 62)
-    wash.addColorStop(0, 'rgba(255,201,114,.76)')
-    wash.addColorStop(.36, 'rgba(255,178,82,.48)')
-    wash.addColorStop(.76, 'rgba(250,143,62,.17)')
-    wash.addColorStop(1, 'rgba(240,135,53,0)')
+    wash.addColorStop(0, 'rgba(255,255,255,.76)')
+    wash.addColorStop(.36, 'rgba(248,238,225,.48)')
+    wash.addColorStop(.76, 'rgba(240,225,210,.17)')
+    wash.addColorStop(1, 'rgba(240,225,210,0)')
     ctx.fillStyle = wash
     ctx.fillRect(0, 0, 128, 128)
     ctx.globalCompositeOperation = 'source-atop'
-    ctx.strokeStyle = 'rgba(255,222,158,.24)'
+    ctx.strokeStyle = 'rgba(255,255,255,.24)'
     for (let i = 0; i < 34; i++) {
       const x = 64 + 39 * Math.sin(i * 8.21), y = 64 + 51 * Math.cos(i * 2.76)
       ctx.beginPath()
@@ -43,11 +73,15 @@ export function lampPool(b: Masonry) {
       ctx.stroke()
     }
   })
-  const mat = new T.MeshBasicMaterial({ map, transparent: true, blending: T.AdditiveBlending, depthWrite: false })
-  const pool = new T.Mesh(new T.PlaneGeometry(8, 9).rotateX(-Math.PI / 2), mat)
+  const mat = new T.MeshBasicMaterial({
+    map, color: tint, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+    toneMapped: false, fog: false,
+  })
+  const pool = new T.Mesh(new T.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), mat)
   pool.position.y = .032
   pool.renderOrder = 1
   b.g.add(pool)
+  return pool
 }
 
 /** Front enamel and lettering are one printed surface, with a little return in low light. */

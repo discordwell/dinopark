@@ -52,9 +52,9 @@ export function incandescent(intensity: number) {
 
 /** Object-space optical depth keeps a stretched sleeve soft from the side and end-on. */
 export function halo(parent: T.Object3D, color: string, strength: number,
-  position: [number, number, number], radii: [number, number, number], farScale=1) {
+  position: [number, number, number], radii: [number, number, number], farScale=1, falloff=4.5) {
   const mat = new T.ShaderMaterial({
-    uniforms: { pigment: { value: new T.Color(color) }, strength: { value: strength }, farScale: { value: farScale } },
+    uniforms: { pigment: { value: new T.Color(color) }, strength: { value: strength }, farScale: { value: farScale }, falloff: { value: falloff } },
     transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `uniform float farScale; varying vec3 local; varying vec3 ray;
       void main(){
@@ -64,10 +64,10 @@ export function halo(parent: T.Object3D, color: string, strength: number,
         ray=inverse(mat3(modelViewMatrix))*(-eye.xyz);
         gl_Position=projectionMatrix*eye;
       }`,
-    fragmentShader: `uniform vec3 pigment; uniform float strength; varying vec3 local; varying vec3 ray;
+    fragmentShader: `uniform vec3 pigment; uniform float strength; uniform float falloff; varying vec3 local; varying vec3 ray;
       void main(){
         float depth=max(0.,dot(normalize(local),normalize(ray)));
-        gl_FragColor=vec4(pigment, strength*pow(depth,4.5));
+        gl_FragColor=vec4(pigment, strength*pow(depth,falloff));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -100,16 +100,14 @@ export function groundSpill(parent: T.Object3D, color: string, width: number, le
     uniforms: { pigment: { value: new T.Color(color) }, radii: { value: new T.Vector2(width,length) },
       nearStrength: { value: nearStrength }, wet: { value: Number(wet) }, ring: { value: Number(ring) } },
     transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, forceSinglePass:true,
-    vertexShader: `uniform vec2 radii; uniform float wet; uniform float nearStrength; varying vec2 disc; varying float gain;
+    vertexShader: `uniform vec2 radii; uniform float nearStrength; varying vec2 disc; varying float gain;
       void main(){
         disc=uv*2.-1.;
         vec4 world=modelMatrix*vec4(0.,0.,0.,1.);
         gain=mix(nearStrength,1.,smoothstep(2.,16.,distance(world.xyz,cameraPosition)));
         vec3 axis=modelMatrix[2].xyz;
         vec2 along=normalize(axis.xz+vec2(0.,.00001));
-        along=mix(along,normalize(cameraPosition.xz-world.xz+vec2(.00001,0.)),wet);
         vec2 spread=disc*radii*vec2(length(modelMatrix[0].xyz),length(axis));
-        spread.y*=mix(1.,disc.y>0. ? 1.5 : .62,wet);
         world.xz+=vec2(along.y,-along.x)*spread.x+along*spread.y;
         world.y=clamp(world.y+.003,.004,.062);
         gl_Position=projectionMatrix*viewMatrix*world;
@@ -117,12 +115,11 @@ export function groundSpill(parent: T.Object3D, color: string, width: number, le
     fragmentShader: `uniform vec3 pigment; uniform float wet; uniform float ring; varying vec2 disc; varying float gain;
       void main(){
         float r=length(disc);
-        float pool=.65*pow(max(0.,1.-r*r),3.);
-        float streak=exp(-17.*abs(disc.x))*pow(max(0.,1.-abs(disc.y)),1.2);
-        float ripple=.75+.25*cos(87.*disc.y+5.*sin(12.*disc.x));
+        // Broad wet scatter stays the colour of the source, even from above.
+        float ripple=.94+.06*cos(87.*disc.y+5.*sin(12.*disc.x));
+        float pool=mix(.65*pow(max(0.,1.-r*r),3.), .90*ripple*(1.-smoothstep(.08,1.,r)), wet);
         float rim=ring*exp(-80.*abs(r-.78));
-        vec3 tint=mix(pigment,vec3(1.,.69,.46),wet*streak*streak*.75);
-        gl_FragColor=vec4(tint, gain*(pool+wet*streak*ripple+rim));
+        gl_FragColor=vec4(pigment,gain*(pool+rim));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

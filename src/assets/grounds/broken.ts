@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
-import { cream, foot, iron, mint, steel, structure, type Vec } from '../kit/buildings.ts'
-import { groundsTime } from './time.ts'
+import { foot, iron, mint, ochre, steel, structure, type Vec } from '../kit/buildings.ts'
+import { illuminateBay } from './bay.ts'
 
 export const broken = structure('fence.broken', b => {
   // Same .96 × 1.75 shoes, box columns, kick braces and mint upper rail as the heavy wall.
@@ -10,67 +10,50 @@ export const broken = structure('fence.broken', b => {
     const section = b.box(color,center.toArray(),[width,axis.length(),depth])
     section.quaternion.setFromUnitVectors(new Vector3(0,1,0),axis.normalize())
   }
-  const red = '#ff00ff'
-  b.m.onBeforeCompile = shader => {
-    shader.uniforms.seconds = groundsTime
-    const vary='varying vec3 damagePoint; varying float alarmGlass; varying float reflector;\n'
-    shader.vertexShader=vary+shader.vertexShader.replace('#include <color_vertex>',`
-      #include <color_vertex>
-      damagePoint=position;
-      alarmGlass=step(.99,color.r)*step(.99,color.b)*(1.-step(.01,color.g));
-      reflector=step(.99,color.g)*step(.99,color.b)*(1.-step(.01,color.r));
-      vColor=mix(vColor,vec3(.79,.045,.011),alarmGlass);
-      vColor=mix(vColor,vec3(.71,.76,.67),reflector);`)
-    shader.fragmentShader='uniform float seconds;\n'+vary+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-      #include <emissivemap_fragment>
-      float flash=.19+.81*pow(.5+.5*cos(seconds*5.3),4.);
-      float spill=exp(-1.05*dot(damagePoint.xz-vec2(3.,-.40),damagePoint.xz-vec2(3.,-.40)));
-      float lightOnSteel=.25*exp(-3.2*pow(damagePoint.y-4.51,2.))+.13*exp(-4.*damagePoint.y);
-      float stripe=step(.48,fract(4.*damagePoint.y-1.6*damagePoint.x));
-      vec3 tape=mix(vec3(1.35,.072,.025),vec3(1.35,1.12,.83),stripe);
-      totalEmissiveRadiance+=reflector*tape*(.36+.50*flash);
-      totalEmissiveRadiance+=flash*(alarmGlass*vec3(16.,1.36,.18)+spill*lightOnSteel*vec3(1.1,.14,.038));`)
-  }
+  const alarm=illuminateBay(b,false,`
+    vec3 d=bayPoint-vec3(3.45,0.,-.42);
+    float shoe=exp(-.31*dot(d.xz,d.xz)-.55*d.y);
+    float beacon=exp(-1.25*abs(4.47-d.y)-.6*d.x*d.x);
+    vec3 arc=bayPoint-vec3(1.60,.16,.73);
+    totalEmissiveRadiance+=gain*(vec3(.67,.023,.008)*(shoe+.44*beacon)
+      +vec3(.93,.39,.082)*exp(-1.7*dot(arc,arc)));
+  `)
   for (const side of [-1,1]) {
     const x=side*3.52, high=side>0
     b.course(foot,[x,.32,-.625],[.96,.64,1.75],.11)
     b.box(iron,[x,.68,-.55],[.57,.095,.69])
     const knee: Vec=[x,high?3.03:1.25,-.62]
-    const tip: Vec=high?[3.11,4.22,-.35]:[-2.74,1.67,.82]
+    const tip: Vec=high?[3.72,4.21,-.25]:[-2.74,1.67,.82]
     beam(steel,[x,.65,-.62],knee,.45,.53)
     beam(steel,knee,tip,.45,.53)
     beam('#456b69',[x,.47,-1.34],knee,.29,.34)
-    b.box(mint,tip,[.53,.17,.61]).rotation.z=high?.28:-.82
+    b.box(mint,tip,[.53,.17,.61]).rotation.z=high?-.16:-.82
     // Torn folds at the knee expose primer between two offset faces of the flange.
     b.relief('#9daaa0',[[x-.22,knee[1]-.27],[x+.20,knee[1]-.15],
       [x+.16,knee[1]+.085],[x-.08,knee[1]-.007],[x-.26,knee[1]+.21]],-.30,.08)
-    const railHeights=high?[1.0,2.04,3.19,4.13]:[.96,1.53]
+    const railHeights=high?[1.0,2.04,2.91]:[.96,1.53]
     for (const [i,y] of railHeights.entries()) {
-      const cx=high&&i===3?tip[0]:x
-      const cz=high&&i===3?tip[2]:-.61
-      const span=high?[.94,1.44,.88,1.16][i]!:1.70-i*.49
-      const dx=(s:number)=>cx-side*s
+      const span=high?[.94,1.44,.64][i]!:1.70-i*.49
+      const dx=(s:number)=>x-side*s
       const down=(s:number)=>y-.26*s/span
-      const c=high&&i===3?mint:steel
-      b.relief(c,[[dx(0),y+.11],[dx(.48),y+.11],[dx(span+.14),down(span)+.10],
+      b.relief(steel,[[dx(0),y+.11],[dx(.48),y+.11],[dx(span+.14),down(span)+.10],
         [dx(span-.12),down(span)+.014],[dx(span+.045),down(span)-.10],
-        [dx(.44),y-.11],[dx(0),y-.11]],cz+.11,.22)
+        [dx(.44),y-.11],[dx(0),y-.11]],-.50,.22)
       b.relief('#b2b8a9',[[dx(span-.24),down(span)+.122],[dx(span+.15),down(span)+.112],
-        [dx(span-.09),down(span)+.051]],cz+.115,.225)
+        [dx(span-.09),down(span)+.051]],-.495,.225)
     }
     beam(steel,[x,.78,-.49],[x-side*1.33,high?2.56:1.19,-.36],.20,.21)
     if (high) {
-      // A torn warning pennant hangs from the split upper rail. Two creases
-      // turn the reflective bands toward the approach and the builder camera.
-      const tape='#00ffff'
-      beam(tape,[2.21,3.03,-.46],[2.02,2.54,-.17],.26,.027)
-      beam(tape,[2.02,2.54,-.17],[2.24,1.99,.08],.25,.027)
-      b.relief(tape,[[2.12,2.02],[2.36,2.0],[2.27,1.69],[2.22,1.87],[2.12,1.80]],.09,.030)
-      b.course(iron,[3.11,4.34,-.35],[.54,.13,.53],.07)
-      b.bar(red,[3.11,4.4,-.35],[3.11,4.67,-.35],.226,.212,10)
-      b.course(iron,[3.11,4.68,-.35],[.47,.08,.46],.08)
-      b.box(cream,[3.35,3.22,-.31],[.35,.49,.07]).rotation.z=.29
-      b.box('#bd4c38',[3.35,3.22,-.26],[.33,.12,.04]).rotation.z=-.51
+      // A loose heavy-wall warning panel still hangs from the split rail.
+      const plate=b.group('warning',[2.83,2.52,-.425])
+      plate.g.rotation.set(-.19,.12,-.24)
+      plate.box(iron,[0,0,0],[.57,1.04,.084])
+      for(const y of [-.33,-.11,.11,.33])
+        plate.box(ochre,[0,y,.047],[.44,.106,.018]).rotation.z=.38
+      plate.bake()
+      b.course(iron,[3.72,4.30,-.25],[.55,.11,.55],.085)
+      alarm.lens(b.bar('#ff2619',[3.72,4.35,-.25],[3.72,4.67,-.25],.27,.238,12),14)
+      b.course(iron,[3.72,4.68,-.25],[.52,.08,.52],.09)
     }
   }
   // The panel is driven out towards +Z. Its top box rail, pickets and
@@ -89,7 +72,12 @@ export const broken = structure('fence.broken', b => {
   // Live insulation torn from the alarm circuit runs out into the rubble.
   b.bar(iron,[2.85,.95,-.51],[2.32,.23,.13],.05,.05,6)
   b.bar(iron,[2.32,.23,.13],[1.79,.10,.67],.05,.05,6)
-  b.bar(red,[1.79,.10,.67],[1.60,.13,.73],.063,.050,6)
+  alarm.lens(b.bar('#fff4c1',[1.79,.10,.67],[1.60,.13,.73],.079,.074,6),12)
+  for(let i=0;i<7;i++){
+    const a=i*2.4
+    alarm.lens(b.bar('#ffd166',[1.61,.14,.73],
+      [1.61+.44*Math.cos(a),.27+.37*Math.sin(i*1.3)**2,.73+.43*Math.sin(a)],.035,.003,4),9)
+  }
   // Torn sod fits below the fallen panel. The broad end of the scar points out of the pen.
   for(const [x,z,w] of [[-.66,.37,.32],[.43,.51,.20],[1.42,.13,.22]] as const){
     const scar=b.relief('#64503b',[[0,-.81],[w,-.56],[w*.83,.48],[.02,.88],[-w*.36,.27]],.012,.009)
@@ -97,4 +85,10 @@ export const broken = structure('fence.broken', b => {
     scar.rotation.z=-.38
     scar.position.set(x,.018,z)
   }
+  alarm.glow([3.72,4.51,-.25],'#ff1005',2.2,2.2,.93)
+  alarm.glow([3.72,4.51,-.25],'#ff7a49',.93,.98,1.05)
+  alarm.glow([1.61,.21,.73],'#ff922c',.90,.95,.87)
+  alarm.glow([3.34,.042,-.29],'#ff1609',4.25,3.88,.79,true)
+  alarm.glow([1.59,.047,.73],'#ff9a33',1.56,1.57,.67,true)
+  alarm.finish()
 })
