@@ -1,3 +1,4 @@
+import { serviceCarbine, sleeveReach } from '../people/service-carbine.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AnimalRig, Ring, Weight } from './animal.ts'
@@ -8,7 +9,7 @@ export interface Wardrobe {
   role: Role
   skin: string
   hair: string
-  crown: 'helmet' | 'cap' | 'curls' | 'bun' | 'swept' | 'brim'
+  crown: 'helmet' | 'cap' | 'curls' | 'bun' | 'swept' | 'brim' | 'hood' | 'beret' | 'boonie'
   shirt: string
   trousers: string
   accent: string
@@ -35,18 +36,24 @@ function face(rig: AnimalRig, head: number, w: Wardrobe) {
     oval([s*.049,1.668,.107],[.024,.009,.008], '#483d37',head,[0,s*.26,s*.05])
     sweep([[s*.022,1.686,.114],[s*.052,1.693,.108],[s*.079,1.683,.089]], [.009,.012,.005],w.hair,head)
   }
-  const hat = ['helmet','cap','brim'].includes(w.crown)
+  const hat = ['helmet','cap','brim','boonie'].includes(w.crown)
   oval([0,1.704,-.031],[.111,.085,.102],w.hair,head)
   if (hat) {
-    const shell = w.crown === 'brim' ? '#bd995f' : w.role === 'guest' ? w.accent : petrol
+    const shell = w.crown === 'brim' ? '#bd995f' : w.role === 'detail' && w.crown==='helmet' ? petrol : w.accent
     oval([0,1.727,-.002],[.126,.073,.13],shell,head)
-    const brim = w.crown === 'brim'
+    const brim = w.crown === 'brim' || w.crown==='boonie'
     oval([0,1.713,brim ? .002 : .042],[brim ? .19 : .13,.017,brim ? .174 : .139],shell,head,[-.045,0,0])
     if (w.crown === 'helmet') {
       sweep([[0,1.718,-.13],[0,1.776,-.088],[0,1.798,0],[0,1.779,.083],[0,1.733,.124]],
         [.011,.014,.014,.014,.01],w.accent,head,1.65)
       for (const s of [-1,1]) oval([s*.112,1.666,-.018],[.026,.044,.042],petrol,head)
     }
+  } else if (w.crown==='hood') {
+    tailor(rig,0,[[1.808,-.038,.052,.061],[1.755,-.045,.122,.118],[1.66,-.065,.130,.102],
+      [1.55,-.061,.132,.088],[1.482,-.054,.162,.091]],w.accent,head)
+  } else if (w.crown==='beret') {
+    oval([-.034,1.758,-.015],[.157,.057,.125],w.accent,head,[.06,.05,.24])
+    oval([0,1.724,-.01],[.117,.024,.112],petrol,head)
   } else if (w.crown === 'bun') {
     oval([0,1.737,-.008],[.114,.059,.111],w.hair,head)
     oval([0,1.707,-.118],[.068,.064,.052],w.hair,head)
@@ -88,8 +95,15 @@ export function person(name: AssetName, w: Wardrobe) {
           [1.315,-.079,.177,.093]],petrol,chest)
         tailor(rig,-.136,[[1.049,-.052,.065,.083],[.994,-.069,.075,.100],
           [.916,-.064,.067,.084]],leather,hip)
-        tailor(rig,0,[[1.45,-.004,.162,.139],[1.399,.005,.199,.157],[1.305,.012,.197,.15],
-          [1.17,.003,.178,.141],[1.145,.003,.174,.136]],'#397471',chest)
+        tailor(rig,0,[[1.45,-.004,.162,.139],[1.405,.001,.223,.162],[1.301,.009,.216,.162],
+          [1.17,.003,.184,.142],[1.138,.003,.181,.139]],w.accent,chest)
+      }
+      if (detail && (w.crown==='curls' || w.crown==='bun')) {
+        const tall=w.crown==='bun'
+        tailor(rig,0,[[1.49,-.12,.101,.067],[1.43,-.157,.157,.076],
+          [1.19,-.163,.150,.087],[1.13,-.159,.122,.064]],petrol,chest)
+        if(tall) sweep([[-.134,1.39,-.195],[-.15,1.58,-.205],[-.18,1.81,-.202]],
+          [.012,.009,.006],ivory,chest)
       }
       for (const s of [-1,1]) {
         sweep([[s*.14,1.3,-.131],[s*.135,1.456,-.103],[s*.137,1.48,.009],[s*.14,1.438,.111],
@@ -161,15 +175,8 @@ export function person(name: AssetName, w: Wardrobe) {
       return {s,arm,elbow,wrist,knuckles,thigh,shin,foot}
 
     })
-    // Pocket projector stows vertically at the belt and raises between the gloves.
-    const projector=detail ? joint([0,1.38,.39],chest) : undefined
-    if(projector!==undefined) {
-      rig.loft([[.23,1.38,.019,.037],[.25,1.38,.040,.052],[.43,1.39,.044,.059],
-        [.55,1.40,.031,.043],[.575,1.40,.032,.038]],projector,petrol,{square:.42,sides:10,steps:1})
-      rig.loft([[.54,1.40,.034,.043],[.58,1.40,.034,.039],[.588,1.40,.025,.029]],
-        projector,'#d9bb74',{square:.6,sides:10,steps:1})
-      oval([0,1.316,.307],[.029,.073,.032],leather,projector,[.23,0,0])
-    }
+    const rifle=detail?serviceCarbine(rig,chest):undefined
+    const reachGrip=sleeveReach(), grip=new T.Vector3()
     const fall=keeper ? [1.04,.52,-.98] : guest ? [1.53,-.35,.28] :
         founder ? [-.41,-.36,1.49] : [-1.48,.28,-.31]
     const pose: Pose=(b,clip,u)=>{
@@ -188,9 +195,20 @@ export function person(name: AssetName, w: Wardrobe) {
         .027*load-.21*wave+.20*dead)
       b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
         -.13*load+.20*aim+.58*wait+1.25*panic+.24*reach, .21*dead+.13*aim)
-      if(projector!==undefined) {
-        b[projector]!.position.set(aim ? -.012 : -.187, aim ? .246+.075*kick : -.064, aim ? .44 : .014)
-        b[projector]!.rotation.set(aim ? -.28*kick : 1.50,0,aim ? 0 : -.09)
+      const held=!!(aim||wait||clip==='idle')
+      if(rifle!==undefined) {
+        const gun=b[rifle]!
+        if (aim) {
+          gun.position.set(-.13,.328,.064)
+          gun.rotation.set(-.04-.49*kick,.13,-.07)
+        } else if (held) {
+          gun.position.set(-.18,.286,.095)
+          gun.rotation.set(wait?.72:.88,wait?.49:.82,.18)
+        } else {
+          // Sling along the back frees both hands for the signal and the dive.
+          gun.position.set(.20,.352,-.17)
+          gun.rotation.set(1.63,-.48,.56)
+        }
       }
       for(const {s,arm,elbow,wrist,knuckles,thigh,shin,foot} of limbs) {
         // Mid-cycle is mid-stance on one side and heel recovery on the other.
@@ -217,6 +235,13 @@ export function person(name: AssetName, w: Wardrobe) {
           .42*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
           -s*1.08*wait-s*.30*aim,s*(signal*(.92+.29*Math.cos(phase))-.20*working))
         b[wrist]!.rotation.set(-.28*working+.28*aim,0,s*.18*signal*Math.sin(phase))
+        if (rifle!==undefined && held) {
+          const gun=b[rifle]!
+          grip.set(s<0?-.018:.016,s<0?-.063:-.029,s<0?.249:.444)
+            .applyQuaternion(gun.quaternion).add(gun.position)
+          reachGrip(b,s,arm,elbow,grip)
+          b[wrist]!.rotation.x=-.27
+        }
         b[knuckles]!.rotation.x=-1.68*(1-Math.max(signal,dive,panic,working))
 
       }
