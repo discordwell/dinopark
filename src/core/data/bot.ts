@@ -17,8 +17,8 @@ export const BOT = {
   aimToleranceRadians: 0.05,
   /** The walking cost of a nav cell the bot keeps out of (the headline's pen on the contain walk). */
   avoidCost: 20,
-  /** Outnumbered, it makes for a station within this many cells before fighting. */
-  outnumberedStationCells: 3,
+  /** Playing safe, it makes for a refuge within this many cells: outnumbered, or at the headline's call. */
+  refugeCells: 3,
 } as const
 
 /**
@@ -50,7 +50,10 @@ export const BREACH_PROFILES = {
     learnPerDeath: 0,
     /** Seconds it keeps pulling the trigger on an empty rifle before it runs for rounds. */
     drySeconds: 0,
-    /** Deaths before it runs for a near station when more is coming than it can shoot. */
+    /**
+     * Deaths before it plays safe: it runs for a near station when more is coming than it can
+     * shoot, and for a near refuge at the headline's call when it has no flare and no one with it.
+     */
     retreatAfterDeaths: 0,
   },
   firstTimer: {

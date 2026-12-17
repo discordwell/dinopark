@@ -245,6 +245,18 @@ describe('R22: what a reload restores', () => {
     expect(RELOAD.homeCells).toBe(4)
     expect(distance(near.at, corridorPoint(10, 10)) / m).toBeLessThanOrEqual(RELOAD.homeCells)
   })
+
+  // Found by play (careful seed 59, relays at 90 s): alone and out of flares, the bot died to the same
+  // strike 1 cell from the station on every reload, because the reload rewound the list of strike
+  // distances to the save's place in it. The strike that killed you is spent; the list runs on.
+  it('a reload does not rewind the strike list: the next strike is the next draw, not the one that killed you', () => {
+    const base = corridorBreachState(level)
+    const snapshot = { ...base, headline: { ...base.headline, strikeIndex: 3 } }
+    const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
+    // The strike on draw 3 took you: it ended, and the next is draw 4.
+    const dead: BreachState = { ...saved, headline: { ...saved.headline, strikeIndex: 4 }, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
+    expect(reload(dead, level).headline.strikeIndex).toBe(4)
+  })
 })
 
 describe('R23: one hit, one member', () => {
