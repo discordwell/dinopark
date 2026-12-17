@@ -674,7 +674,7 @@ async function sirensBatch(persona: Persona, from: number, count: number, worker
     const per = (f: (r: SirenRun) => number): string => f1(runs.reduce((a, r) => a + f(r), 0) / Math.max(1, runs.reduce((a, r) => a + r.sirens, 0)))
     console.log(
       `${persona} ${policy} (${runs.length} seeds): sirens a run ${mean((r) => r.sirens)} (stun ${mean((r) => r.stuns)}, lethal ${mean((r) => r.lethals)}); ` +
-        `a run's cost: incidents ${mean((r) => r.incidents)} ($${mean((r) => r.incidentsM)}M), members injured ${mean((r) => r.injured)}, kills $${mean((r) => r.killsM)}M; ` +
+        `a run's cost: guests hurt ${mean((r) => r.incidents)} times, members injured ${mean((r) => r.injured)}, incidents of both $${mean((r) => r.incidentsM)}M, kills $${mean((r) => r.killsM)}M; ` +
         `a siren's cost: $${per((r) => r.incidentsM + r.killsM)}M and ${per((r) => r.injured)} members; bell median $${f1(median(runs.map((r) => r.bellM)))}M; ` +
         `outcomes ${JSON.stringify(tally(runs, (r) => [r.outcome]))}`,
     )
