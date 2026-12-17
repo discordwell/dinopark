@@ -246,9 +246,9 @@ describe('the truce on screen', () => {
     const b = act.breach
     const animal = { id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
     const toYou = Math.atan2(b.player.at.x - animal.at.x, b.player.at.z - animal.at.z)
-    const warned = breachView(withBreach({ actors: [animal], attention: [{ state: 'warning', seconds: 0, by: null }] }), [])
+    const warned = breachView(withBreach({ actors: [animal], attention: [{ state: 'warning', seconds: 0, by: null, noticed: 2 }] }), [])
     expect(keyed(warned, `actor:${animal.id}`)?.facing).toBeCloseTo(toYou)
-    const ignoring = breachView(withBreach({ actors: [animal], attention: [{ state: 'ignoring', seconds: 0, by: null }] }), [])
+    const ignoring = breachView(withBreach({ actors: [animal], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), [])
     expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
   })
 
