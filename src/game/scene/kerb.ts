@@ -9,7 +9,7 @@
  */
 import * as T from 'three'
 import type { EntityView } from '../../contract/view.ts'
-import { KERB } from '../../core/data/look.ts'
+import { KERB, REFLECTORS } from '../../core/data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 
 /** A paved rectangle on the ground: centre, half extents along its own x and z, and its turn about +Y. */
@@ -116,7 +116,7 @@ export function createKerb(scenery: readonly EntityView[]): T.Mesh | null {
 }
 
 /** Non-indexed position and normal buffers of all parts in one geometry. */
-function merge(parts: readonly T.BufferGeometry[]): T.BufferGeometry {
+export function merge(parts: readonly T.BufferGeometry[]): T.BufferGeometry {
   const flat = parts.map((p) => p.toNonIndexed())
   const count = flat.reduce((n, p) => n + p.getAttribute('position').count, 0)
   const position = new Float32Array(count * 3)
@@ -132,5 +132,25 @@ function merge(parts: readonly T.BufferGeometry[]): T.BufferGeometry {
   out.setAttribute('position', new T.BufferAttribute(position, 3))
   out.setAttribute('normal', new T.BufferAttribute(normal, 3))
   out.computeBoundingSphere()
+  return out
+}
+
+/**
+ * R57 (round five, "between landmarks there are 1 to 2 minutes of black ground"): cat's eyes along
+ * both edges of every walk and road, REFLECTORS.every metres apart, each returning the eye's own light
+ * to it (src/game/scene/marks.ts), so the way ahead shows as two rows of pale dots out to
+ * REFLECTORS.reach metres with no power on, and stops where the paving stops.
+ */
+export function reflectorPoints(scenery: readonly EntityView[]): { x: number; y: number; z: number }[] {
+  const runs = kerbRuns(pavedRects(scenery).map((r) => ({ ...r, kerbed: true })))
+  const out: { x: number; y: number; z: number }[] = []
+  for (const [x0, z0, x1, z1, nx, nz] of runs) {
+    const length = Math.hypot(x1 - x0, z1 - z0)
+    const n = Math.max(1, Math.round(length / REFLECTORS.every))
+    for (let i = 0; i <= n; i++) {
+      const t = i / n
+      out.push({ x: x0 + (x1 - x0) * t - nx * REFLECTORS.inset, y: REFLECTORS.height, z: z0 + (z1 - z0) * t - nz * REFLECTORS.inset })
+    }
+  }
   return out
 }

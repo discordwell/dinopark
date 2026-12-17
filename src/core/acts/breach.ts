@@ -6,18 +6,20 @@
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { refugeDark, relayInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
-import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS, WAKE } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
@@ -43,6 +45,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }
     return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
   }
+
+  // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
+  const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
+  if (waking) input = IDLE_INPUT
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75)
   const before = b.player
@@ -88,13 +94,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, player, rounds, flares, nextId }
 
-  // ---- R19: the relay you hold use at; the tick you start on it, its packs wake
+  // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
   const relay = input.use ? relayInReach(level, b) : null
-  const holdingNow = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
-  const relayStarted = relay !== null && relay.id !== holdingNow ? relay.cell : null
+  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= HOLDS.relaySeconds ? relay.cell : null
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, flareThrown, relayStarted)
+  const noises = loudActs(level, player, shotFrom, flareThrown, comesOn)
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -127,7 +132,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     headline: b.headline,
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
-    doorGrace,
+    unarmed: !b.armed,
+    doorGrace: doorGrace || waking,
     lit,
     companion: clock.signal,
     // R77: at the first break, until a member has stepped in, the first leap at you is theirs.
@@ -135,9 +141,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
+  // R81: an animal near you that begins to warn knocks the map down.
+  let warnedNear = false
   animals.attention.forEach((now, id) => {
     const actor = animals.actors[id]
-    if (actor !== undefined && now.state !== (b.attention[id]?.state ?? 'ignoring')) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    const was = b.attention[id]?.state ?? 'ignoring'
+    if (actor !== undefined && now.state !== was) events.push({ kind: 'attention', actor: actor.id, at: actor.at, state: now.state, by: now.by })
+    if (actor !== undefined && now.state === 'warning' && was === 'ignoring' && distance(actor.at, b.player.at) <= MAP.warningLowersMetres) warnedNear = true
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
   if (animals.fallOn !== null) b = { ...b, companion: { ...b.companion, fallOn: animals.fallOn } }
@@ -154,8 +164,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
     const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
     const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, phase, headline, tick: b.tick }
-    events.push({ kind: 'reloaded', at: back.save.at })
+    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick }
+    events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     return { ok: true, state: { ...act, breach: back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
@@ -171,7 +181,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
-  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies) }
+  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -194,7 +204,7 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
 
 /**
  * R54: a shot (where you fire from), a sprint's footfalls (where you are), a flare (where it lands)
- * and a relay's hold starting (at the relay). Each carries as far as the truce table says. R63: a
+ * and (R87) a relay coming on (at the relay). Each carries as far as the truce table says. R63: a
  * station's door is quiet.
  */
 function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, relay: SiteCell | null): Noise[] {
@@ -245,8 +255,9 @@ function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
 }
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
-  // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker.
-  if (level.stations.some((s) => s.cell === station && s.dark)) {
+  // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker; so is a
+  // command center you did not sit in (R39), and a staffed station before its relay's power (R74).
+  if (refugeDark(level, b.relaysOn, station)) {
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }
@@ -272,12 +283,15 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
 }
 
 /** The relay still off within use range of where you stand, or null. */
-function relayInReach(level: BreachLevel, b: BreachState): LevelRelay | null {
-  return level.relays.find((r) => !b.relaysOn[r.id] && distance(b.player.at, cellCentreWorld(r.cell, level.cellWorldMetres)) <= PLAYER.useRangeMetres) ?? null
-}
-
-/** r77, R19: holding use at a relay adds to its progress, which stays when you let go; 30 seconds turn it on. */
-function holdRelay(b: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
+/**
+ * r77, R19: holding use at a relay adds to its progress; `HOLDS.relaySeconds` turn it on. R87: what
+ * nobody holds runs down at `HOLDS.relayFadePerSecond`.
+ */
+function holdRelay(given: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
+  const fade = HOLDS.relayFadePerSecond * TICK_SECONDS
+  const b = given.relayProgress.some((s, id) => s > 0 && id !== relay?.id && !given.relaysOn[id])
+    ? { ...given, relayProgress: given.relayProgress.map((s, id) => (id === relay?.id || given.relaysOn[id] ? s : Math.max(0, s - fade))) }
+    : given
   const holdingRelay = b.holding !== null && 'relay' in b.holding.target
   if (!relay) return holdingRelay ? { ...b, holding: null } : b
   const seconds = (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS

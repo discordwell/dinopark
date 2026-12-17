@@ -65,7 +65,13 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
             if (p?.key === 'interact') return words.use
           }
           if (!walked) return words.move
-          if (!b.relaysOn.some(Boolean) && b.tick / TICK_HZ >= BREACH_HUD.mapHintSeconds) return words.map
+          // The owner: "There's way too much text." The map's words only to a player who has not yet
+          // raised it after the opening (the rules' heldOnce), for a short while from mapHintSeconds in;
+          // once it has been raised, never again.
+          {
+            const since = b.tick / TICK_HZ - BREACH_HUD.mapHintSeconds
+            if (b.map !== null && b.map.heldOnce !== true && since >= 0 && since < BREACH_HUD.mapHintShowSeconds) return words.map
+          }
           return ''
         case 'atStrongpoint':
           // The two buttons on the HUD say it.
