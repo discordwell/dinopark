@@ -4,7 +4,7 @@
  */
 import type { PenFacts } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
-import type { ParkState, PenState, RiskRecord, ViewState } from '../../contract/park.ts'
+import type { ParkState, PenState, RiskRecord, SpeciesId, ViewState } from '../../contract/park.ts'
 import type { Factor, Gap, Lull, Moment } from '../../contract/ratings.ts'
 import { BONUS, CITE, PROXIMITY, SIGHT } from '../data/economy.ts'
 import { FENCES } from '../data/parts.ts'
@@ -155,7 +155,7 @@ export function momentsWith(
     drafts.push({ view, pen, facts: penFacts, gap, at, stretch })
     last = at
   }
-  const seenBySpecies = new Map<string, number>()
+  const seenBySpecies = new Map<SpeciesId, number>()
   const plain = drafts.map((d) => {
     const n = seenBySpecies.get(d.pen.species) ?? 0
     seenBySpecies.set(d.pen.species, n + 1)
