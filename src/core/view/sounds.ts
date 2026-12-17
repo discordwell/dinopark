@@ -61,8 +61,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('rifle.shot', ground(event.from))]
     case 'dryFire':
       return [cue('rifle.dry')]
+    // An animal down, heard where it fell, so it dies in its own voice (sound lane).
     case 'actorDown':
-      return [cue('animal.die')]
+      return [cue('animal.die', where(hearing?.actorAt(event.actor)))]
     // R81: the chitter is a pack that has turned on you, heard where it is.
     case 'packAlerted':
       return [cue('pack.chitter', where(hearing?.packAt(event.pack)))]

@@ -17,7 +17,7 @@ export const MIX = {
   /** A ramp this long at every hard start and stop, so a cut is a cut and not a click. */
   declick: 0.004,
   /** Each bus's gain: the cues, the tune, the day's bed and the night's bed. */
-  buses: { cues: 1, tune: 0.065, day: 0.42, night: 0.7, room: 0.55 },
+  buses: { cues: 1, tune: 0.065, day: 0.42, night: 0.85, room: 0.55 },
   /** Every hiss passes one compressor: a single hiss near you goes through whole, a pack's at once is held to a little more than one. */
   pack: { thresholdDb: -22, kneeDb: 6, ratio: 4, attack: 0.008, release: 0.35, makeup: 1 },
   /**
@@ -107,10 +107,68 @@ export const CALLS = {
   /** A snort through the nose, then a gravelly bellow. */
   triceratops: { level: 0.47, snortSeconds: 0.18, snortHz: 700, bellowSeconds: 1, hz: 128, grit: 24, gritDepth: 0.5, formants: [480, 1100], formantQ: 4 },
   /** A slow rising and falling hum, felt as much as heard, with a high sheen over it: a whale on land. */
-  diplodocus: { level: 0.2, seconds: 2.6, hz: [58, 88, 70], sheenRatio: 6.02, sheen: 0.12, tremoloHz: 3.2, tremolo: 0.25 },
+  diplodocus: { level: 0.2, seconds: 2.6, hz: [58, 88, 70], sheenRatio: 6.02, sheen: 0.12, tremoloHz: 3.2, tremolo: 0.25, moan: 3, moanFormants: [310, 640], moanQ: 3 },
   /** The headline: a closed-mouth bellow from the chest, a rumble with a slow throb. */
-  tyrannosaurus: { level: 0.37, seconds: 2.2, hz: 46, dropHz: 10, throbHz: 9, throb: 0.6, rumbleHz: 140, growlHz: 700, harmonics: [1, 2, 3, 4.1, 5.2], harmonicFall: 0.55 },
+  tyrannosaurus: { level: 0.24, seconds: 2.2, hz: 46, dropHz: 10, throbHz: 9, throb: 0.6, rumbleHz: 140, growlHz: 700, harmonics: [1, 2, 3, 4.1, 5.2], harmonicFall: 0.55, chest: 3, chestHz: 650 },
 } as const
+
+/** One animal's footfall, its parts: each is there only for the animals that have it. */
+export interface Footfall {
+  readonly level: number
+  /** When each foot lands, seconds after the cue: a four-legged animal's hind foot follows its fore. */
+  readonly feet: readonly number[]
+  /** The weight, felt more than heard: a sine falling from `hz` to `toHz`. */
+  readonly thump?: { readonly hz: number; readonly toHz: number; readonly seconds: number; readonly gain: number }
+  /** The ground's punch, the part of the weight a laptop's speaker plays: noise through a band. */
+  readonly body?: { readonly hz: number; readonly q: number; readonly seconds: number; readonly gain: number }
+  /** A hard foot (a horned toe) striking: a short knock. */
+  readonly knock?: { readonly hz: number; readonly seconds: number; readonly gain: number }
+  /** Claws ticking on the ground after the foot. */
+  readonly claws?: { readonly count: number; readonly hz: number; readonly gapSeconds: number; readonly gain: number }
+  /** Grit under the foot. */
+  readonly crunch?: { readonly hz: number; readonly seconds: number; readonly gain: number }
+  /** The things it shakes: loose stones and bits skittering for `seconds` after. */
+  readonly shake?: { readonly count: number; readonly lowHz: number; readonly highHz: number; readonly seconds: number; readonly gain: number }
+  /** Leaves and fronds trembling. */
+  readonly leaves?: { readonly hz: number; readonly seconds: number; readonly gain: number }
+  /** A fence's wire or a lamp's post ringing with the blow. */
+  readonly ring?: { readonly hz: number; readonly q: number; readonly seconds: number; readonly gain: number }
+}
+
+/**
+ * R50: each animal's footfall, made for how it looks. The compy patters on two little feet; the
+ * gallimimus runs light, a thud and a toe; the raptor lands soft and its sickle claw taps; the
+ * dilophosaurus pads through the fronds; the stegosaurus is a heavy pair of feet and its plates knock;
+ * the triceratops strikes hard on horned toes over gravel; the diplodocus is a blow the ground takes,
+ * the trees and stones shaking after; the tyrannosaurus a hammer that rings the fences.
+ */
+export const FOOTFALLS = {
+  compy: { level: 0.5, feet: [0, 0.05], body: { hz: 1400, q: 2, seconds: 0.03, gain: 0.5 }, claws: { count: 1, hz: 5200, gapSeconds: 0.012, gain: 0.6 }, leaves: { hz: 4500, seconds: 0.12, gain: 0.15 } },
+  gallimimus: { level: 0.6, feet: [0], thump: { hz: 120, toHz: 80, seconds: 0.08, gain: 0.4 }, body: { hz: 420, q: 1.6, seconds: 0.06, gain: 1 }, claws: { count: 1, hz: 3200, gapSeconds: 0.02, gain: 0.4 }, crunch: { hz: 2000, seconds: 0.05, gain: 0.3 } },
+  velociraptor: { level: 0.6, feet: [0], thump: { hz: 110, toHz: 70, seconds: 0.1, gain: 0.4 }, body: { hz: 330, q: 1.4, seconds: 0.07, gain: 0.9 }, claws: { count: 2, hz: 3800, gapSeconds: 0.07, gain: 0.8 }, crunch: { hz: 1600, seconds: 0.04, gain: 0.2 } },
+  dilophosaurus: { level: 0.6, feet: [0], thump: { hz: 95, toHz: 60, seconds: 0.12, gain: 0.5 }, body: { hz: 260, q: 1, seconds: 0.1, gain: 0.9 }, crunch: { hz: 900, seconds: 0.06, gain: 0.2 }, leaves: { hz: 3000, seconds: 0.3, gain: 0.35 } },
+  stegosaurus: { level: 0.7, feet: [0, 0.14], thump: { hz: 58, toHz: 36, seconds: 0.35, gain: 0.6 }, body: { hz: 210, q: 1.1, seconds: 0.16, gain: 1.6 }, crunch: { hz: 700, seconds: 0.1, gain: 0.35 }, shake: { count: 3, lowHz: 500, highHz: 900, seconds: 0.15, gain: 0.25 } },
+  triceratops: { level: 0.45, feet: [0, 0.1], thump: { hz: 62, toHz: 38, seconds: 0.3, gain: 0.8 }, knock: { hz: 260, seconds: 0.09, gain: 0.7 }, body: { hz: 230, q: 1.4, seconds: 0.1, gain: 0.7 }, crunch: { hz: 1300, seconds: 0.12, gain: 0.45 }, shake: { count: 3, lowHz: 1500, highHz: 3500, seconds: 0.2, gain: 0.25 } },
+  diplodocus: { level: 0.55, feet: [0], thump: { hz: 34, toHz: 22, seconds: 0.9, gain: 1 }, body: { hz: 150, q: 0.8, seconds: 0.45, gain: 1.1 }, crunch: { hz: 500, seconds: 0.2, gain: 0.4 }, shake: { count: 9, lowHz: 1200, highHz: 4500, seconds: 0.7, gain: 0.35 }, leaves: { hz: 2600, seconds: 1.1, gain: 0.45 } },
+  tyrannosaurus: { level: 0.6, feet: [0], thump: { hz: 46, toHz: 26, seconds: 0.6, gain: 1 }, body: { hz: 200, q: 1.3, seconds: 0.25, gain: 1.2 }, crunch: { hz: 900, seconds: 0.15, gain: 0.5 }, shake: { count: 7, lowHz: 1800, highHz: 5000, seconds: 0.45, gain: 0.4 }, ring: { hz: 2300, q: 30, seconds: 0.5, gain: 0.5 } },
+} as const satisfies Record<keyof typeof KINDS, Footfall>
+
+/**
+ * Each animal hurt and dying, in its own voice: `hurt` is its angry call cut short after `seconds`,
+ * bent up from `fromCents` to `toCents`, and its feet scuffing; `die` is its call drawn out `long`
+ * times and let go over `seconds`, falling `fallCents`, then its body down (its own footfall, `thud`
+ * of it, `thudAt` seconds in).
+ */
+export const PAIN = {
+  compy: { hurt: { seconds: 0.14, fromCents: 500, toCents: 300 }, die: { long: 1.2, seconds: 0.6, fallCents: -600, thudAt: 0.3, thud: 0.6 } },
+  gallimimus: { hurt: { seconds: 0.22, fromCents: 400, toCents: 150 }, die: { long: 1.4, seconds: 0.9, fallCents: -700, thudAt: 0.6, thud: 0.8 } },
+  velociraptor: { hurt: { seconds: 0.25, fromCents: 450, toCents: 200 }, die: { long: 1.5, seconds: 0.8, fallCents: -800, thudAt: 0.55, thud: 0.9 } },
+  dilophosaurus: { hurt: { seconds: 0.3, fromCents: 350, toCents: 100 }, die: { long: 1.3, seconds: 1.1, fallCents: -700, thudAt: 0.8, thud: 0.9 } },
+  stegosaurus: { hurt: { seconds: 0.4, fromCents: 300, toCents: 100 }, die: { long: 1.1, seconds: 1.5, fallCents: -600, thudAt: 1.1, thud: 1 } },
+  triceratops: { hurt: { seconds: 0.45, fromCents: 300, toCents: 50 }, die: { long: 1, seconds: 1.4, fallCents: -600, thudAt: 1.1, thud: 1 } },
+  diplodocus: { hurt: { seconds: 0.6, fromCents: 250, toCents: 0 }, die: { long: 0.9, seconds: 2.3, fallCents: -500, thudAt: 1.8, thud: 1 } },
+  tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1 } },
+} as const satisfies Record<keyof typeof KINDS, unknown>
 
 /** The night's voices and the rest of the cues: src/game/sound/voices.ts reads one entry each. */
 export const VOICES = {
@@ -122,22 +180,19 @@ export const VOICES = {
   hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
-  /** R50: a footfall of something very large, felt more than heard: a falling sub thump and the ground's crunch. */
-  step: { level: 0.62, seconds: 0.6, hz: 52, toHz: 26, crunchHz: 320, crunch: 0.35, crunchSeconds: 0.12 },
   /** A big animal's charge: a rising rumble of feet coming fast, with the breath on top. */
   charge: { level: 0.9, seconds: 1.1, beats: 7, hzStart: 50, hzEnd: 70, rumbleHz: 220, breathHz: 1400 },
   roarLevel: 1.5,
-  /** An animal hurt: a short yelp of its call's voice, pitched up. */
-  hurt: { level: 1.35, seconds: 0.22, up: 1.6, hz: 300, toHz: 200, bandHz: 1400 },
-  /** An animal dying: a groan that falls away and a body down. */
-  die: { level: 0.33, seconds: 0.9, hz: 260, toHz: 70, formantHz: 700, thudHz: 60, thud: 0.6 },
+  /** An animal hurt and dying (PAIN has each animal's): how loud, on top of its call's level. */
+  hurt: { level: 1 },
+  die: { level: 1 },
   /** R87: Astra's horn on the relay's box: a motor horn spinning up to two rough tones a sour interval apart, long. */
   horn: { level: 0.3, seconds: 2.6, spinSeconds: 0.35, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.25 },
-  /** A heavy door or a tearing panel: a scrape, then the thunk. */
-  door: { level: 0.21, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, clank: 0.3, clankHz: 2100 },
+  /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
+  door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /** Your feet: on paving a heel click and a scuff, on grass a soft swish; sprinting harder and shorter. */
   steps: {
-    paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 110, heel: 0.5, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
+    paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
     grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
     sprint: { gain: 1.35, shorter: 0.7 },
     /** The pitch and loudness of each step differ by up to this share, so a walk is not a metronome. */
@@ -162,7 +217,7 @@ export const VOICES = {
   /** A flare sputtering: crackle over a steady hiss. */
   flareBurn: { level: 0.14, seconds: 3, hissHz: 5200, pops: 22, popHz: 1500 },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
-  save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4 },
+  save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   refill: { level: 0.7, rattles: 9, everySeconds: 0.045, hz: 3200 },
   /** The radio: a squelch, then a voice too garbled to make out. */
   radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
@@ -216,9 +271,12 @@ export const DAY_BED = {
  * calls that place the animals.
  */
 export const NIGHT_BED = {
-  /** The floor: a very low rumble under everything, never quite gone. */
-  floor: { gain: 0.05, hz: 70 },
-  wind: { gain: 0.14, lowHz: 160, highHz: 520, gustSeconds: [5, 14], least: 0.2, whistleHz: [620, 980], whistleQ: 14, whistle: 0.12 },
+  /**
+   * The floor: a very low rumble under everything, never quite gone, and the sea on the island's reef
+   * far off, waves every so many seconds in a band a laptop plays (`surf`), so the floor is a place.
+   */
+  floor: { gain: 0.05, hz: 70, surf: { gain: 0.09, lowHz: 230, highHz: 480, q: 0.8, everySeconds: [6, 11], least: 0.3 } },
+  wind: { gain: 0.17, lowHz: 160, highHz: 520, gustSeconds: [5, 14], least: 0.2, whistleHz: [620, 980], whistleQ: 14, whistle: 0.12 },
   /** Crickets: each sings trains of short chirps at its own place and pitch. */
   /** Each cricket sings for `singSeconds` and rests for `restSeconds`, so the chorus thins and swells instead of droning. */
   insects: { gain: 0.05, crickets: 6, hz: [4100, 4900], pulses: [3, 4], pulseSeconds: 0.016, pulseGap: 0.034, trainSeconds: [0.55, 1.3], singSeconds: [6, 18], restSeconds: [4, 16], hushMetres: 26, hushSeconds: 0.8, backSeconds: 7 },

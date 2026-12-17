@@ -3,12 +3,13 @@
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
-import { SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
+import { PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
 export interface RenderSpec {
   readonly sample?: string
   readonly scene?: string
+  readonly part?: string
   readonly timeline?: Timeline
   readonly sampleRate: number
   readonly seed: number
@@ -23,8 +24,13 @@ export interface Rendered {
   readonly clipped: number
 }
 
-function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'timeline'>): Timeline {
+function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'timeline'>): Timeline {
   if (spec.timeline) return spec.timeline
+  if (spec.part) {
+    const make = PARTS[spec.part]
+    if (!make) throw new Error(`no part ${spec.part}: ${Object.keys(PARTS).join(', ')}`)
+    return make()
+  }
   if (spec.scene) {
     const make = SCENES[spec.scene]
     if (!make) throw new Error(`no scene ${spec.scene}: ${Object.keys(SCENES).join(', ')}`)
@@ -107,6 +113,15 @@ for (const name of Object.keys(SCENES)) {
 }
 scenes.append(stop)
 document.body.append(scenes)
+document.body.append(el('h2', 'The beds, part by part'))
+const parts = el('div')
+parts.className = 'row'
+for (const name of Object.keys(PARTS)) {
+  const b = el('button', name)
+  b.addEventListener('click', () => play(b, PARTS[name]!()))
+  parts.append(b)
+}
+document.body.append(parts)
 const groups = new Map<string, HTMLDivElement>()
 for (const sample of SAMPLES) {
   const group = sample.name.split(':')[0]!

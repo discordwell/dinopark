@@ -5,7 +5,7 @@
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
 import type { Listener } from '../game/sound/engine.ts'
-import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
+import type { DayPart, HeardAnimal, NightPart, SoundScene } from '../game/sound/scene.ts'
 import type { AnimalKind } from '../game/sound/voices.ts'
 import { HUNTER_SIGHT } from '../core/data/animals.ts'
 import type { Timeline } from './timeline.ts'
@@ -58,16 +58,17 @@ export function sampleTimeline(sample: Sample): Timeline {
 }
 
 const PENS = [beast(-60, -40, 'stegosaurus'), beast(40, -70, 'velociraptor'), beast(80, 10, 'triceratops'), beast(-90, 30, 'diplodocus'), beast(20, 60, 'tyrannosaurus'), beast(-20, -90, 'gallimimus')]
-const dayScene = (growth: number, guests: number, pens: number): SoundScene => ({ kind: 'day', growth, guests, pens: PENS.slice(0, pens), centre: { x: 0, z: 0 }, span: 240 })
+const dayScene = (growth: number, guests: number, pens: number, solo?: DayPart): SoundScene => ({ kind: 'day', growth, guests, pens: PENS.slice(0, pens), centre: { x: 0, z: 0 }, span: 240, ...(solo ? { solo } : {}) })
 
 /** A walk at night: the listener, its surface and the animals about. */
-const nightScene = (player: { x: number; z: number }, surface: 'paving' | 'grass', animals: readonly HeardAnimal[], visitorCenter: { x: number; z: number } | null = null): SoundScene => ({
+const nightScene = (player: { x: number; z: number }, surface: 'paving' | 'grass', animals: readonly HeardAnimal[], visitorCenter: { x: number; z: number } | null = null, solo?: NightPart): SoundScene => ({
   kind: 'night',
   player,
   surface,
   animals,
   hunterMetres: animals.reduce((n, a) => (a.hunts ? Math.min(n, Math.hypot(a.at.x - player.x, a.at.z - player.z)) : n), Infinity),
   visitorCenter,
+  ...(solo ? { solo } : {}),
 })
 
 const steps = (from: number, to: number, every: number, sound: SoundName = 'step.walk', volume = 0.4) =>
@@ -186,4 +187,18 @@ export const SCENES: Readonly<Record<string, () => Timeline>> = {
       ],
     }
   },
+}
+
+const FAR = [beast(-70, -60, 'velociraptor'), beast(90, -20, 'stegosaurus'), beast(-40, 100, 'triceratops'), beast(120, 80, 'tyrannosaurus')]
+const still = (seconds: number, scene: SoundScene): Timeline => ({ seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] })
+
+/**
+ * The beds part by part, standing still, nothing else: an open park's day (growth 1, 120 guests, six
+ * pens) and the night with animals far off. `day` and `night` are each bed whole.
+ */
+export const PARTS: Readonly<Record<string, () => Timeline>> = {
+  day: () => still(40, dayScene(1, 120, 6)),
+  ...Object.fromEntries((['tune', 'breeze', 'birds', 'crowd', 'calls'] as const).map((part) => [`day:${part}`, () => still(part === 'calls' ? 90 : 40, dayScene(1, 120, 6, part))])),
+  night: () => still(40, nightScene({ x: 0, z: 0 }, 'grass', FAR)),
+  ...Object.fromEntries((['floor', 'wind', 'insects', 'calls'] as const).map((part) => [`night:${part}`, () => still(part === 'calls' ? 90 : 40, nightScene({ x: 0, z: 0 }, 'grass', FAR, null, part))])),
 }
