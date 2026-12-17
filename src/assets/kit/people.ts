@@ -1,4 +1,4 @@
-import { guestFall, founderFall, type Fall } from '../people/falls.ts'
+import { guestFall, founderFall, detailFall, type Fall } from '../people/falls.ts'
 import { dinnerJacket } from '../people/jacket.ts'
 import { serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
@@ -242,9 +242,22 @@ export function person(name: AssetName, w: Wardrobe) {
     })
     const rifle=detail?serviceCarbine(rig,chest):undefined
     const reachGrip=sleeveReach(), grip=new T.Vector3()
-    const hatPoint=new T.Vector3(), hatTurn=new T.Quaternion()
+    const point=new T.Vector3(), inverse=new T.Quaternion(), orientation=new T.Quaternion()
+    const dropped=new T.Quaternion().setFromEuler(new T.Euler(0,2.16,Math.PI/2))
+    const trunk=[hip,chest], wearer=[hip,chest,head]
+    // Express the resting prop in its moving parent's frame, then release it.
+    function drop(b:T.Bone[],prop:T.Bone,chain:number[],rest:T.Quaternion,t:number) {
+      orientation.identity()
+      for(const parent of chain) {
+        inverse.copy(b[parent]!.quaternion).invert()
+        point.sub(b[parent]!.position).applyQuaternion(inverse)
+        orientation.premultiply(inverse)
+      }
+      prop.position.lerp(point,t)
+      prop.quaternion.slerp(orientation.multiply(rest),t)
+    }
     const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
-    const landing: Fall | undefined = guest ? guestFall : founder ? founderFall : undefined
+    const landing: Fall | undefined = guest ? guestFall : founder ? founderFall : detail ? detailFall : undefined
     const fall=keeper ? [.20,.56,-1.54] : founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
     const angles=new T.Euler(), turn=new T.Quaternion()
     function settle(bone:T.Bone, rotation: [number,number,number], amount:number, order:T.EulerOrder='XYZ') {
@@ -289,15 +302,8 @@ export function person(name: AssetName, w: Wardrobe) {
         hat.position.set(0,.19,-.006)
         hat.quaternion.identity()
         if(dead>0) {
-          // Express a spot on the ground in head space as the wearer falls.
-          hatPoint.set(-.53,.108,.36)
-          for(const parent of [hip,chest,head]) {
-            hatTurn.copy(b[parent]!.quaternion).invert()
-            hatPoint.sub(b[parent]!.position).applyQuaternion(hatTurn)
-          }
-          hat.position.lerp(hatPoint,dead)
-          hatTurn.copy(b[hip]!.quaternion).multiply(b[chest]!.quaternion).multiply(b[head]!.quaternion)
-          hat.quaternion.slerp(hatTurn.invert().multiply(fallenHat),dead)
+          point.set(-.53,.108,.36)
+          drop(b,hat,wearer,fallenHat,dead)
         }
       }
       if(rifle!==undefined) {
@@ -305,12 +311,16 @@ export function person(name: AssetName, w: Wardrobe) {
         if (aim) {
           gun.position.set(-.13,.328,.064)
           gun.rotation.set(-.04-.49*kick,.13,-.07)
-        } else if (held) {
+        } else if (held || clip==='death') {
           gun.position.set(-.18,.286,.095)
           gun.rotation.set(wait?.39:.88+idleTurn*.41,wait?1.15:.82+idleTurn*.33,.18)
+          if(dead) {
+            point.set(.21,.044,.575)
+            drop(b,gun,trunk,dropped,smooth(dead/.92))
+          }
         } else {
           // Sling along the back frees both hands for the signal and the dive.
-          gun.position.set(.20,.352,-.17+.065*dead)
+          gun.position.set(.20,.352,-.17)
           gun.rotation.set(1.63,-.48,.56)
         }
       }

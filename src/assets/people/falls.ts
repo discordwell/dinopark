@@ -45,3 +45,17 @@ export const founderFall: Fall = {
     arm:[-.14,-.49,.23], elbow:[-1.42,0,-.55], hand:[.30,-.47,-.32],
   },
 }
+
+// Down on the far shoulder, legs folded beneath the pack and the
+// near arm thrown over the loose carbine.
+export const detailFall: Fall = {
+  height:.254, hip:[1.54,1.35,-.08], chest:[.075,-.32,.14], head:[.49,-.42,.39],
+  left:{
+    thigh:[-.77,.115,.113], bend:1.36, boot:[.06,.16,0],
+    arm:[-1.67,0,.538], elbow:[-.62,0,-.06], hand:[.12,.15,0],
+  },
+  right:{
+    thigh:[-1.35,.342,-.12], bend:1.72, boot:[.1,.45,0],
+    arm:[-.92,-.08,.14], elbow:[-1.22,0,-1.24], hand:[.03,.23,-.14],
+  },
+}
