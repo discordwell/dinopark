@@ -1,6 +1,6 @@
 import { falls } from '../people/falls.ts'
 import { dinnerJacket } from '../people/jacket.ts'
-import { serviceCarbine } from '../people/service-carbine.ts'
+import { muzzleFlash, serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AnimalRig, Ring, Weight } from './animal.ts'
@@ -51,11 +51,12 @@ function face(rig: AnimalRig, head: number, w: Wardrobe, hatBone: number) {
       shell,hatBone,[wide?.13:-.045,0,0])
     if(wide) tailor(rig,0,[[1.747,-.002,.123,.127],[1.726,-.002,.130,.131]],leather,hatBone)
     if (w.crown === 'helmet') {
-      tailor(rig,0,[[1.798,-.012,.065,.075],[1.768,-.012,.128,.132],[1.701,-.008,.143,.148],
+      tailor(rig,0,[[1.828,-.012,.081,.089],[1.797,-.012,.134,.138],[1.701,-.008,.143,.148],
         [1.681,-.012,.138,.142]],petrol,head)
+      tailor(rig,0,[[1.776,-.01,.139,.143],[1.729,-.009,.144,.150]],w.accent,head)
       sweep([[-.114,1.705,.064],[-.069,1.701,.131],[0,1.698,.146],[.077,1.701,.128],[.115,1.706,.065]],
         [.013,.017,.018,.017,.012],ivory,head)
-      sweep([[0,1.718,-.13],[0,1.776,-.088],[0,1.798,0],[0,1.779,.083],[0,1.733,.124]],
+      sweep([[0,1.718,-.13],[0,1.814,-.088],[0,1.828,0],[0,1.814,.083],[0,1.733,.124]],
         [.011,.014,.014,.014,.01],w.accent,head,1.65)
       for (const s of [-1,1]) oval([s*.112,1.666,-.018],[.026,.044,.042],petrol,head)
     }
@@ -145,8 +146,8 @@ export function person(name: AssetName, w: Wardrobe) {
           sweep([[-.222,1.431,-.188],[0,1.45,-.220],[.222,1.431,-.188]],
             [.060,.077,.060],w.accent,chest,1,0,10)
         }
-        if(tall) sweep([[-.134,1.39,-.195],[-.15,1.58,-.205],[-.195,1.89,-.202]],
-          [.014,.012,.009],ivory,chest)
+        if(tall) sweep([[-.134,1.39,-.195],[-.16,1.58,-.23],[-.21,1.918,-.264]],
+          [.026,.020,.017],ivory,chest)
       }
       if(w.crown==='beret') {
         tailor(rig,.186,[[1.12,-.042,.052,.067],[1.067,-.043,.085,.090],
@@ -241,6 +242,7 @@ export function person(name: AssetName, w: Wardrobe) {
 
     })
     const rifle=detail?serviceCarbine(rig,chest):undefined
+    const flash=rifle===undefined?undefined:muzzleFlash(rig,rifle)
     const reachGrip=sleeveReach(), grip=new T.Vector3()
     const point=new T.Vector3(), inverse=new T.Quaternion(), orientation=new T.Quaternion()
     const dropped=new T.Quaternion().setFromEuler(new T.Euler(0,2.16,Math.PI/2))
@@ -281,9 +283,9 @@ export function person(name: AssetName, w: Wardrobe) {
       b[hip]!.position.set((walk?.058:.025)*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
       b[hip]!.rotation.set(1.27*dive,0,-.29*dive)
       b[chest]!.rotation.set((run?.40:walk?.115:standing?.035:keeper?.08:founder?-.04:.012)+.015*breath+
-        .24*reach-.32*kick+.19*panic, (walk?.09*breath:run?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive,
+        .24*reach-.104*kick+.19*panic, (walk?.09*breath:run?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive,
         .027*load-.21*wave)
-      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.45*reach+.13*aim-.21*kick,
+      b[head]!.rotation.set(-.13*Number(run)-.24*dive+.45*reach+.13*aim-.08*kick,
         -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic-.27*reach, .13*aim)
       if (clip==='death') {
         const pelvis=b[hip]!
@@ -307,11 +309,12 @@ export function person(name: AssetName, w: Wardrobe) {
           drop(b,hat,wearer,fallenHat,dead)
         }
       }
+      if(flash!==undefined) b[flash]!.scale.setScalar(kick**6)
       if(rifle!==undefined) {
         const gun=b[rifle]!
         if (aim) {
           gun.position.set(-.13,.328,.064)
-          gun.rotation.set(-.04-.49*kick,.13,-.07)
+          gun.rotation.set(-.04-.142*kick,.13,-.07)
         } else if (held || clip==='death') {
           gun.position.set(-.18,.286,.095)
           gun.rotation.set(wait?.39:.88+idleTurn*.41,wait?1.15:.82+idleTurn*.33,.18)
@@ -399,6 +402,7 @@ export function person(name: AssetName, w: Wardrobe) {
         shader.uniforms.personalDye={value:new T.Color(w.accent)}
         shader.fragmentShader='uniform vec3 personalDye;\n'+shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+          if(vColor.r>1.) totalEmissiveRadiance+=vColor.rgb;
           totalEmissiveRadiance+=.13*personalDye*(1.-smoothstep(.01,.05,distance(vColor.rgb,personalDye)));`)
       }
     }
