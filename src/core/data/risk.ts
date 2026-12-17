@@ -5,11 +5,15 @@
  */
 import type { RiskActKind } from '../../contract/park.ts'
 
-/** Section 7: what the game says before each risky act; `{member}` is the member it names (r44). */
-export const RISK: Readonly<Record<RiskActKind, { readonly points: number; readonly role: 'cover' | 'escort' | 'spotter'; readonly warning: string }>> = {
-  inspect: { points: 8, role: 'cover', warning: 'Entering an active pen is dangerous. Your detail advises against it.' },
-  errand: { points: 8, role: 'escort', warning: 'Escort duty takes {member} off the rota. Moving a live animal is dangerous.' },
-  testRide: { points: 10, role: 'spotter', warning: 'Standing on the deck during a live run is dangerous. Investors will love it.' },
+/**
+ * Section 7: what the game says before each risky act; `{member}` is the member it names (r44).
+ * R26: every warning names who pays: the errand's sentence names its escort, and the inspection and
+ * the test ride add `names`, the sentence that names theirs (riskWarning in src/core/park/penWalk.ts).
+ */
+export const RISK: Readonly<Record<RiskActKind, { readonly points: number; readonly role: 'cover' | 'escort' | 'spotter'; readonly warning: string; readonly names: string | null }>> = {
+  inspect: { points: 8, role: 'cover', warning: 'Entering an active pen is dangerous. Your detail advises against it.', names: '{member} goes in with you.' },
+  errand: { points: 8, role: 'escort', warning: 'Escort duty takes {member} off the rota. Moving a live animal is dangerous.', names: null },
+  testRide: { points: 10, role: 'spotter', warning: 'Standing on the deck during a live run is dangerous. Investors will love it.', names: '{member} spots for you.' },
 }
 
 /** r5: the warning on the demo walk. */

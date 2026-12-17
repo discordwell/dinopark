@@ -66,10 +66,13 @@ describe('pen walks', () => {
     expect(step.done).toBe(false)
   })
 
-  it('r5, r44, R2: every first-half warning says the act is dangerous, and the errand names its escort', () => {
-    expect(penWalkWarning({ purpose: 'demo' })).toBe(DEMO_WALK_WARNING)
-    expect(penWalkWarning({ purpose: 'inspect' })).toBe(RISK.inspect.warning)
-    expect(penWalkWarning({ purpose: 'testRide' })).toBe(RISK.testRide.warning)
+  it('r5, r44, R2, R26: every first-half warning says the act is dangerous, and each risky act names who pays', () => {
+    expect(penWalkWarning(park, { acts: [] }, { purpose: 'demo' })).toBe(DEMO_WALK_WARNING)
+    const inspected = { acts: [{ kind: 'inspect' as const, pen: penId(2), member: memberId(2), points: RISK.inspect.points }] }
+    expect(penWalkWarning(park, inspected, { purpose: 'inspect' })).toBe('Entering an active pen is dangerous. Your detail advises against it. Dana goes in with you.')
+    const ridden = { acts: [...inspected.acts, { kind: 'testRide' as const, pen: null, member: memberId(5), points: RISK.testRide.points }] }
+    expect(penWalkWarning(park, ridden, { purpose: 'testRide' })).toBe('Standing on the deck during a live run is dangerous. Investors will love it. Lindqvist spots for you.')
+    for (const kind of ['inspect', 'errand', 'testRide'] as const) expect(riskWarning(park, kind, memberId(3))).toContain('Marsh')
     expect(riskWarning(park, 'errand', memberId(2))).toBe('Escort duty takes Dana off the rota. Moving a live animal is dangerous.')
     for (const text of [DEMO_WALK_WARNING, ...Object.values(RISK).map((r) => r.warning)]) {
       expect(text).toMatch(/dangerous/)

@@ -57,7 +57,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
 
 /** Away at its pen, strike index 0, nothing walked (r89). */
 export function startHeadline(level: BreachLevel): HeadlineState {
-  return { strikeIndex: 0, walkedCells: 0, phase: 'away', at: penCentre(level, level.headline.pen), facing: 0, unseenFor: 0 }
+  return { strikeIndex: 0, walkedCells: 0, phase: 'away', at: penCentre(level, level.headline.pen), facing: 0, unseenFor: 0, lure: null }
 }
 
 /** The speed of a pack animal or an exhibited one, world metres a second (table 3.5). */

@@ -180,15 +180,23 @@ export function penWalkAutopilot(walk: PenWalk): FirstPersonInput {
 }
 
 /**
- * r44, R2: what the game says before a risky act, naming the member it involves where the
- * warning's text has a place for one. The texts are data/risk.ts's, as written.
+ * r44, R2, R26: what the game says before a risky act, naming the member who pays: in the warning's
+ * own sentence where it has a place for one, otherwise in the act's `names` sentence after it. The
+ * texts are data/risk.ts's, as written.
  */
 export function riskWarning(park: ParkState, kind: keyof typeof RISK, member: MemberId): string {
   const name = park.detail.find((m) => m.id === member)?.name ?? ''
-  return RISK[kind].warning.replace('{member}', name)
+  const { warning, names } = RISK[kind]
+  return [warning, names].filter((s) => s !== null).join(' ').replaceAll('{member}', name)
 }
 
-/** r5, r44: the warning shown while a pen walk starts: the demo walk's, or the inspection's and the test ride's. */
-export function penWalkWarning(walk: Pick<PenWalk, 'purpose'>): string {
-  return walk.purpose === 'demo' ? DEMO_WALK_WARNING : RISK[walk.purpose === 'inspect' ? 'inspect' : 'testRide'].warning
+/**
+ * r5, r44, R26: the warning shown while a pen walk starts: the demo walk's, or the inspection's and
+ * the test ride's naming its member. An inspection or a ride is recorded as a risky act as its walk
+ * starts, so the walk's member is the last act's.
+ */
+export function penWalkWarning(park: ParkState, risk: RiskRecord, walk: Pick<PenWalk, 'purpose'>): string {
+  const act = risk.acts.at(-1)
+  if (walk.purpose === 'demo' || act?.kind !== walk.purpose) return DEMO_WALK_WARNING
+  return riskWarning(park, walk.purpose, act.member)
 }

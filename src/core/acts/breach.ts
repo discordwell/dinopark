@@ -4,7 +4,7 @@
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
-import type { BreachLevel } from '../../contract/level.ts'
+import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, BreachSnapshot, BreachState, FirstPersonInput, Flare, PlayerState } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import type { PublicPark } from '../../contract/park.ts'
@@ -75,6 +75,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, player, rounds, flares, nextId }
 
+  // ---- R19: the relay you hold use at; the tick you start on it, its packs wake
+  const relay = input.use ? relayInReach(level, b) : null
+  const holdingNow = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
+  const relayStarted = relay !== null && relay.id !== holdingNow ? relay.cell : null
+
   // ---- the animals and the headline (unit breach-animals)
   const animals = stepAnimals(level, {
     tick: b.tick,
@@ -82,6 +87,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     shotFrom,
     shotHit,
     flareThrown,
+    relayStarted,
     actors: b.actors,
     headline: b.headline,
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
@@ -95,7 +101,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
-    const restored = reload(hit.state)
+    const restored = reload(hit.state, level)
     // r60, r92: the offer stands, and so does the choice to make it again. Dying on the contain walk
     // reloads you at the strongpoint with both choices open; a save elsewhere keeps the contain walk.
     const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
@@ -123,8 +129,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const entered = b.player.inside !== null && b.player.inside !== before.inside ? b.player.inside : null
   if (entered !== null) b = enterStation(level, b, entered, events)
 
-  // ---- relays (r77) and the strongpoint door (r75)
-  b = holdRelay(level, b, input, events)
+  // ---- relays (r77, R19) and the strongpoint door (r75)
+  b = holdRelay(b, relay, events)
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -141,8 +147,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */
 export function snapshotOf(b: BreachState): BreachSnapshot {
-  const { tick, player, rounds, flares, withYou, waiting, dead, relaysOn, headline, actors, activeFlares } = b
-  return { tick, player, rounds, flares, withYou, waiting, dead, relaysOn, headline, actors, activeFlares }
+  const { tick, player, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, headline, actors, activeFlares } = b
+  return { tick, player, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, headline, actors, activeFlares }
 }
 
 const allOn = (relaysOn: readonly boolean[]): boolean => relaysOn.every(Boolean)
@@ -174,10 +180,13 @@ function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   const joining = b.waiting.find((w) => w.station === station)?.members ?? []
+  // R17: a station's one flare is yours the first time you come in with a hand free for it.
+  const flare = !b.flaredStations.includes(station) && b.flares < AMMO.maxFlares
   const next: BreachState = {
     ...b,
     rounds: AMMO.stationRounds,
-    flares: AMMO.stationFlares,
+    flares: flare ? Math.min(AMMO.maxFlares, b.flares + AMMO.stationFlares) : b.flares,
+    flaredStations: flare ? [...b.flaredStations, station] : b.flaredStations,
     withYou: [...b.withYou, ...joining],
     waiting: b.waiting.map((w) => (w.station === station ? { ...w, members: [] } : w)),
     // r92: back in the strongpoint on the contain walk, you may choose again.
@@ -189,22 +198,25 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
 }
 
-function holdRelay(level: BreachLevel, b: BreachState, input: FirstPersonInput, events: GameEvent[]): BreachState {
-  const relay = input.use
-    ? level.relays.find((r) => !b.relaysOn[r.id] && distance(b.player.at, cellCentreWorld(r.cell, level.cellWorldMetres)) <= PLAYER.useRangeMetres)
-    : undefined
+/** The relay still off within use range of where you stand, or null. */
+function relayInReach(level: BreachLevel, b: BreachState): LevelRelay | null {
+  return level.relays.find((r) => !b.relaysOn[r.id] && distance(b.player.at, cellCentreWorld(r.cell, level.cellWorldMetres)) <= PLAYER.useRangeMetres) ?? null
+}
+
+/** r77, R19: holding use at a relay adds to its progress, which stays when you let go; 30 seconds turn it on. */
+function holdRelay(b: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
   const holdingRelay = b.holding !== null && 'relay' in b.holding.target
   if (!relay) return holdingRelay ? { ...b, holding: null } : b
-  const already = b.holding !== null && 'relay' in b.holding.target && b.holding.target.relay === relay.id ? b.holding.seconds : 0
-  const seconds = already + TICK_SECONDS
+  const seconds = (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS
+  const relayProgress = b.relayProgress.map((s, id) => (id === relay.id ? Math.min(seconds, HOLDS.relaySeconds) : s))
   if (seconds + HOLD_EPSILON < HOLDS.relaySeconds) {
     events.push({ kind: 'holdProgress', share: seconds / HOLDS.relaySeconds })
-    return { ...b, holding: { target: { relay: relay.id }, seconds } }
+    return { ...b, relayProgress, holding: { target: { relay: relay.id }, seconds } }
   }
   const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)
   events.push({ kind: 'relayOn', relay: relay.id })
   if (allOn(relaysOn)) events.push({ kind: 'doorOpen' })
-  return { ...b, relaysOn, holding: null }
+  return { ...b, relaysOn, relayProgress, holding: null }
 }
 
 /** r93: hold use at the headline's gate for 10 seconds while a flare burns in its pen. */

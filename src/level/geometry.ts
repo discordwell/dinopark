@@ -9,6 +9,7 @@ import type { BuildingKind } from '../contract/builder.ts'
 import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
+import { GROUND } from '../core/data/breach.ts'
 import { LEVEL, LEVEL_WORLD } from '../core/data/level.ts'
 import { SITE } from '../core/data/scale.ts'
 import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
@@ -238,12 +239,10 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     }
   }
 
-  // r74: trunks in forest cells, which also slow you.
-  const slowCells: SiteCell[] = []
+  // r74: trunks in forest cells.
   grid.forEach((kind, i) => {
     if (kind !== 'forest') return
     const c = i as SiteCell
-    slowCells.push(c)
     W.trunkSpots.forEach(([fx, fz], k) => {
       colliders.push({
         id: `trunk:${c}:${k}`,
@@ -260,7 +259,22 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   safeZones.push({ kind: 'strongpoint', cell: doors.strongpoint.inside, bounds: cellBounds(doors.strongpoint.inside) })
   for (const t of park.keeperTunnels) for (const c of t.cells) safeZones.push({ kind: 'underground', cell: c, bounds: cellBounds(c) })
 
-  return { bounds, colliders, navCellSize: LEVEL.navCellSize, agentRadius: LEVEL.agentRadius, safeZones, slowCells }
+  return { bounds, colliders, navCellSize: LEVEL.navCellSize, agentRadius: LEVEL.agentRadius, safeZones, groundSpeed: groundSpeedOf(park, grid) }
+}
+
+/** The ground's kinds that slow you at night (r74, R21); every other walkable kind is firm. */
+const NIGHT_GROUND: Partial<Record<CellKind, keyof typeof GROUND>> = { open: 'meadow', emptyPen: 'meadow', heldPen: 'meadow', forest: 'forest' }
+
+/**
+ * r74, R21: at night the walk, the service roads, glass, gates and buildings are firm, and so are
+ * viewing points and the ground beside a station, its door; meadow and pen ground slow you to 70%
+ * and forest to 50%.
+ */
+export function groundSpeedOf(park: Pick<ParkState, 'views' | 'stations'>, grid: readonly CellKind[]): number[] {
+  const speed = grid.map((kind) => GROUND[NIGHT_GROUND[kind] ?? 'firm'])
+  const firm = [...park.views.flatMap((v) => v.cells), ...park.stations.flatMap((s) => neighbours(s))]
+  for (const c of firm) if (grid[c] !== 'blocked') speed[c] = GROUND.firm
+  return speed
 }
 
 /** In the bunker, facing out of its door. Yaw follows `forward` in src/core/geom/vec2.ts (0 faces -z). */

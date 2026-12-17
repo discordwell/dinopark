@@ -211,7 +211,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
   const toRelay = (act: BreachAct) => breachOf(play(act, faceEast, (a) => distance(a.breach.player.at, relay) < PLAYER.useRangeMetres / 2, 120 * TICK_HZ).state)
   const hold = { ...IDLE_INPUT, use: true }
 
-  it('r77: holding use at a relay for 10 seconds turns it on, and the door opens when all are on (r75)', () => {
+  it('r77, R19: holding use at a relay for 30 seconds turns it on, and the door opens when all are on (r75)', () => {
     const there = toRelay(startAct())
     const almost = play(there, () => hold, () => false, HOLDS.relaySeconds * TICK_HZ - 1)
     expect(breachOf(almost.state).breach.relaysOn).toEqual([false])
@@ -220,13 +220,13 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(done.events).toContainEqual({ kind: 'doorOpen' })
   })
 
-  it('r77: letting go of use starts the hold again', () => {
+  it('R19: letting go of use keeps the relay\'s progress', () => {
     const there = toRelay(startAct())
     const half = breachOf(play(there, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ).state)
     const let_go = breachOf(play(half, () => IDLE_INPUT, () => false, 1).state)
     expect(let_go.breach.holding).toBeNull()
-    const rest = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ + 1)
-    expect(breachOf(rest.state).breach.relaysOn).toEqual([false])
+    const rest = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ)
+    expect(breachOf(rest.state).breach.relaysOn).toEqual([true])
   })
 
   it('r75: the strongpoint stays shut until every relay is on', () => {

@@ -4,10 +4,9 @@
 import type { CellKind } from '../../contract/level.ts'
 
 export const LEVEL = {
-  /** r76 */
-  relays: { min: 2, max: 6 },
-  minutes: { min: 30, max: 40 },
-  /** R11 */
+  /** r76, R20: every moment on the walk holds a relay, up to this many. */
+  relays: { max: 10 },
+  /** R11, R20: the share of public cells the tour should walk or pass beside. */
   coverageTarget: 0.7,
   /** World metres per nav cell and the agent the nav grid is built for [contract J]. */
   navCellSize: 1,
@@ -16,8 +15,8 @@ export const LEVEL = {
   memberRollDraws: 32,
   /** r68: a tie roll below this lets the animal out. */
   tieLooseBelow: 0.5,
-  /** Section 4 step 9: Held-Karp orders at most this many waypoints; more fall back to nearest-first. */
-  heldKarpMaxWaypoints: 8,
+  /** Section 4 step 9: Held-Karp orders at most this many waypoints (ten relays and two stations); more fall back to nearest-first. */
+  heldKarpMaxWaypoints: 12,
 } as const
 
 /**

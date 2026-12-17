@@ -82,14 +82,28 @@ function lure(t: Tick, at: Vec2): Flare | null {
 
 // ---------------------------------------------------------------- fodder (r81, table 3.7, section 5)
 
-/** Packs whose feeding animals notice you this tick, or that you shot. */
+/** Packs whose feeding animals notice you this tick, that you shot, or that a relay's start wakes (R19). */
 function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
+  const woken = wokenByRelay(t)
   for (const a of t.input.actors) {
     if (a.pack === null || a.mode !== 'feeding') continue
-    if (a.id === t.input.shotHit || noticesYou(t, a)) out.add(a.pack)
+    if (a.id === t.input.shotHit || woken.has(a.pack) || noticesYou(t, a)) out.add(a.pack)
   }
   return [...out].sort((x, y) => x - y)
+}
+
+/** R19: starting a relay wakes every pack waiting at it and any hunting pack within 6 cells of it. */
+function wokenByRelay(t: Tick): ReadonlySet<PackId> {
+  const relay = t.input.relayStarted
+  if (relay === null) return new Set()
+  const m = t.level.cellWorldMetres
+  const at = cellCentreWorld(relay, m)
+  return new Set(
+    t.level.packs
+      .filter((p) => p.cell === relay || (p.behaviour === 'hunting' && distance(cellCentreWorld(p.cell, m), at) / m <= HOLDS.relayWakeHuntingCells + EPSILON))
+      .map((p) => p.id),
+  )
 }
 
 function noticesYou(t: Tick, a: Actor): boolean {
@@ -322,22 +336,34 @@ function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   if (walkedCells >= due - EPSILON) {
     const at = strikeStart(t)
     t.events.push({ kind: 'strikeStart', from: at })
-    return { ...moved, walkedCells, phase: 'striking', at, facing: yawTo(at, t.player.at), unseenFor: 0 }
+    return { ...moved, walkedCells, phase: 'striking', at, facing: yawTo(at, t.player.at), unseenFor: 0, lure: null }
   }
   return { ...moved, walkedCells, phase }
 }
 
 function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
   const p = t.player
-  // r91, r82: what ends a strike, in this order.
+  // r91: going underground or into a station ends a strike at once.
   if (p.underground !== null) return endStrike(t, h, 'underground')
   if (p.inside !== null) return endStrike(t, h, 'station')
-  if (t.input.flareThrown) return endStrike(t, h, 'flare')
   const seen = sees(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
+  const speed = headlineSpeed(t)
+  // R17: a flare draws it to where it landed for 20 seconds. When they are up, the strike ends if you
+  // have been out of its sight for 5 seconds; otherwise it hunts you again.
+  const thrown = t.input.flareThrown
+  if (thrown) {
+    return { ...h, ...walkPoint(t, h.at, thrown.at, speed), unseenFor, lure: { at: thrown.at, secondsLeft: FLARE.lureSeconds } }
+  }
+  if (h.lure) {
+    const moved = { ...h, ...walkPoint(t, h.at, h.lure.at, speed), unseenFor }
+    const secondsLeft = h.lure.secondsLeft - TICK_SECONDS
+    if (secondsLeft > EPSILON) return { ...moved, lure: { ...h.lure, secondsLeft } }
+    if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return endStrike(t, moved, 'lostSight')
+    return { ...moved, lure: null }
+  }
   if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return endStrike(t, h, 'lostSight')
   // It runs at you while it sees you, and on along its line to where it last saw you when not.
-  const speed = headlineSpeed(t)
   const moved: HeadlineState = seen
     ? { ...h, ...walkPoint(t, h.at, p.at, speed), unseenFor }
     : { ...h, at: ahead(t, h.at, h.facing, speed), unseenFor }
@@ -368,7 +394,7 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
 
 function endStrike(t: Tick, h: HeadlineState, why: Extract<BreachEvent, { kind: 'strikeEnd' }>['why']): HeadlineState {
   t.events.push({ kind: 'strikeEnd', why })
-  return { ...h, phase: 'away', strikeIndex: h.strikeIndex + 1, walkedCells: 0, unseenFor: 0 }
+  return { ...h, phase: 'away', strikeIndex: h.strikeIndex + 1, walkedCells: 0, unseenFor: 0, lure: null }
 }
 
 /** The level draws a fixed list; past its end the runtime starts it again. */

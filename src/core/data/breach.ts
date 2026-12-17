@@ -17,12 +17,15 @@ export const DETAIL_BREACH = {
   dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
-/** r67, r83 */
+/** r67, r83, R17 */
 export const AMMO = {
   startRounds: 12,
   startFlares: 1,
   stationRounds: 24,
+  /** R17: each station holds one flare, which you take the first time you come in without one. */
   stationFlares: 1,
+  /** R17: you carry one flare at most. */
+  maxFlares: 1,
   /** [contract J] */
   fireSeconds: 0.3,
   rangeCells: 3,
@@ -47,8 +50,6 @@ export const PLAYER = {
   sprint: 6,
   sprintSeconds: 6,
   crouch: 1.5,
-  /** r74 */
-  forestSpeedFactor: 0.5,
   /** [contract J] */
   radius: 0.35,
   eyeHeight: 1.65,
@@ -60,9 +61,27 @@ export const PLAYER = {
   strideMetres: 0.8,
 } as const
 
-/** r77, r93 */
+/**
+ * r74, R21: at night the walk, the service roads, glass, gates, buildings, viewing points and the
+ * ground at a station's door are firm; meadow and pen ground slow you to 70%, forest to 50%.
+ */
+export const GROUND = {
+  firm: 1,
+  meadow: 0.7,
+  forest: 0.5,
+} as const
+
+/** R22: a reload at a station sends every animal within this many cells of it back where the level put it. */
+export const RELOAD = {
+  homeCells: 4,
+} as const
+
+/** r77, r93, R19 */
 export const HOLDS = {
-  relaySeconds: 10,
+  /** R19: a relay is a stand: 30 seconds of holding use, progress kept when you let go. */
+  relaySeconds: 30,
+  /** R19: starting a relay wakes its packs and brings any hunting pack within this many cells of it. */
+  relayWakeHuntingCells: 6,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,

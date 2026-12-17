@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { PLAYER } from '../data/breach.ts'
+import { GROUND, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, penId } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -57,9 +57,9 @@ describe('walking (r74, r80)', () => {
   })
 
   it('r74: forest halves your speed', () => {
-    const forest: BreachLevel = { ...level, geometry: { ...level.geometry, slowCells: [cell(7, 10)] } }
+    const forest: BreachLevel = { ...level, geometry: { ...level.geometry, groundSpeed: level.geometry.groundSpeed.map((s, c) => (c === cell(7, 10) ? GROUND.forest : s)) } }
     const moved = movePlayer(forest, standingAt(7, 10), ahead, 1)
-    expect(distance(moved.player.at, corridorPoint(7, 10))).toBeCloseTo(PLAYER.walk * PLAYER.forestSpeedFactor, 5)
+    expect(distance(moved.player.at, corridorPoint(7, 10))).toBeCloseTo(PLAYER.walk * GROUND.forest, 5)
   })
 
   it('r74: a building blocks your way', () => {
