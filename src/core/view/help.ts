@@ -48,7 +48,8 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
       return ''
     case 'breach': {
       const b = state.breach
-      const walked = b.player.walkedMetres >= BREACH_HUD.moveHintMetres
+      // A player who has walked, or has been here before a reload, knows how.
+      const walked = b.player.walkedMetres >= BREACH_HUD.moveHintMetres || b.reloads > 0
       switch (b.phase) {
         case 'bunker':
           return openingLine(state, controls)

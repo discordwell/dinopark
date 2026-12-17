@@ -80,6 +80,9 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture): FarPoint
   const material = new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
+    // A point only adds light: a dim one fading out near the eye never darkens the lamp it sits on.
+    transparent: true,
+    blending: T.AdditiveBlending,
     uniforms: { viewport: { value: viewport }, time, depth: { value: depth } },
     vertexShader: `
       attribute float kind;

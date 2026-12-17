@@ -7,6 +7,7 @@
 //   l30   turn left 30 degrees with a mouse drag (r30 right, u10 up, n10 down)
 //   e5    hold E for 5 s
 //   look  just photograph
+//   kDigit2  press a key once (by KeyboardEvent.code); t5  let 5 s of game clock pass
 // With --every s, a frame is also saved every s seconds of a held key. The game clock moves only
 // through window.__dino.step (?headless=1); input goes in as browser keyboard and mouse events.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -49,6 +50,22 @@ await driveBuild(3600, async (page, url) => {
   const cy = (box?.y ?? 0) + (box?.height ?? 540) / 2
   await shot('start')
   for (const move of script.split(/\s+/).filter(Boolean)) {
+    // kDigit2 presses a key once, t5 lets 5 s of game clock pass.
+    const press = /^k(\w+)$/.exec(move)
+    if (press) {
+      await page.keyboard.press(press[1]!)
+      await page.evaluate(() => window.__dino!.step(0.2))
+      clock += 0.2
+      await shot(move)
+      continue
+    }
+    const wait = /^t([\d.]+)$/.exec(move)
+    if (wait) {
+      for (let left = Number(wait[1]); left > 1e-6; left -= TICK) await page.evaluate((s) => window.__dino!.step(s), Math.min(TICK, left))
+      clock += Number(wait[1])
+      await shot(move)
+      continue
+    }
     const m = /^([wasdWASDlrunel]|look)([\d.]*)$/.exec(move)
     if (!m) throw new Error(`unknown move ${move}`)
     const [, what, amount = ''] = m
@@ -92,4 +109,10 @@ await driveBuild(3600, async (page, url) => {
     if (sprint) await page.keyboard.up('ShiftLeft')
     await shot(move)
   }
+  // What happened to the player on the way: reloads and the hits that landed, for the log.
+  const told = await page.evaluate(() => {
+    const g = window.__dino!.state().game
+    return g.act === 'breach' ? { reloads: g.breach.reloads, hits: g.breach.hits.map((h) => ({ tick: h.tick, cause: h.cause, takenBy: h.takenBy, died: h.died })) } : { act: g.act }
+  })
+  console.log(JSON.stringify(told))
 })

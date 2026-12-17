@@ -61,7 +61,18 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   const patched = new Map<string, T.Material>()
   const clones = new Set<T.Material>()
 
+  const hidden = new T.MeshBasicMaterial({ visible: false })
+  clones.add(hidden)
+  const ownStock = new Set<T.Material | undefined>([shop.stock, shop.shadow])
+
   const patch = (material: T.Material, asset: string): T.Material => {
+    if (ownStock.has(material)) return material
+    // A stand-in's glow in the air or pool on the ground, drawn by adding light: the look's lamp model
+    // lights the surfaces and the far lights (points.ts) show the lamp, so it goes (R57: no glow halo).
+    // A brief effect keeps its own, printed below.
+    const added = material.blending === T.AdditiveBlending
+    if (added && !asset.startsWith('fx.')) return hidden
+    if (material instanceof T.ShaderMaterial) return inkCopy(material)
     const lit = material instanceof T.MeshStandardMaterial || material instanceof T.MeshLambertMaterial || material instanceof T.MeshPhongMaterial || material instanceof T.MeshToonMaterial
     const basic = material instanceof T.MeshBasicMaterial || material instanceof T.LineBasicMaterial
     if (!lit && !basic) return material
@@ -69,7 +80,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lit,
       wet: lit && asset in WET_GROUND ? WET_GROUND[asset as keyof typeof WET_GROUND] : 0,
       reflect: lit && asset in REFLECTIVE ? REFLECTIVE[asset as keyof typeof REFLECTIVE] : 0,
-      added: material.blending === T.AdditiveBlending,
+      added,
       // Ground lies flat under the eye: snapping it would open cracks between tiles.
       snap: !asset.startsWith('ground.'),
     }
@@ -83,6 +94,25 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     patched.set(key, copy)
     clones.add(copy)
     return copy
+  }
+
+  /**
+   * An effect's own shader, its output printed in the look's ink and faded into the dark by its
+   * depth. Changed in place, since the effect animates its own uniforms; effects draw only in the breach.
+   */
+  const inkCopy = (material: T.ShaderMaterial): T.Material => {
+    if (inked.has(material)) return material
+    inked.add(material)
+    const own = material.onBeforeCompile
+    const ownKey = material.customProgramCacheKey()
+    material.customProgramCacheKey = () => `${ownKey}|night:ink`
+    material.onBeforeCompile = (shader, renderer) => {
+      own.call(material, shader, renderer)
+      const end = shader.fragmentShader.lastIndexOf('}')
+      shader.fragmentShader = `${shader.fragmentShader.slice(0, end)}${SHADER_INK}\n}`
+    }
+    material.needsUpdate = true
+    return material
   }
 
   const lights: Light[] = []
@@ -119,6 +149,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
 }
 
 const posed = new T.Object3D()
+/** Effect shaders already given the look's ink (inkCopy), for the life of the page. */
+const inked = new WeakSet<T.Material>()
 
 /**
  * The lights an asset carries in its breach form where it stands, in the world: the look's own
@@ -292,6 +324,16 @@ const INK = `{
   ivec2 p = ivec2(gl_FragCoord.xy) % 4;
   float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
   gl_FragColor = vec4(floor(clamp(inked, 0., 1.) * ${f(P.levels)} + threshold) / ${f(P.levels)}, diffuseColor.a);
+}`
+
+/** The look's ink at the end of an effect's own shader: grey paper with signal red kept, faded into the dark by its depth. */
+const SHADER_INK = `{
+  vec3 lookC = sRGBTransferOETF(vec4(clamp(gl_FragColor.rgb, 0., 1.), 1.)).rgb;
+  float lookV = dot(lookC, ${v3(P.luma)});
+  vec3 lookPaper = ${v3(P.paper[0])} * lookV + ${v3(P.paper[1])} * lookV * lookV;
+  lookC = mix(lookPaper, ${v3(P.signal)} * lookC.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (lookC.r - max(lookC.g, lookC.b)) / max(lookC.r, 1e-4)));
+  float lookZ = ${f(P.near * P.far)} / (${f(P.far)} - gl_FragCoord.z * ${f(P.far - P.near)});
+  gl_FragColor.rgb = lookC * (1. - smoothstep(${f(P.fog.near)}, ${f(P.fog.far)}, lookZ));
 }`
 
 export interface NightAir {
