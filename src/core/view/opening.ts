@@ -11,12 +11,12 @@ import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-n
 import type { BreachState, OpeningState, SceneAnimal } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
+import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, RAPTOR_AT, openingPoint, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 
 /** How the set stands and moves on the plan, and how the scene is staged. Presentation only, never a rule. */
@@ -41,9 +41,9 @@ export const SET = {
   hangBelow: 1.25,
   /** The raptor drops from the tear to the floor over this long, in the leap. */
   dropSeconds: 0.35,
-  /** Lamps: in the dome, along the tunnel, over the door outside. Plan points. */
+  /** Lamps: in the dome, along the tunnel (one at each end, so what follows you in and the door ahead are lit), over the door outside. Plan points. */
   domeLamps: [{ u: -3.2, v: 30.5 }, { u: 3.2, v: 30.5 }],
-  tunnelLamps: [{ u: 0, v: 19 }, { u: 0, v: 9 }],
+  tunnelLamps: [{ u: 0, v: 22 }, { u: 0, v: 15 }, { u: 0, v: 8 }, { u: 0, v: 2 }],
   doorLamp: { u: 0, v: -1.4 },
   /**
    * The pair stands this far from where you stand outside, drawn there when the rules put it farther
@@ -55,6 +55,13 @@ export const SET = {
   pairInViewShare: 0.72,
   /** A lamp stands this far short of the pair, toward you, so its front is lit. */
   pairLampShort: 3,
+  /**
+   * At the door the view steps out through the doorway and turns to face back in over `doorTurnSeconds`,
+   * so you shut the door on what chases you (R51); it stands `doorEyeMetres` out, clear of the leaf's
+   * swing. The rules keep you inside until it is shut (asked of the gameplay lane on 2026-12-17).
+   */
+  doorTurnSeconds: 0.45,
+  doorEyeMetres: 2.9,
   /** Seconds the map stays held up to the eye once it is picked up. */
   mapRaisedSeconds: 3,
   /** Seconds the red of being caught takes to fade as the scene starts again at the grab. */
@@ -87,6 +94,7 @@ const entity = (key: string, asset: AssetName, at: Vec3, more: Partial<Omit<Enti
   key, asset, at, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more,
 })
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
+const smooth01 = (x: number): number => clamp01(x) ** 2 * (3 - 2 * clamp01(x))
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 /** The set's facing: every piece's front looks out through the door. */
@@ -202,7 +210,14 @@ const pairSeconds = (o: OpeningState): number => (o.beat === 'outside' ? o.beatS
 /** How much later than the rules the pair is drawn, so its lunge comes once the turning view shows it. */
 const PAIR_LAG = Math.max(0, OPENING.viewTurnSeconds * SET.pairInViewShare - CHOMP.lungeSeconds)
 
-/** The pair as drawn: the rules' pair `PAIR_LAG` later, moved toward you to `pairMetres` when it stands farther. */
+const rotate = (p: Vec2, angle: number): Vec2 => ({ x: p.x * Math.cos(angle) - p.z * Math.sin(angle), z: p.x * Math.sin(angle) + p.z * Math.cos(angle) })
+const angleOf = (p: Vec2): number => Math.atan2(p.z, p.x)
+
+/**
+ * The pair as drawn: the rules' pair `PAIR_LAG` later, moved toward you to `pairMetres` when it stands
+ * farther, and turned about the bite so the small one runs at you from beyond it and the large one
+ * lunges across your view: the bite is seen side on, not as a mouth coming at you.
+ */
 function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; small: SceneAnimal; bite: Vec2; seconds: number } | null {
   if (o.pair === null) return null
   const seconds = Math.max(0, pairSeconds(o) - PAIR_LAG)
@@ -211,9 +226,18 @@ function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; 
   const bite = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
   const far = distance(eye, bite)
   const staged = far > SET.pairMetres ? add(eye, scale(sub(bite, eye), SET.pairMetres / far)) : bite
-  const shift = sub(staged, bite)
-  const moved = (a: SceneAnimal): SceneAnimal => ({ ...a, at: add(a.at, shift) })
+  // The rules' small one starts across the door's way (CHOMP.smallRunMetres to its left); turn that to beyond the bite.
+  const turn = angleOf(sub(bite, eye)) - angleOf(scale(right(level.opening.outward), -1))
+  // A direction turned by `turn` in x-z is a yaw less `turn` (forward(yaw) is (-sin, -cos)).
+  const moved = (a: SceneAnimal): SceneAnimal => ({ ...a, at: add(staged, rotate(sub(a.at, bite), turn)), facing: a.facing - turn })
   return { large: moved(pair.large), small: moved(pair.small), bite: staged, seconds }
+}
+
+/** The eye at the door: stepping out through the doorway and turning to face back in, by `doorTurnSeconds`. */
+function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<CameraView, 'at' | 'yaw'> {
+  const t = smooth01(o.beatSeconds / SET.doorTurnSeconds)
+  const out = at(level, { u: 0, v: -SET.doorEyeMetres })
+  return { at: { x: lerp(camera.at.x, out.x, t), y: camera.at.y, z: lerp(camera.at.z, out.z, t) }, yaw: camera.yaw + Math.PI * t }
 }
 
 function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip): EntityView {
@@ -355,11 +379,12 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const shake = o ? shakeOf(o) : 0
   const tick = b.tick
   const jitter = (hz: number, phase: number) => Math.sin(tick * hz + phase)
+  const eye = o?.beat === 'door' ? doorEye(level, o, base.camera) : base.camera
   const camera = {
     ...base.camera,
-    yaw: base.camera.yaw + shake * SHAKE.yaw * jitter(2.3, 0),
+    yaw: eye.yaw + shake * SHAKE.yaw * jitter(2.3, 0),
     pitch: base.camera.pitch + shake * SHAKE.pitch * jitter(1.7, 1),
-    at: { ...base.camera.at, y: base.camera.at.y + shake * SHAKE.lift * jitter(2.9, 2) },
+    at: { ...eye.at, y: eye.at.y + shake * SHAKE.lift * jitter(2.9, 2) },
   }
   const caught = o && o.deaths > 0 ? clamp01(1 - (o.sinceCut - GRAB_AT) / SET.caughtSeconds) : 0
   const opening: OpeningView = {

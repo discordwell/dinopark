@@ -14,7 +14,7 @@ import { openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
 import { breachScenery } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
@@ -108,6 +108,11 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(half.view.opening?.doorShut).toBeCloseTo(half.act.breach.opening!.doorShut)
     expect(keyed(half.view, 'opening:door')).toMatchObject({ clip: 'closed', clipTime: half.act.breach.opening!.doorShut })
     expect(keyed(half.view, 'held:hands')?.clip).toBe('interact')
+    // You shut it on the raptor: the eye has stepped out through the doorway and looks back in.
+    const eye = { x: half.view.camera.at.x, z: half.view.camera.at.z }
+    expect(planPoint(level, eye).v).toBeLessThan(-SET.doorEyeMetres + 0.1)
+    const inward = normalize(sub(openingPoint(level, { u: 0, v: 10 }), eye))
+    expect(dot(forward(half.view.camera.yaw), inward)).toBeGreaterThan(0.9)
   })
 
   test('6, outside: no words; the turned view ends on the large animal and the small one, lit and close enough to see', () => {
@@ -123,6 +128,18 @@ describe('R41 the opening, beat by beat on screen', () => {
     // The bite is drawn after the view has turned far enough to show it.
     const bitten = outside.find((s) => keyed(s.view, 'opening:small')?.clip === 'death')
     expect(bitten?.act.breach.opening!.view!.share ?? 1).toBeGreaterThan(SET.pairInViewShare - 0.05)
+    // Side on: the large one lunges across the view, the small one runs at you from beyond the bite.
+    const flat = (e: EntityView | undefined) => ({ x: e!.at.x, z: e!.at.z })
+    const bite = flat(keyed(bitten!.view, 'opening:small'))
+    const toBite = normalize(sub(bite, eye))
+    const lunging = outside.find((s) => keyed(s.view, 'opening:large')?.clip === 'run')!
+    expect(Math.abs(dot(normalize(sub(bite, flat(keyed(lunging.view, 'opening:large')))), toBite))).toBeLessThan(0.35)
+    expect(dot(forward(lunging.act.breach.player.yaw), toBite)).toBeGreaterThan(0)
+    expect(distance(eye, flat(keyed(outside[0]!.view, 'opening:small')))).toBeGreaterThan(distance(eye, bite) + 3)
+    // The large one faces where it bites.
+    const largeAt = keyed(lunging.view, 'opening:large')!
+    const facingDir = { x: Math.sin(largeAt.facing), z: Math.cos(largeAt.facing) }
+    expect(dot(facingDir, normalize(sub(bite, flat(largeAt))))).toBeGreaterThan(0.9)
   })
 
   test('7, the map: it lies at the door; one instruction; picked up, it is held up to the eye', () => {
