@@ -2,7 +2,7 @@ import { RingGeometry } from 'three'
 import { part } from '../kit/forms.ts'
 import { halo, navigationHalo, signalLens, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
-import { cream, easing, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
+import { cream, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
 export const strongpoint = structure('building.strongpoint', (b) => {
   b.course(foot, [0, .21, 0], [20, .42, 20], 2.8)
@@ -125,10 +125,10 @@ export const strongpoint = structure('building.strongpoint', (b) => {
 }, (root) => {
   const left = root.getObjectByName('left')!, right = root.getObjectByName('right')!
   const safe = root.getObjectByName('vault lights')!, locked = root.getObjectByName('locked lights')!
-  return (clip, t) => {
+  return (clip) => {
     safe.visible = clip === 'open'
     locked.visible = !safe.visible
-    const travel = clip === 'open' ? 3.03 * easing(t, 1.45) : 0
+    const travel = clip === 'open' ? 3.03 : 0
     left.position.x = -1.53 - travel
     right.position.x = 1.53 + travel
   }

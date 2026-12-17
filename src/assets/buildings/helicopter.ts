@@ -154,13 +154,13 @@ export const helicopter = structure('vehicle.helicopter', (b) => {
     wash = root.getObjectByName('downwash')!,
     strobe = root.getObjectByName('strobe')!
   return (clip, t) => {
-    const spinning = clip === 'takeoff' && t > .19
-    blur.visible = wash.visible = spinning
-    rotor.visible = !spinning
+    const fly = clip === 'takeoff'
+    blur.visible = wash.visible = fly
+    rotor.visible = !fly
     blur.rotation.y = t * 9.5
     wash.scale.setScalar(.88 + .16 * ((t * .93) % 1))
     strobe.scale.setScalar(t % 1.43 < .19 ? 1.18 : .42)
-    const fly = clip === 'takeoff', lift = fly ? easing(t - .22, 3.5) : 0
+    const lift = fly ? easing(t - .22, 3.5) : 0
     hull.position.y = lift * 4.5
     hull.rotation.z = fly ? .105 * lift : 0
     hull.rotation.x = fly ? -.11 * lift : 0

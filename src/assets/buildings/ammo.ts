@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { halo, spill } from '../kit/practicals.ts'
-import { cream, easing, foot, iron, ochre, sea, steel, structure } from '../kit/buildings.ts'
+import { cream, foot, iron, ochre, sea, steel, structure } from '../kit/buildings.ts'
 import { sign } from '../kit/facilities.ts'
 
 export const ammo = structure(
@@ -63,10 +63,10 @@ export const ammo = structure(
     const ready = root.getObjectByName('pickup light')!, standby = root.getObjectByName('locker light')!
     const stay = root.getObjectByName('lid stay')!
     const up = new Vector3(0, 1, 0), axis = new Vector3()
-    return (clip, t) => {
+    return (clip) => {
       ready.visible = clip === 'open'
       standby.visible = !ready.visible
-      lid.rotation.x = clip === 'open' ? -1.71 * easing(t, .72) : 0
+      lid.rotation.x = clip === 'open' ? -1.71 : 0
       axis.set(0, -.061, .46).applyQuaternion(lid.quaternion).add(lid.position)
       axis.x = .49
       axis.sub(stay.position)

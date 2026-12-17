@@ -1,4 +1,4 @@
-import { cream, easing, foot, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
+import { cream, foot, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
 import { halo, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 
@@ -54,9 +54,9 @@ export const hatch = structure('tunnel.keeper.hatch', (b) => {
 }, (root) => {
   const gate = root.getObjectByName('gate')!
   const access = root.getObjectByName('access lamps')!, sealed = root.getObjectByName('sealed lamps')!
-  return (clip, t) => {
+  return (clip) => {
     access.visible = clip === 'open'
     sealed.visible = !access.visible
-    gate.rotation.y = clip === 'open' ? 1.48 * easing(t, .81) : 0
+    gate.rotation.y = clip === 'open' ? 1.48 : 0
   }
 }, { closed: 1, open: 2 })

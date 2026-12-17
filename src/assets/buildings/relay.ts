@@ -1,4 +1,4 @@
-import { cream, easing, foot, iron, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
+import { cream, foot, iron, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 import { halo, signalLens, spill } from '../kit/practicals.ts'
 import { sign } from '../kit/facilities.ts'
 
@@ -51,7 +51,7 @@ export const relay = structure('relay.box', (b) => {
   return (clip, t) => {
     pulse.scale.setScalar(.82 + .23 * Math.cos(Math.PI * 2 * t / 2.4))
     const on = clip === 'on'
-    lever.rotation.x = on ? .19 + (1 - easing(t, .42)) * 2.68 : 2.87
+    lever.rotation.x = on ? .19 : 2.87
     power.visible = on
     fault.visible = !on
   }
