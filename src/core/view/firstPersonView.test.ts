@@ -258,3 +258,13 @@ describe('the truce on screen', () => {
     expect(lit(true).every((l) => l.on)).toBe(true)
   })
 })
+
+describe('the command center after the opening', () => {
+  test('from outside it is the torn command center with its door, and none of the old bunker room stands in the park', () => {
+    const v = breachView(act, [])
+    expect(keyed(v, 'opening:dome')).toMatchObject({ asset: 'building.bunker', clip: 'breached' })
+    expect(keyed(v, 'opening:door')?.asset).toBe('opening.door')
+    const assets = new Set(breachScenery(level, park).entities.map((e) => e.asset))
+    expect(assets.has('bunker.interior')).toBe(false)
+  })
+})
