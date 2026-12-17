@@ -2,17 +2,23 @@
  * Brief bright things that must light what is around them, which an asset may not do itself: a
  * burning flare on the ground, the muzzle flash, a relay coming on, the alarm lamp of the broken bay
  * nearest the eye. Each frame they are ranked (a flare first: it is what draws the big animal) and
- * the light pool (src/game/scene/night.ts) gives its brief lights to the first of them.
+ * the night's light (src/game/scene/night.ts) gives them its first lamp slots.
  *
  * Presentation state only: when a relay came on is remembered here from the frames, never in the game.
  */
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { NIGHT_LIGHTS } from '../../core/data/look.ts'
-import type { BriefLight } from './night.ts'
 
 /** The broken bay's alarm lamp in the asset's own frame (src/assets/grounds/broken.ts), metres. */
 const ALARM_LAMP = new T.Vector3(3.72, 4.51, -0.25)
+
+/** A brief light for the look's lamp model: what it is, where, and its power (negative: red). */
+export interface BriefLight {
+  readonly what: keyof typeof NIGHT_LIGHTS
+  readonly at: T.Vector3
+  readonly power: number
+}
 
 export interface BriefLights {
   /** The brief lights of this frame, most important first. */
@@ -34,13 +40,13 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
           const f = NIGHT_LIGHTS.flare
           // The flame gutters, so the pool it throws breathes a little.
           const flicker = 0.85 + 0.15 * Math.sin(time * 23 + l.at.x) * Math.sin(time * 7.3)
-          out.push({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: f.colour, intensity: f.intensity * flicker, reach: f.reach })
+          out.push({ what: 'flare', at: new T.Vector3(l.at.x, l.at.y, l.at.z), power: f.power * flicker })
         }
       }
       for (const e of view.entities) {
         if (e.key === 'held:rifle' && e.clip === 'fire' && e.clipTime < NIGHT_LIGHTS.muzzle.seconds) {
           const m = NIGHT_LIGHTS.muzzle
-          out.push({ at: eye.clone(), colour: m.colour, intensity: m.intensity * (1 - e.clipTime / m.seconds), reach: m.reach })
+          out.push({ what: 'muzzle', at: eye.clone(), power: m.power * (1 - e.clipTime / m.seconds) })
         }
         if (e.asset === 'relay.box') {
           // A relay that turns on between frames pops; one already on when the screen opened does not.
@@ -50,15 +56,15 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
           }
           const since = time - (relayOnAt.get(e.key) ?? -Infinity)
           const r = NIGHT_LIGHTS.relayOn
-          if (since < r.seconds) out.push({ at: new T.Vector3(e.at.x, e.at.y + 2.5, e.at.z), colour: r.colour, intensity: r.intensity * (1 - since / r.seconds) ** 2, reach: r.reach })
+          if (since < r.seconds) out.push({ what: 'relayOn', at: new T.Vector3(e.at.x, e.at.y + 2.5, e.at.z), power: r.power * (1 - since / r.seconds) ** 2 })
         }
       }
       first = false
-      if (view.mode === 'breach' && alarms.length > 0) {
+      if (alarms.length > 0) {
         const nearest = alarms.reduce((a, b) => (a.distanceToSquared(eye) <= b.distanceToSquared(eye) ? a : b))
         const a = NIGHT_LIGHTS.alarm
         const pulse = 0.5 + 0.5 * Math.cos(time * a.hz * 2 * Math.PI)
-        out.push({ at: nearest, colour: a.colour, intensity: a.intensity * pulse * pulse, reach: a.reach })
+        out.push({ what: 'alarm', at: nearest, power: a.power * pulse * pulse })
       }
       return out
     },

@@ -52,9 +52,10 @@ export const ASSETS = [
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: PACK_CLIPS, what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the pen walks and the breach." },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
+  { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
@@ -96,6 +97,13 @@ export const ASSETS = [
   { name: 'bunker.interior', size: [14, 4, 14], pivot: 'base', clips: ['idle', 'breached'], what: 'The bunker room with the forward command console, where the breach starts.' },
   { name: 'bunker.console', size: [3, 1.6, 1.2], pivot: 'base', clips: ['idle', 'dead'], what: 'The command console desk inside the bunker.' },
   { name: 'building.strongpoint', size: [20, 16, 20], pivot: 'base', clips: ['closed', 'open'], what: 'The strongpoint vault and helipad: the goal of the breach and the ending.' },
+
+  // The opening scene's set (R41, R51), in the plan of src/core/data/opening.ts: fronts face out through the door.
+  { name: 'opening.dome', size: [16.4, 8.2, 16.4], pivot: 'base', clips: ['idle', 'breached'], what: "The command center's domed room, 8 m in radius, origin at the floor's centre: whole, then torn open above the console where the claw comes through (breached)." },
+  { name: 'opening.tunnel', size: [7.2, 3.6, 24], pivot: 'base', clips: [], what: 'The 24 m tunnel, 2.4 m wide inside, at the back of the dome that you entered by, origin at the middle of its floor; outside, an earth berm with the doorway at its end.' },
+  { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
+  { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
+  { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The park map lying folded on the ground at the door, to be picked up (R42).' },
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },
   { name: 'building.lab', size: [30, 9, 24], pivot: 'base', clips: [], what: 'The research lab: vet care in the builder, the compy hatchery and keeper tunnel root in the breach.' },
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },

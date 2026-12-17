@@ -1,14 +1,15 @@
 # Dinopark
 
-Dinopark is a browser game in two halves. In the first half you are the founder of a dinosaur park: you raise money, build pens and a guest walk from above, and run the park for six days until it goes public. In the second half, on the night of the IPO, the animals break out and you walk the park you built in first person, in the dark and the rain, to reach the strongpoint alive.
+Dinopark is a browser game. You are the founder of a dinosaur park: you raise money, build pens and a guest walk from above, and run the park for six days until it goes public.
 
-Everything you build in the first half becomes the level of the second: your walk is the route, your viewing points hold the relays you must turn on, your security stations are where you refill and save, and the risks you took decide who of your security detail is waiting for you and where.
+Play it at **https://dinopark.discordwell.com**. It runs in the browser with no server and no account. A keyboard and a mouse play best. The game is rough and in active development.
 
-Play it at **https://dinopark.discordwell.com**. It runs in the browser with no server and no account. The first-person half needs a keyboard and a mouse. The game is rough and in active development.
+<!-- R32 (2026-12-17): the top of this file is about the first half only. What happens at the
+IPO bell, and anything that hints at it, goes below the spoiler line. -->
 
 ## How to play
 
-Each screen has one line at the bottom that says what to do next. A run is not saved between visits: once you have placed the visitor center, the browser asks before a reload, closing the tab or the back button ends it.
+Each screen has one line at the bottom that says what to do next. The game saves your run as you play, from your first pen on; when you open the page again it offers to continue the run or start a new one.
 
 ### The builder (the seed round and Series A)
 
@@ -26,10 +27,6 @@ You see the site from above, in daylight.
 | Q and E | Turn the view a quarter. |
 | up and down in Stops | Change the order in which guests meet the viewing points. |
 
-### A pen walk and the test ride
-
-Three times the game lets you walk into a pen yourself, which it warns is dangerous: the demo walk in the seed round, an inspection in Series A, and the test ride during operations. W A S D walks, the mouse looks (click the view first so the game holds the mouse), and E held at the gate leaves the pen.
-
 ### The console (operations)
 
 You watch the park from above at dusk, one day at a time.
@@ -40,12 +37,30 @@ You watch the park from above at dusk, one day at a time.
 | Pause, Play, Fast | Set the clock while a day runs. |
 | A siren: stun or lethal, then Dispatch | Sends a station's team to a pen that broke out. Lethal costs money now; a stunned animal learns the way out and will be loose in the breach. |
 | Rebuild (full price) | Opens the builder between days. |
-| Take the test ride tomorrow | Books the test ride: next day you ride the feeding deck in first person, for 10% on the IPO, and a member of your detail spots for you. |
+| Book the test ride | Books a test ride on a feeding deck for the next day, for 10% on the IPO. The game warns that it is dangerous. |
 | Ring the IPO bell | Ends operations after the last day. |
 
 ### The cards (demo day, the IPO, the ending)
 
 Read the card and press its button, or Enter.
+
+On a phone or tablet, a tap places and a drag pans in the builder.
+
+## How a run goes
+
+1. **The seed round.** The visitor center and the research lab already stand on the south edge of the site. Place one starter pen (gallimimus, stegosaurus or dilophosaurus) with a viewing platform beside it, then present the demo. You are trying to show investors a thrilling first exhibit.
+2. **Demo day.** Investors rate the demo's thrill. If it is high enough you raise a Series A of about $100M; if not, you rebuild the demo and try again.
+3. **Series A.** Build the park: pens and their fences (wire, electric, or a moat and wall), the guest walk from the visitor center round the pens and back, viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The panel on the right rates thrill and fear and shows how far the park is from the IPO gate. The regulation requires a security station within 500 m of every part of the walk. You also place the command bunker and a strongpoint. Inspections and errands are risky acts: the game warns you, each pays at once, and each has a cost you do not see yet. Then open the park.
+4. **Operations.** Six days. When a pen breaks out, choose stun or lethal rounds and send a team from a station. Incidents and kills lower the valuation. You may book a test ride for 10% on the valuation. Then ring the IPO bell.
+5. **The IPO.** The underwriters time a drill from your bunker. At $355M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. (These numbers live in `src/core/data/economy.ts`, `FUNDING`, and move as the game is tuned.)
+
+## Spoilers: the second half
+
+Everything below this line gives away what happens when the park goes public. Play the first half before you read on.
+
+In the second half, on the night of the IPO, the animals break out and you walk the park you built in first person, in the dark and the rain, to reach the strongpoint alive. The first-person half needs a keyboard and a mouse.
+
+Everything you build in the first half becomes the level of the second: your walk is the route, your viewing points hold the relays you must turn on, your security stations are where you refill and save, and the risks you took decide who of your security detail is waiting for you and where. At $900M or more the IPO passes the contain line.
 
 ### The breach (first person, at night)
 
@@ -62,19 +77,14 @@ Read the card and press its button, or Enter.
 | M or Tab (held) | Shows the map: relays, stations, your detail, the strongpoint, packs and animal territories. |
 | 1 or 2, or the buttons | At the strongpoint: 1 goes back to contain the park (only if your IPO passed the contain line), 2 escapes by helicopter. |
 
-On a phone or tablet the first-person half shows its own controls: a stick under the left thumb to walk (push it far to sprint), a drag on the right half of the screen to look, and Fire, Use, Flare and Map buttons. In the builder a tap places and a drag pans. A keyboard and mouse play best.
+On a phone or tablet the first-person half shows its own controls: a stick under the left thumb to walk (push it far to sprint), a drag on the right half of the screen to look, and Fire, Use, Flare and Map buttons. A keyboard and mouse play best.
 
 Walk into a security station to refill your rifle, take its one flare, pick up anyone waiting there and save. If you die, you start again from the last station you saved at, or from the bunker door before the first.
 
-## How a run goes
+### How the second half goes
 
-1. **The seed round.** Place the visitor center on the south edge of the site, a research lab and one starter pen (gallimimus, stegosaurus or dilophosaurus) with a viewing platform beside it. Walk into the demo pen once to find the best place to watch from, then present the demo. You are trying to show investors a thrilling first exhibit.
-2. **Demo day.** Investors rate the demo's thrill. If it is high enough you raise a Series A of about $100M; if not, you rebuild the demo and try again.
-3. **Series A.** Build the park: pens and their fences (wire, electric, or a moat and wall), the guest walk from the visitor center round the pens and back, viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The panel on the right rates thrill and fear and shows how far the park is from the IPO gate. The regulation requires a security station within 500 m of every part of the walk. You also place the command bunker and a strongpoint. Inspections and errands are risky acts: they pay now and cost you in the breach. Then open the park.
-4. **Operations.** Six days. When a pen breaks out, choose stun or lethal rounds and send a team from a station. Incidents and kills lower the valuation. You may book a test ride for 10% on the valuation. Then ring the IPO bell.
-5. **The IPO.** The underwriters time a drill from your bunker. At $355M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. At $900M or more the IPO passes the contain line. (These numbers live in `src/core/data/economy.ts`, `FUNDING`, and move as the game is tuned.)
-6. **The breach.** That night the park's headline animal breaks into the bunker. The radio roll call says who is with you and who is waiting at which station, and which of your choices sent them there. Turn on every relay at the viewing points along your walk, fetch your people from the stations, fight off the packs and keep away from the headline when you hear its call. When every relay is on, the strongpoint opens: escape by helicopter, or, past the contain line, go back and contain the park.
-7. **The ending.** A card shows the valuation, the share of the park you keep (more for containing it, less for each death, nothing if it was sold), each member's fate and what caused each death.
+1. **The breach.** That night the park's headline animal breaks into the bunker. The radio roll call says who is with you and who is waiting at which station, and which of your choices sent them there. Turn on every relay at the viewing points along your walk, fetch your people from the stations, fight off the packs and keep away from the headline when you hear its call. When every relay is on, the strongpoint opens: escape by helicopter, or, past the contain line, go back and contain the park.
+2. **The ending.** A card shows the valuation, the share of the park you keep (more for containing it, less for each death, nothing if it was sold), each member's fate and what caused each death.
 
 **How long it takes.** A first run takes roughly 30 to 60 minutes: 10 to 30 minutes of building, about 5 minutes of operations (six 30-second days and the choices between them), and the breach. The scripted players finish the breach in about 11 minutes of game time (`pnpm play:node careful 1`, and the same for `thrillSeeker` and `twistAware`); a person new to it takes longer. The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
 

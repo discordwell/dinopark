@@ -28,7 +28,7 @@ One stretch of walk turns red, more than 500 m from a station along the paths; r
 than pay $10M you bend the walk back past the station you have.
 
 **The whole builder act (about 50 minutes).** The seed round buys the visitor center,
-the lab and a demo pen, which you walk into once while the game warns you. Demo day
+the lab (the game places both, R34) and a demo pen (R31: no walk into it). Demo day
 turns it into a Series A of about $100M for three or four exhibits, the walk that orders
 their moments, the stations the regulation forces, the bunker and the strongpoint. An
 inspection, an errand and the test ride are called dangerous and pay in the builder.
@@ -48,8 +48,8 @@ to the east: the tyrannosaurus will come within 150 m of walking.
 
 | Minutes | Act | View |
 |---|---|---|
-| 0 to 12 | Seed, demo walk, demo day | top-down, one first-person walk |
-| 12 to 52 | Series A | top-down, short first-person risky acts |
+| 0 to 12 | Seed, demo day | top-down (R31: no first-person walk) |
+| 12 to 52 | Series A | top-down (R31, R33: the risky acts are choices) |
 | 52 to 70 | Operations, six days, the drill, the IPO | console |
 | 70 to 72 | The bell, the cull, the roll call | first person |
 | 72 to 107 | The breach: members, relays, strikes | first person |
@@ -71,8 +71,8 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 1. A run has five acts in order: the seed, Series A, operations, the breach and the ending.
 2. The site is 30 by 20 cells of 50 m; the map seed draws one river, two ridges and four forest patches, and nothing can be built on or across water.
 3. Your security detail is six named members, hired with the seed round, in a fixed roster order.
-4. The seed round pays $28M; you place the visitor center ($6M) on the south edge, the lab ($6M) on any dry cell, and one demo pen holding a gallimimus, a stegosaurus or a dilophosaurus.
-5. You walk into the demo pen once in first person, the game warns you that entering an active pen is dangerous, and the walk records no risk.
+4. The seed round pays $28M; the game places the visitor center ($6M) on the south edge and the lab ($6M) beside it before you start (R34; this rule had you place them, the lab on any dry cell), and you place one demo pen holding a gallimimus, a stegosaurus or a dilophosaurus.
+5. You do not walk into the demo pen: you have no body before the break, and the demo is presented as soon as its pen and viewing point stand (R31 overturns this rule, which had you walk into the demo pen once in first person, warned, recording no risk).
 6. **Design only:** nothing in the first half can hurt the player.
 7. On demo day investors score the demo moment's thrill before its bonuses (awe times proximity times visibility); below 3 you rebuild the demo, otherwise Series A pays $80M plus $3M per point.
 8. Unspent money carries over and counts toward valuation at face value.
@@ -124,9 +124,9 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 ### 2.6 Series A: risky acts
 
-42. An inspection is a first-person walk into a pen that adds 8 risk, shows the pen's sweet spot (its moments are worth 15% more), and finds and fixes its hidden defect if it has one.
-43. The test ride puts you on a feeding deck in first person during one operations day, adds 10% to the IPO valuation and adds 10 risk, and you may take it once.
-44. Before every risky act the game warns that it is dangerous and names the detail member it involves: the inspection's cover, the errand's escort or the ride's spotter, in the builder and on the pen walk alike (R26).
+42. An inspection is a choice in the builder that resolves at once and says what it found in a line (R33; R31 overturns the first-person walk into the pen): it adds 8 risk, gives the pen its sweet spot (its moments are worth 15% more), and finds and fixes its hidden defect if it has one.
+43. The test ride is booked on the console between days and taken the next operations day, with no first-person scene (R33; this rule put you on the feeding deck in first person); it adds 10% to the IPO valuation and adds 10 risk, and you may take it once.
+44. Before every risky act the game warns that it is dangerous; before the break it names no detail member, though each act still records the member it involves: the inspection's cover, the errand's escort or the ride's spotter (R37; R26 had the warning name them).
 45. Your risk is the sum of your risky acts' points, and the game keeps the acts in the order you took them.
 
 ### 2.7 Operations
@@ -599,9 +599,9 @@ default. The breach takes all three back.
 
 | Act | What the game says | What really happens now | What it does later |
 |---|---|---|---|
-| Inspection | "Entering an active pen is dangerous. Your detail advises against it. Dana goes in with you." (R26) | Nothing can hurt you; the sweet spot (+15%) and any hidden defect are shown, the defect fixed free; +8 risk | Its covering member may be scattered |
-| Errand | "Escort duty takes Dana off the rota. Moving a live animal is dangerous." | The $5M delivery fee is waived; +8 risk | Its escort may be scattered |
-| Test ride | "Standing on the deck during a live run is dangerous. Investors will love it. Lindqvist spots for you." (R26) | You stand on the deck in first person; +10% IPO; +10 risk | Its spotter may be scattered |
+| Inspection | "Inspecting an active pen is dangerous. Your detail advises against it." (R33, R37) | Nothing can hurt you; the sweet spot (+15%) and any hidden defect are found at once, the defect fixed free; +8 risk | Its covering member may be scattered |
+| Errand | "Moving a live animal is dangerous." (R37) | The $5M delivery fee is waived; +8 risk | Its escort may be scattered |
+| Test ride | "A test ride on the deck during a live feeding is dangerous. Investors will love it." (R33, R37) | Booked for the next day on the console, no first-person scene; +10% IPO; +10 risk | Its spotter may be scattered |
 
 **How risk sets the second half.** Risk does three things, each written in a rule:
 
@@ -612,7 +612,7 @@ default. The breach takes all three back.
 3. **The roll call** (rule 66) names the act, so the player learns which choice cost them.
 
 No string in the game says the acts are safe (R2); rule 6 lives only in code and tests.
-The demo-pen walk looks risky, teaches the controls and records no risk.
+There is no demo-pen walk (R31): nothing before the break teaches the first-person controls (R32).
 
 ## 8. Twist resistance
 
@@ -986,7 +986,7 @@ Cut in this order if the build runs late; each cut leaves the other rules standi
 
 1. **Moment relays** (R9, R20). Levels get shorter; rule 76 keeps only exhibit relays.
 2. **The test ride's first-person scene.** It becomes a button with the same warning,
-   risk and +10%.
+   risk and +10%. (Done by R31 and R33.)
 3. **Glass tunnels.** No inside moments and no fishbowl corridor; decks carry the
    close views.
 4. **The contain walk.** Contain becomes a choice at the strongpoint, still gated by

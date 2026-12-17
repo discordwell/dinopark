@@ -1,6 +1,5 @@
 /**
- * Unit `fp-view`. The first-person view (src/gfx/rigs/firstPerson.ts) for the breach and the pen
- * walks: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
+ * Unit `fp-view`. The first-person view (src/gfx/rigs/firstPerson.ts) for the breach: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
  *
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
  * in the world. The app renders the stage after each draw.
@@ -8,17 +7,18 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset } from '../../contract/view.ts'
-import { MOVING_REACH, NIGHT_EXPOSURE, NIGHT_FOG_DENSITY } from '../../core/data/look.ts'
-import { breachNight, builderDay, type SceneLighting } from '../../gfx/lighting.ts'
+import { MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
-import { createLightPool, createNightGrade } from '../scene/night.ts'
+import { createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
+import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
-const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: 160, consoleDusk: 220, builderDay: 400 }
+const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
 
 export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const { stage, overlay } = host
@@ -35,28 +35,37 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const eyeGroup = new T.Group()
   camera.add(eyeGroup)
 
-  // The night grade belongs to the breach; a pen walk by day draws the assets as they are.
-  const night = scenery.key.startsWith('breach:') ? createNightGrade() : null
+  // The breach is printed as the picked look's night (src/game/scene/print.ts), every material lit by
+  // its model (night.ts) and every asset asked for in its breach form; scenery of another key draws
+  // the assets as they are.
+  const { renderer } = stage
+  const breach = scenery.key.startsWith('breach:')
+  const printer = breach ? createNightPrint(renderer) : null
+  const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
-  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare })
+  const look = breach ? 'breach' : 'builder'
+  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
   still.sync(scenery.entities)
   const reach = cullSpheres(sceneryGroup)
-  const moving = createEntityLayer(movingGroup, { prepare })
-  const held = createEntityLayer(eyeGroup)
+  const moving = createEntityLayer(movingGroup, { prepare, look })
+  const held = createEntityLayer(eyeGroup, { prepare, look })
 
-  // The stage's own daylight would wash out the night; the preset brings its own lights.
+  // The stage's own daylight would wash out the night; the preset brings its own light.
   const stageLights = scene.children.filter((c): c is T.Light => (c as T.Light).isLight === true && c.visible)
   for (const light of stageLights) light.visible = false
-  const { renderer } = stage
-  const before = { fov: camera.fov, background: scene.background, toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure }
+  const before = { fov: camera.fov, near: camera.near, far: camera.far, background: scene.background }
+  if (printer) {
+    camera.near = NIGHT_PRINT.near
+    camera.far = NIGHT_PRINT.far
+    stage.setPrint(printer)
+  }
 
-  const pool = createLightPool(root)
   const brief = createBriefLights(scenery.entities)
-  publishCost(renderer, root)
+  publishCost(printer?.cost ?? renderer.info.render, root)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
 
-  let lighting: { preset: LightingPreset; scene: SceneLighting } | null = null
+  let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
 
@@ -65,19 +74,16 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       time += frameSeconds
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
-        lighting = { preset: view.lighting, scene: view.lighting === 'breachNight' ? breachNight(scene) : builderDay(scene) }
-        // The night plate's camera response (docs/art/style-packet.md); the day keeps the stage's.
-        renderer.toneMapping = view.lighting === 'breachNight' ? T.ACESFilmicToneMapping : before.toneMapping
-        renderer.toneMappingExposure = view.lighting === 'breachNight' ? NIGHT_EXPOSURE : before.exposure
-        if (view.lighting === 'breachNight' && scene.fog instanceof T.FogExp2) scene.fog.density = NIGHT_FOG_DENSITY
+        lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
       }
       const { camera: eye } = view
       lighting.scene.update(time)
-      lighting.scene.follow(eye.at.x, eye.at.z)
+      if ('follow' in lighting.scene) lighting.scene.follow(eye.at.x, eye.at.z)
       if (lighting.scene.rain) lighting.scene.rain.visible = view.rain
 
-      if (camera.fov !== eye.fovDegrees) {
-        camera.fov = eye.fovDegrees
+      const fov = printer ? NIGHT_PRINT.fovDegrees : eye.fovDegrees
+      if (camera.fov !== fov) {
+        camera.fov = fov
         camera.updateProjectionMatrix()
       }
       const ago = eye.hitSecondsAgo
@@ -98,8 +104,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) hideFarMoving(movingGroup, camera.position)
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
-      const lit = pool.frame(lamps, brief.frame(view, camera.position, time), camera.position)
-      night?.reflect(lit.map((l) => ({ at: new T.Vector3(l.at.x, l.at.y, l.at.z), colour: new T.Color(l.colour) })))
+      night?.frame(lamps, brief.frame(view, camera.position, time), camera.position, time)
       hud.draw(view, frameSeconds)
     },
     dispose() {
@@ -111,12 +116,13 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       eyeGroup.removeFromParent()
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()
-      pool.dispose()
       night?.dispose()
+      if (printer) {
+        stage.setPrint(null)
+        printer.dispose()
+      }
       for (const light of stageLights) light.visible = true
-      renderer.toneMapping = before.toneMapping
-      renderer.toneMappingExposure = before.exposure
-      camera.fov = before.fov
+      Object.assign(camera, { fov: before.fov, near: before.near, far: before.far })
       camera.updateProjectionMatrix()
       scene.background = before.background
     },
@@ -139,7 +145,7 @@ function hideFarMoving(group: T.Object3D, eye: T.Vector3): void {
 }
 
 /** The last frame's cost as renderer.info counted it (the shell renders after the screen draws), read by tools/look/frames.ts. */
-function publishCost(renderer: T.WebGLRenderer, world: T.Object3D): void {
+function publishCost(counted: { readonly calls: number; readonly triangles: number }, world: T.Object3D): void {
   ;(window as unknown as { __fpCost?: unknown }).__fpCost = () => {
     // Shown meshes by the asset that owns them, so a frame's draws can be traced to what made them.
     const meshes: Record<string, number> = {}
@@ -150,7 +156,7 @@ function publishCost(renderer: T.WebGLRenderer, world: T.Object3D): void {
       const name = owner ? owner.name.replace(/@.*/, '').replace(/^patch:.*/, 'patch') : 'other'
       meshes[name] = (meshes[name] ?? 0) + 1
     })
-    return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, meshes }
+    return { calls: counted.calls, triangles: counted.triangles, meshes }
   }
 }
 

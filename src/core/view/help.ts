@@ -7,15 +7,14 @@
 import type { GameState } from '../../contract/game.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { HOLDS } from '../data/breach.ts'
+import { openingLine } from './opening.ts'
 
 /** What the player plays the first-person half with: keys and the mouse, or the touch controls (src/game/tech/touch.ts). */
 export type Controls = 'keys' | 'touch'
 
 /** The first-person lines' words for each kind of controls. */
-const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'look' | 'use' | 'map' | 'shoot' | 'flare' | 'choose' | 'escape', string>>>> = {
+const WORDS: Readonly<Record<Controls, Readonly<Record<'use' | 'map' | 'shoot' | 'flare' | 'choose' | 'escape', string>>>> = {
   keys: {
-    move: 'W A S D to walk, the mouse to look (click the view to hold the mouse)',
-    look: 'look around with the mouse',
     use: 'hold E',
     map: 'hold M for the map',
     shoot: 'click to shoot, F throws a flare',
@@ -24,8 +23,6 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'look' | 'use' |
     escape: 'Press 2 to escape by helicopter.',
   },
   touch: {
-    move: 'the left thumb walks, a drag on the right looks',
-    look: 'drag on the right to look around',
     use: 'hold Use',
     map: 'hold Map for the map',
     shoot: 'Fire shoots, Flare throws a flare',
@@ -39,31 +36,19 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
   const words = WORDS[controls]
   switch (state.act) {
     case 'seed':
-    case 'build': {
-      const walk = state.walk
-      if (walk) {
-        return walk.sweetSpot.found
-          ? `You found the best spot: walk back to the gate and ${words.use} to leave.`
-          : `Walk into the pen to find the best place to watch the animal from (${words.move}).`
-      }
-      // R35, R36: the builder's instruction is the advisor's line (src/core/view/advisor.ts).
+    case 'build':
+    case 'operations':
+      // R35, R36: the builder, the console and the rebuild speak through the advisor (src/core/view/advisor.ts).
       return ''
-    }
     case 'demoDay':
     case 'ipo':
       // A card is its own instruction: one button.
       return ''
-    case 'operations': {
-      const loose = state.ops.alarms.some((a) => a.state.phase === 'loose')
-      if (state.walk && !loose) return `You are on the deck for the test ride: ${words.look}; it ends when the day does.`
-      // R35, R36: the console and the rebuild speak through the advisor.
-      return ''
-    }
     case 'breach': {
       const b = state.breach
       switch (b.phase) {
         case 'bunker':
-          return `The animals are out: leave the bunker by its door (${words.move}).`
+          return openingLine(state, controls)
         case 'crossing':
           return b.relaysOn.every(Boolean)
             ? `Every relay is on: get to the strongpoint (${words.map}).`

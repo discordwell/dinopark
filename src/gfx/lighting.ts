@@ -29,7 +29,8 @@ function skyDome(dusk: boolean) {
   return dome
 }
 
-function rainfall() {
+/** Rain falling round the camera, drawn as short lines that fade with distance; `strength` scales how much each line shows, `grey` (0 to 1) makes them a grey of that value instead of the day's blue. */
+export function rainfall(strength = 1, grey?: number): T.LineSegments<T.BufferGeometry, T.ShaderMaterial> {
   const rng = random(740), points: number[] = [], tip: number[] = []
   for (let i = 0; i < 6500; i++) {
     const p = [(rng() - .5) * 61, rng() * 19, (rng() - .5) * 61]
@@ -40,20 +41,20 @@ function rainfall() {
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   g.setAttribute('tip', new T.Float32BufferAttribute(tip, 1))
   const m = new T.ShaderMaterial({
-    uniforms: { seconds: { value: 0 } },
+    uniforms: { seconds: { value: 0 }, strength: { value: strength } },
     transparent: true,
     depthWrite: false,
-    vertexShader: `attribute float tip; uniform float seconds; varying float alpha;
+    vertexShader: `attribute float tip; uniform float seconds; uniform float strength; varying float alpha;
       void main(){
         vec3 p=position;
         p.y=mod(p.y-seconds*10.,19.);
         p.xz=mod(p.xz-cameraPosition.xz+30.5,61.)-30.5+cameraPosition.xz;
         p.x+=.22*p.y; p+=vec3(.22,1.,.08)*tip;
         vec4 mv=viewMatrix*vec4(p,1.);
-        alpha=.34*(1.-smoothstep(7.,31.,-mv.z))*smoothstep(.4,2.,-mv.z);
+        alpha=.34*strength*(1.-smoothstep(7.,31.,-mv.z))*smoothstep(.4,2.,-mv.z);
         gl_Position=projectionMatrix*mv;
       }`,
-    fragmentShader: 'varying float alpha; void main(){gl_FragColor=vec4(.69,.83,.90,alpha);}',
+    fragmentShader: `varying float alpha; void main(){gl_FragColor=vec4(${grey === undefined ? '.69,.83,.90' : `${grey},${grey},${grey}`},alpha);}`,
   })
   const rain = new T.LineSegments(g, m)
   rain.frustumCulled = false

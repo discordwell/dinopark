@@ -9,7 +9,7 @@ import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 
-/** One tick of first-person input: the breach, and the builder's pen walks and test ride. */
+/** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
   /** Strafe: -1 left to 1 right. */
   readonly moveX: number
@@ -23,7 +23,7 @@ export interface FirstPersonInput {
   readonly sprint: boolean
   /** Held. */
   readonly crouch: boolean
-  /** Held: turn a relay on, contain at the gate (r77, r93), take a station, end a pen walk. */
+  /** Held: turn a relay on, contain at the gate (r77, r93), take a station. */
   readonly use: boolean
   /** Pressed since the previous tick. */
   readonly fire: boolean

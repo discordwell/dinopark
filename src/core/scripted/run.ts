@@ -7,7 +7,6 @@ import type { Seed } from '../../contract/ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { cellOfWorld, cellX, cellY } from '../ids.ts'
-import { penWalkAutopilot } from '../park/penWalk.ts'
 import { ordersToCommand } from '../ops/orders.ts'
 import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './breachBot.ts'
 import type { BreachProfile } from '../data/bot.ts'
@@ -46,8 +45,8 @@ function tallyKeys(event: GameEvent): string[] {
       return [event.kind, `strikeEnd:${event.why}`]
     case 'ended':
       return [event.kind, `ended:${event.ending}`]
-    case 'walkStarted':
-      return [event.kind, `walkStarted:${event.purpose}`]
+    case 'riskTaken':
+      return [event.kind, `riskTaken:${event.risk}`]
     case 'dispatched':
       return [event.kind, `dispatched:${event.rounds}`]
     case 'actChanged':
@@ -76,7 +75,6 @@ export function personaInput(state: GameState, persona: Persona): GameInput | nu
       return { act: 'demoDay', input: { kind: 'continue' } }
     case 'operations': {
       const command = ordersToCommand(state, plan.orders)
-      if (command === null && state.walk !== null) return { act: 'operations', input: { kind: 'walk', input: penWalkAutopilot(state.walk) } }
       return { act: 'operations', input: { kind: 'tick', input: { command } } }
     }
     case 'ipo':
@@ -113,9 +111,9 @@ function describe(state: GameState, event: GameEvent): string | null {
     case 'actChanged':
       return `-- ${event.from} -> ${event.to}`
     case 'riskTaken':
-      return `risk +${event.points} naming member ${event.member}`
-    case 'walkStarted':
-      return `pen walk (${event.purpose}) into pen ${event.pen}`
+      return `risk +${event.points} (${event.risk}) naming member ${event.member}`
+    case 'inspected':
+      return `inspected pen ${event.pen}${event.defectFixed ? ', defect fixed' : ''}`
     case 'dayStarted':
       return `day ${event.day}`
     case 'siren':

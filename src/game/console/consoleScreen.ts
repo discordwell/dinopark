@@ -5,10 +5,9 @@ import type { Rounds } from '../../contract/park.ts'
 import type { ConsoleView } from '../../contract/view.ts'
 import { FUNDING } from '../../core/data/economy.ts'
 import { HURT } from '../../core/data/operations.ts'
-import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { alarmId, cellAt, cellX, cellY, memberId, viewId } from '../../core/ids.ts'
+import { alarmId, cellAt, cellX, cellY, viewId } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { createPanel, esc, money, mountOverlay } from '../builder/panels.ts'
 import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
@@ -25,15 +24,6 @@ const SPEED_LABEL: Readonly<Record<OpsSpeed, string>> = { 0: 'Pause', 1: 'Play',
 
 const at = (cell: SiteCell) => `(${cellX(cell)}, ${cellY(cell)})`
 const pct = (share: number) => `${Math.round(share * 100)}%`
-
-/**
- * The spotter the test ride's warning names. ConsoleView.testRide carries the warning but not the
- * member's id; members are named by roster order (r3), so the id is the roster index of the name.
- */
-function spotterIn(warning: string) {
-  const i = ROSTER.findIndex((name) => warning.includes(name))
-  return i < 0 ? null : memberId(i)
-}
 
 export const mountConsole: MountConsole = (host) => {
   const rounds = new Map<AlarmId, Rounds>()
@@ -80,7 +70,7 @@ export const mountConsole: MountConsole = (host) => {
         deck = data.value ? viewId(Number(data.value)) : null
         break
       case 'testRide': {
-        const spotter = spotterIn(view.testRide.warning)
+        const spotter = view.testRide.spotter
         const chosen = deck ?? view.testRide.decks[0] ?? null
         if (spotter !== null && chosen !== null) host.console({ kind: 'testRide', deck: chosen, spotter })
         break
@@ -132,6 +122,8 @@ export const mountConsole: MountConsole = (host) => {
       parts.push(`<select data-action="deck" aria-label="Deck">${v.testRide.decks.map((d, i) => `<option value="${d}" ${deck === d ? 'selected' : ''}>Deck ${i + 1}</option>`).join('')}</select>`)
       parts.push('<button data-action="testRide" title="Dangerous. Investors will love it.">Book the test ride</button>')
     }
+    // R33: the booking answers with a line: booked for which day, then what it earned.
+    if (v.testRide.status) parts.push(`<div class="dim">${esc(v.testRide.status)}</div>`)
     return parts.join('')
   }
 
@@ -167,12 +159,13 @@ export const mountConsole: MountConsole = (host) => {
       const labels = view.alarms.flatMap((a) =>
         a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
       )
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)
       left.set(leftBody)
       left.el.hidden = leftBody === ''
       right.set(rightHtml(view))
+      right.el.classList.toggle('folded', !numbersOpen)
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
     },

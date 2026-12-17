@@ -21,8 +21,6 @@ export const EXPECT_NEEDS_SPECIES = 'diplodocus'
 
 /** The one instruction on screen, by what the round still needs. `{n}` is filled from the rules' tables. */
 export const STEP_LINES = {
-  visitorCenter: 'First, a visitor center. South edge, where the road comes in.',
-  lab: 'Now somewhere for me to work. The lab, anywhere open.',
   demoPen: 'Pick an animal from the lab’s list. Then give it a pen.',
   demoView: 'Investors need somewhere to stand. A viewing platform, right by the pen.',
   demoOther: 'Nearly there. One more thing for the investors.',
@@ -58,6 +56,9 @@ export const REACTION_LINES = {
   demoReached: 'That should impress them.',
   gateReached: 'That’s an IPO number.',
   removed: 'Gone. No refunds, sadly.',
+  // R33: an inspection resolves at once and answers in a line. `{n}` is the sweet spot's bonus.
+  inspectedDefect: 'A weak fence. Found it, fixed it. Views of this pen thrill {n}% more now.',
+  inspectedSound: 'Fences hold. Views of this pen thrill {n}% more now.',
   refused: 'Can’t. {why}',
 } as const
 
@@ -69,6 +70,9 @@ export const CONSOLE_LINES = {
   running: 'Guests in. Watch the pens.',
   loose: '{species} is out. Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
+  // R33: the test ride is booked, then taken, and the console says so. `{n}` is its share of the IPO.
+  rideBooked: 'Test ride’s booked for day {day}.',
+  rideDone: 'Test ride done on day {day}. The IPO valuation gains {n}%.',
 } as const
 
 /** Seconds a reaction stays before the instruction comes back, and the beat before the first large predator's line. */

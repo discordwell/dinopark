@@ -14,7 +14,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld } from '../../core/ids.ts'
 import { describeRefusal } from '../../core/park/commands.ts'
 import { expectLineOn, isLargePredator } from '../../core/view/advisor.ts'
-import { ghostCommand } from '../../core/view/builderView.ts'
+import { ghostCommand, resultLine } from '../../core/view/builderView.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
@@ -36,8 +36,6 @@ const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: str
 
 /** The palette group the advisor's instruction points at: its header glows (no words needed). */
 const HINT: Readonly<Record<string, PaletteEntry['group']>> = {
-  visitorCenter: 'buildings',
-  lab: 'buildings',
   demoPen: 'pens',
   demoView: 'walk',
   bunker: 'buildings',
@@ -231,10 +229,13 @@ export const mountBuilder: MountBuilder = (host) => {
       if (command.kind === 'placeView') advisor.react(REACTION_LINES.viewPlaced, ADVISOR_TIMING.reactionSeconds)
       if (command.kind === 'placeStation') once('station', REACTION_LINES.stationPlaced, ADVISOR_TIMING.reactionSeconds)
       if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds)
+      // R33: a risky act resolves at once and the advisor says what came of it, long enough to read.
+      const answer = resultLine(result.events)
+      if (answer) advisor.react(answer, ADVISOR_TIMING.ownerLineSeconds)
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
       const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0]) : 'Not now'
-      advisor.react(REACTION_LINES.refused.replace('{why}', `${why}.`), ADVISOR_TIMING.refusalSeconds)
+      advisor.react(REACTION_LINES.refused.replace('{why}', `${why.replace(/\.$/, '')}.`), ADVISOR_TIMING.refusalSeconds)
     }
   }
 
@@ -252,7 +253,7 @@ export const mountBuilder: MountBuilder = (host) => {
         pickTool(entry ? entry.tool : { tool: 'inspect' })
         // On a small window the drawer closes once a part is in hand, so the site shows; a pen keeps
         // it open for its escort.
-        if (entry && entry.tool.tool !== 'pen' && small()) folded.left = true
+        if (entry && (entry.tool.tool !== 'pen' || view.round === 'seed') && small()) folded.left = true
         break
       }
       case 'group': {
@@ -267,7 +268,7 @@ export const mountBuilder: MountBuilder = (host) => {
         break
       }
       case 'escort':
-        if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: cursor.tool.errand === null ? (view.detail.find((m) => !m.named)?.member ?? null) : null })
+        if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: cursor.tool.errand === null ? view.escort : null })
         break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
@@ -275,9 +276,6 @@ export const mountBuilder: MountBuilder = (host) => {
       case 'advance':
         if (view.round === 'betweenDays') host.setUi({ rebuilding: false })
         else send(view, view.round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' })
-        break
-      case 'demoWalk':
-        send(view, { kind: 'demoWalk' })
         break
       case 'trim':
         send(view, { kind: 'trimWalk', count: 1 })
@@ -339,7 +337,6 @@ export const mountBuilder: MountBuilder = (host) => {
       `<span class="round">${ROUND_NAME[v.round]}</span>`,
       cash,
       score,
-      v.round === 'seed' && v.stops.length > 0 ? `<button data-action="demoWalk">Walk into the demo pen</button>` : '',
       `<button data-action="advance" class="go" ${blocked ? 'disabled' : ''} title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
       '</div>',
     ].join('')
@@ -436,7 +433,7 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
-    if (!g) return null
+    if (!g) return v.hoverName ? { html: esc(v.hoverName), ok: true } : null
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0]) : 'Not here')}</span>`, ok: false }
     const lines = [g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after
@@ -532,8 +529,10 @@ export const mountBuilder: MountBuilder = (host) => {
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewCursor = cursor
-      const startCause = { seed: '', seriesA: 'Series A', bridge: 'bridge round', betweenDays: '' }[view.round]
-      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', startCause)
+      // A part the palette no longer shows (the seed's one viewing point once placed) goes out of hand.
+      if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
+      // The round's name heads the bar, so the money it brought needs no second label.
+      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
       figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')
       react(view)
       advisor.instruct(view.advice)

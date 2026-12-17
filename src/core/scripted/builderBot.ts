@@ -1,7 +1,8 @@
 /**
  * Unit `scripted`. A builder that plays the seed and build acts by commands, as a persona would:
  * it lays section 8's park for its persona on whatever site the map seed drew, shifted east or
- * west until nothing stands on or beside water, and carries it out one command at a time.
+ * west until nothing stands on or beside water and its walk leaves from and comes back to the
+ * visitor center the game placed (R34), and carries it out one command at a time.
  */
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { BuildAct, BuilderInput, SeedAct } from '../../contract/game.ts'
@@ -9,12 +10,10 @@ import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, SpeciesId, ViewKind } from '../../contract/park.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
-import { BUILDING_PART, PARTS } from '../data/parts.ts'
 import { cellAt, memberId } from '../ids.ts'
 import { checkCommand } from '../park/commands.ts'
 import { inspectedPens } from '../park/facts.ts'
 import { buildingCells, neighbours, penCells, penSide } from '../park/footprint.ts'
-import { penWalkAutopilot } from '../park/penWalk.ts'
 import type { ParkPlan } from '../../testing/parks.ts'
 import type { PersonaPlan } from './personas.ts'
 
@@ -27,8 +26,6 @@ export interface Layout {
   readonly pens: readonly { readonly species: SpeciesId; readonly corner: SiteCell; readonly tier: FenceTier; readonly errand: MemberId | null }[]
   readonly views: readonly { readonly kind: ViewKind; readonly pen: number; readonly cells: readonly SiteCell[] }[]
   readonly walk: readonly SiteCell[]
-  readonly visitorCenter: SiteCell
-  readonly lab: SiteCell
   readonly bunker: SiteCell
   readonly strongpoint: SiteCell
   readonly stations: readonly SiteCell[]
@@ -40,7 +37,8 @@ const SHIFTS: readonly number[] = Array.from({ length: SITE.width }, (_, i) => (
 
 /**
  * The plan shifted `dx` cells east, after mirroring it east to west when `mirror`. A block's corner
- * is its north-west cell, so a mirrored block of width `w` takes its corner from its east edge.
+ * is its north-west cell, so a mirrored block of width `w` takes its corner from its east edge. The
+ * plan's visitor center and lab are left out: the park's own stand where the game put them.
  */
 function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
   const flip = (x: number, w = 1): number => (mirror ? SITE.width - 1 - (x + w - 1) : x)
@@ -62,13 +60,12 @@ function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
     for (let k = 1; k <= steps; k++) walkXY.push([prev[0] + Math.sign(x - prev[0]) * k, prev[1] + Math.sign(y - prev[1]) * k])
   })
   const walk = all(walkXY)
-  const width = (kind: 'visitorCenter' | 'lab' | 'bunker' | 'strongpoint'): number => PARTS[BUILDING_PART[kind]].footprint?.w ?? 1
-  const singles = [at(plan.visitorCenter, width('visitorCenter')), at(plan.lab, width('lab')), at(plan.bunker), at(plan.strongpoint)]
+  const bunker = at(plan.bunker)
+  const strongpoint = at(plan.strongpoint)
   const stations = all(plan.stations)
   const corners = plan.pens.map((p) => at(p.corner, SPECIES[p.species].builder.side))
   const views = plan.views.map((v) => ({ kind: v.kind, pen: v.pen, cells: all(v.cells) }))
-  if (!walk || singles.includes(null) || !stations || corners.includes(null) || views.some((v) => v.cells === null)) return null
-  const [visitorCenter, lab, bunker, strongpoint] = singles as [SiteCell, SiteCell, SiteCell, SiteCell]
+  if (!walk || bunker === null || strongpoint === null || !stations || corners.includes(null) || views.some((v) => v.cells === null)) return null
   const errands = new Map(plan.risk.flatMap((a) => (a.kind === 'errand' && a.pen !== null ? [[a.pen, memberId(a.member)] as const] : [])))
   return {
     dx,
@@ -76,8 +73,6 @@ function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
     pens: plan.pens.map((p, i) => ({ species: p.species, corner: corners[i] as SiteCell, tier: p.tier, errand: errands.get(i) ?? null })),
     views: views.map((v) => ({ kind: v.kind, pen: v.pen, cells: v.cells as SiteCell[] })),
     walk,
-    visitorCenter,
-    lab,
     bunker,
     strongpoint,
     stations,
@@ -85,37 +80,42 @@ function placeAt(plan: ParkPlan, dx: number, mirror: boolean): Layout | null {
   }
 }
 
-/** Every cell the layout stands on is dry and on the site, and no pen touches water (r2, r9). */
-function fits(layout: Layout, terrain: ParkState['terrain']): boolean {
-  const wet = (c: SiteCell): boolean => terrain[c] === 'water'
+/** The park as the game laid it before the seed act: its terrain and the two buildings it placed (R34). */
+type Site = Pick<ParkState, 'mapSeed' | 'terrain' | 'visitorCenter' | 'lab'>
+
+/**
+ * Every cell the layout stands on is dry, on the site and clear of the visitor center and the lab;
+ * no pen touches water or those two (r2, r9); the walk leaves from and returns to the visitor center (r18).
+ */
+function fits(layout: Layout, site: Site): boolean {
+  const wet = (c: SiteCell): boolean => site.terrain[c] === 'water'
+  const gate = new Set(buildingCells('visitorCenter', site.visitorCenter))
+  const taken = new Set([...gate, ...buildingCells('lab', site.lab)])
+  const clear = (c: SiteCell): boolean => !wet(c) && !taken.has(c)
   for (const pen of layout.pens) {
     const cells = penCells(pen)
     // Off-site cells drop out of a footprint, so a pen cut by the site's edge comes up short.
     if (cells.length !== penSide(pen) ** 2) return false
-    if (cells.some(wet) || cells.flatMap(neighbours).some(wet)) return false
+    if (![...cells, ...cells.flatMap(neighbours)].every(clear)) return false
   }
-  const buildings = [
-    ...buildingCells('visitorCenter', layout.visitorCenter),
-    ...buildingCells('lab', layout.lab),
-    ...buildingCells('bunker', layout.bunker),
-    ...buildingCells('strongpoint', layout.strongpoint),
-  ]
-  if (buildingCells('visitorCenter', layout.visitorCenter).length !== 4 || buildingCells('lab', layout.lab).length !== 4) return false
-  return ![...layout.walk, ...layout.stations, ...buildings].some(wet)
+  const buildings = [...buildingCells('bunker', layout.bunker), ...buildingCells('strongpoint', layout.strongpoint)]
+  if (![...layout.walk, ...layout.stations, ...buildings, ...layout.views.flatMap((v) => v.cells)].every(clear)) return false
+  const atGate = (c: SiteCell | undefined): boolean => c !== undefined && neighbours(c).some((n) => gate.has(n))
+  return atGate(layout.walk[0]) && atGate(layout.walk.at(-1))
 }
 
 // The layout depends only on the plan and the terrain, so the memo is invisible.
 const layoutMemo = new Map<string, Layout | null>()
 
 /** The persona's park on this site: the smallest east-west shift that fits, mirrored if need be, or null when none does. */
-export function layoutOf(park: Pick<ParkState, 'mapSeed' | 'terrain'>, plan: ParkPlan): Layout | null {
-  const key = `${plan.name}:${park.mapSeed}`
+export function layoutOf(park: Site, plan: ParkPlan): Layout | null {
+  const key = `${plan.name}:${park.mapSeed}:${park.visitorCenter}:${park.lab}`
   if (layoutMemo.has(key)) return layoutMemo.get(key) ?? null
   let found: Layout | null = null
   search: for (const mirror of [false, true]) {
     for (const dx of SHIFTS) {
       const layout = placeAt(plan, dx, mirror)
-      if (layout && fits(layout, park.terrain)) {
+      if (layout && fits(layout, park)) {
         found = layout
         break search
       }
@@ -133,12 +133,10 @@ const penAt = (park: ParkState, layout: Layout, i: number): PenId | null => {
   return park.pens.find((p) => want && p.species === want.species && p.corner === want.corner)?.id ?? null
 }
 
-/** The seed act (r4, r5, r7): visitor center, lab, the demo pen and its platform, the walk, present. */
+/** The seed act (r4, r7, R34): the demo pen and its platform, then present. */
 function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
   const park = act.park
   const out: BuilderCommand[] = []
-  if (park.visitorCenter === null) out.push({ kind: 'placeBuilding', building: 'visitorCenter', corner: layout.visitorCenter })
-  if (park.lab === null) out.push({ kind: 'placeBuilding', building: 'lab', corner: layout.lab })
   const demo = layout.pens[0]
   // A demo pen somewhere else (a random player's) comes up first: the seed round refunds in full.
   const stray = park.pens.find((p) => penAt(park, layout, 0) !== p.id)
@@ -151,7 +149,6 @@ function seedSteps(act: SeedAct, layout: Layout): BuilderCommand[] {
     const cell = view?.cells[0]
     if (cell !== undefined) out.push({ kind: 'placeView', view: 'platform', pen: pen.id, cell })
   }
-  if (!act.demoWalked && pen) out.push({ kind: 'demoWalk' })
   out.push({ kind: 'presentDemo' })
   return out
 }
@@ -226,20 +223,17 @@ function buildSteps(act: BuildAct, layout: Layout, tunnels: readonly number[]): 
 }
 
 /**
- * The next input: place, walk into the pen, present, open. Pure: the same state gives the same
- * input. It reads only the state and the public functions (checkCommand, penWalkAutopilot). Of
- * the steps still to do it takes the first the act accepts; null when none is accepted.
+ * The next input: place, inspect, present, open. Pure: the same state gives the same input. It
+ * reads only the state and the public functions (checkCommand). Of the steps still to do it takes
+ * the first the act accepts; null when none is accepted.
  */
 export function nextBuilderInput(state: SeedAct | BuildAct, plan: PersonaPlan): BuilderInput | null {
-  if (state.walk) return { kind: 'walk', input: penWalkAutopilot(state.walk) }
   const own = layoutOf(state.park, plan.park)
   const layout = own ?? plan.fallbackParks.reduce<Layout | null>((found, park) => found ?? layoutOf(state.park, park), null)
   if (!layout) return null
   const round = state.act === 'seed' ? 'seed' : state.round
   const steps = state.act === 'seed' ? seedSteps(state, layout) : buildSteps(state, layout, own ? (plan.keeperTunnels ?? []) : [])
   for (const step of steps) {
-    // The act checks the pen walks and presenting itself (demoWalk, inspect, presentDemo, openPark).
-    if (step.kind === 'presentDemo' && state.act === 'seed' && !state.demoWalked) continue
     if (checkCommand(state.park, state.risk, step, round).ok) return command(step)
   }
   return null

@@ -35,6 +35,13 @@ describe('betweenTicks', () => {
     expect(turned.pitch).toBe(PLAYER.pitchLimit)
   })
 
+  it('moves an eye the view puts away from the player (the opening at its door) only by the player\'s own move', () => {
+    const away = view?.screen === 'firstPerson' ? { ...view, view: { ...view.view, camera: { ...view.view.camera, at: { ...view.view.camera.at, x: now.at.x + 3 } } } } : view
+    const then = { ...now, at: { x: now.at.x - 0.2, z: now.at.z } }
+    expect(camera(betweenTicks(away, then, now, still, 0.5)).at.x).toBeCloseTo(now.at.x + 3 - 0.1, 9)
+    expect(camera(betweenTicks(away, now, now, still, 0.5)).at.x).toBeCloseTo(now.at.x + 3, 9)
+  })
+
   it('draws a jump, such as a reload at a station, at once', () => {
     const then = { ...now, at: { x: now.at.x + 40, z: now.at.z } }
     expect(camera(betweenTicks(view, then, now, still, 0)).at).toEqual(camera(view).at)

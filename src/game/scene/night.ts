@@ -1,191 +1,285 @@
 /**
- * The breach's night on top of the `breachNight` preset (src/gfx/lighting.ts), as the look plate
- * sets it up (src/lookpage): the night grade on scenery, a dark wet ground that mirrors the lamps,
- * and a fixed pool of real point lights handed each frame to the lamps nearest the eye.
+ * The breach's light and ink (docs/art/looks/brochure.md, "Using the look in a scene"). The picked
+ * look's own assets draw with its stock (`lookStock('breach')`), which lights and inks itself; each
+ * frame the scene hands it the lamps, the fog, the eye light, the viewport and the time. Every other
+ * material in the first-person scene (the retired stand-ins) is lit and inked by a copy of the same
+ * model with the same lamps: ambient plus one Lambert term, NIGHT_PRINT.lamp.slots lamps with the
+ * look's short falloff (white, or red for a negative power), the eye's light, the lamps' glow in
+ * the air, the look's wall wear, lamp highlights on wet ground; then the copier's grey with signal
+ * red the one colour kept, the radial fog into the black and its low bank of mist, the darker edge,
+ * RGB555 with a 4x4 ordered Bayer threshold, and vertices snapped to the frame's pixel grid. Both
+ * write display values; print.ts puts the frame on the canvas.
  *
- * Materials are graded on clones, so an asset's own materials never change for another screen.
+ * The scene holds no three.js light, fog or environment in the breach, so no light ever changes the
+ * program of a material (a change recompiles every material: a minute in software GL).
+ *
+ * Stand-in materials are patched on clones, so an asset's own materials never change for another
+ * screen. Other shader materials (the rain, an effect) are left as they are.
  */
 import * as T from 'three'
-import type { LampView } from '../../contract/view.ts'
-import { LIGHT_POOL, NIGHT_LIGHTS, NIGHT_TINT, WET_GROUND } from '../../core/data/look.ts'
+import { lookStock, type Light } from '../../assets/looks/brochure/index.ts'
+import type { EntityView, LampView } from '../../contract/view.ts'
+import { ASSET_LIGHTS, NIGHT_PRINT, WET_GROUND } from '../../core/data/look.ts'
+import { rainfall } from '../../gfx/lighting.ts'
+import type { BriefLight } from './brief.ts'
 
-type WetKind = keyof typeof WET_GROUND
-const isWet = (asset: string): asset is WetKind => asset in WET_GROUND
+const P = NIGHT_PRINT
+const UP = new T.Vector3(0, 1, 0)
+const f = (n: number) => n.toFixed(4)
+const v3 = (v: readonly number[]) => `vec3(${v.map(f).join(',')})`
 
-/** Lamps the wet ground mirrors this frame: positions and colours (black for an unused slot). */
-interface Reflections {
-  readonly at: { value: T.Vector3[] }
-  readonly tint: { value: T.Color[] }
-}
-
-export interface NightGrade {
-  /** Grades every material under `root`, which draws `asset`. Idempotent per material. */
+export interface NightLight {
+  /** Lights and inks every stand-in material under `root`, which draws `asset`, by the look's model; hides any three.js light in it. */
   apply(root: T.Object3D, asset: string): void
-  /** Points the wet ground's mirror at these lamps (nearest first; the rest of the slots go dark). */
-  reflect(lamps: readonly { at: T.Vector3; colour: T.Color }[]): void
+  /** This frame's lamps (the brief lights first, then the lit lamps and the lights the scenery carries nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
+  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number): void
   dispose(): void
 }
 
-export function createNightGrade(): NightGrade {
-  const reflections: Reflections = {
-    at: { value: Array.from({ length: LIGHT_POOL.reflections }, () => new T.Vector3()) },
-    tint: { value: Array.from({ length: LIGHT_POOL.reflections }, () => new T.Color(0)) },
-  }
-  const graded = new Map<string, T.Material>()
-  const clones = new Set<T.Material>()
-  const tintScenery = new T.Color(NIGHT_TINT.scenery)
-  const tintPlants = new T.Color(NIGHT_TINT.plants)
+/** What every patched material reads, shared by reference. */
+interface Uniforms {
+  readonly lookLamps: { value: T.Vector4[] }
+  readonly lookViewport: { value: T.Vector2 }
+  readonly lookTime: { value: number }
+  readonly lookPatina: { value: T.Texture }
+}
 
-  const grade = (material: T.Material, asset: string): T.Material => {
-    // Lights, halos and emitters keep their own colour: only lit surfaces take the night.
-    const lit = material instanceof T.MeshStandardMaterial || material instanceof T.MeshLambertMaterial || material instanceof T.MeshPhongMaterial
-    const wet = isWet(asset) && material instanceof T.MeshStandardMaterial
-    const plant = asset.startsWith('plant.')
-    if (!lit) return material
-    const key = `${material.uuid}:${wet ? asset : plant ? 'plant' : 'scenery'}`
-    const done = graded.get(key)
+export function createNightLight(viewport: T.Vector2, scenery: readonly EntityView[]): NightLight {
+  const shop = lookStock('breach')
+  const carried = scenery.flatMap((e) =>
+    (ASSET_LIGHTS[e.asset] ?? []).map(([x, y, z, power]): Light => {
+      const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
+      return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
+    }),
+  )
+  const patina = shop.maps.patina
+  if (!patina) throw new Error("the look's breach stock has no wall wear")
+  const uniforms: Uniforms = {
+    lookLamps: { value: Array.from({ length: P.lamp.slots }, () => new T.Vector4()) },
+    lookViewport: { value: viewport },
+    lookTime: { value: 0 },
+    lookPatina: { value: patina },
+  }
+  const patched = new Map<string, T.Material>()
+  const clones = new Set<T.Material>()
+
+  const patch = (material: T.Material, asset: string): T.Material => {
+    const lit = material instanceof T.MeshStandardMaterial || material instanceof T.MeshLambertMaterial || material instanceof T.MeshPhongMaterial || material instanceof T.MeshToonMaterial
+    const basic = material instanceof T.MeshBasicMaterial || material instanceof T.LineBasicMaterial
+    if (!lit && !basic) return material
+    const kind: Kind = {
+      lit,
+      wet: lit && asset in WET_GROUND ? WET_GROUND[asset as keyof typeof WET_GROUND] : 0,
+      added: material.blending === T.AdditiveBlending,
+      // Ground lies flat under the eye: snapping it would open cracks between tiles.
+      snap: !asset.startsWith('ground.'),
+    }
+    const key = `${material.uuid}:${kind.wet}:${kind.snap}`
+    const done = patched.get(key)
     if (done) return done
     const copy = material.clone()
     copy.onBeforeCompile = material.onBeforeCompile
     copy.customProgramCacheKey = material.customProgramCacheKey
-    if (wet) wetten(copy as T.MeshStandardMaterial, WET_GROUND[asset], reflections)
-    else (copy as T.MeshStandardMaterial).color.multiply(plant ? tintPlants : tintScenery)
-    graded.set(key, copy)
+    print(copy, kind, uniforms)
+    patched.set(key, copy)
     clones.add(copy)
     return copy
   }
 
+  const lights: Light[] = []
   return {
     apply(root, asset) {
-      if (!gradedFamily(asset)) return
       root.traverse((node) => {
-        if (!(node instanceof T.Mesh)) return
-        node.material = Array.isArray(node.material) ? node.material.map((m) => grade(m, asset)) : grade(node.material, asset)
+        if ((node as T.Light).isLight) node.visible = false
+        if (!(node instanceof T.Mesh || node instanceof T.Line)) return
+        node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    reflect(lamps) {
-      reflections.at.value.forEach((at, i) => {
-        const lamp = lamps[i]
-        if (lamp) at.copy(lamp.at)
-        reflections.tint.value[i]!.copy(lamp ? lamp.colour : BLACK)
-      })
+    frame(lamps, brief, eye, time) {
+      const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
+      const near = lamps
+        .filter((l) => l.on)
+        .map((l): Light => [l.at.x, P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : P.power.walkLamp])
+        .concat(carried)
+        .sort((a, b) => flat(a) - flat(b))
+      lights.length = 0
+      for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
+      lights.push(...near)
+      lights.length = Math.min(lights.length, P.lamp.slots)
+      uniforms.lookLamps.value.forEach((slot, i) => slot.set(...(lights[i] ?? ([0, 0, 0, 0] as const))))
+      uniforms.lookTime.value = time
+      shop.setLights({ lamps: lights, fog: [P.fog.near, P.fog.far], eye: P.eye.power, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
       for (const m of clones) m.dispose()
       clones.clear()
-      graded.clear()
+      patched.clear()
     },
   }
 }
 
-const BLACK = new T.Color(0)
+interface Kind {
+  /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */
+  readonly lit: boolean
+  /** How wet a ground is, 0 for dry. */
+  readonly wet: number
+  /** Drawn by adding light: the fog takes it away instead of turning it to mist. */
+  readonly added: boolean
+  readonly snap: boolean
+}
 
-/** Animals, people, effects, the held rifle and the markers keep their own colour, as in the look plate. */
-const gradedFamily = (asset: string): boolean => !/^(animal|person|fx|fp|marker)\./.test(asset)
-
-/**
- * The look plate's wet ground (src/assets/kit/practicals.ts wetGround) for a ground that already
- * paints itself in a shader: chained after the ground's own shader, its lamps live uniforms.
- */
-function wetten(material: T.MeshStandardMaterial, { dry, puddle, rough }: { readonly dry: number; readonly puddle: number; readonly rough: number }, reflections: Reflections): void {
+/** Chains the look's light and ink and the vertex snap after the material's own shader changes. */
+function print(material: T.Material, kind: Kind, uniforms: Uniforms): void {
   const own = material.onBeforeCompile
   const ownKey = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => `${ownKey}|wet:${dry}:${puddle}:${rough}`
+  material.customProgramCacheKey = () => `${ownKey}|night:${kind.lit ? 'lit' : 'basic'}:${kind.wet > 0}:${kind.added}:${kind.snap}`
+  ;(material as T.Material & { fog: boolean }).fog = false
   material.onBeforeCompile = (shader, renderer) => {
     own.call(material, shader, renderer)
-    shader.defines = { ...shader.defines, WET_LAMPS: LIGHT_POOL.reflections, WET_ROUGH: rough.toFixed(3) }
-    shader.uniforms.wetLampAt = reflections.at
-    shader.uniforms.wetLampTint = reflections.tint
-    shader.vertexShader = 'varying vec3 wetAt;\n' + shader.vertexShader.replace(
-      '#include <project_vertex>',
-      `vec4 wetPoint = vec4(transformed, 1.);
-       #ifdef USE_INSTANCING
-         wetPoint = instanceMatrix * wetPoint;
-       #endif
-       wetAt = (modelMatrix * wetPoint).xyz;
-       #include <project_vertex>`,
-    )
-    shader.fragmentShader = 'varying vec3 wetAt;\nuniform vec3 wetLampAt[WET_LAMPS]; uniform vec3 wetLampTint[WET_LAMPS];\n' + shader.fragmentShader
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `vec2 wetP = wetAt.xz;
-        float wetPools = smoothstep(-.2,.9,sin(wetP.x*.31+sin(wetP.y*.23))+cos(wetP.y*.51-wetP.x*.27)*.48);
-        diffuseColor.rgb *= mix(${dry.toFixed(3)}, ${puddle.toFixed(3)}, wetPools);
-        #include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, WET_ROUGH, wetPools * .6);`,
-      )
-      .replace(
-        '#include <opaque_fragment>',
-        `{
-          vec3 incoming = normalize(wetAt - cameraPosition);
-          // Ripples fade with distance before they alias into bands; far glints fade as the lamp's own light does.
-          float near = 1. - smoothstep(6., 30., distance(wetAt, cameraPosition));
-          float ripple = sin(wetP.y*32.+sin(wetP.x*2.3))*sin(wetP.x*14.+wetP.y) * near;
-          vec3 ray = reflect(incoming, normalize(vec3(.024*ripple, 1., .047*sin(wetP.x*21.+wetP.y*9.)*near)));
-          for (int j = 0; j < WET_LAMPS; j++) {
-            vec3 toLamp = wetLampAt[j] - wetAt;
-            float shine = max(0., dot(ray, normalize(toLamp)));
-            float fall = 1. / (1. + dot(toLamp, toLamp) / 900.);
-            outgoingLight += wetLampTint[j] * wetPools * fall * (pow(shine, 66.) * .43 + pow(shine, 700.) * 1.3);
-          }
-          outgoingLight += vec3(.014,.031,.047) * wetPools * pow(1. - abs(incoming.y), 2.);
-        }
-        #include <opaque_fragment>`,
-      )
+    Object.assign(shader.uniforms, uniforms, { lookWet: { value: kind.wet } })
+    shader.defines = {
+      ...shader.defines,
+      LOOK_LAMPS: P.lamp.slots,
+      ...(kind.lit ? { LOOK_LIT: 1 } : {}),
+      ...(kind.wet > 0 ? { LOOK_WET: 1 } : {}),
+      ...(kind.added ? { LOOK_ADDED: 1 } : {}),
+      ...(kind.snap ? { LOOK_SNAP: 1 } : {}),
+    }
+    shader.vertexShader = `uniform vec2 lookViewport;\nvarying vec3 lookView;\n${shader.vertexShader.replace('#include <fog_vertex>', `${SNAP}\n#include <fog_vertex>`)}`
+    let fragment = `${HEAD}\n${shader.fragmentShader.replace('#include <opaque_fragment>', INK)}`
+    if (kind.lit) fragment = fragment.replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${LIGHT}`)
+    shader.fragmentShader = fragment
   }
   material.needsUpdate = true
 }
 
-// ---------------------------------------------------------------- the light pool
+/** The look's vertex snap: a vertex beyond the snap distance lands on a grid of a fraction of a frame pixel. */
+const SNAP = `
+  lookView = mvPosition.xyz;
+  #ifdef LOOK_SNAP
+  if (gl_Position.w > ${f(P.snap.beyondMetres)}) {
+    vec2 lookGrid = lookViewport * ${f(P.snap.perPixel / 2)};
+    gl_Position.xy = floor(gl_Position.xy / gl_Position.w * lookGrid + .5) / lookGrid * gl_Position.w;
+  }
+  #endif`
 
-export interface BriefLight {
-  readonly at: T.Vector3
-  readonly colour: number
-  readonly intensity: number
-  readonly reach: number
-}
+const HEAD = `
+uniform vec4 lookLamps[LOOK_LAMPS];
+uniform vec2 lookViewport;
+uniform float lookTime, lookWet;
+uniform sampler2D lookPatina;
+varying vec3 lookView;
+vec3 lookGlow = vec3(0.);
+vec3 lookWorldAt() { return cameraPosition + (vec4(lookView, 0.) * viewMatrix).xyz; }`
 
-export interface LightPool {
-  /** Gives the lamp lights to the lit lamps nearest `eye` and the brief lights to the first of `brief`, which come most important first. */
-  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3): readonly LampView[]
+/**
+ * The look's light on a lit surface, reckoned in display values as the look does and written back
+ * as the material's whole diffuse light (three.js's own lights and environment are dropped). The red
+ * of a red lamp lights the surface's grey value, as the look's bounce does, so the ink keeps it red.
+ */
+const LIGHT = `{
+  vec3 lookWorld = lookWorldAt();
+  vec3 lookN = normalize((vec4(normal, 0.) * viewMatrix).xyz);
+  vec3 lookRay = lookWorld - cameraPosition;
+  float lookDistance = length(lookRay);
+  vec3 lookEye = lookRay / max(lookDistance, 1e-4);
+  vec3 lookAxis = abs(lookN);
+  vec2 lookFace = lookAxis.y > .7 ? lookWorld.xz : vec2(lookAxis.x > lookAxis.z ? lookWorld.z : lookWorld.x, -lookWorld.y);
+  float lookDirt = texture2D(lookPatina, lookFace / ${f(P.wear.every)}).r;
+  vec3 lookBase = sRGBTransferOETF(vec4(clamp(diffuseColor.rgb, 0., 1.), 1.)).rgb * (${f(P.wear.base)} + ${f(P.wear.dirt)} * lookDirt);
+  float lookGrey = dot(lookBase, ${v3(P.luma)});
+  float lookLight = ${f(P.ambient)} + ${f(P.lambert)} * max(0., dot(lookN, normalize(${v3(P.toward)})));
+  vec3 lookRed = vec3(0.);
+  vec3 lookShine = vec3(0.);
+  #ifdef LOOK_WET
+    vec2 lookP = lookWorld.xz;
+    float lookPools = lookWet * smoothstep(-.2, .9, sin(lookP.x * .31 + sin(lookP.y * .23)) + cos(lookP.y * .51 - lookP.x * .27) * .48);
+  #endif
+  for (int i = 0; i < LOOK_LAMPS; i++) {
+    vec4 lamp = lookLamps[i];
+    if (lamp.w == 0.) continue;
+    float power = lamp.w < 0. ? lamp.w * (.78 + .22 * cos(4. * lookTime + 1.8)) : lamp.w;
+    vec3 colour = power < 0. ? ${v3(P.signal)} : vec3(.93, 1., .98);
+    vec3 delta = lamp.xyz - lookWorld;
+    float r = length(delta);
+    float pulse = min(${f(P.lamp.cap)}, abs(power) * pow(max(0., 1. - r / ${f(P.lamp.reach)}), 2.) / (1. + ${f(P.lamp.spread)} * r * r));
+    float lit = ${f(P.lamp.wrap)} + ${f(1 - P.lamp.wrap)} * max(0., dot(lookN, delta / max(r, 1e-4)));
+    if (power > 0.) lookLight += pulse * lit;
+    else lookRed += colour * pulse * lit;
+    #ifdef LOOK_WET
+      if (r < ${f(P.wet.within)}) {
+        vec3 toward = normalize(normalize(delta) - lookEye);
+        lookShine += colour * lookPools * pow(max(toward.y, 0.), ${f(P.wet.exponent)}) * abs(power) * ${f(P.wet.strength)} / (1. + .025 * r * r);
+      }
+    #endif
+    vec3 toLamp = lamp.xyz - cameraPosition;
+    float along = dot(toLamp, lookEye);
+    float off = length(toLamp - lookEye * along);
+    if (along > 0. && along < lookDistance + .32)
+      lookGlow += colour * ${f(P.glow.strength)} * abs(power) * exp(-off * (power < 0. ? ${f(P.glow.red)} : ${f(P.glow.white)})) * (1. - smoothstep(${f(P.glow.from)}, ${f(P.glow.by)}, along));
+  }
+  vec2 lookSpot = (gl_FragCoord.xy - .5 * lookViewport) / lookViewport.y;
+  lookLight += ${f(P.eye.power)} * exp(-dot(lookSpot, lookSpot) * ${f(P.eye.spread)}) * max(0., dot(-lookEye, lookN)) * (1. - smoothstep(${f(P.eye.from)}, ${f(P.eye.by)}, lookDistance));
+  vec3 lookOut = lookBase * lookLight + lookGrey * lookRed + lookShine;
+  reflectedLight.directDiffuse = sRGBTransferEOTF(vec4(lookOut, 1.)).rgb;
+  reflectedLight.indirectDiffuse = vec3(0.);
+  reflectedLight.directSpecular = vec3(0.);
+  reflectedLight.indirectSpecular = vec3(0.);
+}`
+
+/** The look's ink, in place of three.js's output: grey paper with signal red kept, the fog and its bank of mist, the darker edge, RGB555 stepped by a Bayer threshold. */
+const INK = `{
+  vec3 lookRay = lookWorldAt() - cameraPosition;
+  float lookDistance = length(lookRay);
+  vec3 lookEye = lookRay / max(lookDistance, 1e-4);
+  vec3 c = sRGBTransferOETF(vec4(max(outgoingLight, 0.), 1.)).rgb;
+  float value = dot(c, ${v3(P.luma)});
+  vec3 paper = ${v3(P.paper[0])} * value + ${v3(P.paper[1])} * value * value;
+  vec3 inked = mix(paper, ${v3(P.signal)} * c.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (c.r - max(c.g, c.b)) / max(c.r, 1e-4)));
+  float fog = smoothstep(${f(P.fog.near)}, ${f(P.fog.far)}, lookDistance);
+  #ifdef LOOK_ADDED
+    inked *= 1. - fog;
+  #else
+    float bank = ${f(P.fog.bank)} * exp(-${f(P.fog.sharpness)} * abs(lookEye.y - ${f(P.fog.at)}));
+    inked = inked * (1. - fog) + vec3(bank) * fog;
+  #endif
+  inked += lookGlow;
+  vec2 spot = (gl_FragCoord.xy - .5 * lookViewport) / lookViewport.y;
+  inked *= 1. - ${f(P.vignette.strength)} * smoothstep(${f(P.vignette.from)}, ${f(P.vignette.to)}, length(spot));
+  const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+  ivec2 p = ivec2(gl_FragCoord.xy) % 4;
+  float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
+  gl_FragColor = vec4(floor(clamp(inked, 0., 1.) * ${f(P.levels)} + threshold) / ${f(P.levels)}, diffuseColor.a);
+}`
+
+export interface NightAir {
+  readonly rain: T.Object3D
+  update(time: number): void
   dispose(): void
 }
 
-export function createLightPool(parent: T.Object3D): LightPool {
-  const make = () => {
-    const light = new T.PointLight(0xffffff, 0, 1, 2)
-    parent.add(light)
-    return light
-  }
-  const lampLights = Array.from({ length: LIGHT_POOL.lamps }, make)
-  const briefLights = Array.from({ length: LIGHT_POOL.brief }, make)
-  const flat = (x: number, z: number, eye: T.Vector3) => (x - eye.x) ** 2 + (z - eye.z) ** 2
+/** The breach's air: black behind everything, the look's sky pass (black zenith, a low bank of mist), and the rain. */
+export function createNightAir(scene: T.Scene): NightAir {
+  const before = { fog: scene.fog, background: scene.background, environment: scene.environment }
+  scene.fog = null
+  scene.background = new T.Color(0)
+  scene.environment = null
+  const sky = lookStock('breach').atmosphere()
+  const rain = rainfall(P.rain.strength, P.rain.grey)
+  scene.add(sky, rain)
   return {
-    frame(lamps, brief, eye) {
-      const lit = lamps.filter((l) => l.on).sort((a, b) => flat(a.at.x, a.at.z, eye) - flat(b.at.x, b.at.z, eye))
-      lampLights.forEach((light, i) => {
-        const lamp = lit[i]
-        light.intensity = lamp ? (lamp.key.startsWith('lamp:station') ? NIGHT_LIGHTS.stationLamp.intensity : NIGHT_LIGHTS.walkLamp.intensity) : 0
-        if (!lamp) return
-        light.distance = lamp.key.startsWith('lamp:station') ? NIGHT_LIGHTS.stationLamp.reach : NIGHT_LIGHTS.walkLamp.reach
-        light.position.set(lamp.at.x, lamp.at.y, lamp.at.z)
-        light.color.setHex(lamp.colour)
-      })
-      briefLights.forEach((light, i) => {
-        const b = brief[i]
-        light.intensity = b ? b.intensity : 0
-        if (!b) return
-        light.position.copy(b.at)
-        light.distance = b.reach
-        light.color.setHex(b.colour)
-      })
-      return lit
+    rain,
+    update(time) {
+      rain.material.uniforms.seconds!.value = time
     },
     dispose() {
-      for (const light of [...lampLights, ...briefLights]) {
-        light.removeFromParent()
-        light.dispose()
-      }
+      sky.removeFromParent()
+      rain.removeFromParent()
+      rain.geometry.dispose()
+      rain.material.dispose()
+      scene.fog = before.fog
+      scene.background = before.background
+      scene.environment = before.environment
     },
   }
 }

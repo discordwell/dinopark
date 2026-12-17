@@ -1,0 +1,224 @@
+import { define } from '../definition.ts'
+import { Cut, PI, arc, ink, glass, sea, mint, blue, paper, cream, red, gold, tile, type V } from '../ink.ts'
+import { course, light, states, type } from '../buildings-stock.ts'
+import { stripe } from '../plates.ts'
+
+// The two long splits run all the way to the rear sill. Omit the skin itself so the
+// view from the hatch is sky through peeled ribs, not a black patch painted on glass.
+function dome(m: Cut, torn: boolean) {
+  const n = 32
+  const skin = [
+    [7.14, 3.03],
+    [6.96, 3.56],
+    [6.45, 4.19],
+    [5.52, 4.86],
+    [4.12, 5.4],
+    [2.35, 5.75],
+    [0.96, 5.84],
+  ] as const
+  const shade = [sea, glass, '#0ea3b5', blue, '#60dada', mint]
+  function point(i: number, j: number, lift = 0): V {
+    const [s, c] = arc(i, n),
+      [r, y] = skin[j]!
+    return [s * r, y + lift, c * r]
+  }
+  m.surface = m.night ? tile.leaflet : tile.enamel
+  for (let i = 0; i < n; i++) {
+    const a = Math.min(i, 31 - i)
+    const rows = torn ? [3, 5, 4, 5, 5, 4, 6, 5, 4, 5, 5, 4, 3, 2, 0, 0][a]! : 6
+    for (let j = 0; j < rows; j++) {
+      const glint = !m.night && ((i + j === 31 && j >= 2) || (i === 1 && j === 2))
+      m.quad(glint ? paper : shade[j]!, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
+      if (!(i % 4) || (torn && (a === 10 || a === 13))) {
+        m.quad(
+          paper,
+          point(i - 0.095, j, 0.056),
+          point(i + 0.095, j, 0.056),
+          point(i + 0.095, j + 1, 0.056),
+          point(i - 0.095, j + 1, 0.056),
+        )
+      } else if (!m.night && j < 4) {
+        m.quad(
+          glass,
+          point(i - 0.041, j, 0.045),
+          point(i + 0.041, j, 0.045),
+          point(i + 0.041, j + 1, 0.045),
+          point(i - 0.041, j + 1, 0.045),
+        )
+      }
+    }
+    if (torn && rows > 0 && rows < 6) {
+      const tip = point(i + (i % 3) * 0.5, rows + 1, 0.08)
+      m.tri(i % 2 ? mint : glass, point(i, rows), point(i + 1, rows), tip)
+    }
+  }
+  m.surface = tile.enamel
+  if (!torn) {
+    m.post(gold, 0, 5.81, 0, 1.52, 0.18, 1.32, 16)
+    m.post(red, 0, 5.932, 0, 1.22, 0.104, 1.1, 16)
+    for (let i = 0; i < 4; i++)
+      m.at([0, 6, 0], (i * PI) / 2, () => {
+        m.tri(i === 0 ? gold : paper, [0, 0, 0.99], [-0.23, 0, 0.23], [0.23, 0, 0.23])
+      })
+    return
+  }
+  // Bent fins. The ripped edges catch light from the two surviving roof beacons.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const x = s * (2.08 + i * 1.11),
+        z = -6.58 + i * 0.48
+      const tip: V = [
+        x + s * (i === 1 ? 1.36 : -0.73),
+        [5.21, 5.95, 5.06][i]! + (s < 0 ? -0.21 : 0),
+        z + 0.31,
+      ]
+      const a: V = [x - 0.63, 2.9, z],
+        b: V = [x + 0.63, 3.2, z + 0.08]
+      const fold: V = [x + s * 0.21, 4.1 - i * 0.16, z - 0.69]
+      m.tri(blue, a, b, fold)
+      m.surface = tile.leaflet
+      m.tri(i === 1 ? mint : glass, b, tip, fold)
+      m.tri(sea, fold, tip, a)
+      m.beam(paper, a, tip, 0.082)
+      m.surface = tile.enamel
+    }
+    m.surface = tile.leaflet
+    m.beam(paper, [s * 3, 3, -6.2], [s * 2.3, 4.55, -5.4], 0.18)
+    m.beam(mint, [s * 2.3, 4.55, -5.4], [s * 1.63, 5.28, -4.18], 0.13)
+    m.surface = tile.enamel
+    m.beam(ink, [s * 2.3, 4.55, -5.4], [s * 1.55, 3.14, -4.2], 0.15)
+  }
+}
+
+function portal(m: Cut, broken: boolean) {
+  for (const s of [-1, 1]) {
+    m.box(cream, s * 4.14, 1.53, 7.01, 3.94, 2.9, 0.43)
+    m.box(ink, s * 4.16, 1.6, 7.25, 3.7, 1.42, 0.1)
+    for (let i = 0; i < 4; i++) {
+      m.panel(glass, s * 4.12, 1.23 + i * 0.25, 7.32, 2.97, 0.14)
+    }
+    m.box(sea, s * 2.22, 1.53, 7.35, 0.61, 2.87, 0.66)
+    m.box(gold, s * 2.22, 1.5, 7.7, 0.43, 1.94, 0.07)
+    light(m, [s * 2.22, 2.23, 7.76], 0.4, 0.31, s < 0 && broken)
+    m.box(sea, s * 4.21, 0.41, 7.25, 3.82, 0.49, 0.34)
+    if (!broken) {
+      m.box(ink, s * 0.98, 1.35, 7.05, 1.95, 2.44, 0.26)
+      m.panel(glass, s * 0.99, 1.3, 7.2, 1.83, 2.24)
+      m.panel(ink, s * 1, 1.81, 7.21, 1.53, 0.47)
+      m.panel(mint, s * 1, 1.97, 7.22, 1.51, 0.09)
+      m.box(paper, s * 0.15, 1.24, 7.28, 0.09, 0.51, 0.1)
+    }
+  }
+  m.at(
+    [broken ? 0.16 : 0, broken ? 2.95 : 2.99, 7.43],
+    0,
+    () => {
+      m.box(ink, 0, 0, 0, 6.96, 1.03, 0.48)
+      m.box(gold, 0, 0.55, 0, 7.1, 0.11, 0.56)
+      m.surface = tile.enamelRed
+      m.panel(red, 0, 0, 0.256, 6.74, 0.85)
+      m.surface = tile.leaflet
+      type(m, 'COMMAND', 0, 0, 0.28, 5.26, 0.62)
+      m.surface = tile.enamel
+      for (const s of [-1, 1])
+        for (let i = -1; i <= 1; i++) m.panel(gold, s * 2.96, 0.19 * i, 0.29, 0.5, 0.083)
+    },
+    1,
+    broken ? -0.17 : 0,
+  )
+  if (!broken) return
+
+  // The broken seal exposes a row of shear pins and two loops of cable.
+  for (const s of [-1, 1]) {
+    m.beam(ink, [s * 1.91, 2.48, 7.58], [s * 1.39, 1.27, 7.44], 0.063)
+    m.beam(ink, [s * 1.39, 1.27, 7.44], [s * 1.01, 1.09, 7.34], 0.064)
+    m.beam(ink, [s * 1.01, 1.09, 7.34], [s * 0.46, 2.41, 7.49], 0.063)
+    for (let j = 0; j < 4; j++) m.box(ink, s * 1.92, 0.7 + j * 0.46, 7.54, 0.23, 0.18, 0.29)
+  }
+  // Shutter wrenched off its guides, severed conduit and a hanging fluorescent.
+  m.at(
+    [-1.18, 1.58, 6.9],
+    -0.23,
+    () => {
+      m.box(ink, 0, 0, 0, 1.68, 2.26, 0.19)
+      m.label(stripe, 0, 0.48, 0.103, 1.61, 0.34)
+      for (let i = -2; i <= 2; i++) m.panel(sea, 0, i * 0.2 - 0.36, 0.11, 1.6, 0.09)
+    },
+    1,
+    0.34,
+  )
+  m.beam(ink, [0.9, 3.2, 6.68], [0.78, 2.1, 6.92], 0.052)
+  m.beam(paper, [0.78, 2.1, 6.92], [1.13, 1.04, 7.27], 0.048)
+  m.at([0.1, 2.27, 7.23], 0, () => light(m, [0, 0, 0], 1.34, 0.097), 1, -0.49)
+  for (let i = 0; i < 11; i++) {
+    const x = i * 0.83 - 4.02
+    m.at(
+      [x, 0.54 + (i % 3) * 0.08, 7.54],
+      i * 2.3,
+      () => m.box(i % 2 ? paper : sea, 0, 0, 0, 0.67, 0.23, 0.31),
+      1,
+      0.32 * Math.cos(i),
+    )
+  }
+}
+
+export default define('building.bunker', (press) =>
+  states('breached', (torn) => {
+    const m = new Cut(press)
+    // The map supplies the seat glow. Keep the pale perimeter uninterrupted.
+    course(m, sea, 0, 0.11, 16, 16, 2.05)
+    course(m, paper, 0.11, 0.09, 15.86, 15.86, 2.04)
+    for (const s of [-1, 1]) {
+      m.at([0, 0, 0], (s * PI) / 2, () => {
+        m.box(cream, 0, 1.54, 7, 11.66, 2.72, 0.48)
+        for (let i = -1; i <= 1; i++) {
+          m.box(ink, i * 3.54, 1.64, 7.24, 3.18, 1.16, 0.12)
+          m.panel(blue, i * 3.54, 1.97, 7.31, 3.12, 0.26)
+          if (!m.night) m.box(paper, i * 3.54, 1.63, 7.34, 0.14, 1.18, 0.1)
+        }
+        m.box(red, 0, 0.67, 7.23, 11.65, 0.18, 0.12)
+        m.box(sea, 0, 0.43, 7.21, 11.68, 0.46, 0.39)
+        for (const end of [-1, 1]) {
+          m.at([end * 6.39, 0, 6.39], (end * PI) / 4, () => {
+            m.box(paper, 0, 1.6, 0, 2.21, 2.88, 0.59)
+            m.box(sea, 0, 1.65, 0.34, 1.32, 2.81, 0.18)
+            m.box(red, 0, 2.21, 0.46, 1.32, 0.38, 0.15)
+            light(m, [0, 2.25, 0.56], 0.74, 0.16, torn)
+            if (!m.night)
+              for (let j = 0; j < 3; j++) {
+                for (const x of [-1, 1])
+                  m.beam(gold, [0, 0.75 + j * 0.39, 0.45], [x * 0.47, 1.04 + j * 0.39, 0.45], 0.13)
+              }
+          })
+        }
+      })
+      m.at([0, 0, 0], s === 1 ? 0 : PI, () => portal(m, torn && s < 0))
+    }
+    // Box shoulders run up to the circular glazing, leaving the room hollow.
+    for (let i = 0; i < 32; i++) {
+      if (torn && i >= 14 && i < 18) continue
+      function edge(k: number, y: number, inset = 0): V {
+        const [s, c] = arc(k, 32)
+        const r = Math.min(
+          (7.43 - inset) / Math.max(Math.abs(s), Math.abs(c)),
+          (13.16 - inset) / (Math.abs(s) + Math.abs(c)),
+        )
+        return [s * r, y, c * r]
+      }
+      function rim(k: number): V {
+        const [s, c] = arc(k, 32)
+        return [s * 7.12, 3.11, c * 7.12]
+      }
+      m.quad(ink, edge(i, 2.58), edge(i + 1, 2.58), edge(i + 1, 2.82), edge(i, 2.82))
+      m.quad(red, edge(i, 2.82), edge(i + 1, 2.82), edge(i + 1, 3.06), edge(i, 3.06))
+      m.quad(gold, edge(i, 3.06), edge(i + 1, 3.06), edge(i + 1, 3.18), edge(i, 3.18))
+      m.quad(paper, edge(i, 3.18), edge(i + 1, 3.18), rim(i + 1), rim(i))
+    }
+    dome(m, torn)
+    m.shadowShape((a) => {
+      course(a, ink, 0, 3.12, 14.86, 14.86, 1.7)
+      a.post(ink, 0, 4.25, 0, 7.1, 2.35, 3.88, 12)
+    })
+    return m
+  }),
+)

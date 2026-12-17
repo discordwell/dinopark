@@ -1,73 +1,81 @@
 # Caldera Reserve · Wish you were here
 
-## The map
+[The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
-Pip, the smiling tyrant, greets you from a sunrise above the ticket windows. The whole resort wears his colours, down to the triangles of bunting across the promenade. Give every attraction one shape a child could find again on a folded map.
+## What survives the cut
 
-## The copy
+Pip still smiles over the ticket windows. The grin is shallower, the eye smaller and CALDERA stands upright, like a destination on a luggage label. Keep the smile exactly the same after closing. Give the eye a pin of reflected light. The two curved roofs reach farther sideways and the teal caps rise above them so a visitor looking up from the paving can recognise the whole building. At night the caps catch white light, the roofs red.
 
-The map is on the wet ground, open at your feet. The copier has taken out every colour except the red of the signs, and the only person on the path has stopped moving. Pip is still smiling above the broken glass.
+Give the map a clear hierarchy. The largest signs belong to attractions, the next to pens, the smallest to people following the walk. Repeat the gold, cream and red on parasols, lamp banners, flower beds and fence pennants. Pale uprights and sea-green rails keep the animal visible. Put the two-digit number on the floor and on both faces of both gate posts. The leaves can swing away without taking the number with them.
 
-[Compare the entrances](brochure/pair.png) · [Map](brochure/builder.png) · [Near](brochure/builder-near.png) · [Far](brochure/builder-far.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
+The 52 walkers in the close park wear four combinations of hat, hair, skin, pack and shirt. Draw them at 1.43× map scale, 1.9× at park distance and life size on foot. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
 
-## Colour separations
+Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. Preserve the rust in the hide as the one exception to the monochrome and signal-red night palette. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
-| Role | Map | Copy |
-|---|---|---|
-| Deep outline, socket | `#123849` | `#030606` |
-| Structure and glass | `#136372` `#107e96` `#2ec4c7` | `#28302c` |
-| Roof, warning, crest | `#ed4034` `#ff793a` | signal `#ff1506` |
-| Trim, sun, tooth | `#ffb928` `#ffe467` `#fff5d5` | `#a6b0a6` to `#fafff6` |
-| Grass, trees, water | `#addb5b` `#148363` `#10adc0` | `#0f1413` to `#28302c` |
-| Paving, sand | `#ffe2ad` `#eedd89` | wet highlights `#d1ffe3` |
-| Hide, bands, belly | `#f27526` `#3f293d` `#ffe399` | `#030606` to `#5f6a63` |
-| Air | clear | zenith `#0f1413`, horizon `#5f6a63` |
+## Ink and light
 
-Use cream interface stock `#fff5d5`, navy text `#123849`, gold selection `#ffb928` and red alerts `#ed4034`. Set one verb per tab in bold 16 px system sans, 14 px tabular numerals and 22 px heavy slanted headings. Leave the picture free of captions, particularly anything that would give away the cut.
+Use navy `#123849`, sea `#136372`, glass `#107e96`, teal `#2ec4c7`, roof red `#ed4034`, gold `#ffb928`, paper `#fff5d5`, grass `#addb5b`, paving `#ffe2ad`, hide `#f27526` and bars `#3f293d`. Use paper, navy, gold selection and red alerts for interface work. Keep the pictures free of captions that might reveal the cut.
+
+**Keep 320 × 180.** At 480 × 270 the small WELCOME lettering is crisper, but the eye, cracked doors and window bars resolve together. At 320 the eye hangs over a much less certain doorway. Both CALDERA and RESERVE remain readable. The comparison uses the same camera, lamps and second of the clip. The larger test stays in `shots/look/brochure/breach-center-480.png`.
+
+## Using the look in a scene
+
+Import `getAsset` from `src/assets/registry.ts` and `lookStock`, `batchCopies`, `shadowPass` and the `Light` type from `src/assets/looks/brochure/index.ts`. Call `getAsset(name, assetSpec(name).size, variant, look)`. Add the returned root or batch it. Place in metres, Y up, +Z forward. Call `setPose(clip, seconds)` at absolute time.
+
+`lookStock(look)` returns one application-wide set of `maps`, opaque `stock`, optional `shadow`, texture `bytes` and lighting controls. Update it immediately before each camera render. Omitted fields retain their values. The ink shaders output display RGB directly. Use no tone mapping, extra colour conversion, Three fog or shadow maps for these materials.
+
+**Builder.** Use a 45° azimuth, 30° elevation orthographic camera, clips 1–720 m. The page shows widths 46, 103, 184 and 320 m, split width 38 m. Render to the canvas at display size with MSAA, stencil and pixel ratio capped at 1.5. Call `lookStock('builder').setLights({ sun: [-0.49, 0.55, 0.71] })`. Sun points towards the light. Tops keep full colour, sides use two values.
+
+Clear stencil to zero every frame. Add `shadowPass(stillRoots).mesh` once per static patch and keep a separate pass for moving roots. Call the moving pass's `update()` after posing and updating batches. Use world-space roots and add passes directly to the scene. The transparent material projects silhouettes onto Y 0.074, passes stencil equal to zero and increments on depth pass. Overlaps receive one 34% impression. Rebuild when membership changes.
+
+**Breach.** Use perspective, Y 1.64 m, vertical FOV 52° (68° split), clips 0.09–34 m. Disable MSAA and stencil. Use pixel ratio 1 and 180 drawing-buffer rows, width rounded to match aspect (160 on the split side). Enlarge with nearest sampling or CSS `image-rendering: pixelated`. Clear black. Add `shop.atmosphere()` once for the low mist and black zenith.
+
+```ts
+const shop = lookStock('breach')
+shop.setLights({ lamps, fog: [10, 34], eye: 0.72, time: seconds, viewport: [width, height] })
+```
+
+Pass physical buffer dimensions. Sort lamps nearest first. Each `Light` is `[worldX, worldY, worldZ, power]`. Sixteen slots stay compiled. Use +11 at the walk lantern's 6.07 m diffuser, +1.5 to +9 at doors and roof returns, −6 at gate beacons. Negative power pulses red. Omit dead lamps and pass `[]` to clear all. Lamp clips switch the visible bulb. The scene supplies the matching light. Direct light falls away by 9 m, eye light by 16 m. Reject objects or patches whose nearest world bounding-box point lies beyond 34 m before instancing. Update that set as the eye moves. The far plane and per-fragment radial fog finish the cut.
+
+The night shader snaps distant detail to quarter pixels, mixes 32% affine label coordinates with perspective and quantises the lit result to RGB555 with a 4 × 4 Bayer threshold. The sky uses the same quantiser. No extra fullscreen filter is needed.
+
+**Batching.** Pass detached `{ key, asset }` entries to `batchCopies`, add its `root` and call `update()` after changing source transforms. Use the exact key `person.guest` for all outfits. Other keys must distinguish asset, variant and visibility state. Rebuild on visibility changes. Keep the already-instanced apex separate. Dispose passes and batches, then their source instances. Leave shared stock alive.
+
+## Grid conventions
+
+Use the full 640 m meadow under the site. A default walk tile fills 24 m square and also stretches into strips. For 8 m walks, combine north 1, east 2, south 4 and west 8. Add 16 for scattered night maps. Pavers repeat every 6 m in world XZ. Put paths at Y 0.021 and pen ground at 0.017. Scale the listed 40 × 32 m paddock by `[width/40, 1, depth/32]`. Lay three 8 m electric bays per cell edge. Replace one bay with `gate.pen`, whose 8.12 m trim overlaps each neighbour by 6 cm. Give gate and ground the same positive variant from 1–99. Zero defaults to 07. The scene must supply distinct variants for distinct numbers.
+
+The proof uses a two-cell-square hall footprint and a 48 m pen. The 12 × 8 park has a closed loop, three square pens of one, two and three cells per side, forty guests and thirty trees. The queue parasols belong to the hall, the pennants to bays and the maps to paving. They cannot be placed separately with current names.
 
 ## Making another attraction
 
-Work in `src/assets/looks/brochure`. Each file takes a shared `Press`. Draw one elevation in metres with +Y up, +Z front, pivot under the centre. Use `Cut.at` for local assemblies, `lathe` for stepped sections, `quad` for painted faces and `finish` once per rigid part. Join static scenery before drawing. Keep pivots, door intervals, lettering bounds, body sections and colour assignments in that one construction. Branch on `press.night` only for changes to relief, surface or state. The hall keeps its 11.46 m canopy and 6.36 m mascot. One pane goes missing. Gate 07 swings out from the same hinges on the 36 m square enclosure.
+1. Read the name, pivot, dimensions and clips in `src/contract/asset-names.ts`. Create `src/assets/looks/brochure/assets/<name>.ts`.
+2. Import `define` from `../definition.ts`, and `Cut` and `instance` from `../ink.ts`. Default-export `define(name, (press, variant) => { … })` with the literal contract name. The helper supplies dimensions and stock. The eager glob registers the file over its predecessor.
+3. Draw one recognisable footprint with `new Cut(press)`. Use `at` for local assemblies, `lathe` for returns, `panel` for flat details and `label` for sheet art. Branch on `press.night` for damage or light. Group fixed surfaces into one `finish()`. Supply a cheap `shadowShape` before finishing, or `finish(false)` for ground.
+4. Return `instance(root, durations, pose)`. Match clip order and reset every moving joint from clip and seconds. Static assets need only `instance(root)`. Check both forms through the registry, extend the budget test and run typecheck, tests and photographs.
 
-**Map.** Start with a strong roof plan, round the public corners and bring the sign round to face the reader. Repeat two features at smaller scales, like the marquee stripes on awnings and parasols. Use light tops, two values on sides and separate contact shapes. Give eyes, hats and teeth enough area to survive at 12 px/m. Never airbrush a gradient or draw a perspective skyline.
+## Measured limits
 
-**Copy.** Let the underside, side return and back of the sign take real space. Keep planes broad and joints angular. Use hard sockets, one pin of reflected light and an uneven tooth line. Preserve the printed expression exactly. Expose wear where water runs down walls or shoes cross joints. Never scatter screen noise, tear the frame, add another accent hue or light the whole enclosure.
+The tests cap opaque triangles and draws per instance. Day silhouettes share scene draws. Every instance adds zero texture bytes.
 
-## Printing and projection
-
-Canvas paths in `plates.ts` draw the emblem, type, direction marks and three scalloped tree crowns. Day uses a 1024² RGBA8 sheet and two 256² repeating tiles, linear magnification and trilinear minification. Index paving by world XZ / 6 and lawn by XZ / 12 so edges agree. Use a depth-tested cutout for the distant canopy and solid geometry for the trunk, buildings and walkers. Instance each outfit by joint so guests disappear behind walls.
-
-Use orthographic azimuth 45°, elevation 30°, clips 1–410 m. Widths are 39, 79 and 158 m, split 29 m. MSAA on, device pixel ratio capped at 1.5. In display RGB, keep tops with normal Y above 0.77 at full ink. For other faces, dot against (−0.26, 0.55, 0.77). Above 0.24 multiply by (0.99, 0.98, 0.95), otherwise (0.77, 0.84, 0.89). Project shadows onto Y 0.074 at XZ offset (0.66, −0.31) per metre high. Stencil once at 34% `#063c44`.
-
-Night uses a 512² version of the sheet with cracks replacing foliage. Four seeded 128² RGBA8 tiles cover grass, paving, drip marks and overlapping scales. Project wear every 4 m and scales every 1.7 m. Nearest sampling, zero mip levels beyond base. Render 480×270, CSS pixelated 2× at capture, 240×270 on the split side. Keep 270 rows on resize. No MSAA. Snap vertices beyond 0.5 m to ¼ pixel. Mix 68% perspective and 32% affine on labels, perspective elsewhere. Quantise to RGB555 with a 4×4 ordered Bayer threshold.
-
-Eyes 1.6 m above paving, vertical FOV 54° (70° split), clips 0.09–40 m. Blend to green-grey fog with smoothstep from 6 to 36 m, dome radius 38 m. Desaturate with RGB weights (0.29, 0.59, 0.12). Start at 0.08 ambient plus 0.19 Lambert toward normalised (0.5, 0.8, −0.3). Use 16 per-fragment lamp slots, two off. At distance r below 8 m, multiply power by (1−r/8)²/(1+0.14r²), cap at 2.2, then multiply by 0.13 + 0.87 Lambert. Use power 8 at 4.88 m along paths, 3–6 at the marquee and 5 red at gates. Add 0.67 eye light fading by 17 m. Wet highlights use exponent 63.
-
-## Motion and limits
-
-Pose only from clip and absolute seconds. Give the tyrant a 4 s breathing cycle, 1.72 s stride with planted two-link legs and counter-swinging tail, and a 3 s night roar led by the head. Guests walk at 1.26 m/s on a 0.92 s cycle. Leave the lone red cap motionless.
-
-Per-asset ceilings include projected shadows. Texture ceilings are **additional** KiB per instance. Share the entire stock once per look, including signs.
-
-| Asset | Map triangles / calls / KiB | Copy triangles / calls / KiB |
-|---|---:|---:|
-| Building | 18,000 / 2 / 0 | 9,000 / 1 / 0 |
-| Large animal | 6,400 / 20 / 0 | 3,200 / 10 / 0 |
-| Person | 1,000 / 10 / 0 | 500 / 5 / 0 |
-| Ground tile | 2 / 1 / 0 | 2 / 1 / 0 |
-
-`pnpm shots:look:brochure` captures 960×540 at 1.14 s. `window.__stats` counts submitted geometry and shared texture bytes including mip chains, excluding framebuffers. Pair sums both canvases.
-
-| View | Triangles | Calls | Texture bytes |
+| Asset | Triangles | Draws | Extra day stencil triangles |
 |---|---:|---:|---:|
-| builder | 174,730 | 67 | 6,291,452 |
-| builder-near | 168,834 | 47 | 6,291,452 |
-| builder-far | 174,730 | 67 | 6,291,452 |
-| breach-gate | 86,577 | 15 | 1,310,720 |
-| breach-center | 83,629 | 5 | 1,310,720 |
-| breach-path | 78,017 | 18 | 1,310,720 |
-| pair | 252,463 | 52 | 7,602,172 |
+| Hall | 6,200 | 1 | 240 |
+| Apex | 2,500 | 7 | 1,400 |
+| 100 guests | 28,000 | 6 | 3,200 |
+| Fence / gate | 270 / 600 | 2 / 3 | 16 / 600 |
+| Lamp / plant | 350 / 500 | 2 / 1 | 24 / 500 |
+| Meadow or pen / walk | 2 / 280 | 1 | 0 |
 
-## Repeating the compositions
+`pnpm shots:look:brochure` records one 960 × 540 frame at 1.14 s per view. Arrow keys step by 0.1 s. Counts include instances and passes. Pair sums both canvases. Shared RGBA8 textures including mip levels occupy 7,689,552 bytes by day and 1,376,256 at night, excluding framebuffers.
 
-Put the pen at the origin, gate at (0, 0, 18), hall at (−33.4, 0, 18.6) yawed 45°. Aim the map at (−10.65, 0, 10.65), or the hall pivot for near and split. Night eyes sit at world Y 1.644. From gate XZ (1.59, 26.1) aim at (0.04, 2.83, 18.71). From path XZ (−14.5, 23.85) aim at (4, 2.04, 24). In hall coordinates use XZ (4.1, 20.2), split (0.75, 20.27), aiming at (0, 5.69, 5.68). This keeps the grin above the doors and leaves the ground emblem visible.
+| View | Triangles | Calls |
+|---|---:|---:|
+| builder | 89,711 | 42 |
+| builder-near | 86,955 | 32 |
+| builder-far | 89,805 | 43 |
+| builder-park | 92,799 | 65 |
+| breach-gate | 17,793 | 25 |
+| breach-center | 22,851 | 19 |
+| breach-path | 21,131 | 32 |
+| pair | 108,974 | 48 |

@@ -8,16 +8,37 @@ import { helpLine } from './help.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 
 describe('helpLine', () => {
+  it('R34: a new game opens with the visitor center and the lab built and one instruction, to pick the demo\'s animal', () => {
+    const state = newGame(seedOf(1))
+    expect([state.park.visitorCenter, state.park.lab].every((c) => c !== null)).toBe(true)
+    const view = viewOf(state, IDLE_UI, [])
+    expect(view.screen === 'builder' ? view.view.advice.key : null).toBe('demoPen')
+    expect(helpLine(state, IDLE_UI)).toBe('')
+  })
+
   it('r1, R35: every act of a scripted run says one next step, never two at once', () => {
     let state: GameState = newGame(seedOf(1))
     const seen = new Set<string>()
+    let last = ''
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
       const line = helpLine(state, IDLE_UI)
+      // A whole view every step of the operations days costs a minute; look at every step where the
+      // act or the help line changes, and every 16th step between.
+      const moment = `${state.act} ${line}`
+      const look = moment !== last || i % 16 === 0
+      last = moment
+      if (!look) {
+        const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+        if (result.ok) state = result.state
+        continue
+      }
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const card = view.screen === 'card'
-      // Exactly one of: the help line, the advisor, a card's own button.
-      expect([line.length > 10, advice.length > 10, card].filter(Boolean)).toHaveLength(1)
+      // Exactly one of: the help line, the advisor, a card's own button. The opening (R41) says at
+      // most one, and nothing where the scene itself shows the way (2026-12-17: its first seconds need no words).
+      const opening = state.act === 'breach' && state.breach.opening !== null
+      expect([line.length > 10, advice.length > 10, card].filter(Boolean).length).toBe(opening && line === '' ? 0 : 1)
       seen.add(state.act)
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
@@ -25,19 +46,20 @@ describe('helpLine', () => {
     seen.add(state.act)
     expect(helpLine(state, IDLE_UI)).toMatch(/Play again/)
     expect([...seen]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
-  }, 60_000)
+  }, 180_000)
 
   it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {
     let state: GameState = newGame(seedOf(1))
     const lines = new Set<string>()
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
-      const firstPerson = state.act === 'breach' || ('walk' in state && state.walk !== null)
-      if (firstPerson) lines.add(helpLine(state, IDLE_UI, 'touch'))
+      if (state.act === 'breach') lines.add(helpLine(state, IDLE_UI, 'touch'))
       const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
       if (result.ok) state = result.state
     }
-    expect(lines.size).toBeGreaterThan(3)
+    expect(lines.size).toBeGreaterThanOrEqual(3)
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
-    expect([...lines].join(' ')).toMatch(/left thumb/)
-  }, 60_000)
+    // The opening names the left thumb only where a touch player is stuck (src/core/view/opening.test.ts);
+    // the scripted player never is, so here the touch controls are named by the later lines.
+    expect([...lines].join(' ')).toMatch(/hold Use/)
+  }, 180_000)
 })

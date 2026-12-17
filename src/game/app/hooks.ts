@@ -9,11 +9,10 @@ import type { Advance, GameEvent, GameInput, GameState } from '../../contract/ga
 import type { Seed } from '../../contract/ids.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
-import { PEN_WALK } from '../../core/data/risk.ts'
 import { newGame } from '../../core/game.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
-import { breachScenery, penWalkScenery } from '../../core/view/firstPersonView.ts'
+import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
@@ -21,6 +20,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { mountBuilder } from '../builder/builderScreen.ts'
 import { mountConsole } from '../console/consoleScreen.ts'
 import { mountFirstPerson } from '../fp/fpScreen.ts'
+import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
@@ -55,11 +55,9 @@ function attempt<T>(build: () => T, missing: string[]): T | null {
   }
 }
 
-/** Remount when this changes: another screen, another act, another pen walk. */
+/** Remount when this changes: another screen or another act. */
 function mountKey(game: GameState, ui: ScreenUi): string {
-  const screen = screenOf(game, ui)
-  const walk = 'walk' in game && game.walk ? `:${game.walk.purpose}:${game.walk.pen}` : ''
-  return `${screen}:${game.act}${walk}`
+  return `${screenOf(game, ui)}:${game.act}`
 }
 
 /** A screen for views of `kind`; the key changes with the screen, so a view of another kind never reaches it. */
@@ -83,7 +81,6 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
     case 'firstPerson': {
       const scenery = attempt(() => {
         if (game.act === 'breach') return breachScenery(game.level, game.park)
-        if ((game.act === 'seed' || game.act === 'build' || game.act === 'operations') && game.walk) return penWalkScenery(game.park, game.walk)
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)
@@ -129,15 +126,14 @@ function placeholder(host: ScreenHost, game: () => GameState, screen: ScreenView
   }
 }
 
-/** The player the first-person camera follows, in the breach or a pen walk. */
+/** The player the first-person camera follows: only the breach has one (R31). */
 function playerOf(game: GameState): PlayerState | null {
-  if (game.act === 'breach') return game.breach.player
-  return 'walk' in game && game.walk ? game.walk.player : null
+  return game.act === 'breach' ? game.breach.player : null
 }
 
 /** A move between two ticks longer than this is a jump (a reload at a station), drawn at once. */
 const JUMP_METRES = 2
-const PITCH_LIMIT = Math.min(PLAYER.pitchLimit, PEN_WALK.maxPitch)
+const PITCH_LIMIT = PLAYER.pitchLimit
 
 /**
  * A display draws more often than the 30 Hz tick. The eye goes `alpha` of the way from the player
@@ -149,7 +145,9 @@ export function betweenTicks(view: ScreenView | null, then: PlayerState | null, 
   const { camera } = view.view
   const lag = then && now && Math.hypot(now.at.x - then.at.x, now.at.z - then.at.z) < JUMP_METRES ? 1 - alpha : 0
   const back = (from: number, to: number) => to - (to - from) * lag
-  const at = { ...camera.at, x: back(then?.at.x ?? 0, camera.at.x), z: back(then?.at.z ?? 0, camera.at.z) }
+  // Back by the player's own move since the tick, so an eye the view puts away from the player (the opening's door) stays put.
+  const moved = (axis: 'x' | 'z') => (then && now ? now.at[axis] - then.at[axis] : 0) * lag
+  const at = { ...camera.at, x: camera.at.x - moved('x'), z: camera.at.z - moved('z') }
   const walked = back(then?.walkedMetres ?? 0, camera.walked)
   const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.pitch + look.pitch))
   return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
@@ -198,6 +196,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   document.body.append(help)
   const canvas = stage.renderer.domElement
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
+  const openingSounds = createOpeningSounds()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
   const touch = options.headless ? null : bindTouch(canvas, session.input)
@@ -264,7 +263,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     if (signLine.textContent !== say) signLine.textContent = say
     const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
-    sound?.play(soundsOf(view, events), listenerOf(view))
+    sound?.play([...soundsOf(view, events), ...openingSounds(view)], listenerOf(view))
     stage.render()
   }
 

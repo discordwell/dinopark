@@ -12,7 +12,8 @@ import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract
 import type { Gate } from '../../contract/ratings.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, EntityView, GhostView, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { MONEY, PEN_FACTS } from '../data/economy.ts'
+import { REACTION_LINES } from '../data/advisor.ts'
+import { BONUS, MONEY, PEN_FACTS } from '../data/economy.ts'
 import { TOP_DOWN } from '../data/look.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
 import { RISK } from '../data/risk.ts'
@@ -59,7 +60,7 @@ const facingToward = (from: Vec3, to: Vec3): number => Math.atan2(to.x - from.x,
 /** Tiles sit just above one another so they never fight for depth. */
 const LAYER = { terrain: 0.01, pen: 0.02, road: 0.03, path: 0.04 } as const
 
-const TERRAIN_TILE = { forest: 'ground.forest', ridge: 'ground.ridge', water: 'ground.water' } as const satisfies Record<string, AssetName>
+const TERRAIN_TILE = { ridge: 'ground.ridge', water: 'ground.water' } as const satisfies Record<string, AssetName>
 
 const buildingAsset = (kind: BuildingKind): AssetName => PARTS[BUILDING_PART[kind]].assets[0] as AssetName
 
@@ -131,6 +132,29 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint']): En
 }
 
 /**
+ * The woods round the site, drawn only (R38, the picked look's ring of trees): clumps thick at the
+ * site's edge and thinning outwards, so the far zoom's ground is not an empty plane. Seeded by the
+ * map, so the same park has the same woods.
+ */
+export function surroundTrees(seed: number, tint: EntityView['tint']): EntityView[] {
+  const rng = createRng(seed).fork('builder-surround')
+  const { depthCells, chance, treesPerCell } = PLAN_LOOK.surround
+  const out: EntityView[] = []
+  for (let j = -depthCells; j < SITE.height + depthCells; j++) {
+    for (let i = -depthCells; i < SITE.width + depthCells; i++) {
+      const out_ = Math.max(-i, i - SITE.width + 1, -j, j - SITE.height + 1)
+      if (out_ <= 0 || rng.next() > chance[out_ - 1]!) continue
+      for (let k = 0; k < treesPerCell; k++) {
+        const x = (i + 0.1 + 0.8 * rng.next()) * M
+        const z = (j + 0.1 + 0.8 * rng.next()) * M
+        out.push(entity(`surround:${i}:${j}:${k}`, FOREST_TREES[(i + j + k) & 3]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.6 * rng.next(), tint }))
+      }
+    }
+  }
+  return out
+}
+
+/**
  * Everything placed in the park, keyed stably: the ground, terrain, pens with fences by tier and
  * gates, the walk, viewing points and glass, stations, buildings, service roads and keeper tunnels.
  * Shared by the builder and the console's small map.
@@ -141,12 +165,14 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   const height = SITE.height * M
   // The meadow covers the site exactly: `length` stretches it along x, `scale` along z.
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
+  out.push(...surroundTrees(park.mapSeed, tint))
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
-    out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
+    // A forest is its trees on the lawn, as the picked look draws woods; the dark forest-floor tile is for eye level.
     if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint))
+    else out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
   })
 
   const facts = allPenFacts(park, risk)
@@ -226,24 +252,16 @@ export function roundOf(state: SeedAct | BuildAct | OperationsAct): BuildRound {
   }
 }
 
-const memberName = (park: ParkState, member: MemberId): string => park.detail.find((m) => m.id === member)?.name ?? `member ${member}`
-
-/** r44: every risky act's warning names the member it involves. */
-export function riskWarning(park: ParkState, kind: keyof typeof RISK, member: MemberId): string {
-  const { warning, role } = RISK[kind]
-  const name = memberName(park, member)
-  if (warning.includes('{member}')) return warning.replaceAll('{member}', name)
-  const roleWord = { cover: 'Your cover', escort: 'Your escort', spotter: 'Your spotter' }[role]
-  return `${warning} ${roleWord}: ${name}.`
-}
-
-/** The first member not yet named in a risky act, else the first of the roster (r44). */
+/**
+ * The first member not yet named in a risky act, else the first of the roster (r44): the one the
+ * game sends on an errand, an inspection or the test ride. R37: the screens never say which.
+ */
 export function freeMember(park: ParkState, risk: RiskRecord): MemberId | null {
   const named = new Set(risk.acts.map((a) => a.member))
   return (park.detail.find((m) => !named.has(m.id)) ?? park.detail[0])?.id ?? null
 }
 
-const SEED_BUILDINGS: readonly BuildingKind[] = ['visitorCenter', 'lab']
+/** R34: the game places the visitor center and the lab; these are the player's. */
 const LATER_BUILDINGS = ['bunker', 'strongpoint'] as const
 
 const pricePerSide = (side: 3 | 4 | 5): number => {
@@ -278,9 +296,9 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   })
   const later = seed ? LATER_ONLY : null
   const out: PaletteEntry[] = []
-  for (const building of [...SEED_BUILDINGS, ...LATER_BUILDINGS]) {
-    const placed = park[building] !== null
-    const why = placed ? 'Already placed' : SEED_BUILDINGS.includes(building) === seed ? null : seed ? LATER_ONLY : 'Seed round only'
+  // R34: the visitor center and the lab stand from the start; the palette offers the two placed later.
+  for (const building of LATER_BUILDINGS) {
+    const why = park[building] !== null ? 'Already placed' : later
     out.push(entry({ tool: 'building', building }, 'buildings', PARTS[BUILDING_PART[building]].name, partCost(BUILDING_PART[building]), why))
   }
   const held = cursor.tool
@@ -294,7 +312,7 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
         `${spec.name} pen (${spec.builder.side}x${spec.builder.side})`,
         penPrice(species, errand),
         !seed || spec.builder.starter ? null : 'Not a starter: from Series A',
-        errand === null ? null : riskWarning(park, 'errand', errand),
+        errand === null ? null : RISK.errand.warning,
       ),
     )
   }
@@ -311,7 +329,7 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   out.push(entry({ tool: 'tunnel' }, 'security', `${PARTS.keeperTunnel.name} (per cell)`, partCost('keeperTunnel'), later))
   out.push(entry({ tool: 'remove' }, 'tools', 'Remove', 0, null))
   const cover = held.tool === 'inspectPen' ? held.cover : freeMember(park, risk)
-  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'tools', 'Inspect a pen', 0, later, riskWarning(park, 'inspect', cover)))
+  if (cover !== null) out.push(entry({ tool: 'inspectPen', cover }, 'tools', 'Inspect a pen', 0, later, RISK.inspect.warning))
   return out
 }
 
@@ -354,6 +372,25 @@ function placedAt(park: ParkState, cell: SiteCell): PlacedRef | null {
   if (tunnel) return { kind: 'tunnel', pen: tunnel.pen }
   const pen = penAt(park, cell)
   return pen ? { kind: 'pen', pen: pen.id } : null
+}
+
+const TERRAIN_NAME = { forest: 'Forest', ridge: 'Ridge', water: 'River' } as const
+
+/** What stands on `cell`, in a word or two, for the pointer's tip when no part is in hand. */
+export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): string | null {
+  const view = park.views.find((v) => v.cells.includes(cell))
+  if (view) return view.kind === 'deck' ? PARTS.deck.name : view.kind === 'glass' ? PARTS.glass.name : PARTS.platform.name
+  if (park.stations.includes(cell)) return PARTS.station.name
+  for (const building of ['visitorCenter', 'lab', ...LATER_BUILDINGS] as const) {
+    const corner = park[building]
+    if (corner !== null && buildingCells(building, corner).includes(cell)) return PARTS[BUILDING_PART[building]].name
+  }
+  const pen = penAt(park, cell)
+  // A pen is named on the map already: the tip speaks only when its predator is hungry.
+  if (pen) return allPenFacts(park, risk).get(pen.id)?.hungry ? `${SPECIES[pen.species].name}, hungry` : null
+  if (park.walk.includes(cell)) return PARTS.path.name
+  const terrain = park.terrain[cell]
+  return terrain === undefined || terrain === 'open' ? null : TERRAIN_NAME[terrain]
 }
 
 /** The command the held tool makes at the hovered cell, and the cells it covers; null when it has no target. */
@@ -515,14 +552,25 @@ const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 
 
 export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
 
+/** R33: the line a builder command answers with, when it has one: what an inspection found (r42). */
+export function resultLine(events: readonly GameEvent[]): string | null {
+  for (const e of events) {
+    if (e.kind === 'inspected') {
+      const said = e.defectFixed ? REACTION_LINES.inspectedDefect : REACTION_LINES.inspectedSound
+      return said.replace('{n}', String(Math.round((BONUS.sweetSpotThrill - 1) * 100)))
+    }
+  }
+  return null
+}
+
 /** Operations between days shows the builder for r56's rebuild. */
 export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: BuilderCursor, events: readonly GameEvent[]): BuilderView {
   const { park, risk } = state
   const round = roundOf(state)
   const ratings = ratingsPanel(park, risk, GATE_OF[round])
-  const named = new Set(risk.acts.map((a) => a.member))
   const demo = round === 'seed' ? demoOf(park, risk) : null
-  const advance = advanceOf(park, risk, round)
+  const checked = advanceOf(park, risk, round)
+  const advance = checked
   return {
     act: state.act,
     round,
@@ -540,8 +588,9 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     riskScore: riskScore(risk),
-    detail: park.detail.map((m) => ({ member: m.id, name: m.name, named: named.has(m.id) })),
+    escort: freeMember(park, risk),
     advice: builderAdvice(state, advance.refusals, demo),
+    hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),
     lighting: 'builderDay',
     sounds: soundsOf(events),
