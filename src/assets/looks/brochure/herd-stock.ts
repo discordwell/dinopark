@@ -244,3 +244,44 @@ export function animal(press: Press, spec: Animal) {
   model.setPose('idle',0)
   return model
 }
+
+// batchCopies handles ordinary meshes. Here each source leg is itself
+// instanced. Flatten both levels into one matrix array per joint type.
+// Pass detached copies of one species/look and keep them through disposal.
+export function flock(animals: AssetInstance[]) {
+  const root = new T.Group()
+  const rows: T.Mesh[][] = []
+  for (const a of animals) {
+    let part = 0
+    a.root.traverseVisible(n => {
+      if (n instanceof T.Mesh) (rows[part++] ??= []).push(n)
+    })
+  }
+  const matrix = new T.Matrix4()
+  const groups = rows.map(row => {
+    const first = row[0]!
+    const count = first instanceof T.InstancedMesh ? first.count : 1
+    const mesh = new T.InstancedMesh(first.geometry, first.material, row.length*count)
+    root.add(mesh)
+    return { row, mesh }
+  })
+  function update() {
+    for (const a of animals) a.root.updateMatrixWorld(true)
+    for (const { row, mesh } of groups) {
+      let slot = 0
+      for (const n of row) {
+        if (n instanceof T.InstancedMesh) {
+          for (let i=0;i<n.count;i++) {
+            n.getMatrixAt(i,matrix)
+            mesh.setMatrixAt(slot++,matrix.premultiply(n.matrixWorld))
+          }
+        } else mesh.setMatrixAt(slot++,n.matrixWorld)
+      }
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.boundingBox = null
+      mesh.computeBoundingSphere()
+    }
+  }
+  update()
+  return {root,update,dispose() { for (const {mesh} of groups) mesh.dispose() }}
+}
