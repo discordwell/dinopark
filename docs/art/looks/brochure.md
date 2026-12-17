@@ -368,7 +368,7 @@ The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,20
 
 Run `pnpm shots:look:<batch>` with each of `brochure`, `buildings`, `fx`, `herd`, `opening`, `pack`, `pens` and `world` in sequence. Use `look-<batch>.html?view=<name>` to inspect a plate. Left and right step the pose. Effects step 20 ms and accept `zoom=start` or `zoom=site`. The world sheet includes closer crops for props that occupy less than a pixel at the starting zoom. A proof may isolate a source or reduce power for a close-up, such as 48% station light inside the locker shot or just the seven stage lamps in the opening. These choices belong to the photograph. Use asset fixtures for the game.
 
-Save the whole `shots/look` directory before an edit. After reshooting, `node tools/diff-look.ts <saved-directory> [shots/look]` checks PNG bytes and, where necessary, compares decoded RGBA with ImageMagick. A difference returns nonzero.
+Save the whole `shots/look` directory before an edit. After reshooting, `node tools/diff-look.ts <saved-directory> [shots/look]` checks PNG bytes and, where necessary, compares decoded RGBA with ImageMagick. A difference returns nonzero. The [comparison record](brochure/verification.md) lists every changed plate, its cause and the before and after costs.
 
 The overview uses a two-cell-square hall and a 48 m pen. The 12 × 8 park shows a closed loop, three pens of one, two and three cells per side, forty guests and thirty trees. `pnpm shots:look:brochure` records one 960 × 540 frame at 1.14 s per view. Arrow keys step by 0.1 s. Counts include instances and passes. Pair sums both canvases. Shared RGBA8 textures including mip levels occupy 7,689,552 bytes by day and 1,376,256 at night, excluding framebuffers.
 
