@@ -31,3 +31,17 @@ export const guestFall: Fall = {
     arm:[-.26,0,.32], elbow:[.12,0,.06], hand:[.06,-.08,.08],
   },
 }
+
+// Collapse back onto one elbow. Keep the scarf visible above the lapels
+// as the chin falls and the nearer hand slips across the lap.
+export const founderFall: Fall = {
+  height:.195, hip:[-1.38,-.23,.12], chest:[.25,-.26,.70], head:[.55,.92,.10],
+  left:{
+    thigh:[-.22,-.43,-.29], bend:.16, boot:[.41,-.26,.06],
+    arm:[-.42,.14,-.67], elbow:[-.59,0,-.87], hand:[.16,.63,.03],
+  },
+  right:{
+    thigh:[-.545,.12,.32], bend:1.31, boot:[.72,.06,0],
+    arm:[-.14,-.49,.23], elbow:[-1.42,0,-.55], hand:[.30,-.47,-.32],
+  },
+}

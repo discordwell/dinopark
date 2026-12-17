@@ -1,4 +1,4 @@
-import { guestFall, type Fall } from '../people/falls.ts'
+import { guestFall, founderFall, type Fall } from '../people/falls.ts'
 import { dinnerJacket } from '../people/jacket.ts'
 import { serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
@@ -244,7 +244,7 @@ export function person(name: AssetName, w: Wardrobe) {
     const reachGrip=sleeveReach(), grip=new T.Vector3()
     const hatPoint=new T.Vector3(), hatTurn=new T.Quaternion()
     const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
-    const landing: Fall | undefined = guest ? guestFall : undefined
+    const landing: Fall | undefined = guest ? guestFall : founder ? founderFall : undefined
     const fall=keeper ? [.20,.56,-1.54] : founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
     const angles=new T.Euler(), turn=new T.Quaternion()
     function settle(bone:T.Bone, rotation: [number,number,number], amount:number, order:T.EulerOrder='XYZ') {
