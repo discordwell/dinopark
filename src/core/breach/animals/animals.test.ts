@@ -390,3 +390,15 @@ describe('causes (r87, R14)', () => {
     for (const h of r.hits) expect(h).toMatchObject({ cause: { kind: 'feeding', site: 'lab', view: null }, large: false })
   })
 })
+
+describe('hunting round a fence (r91)', () => {
+  it('r91: a striking headline walks round a fence it can see through and reaches you', () => {
+    const grid = [...level.grid]
+    for (let y = 8; y <= 12; y++) grid[cell(7, y)] = 'blocked'
+    const fence: Collider = { id: 'f', shape: { kind: 'box', min: { x: 7 * m, z: 8 * m }, max: { x: 8 * m, z: 13 * m } }, blocksMove: true, blocksSight: false }
+    const lvl: BreachLevel = { ...level, grid, geometry: { ...level.geometry, colliders: [fence] } }
+    const striking: HeadlineState = { strikeIndex: 0, walkedCells: 0, phase: 'striking', at: corridorPoint(9, 10), facing: 0, unseenFor: 0 }
+    const r = run(lvl, { headline: striking }, 60 * TICK_HZ)
+    expect(r.hits[0]).toEqual({ by: 'headline', cause: { kind: 'headline' }, large: true })
+  })
+})

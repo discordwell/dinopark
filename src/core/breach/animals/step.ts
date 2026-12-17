@@ -9,14 +9,13 @@ import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, Head
 import type { PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { FLARE, FODDER, HEADLINE, LARGE, REACH } from '../../data/animals.ts'
-import { TICK_SECONDS } from '../../data/scale.ts'
+import { SITE, TICK_SECONDS } from '../../data/scale.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
-import { findPath } from '../../geom/nav.ts'
 import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
-import { levelColliders, levelNav } from '../../../level/geometry.ts'
+import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, penCells, penCentre, speedOf } from './spawn.ts'
 
 type Hit = AnimalTickResult['hits'][number]
@@ -378,19 +377,62 @@ function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
 }
 
 /**
- * One tick's walk toward `to`: straight when nothing blocks the way, otherwise toward the next
- * waypoint of a path on the level's nav grid.
+ * One tick's walk toward `to`: straight when nothing blocks the way, otherwise toward the next site
+ * cell on the shortest route over open cells. The world nav grid's `findPath` costs about 30 ms a
+ * call at 1 m nav cells, too slow for every animal every tick; the site grid has 600 cells.
  */
 function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
   const gap = distance(from, to)
   if (gap <= EPSILON) return null
   const set = levelColliders(t.level)
   const blocked = raycast(set, from, sub(to, from), gap, (c) => c.blocksMove) !== null
-  const next = blocked ? (findPath(levelNav(t.level), from, to)?.[1] ?? to) : to
+  const next = blocked ? (nextCellToward(t.level, from, to) ?? to) : to
   const step = Math.min(speed * TICK_SECONDS, distance(from, next))
   const facing = yawTo(from, next)
   const at = moveCircle(set, from, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
   return { at, facing }
+}
+
+/** Cells an animal walks around: buildings, held pens, glass tunnels and blocked ground. */
+const CLOSED: readonly CellKind[] = ['blocked', 'station', 'strongpoint', 'bunker', 'heldPen', 'glass']
+
+/** The centre of the neighbour of `from`'s cell that starts the shortest open route to `to`'s cell, or null. */
+function nextCellToward(level: BreachLevel, from: Vec2, to: Vec2): Vec2 | null {
+  const m = level.cellWorldMetres
+  const start = cellOfWorld(from, m)
+  const goal = cellOfWorld(to, m)
+  if (start === null || goal === null || start === goal) return null
+  const steps = new Int32Array(level.grid.length).fill(-1)
+  steps[goal] = 0
+  const queue: number[] = [goal]
+  for (let head = 0; head < queue.length && steps[start] === -1; head++) {
+    const c = queue[head] as number
+    for (const n of siteNeighbours(c)) {
+      if (steps[n] !== -1) continue
+      const kind = level.grid[n]
+      if (n !== start && (kind === undefined || CLOSED.includes(kind))) continue
+      steps[n] = (steps[c] as number) + 1
+      queue.push(n)
+    }
+  }
+  if (steps[start] === -1) return null
+  let best: number | null = null
+  for (const n of siteNeighbours(start)) {
+    const d = steps[n] as number
+    if (d >= 0 && (best === null || d < (steps[best] as number))) best = n
+  }
+  return best === null ? null : cellCentreWorld(best as SiteCell, m)
+}
+
+function siteNeighbours(c: number): number[] {
+  const { width, height } = SITE
+  const x = c % width
+  const out: number[] = []
+  if (x > 0) out.push(c - 1)
+  if (x < width - 1) out.push(c + 1)
+  if (c >= width) out.push(c - width)
+  if (c < (height - 1) * width) out.push(c + width)
+  return out
 }
 
 function reaches(t: Tick, at: Vec2): boolean {
