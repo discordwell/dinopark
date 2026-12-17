@@ -125,17 +125,22 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(large.asset).toBe(assetSpec('animal.apex').name)
     expect(distance(eye, { x: large.at.x, z: large.at.z })).toBeLessThan(SET.pairMetres + 8)
     expect(last.view.lamps.some((l) => l.key === 'lamp:opening:pair' && l.on)).toBe(true)
-    // The bite is drawn after the view has turned far enough to show it.
+    // The bite is drawn after the view has turned far enough to show it, and before the turn ends: a
+    // player who takes the map at once has seen it.
     const bitten = outside.find((s) => keyed(s.view, 'opening:small')?.clip === 'death')
-    expect(bitten?.act.breach.opening!.view!.share ?? 1).toBeGreaterThan(SET.pairInViewShare - 0.05)
-    // Side on: the large one lunges across the view, the small one runs at you from beyond the bite.
+    expect(bitten?.act.breach.opening!.view!.share ?? 0).toBeGreaterThan(SET.biteShare - 0.05)
+    expect(bitten?.act.breach.opening!.view!.share ?? 1).toBeLessThan(1)
+    // Side on: the large one lunges across the view from one side, the small one runs in from the other.
     const flat = (e: EntityView | undefined) => ({ x: e!.at.x, z: e!.at.z })
     const bite = flat(keyed(bitten!.view, 'opening:small'))
     const toBite = normalize(sub(bite, eye))
     const lunging = outside.find((s) => keyed(s.view, 'opening:large')?.clip === 'run')!
     expect(Math.abs(dot(normalize(sub(bite, flat(keyed(lunging.view, 'opening:large')))), toBite))).toBeLessThan(0.35)
     expect(dot(forward(lunging.act.breach.player.yaw), toBite)).toBeGreaterThan(0)
-    expect(distance(eye, flat(keyed(outside[0]!.view, 'opening:small')))).toBeGreaterThan(distance(eye, bite) + 3)
+    const smallFrom = flat(keyed(outside[0]!.view, 'opening:small'))
+    expect(Math.abs(dot(normalize(sub(bite, smallFrom)), toBite))).toBeLessThan(0.35)
+    const sideOf = (p: { x: number; z: number }) => Math.sign(toBite.x * (p.z - eye.z) - toBite.z * (p.x - eye.x))
+    expect(sideOf(smallFrom)).toBe(-sideOf(flat(keyed(lunging.view, 'opening:large'))))
     // The large one faces where it bites.
     const largeAt = keyed(lunging.view, 'opening:large')!
     const facingDir = { x: Math.sin(largeAt.facing), z: Math.cos(largeAt.facing) }
@@ -178,6 +183,8 @@ describe('R51 the command center is the set', () => {
   test('nothing of the park stands inside the dome or the tunnel; the old bunker is gone', () => {
     const s = breachScenery(level, park)
     expect(s.entities.some((e) => e.asset === 'building.bunker' || e.asset === 'bunker.interior')).toBe(false)
+    // Nor its door's dressing, which stood ten metres out on the way to the pair and hid the small one.
+    expect(s.entities.filter((e) => e.key.startsWith('door:')).map((e) => e.key)).toEqual([])
     const inside = s.entities.filter((e) => {
       if (e.key.startsWith('opening:') || assetSpec(e.asset).size[1] * e.scale <= 0.1) return false
       const p = planPoint(level, { x: e.at.x, z: e.at.z })
