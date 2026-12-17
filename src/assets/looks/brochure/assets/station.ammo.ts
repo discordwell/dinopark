@@ -1,8 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, cream, glass, gold, ink, paper, red, sea, tile } from '../ink.ts'
-import { type } from '../buildings-stock.ts'
-import { stripe } from '../plates.ts'
-import { switchPose } from '../world-stock.ts'
+import { define, Cut, cream, glass, gold, ink, paper, red, sea, tile, lettering, stripe, switchPose } from '../kit.ts'
 
 export default define('station.ammo', (press) =>
   switchPose('open', 'closed', (closed) => {
@@ -12,7 +8,7 @@ export default define('station.ammo', (press) =>
     m.box(m.night ? sea : gold, 0, 0.937, 0, 1.2, 0.126, 0.79)
     m.panel(ink, 0, 0.937, 0.397, 0.92, 0.126)
     m.surface = tile.leaflet
-    type(m, 'AMMO', 0, 0.938, 0.4, 0.46, 0.085)
+    lettering(m, 'AMMO', 0, 0.938, 0.4, 0.46, 0.085)
     m.surface = tile.enamel
     for (const x of [-0.536, 0.536]) m.box(glass, x, 0.482, 0, 0.125, 0.901, 0.78)
     for (const y of [0.177, 0.498]) {
@@ -48,4 +44,5 @@ export default define('station.ammo', (press) =>
     m.shadowShape((c) => c.box(ink, 0, 0.5, 0, 1.2, 1, 0.8))
     return m
   }),
+  clip => clip === 'closed' ? [[0.538, 0.768, 0.4, -0.05]] : [[0, 0.839, 0.379, 0.28], [0.538, 0.768, 0.4, 0.05]],
 )

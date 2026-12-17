@@ -1,6 +1,5 @@
-import { define } from '../definition.ts'
-import { effect, flecks, kite } from '../fx-stock.ts'
-import { Cut, arc, gold, paper, red, tau, tile } from '../ink.ts'
+import { eventPower } from '../fixtures.ts'
+import { define, effect, flecks, kite, Cut, arc, gold, paper, red, tau, tile } from '../kit.ts'
 
 export default define('fx.flare-glow', (press) => {
   // The game puts the centre at 3 m and supplies the red lamp at 1 m.
@@ -75,4 +74,4 @@ export default define('fx.flare-glow', (press) => {
     sparks.pose(u)
     smoke.pose(u)
   })
-})
+}, () => [[0, -2, 0, eventPower.flare]])

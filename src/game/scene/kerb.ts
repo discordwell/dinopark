@@ -1,9 +1,11 @@
 /**
- * A pale kerb along every edge of the paving in the breach (R57: near the eye, the walk's edge must
- * separate from the lawn within the eye light's reach, so a player can follow the paving without
- * the map). The paving is laid as strips and squares (src/core/view/dressing.ts), full tiles with no
- * edge of their own; the kerb runs along each side of each, broken wherever the ground just beyond
- * it is paved too (a junction, a corner, a square). One merged mesh, lit by the night's model.
+ * A pale kerb along the edges of the service road in the breach (R57: near the eye, the paving's
+ * edge must separate from the lawn within the eye light's reach, so a player can follow it without
+ * the map). The walk's own tile (`ground.path`) now parts from the lawn by itself at night
+ * (art/consolidate), so only the road is kerbed. The paving is laid as strips and squares
+ * (src/core/view/dressing.ts); the kerb runs along each side of each road strip, broken wherever
+ * the ground just beyond it is paved too, a walk included (a junction, a corner, a square). One
+ * merged mesh, lit by the night's model.
  */
 import * as T from 'three'
 import type { EntityView } from '../../contract/view.ts'
@@ -17,9 +19,12 @@ export interface Paved {
   readonly halfX: number
   readonly halfZ: number
   readonly facing: number
+  /** Whether a kerb runs along its edges; every paved rectangle still opens the kerbs that meet it. */
+  readonly kerbed: boolean
 }
 
 const PAVING = new Set(['ground.path', 'ground.service-road'])
+const KERBED = new Set(['ground.service-road'])
 
 /** The paved rectangles among the scenery. */
 export function pavedRects(scenery: readonly EntityView[]): Paved[] {
@@ -27,7 +32,7 @@ export function pavedRects(scenery: readonly EntityView[]): Paved[] {
     .filter((e) => PAVING.has(e.asset))
     .map((e) => {
       const [w, , d] = assetSpec(e.asset).size
-      return { x: e.at.x, z: e.at.z, halfX: (e.length ?? w * e.scale) / 2, halfZ: (d * e.scale) / 2, facing: e.facing }
+      return { x: e.at.x, z: e.at.z, halfX: (e.length ?? w * e.scale) / 2, halfZ: (d * e.scale) / 2, facing: e.facing, kerbed: KERBED.has(e.asset) }
     })
 }
 
@@ -47,6 +52,7 @@ export function kerbRuns(rects: readonly Paved[]): [number, number, number, numb
   const runs: [number, number, number, number, number, number][] = []
   const probe = KERB.width + 0.2
   for (const r of rects) {
+    if (!r.kerbed) continue
     const c = Math.cos(r.facing)
     const s = Math.sin(r.facing)
     const world = (lx: number, lz: number): [number, number] => [r.x + lx * c + lz * s, r.z - lx * s + lz * c]
@@ -84,12 +90,14 @@ export function kerbRuns(rects: readonly Paved[]): [number, number, number, numb
   return runs
 }
 
-/** The kerb as one mesh over the whole level. */
-export function createKerb(scenery: readonly EntityView[]): T.Mesh {
+/** The kerb as one mesh over the whole level; none where the level has no road. */
+export function createKerb(scenery: readonly EntityView[]): T.Mesh | null {
+  const runs = kerbRuns(pavedRects(scenery))
+  if (runs.length === 0) return null
   const box = new T.BoxGeometry(1, 1, 1)
   const parts: T.BufferGeometry[] = []
   const m = new T.Matrix4()
-  for (const [x0, z0, x1, z1, nx, nz] of kerbRuns(pavedRects(scenery))) {
+  for (const [x0, z0, x1, z1, nx, nz] of runs) {
     const length = Math.hypot(x1 - x0, z1 - z0) + KERB.width
     const off = KERB.width / 2 - KERB.inset
     m.compose(

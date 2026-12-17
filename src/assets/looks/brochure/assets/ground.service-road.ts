@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, instance, paper, tile } from '../ink.ts'
-import { flat } from '../world-stock.ts'
+import { define, Cut, gold, instance, paper, tile, flat } from '../kit.ts'
 
 export default define('ground.service-road', (press) => {
   const m = new Cut(press)

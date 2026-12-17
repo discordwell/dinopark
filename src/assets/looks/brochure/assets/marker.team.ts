@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { mapFace, stamp } from '../fx-stock.ts'
-import { Cut, arc, gold, ink, instance, paper, tile } from '../ink.ts'
+import { define, mapFace, stamp, Cut, arc, gold, ink, instance, paper, tile } from '../kit.ts'
 
 // The star and pointed shoulders from the station, filled with Marsh's helmet blue.
 const shield = [

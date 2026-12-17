@@ -7,15 +7,15 @@
  */
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { Actor, ActorMode, AttentionState, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
-import type { ParkState, PenState } from '../../contract/park.ts'
+import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, HudView, LampView, MapGround, MapMarker, MapView, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
-import { MAP_FACE } from '../data/look.ts'
-import { FLARE } from '../data/animals.ts'
+import { MAP_FACE, WARNING } from '../data/look.ts'
+import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -23,7 +23,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { penNumber } from './builderView.ts'
+import { parkEntities, penNumber } from './builderView.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
@@ -269,7 +269,9 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     const at = lampSpot(layout, cell, m)
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour })
   }
+  // R60: a dark station is a refuge with no light of its own.
   for (const s of level.stations) {
+    if (s.dark) continue
     const c = centreOf(s.cell, m)
     lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour })
   }
@@ -288,7 +290,7 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
  * forest cells, walk lamps, viewing points with exhibit signs. Things that change in the breach
  * (relays, the strongpoint door, animals, people) are in `breachView`.
  */
-export function breachScenery(level: BreachLevel, park: ParkState): SceneryView {
+export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRecord): SceneryView {
   const m = level.cellWorldMetres
   const out: EntityView[] = [siteGround(m)]
   for (const c of level.geometry.colliders) {
@@ -338,7 +340,9 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   const kept = [...out.filter((e) => !standsOnTheSet(level, e)), ...openingScenery(level)]
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m) }
+  // R42, R56: the map in your hands is the builder's picture of this park.
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), ...(plan ? { plan } : {}) }
 }
 
 // ---------------------------------------------------------------- the breach: the frame
@@ -363,13 +367,34 @@ const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge'
 
 const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset)
 
-function actorEntity(a: Actor, seconds: number, attention: AttentionState, player: Vec2): EntityView {
+/** Seconds since this warning began, when the rules' clocks tell it (by sight or by its relay). */
+function warnedFor(att: ActorAttention): number | null {
+  if (att.state !== 'warning') return null
+  if (att.by === 'sight') return Math.max(0, att.noticed - HUNTER_SIGHT.warnSeconds)
+  if (att.by === 'relay') return Math.max(0, TRUCE.relayWarnSeconds - att.seconds)
+  return null
+}
+
+/** Modes in which a warned animal stands its ground: it stops what it was doing and watches you. */
+const STANDS: ReadonlySet<ActorMode> = new Set(['feeding', 'rest', 'alert'])
+
+function actorEntity(a: Actor, seconds: number, attention: ActorAttention | undefined, player: Vec2): EntityView {
   const asset = actorAsset(a)
-  const clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
+  let clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
-  const clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
-  // R54, R59: an animal that has noticed you (warning) keeps its eyes on you as it shadows you; no meter says so.
-  const facing = attention === 'warning' && a.mode !== 'dead' ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
+  let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
+  const warning = attention?.state === 'warning' && a.mode !== 'dead'
+  // R59, R61: a warned animal stops feeding and watches you; the large one bares its teeth as it warns. No meter says so.
+  if (warning && STANDS.has(a.mode)) {
+    const since = warnedFor(attention)
+    const roar = clipOf(asset, 'roar')
+    if (roar && since !== null && since < WARNING.roarSeconds) {
+      clip = roar
+      clipTime = since
+    } else clip = clipOf(asset, 'idle')
+  }
+  // R54, R59: an animal that has noticed you (warning) keeps its eyes on you as it shadows you.
+  const facing = warning ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
@@ -553,7 +578,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
 
-  for (const a of b.actors) entities.push(actorEntity(a, seconds, b.attention[a.id]?.state ?? 'ignoring', b.player.at))
+  for (const a of b.actors) entities.push(actorEntity(a, seconds, b.attention[a.id], b.player.at))
 
   const hl = b.headline
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker') {
@@ -654,12 +679,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
   } else entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }))
 
-  // The ammunition locker beside each station stands open while you are in its reach.
+  // The ammunition locker beside each station stands open while you are in its reach; a dark station's stays shut (R60: it gives nothing).
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near && !st.dark ? 'open' : 'closed', facing: Math.PI / 2 }))
   }
 
   const lamps: LampView[] = walkLamps(level, park).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))

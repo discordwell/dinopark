@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { effect, mapFace, stamp } from '../fx-stock.ts'
-import { Cut, arc, blue, gold, ink, paper, red, tile, type V } from '../ink.ts'
+import { define, effect, mapFace, stamp, Cut, arc, blue, gold, ink, paper, red, tile, type V } from '../kit.ts'
 
 export default define('fx.stun', (press) => {
   const m = new Cut(press)

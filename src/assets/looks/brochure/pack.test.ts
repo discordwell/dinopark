@@ -3,7 +3,7 @@ import { Box3, Matrix4, InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { shadowPass, lookStock } from './index.ts'
-import { compyPack } from './pack-stock.ts'
+import { batchPack } from './index.ts'
 
 function cost(root: Object3D) {
   let triangles = 0,
@@ -51,7 +51,7 @@ for (const look of ['builder', 'breach'] as const)
       })
     it('draws twenty compys with independent leg poses in seven calls', () => {
       const pack = Array.from({ length: 20 }, () => make('animal.compy'))
-      const batch = compyPack(pack)
+      const batch = batchPack(pack)
       pack.forEach((animal, i) => {
         animal.setPose(i % 2 ? 'walk' : 'eat', i * 0.113)
         animal.root.position.set(i - 10, 0, 1)

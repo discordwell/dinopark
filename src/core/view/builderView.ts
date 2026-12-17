@@ -9,7 +9,7 @@ import type { BuildingKind, BuildRound, BuilderCommand, PlacedRef, Refusal } fro
 import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
-import type { Gate } from '../../contract/ratings.ts'
+import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
@@ -26,6 +26,7 @@ import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/fo
 import { regulationOverlay } from '../park/regulation.ts'
 import { demoDay, gateReport } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
+import { valueChange } from '../ratings/valueChange.ts'
 import { createRng } from '../rng.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import { builderAdvice, introduced, pensOnWalk } from './advisor.ts'
@@ -636,11 +637,18 @@ function forecast(park: ParkState, risk: RiskRecord, command: BuilderCommand, ro
   return { valuationM: r.valuationM, thrill, fear: r.fear }
 }
 
+/** R66: what the command would do to the value, and why; null in the seed round, where the demo's thrill stands for value. */
+function valueOf(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): ValueChange | null {
+  if (round === 'seed') return null
+  const applied = applyCommand(park, risk, command, round)
+  return 'park' in applied ? valueChange(park, risk, command, applied.park, applied.risk) : null
+}
+
 function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): BuilderGhost | null {
   const at = commandAt(park, cursor)
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round) }
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round) }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,
@@ -650,7 +658,13 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
     refusals: check.refusals,
     command: at.command,
     after: null,
+    value: null,
   }
+}
+
+/** R66: the value against the gate, as one figure: the demo's Series A in the seed round, the IPO's valuation after. */
+export function gaugeOf(report: GateReport): ValueGauge {
+  return { valueM: report.valuationM, targetM: report.targetM, share: report.targetM > 0 ? Math.max(0, report.valuationM / report.targetM) : 0, gate: report.gate }
 }
 
 // ---------------------------------------------------------------- the walk, ratings and the main button
@@ -766,6 +780,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
     hungryLinks: hungryLinks(park, risk),
     ratings,
+    gauge: gaugeOf(ratings.gate),
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     riskScore: riskScore(risk),

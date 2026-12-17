@@ -1,6 +1,5 @@
-import { define } from '../definition.ts'
-import { Cut, arc, gold, ink, instance, paper, red, sea, tile } from '../ink.ts'
-import { banner } from '../plates.ts'
+import { walkLamp } from '../fixtures.ts'
+import { define, Cut, arc, gold, ink, instance, paper, red, sea, tile, banner } from '../kit.ts'
 
 export default define('prop.lamp', (press) => {
   const m = new Cut(press)
@@ -17,7 +16,7 @@ export default define('prop.lamp', (press) => {
   m.post(sea, 0, 6.69, 0, 0.85, 0.32, 0.21)
   m.post(red, 0, 6.89, 0, 0.13, 0.22, 0.071)
   m.box(gold, 0, 5.16, 0, 1.86, 0.095, 0.13)
-  m.label(banner, 0, 3.94, 0.15, 1.64, 2.39)
+  m.label(banner, 0, 3.94, 0.15, 1.64, 2.39, false, true)
   m.shadowShape((c) => {
     c.box(ink, 0, 3.1, 0, 0.24, 6.2, 0.24)
     c.panel(ink, 0, 3.94, 0, 1.64, 2.39)
@@ -32,4 +31,4 @@ export default define('prop.lamp', (press) => {
   return instance(root, { dead: 1, on: 1 }, (clip) => {
     bulb.visible = clip === 'on'
   })
-})
+}, clip => clip === 'dead' ? [] : [[...walkLamp]])

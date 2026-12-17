@@ -1,7 +1,26 @@
-import { define } from '../definition.ts'
-import { Cut, PI, arc, ink, glass, sea, mint, blue, paper, cream, red, gold, tile, type V } from '../ink.ts'
-import { course, light, states, type } from '../buildings-stock.ts'
-import { stripe } from '../plates.ts'
+import type { Light } from '../press.ts'
+import {
+  define,
+  Cut,
+  PI,
+  arc,
+  ink,
+  glass,
+  sea,
+  mint,
+  blue,
+  paper,
+  cream,
+  red,
+  gold,
+  tile,
+  type V,
+  course,
+  light,
+  switchPose,
+  lettering,
+  stripe,
+} from '../kit.ts'
 
 // The two long splits run all the way to the rear sill. Omit the skin itself so the
 // view from the hatch is sky through peeled ribs, not a black patch painted on glass.
@@ -118,7 +137,7 @@ function portal(m: Cut, broken: boolean) {
       m.surface = tile.enamelRed
       m.panel(red, 0, 0, 0.256, 6.74, 0.85)
       m.surface = tile.leaflet
-      type(m, 'COMMAND', 0, 0, 0.28, 5.26, 0.62)
+      lettering(m, 'COMMAND', 0, 0, 0.28, 5.26, 0.62)
       m.surface = tile.enamel
       for (const s of [-1, 1])
         for (let i = -1; i <= 1; i++) m.panel(gold, s * 2.96, 0.19 * i, 0.29, 0.5, 0.083)
@@ -163,7 +182,7 @@ function portal(m: Cut, broken: boolean) {
 }
 
 export default define('building.bunker', (press) =>
-  states('breached', (torn) => {
+  switchPose('closed', 'breached', (torn) => {
     const m = new Cut(press)
     // The map supplies the seat glow. Keep the pale perimeter uninterrupted.
     course(m, sea, 0, 0.11, 16, 16, 2.05)
@@ -221,4 +240,15 @@ export default define('building.bunker', (press) =>
     })
     return m
   }),
+  (clip) => {
+    const lights: Light[] = [
+      [-2.22, 2.32, -8.01, 2.46],
+      [2.22, 2.37, -8.01, -4.12],
+      [-6.96, 2.4, -6.96, -6],
+      [6.96, 2.4, -6.96, -6],
+    ]
+    if (clip === 'breached') lights.push([0, 2.2, -7.45, 1.52], [-0.57, 3.64, -4.4, -8])
+    else for (const point of lights) point[3] = Math.abs(point[3])
+    return lights
+  },
 )

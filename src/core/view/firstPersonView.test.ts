@@ -7,7 +7,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, HOLDS, PLAYER } from '../data/breach.ts'
-import { FLARE } from '../data/animals.ts'
+import { FLARE, HUNTER_SIGHT, TRUCE } from '../data/animals.ts'
+import { WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -246,10 +247,24 @@ describe('the truce on screen', () => {
     const b = act.breach
     const animal = { id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
     const toYou = Math.atan2(b.player.at.x - animal.at.x, b.player.at.z - animal.at.z)
-    const warned = breachView(withBreach({ actors: [animal], attention: [{ state: 'warning', seconds: 0, by: null, noticed: 0 }] }), [])
+    const warned = breachView(withBreach({ actors: [animal], attention: [{ state: 'warning', seconds: 0, by: null, noticed: 2 }] }), [])
     expect(keyed(warned, `actor:${animal.id}`)?.facing).toBeCloseTo(toYou)
     const ignoring = breachView(withBreach({ actors: [animal], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), [])
     expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
+  })
+
+  test('R59, R61: a warned hunter stops feeding and watches you; the large one bares its teeth once as it warns', () => {
+    const b = act.breach
+    const near = { x: b.player.at.x + 12, z: b.player.at.z }
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: near, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const clipOf = (actor: typeof raptor | typeof apex, attention: { state: 'warning' | 'ignoring'; seconds: number; by: 'sight' | 'relay' | null; noticed: number }) =>
+      keyed(breachView(withBreach({ actors: [actor], attention: [attention] }), []), `actor:${actor.id}`)
+    expect(clipOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })?.clip).toBe('eat')
+    expect(clipOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })?.clip).toBe('idle')
+    const apex = { ...raptor, kind: 'tyrannosaurus' as const, pack: null, mode: 'rest' as const }
+    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'roar', clipTime: 0.5 })
+    expect(clipOf(apex, { state: 'warning', seconds: TRUCE.relayWarnSeconds - WARNING.roarSeconds - 0.1, by: 'relay', noticed: 0 })?.clip).toBe('idle')
+    expect(clipOf(apex, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.3 })).toMatchObject({ clip: 'roar' })
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
@@ -276,5 +291,19 @@ describe("the pen's number", () => {
     for (const pen of park.pens) {
       expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
     }
+  })
+})
+
+describe('dark stations', () => {
+  test('R60: a dark station has no lamp and its locker stays shut beside you', () => {
+    const st = level.stations[0]!
+    const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
+    const beside = { ...act.breach.player, at: { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres } }
+    const v = breachView(withBreach({ player: beside }, dark), [])
+    expect(v.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
+    expect(keyed(v, `station:${st.cell}:ammo`)?.clip).toBe('closed')
+    const lit = breachView(withBreach({ player: beside }), [])
+    expect(lit.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
+    expect(keyed(lit, `station:${st.cell}:ammo`)?.clip).toBe('open')
   })
 })
