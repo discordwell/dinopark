@@ -88,16 +88,13 @@ export const FAR_LIGHTS = {
    * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
    */
   kinds: {
-    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, anywhere: false },
-    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false, anywhere: false },
-    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false, anywhere: false },
-    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false, anywhere: false },
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false },
     // R54, R59: an animal's eyes on you (FirstPersonView.glints): one frame pixel each at any distance, and they do not fade near the eye as a lamp's point gives way to its lamp.
-    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, anywhere: false },
-    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true, anywhere: false },
-    // R79: the strongpoint's light, unlike every other and seen from anywhere in the park: high over it,
-    // white, bigger than a lamp, slowly on and off; turn a full circle and you know where you are going.
-    goal: { red: false, pulse: false, blinkHz: 0.4, bigger: 2, eye: false, anywhere: true },
+    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true },
+    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
@@ -105,10 +102,64 @@ export const FAR_LIGHTS = {
   carried: {
     // The beacon's lantern (marker.relay): blinking red while its relay is dead, the thing to find; white once on.
     'marker.relay': { dead: [[...relayLens, 'relayDead']], on: [[...relayLens, 'relayOn']] },
-    // R79: over the strongpoint (20 m across, 16 high), above the trees of the park.
-    'building.strongpoint': { closed: [[0, 30, 0, 'goal']], open: [[0, 30, 0, 'goal']] },
   },
 } as const
+
+/**
+ * R88: a station with people in it and no power (R74) shows a hand-lamp moving behind its front
+ * shutters (src/game/scene/marks.ts), drawn as warm dashes in the shutters' gaps. `at` is the shutters'
+ * centre in the station's own frame (station.security's night form, its front shutters at x 0.85, z
+ * 1.84, 1.1 m tall from 1.54 m), `halfWidth` how far either side the lamp walks, once across and back
+ * in `sweepSeconds` with a `wander` share at `wanderRate` times the pace; it shows at full from `full`
+ * metres and fades out by `reach`; `gapsNear` dashes within FAR_LIGHTS.sizes[0][0] metres, `gapsFar`
+ * beyond; `value` its brightness, dimmed by up to `flicker` at `flickerHz`.
+ */
+export const HAND_LAMP = {
+  at: [0.85, 1.95, 1.9],
+  halfWidth: 1.4,
+  sweepSeconds: 9,
+  wander: 0.3,
+  wanderRate: 2.7,
+  full: 30,
+  reach: 60,
+  gapsNear: 3,
+  gapsFar: 2,
+  value: 0.55,
+  flicker: 0.35,
+  flickerHz: 9,
+  /** The lamp's colour as a LampView carries it, and as the mark's tint (warm, a torch's bulb, not the white of lit panes). */
+  colour: 0xffc27a,
+  tint: [1, 0.76, 0.48],
+} as const
+
+/**
+ * R87: a relay is quiet while held and loud when it comes on. Its hold shows on the box as `pips`
+ * marks stacked `pipsAbove` metres over its top (src/game/scene/marks.ts), lit one by one as the share
+ * fills, the next one blinking at `blinkHz` while it fills, seen up to `pipsReach` metres. When it comes
+ * on, Astra's horn on the box is the loudest sound in the night (`hornVolume`, placed at the box), and
+ * the lamps it feeds come on one after another away from you, `lampEverySeconds` apart in order of
+ * their distance from you (src/game/scene/wave.ts).
+ */
+export const RELAY_LOOK = {
+  pips: 6,
+  pipsAbove: 0.35,
+  blinkHz: 2,
+  pipsReach: 40,
+  /** Frame pixels between pips within FAR_LIGHTS.sizes[0][0] metres, and beyond. */
+  pipGapNear: 3,
+  pipGapFar: 2,
+  /** A pip not yet lit still shows, this dim, so the stack's height says how far there is to go. */
+  pipUnlit: 0.12,
+  hornVolume: 2.5,
+  lampEverySeconds: 0.35,
+} as const
+
+/**
+ * R39 at night: a command center the player built and did not sit in stands shut and dark (src/game/scene/night.ts):
+ * none of building.bunker's own lamps, only `shelter`, the dim bar over its front door (x, y, z in its
+ * own frame, +Z its front, and power), drawn as the kit's 'shelter' mark, seen from near only.
+ */
+export const CLOSED_CENTER = { shelter: [0, 2.9, 7.8, 0.47] } as const
 
 /**
  * The kerb along every edge of the paving at night (src/game/scene/kerb.ts), so the walk separates
@@ -117,6 +168,21 @@ export const FAR_LIGHTS = {
  * runs are laid in.
  */
 export const KERB = { height: 0.24, width: 0.4, inset: 0.04, colour: 0xf2efe6, step: 0.5 } as const
+
+/**
+ * R57: cat's eyes along the paving's edges (src/game/scene/kerb.ts reflectorPoints, drawn in marks.ts):
+ * one every `every` metres, `inset` metres inside the edge, `height` above the ground; each returns the
+ * eye's light as one frame pixel, full `value` out to `full` metres and gone by `reach`, so the walk
+ * reads thirty metres ahead with no lamp lit.
+ */
+export const REFLECTORS = { every: 3, inset: 0.3, height: 0.08, full: 12, reach: 32, value: 0.7 } as const
+
+/**
+ * R79: a relay's lead (src/game/scene/cable.ts), from the box's shoe (`shoe`, in the box's own frame,
+ * +Z toward the lamp) to the first lamp it powers, stopping `short` metres from the lamp's foot: a
+ * black run `width` by `height` metres, with pale collars `collar` metres long every `every` metres.
+ */
+export const CABLE = { shoe: [1.2, 0.085, 0.32], short: 0.25, width: 0.14, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 } } as const
 
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
 export const REFLECTIVE = { kerb: 2.4 } as const
@@ -137,8 +203,8 @@ export const NIGHT_LIGHTS = {
   muzzle: { power: 7, seconds: 0.08 },
   relayOn: { power: 12, seconds: 1.2 },
   alarm: { power: -5, hz: 0.6 },
-  /** A dead relay's lantern lights the top of its beacon red, blinking with its far point (FAR_LIGHTS.kinds.relayDead), within `within` metres. */
-  relayLantern: { power: -7, within: 40 },
+  /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
+  relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
 } as const
 
 /**
@@ -149,6 +215,7 @@ export const MOVING_REACH = {
   'prop.lamp': { on: 220, dead: 70 },
   'relay.box': 90,
   'station.ammo': 60,
+  'station.security': 60,
   'fence.electric': 130,
 } as const
 
@@ -156,10 +223,20 @@ export const MOVING_REACH = {
  * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
- * the player has walked `moveHintMetres`; the map's, if no relay is on `mapHintSeconds` into the
- * breach.
+ * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, facePixels: 40 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55 } as const
+
+/**
+ * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
+ * the eye turning over `turnSeconds` to put the animal that hit it (the rules' `by`; without one, the
+ * nearest attacking within `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height, the
+ * eye thrown back until its height fills `fill` of the frame (a large animal at arm's length is a wall);
+ * then the red beat (BREACH_HUD.deathRed at its height, the opening's catch red) fades over WAKE.redSeconds
+ * on the restart, while the rules hold your input.
+ */
+export const DEATH_BEAT = { turnSeconds: 0.3, reachMetres: 12, aimHeight: 0.5, fill: 0.6 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
@@ -213,8 +290,8 @@ export const TOP_DOWN = {
  * `circleGrowSeconds` from when the rules first show it.
  */
 export const MAP_FACE = {
-  /** R81: an animal warning you or coming for you within this many metres lowers the map, so you see it. */
-  lowerMetres: 12,
+  /** R81: metres the map and the hands drop while a warning has knocked the map down (the rules' MapState.knocked) and the key is still held. */
+  knockedDrop: 0.3,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
@@ -234,8 +311,19 @@ export const MAP_FACE = {
   stationRing: 1.2,
   goalRing: 1.5,
   ringGap: 0.45,
+  /** R88: the blot at the relay the man's route throws first, its radius in notes. */
+  relayMark: 0.45,
+  /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
+  rimShare: 0.6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
+  /**
+   * R56, the second stranger's night: the circle always shows this many site cells round you, one
+   * zoom every time it opens; the rules' closing circle says only when it shows.
+   */
+  circleCells: 3,
+  /** The stranger's F11: you, at the circle's centre, an arrow this share of the circle's radius from tail to tip, so the way you face reads at the night's print. */
+  arrowShare: 0.5,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',
@@ -266,6 +354,11 @@ export const HELD_DEPTH = { share: 0.02 } as const
 export const WARNING = {
   /** Seconds a shadowing animal's lifted foot takes to come down when it stops (docs/art/looks/brochure.md, Feet). */
   footDownSeconds: 0.12,
+  /**
+   * The night's second stranger heard the hiss at a third of the death's loudness and took it for the
+   * night's noise: a warning hiss within reach is among the loudest things in the night (the horn is 2.5).
+   */
+  hissVolume: 2,
   /** R55, R59: a warned animal hisses every this many seconds while it shadows you, each at its own moment. */
   hissEverySeconds: 2.4,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
@@ -318,3 +411,9 @@ export const EYES = {
     'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75, warn: [0, 4.58, 3.48, 0.92] },
   },
 } as const
+
+/**
+ * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
+ * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
+ */
+export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const

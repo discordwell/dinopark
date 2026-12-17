@@ -17,6 +17,8 @@ import { playOpening } from '../../testing/opening.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { startBreach } from './start.ts'
 import { reload } from './hits.ts'
+import { spawnActors } from './animals/spawn.ts'
+import { IGNORING } from './animals/step.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -64,6 +66,37 @@ describe('R42, R56: the map', () => {
     expect(down.breach.map).toMatchObject({ raisedSeconds: 0, circle: null })
     // A break starts the count again.
     expect(play(down, Math.round(MAP.circleAfterSeconds * TICK_HZ) - 3, raised).breach.map?.circle).toBeNull()
+  })
+
+  test('asked by look: the map says it has been held once after the opening, and not before', () => {
+    const act = actAt(corridorLevel(), 7, 10)
+    expect(act.breach.map?.heldOnce).toBeUndefined()
+    expect(play(act, 3).breach.map?.heldOnce).toBeUndefined()
+    const once = play(play(act, 2, raised), 3)
+    expect(once.breach.map?.heldOnce).toBe(true)
+  })
+
+  test('R81: a warning near you knocks the map down, and it stays down until you let go of the key', () => {
+    const level = corridorLevel()
+    const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+    const b = corridorBreachState(raptors)
+    const actors = spawnActors(raptors)
+    const pack = actors[0]!
+    const act: BreachAct = { ...actAt(raptors, 7, 10), breach: { ...b, actors, attention: actors.map(() => IGNORING), player: { ...b.player, at: { x: pack.at.x, z: pack.at.z + 8 } } } }
+    let a = act
+    let knockedAt = -1
+    for (let i = 0; i < 4 * TICK_HZ && knockedAt < 0; i++) {
+      const before = a.breach.attention.some((x) => x.state === 'warning')
+      a = play(a, 1, raised)
+      if (!before && a.breach.attention.some((x) => x.state === 'warning')) knockedAt = i
+    }
+    expect(knockedAt).toBeGreaterThan(0)
+    expect(a.breach.map?.raisedSeconds).toBe(0)
+    expect(a.breach.map?.knocked).toBe(true)
+    expect(play(a, 10, raised).breach.map?.raisedSeconds).toBe(0)
+    const again = play(play(a, 1), 2, raised)
+    expect(again.breach.map?.raisedSeconds).toBeGreaterThan(0)
+    expect(again.breach.map?.knocked).toBeUndefined()
   })
 
   test('a dead relay is noted when you first come within sight of it, not from farther', () => {

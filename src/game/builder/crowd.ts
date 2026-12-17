@@ -11,9 +11,15 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuestView } from '../../contract/view.ts'
 
+/** A person to draw: where on the ground (or at height `y`, a step or a rise), and, for a walk of the caller's own, its clip time. */
+export interface Walker extends GuestView {
+  readonly y?: number
+  readonly clipTime?: number
+}
+
 export interface Crowd {
   /** Shows `people` (at most `most` of them), walking, drawn `size` times life size. True when the batch was rebuilt. */
-  draw(people: readonly GuestView[], seconds: number, size: number): boolean
+  draw(people: readonly Walker[], seconds: number, size: number): boolean
   dispose(): void
 }
 
@@ -55,10 +61,10 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
       }
       shown.forEach((person, i) => {
         const { copy, phase } = copies[i]!
-        copy.root.position.set(person.x, 0, person.z)
+        copy.root.position.set(person.x, person.y ?? 0, person.z)
         copy.root.rotation.set(0, person.facing, 0)
         copy.root.scale.setScalar(size)
-        if (walks) copy.setPose('walk', seconds + phase)
+        if (walks) copy.setPose('walk', person.clipTime ?? seconds + phase)
       })
       batch?.update()
       return rebuilt

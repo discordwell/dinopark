@@ -8,12 +8,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
+import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellCentreWorld, memberId, penId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { soundsFor } from '../view/sounds.ts'
 
 const animals = vi.hoisted(() => ({
   queued: [] as AnimalTickResult['hits'][],
@@ -152,14 +153,27 @@ describe('stations (r83)', () => {
 })
 
 describe('the detail as lives (r84 to r87, R12)', () => {
-  it('r86, R12: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
+  it('r86, R12, R80: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
     const alone = startAct()
     expect(alone.breach.withYou).toEqual([])
     const walked = breachOf(play(alone, faceEast, () => false, 2 * TICK_HZ).state)
-    animals.queued = [[{ by: 'headline', cause: { kind: 'headline' }, large: true }]]
+    animals.queued = [[{ by: 'headline', at: { x: 3, z: 4 }, cause: { kind: 'headline' }, large: true }]]
     const hit = step(walked, IDLE_INPUT)
     const b = breachOf(hit.state).breach
-    expect(hit.events).toContainEqual({ kind: 'reloaded', at: 'door' })
+    // R80: the death names the animal and where it stood, so the view can turn you to it; the restart
+    // says whether you wake with a rifle, and none is heard by a player who has none.
+    expect(hit.events).toContainEqual(expect.objectContaining({ kind: 'hit', by: 'headline', at: { x: 3, z: 4 }, you: { at: walked.breach.player.at, yaw: walked.breach.player.yaw } }))
+    // Asked by look (R80's death beat): while the screen shows the death and its red beat, W does nothing.
+    const held = { ...IDLE_INPUT, moveZ: 1, yawDelta: 0.3 }
+    let waking = hit.state
+    for (let i = 0; i < Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ); i++) waking = step(breachOf(waking), held).state
+    expect(breachOf(waking).breach.player.at).toEqual(b.player.at)
+    expect(breachOf(waking).breach.player.yaw).toBe(b.player.yaw)
+    const awake = step(breachOf(step(breachOf(waking), held).state), held)
+    expect(breachOf(awake.state).breach.player.at).not.toEqual(b.player.at)
+    expect(hit.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: b.armed })
+    expect(soundsFor(hit.events.filter((e) => e.kind === 'reloaded').map((e) => ({ ...e, armed: false }))).map((c) => c.sound)).not.toContain('rifle.reload')
+    expect(soundsFor(hit.events.filter((e) => e.kind === 'reloaded').map((e) => ({ ...e, armed: true }))).map((c) => c.sound)).toContain('rifle.reload')
     expect(b.reloads).toBe(1)
     expect(b.player.at).toEqual(alone.breach.save.snapshot.player.at)
     expect(b.hits).toEqual([expect.objectContaining({ takenBy: 'player', died: true, cause: { kind: 'headline' } })])
@@ -167,7 +181,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
   })
 
   it('r84, r87: a member with you takes the hit, and the hit keeps its cause', () => {
-    animals.queued = [[{ by: actorId(4), cause: { kind: 'fence', pen: penId(1) }, large: false }]]
+    animals.queued = [[{ by: actorId(4), at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
     const met = startAct(level, { withYou: [memberId(0)] })
     const hit = step(met, IDLE_INPUT)
     const b = breachOf(hit.state).breach
@@ -230,12 +244,16 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(done.events).toContainEqual({ kind: 'doorOpen' })
   })
 
-  it('R19: letting go of use keeps the relay\'s progress', () => {
+  it('R19, R87: letting go of use keeps the relay\'s progress, running down slowly', () => {
     const there = toRelay(startAct())
     const half = breachOf(play(there, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ).state)
     const let_go = breachOf(play(half, () => IDLE_INPUT, () => false, 1).state)
     expect(let_go.breach.holding).toBeNull()
-    const rest = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ)
+    expect(let_go.breach.relayProgress[0]).toBeCloseTo(HOLDS.relaySeconds / 2 - HOLDS.relayFadePerSecond / TICK_HZ, 9)
+    // The one tick let go costs a fifth of a tick to hold again, so one more tick of holding.
+    const short = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ)
+    expect(breachOf(short.state).breach.relaysOn).toEqual([false])
+    const rest = play(breachOf(short.state), () => hold, () => false, 1)
     expect(breachOf(rest.state).breach.relaysOn).toEqual([true])
   })
 
@@ -286,7 +304,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
 
   it('r94: the card counts every death against the share and names each member fate', () => {
     const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true], withYou: [memberId(0)] }), 14, 10)
-    animals.queued = [[{ by: 'headline', cause: { kind: 'headline' }, large: true }]]
+    animals.queued = [[{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }]]
     const { state } = play(before, (a) => (a.breach.phase === 'atStrongpoint' ? { ...IDLE_INPUT, choose: 'escape' } : faceEast(a)), () => false, 10 * TICK_HZ)
     if (state.act !== 'ending') throw new Error('did not end')
     // Okafor takes the hit on roll 0.81 against 0.85 and dies.

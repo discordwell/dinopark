@@ -81,7 +81,8 @@ export const COMPANION = {
   watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
   responders: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus', 'stegosaurus', 'triceratops', 'diplodocus'],
   fanDegrees: 15,
-  stepInMetres: 1,
+  /** 3.5 (was 1, asked by look 2026-12-17 15:40Z): where a standing player sees the body in the frame. */
+  stepInMetres: 3.5,
   fallOnSeconds: 4,
   warnSeconds: 6,
   breakSeconds: 12,
@@ -96,6 +97,16 @@ export const COMPANION = {
 } as const
 
 /**
+ * R80 (asked by look 2026-12-17 15:05Z): after a death the screen holds the last sight for
+ * `holdSeconds`, turned to the animal, then a red beat of `redSeconds` over the restart. For both the
+ * rules ignore move, look and use, and no pack or large animal comes for you, as in the door's grace.
+ */
+export const WAKE = {
+  holdSeconds: 1.1,
+  redSeconds: 0.6,
+} as const
+
+/**
  * R42, R56: the map. Held up without a break for `circleAfterSeconds`, a circle `circleStartMetres`
  * across shows round you and closes to `circleEndMetres` over `circleCloseSeconds`. A note is made
  * the first time a changed place is within sight: within `noteCells` of its cell centre with nothing
@@ -103,12 +114,18 @@ export const COMPANION = {
  * building you stand beside, though its own walls hide its centre).
  */
 export const MAP = {
-  circleAfterSeconds: 3,
+  /** 1.5 (was 3, asked by look 2026-12-17 15:40Z, the stranger's F11: a stranger let go before it came). */
+  circleAfterSeconds: 1.5,
   circleCloseSeconds: 2,
   circleStartMetres: 120,
   circleEndMetres: 24,
   noteCells: 2,
   besideCells: 1,
+  /**
+   * R81 (2026-12-17): "with the map up the player still hears, and a warning within reach lowers the
+   * map": an animal this near that begins to warn knocks the map down until you let go of the key.
+   */
+  warningLowersMetres: 36,
 } as const
 
 /** r80, R53: you walk slower than every animal that hunts (the slowest, the T. rex, runs 5 m/s). */
@@ -121,6 +138,11 @@ export const PLAYER = {
   radius: 0.35,
   eyeHeight: 1.65,
   useRangeMetres: 3,
+  /**
+   * R87 (asked by look from the stranger's night, 2026-12-17: "HOLD E" showed with the box behind you):
+   * a relay is in reach only with its box within this many degrees of where you look.
+   */
+  useFacingDegrees: 60,
   sprintRecoverPerSecond: 1,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
@@ -161,6 +183,13 @@ export const HOLDS = {
    * for the woken packs to arrive and force you off it once or twice, not long enough to be the level.
    */
   relaySeconds: 45,
+  /**
+   * R87 (2026-12-17): "Letting go keeps what was held; it runs down slowly, not at once." Seconds of a
+   * relay's progress lost for each second nobody holds it (a 20 s hold is gone in 400 s). (Tried 0.2:
+   * a player walking off the companion clock at a watched relay, hold 2.5 s and step off 4.5, lost
+   * half of each hold, and section 9's relay 0 took 325 s with its detail.)
+   */
+  relayFadePerSecond: 0.05,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,

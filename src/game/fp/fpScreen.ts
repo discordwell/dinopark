@@ -15,10 +15,15 @@ import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
-import { createMovingLights, createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
-import { createKerb } from '../scene/kerb.ts'
-import { createFarPoints, eyePoints, farLights } from '../scene/points.ts'
+import { createMovingLights, createNightAir, createNightLight, entityLights, type NightAir } from '../scene/night.ts'
+import { createMarks, tagged } from '../scene/marks.ts'
+import { createKerb, reflectorPoints } from '../scene/kerb.ts'
+import { createCables } from '../scene/cable.ts'
+import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
+import { createLampWave } from '../scene/wave.ts'
+import { arrivalScenery } from '../scene/arrival.ts'
+import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
 import { createMapFace } from './mapFace.ts'
@@ -47,22 +52,37 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // the assets as they are.
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
+  // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
+  const stillViews = breach ? [...scenery.entities, ...arrivalScenery(scenery.entities)] : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
-  const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
+  const night = printer ? createNightLight(printer.viewport, stillViews) : null
+  // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts), the eyes on you points of their own.
+  const marks = printer ? createMarks(printer) : null
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   const eyes = printer ? createFarPoints(printer.viewport, printer.depth, 'over') : null
   const movingLights = createMovingLights()
+  // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
+  const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
+  const movingMarks = createMovingLights((asset) => !asset.startsWith('animal.') && !asset.startsWith('person.') && !asset.startsWith('fp.') && !asset.startsWith('fx.'))
   if (points && printer) printer.over.add(points.object)
   if (eyes && printer) printer.over.add(eyes.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
-  still.sync(scenery.entities)
+  still.sync(stillViews)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
     sceneryGroup.add(kerb)
   }
+  // R79: each relay's lead from its box to the first lamp it powers.
+  const cables = night ? createCables(scenery.cables ?? []) : null
+  if (cables && night) {
+    night.apply(cables, 'cable')
+    sceneryGroup.add(cables)
+  }
+  // R57: the cat's eyes along the paving's edges, found once.
+  const reflectors = night ? reflectorPoints(scenery.entities) : []
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
@@ -100,14 +120,20 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   ;(window as unknown as { __fpHeard?: unknown }).__fpHeard = () => heard.splice(0)
   const rig = createFirstPersonRig(camera)
   const hud = createHud(overlay, host)
+  // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
+  const death = createDeathBeat()
+  // R87: the lamps a relay feeds come on one after another away from you (wave.ts).
+  const wave = createLampWave()
 
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
 
   return {
-    draw(view, frameSeconds) {
+    draw(live, frameSeconds) {
       time += frameSeconds
+      const dying = death.frame(wave(live, time), frameSeconds)
+      const view = dying.view
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
@@ -139,17 +165,21 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
       if (night) hideFarMoving(movingGroup, camera.position)
 
-      const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
+      // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
+      const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
         const carriedNow = movingLights(view.entities)
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
-        points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
+        const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
+        const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors })
+        points?.set(flarePoints(view.lamps), time)
         eyes?.set(eyePoints(view.glints), time)
       }
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
-      hud.draw(view, frameSeconds)
-      heard.push(...view.sounds.map((s) => ({ ...s, time })))
-      for (const m of view.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
+      hud.draw(view, frameSeconds, dying.red)
+      heard.push(...live.sounds.map((s) => ({ ...s, time })))
+      for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },
     dispose() {
       hud.dispose()
@@ -160,6 +190,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         kerb.geometry.dispose()
         ;(kerb.material as T.Material).dispose()
       }
+      if (cables) {
+        cables.removeFromParent()
+        cables.traverse((o) => {
+          if (!(o instanceof T.Mesh)) return
+          o.geometry.dispose()
+          ;(o.material as T.Material).dispose()
+        })
+      }
       moving.dispose()
       held.dispose()
       overWorld.dispose()
@@ -169,6 +207,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()
       night?.dispose()
+      marks?.dispose()
       points?.object.removeFromParent()
       points?.dispose()
       eyes?.object.removeFromParent()

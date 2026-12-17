@@ -55,6 +55,8 @@ interface Summary {
   readonly deathCauses: readonly string[]
   readonly causedDeaths: number
   readonly ending: string | null
+  /** R13, r92: the strongpoint offered contain (the IPO at or over the contain line). */
+  readonly containOffered: boolean
   readonly share: number | null
   readonly counts: Readonly<Record<string, number>>
   readonly tail: readonly string[]
@@ -93,6 +95,7 @@ function summarise(persona: Persona, profile: BreachProfile, seed: number, befor
     // R14: a death carries a cause when its hit names the builder choice behind it.
     causedDeaths: deaths.filter((h) => h.cause !== null).length,
     ending: final.act === 'ending' ? final.card.ending : null,
+    containOffered: level?.ending.containOffered ?? false,
     share: final.act === 'ending' ? final.card.sharePercent : null,
     counts: run.counts,
     tail: run.ended ? [] : run.log.slice(-8),
@@ -158,6 +161,16 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   console.log(`companion (R55, R62): warnings ${counts('companionWarning')} (runs with one or more: ${breached.filter((r) => (r.counts.companionWarning ?? 0) > 0).length}), breaks ${counts('companionBreak')}, member deaths ${counts('companionMemberDeath')} (hits survived ${counts('companionMemberHit')}), player deaths ${counts('companionPlayerDeath')}, over ${breached.length} runs`)
   console.log(`truce (R54): broken ${f1(Object.values(breaks).reduce((a, b) => a + b, 0) / Math.max(1, breached.length))} times a run (a pack or animal each), by ${JSON.stringify(breaks)}`)
   console.log(`player deaths a run: ${per((r) => r.playerDeaths)}; member deaths a run: ${per((r) => r.memberDeaths)}`)
+  // R81: every player death by an animal had its warning shown for the time first.
+  console.log(`player deaths warned first (R81): ${counts('deathWarned:yes')} warned, ${counts('deathWarned:no')} not, ${counts('deathWarned:headline')} by the headline's strike (heard by its call)`)
+  // Step 8 (round five): does doing well at the first part decide the choice, how often each persona gets it, and how long each ending takes.
+  const offered = breached.filter((r) => r.containOffered)
+  const ipoOf = (rs: readonly Summary[]): string => `$${median(rs.flatMap((r) => (r.ipoM === null ? [] : [r.ipoM]))).toFixed(0)}M`
+  const minutesOf = (ending: string): string => {
+    const ms = ended.filter((r) => r.ending === ending).map((r) => r.breachMinutes)
+    return ms.length === 0 ? '-' : `median ${f1(median(ms))}, p90 ${f1(quantile(ms, 0.9))} (${ms.length})`
+  }
+  console.log(`contain (r92, step 8): offered on ${offered.length} of ${breached.length} (${pct(offered.length, breached.length)}; IPO median offered ${ipoOf(offered)}, not offered ${ipoOf(breached.filter((r) => !r.containOffered))}); taken ${offered.filter((r) => r.ending === 'contain').length} of ${offered.length}; minutes to contain ${minutesOf('contain')}, to escape ${minutesOf('escape')}`)
   console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
   console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
   console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips (R65) ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs (from a strike ${counts('underground:strike')}, round a hunter's ground or on the way ${counts('underground:quiet')}; parks with a tunnel ${breached.filter((r) => r.tunnels > 0).length}); median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
