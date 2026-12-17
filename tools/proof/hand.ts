@@ -3,9 +3,10 @@
 // as a person would, from the picture alone.
 //
 //   node tools/proof/hand.ts <url> [outDir] [port]      (then, from another shell)
-//   curl 'localhost:47811/?op=shot'                      saves outDir/NNN.png, prints its path
+//   curl 'localhost:47811/?op=shot'                      saves outDir/NNN.jpg, prints its path
 //   curl 'localhost:47811/?op=click&x=640&y=400'         ops: click dbl move down up wheel drag key
-//                                                         keydown keyup type wait shot close
+//                                                         keydown keyup type wait shot reload close
+//   curl 'localhost:47811/?op=goto&u=?state=ops.json'    goto opens a URL relative to the first one
 import { createServer } from 'node:http'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -49,9 +50,12 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
     case 'keyup': await k.up(q.get('k') ?? ''); break
     case 'type': await k.type(q.get('t') ?? ''); break
     case 'wait': await page.waitForTimeout(n('ms')); break
+    case 'reload': await page.reload(); break
+    case 'goto': await page.goto(new URL(q.get('u') ?? '', url).href); break
     case 'shot': {
-      const file = join(out, `${String(++shots).padStart(3, '0')}${q.get('name') ? `-${q.get('name')}` : ''}.png`)
-      await page.screenshot({ path: file })
+      // JPEG: a software-drawn frame on a busy machine is slow enough without a PNG encode after it.
+      const file = join(out, `${String(++shots).padStart(3, '0')}${q.get('name') ? `-${q.get('name')}` : ''}.jpg`)
+      await page.screenshot({ path: file, type: 'jpeg', quality: 80 })
       return file
     }
     case 'close':
