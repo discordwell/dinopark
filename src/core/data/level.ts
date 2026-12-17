@@ -10,6 +10,8 @@ export const LEVEL = {
   /** World metres per nav cell and the agent the nav grid is built for [contract J]. */
   navCellSize: 1,
   agentRadius: 0.4,
+  /** How many member-death rolls the generator draws for the runtime (cycled if a run uses more). */
+  memberRollDraws: 32,
 } as const
 
 /**

@@ -5,17 +5,18 @@
  */
 import type { RiskActKind } from '../../contract/park.ts'
 
-export const RISK: Readonly<Record<RiskActKind, { readonly points: number; readonly role: string; readonly warning: string }>> = {
-  inspect: { points: 8, role: 'cover', warning: 'Entering an active pen is dangerous. {member} will cover you from the gate.' },
-  errand: { points: 8, role: 'escort', warning: 'Escorting a live delivery is dangerous. {member} will ride with the animal.' },
-  testRide: { points: 10, role: 'spotter', warning: 'Standing on the feeding deck during a run is dangerous. {member} will spot for you.' },
+/** Section 7: what the game says before each risky act; `{member}` is the member it names (r44). */
+export const RISK: Readonly<Record<RiskActKind, { readonly points: number; readonly role: 'cover' | 'escort' | 'spotter'; readonly warning: string }>> = {
+  inspect: { points: 8, role: 'cover', warning: 'Entering an active pen is dangerous. Your detail advises against it.' },
+  errand: { points: 8, role: 'escort', warning: 'Escort duty takes {member} off the rota. Moving a live animal is dangerous.' },
+  testRide: { points: 10, role: 'spotter', warning: 'Standing on the deck during a live run is dangerous. Investors will love it.' },
 }
 
 /** r5: the warning on the demo walk. */
 export const DEMO_WALK_WARNING = 'Entering an active pen is dangerous.'
 
-/** r3: six named members in roster order; the first is the companion (r62). */
-export const ROSTER: readonly string[] = ['Reyes', 'Okafor', 'Dana', 'Marsh', 'Ilse', 'Tomas']
+/** r3 and section 9: six named members in roster order; the first uninjured one is the companion (r62). */
+export const ROSTER: readonly string[] = ['Okafor', 'Reyes', 'Dana', 'Marsh', 'Abara', 'Lindqvist']
 
 /** r17, r42 */
 export const DEFECTS = {

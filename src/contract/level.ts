@@ -1,8 +1,8 @@
 /**
  * BreachLevel: the contract between the two halves (docs/design/01-mechanics.md sections 2.9 to
  * 2.12 and 10). `generateBreachLevel(park, risk, seed)` in src/level builds it from the park and
- * the risk record alone, and resolves every random draw into it: tie rolls, the cull and the
- * strike distances. The breach runtime then draws only member-death rolls.
+ * the risk record alone, and resolves every random draw into it: tie rolls, the cull, the strike
+ * distances and the member-death rolls. The breach runtime draws nothing.
  *
  * Two layers. The cell layer (`grid`, relays, packs, the tour) is the paper level the rules and the
  * simulation speak about, in site cells. The world layer (`geometry`) is the same level in world
@@ -22,8 +22,8 @@ export type Cause =
   | { readonly kind: 'fence'; readonly pen: PenId }
   /** Loose because it was stunned in operations (r72). */
   | { readonly kind: 'stun'; readonly pen: PenId; readonly day: number }
-  /** A fodder pack: from the lab hatchery, the IPO crowd, a loose exhibit, or an operations incident (r78, r79). */
-  | { readonly kind: 'feeding'; readonly site: 'lab' | 'crowd' | 'exhibit' | 'incident'; readonly view: ViewId | null }
+  /** A fodder pack from the lab hatchery, the IPO crowd or an operations incident (r78, r79). A loose exhibit's own packs carry its fence or stun cause. */
+  | { readonly kind: 'feeding'; readonly site: 'lab' | 'crowd' | 'incident'; readonly view: ViewId | null }
   /** A hunting pack drawn by risk (r78). */
   | { readonly kind: 'scatter' }
 
@@ -100,6 +100,12 @@ export interface BreachLevel {
   readonly packs: readonly LevelPack[]
   /** r89: cells of walking before each strike, drawn in order; the runtime uses them in turn. */
   readonly strikeDistances: readonly number[]
+  /**
+   * r84: the member-death rolls in [0, 1), in the order members take hits; the n-th member hit of
+   * the breach uses entry n (cycling). Section 10 keeps a stream in the snapshot instead; drawing
+   * them here keeps the runtime free of random state and lets a test inject them (section 9).
+   */
+  readonly memberRolls: readonly number[]
   readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[] }[]
   readonly detail: {
     readonly injured: readonly MemberId[]

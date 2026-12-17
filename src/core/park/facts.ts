@@ -100,7 +100,7 @@ const touches = (cell: SiteCell, cells: readonly SiteCell[]): boolean => neighbo
 
 /**
  * r18: the walk is joined (each cell touches the one before), leaves from and returns to the
- * visitor center, and reaches every view. Stops are in the order the walk first reaches them.
+ * visitor center, and reaches every stop in the order the player set.
  */
 export function walkCheck(park: ParkState): WalkCheck {
   const refusals: Refusal[] = []
@@ -115,19 +115,33 @@ export function walkCheck(park: ParkState): WalkCheck {
   const first = walk[0]
   const last = walk[walk.length - 1]
   if (first !== undefined && last !== undefined && vc.length > 0 && (!touches(first, vc) || !touches(last, vc))) refusals.push({ code: 'walkNotClosed' })
-  const index = new Map<SiteCell, number>()
-  walk.forEach((cell, i) => {
-    if (!index.has(cell)) index.set(cell, i)
-  })
+  // r18: each stop's moment is the first time the walk reaches it after the previous stop's moment.
   const stops: { view: ViewId; at: number }[] = []
-  for (const view of park.views) {
-    const at = Math.min(...view.cells.map((c) => index.get(c) ?? Infinity))
-    if (at === Infinity) refusals.push({ code: 'notOnWalk', cell: view.cells[0] as SiteCell })
-    else stops.push({ view: view.id, at })
+  let from = 0
+  for (const id of park.stops) {
+    const view = park.views.find((v) => v.id === id)
+    if (!view) continue
+    const cells = new Set(view.cells)
+    let at = -1
+    for (let i = from; i < walk.length; i++) {
+      if (cells.has(walk[i] as SiteCell)) {
+        at = i
+        break
+      }
+    }
+    if (at < 0) {
+      refusals.push({ code: 'stopNotReached', view: id })
+      continue
+    }
+    stops.push({ view: id, at })
+    // A glass tunnel's moment spans its cells; the next stop comes after its last cell on the walk.
+    while (at + 1 < walk.length && cells.has(walk[at + 1] as SiteCell)) at++
+    from = at + 1
   }
+  for (const view of park.views) if (!park.stops.includes(view.id)) refusals.push({ code: 'stopNotReached', view: view.id })
   const [head, ...rest] = refusals
   if (head) return { ok: false, refusals: [head, ...rest] }
-  return { ok: true, stops: stops.sort((a, b) => a.at - b.at || a.view - b.view) }
+  return { ok: true, stops }
 }
 
 /**
@@ -160,13 +174,16 @@ export function serviceRoads(park: ParkState): Map<SiteCell, SiteCell[]> {
           reached = n
           break
         }
-        if (park.terrain[n] === 'water' || (taken.has(n) && !own.has(n))) continue
+        // Roads pass through stations (section 8's maps run the bunker's road through one).
+        if (park.terrain[n] === 'water' || (taken.has(n) && taken.get(n) !== 'station' && !own.has(n))) continue
         from.set(n, cell)
         queue.push(n)
       }
     }
     const road: SiteCell[] = []
-    for (let c = reached === null ? null : from.get(reached) ?? null; c !== null && !own.has(c); c = from.get(c) ?? null) road.push(c)
+    for (let c = reached === null ? null : from.get(reached) ?? null; c !== null && !own.has(c); c = from.get(c) ?? null) {
+      if (taken.get(c) !== 'station') road.push(c)
+    }
     roads.set(key, road.reverse())
   }
   return roads

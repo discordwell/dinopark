@@ -26,6 +26,8 @@ export type BuilderCommand =
   | { readonly kind: 'extendWalk'; readonly cells: readonly SiteCell[] }
   /** Take this many cells off the end of the walk. */
   | { readonly kind: 'trimWalk'; readonly count: number }
+  /** r18: the order of the viewing points, a permutation of `park.stops`. A new view is appended last. */
+  | { readonly kind: 'orderStops'; readonly stops: readonly ViewId[] }
   /** r20, r21: a platform or deck on a walk cell, facing one pen. */
   | { readonly kind: 'placeView'; readonly view: 'platform' | 'deck'; readonly pen: PenId; readonly cell: SiteCell }
   /** r19, r22: a glass tunnel through one pen; extends the walk through these cells. */
@@ -61,6 +63,9 @@ export type Refusal =
   | { readonly code: 'notOnWalk'; readonly cell: SiteCell }
   | { readonly code: 'walkNotJoined'; readonly at: SiteCell }
   | { readonly code: 'walkNotClosed' }
+  /** r18: the walk does not reach this stop after the one before it. */
+  | { readonly code: 'stopNotReached'; readonly view: ViewId }
+  | { readonly code: 'notAPermutation'; readonly stops: readonly ViewId[] }
   /** r20: farther than gap 2 (or 3 from a ridge). */
   | { readonly code: 'cannotSeePen'; readonly cell: SiteCell; readonly pen: PenId }
   /** r21 */
@@ -105,7 +110,7 @@ export interface RegulationOverlay {
 export type WalkCheck =
   | {
       readonly ok: true
-      /** Each view with the index in `park.walk` where the walk first reaches it, in walk order. */
+      /** Each stop in `park.stops` order, with the index in `park.walk` of its moment. */
       readonly stops: readonly { readonly view: ViewId; readonly at: number }[]
     }
   | { readonly ok: false; readonly refusals: readonly [Refusal, ...Refusal[]] }

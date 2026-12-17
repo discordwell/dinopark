@@ -123,6 +123,12 @@ export interface ParkState {
   readonly views: readonly ViewState[]
   /** Ordered, visitor center to visitor center; may repeat cells; each distinct cell is paid once (r18). */
   readonly walk: readonly SiteCell[]
+  /**
+   * r18: the order the player sets for the viewing points. Section 10 leaves it implicit; it is
+   * stored because a walk that reuses its path passes a view more than once. A view's moment is the
+   * first time the walk reaches it after the previous stop's moment (`walkCheck`).
+   */
+  readonly stops: readonly ViewId[]
   readonly keeperTunnels: readonly KeeperTunnel[]
   readonly operations: OperationsRecord | null
   readonly ipo: IpoRecord | null
