@@ -20,7 +20,7 @@ function trace(m: Cut, side: number) {
     m.panel(low, 0, -0.016, 0.021, 0.69, 0.014)
     m.panel(low, 0, -0.016, 0.021, 0.014, 0.352)
     m.at([0, -0.016, 0.027], 0, () => {
-      for (const r of [0.091, 0.16]) m.lathe(high, [[0, r, r], [0, r - 0.016, r - 0.016]], 16, false)
+      for (const r of [0.091, 0.16]) m.lathe(high, [[0, r, r], [0, r - 0.026, r - 0.026]], 16, false)
     }, 1, 0, PI / 2)
     m.tri(high, [0, -0.016, 0.029], [0.125, 0.087, 0.029], [0.078, 0.123, 0.029])
     for (const s of [-1, 1]) {
@@ -28,10 +28,11 @@ function trace(m: Cut, side: number) {
       for (let i = 0; i < 4; i++) m.panel(i === 1 ? high : low, s * 0.304, 0.113 - 0.076 * i, 0.025, 0.091, 0.03)
     }
   } else {
-    for (const [i, width] of [0.46, 0.31, 0.55, 0.4].entries()) {
+    for (const [i, width] of [0.29, 0.13, 0.21, 0.094].entries()) {
       const y = 0.099 - i * 0.08
       m.panel(gold, -0.318, y, 0.021, 0.04, 0.04)
-      m.panel(low, 0.047, y, 0.021, 0.6, 0.04)
+      m.panel(low, -0.092, y, 0.021, 0.322, 0.04)
+      m.panel(low, 0.247, y, 0.021, 0.132, 0.04)
       m.panel(high, width / 2 - 0.253, y, 0.027, width, 0.032)
     }
   }
@@ -57,11 +58,11 @@ export default define('bunker.console', (press) => {
   desk.box(press.night ? rim : gold, 0, 0.816, 0, 3, 0.054, 1.2)
   desk.panel(ink, 0, 0.88, 0.595, 0.92, 0.087)
   on.surface = tile.lit
-  on.panel(press.night ? '#698687' : blue, 0, 0.88, 0.6, 0.82, 0.039)
+  on.panel(press.night ? '#304b4d' : blue, 0, 0.88, 0.6, 0.82, 0.039)
 
   for (const s of [-1, 0, 1]) {
     const x = s * 0.971
-    desk.box(rim, x, 1.008, -0.225, 0.75, 0.116, 0.47)
+    desk.box(rim, x, 1.008, -0.285, 0.71, 0.116, 0.245)
     // Splay the two end cabs inwards. The wall chart starts at 1.625 m.
     for (const m of [desk, on]) {
       m.at([x, 1.281, -0.095 + Math.abs(s) * 0.075], -s * 0.133, () => {
@@ -73,15 +74,15 @@ export default define('bunker.console', (press) => {
       }, 1, 0, -0.115)
     }
     // A strip keyboard with an inset bank of three tall switches.
-    desk.box(rim, x, 0.962, 0.286, 0.87, 0.048, 0.461)
+    desk.box(ink, x, 0.962, 0.286, 0.89, 0.048, 0.49)
     desk.at([x, 0.99, 0.282], 0, () => {
       for (let j = 0; j < 3; j++) {
-        for (let i = 0; i < 6; i++) desk.panel(j === 2 ? blue : paper, i * 0.093 - 0.343, j * 0.104 - 0.118, 0, 0.073, 0.068)
+        for (let i = 0; i < 6; i++) desk.panel(j === 2 ? blue : paper, i * 0.093 - 0.333, j * 0.104 - 0.118, 0, 0.073, 0.068)
       }
     }, 1, 0, -PI / 2)
     for (let i = 0; i < 3; i++) {
-      const z = 0.148 + i * 0.136
-      desk.box(i === 2 ? red : ink, x + 0.302, 1.006, z, 0.136, 0.065, 0.09)
+      const z = 0.13 + i * 0.153
+      desk.box(i === 2 ? red : sea, x + 0.302, 1.006, z, 0.136, 0.065, 0.104)
       on.surface = i === 2 ? tile.stop : tile.lit
       on.at([x + 0.302, 1.043, z], 0, () => on.panel(i === 2 ? red : gold, 0, 0, 0, 0.089, 0.037), 1, 0, -PI / 2)
     }

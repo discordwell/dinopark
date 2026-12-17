@@ -14,7 +14,7 @@ import { SET } from '../../core/view/opening.ts'
 import { createNightLight } from '../../game/scene/night.ts'
 import { ADVISOR_CSS } from '../../game/builder/advisor.ts'
 import { money, PANEL_CSS } from '../../game/builder/panels.ts'
-import park from '../../../docs/art/looks/brochure/fx/console-day.png'
+import park from '../../../docs/art/looks/brochure/pens/tunnel.glass-builder.png'
 import { views } from './views.ts'
 import './proof.css'
 
@@ -65,7 +65,10 @@ function prints() {
       return `<style>${PANEL_CSS}${ADVISOR_CSS}
         .dp-tile .ic{width:28px;height:28px}
         .dp-advisor .face{border:none;width:48px;height:48px}
-        .dp-top{left:54%}
+        .dp-top,.dp-advisor{left:55%}
+        .dp-left{width:260px}
+        .dp-tile{gap:4px}
+        .dp-tile .nm{font-size:13px}
         .dp-group{margin-top:3px}
         .dp-group>button.gh{padding:5px 2px}
       </style><img alt="" src="${park}">

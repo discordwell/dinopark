@@ -2,7 +2,7 @@ import { brick, cream, dot, gold, lemon, line, mint, navy, path, red, sea, svg, 
 
 const skin = '#ffa66e', shadow = '#cf6242', hair = '#153246', light = '#ffce91', lip = '#723731'
 
-// Keep the turn of the jaw, frames, bridge and catchlights registered between impressions.
+// Keep the turn of the jaw, frames, bridge registered between impressions.
 const bust =
   dot(gold, 80, 80, 78) +
   path(lemon, 'M80 96 7 55Q10 46 16 39ZM80 96 36 16Q46 9 57 6ZM80 96 98 5Q110 8 119 14ZM80 96 145 38Q151 47 154 56ZM80 96 157 85L154 103ZM80 96 4 96L3 78Z') +
@@ -22,8 +22,8 @@ const bust =
   path(cream, 'M21 52 26 47 30 51 25 56Z') +
   path(hair, 'M46 92C36 77 23 55 40 38Q34 28 46 17L49 23C64 5 89 6 102 14Q120 12 124 28Q134 32 121 54L99 58 57 100Z', 3) +
   path(sea, 'M43 51Q41 33 78 28Q62 36 60 45L64 33ZM56 26Q75 4 106 20Q86 17 73 24L85 16Z') +
-  path(skin, 'M57 51Q66 41 72 31Q94 39 113 32Q123 40 122 59L121 88Q118 101 105 111Q101 116 86 114L65 105Q56 100 52 89C36 93 30 64 46 66Q52 66 54 72Z', 3.5) +
-  path(shadow, 'M55 74 59 52Q68 44 73 33L81 35Q61 56 65 82Q66 101 87 113L66 104Q57 98 53 87L44 86Q34 76 41 70Q48 65 55 74') +
+  path(skin, 'M57 51Q65 37 71 27Q94 33 113 29Q123 40 122 59L121 88Q118 101 105 111Q101 116 86 114L65 105Q56 100 52 89C36 93 30 64 46 66Q52 66 54 72Z', 3.5) +
+  path(shadow, 'M55 74 59 52Q65 39 72 29L80 31Q61 56 65 82Q66 101 87 113L66 104Q57 98 53 87L44 86Q34 76 41 70Q48 65 55 74') +
   line(lip, 2.5, 'M42 75Q46 71 50 80L47 81') +
   path(light, 'M72 54 83 39 106 38 111 50 96 57ZM102 80 118 73 117 86 106 88Z') +
   path(shadow, 'M61 70Q69 98 90 78L98 86 106 81Q120 91 124 69Z') +
@@ -56,14 +56,14 @@ export const advisor = {
     path(cream, 'M78 91Q92 95 104 91L101 96Q92 99 81 95Z'),
   ),
   dry: portrait(
-    'M64 47Q68 34 84 40M105 50 120 49',
+    'M67 45Q76 33 87 40M105 49 119 47',
     gaze(2, 1) + path(cream, 'M64 59H87V68H64ZM105 57H123V66H105Z') +
     line(hair, 3.8, 'M66 67 86 68M106 66H122'),
-    line(lip, 3.8, 'M76 90Q80 96 91 95L105 95'),
+    line(lip, 3.8, 'M75 87Q79 95 90 95L105 94'),
   ),
   concerned: portrait(
     'M65 51Q79 49 86 41M104 42Q110 47 120 48',
-    gaze(-2, 3),
-    line(lip, 3.8, 'M79 98Q91 88 104 97'),
+    gaze(-2, 2) + line(hair, 3.1, 'M67 67 84 64M107 62 120 65'),
+    line(lip, 3.8, 'M80 96Q91 91 104 96'),
   ),
 }

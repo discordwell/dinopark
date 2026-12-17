@@ -75,7 +75,7 @@ const published = panel('#61dcd5',
   line(cream, 4, 'M40 57 50 58M47 74 56 69M163 83 174 82M163 96 171 100') + glints)
 
 function day(x: number) {
-  return `<g transform="translate(${x} 73)">` +
+  return `<g transform="translate(${x} 60)">` +
     path(cream, 'M-22-34H22V32H-22Z', 2.5) +
     path(red, 'M-21-33H21V-16H-21Z') +
     line(navy, 4.8, 'M-11-41V-28M11-41V-28') +
@@ -84,16 +84,17 @@ function day(x: number) {
 }
 const bridge = panel('#87dbd4',
   shade + '<g transform="rotate(-6 108 70)">' + day(64) + day(108) + day(152) + '</g>' +
-  stack(65, 110, 2) + path(navy, 'M95 99H104V90H114V99H123V109H114V118H104V109H95Z') + stack(151, 107, 1))
+  stack(65, 110, 2) + stack(151, 109, 2) +
+  dot('#148363', 108, 106, 17, 2.8) + line(cream, 5, 'M108 97V115M99 106H117'))
 
 const sold = panel('#8ddbd4',
   // A suit sleeve and a lab cuff. Leave air between the key and the receiving hand.
   path('#ffa66e', 'M49 39 82 19 117 21 132 43Q132 53 122 52L113 43 95 46 83 58 51 64Z', 2.5) +
   path(cream, 'M0 19 47 29 62 65 0 85Z', 3) +
   path(teal, 'M33 27 45 30 58 64 46 69Z') + dot(gold, 42, 42, 4, 1.5) +
-  '<g transform="translate(108 54) rotate(26)">' +
+  '<g transform="translate(108 51) rotate(26) scale(.89)">' +
   path(gold, 'M-5 13H5V28H14V36H6V40H14V48H-5Z', 2.5) +
-  dot(gold, 0, 0, 19, 2.5) + dot(cream, 0, 0, 10, 2) + '</g>' +
+  dot(gold, 0, 0, 19, 2.5) + dot(glass, 0, 0, 10, 2) + '</g>' +
   path('#ffa66e', 'M64 39 88 33 109 35Q114 42 107 46L88 47 77 56', 2.5) +
   path('#b95b39', 'M173 85 146 77 123 87Q113 92 120 99L97 107 70 99Q55 96 60 106L96 124 161 118Z', 2.6) +
   path('#e48951', 'M161 93 138 86 110 94Q101 99 108 104L130 101 142 106 155 104') +
@@ -110,6 +111,7 @@ const contain = panel('#b6d8d1',
   dot(navy, 109, 32, 4, 1.7, gold) + dot(navy, 158, 43, 2.5) +
   path(cream, 'M108 51 168 51 161 61 121 60Z') +
   line(navy, 3, 'M108 48 168 52') +
+  path('#a6c3bf', 'M37 74H179V115H37Z') +
   path(navy, 'M37 73H179V81H37ZM37 101H179V110H37ZM51 78H58V121H51ZM76 78H83V121H76ZM133 78H140V121H133ZM158 78H165V121H158Z') +
   path(sea, 'M37 112H179V138H37Z', 3) +
   path(cream, 'M26 62H46V128H26ZM170 62H190V128H170ZM96 74H120V136H96Z', 3) +
@@ -121,8 +123,8 @@ const contain = panel('#b6d8d1',
 const escape = panel('#a4c6c8',
   path(sea, 'M18 131 73 110 155 110 193 129Z', 2) +
   path(cream, 'M65 119Q104 110 149 119Q100 129 65 119M82 119Q108 123 133 119Q103 116 82 119') +
-  '<g transform="rotate(-9 111 55)">' +
-  line(navy, 3.7, 'M49 20H196M120 15V40M98 67 90 86M141 69 135 86M81 86H155L163 82') +
+  '<g transform="translate(18 -2) rotate(-9 111 55)">' +
+  line(navy, 3.7, 'M49 20H189M120 15V40M98 67 90 86M141 69 135 86M81 86H155L163 82') +
   path(cream, 'M20 27 32 28 43 44 82 49 95 34H129Q147 34 166 59L165 69 150 77H94L75 61 32 53Z', 3) +
   path(red, 'M24 30 31 30 44 46 82 51 96 36H124L116 45H88L76 59 33 51ZM86 63 163 63 163 68 149 75H95Z') +
   path(navy, 'M93 42H114V60H87ZM120 39H137L158 60H120Z') +
