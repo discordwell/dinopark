@@ -8,8 +8,12 @@
 //   e5    hold E for 5 s
 //   look  just photograph
 //   kDigit2  press a key once (by KeyboardEvent.code); t5  let 5 s of game clock pass
+//   c640,400  click the mouse at that point of the 960x540 page (the IPO card's button, say)
 // With --every s, a frame is also saved every s seconds of a held key. The game clock moves only
 // through window.__dino.step (?headless=1); input goes in as browser keyboard and mouse events.
+// --blind prints only what a person has: the frame's name, the clock and the sounds heard (no
+// position, no attention, no rules), and at the end the number of deaths. --save name writes the
+// state at the end to .audit/look-states/name, so the next stretch goes on from it.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { driveBuild, root } from '../drive.ts'
@@ -23,6 +27,8 @@ const [stateFile, script = 'look'] = args.filter((a, i) => !a.startsWith('--') &
 if (!stateFile) throw new Error('usage: node tools/look/walk.ts <state file> "<moves>"')
 const out = join(root, flag('--out') ?? join('.audit', 'walk'))
 const every = Number(flag('--every') ?? 0)
+const blind = args.includes('--blind')
+const save = flag('--save')
 const RADIANS_PER_PIXEL = 0.0025
 const TICK = 0.2
 
@@ -57,6 +63,10 @@ await driveBuild(3600, async (page, url) => {
     await page.screenshot({ path: join(out, name) })
     const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
     const compys = cost?.meshes['animal.compy'] ?? 0
+    if (blind) {
+      console.log(`${name}  t ${clock.toFixed(1)} s${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
+      return
+    }
     console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}${where.noticed ? `  ${where.noticed}` : ''}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
   }
   const box = await page.locator('body > canvas').boundingBox()
@@ -71,6 +81,14 @@ await driveBuild(3600, async (page, url) => {
       await page.evaluate(() => window.__dino!.step(0.2))
       clock += 0.2
       await shot(move)
+      continue
+    }
+    const click = /^c(\d+),(\d+)$/.exec(move)
+    if (click) {
+      await page.mouse.click(Number(click[1]), Number(click[2]))
+      await page.evaluate(() => window.__dino!.step(0.2))
+      clock += 0.2
+      await shot('click')
       continue
     }
     // fire shoots once and photographs the shot as it plays: a tick, then 0.1 s and 0.3 s on.
@@ -138,5 +156,6 @@ await driveBuild(3600, async (page, url) => {
     const g = window.__dino!.state().game
     return g.act === 'breach' ? { reloads: g.breach.reloads, hits: g.breach.hits.map((h) => ({ tick: h.tick, cause: h.cause, takenBy: h.takenBy, died: h.died })) } : { act: g.act }
   })
-  console.log(JSON.stringify(told))
+  console.log(blind ? JSON.stringify({ deaths: 'reloads' in told ? told.reloads : null, act: 'act' in told ? told.act : 'breach' }) : JSON.stringify(told))
+  if (save) await writeFile(join(root, '.audit', 'look-states', save), JSON.stringify(await page.evaluate(() => window.__dino!.state().game)))
 })
