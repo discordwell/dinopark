@@ -1,0 +1,178 @@
+/**
+ * Unit `soundpage`. The sounds to hear one at a time and the scripted scenes, for the sounds page and
+ * the sound tool. The scenes are written to be heard, not played: real play is recorded by
+ * tools/sound/record.ts.
+ */
+import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
+import type { Listener } from '../game/sound/engine.ts'
+import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
+import type { AnimalKind } from '../game/sound/voices.ts'
+import { HUNTER_SIGHT } from '../core/data/animals.ts'
+import type { Timeline } from './timeline.ts'
+
+const HUNTERS: readonly string[] = HUNTER_SIGHT.hunters
+const beast = (x: number, z: number, kind: AnimalKind): HeardAnimal => ({ at: { x, z }, kind, hunts: HUNTERS.includes(kind) })
+/** The listener of every scripted sound: at the origin, facing -z, so +x is the right hand. */
+export const EAR: Listener = { x: 0, y: 1.7, z: 0, yaw: 0 }
+const v3 = (x: number, z: number): Vec3 => ({ x, y: 0, z })
+const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
+
+const KINDS: readonly AnimalKind[] = ['compy', 'gallimimus', 'velociraptor', 'dilophosaurus', 'stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus']
+
+/** One sound to hear by itself: a cue, the animal it is (if any), and where. */
+export interface Sample {
+  readonly name: string
+  readonly cue: SoundCue
+  readonly kind: AnimalKind | null
+  readonly seconds: number
+}
+
+const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die']
+const OTHER_CUES: readonly SoundName[] = [
+  'relay.on', 'player.die', 'member.shout', 'member.die', 'door.open', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'flare.throw', 'flare.burn', 'station.save', 'station.refill', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
+  'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
+]
+
+/** Every sound: the animal ones once per animal (placed 6 m ahead, the hiss and chitter also at the sides), the rest unplaced. */
+export const SAMPLES: readonly Sample[] = [
+  ...ANIMAL_CUES.flatMap((sound) => KINDS.map((kind) => ({ name: `${sound}:${kind}`, cue: cue(sound, v3(0, -6)), kind, seconds: 4 }))),
+  { name: 'animal.hiss:left-12m', cue: cue('animal.hiss', v3(-12, 0), 2), kind: 'velociraptor', seconds: 3 },
+  { name: 'animal.hiss:right-4m', cue: cue('animal.hiss', v3(4, 0), 2), kind: 'velociraptor', seconds: 3 },
+  { name: 'animal.hiss:behind-8m', cue: cue('animal.hiss', v3(0, 8), 2), kind: 'velociraptor', seconds: 3 },
+  { name: 'animal.hiss:right-30m', cue: cue('animal.hiss', v3(30, -5), 2), kind: 'velociraptor', seconds: 3 },
+  { name: 'relay.on:at-8m', cue: cue('relay.on', v3(3, -7), 2.5), kind: null, seconds: 5 },
+  { name: 'player.die:1', cue: cue('player.die'), kind: null, seconds: 3 },
+  ...OTHER_CUES.map((sound) => ({ name: sound, cue: cue(sound), kind: null, seconds: sound.startsWith('flare') || sound === 'relay.on' || sound === 'sting.ending' ? 5 : 3 })),
+]
+
+/** A sample as a timeline: in the night (or the day, for the first half's cues), with its animal standing where it sounds. */
+export function sampleTimeline(sample: Sample): Timeline {
+  const day = sample.cue.sound.startsWith('ui.') || sample.cue.sound.startsWith('park.')
+  const animals = sample.kind && sample.cue.at ? [beast(sample.cue.at.x, sample.cue.at.z, sample.kind)] : []
+  // Silence around it: no bed, only the space it is heard in.
+  const scene: SoundScene = { kind: 'quiet', space: day ? 'day' : 'night', animals }
+  return { seconds: sample.seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: sample.cue }] }
+}
+
+const PENS = [beast(-60, -40, 'stegosaurus'), beast(40, -70, 'velociraptor'), beast(80, 10, 'triceratops'), beast(-90, 30, 'diplodocus'), beast(20, 60, 'tyrannosaurus'), beast(-20, -90, 'gallimimus')]
+const dayScene = (growth: number, guests: number, pens: number): SoundScene => ({ kind: 'day', growth, guests, pens: PENS.slice(0, pens), centre: { x: 0, z: 0 }, span: 240 })
+
+/** A walk at night: the listener, its surface and the animals about. */
+const nightScene = (player: { x: number; z: number }, surface: 'paving' | 'grass', animals: readonly HeardAnimal[], visitorCenter: { x: number; z: number } | null = null): SoundScene => ({
+  kind: 'night',
+  player,
+  surface,
+  animals,
+  hunterMetres: animals.reduce((n, a) => (a.hunts ? Math.min(n, Math.hypot(a.at.x - player.x, a.at.z - player.z)) : n), Infinity),
+  visitorCenter,
+})
+
+const steps = (from: number, to: number, every: number, sound: SoundName = 'step.walk', volume = 0.4) =>
+  Array.from({ length: Math.floor((to - from) / every) }, (_, i) => ({ t: from + i * every, cue: cue(sound, null, volume) }))
+
+const sorted = (cues: Timeline['cues']): Timeline['cues'] => [...cues].sort((a, b) => a.t - b.t)
+
+/** The scripted scenes, each about a minute. */
+export const SCENES: Readonly<Record<string, () => Timeline>> = {
+  /** A new game: the seed round, the first animal placed, a refusal, the card. */
+  'day-seed': () => ({
+    seconds: 60,
+    slices: [
+      { t: 0, scene: dayScene(0.05, 0, 0), listener: null },
+      { t: 14, scene: dayScene(0.11, 0, 1), listener: null },
+      { t: 38, scene: dayScene(0.17, 0, 2), listener: null },
+    ],
+    cues: [
+      { t: 6, cue: cue('ui.click') },
+      { t: 13.5, cue: cue('ui.place') },
+      { t: 22, cue: cue('ui.click') },
+      { t: 26, cue: cue('ui.refuse') },
+      { t: 29, cue: cue('ui.place') },
+      { t: 31, cue: cue('ui.place') },
+      { t: 33, cue: cue('ui.place') },
+      { t: 37.5, cue: cue('ui.place') },
+      { t: 52, cue: cue('ui.card') },
+    ],
+  }),
+  /** Day two of an open park: the chime, the crowd, an alarm and the team answering, the takings. */
+  'day-open': () => ({
+    seconds: 60,
+    slices: [{ t: 0, scene: dayScene(0.95, 130, 6), listener: null }],
+    cues: [
+      { t: 1, cue: cue('park.chime') },
+      { t: 1.2, cue: cue('park.crowd', null, 0.5) },
+      { t: 24, cue: cue('park.siren') },
+      { t: 27, cue: cue('radio.chatter') },
+      { t: 34, cue: cue('radio.chatter', null, 0.6) },
+      { t: 40, cue: cue('radio.chatter', null, 0.6) },
+      { t: 57, cue: cue('ui.cash', null, 0.8) },
+    ],
+  }),
+  /** The cut: the IPO card's tune, the button, the dome; the claw; the tunnel and the raptor; the door; outside. */
+  cut: () => {
+    const raptor = beast(0, 6, 'velociraptor')
+    const headline = beast(0, -4, 'tyrannosaurus')
+    return {
+      seconds: 40,
+      slices: [
+        { t: 0, scene: dayScene(0.9, 120, 6), listener: null },
+        { t: 6, scene: { kind: 'hold' }, listener: EAR },
+        { t: 7, scene: { kind: 'room', animals: [headline] }, listener: EAR },
+        { t: 10.3, scene: { kind: 'room', animals: [headline, raptor] }, listener: EAR },
+        { t: 17, scene: nightScene({ x: 0, z: 0 }, 'paving', [beast(-8, -14, 'tyrannosaurus'), beast(-60, -80, 'velociraptor'), beast(90, -30, 'stegosaurus')]), listener: EAR },
+      ],
+      cues: sorted([
+        { t: 6, cue: cue('ui.click') },
+        { t: 7, cue: cue('animal.roar', v3(0, -4)) },
+        { t: 7, cue: cue('door.open', v3(0, -4)) },
+        { t: 7.6, cue: cue('member.shout', v3(0, -3)) },
+        ...steps(8.4, 16, 0.32, 'step.sprint', 0.4),
+        { t: 10.3, cue: cue('pack.chitter', v3(0, 6), 0.7) },
+        { t: 12.1, cue: cue('pack.chitter', v3(0, 5), 0.7) },
+        { t: 13.9, cue: cue('pack.chitter', v3(0, 3), 0.7) },
+        { t: 15.6, cue: cue('animal.charge', v3(0, 2), 0.8) },
+        { t: 15.8, cue: cue('door.open', v3(0, -1), 0.6) },
+        { t: 19, cue: cue('animal.roar', v3(-8, -14)) },
+        { t: 19.6, cue: cue('animal.die', v3(-8, -14)) },
+        ...steps(26, 40, 0.55),
+      ]),
+    }
+  },
+  /** A minute of night: walking the paving, onto the grass; far animals; a raptor feeding nearer, the insects hushing. */
+  night: () => {
+    const far = [beast(-70, -60, 'velociraptor'), beast(90, -20, 'stegosaurus'), beast(-40, 100, 'triceratops'), beast(120, 80, 'tyrannosaurus')]
+    const slices: Timeline['slices'][number][] = []
+    for (let t = 0; t < 60; t += 0.5) {
+      const z = -t * 1.4
+      const near = t > 30 ? [beast(14, z - 30 + (t - 30) * 0.6, 'velociraptor')] : []
+      slices.push({ t, scene: nightScene({ x: 0, z }, t < 25 ? 'paving' : 'grass', [...far, ...near], { x: -30, z: -20 }), listener: { x: 0, y: 1.7, z, yaw: 0 } })
+    }
+    return { seconds: 60, slices, cues: steps(0.5, 50, 0.55) }
+  },
+  /** A death with its warning: a raptor sees you; hisses on the left, again and nearer; the call; the pack; you. */
+  death: () => {
+    const raptor = (z: number, x: number) => beast(x, z, 'velociraptor')
+    const slices: Timeline['slices'][number][] = []
+    const path = (t: number) => ({ x: -16 + Math.min(1, t / 9) * 12, z: -4 + Math.min(1, t / 9) * 3 })
+    for (let t = 0; t < 14; t += 0.25) {
+      const r = path(t)
+      slices.push({ t, scene: nightScene({ x: 0, z: 0 }, 'grass', [raptor(r.z, r.x), raptor(r.z - 3, r.x - 2)]), listener: EAR })
+    }
+    const at = (t: number) => v3(path(t).x, path(t).z)
+    return {
+      seconds: 14,
+      slices,
+      cues: [
+        ...steps(0.2, 2, 0.55),
+        { t: 1, cue: cue('animal.hiss', at(1), 2) },
+        { t: 3.4, cue: cue('animal.hiss', at(3.4), 2) },
+        { t: 3.9, cue: cue('animal.hiss', v3(path(3.9).x - 2, path(3.9).z - 3), 2) },
+        { t: 5.8, cue: cue('animal.hiss', at(5.8), 2) },
+        { t: 7.2, cue: cue('animal.call', at(7.2), 0.6) },
+        { t: 7.6, cue: cue('pack.chitter', at(7.6)) },
+        { t: 9, cue: cue('player.die') },
+      ],
+    }
+  },
+}

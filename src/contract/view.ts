@@ -52,8 +52,8 @@ export interface LampView {
 
 /** Sounds to start this frame. Built from the events of the last advance. */
 export type SoundName =
-  | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card'
-  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'radio.chatter' | 'radio.rollCall'
+  | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
+  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
   | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
   | 'step.walk' | 'step.sprint'

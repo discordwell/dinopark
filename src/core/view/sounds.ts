@@ -25,8 +25,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
   const where = (p: Vec2 | null | undefined): Vec3 | null => (p ? ground(p) : null)
   switch (event.kind) {
     // the builder
+    // Something built: a click and a set-down (sound lane); the till is for money coming in.
     case 'placed':
-      return [cue('ui.cash')]
+      return [cue('ui.place')]
     case 'removed':
       return [cue('ui.click')]
     case 'riskTaken':
@@ -46,10 +47,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'memberInjured':
       return [cue('member.shout')]
+    // The tannoy's chime opens the park for the day (heard broken once at night), and the crowd comes in.
     case 'dayStarted':
-      return [cue('park.crowd', null, 0.5)]
+      return [cue('park.chime'), cue('park.crowd', null, 0.5)]
+    // A day's takings: the till.
     case 'dayEnded':
-      return [cue('ui.card', null, 0.5)]
+      return [cue('ui.cash', null, 0.8)]
     // the breach
     case 'shot':
       return [cue('rifle.shot', ground(event.from))]
