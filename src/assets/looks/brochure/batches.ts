@@ -18,6 +18,7 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
     })
   }
   const matrix = new T.Matrix4()
+  const folded = new T.Color(0, 0, 0), flushed = new T.Color(1, 0, 0)
   const batches = Array.from(parts.values(), (sources) => {
     const { geometry, material } = sources[0]!
     const count = sources.reduce((n, part) => n + (part instanceof T.InstancedMesh ? part.count : 1), 0)
@@ -40,7 +41,14 @@ export function batchCopies(copies: readonly { key: string; asset: AssetInstance
             part.getMatrixAt(j, matrix)
             mesh.setMatrixAt(i++, matrix.premultiply(part.matrixWorld))
           }
-        } else mesh.setMatrixAt(i++, part.matrixWorld)
+        } else {
+          // Different members of one pack may be feeding, warning or dead.
+          if (part.userData.flushed !== undefined) {
+            mesh.setColorAt(i, part.userData.flushed ? flushed : folded)
+            mesh.instanceColor!.needsUpdate = true
+          }
+          mesh.setMatrixAt(i++, part.matrixWorld)
+        }
       }
       refresh(mesh)
     }

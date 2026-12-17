@@ -173,9 +173,10 @@ export const DRESSING = {
   vergeScale: [0.6, 1.05],
   /** A palm on each open verge of a walk cell, so the walk is an avenue whose turns hide what is ahead. */
   vergePalms: 1,
-  palmScale: [0.85, 1.15],
+  // art/ingame: trees at the look's own size (one scale for trees, docs/art/looks/brochure.md).
+  palmScale: [1, 1],
   /** Canopy trees stand on the level's trunks (its colliders); the understorey fills between. */
-  treeScale: [1.0, 1.45],
+  treeScale: [1, 1],
   forestUnderstorey: 7,
   understoreyScale: [0.6, 1.1],
   rosetteScale: [0.5, 0.95],
@@ -213,6 +214,15 @@ export const MAP_FACE = {
   /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
   picture: [976, 602],
   margin: 12,
+  /** R42: the paper shows the park as built, this many site cells round it, not the whole site's field. */
+  fitCells: 1.5,
+  /**
+   * A blue-ink note is this many site cells across on the paper, and no fewer than `noteMin` pixels;
+   * its strokes are `noteLine` pixels of the face, about two pixels of the night's print as the map is held.
+   */
+  noteCells: 1.1,
+  noteMin: 8,
+  noteLine: 6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   paper: '#f4e9c8',
@@ -239,11 +249,12 @@ export const MAP_FACE = {
 export const HELD_DEPTH = { share: 0.02 } as const
 
 /**
- * R59, R61: how a warned hunter shows it, with no meter: it stops feeding and watches you, and the
- * large one bares its teeth (its roar clip, played once) for this long from the moment it warns.
+ * R55, R59, R61: how a warned animal shows it, with no meter: it plays its `warn` (art/truce) from the
+ * moment it warns, standing or shadowing you, and its feet plant when it stops.
  */
 export const WARNING = {
-  roarSeconds: 1.2,
+  /** Seconds a shadowing animal's lifted foot takes to come down when it stops (docs/art/looks/brochure.md, Feet). */
+  footDownSeconds: 0.12,
   /** R55, R59: a warned animal hisses every this many seconds while it shadows you, each at its own moment. */
   hissEverySeconds: 2.4,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
@@ -254,16 +265,31 @@ export const WARNING = {
   callStagger: 0.09,
   /** Calls of one turn heard at most: the nearest ones. */
   callsAtMost: 6,
-  /** A shadowing animal this close to the spot it keeps from you stands and watches (the rules' own step, animals/step.ts shadow). */
-  standMetres: 0.5,
 } as const
+
+/**
+ * R50: footfalls heard from an animal walking near you (FirstPersonView.moments): one every this many
+ * seconds of its walk, out to this many metres, at this volume before distance. The diplodocus is the
+ * one thing in the night not hunting you, and the ground says where it is.
+ */
+export const FOOTFALLS = {
+  'animal.diplodocus': { everySeconds: 0.6, metres: 45, volume: 1 },
+} as const
+
+/**
+ * R50: the diplodocus' `attack` (art/truce) is its stamp, this many seconds from rest to the foot
+ * landing; the rules' swing, however long, is played across it, landing as the swing ends.
+ */
+export const STAMP = { clipSeconds: 0.6 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
  * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
- * centre, and half the gap between them. Measured from the look's heads (the head mesh's box in each
- * clip, src/assets/looks/brochure/runners.ts and animal.apex.ts). An eye shows only while the animal
- * faces you within `facingDegrees`.
+ * centre, and half the gap between them (`half`). Measured from the look's heads (the head mesh's box
+ * in each clip, src/assets/looks/brochure/runners.ts and animal.apex.ts). In its `warn` the skull is
+ * raised: `warn` is across, height, ahead and half the gap, from Astra's table (docs/art/looks/brochure.md,
+ * Warning eyes); the diplodocus lowers its head into place over `settleSeconds`, and shows no eyes before.
+ * An eye shows only while the animal faces you within `facingDegrees`.
  */
 export const EYES = {
   facingDegrees: 70,
@@ -271,9 +297,13 @@ export const EYES = {
   nearPixels: 2,
   nearMetres: 12,
   assets: {
-    'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05 },
-    'animal.velociraptor': { watch: [1.33, 0.95], moving: [1.19, 1.03], half: 0.24 },
-    'animal.dilophosaurus': { watch: [2.18, 1.85], moving: [1.93, 1.97], half: 0.28 },
-    'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75 },
+    'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05, warn: [0, 0.63, 0.06, 0.05] },
+    'animal.gallimimus': { warn: [0, 3.38, 0.74, 0.22] },
+    'animal.stegosaurus': { warn: [1.93, 1.44, 2.21, 0.39] },
+    'animal.triceratops': { warn: [0, 1.33, 2.69, 0.7] },
+    'animal.diplodocus': { warn: [-0.04, 1.65, 6.27, 0.54], settleSeconds: 0.85 },
+    'animal.velociraptor': { watch: [1.33, 0.95], moving: [1.19, 1.03], half: 0.24, warn: [0, 1.98, 0.34, 0.19] },
+    'animal.dilophosaurus': { watch: [2.18, 1.85], moving: [1.93, 1.97], half: 0.28, warn: [0, 2.62, 1.64, 0.31] },
+    'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75, warn: [0, 4.58, 3.48, 0.92] },
   },
 } as const
