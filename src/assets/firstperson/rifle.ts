@@ -28,11 +28,14 @@ export const rifle=rigidAsset('fp.rifle',{idle,walk,run,aim,fire,reload},root=>{
   block(g,m,rubber,[0,.014,-.154],[.070,.018,.092],.004)
   const magazine=joint(g)
   magazine.name='magazine'
-  block(magazine,m,'#79817c',[0,-.050,-.156],[.055,.130,.076],.008).rotation.x=.11
-  block(magazine,m,'#c09b63',[0,-.115,-.161],[.062,.016,.083],.004)
+  const shell=joint(magazine,0,-.058,-.156)
+  shell.name='magazine shell'
+  block(shell,m,'#92988f',[0,.008,0],[.055,.146,.076],.008).rotation.x=.11
+  block(shell,m,'#c09b63',[0,-.065,-.005],[.062,.016,.083],.004)
   for(const x of [-.029,.029]) {
-    for(const z of [-.139,-.168]) block(magazine,m,rubber,[x,-.058,z],[.003,.080,.005])
+    for(const z of [.017,-.012]) block(shell,m,rubber,[x,0,z],[.003,.080,.005])
   }
+  block(shell,m,'#d1aa70',[0,.080,.006],[.048,.011,.067],.003)
   block(g,m,cream,[0,.066,-.370],[.086,.079,.19],.013)
   for(let i=0;i<4;i++) block(g,m,'#756553',[0,.065,-.31-i*.036],[.092,.084,.011],.003)
   rod(g,m,metal,[0,.067,-.45],[0,.067,-.635],.023,.018,12)
@@ -52,8 +55,10 @@ export const rifle=rigidAsset('fp.rifle',{idle,walk,run,aim,fire,reload},root=>{
   }
 },root=>{
   const g=root.getObjectByName('carbine')!, magazine=root.getObjectByName('magazine')!
+  const shell=root.getObjectByName('magazine shell')!
   return (clip,t)=>{
     carry(g,clip,t)
     magazineOffset(magazine.position,clip,t)
+    shell.rotation.z=-magazine.position.y*3.2
   }
 })

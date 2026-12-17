@@ -1,5 +1,5 @@
 import { dinnerJacket } from '../people/jacket.ts'
-import { serviceCarbine, sleeveReach } from '../people/service-carbine.ts'
+import { serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AnimalRig, Ring, Weight } from './animal.ts'
@@ -20,7 +20,7 @@ export interface Wardrobe {
 const petrol = '#285354', ivory = '#f4e3b8', leather = '#574538'
 
 /** Cross sections descend from crown to sole. The second coordinate offsets the section in depth. */
-function tailor(rig: AnimalRig, x: number, sections: Ring[], color: string, bone: number | Weight, square = .77) {
+function tailor(rig: AnimalRig, x: number, sections: Ring[], color: Parameters<AnimalRig['loft']>[2], bone: number | Weight, square = .77) {
   const [top, topZ]=sections[0]!, [bottom,bottomZ]=sections.at(-1)!
   rig.loft([[top+.0005,topZ,.002,.002],...sections,[bottom-.0005,bottomZ,.002,.002]],
     bone,color,{leg:x,square,sides:12,steps:1})
@@ -50,20 +50,26 @@ function face(rig: AnimalRig, head: number, w: Wardrobe, hatBone: number) {
       shell,hatBone,[wide?.13:-.045,0,0])
     if(wide) tailor(rig,0,[[1.747,-.002,.123,.127],[1.726,-.002,.130,.131]],leather,hatBone)
     if (w.crown === 'helmet') {
+      tailor(rig,0,[[1.798,-.012,.065,.075],[1.768,-.012,.128,.132],[1.701,-.008,.143,.148],
+        [1.681,-.012,.138,.142]],petrol,head)
+      sweep([[-.114,1.705,.064],[-.069,1.701,.131],[0,1.698,.146],[.077,1.701,.128],[.115,1.706,.065]],
+        [.013,.017,.018,.017,.012],ivory,head)
       sweep([[0,1.718,-.13],[0,1.776,-.088],[0,1.798,0],[0,1.779,.083],[0,1.733,.124]],
         [.011,.014,.014,.014,.01],w.accent,head,1.65)
       for (const s of [-1,1]) oval([s*.112,1.666,-.018],[.026,.044,.042],petrol,head)
     }
   } else if (w.crown==='hood') {
-    tailor(rig,0,[[1.808,-.038,.052,.061],[1.755,-.045,.122,.118],[1.66,-.065,.130,.102],
-      [1.55,-.061,.132,.088],[1.482,-.054,.162,.091]],w.accent,head)
+    tailor(rig,0,[[1.834,-.042,.055,.068],[1.767,-.045,.150,.145],[1.66,-.065,.157,.117],
+      [1.55,-.061,.151,.107],[1.482,-.054,.170,.112]],w.accent,head)
+    sweep([[-.112,1.548,.045],[-.127,1.665,.070],[-.098,1.744,.09],[0,1.783,.102],
+      [.095,1.744,.09],[.127,1.665,.070],[.112,1.548,.045]],[.019,.018,.020,.020,.020,.018,.019],petrol,head)
   } else if (w.crown==='beret') {
     oval([-.034,1.758,-.015],[.157,.057,.125],w.accent,head,[.06,.05,.24])
     oval([0,1.724,-.01],[.117,.024,.112],petrol,head)
   } else if (w.crown === 'bun') {
     oval([0,1.737,-.008],[.114,.059,.111],w.hair,head)
-    oval([0,1.707,-.118],[.068,.064,.052],w.hair,head)
-    oval([0,1.712,-.102],[.064,.033,.048],w.accent,head)
+    oval([0,1.788,-.112],[.078,.079,.072],w.hair,head)
+    oval([0,1.761,-.103],[.070,.027,.068],w.accent,head)
   } else if (w.crown === 'curls') {
     for (let i=0;i<8;i++) {
       const a=i*tau/8
@@ -75,6 +81,27 @@ function face(rig: AnimalRig, head: number, w: Wardrobe, hatBone: number) {
   }
 }
 
+// Solve a sleeve in chest-local space. The elbow bows towards its own side.
+function sleeveReach() {
+  const axis=new T.Vector3(0,-1,0), direction=new T.Vector3(), elbow=new T.Vector3()
+  const forearm=new T.Vector3(), shoulder=new T.Vector3(), inverse=new T.Quaternion()
+  return (bones:T.Bone[], side:number, upper:number, lower:number, target:T.Vector3)=>{
+    shoulder.set(side*.222,.338,0)
+    direction.copy(target).sub(shoulder)
+    const distance=T.MathUtils.clamp(direction.length(),.06,.50)
+    direction.normalize()
+    const along=(distance*distance+.271**2-.235**2)/(2*distance)
+    elbow.set(side*.75,-1,-.15)
+    elbow.addScaledVector(direction,-elbow.dot(direction)).normalize()
+      .multiplyScalar(Math.sqrt(Math.max(0,.271**2-along**2))).addScaledVector(direction,along)
+    forearm.copy(target).sub(shoulder).sub(elbow).normalize()
+    const arm=bones[upper]!, fore=bones[lower]!
+    arm.quaternion.setFromUnitVectors(axis,elbow.normalize())
+    inverse.copy(arm.quaternion).invert()
+    fore.quaternion.setFromUnitVectors(axis,forearm).premultiply(inverse)
+  }
+}
+
 export function person(name: AssetName, w: Wardrobe) {
   const spec = assetSpec(name)
   const lengths: Record<string, number> = {idle:3.4,walk:1.16,run:.66,death:1.55,aim:2,fire:.43,tackle:1.03,
@@ -83,9 +110,13 @@ export function person(name: AssetName, w: Wardrobe) {
     const { joint, oval, sweep } = rig
     const hip=joint([0,.90,0]), chest=joint([0,1.08,0],hip), head=joint([0,1.53,.006],chest)
     const detail=w.role==='detail', guest=w.role==='guest', founder=w.role==='founder', keeper=w.role==='keeper'
+    const idleTurn=({helmet:.08,boonie:-.22,beret:.32,hood:-.30,bun:.42,curls:-.12} as Partial<Record<Wardrobe['crown'],number>>)[w.crown]??0
     const torso: Weight = p=>[hip,chest,smooth((p.y-1.01)/.15)]
-    tailor(rig,0,[[1.504,-.005,.085,.081],[1.47,0,.191,.129],[1.405,.001,.218,.152],
-      [1.303,.009,.207,.15],[1.17,.002,.174,.126],[1.052,-.004,.187,.131],[1.027,0,.179,.122]],founder?'#69594c':w.shirt,torso)
+    const shirt:Ring[]=[[1.504,-.005,.085,.081],[1.47,0,.191,.129],[1.405,.001,.218,.152],
+      [1.303,.009,.207,.15],[1.17,.002,.174,.126],[1.052,-.004,.187,.131],[1.027,0,.179,.122]]
+    // The shirt lies inside the open jacket, including its rounded side seams.
+    if(founder) for(const row of shirt) {row[2]*=.79; row[3]*=.81}
+    tailor(rig,0,shirt,founder?'#69594c':w.shirt,torso)
     tailor(rig,0,[[1.067,0,.169,.119],[1.032,-.002,.181,.132],[.936,-.009,.192,.144],
       [.868,-.008,.163,.127],[.831,0,.102,.087]],w.trousers,hip)
     oval([0,1.509,.01],[.077,.09,.072],w.skin,chest)
@@ -109,8 +140,17 @@ export function person(name: AssetName, w: Wardrobe) {
         const tall=w.crown==='bun'
         tailor(rig,0,[[1.49,-.12,.101,.067],[1.43,-.157,.157,.076],
           [1.19,-.163,.150,.087],[1.13,-.159,.122,.064]],petrol,chest)
-        if(tall) sweep([[-.134,1.39,-.195],[-.15,1.58,-.205],[-.18,1.81,-.202]],
-          [.012,.009,.006],ivory,chest)
+        if(!tall) {
+          sweep([[-.222,1.431,-.188],[0,1.45,-.220],[.222,1.431,-.188]],
+            [.060,.077,.060],w.accent,chest,1,0,10)
+        }
+        if(tall) sweep([[-.134,1.39,-.195],[-.15,1.58,-.205],[-.195,1.89,-.202]],
+          [.014,.012,.009],ivory,chest)
+      }
+      if(w.crown==='beret') {
+        tailor(rig,.186,[[1.12,-.042,.052,.067],[1.067,-.043,.085,.090],
+          [.915,-.030,.090,.086],[.876,-.022,.076,.080]],petrol,hip)
+        tailor(rig,.193,[[1.063,-.043,.085,.093],[1.031,-.041,.089,.095]],w.accent,hip)
       }
       for (const s of [-1,1]) {
         sweep([[s*.14,1.3,-.131],[s*.135,1.456,-.103],[s*.137,1.48,.009],[s*.14,1.438,.111],
@@ -164,26 +204,30 @@ export function person(name: AssetName, w: Wardrobe) {
       } else tailor(rig,x,[...thighRings,...calf],w.trousers,knee)
       const shoe=guest?'#e8dfc4':founder?'#804e37':'#4d5044'
       if (guest) {
-        tailor(rig,x,[[.151,-.021,.047,.052],[.117,-.025,.059,.066],[.082,.006,.065,.094],
+        tailor(rig,x,[[.174,-.021,.047,.052],[.117,-.025,.059,.066],[.082,.006,.065,.094],
           [.055,.040,.070,.117],[.029,.049,.068,.121]],shoe,foot)
         tailor(rig,x,[[.037,.054,.069,.120],[.026,.051,.071,.126],[.013,.047,.066,.117]],petrol,foot)
         oval([x,.089,-.062],[.053,.040,.031],w.accent,foot,[0,0,0],0,7)
       } else {
-      tailor(rig,x,[[.237,-.002,.060,.067],[.202,-.003,.066,.067],[.124,.006,.068,.077],
-        [.081,.039,.076,.116],[.049,.055,.077,.136],[.023,.055,.075,.139]],shoe,foot)
-      tailor(rig,x,[[.053,.055,.079,.140],[.018,.055,.079,.14],[.006,.055,.071,.133]],leather,foot)
+        tailor(rig,x,[[.239,-.008,.067,.076],[.222,-.007,.069,.078],[.144,-.002,.065,.069],
+          [.093,.008,.058,.063]],shoe,shin)
+        tailor(rig,x,[[.125,.001,.055,.061],
+          [.081,.039,.076,.116],[.049,.055,.077,.136],[.023,.055,.075,.139]],shoe,foot)
+        tailor(rig,x,[[.053,.055,.079,.140],[.018,.055,.079,.14],[.006,.055,.071,.133]],leather,foot)
       }
       if(detail) oval([x,.50,.075],[.064,.083,.035],'#446364',shin)
       const sleeve=w.shirt
-      oval([ax*.93,1.415,-.002],[.086,.092,.086],sleeve,arm)
+      const shoulder=detail?w.accent:sleeve
+      const panel=new T.Color(shoulder), cloth=new T.Color(sleeve)
+      oval([ax*.93,1.415,-.002],[.086,.092,.086],shoulder,arm)
       tailor(rig,ax,[[1.463,0,.041,.069],[1.432,0,.070,.085],[1.361,0,.082,.082],
-        [1.272,-.005,.071,.073],[guest||keeper?1.225:1.146,-.005,.062,.065]],sleeve,arm)
+        [1.272,-.005,.071,.073],[guest||keeper?1.225:1.146,-.005,.062,.065]],detail?p=>p.y>=1.35?panel:cloth:sleeve,arm)
       if (detail || keeper) tailor(rig,ax,[[1.348,0,.082,.083],[1.307,-.001,.077,.079]],s>0?w.accent:ivory,arm)
       if (guest||keeper) oval([ax,1.188,0],[.055,.092,.056],w.skin,arm)
       tailor(rig,ax,[[1.177,-.002,.053,.056],[1.132,0,.062,.066],[1.064,0,.062,.063],
         [.974,.01,.048,.048],[.912,.014,.041,.043]],detail||founder?sleeve:w.skin,elbow)
       if(detail) tailor(rig,ax,[[.981,.009,.05,.052],[.925,.013,.045,.046]],petrol,elbow)
-      const glove=detail?'#675744':w.skin
+      const glove=detail?'#a58861':w.skin
       const knuckles=joint([ax,.848,.026],wrist)
       oval([ax,.876,.022],[.049,.056,.028],glove,wrist,[0,0,0],0,8)
       for(let i=0;i<4;i++) {
@@ -199,24 +243,25 @@ export function person(name: AssetName, w: Wardrobe) {
     const reachGrip=sleeveReach(), grip=new T.Vector3()
     const hatPoint=new T.Vector3(), hatTurn=new T.Quaternion()
     const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
-    const fall=keeper ? [1.04,.52,-.98] : guest ? [1.53,-.35,.28] :
-        founder ? [-.41,-.36,1.49] : [-1.48,.28,-.31]
+    const fall=keeper ? [.20,.56,-1.54] : guest ? [1.57,-.05,.02] :
+        founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
     const pose: Pose=(b,clip,u)=>{
       const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', gait=run||clip==='walk'
       const dead=clip==='death'?smooth((u-.05)/.43):0
       const dive=clip==='tackle'?Math.sin(Math.PI*u)**2:0
       const aim=Number(clip==='aim'||clip==='fire'), kick=clip==='fire'?Math.sin(Math.PI*u)**6:0
       const wait=Number(clip==='wait'), wave=Number(clip==='wave'), panic=Number(clip==='panic'), reach=Number(clip==='interact')
-      const load=gait?Math.cos(phase):.45*Math.cos(phase)
-      const hipY=(gait ? (run?.85:.898)+.012*Math.cos(2*phase) : .884+.004*breath)
-        -.61*dead-.27*wait+.09*dive-.046*aim
+      const resting=detail && clip==='idle' ? idleTurn : 0
+      const load=gait?Math.cos(phase):.45*Math.cos(phase)+resting
+      const hipY=(gait ? (run?.874:.898)+.012*Math.cos(2*phase) : .884+.004*breath)
+        -(keeper?.502:founder?.616:detail?.636:.62)*dead-.36*wait+.09*dive-.046*aim
       b[hip]!.position.set(.025*load*(1-dead)+.12*dead,hipY,.53*dive-.08*wait-.08*kick)
       b[hip]!.rotation.set(fall[0]!*dead+1.27*dive,fall[1]!*dead,fall[2]!*dead-.29*dive)
       b[chest]!.rotation.set((run?.40:gait?.075:keeper?.08:founder?-.04:.012)+.015*breath+
-        .28*reach-.32*kick+.19*panic, (gait?.12*load:0)-.86*aim+.20*wave-.34*dive+.34*dead,
+        .28*reach-.32*kick+.19*panic, (gait?.12*load:0)-.86*aim+.35*resting+.20*wave-.34*dive+.34*dead,
         .027*load-.21*wave+.20*dead)
       b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
-        -.13*load+.20*aim+.58*wait+1.25*panic+.24*reach, .21*dead+.13*aim)
+        -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic+.24*reach, .21*dead+.13*aim)
       const held=!!(aim||wait||clip==='idle')
       if(keeper) {
         const hat=b[hatBone]!
@@ -224,7 +269,7 @@ export function person(name: AssetName, w: Wardrobe) {
         hat.quaternion.identity()
         if(dead>0) {
           // Express a spot on the ground in head space as the wearer falls.
-          hatPoint.set(-.44,.055,.28)
+          hatPoint.set(-.53,.108,.36)
           for(const parent of [hip,chest,head]) {
             hatTurn.copy(b[parent]!.quaternion).invert()
             hatPoint.sub(b[parent]!.position).applyQuaternion(hatTurn)
@@ -241,38 +286,59 @@ export function person(name: AssetName, w: Wardrobe) {
           gun.rotation.set(-.04-.49*kick,.13,-.07)
         } else if (held) {
           gun.position.set(-.18,.286,.095)
-          gun.rotation.set(wait?.72:.88,wait?.49:.82,.18)
+          gun.rotation.set(wait?.39:.88+idleTurn*.41,wait?1.15:.82+idleTurn*.33,.18)
         } else {
           // Sling along the back frees both hands for the signal and the dive.
-          gun.position.set(.20,.352,-.17)
+          gun.position.set(.20,.352,-.17+.065*dead)
           gun.rotation.set(1.63,-.48,.56)
         }
       }
       for(const {s,arm,elbow,wrist,knuckles,thigh,shin,foot} of limbs) {
         // Mid-cycle is mid-stance on one side and heel recovery on the other.
-        const step=(u+(s>0?.5:0)+(run?.21:.31))%1, stance=run?.43:.62
+        const step=(u+(s>0?.5:0)+(run?.17:.31))%1, stance=run?.43:.62
         const swing=T.MathUtils.clamp((step-stance)/(1-stance),0,1)
         const lift=gait?Math.sin(Math.PI*swing)*(run?.32:.123):0
         const stride=run?.72:.38
         const z=gait?(step<stance?.5-step/stance:-.5+smooth(swing))*stride
-          -(run?.23*Math.sin(Math.PI*swing):0) : s*(.044+.18*aim+.23*wait)
+          +(run?-.41:.128)*Math.sin(Math.PI*swing) : s*(.044+resting*.29)-s*(.23*aim+.30*wait)
         const dy=hipY-.09-lift
         const knee=2*Math.acos(T.MathUtils.clamp(Math.hypot(z,dy)/.811,0,1))
         const upper=-Math.atan2(z,dy)-knee/2
         const fold=keeper?(s<0?1.95:.58):guest?(s<0?.60:.12):founder?(s>0?1.1:.29):.26
-        b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(-.27-s*.23)*dead+(.07+s*.32)*dive,
-          0,s*(.025+.26*aim+.14*wait+.25*dead+.12*dive))
+        b[thigh]!.rotation.set(upper*(1-dead)*(1-dive)+(guest?.18+s*.09:keeper?-.55+s*.20:founder?-.32-s*.18:-.27-s*.23)*dead+(.07+s*.32)*dive,
+          0,s*(.025+.22*Math.abs(resting)+.37*aim+.14*wait+.04*dead+.12*dive))
         b[shin]!.rotation.x=knee*(1-dead)*(1-dive)+fold*dead+.44*dive
         b[foot]!.rotation.x=-(upper+knee)*(1-dead)*(1-dive)+lift*(run?2.4:1.8)+.12*dead+.32*dive
+        if (dead && founder) b[foot]!.rotation.x-=.40*dead
+        if (wait && s>0) {
+          b[thigh]!.rotation.x=.23
+          b[shin]!.rotation.x=1.57
+          b[foot]!.rotation.x=-.54
+        }
         const signal=s>0?wave:0, working=s<0?reach:0
         const rest=keeper?-.26:founder?-.14:guest?.09:-.08
         b[arm]!.rotation.set(rest+(gait?s*Math.cos(phase)*(run?.91:.56):0)-.92*aim-.99*working-
           .21*signal-1.01*panic-(2.30+s*.24)*dive+(.24+s*.56)*dead-.24*wait-.20*kick,
-          -s*.48*aim,s*(.105-.25*aim+2.00*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
+          -s*.48*aim,s*(.105-.25*aim+2.48*signal+.74*panic+.29*dive+(keeper?.22:.68)*dead+.34*wait))
         b[elbow]!.rotation.set(-.21-.84*Number(run)-.59*aim-.81*working-1.21*wait-
-          .42*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
-          -s*1.08*wait-s*.30*aim,s*(signal*(.92+.29*Math.cos(phase))-.20*working))
+          .13*signal-.36*dive-(keeper?1.65:.38)*dead-.68*panic,
+          -s*1.08*wait-s*.30*aim,s*(signal*(.74+.26*Math.cos(phase))-.20*working))
         b[wrist]!.rotation.set(-.28*working+.28*aim,0,s*.18*signal*Math.sin(phase))
+        if (working) {
+          grip.set(s*.17,.285,.421)
+          reachGrip(b,s,arm,elbow,grip)
+          b[wrist]!.rotation.set(-1.21,-.33,.05)
+        }
+        if (signal) b[wrist]!.rotation.set(.23,-.68,.10+.23*breath)
+        if (dead) {
+          // Ground-side arm folds against the ribs. The free arm settles away from the chest.
+          const restArm=keeper?(s>0?-.62:-1.02):guest?-.08:founder?(s>0?-.67:.08):.04
+          const restElbow=keeper?(s>0?-1.7:-.62):guest?-.08:founder?(s>0?-1.8:-.22):-.27
+          b[arm]!.rotation.x=T.MathUtils.lerp(b[arm]!.rotation.x,restArm,dead)
+          b[arm]!.rotation.z=T.MathUtils.lerp(b[arm]!.rotation.z,s*(keeper?.09:guest?.61:.43),dead)
+          b[elbow]!.rotation.x=T.MathUtils.lerp(b[elbow]!.rotation.x,restElbow,dead)
+          b[elbow]!.rotation.z=s*(guest?1.74:.21)*dead
+        }
         if (panic) {
           grip.set(s*.158,.494+s*.045,.161+s*.035)
           reachGrip(b,s,arm,elbow,grip)
@@ -280,7 +346,7 @@ export function person(name: AssetName, w: Wardrobe) {
         }
         if (rifle!==undefined && held) {
           const gun=b[rifle]!
-          grip.set(s<0?-.018:.016,s<0?-.063:-.029,s<0?.249:.444)
+          grip.set(s<0?-.018:.016,s<0?-.063:-.029,s<0?.249:.388)
             .applyQuaternion(gun.quaternion).add(gun.position)
           reachGrip(b,s,arm,elbow,grip)
           b[wrist]!.rotation.x=-.27
@@ -290,6 +356,15 @@ export function person(name: AssetName, w: Wardrobe) {
       }
     }
     const fabric=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
+    if(detail) {
+      // A little reflected colour in the shoulder panels keeps the rain-shell dye legible in shadow.
+      fabric.onBeforeCompile=shader=>{
+        shader.uniforms.personalDye={value:new T.Color(w.accent)}
+        shader.fragmentShader='uniform vec3 personalDye;\n'+shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+          totalEmissiveRadiance+=.13*personalDye*(1.-smoothstep(.01,.05,distance(vColor.rgb,personalDye)));`)
+      }
+    }
     if(guest) {
       // Sample the cloth in bind space so the print wraps and follows the swinging sleeves.
       fabric.onBeforeCompile=shader=>{
@@ -315,7 +390,10 @@ export function person(name: AssetName, w: Wardrobe) {
   })
   return {...def,make() {
     const instance=def.make()
+    const root=new T.Group()
+    root.name=name
+    root.add(instance.root)
     instance.root.scale.set(w.width??1,(spec.size[1]/1.80)*(w.stature??1),1)
-    return instance
+    return {...instance,root}
   }}
 }

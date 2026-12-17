@@ -52,13 +52,13 @@ export const ASSETS = [
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: PACK_CLIPS, what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
-  { name: 'fp.hands', size: [0.71, 0.4, 0.82], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the pen walks and the breach." },
-  { name: 'fp.rifle', size: [0.12, 0.25, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
-  { name: 'fp.flare', size: [0.05, 0.05, 0.3], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
-  { name: 'person.detail', size: [0.64, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
-  { name: 'person.guest', size: [0.59, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
-  { name: 'person.keeper', size: [0.59, 1.75, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
-  { name: 'person.founder', size: [0.60, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the pen walks and the breach." },
+  { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
+  { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
+  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
+  { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
+  { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },

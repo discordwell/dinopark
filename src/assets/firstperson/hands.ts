@@ -7,6 +7,7 @@ import { carry, fpLengths, leftAction, leftPosition, releaseTime } from './pose.
 const axis=new T.Vector3(0,1,0)
 function arm(root:T.Group,s:number) {
   const m=clay(), sleeve=joint(root), upper=joint(root)
+  sleeve.scale.set(.79,1,.79)
   sleeve.name='sleeve'+s
   upper.name='upper'+s
   const profile=[[.025,-.043],[.069,-.020],[.080,.035],[.092,.117],[.089,.17],
@@ -16,7 +17,7 @@ function arm(root:T.Group,s:number) {
   oval(upper,m,founderCloth,[0,.14,0],[.090,.183,.09])
   rod(sleeve,m,'#ad8568',[0,.317,0],[0,.327,0],.067,.066,16)
   rod(sleeve,m,'#f1dcb5',[0,.33,0],[0,.397,0],.066,.061,16)
-  rod(sleeve,m,founderCoral,[0,.384,0],[0,.397,0],.064,.062,16)
+  rod(sleeve,m,founderCoral,[0,.370,0],[0,.397,0],.064,.062,16)
   oval(sleeve,m,'#af814c',[s*.060,.36,0],[.006,.010,.01],8)
   rod(sleeve,m,founderSkin,[0,.39,0],[0,.444,0],.049,.044,14)
   const h=joint(root)
@@ -59,8 +60,9 @@ export const hands=rigidAsset('fp.hands',fpLengths,root=>{
     carry(carrier,clip,t)
     for(const {s,sleeve,upper,hand,shoulder} of arms) {
       if(s<0) leftPosition(target,carrier,clip,t)
-      else target.set(.041,-.012,.013).applyQuaternion(carrier.quaternion).add(carrier.position)
+      else target.set(.050,-.018,.034).applyQuaternion(carrier.quaternion).add(carrier.position)
       sleeve.position.set(s*(s>0?.355:.28),s>0?-.386:-.41,s>0?-.20:-.28)
+      if(s>0 && clip==='idle') sleeve.position.set(.44,-.285,-.30)
       if(s<0 && clip==='throw') {
         sleeve.position.x-=.18*action
         sleeve.position.y+=.35*action
@@ -78,8 +80,10 @@ export const hands=rigidAsset('fp.hands',fpLengths,root=>{
       hand.position.copy(target)
       hand.rotation.copy(carrier.rotation)
       hand.rotateZ(s>0?-1.32:1.20)
-      hand.rotateX(s>0?.65:-.27)
-      if(s<0 && extended.visible) hand.rotation.set(clip==='throw'?-.62:.19,.16,clip==='throw'?-.83:.28)
+      hand.rotateX(s>0?.65:.14)
+      if(s<0 && clip==='reload') hand.rotateY(-.65*action)
+      if(s<0 && !extended.visible) hand.rotateY(-.40)
+      if(s<0 && extended.visible) hand.rotation.set(clip==='throw'?-.75:1.20,clip==='throw'?-.82:-.34,clip==='throw'?-.83:.10)
     }
   }
 })
