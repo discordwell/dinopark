@@ -3,8 +3,8 @@ import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import { scaleHide } from '../kit/theropod.ts'
 import type { HindLegProfile } from '../kit/limbs.ts'
-import { hindLeg, plantLeg, stepTarget } from '../kit/limbs.ts'
-import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
+import { foldOnFlank, hindLeg, plantLeg, runnerStep } from '../kit/limbs.ts'
+import { stunnedPose, smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
 export const gallimimus = specimen(
   'animal.gallimimus',
@@ -166,6 +166,7 @@ export const gallimimus = specimen(
     body.build()
     const material = scaleHide(.012)
     coatPattern(material, 1.9, 'saddle', '#2447a1', '#ffe9a1')
+    const tailBones = [tail, tip]
     return {materials: [material], pose(bones, clip, u) {
       const a = u * tau,
         walking = clip === 'walk',
@@ -181,17 +182,17 @@ export const gallimimus = specimen(
         rock = Math.cos(a) * (1 - dead)
       bones[hip]!.position.set(
         (running ? -.19 : walking ? .19 : .055) * rock + 0.13 * dead,
-        1.9 + 0.021 * wave + Number(gait) * (-0.09 + 0.082 * Math.cos(2 * a)) - 0.2 * run - 0.3 * graze - 1.32 * dead - .84*dazed,
-        0,
+        1.9 + 0.021 * wave + Number(gait) * (-0.09 + 0.082 * Math.cos(2 * a)) - 0.2 * run - 0.3 * graze - 1.33 * dead - .84*dazed,
+        .24*kick,
       )
-      bones[hip]!.rotation.set(0.1 * Number(gait) + 0.19 * run + 0.24 * graze, 0.022 * wave, 0.035 * rock + 1.47 * dead + .23*dazed)
-      bones[chest]!.rotation.x = 0.023 * wave + 0.13 * run + 0.11 * graze
-      bones[neck]!.rotation.set(-.47 * call + -0.065 * rock + 0.57 * run + 1.04 * graze + .48*dazed, .44*dazed + 0.12 * wave - 0.025 * dead, 0)
-      bones[nape]!.rotation.set(0.055 * wave - 0.14 * run + 0.27 * graze, 0.09 * rock - 0.14 * dead, 0)
+      bones[hip]!.rotation.set(-.37*kick + 0.1 * Number(gait) + 0.19 * run + 0.24 * graze, 0.022 * wave, 0.035 * rock + 1.53 * dead + .23*dazed)
+      bones[chest]!.rotation.x = -.14*kick + 0.023 * wave + 0.13 * run + 0.11 * graze
+      bones[neck]!.rotation.set(-.47 * call + -0.065 * rock + 0.57 * run + 1.04 * graze + .48*dazed, .44*dazed + 0.12 * wave - .19 * dead, 0)
+      bones[nape]!.rotation.set(0.055 * wave - 0.14 * run + 0.27 * graze, 0.09 * rock - .21 * dead, 0)
       bones[head]!.rotation.set(-.30 * call + 0.041 * rock - 0.58 * run + 0.18 * graze, 0.18 * wave + 0.13 * rock, -0.06 * wave + (.25+.13*wave)*dazed)
       bones[jaw]!.rotation.x = .72 * call + 0.008 + graze * (0.085 + 0.074 * Math.cos(3 * a)) + 0.075 * run + 0.08 * dead
-      bones[tail]!.rotation.set(-bones[hip]!.rotation.x - 0.041 * rock + 0.085 * dead, 0.12 * wave + 0.105 * dead, 0)
-      bones[tip]!.rotation.set(0.041 * wave, 0.13 * Math.sin(a - 0.76) * (1 - dead) + 0.11 * dead, 0)
+      bones[tail]!.rotation.set(-bones[hip]!.rotation.x - 0.041 * rock + .27*kick + 0.085 * dead, 0.12 * wave + 0.19 * dead, 0)
+      bones[tip]!.rotation.set(0.041 * wave, 0.13 * Math.sin(a - 0.76) * (1 - dead) + 0.035 * dead, 0)
       for (const [i, b] of arms.entries()) {
         const s = i === 0 ? -1 : 1
         bones[b]!.rotation.set(
@@ -200,16 +201,18 @@ export const gallimimus = specimen(
           s * (0.11 + .07 * run + 0.31 * graze + .78 * call + .66 * kick - 0.58 * dead),
         )
       }
+      if (clip === 'stunned') stunnedPose(bones,hip,chest,neck,head,jaw,tailBones,u,1.03,1.49,-.27,nape)
       for (const leg of legs) {
-        const step = stepTarget(u + (leg.s < 0 ? .5 : 0) + (running ? .54 : .24),
+        const step = runnerStep(u,leg.s,running,
           running ? .42 : .62, running ? 2.76 : 1.66, running ? .89 : .45)
         const lift = gait ? step.lift : 0
         target.set(
           leg.s * 0.276 * (1 - dead) + (0.91 + leg.s * 0.17) * dead,
-          0.095 + lift + (leg.s > 0 ? .99 * kick : 0),
-          (gait ? step.z : leg.s * 0.233) + (leg.s > 0 ? 1.27 * kick : 0) + leg.s * .82 * dead - .33*dazed,
+          0.095 + lift + (leg.s > 0 ? 1.27 * kick : 0),
+          (gait ? step.z : leg.s * 0.233) + (leg.s > 0 ? 1.65 * kick : 0) + leg.s * .82 * dead - .33*dazed,
         )
-        plantLeg({ bones }, hip, leg, target, .3 * lift, .60 * lift - .55 * dead - .47*dazed)
+        plantLeg({ bones }, hip, leg, target, .3 * lift, .60 * lift - .55 * dead - .19*dazed)
+        if (dead) foldOnFlank(bones,leg,dead)
       }
     } }
   },
