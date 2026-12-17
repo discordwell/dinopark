@@ -209,6 +209,17 @@ function showAsset() {
       }
       camera.position.copy(target).addScaledVector(direction, fit * 1.09)
     }
+    if (params.asset === 'bunker.interior') {
+      const inside = query.has('inside') || (!top && !night)
+      instance.root.getObjectByName('ceiling')!.visible = !top
+      if (inside) {
+        const side = turntable === STOPS[1], rear = turntable === STOPS[2]
+        camera.position.set(rear ? -4.5 : side ? 5.4 : 1.6, 1.7, rear ? -4.8 : side ? -.3 : 4.25)
+        target.set(rear ? 1.5 : side ? -3.4 : -.5, 1.59, rear ? 6.6 : side ? -3.5 : -6.65)
+        camera.fov = 63
+        camera.updateProjectionMatrix()
+      } else if (night) camera.position.set(4.5,1.7,-26.5)
+    }
     camera.lookAt(target)
     stage.lightArea(framed.center.length() + framed.radius)
 
@@ -237,6 +248,20 @@ function showAsset() {
     if (night && animal) habitat(scene, new Map(listAssets().map((def) => [def.name, def])), true)
     else for (const name of ['ground.park', 'ground.pen'] as const) scene.add(getAsset(name, [40, 0.01, 32]).root)
     lighting = night ? breachNight(scene) : builderDay(scene)
+    if (params.asset === 'bunker.interior' && query.has('inside')) {
+      if (lighting.rain) lighting.rain.visible = false
+      // Stage the existing animal at its walked scale so the opening can be judged against the jaw.
+      const breaker = getAsset('animal.apex', [2.8,5.9,12.6])
+      breaker.setPose('attack',.61)
+      breaker.root.position.set(-4.0,-.36,-10.6)
+      breaker.root.rotation.y=.78
+      scene.add(breaker.root)
+      for (const [x,z] of [[8,-17],[-9,-20],[3,-24]]) {
+        const tree=getAsset('plant.areca',[7.2,8.5,7.2])
+        tree.root.position.set(x!,0,z!)
+        scene.add(tree.root)
+      }
+    }
     if (night) {
       if (!animal) {
         const flood = new PointLight('#d2f4ff', 170, 40)

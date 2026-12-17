@@ -30,6 +30,12 @@ export class Masonry {
     group.name = name
     return new Masonry(group, this.m, this.luminous)
   }
+  /** Bake a construction frame into its parent before batching the fixed surfaces. */
+  bake() {
+    const parent = this.g.parent!
+    for (const child of [...this.g.children]) parent.attach(child)
+    this.g.removeFromParent()
+  }
   // A solid outlined in the XY plane, extending back from its front face.
   relief(c: string, xy: Outline, front: number, depth: number) {
     const shape = new T.Shape(xy.map(([x, y]) => new T.Vector2(x, y)))
