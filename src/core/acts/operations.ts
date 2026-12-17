@@ -44,7 +44,7 @@ export function startOperations(seed: Seed, park: OpenPark, risk: RiskRecord, fi
     risk,
     ops: {
       day: firstDay - 1,
-      // r46, r59: six days, and three more after each bridge round.
+      // r46 (R93), r59: the opening days, and three more after each bridge round.
       lastDay: OPERATIONS.days + record.bridgeRounds * FUNDING.bridgeDays,
       phase: { phase: 'betweenDays' },
       speed: 1,

@@ -858,7 +858,7 @@ function demoOf(park: ParkState, risk: RiskRecord): BuilderView['demo'] {
 
 const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 'ipo', bridge: 'ipo', betweenDays: 'ipo' }
 
-/** The top bar's name for each round; R75: the rebuild after day three, when Series B has just been paid, is 'Series B'. */
+/** The top bar's name for each round; R75: the rebuild after Series B's day, when Series B has just been paid, is 'Series B'. */
 const ROUND_TITLES: Readonly<Record<BuildRound, string>> = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' }
 const roundTitle = (state: SeedAct | BuildAct | OperationsAct, round: BuildRound): string => (state.act === 'operations' && seriesBToSpend(state) ? 'Series B' : ROUND_TITLES[round])
 

@@ -195,7 +195,7 @@ const OPEN: BuilderCommand = { kind: 'openPark' }
 const ok = (state: SeedAct | BuildAct, command: BuilderCommand): boolean => checkCommand(state.park, state.risk, command, roundOf(state)).ok
 
 /**
- * R75: what a player spends Series B on between day three and day four (r56's rebuild): a platform
+ * R75: what a player spends Series B on between Series B's day and the next (r56's rebuild): a platform
  * for a pen nobody sees yet, as the advisor would ask, else the move the hand shows is worth most
  * by `taste`; null when nothing affordable adds value or the console refuses it.
  */
