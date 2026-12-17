@@ -1,5 +1,6 @@
 /** Unit `shell`. The cards: demo day, the IPO bell and the bridge card, the ending. Plain DOM panels. */
 import type { CardView } from '../../contract/view.ts'
+import { lastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] => {
@@ -21,6 +22,15 @@ const holdMouse = (canvas: HTMLCanvasElement): void => void Promise.resolve(canv
 /** A card with one button: continue on demo day and the IPO; play again at the ending, which takes no input. */
 export const mountCard: MountCard = (host) => {
   const panel = element('section', 'panel card')
+  // The player's own park behind the card, as they left it (none before the first build).
+  const picture = lastPicture()
+  const backdrop = picture ? element('img', 'card-backdrop') : null
+  if (backdrop) {
+    backdrop.src = picture!
+    backdrop.alt = ''
+    backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.78) saturate(.9);pointer-events:none'
+    host.overlay.append(backdrop)
+  }
   host.overlay.append(panel)
   let shown = ''
 
@@ -35,7 +45,12 @@ export const mountCard: MountCard = (host) => {
         break
       case 'ipo':
         panel.dataset.outcome = view.outcome
-        if (view.gaps.length) parts.push(element('h2', '', 'The board names two gaps'), list('gaps', view.gaps))
+        if (view.gaps.length) {
+          // The board's reasons, one click away (R35).
+          const why = element('details', 'why')
+          why.append(element('summary', '', 'Why'), list('gaps', view.gaps))
+          parts.push(why)
+        }
         button.textContent = view.button
         button.onclick = (e) => {
           // R41: the cut to first person. The click that leaves the card holds the mouse, so the player
@@ -64,6 +79,9 @@ export const mountCard: MountCard = (host) => {
       shown = json
       render(view)
     },
-    dispose: () => panel.remove(),
+    dispose: () => {
+      panel.remove()
+      backdrop?.remove()
+    },
   }
 }

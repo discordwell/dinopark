@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Camera } from 'three'
 
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
@@ -18,6 +18,8 @@ export interface Stage {
   camera: PerspectiveCamera
   /** Points the sun's shadows at a ground area of `radius` metres around the origin. */
   lightArea(radius: number): void
+  /** Draws through `view` instead of `camera` (the builder's orthographic lens) until given null. */
+  useCamera(view: Camera | null): void
   /** Hands the drawing of every frame to `print` until it is given back with null. */
   setPrint(print: Print | null): void
   render(): void
@@ -25,7 +27,8 @@ export interface Stage {
 
 /** A full-window renderer with the park's daylight: a fixed sun that casts shadows and a sky light. */
 export function createStage(): Stage {
-  const renderer = new WebGLRenderer({ antialias: true })
+  // A stencil buffer for the builder's projected shadows, which mark each patch of ground once.
+  const renderer = new WebGLRenderer({ antialias: true, stencil: true })
   renderer.shadowMap.enabled = true
   document.body.append(renderer.domElement)
   // Right-click on the view is not the browser's: no menu over the park or the night.
@@ -63,15 +66,20 @@ export function createStage(): Stage {
   }
   lightArea(10)
 
+  let view: Camera | null = null
   return {
     renderer,
     scene,
     camera,
     lightArea,
+    useCamera: (next) => {
+      view = next
+    },
     setPrint(next) {
       print = next
       fit()
     },
-    render: () => (print ? print.render(scene, camera) : renderer.render(scene, camera)),
+    // The breach's print draws through the walking camera; the builder's lens draws plainly.
+    render: () => (print ? print.render(scene, camera) : renderer.render(scene, view ?? camera)),
   }
 }

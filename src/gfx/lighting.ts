@@ -29,8 +29,8 @@ function skyDome(dusk: boolean) {
   return dome
 }
 
-/** Rain falling round the camera, drawn as short lines that fade with distance; `strength` scales how much each line shows. */
-export function rainfall(strength = 1): T.LineSegments<T.BufferGeometry, T.ShaderMaterial> {
+/** Rain falling round the camera, drawn as short lines that fade with distance; `strength` scales how much each line shows, `grey` (0 to 1) makes them a grey of that value instead of the day's blue. */
+export function rainfall(strength = 1, grey?: number): T.LineSegments<T.BufferGeometry, T.ShaderMaterial> {
   const rng = random(740), points: number[] = [], tip: number[] = []
   for (let i = 0; i < 6500; i++) {
     const p = [(rng() - .5) * 61, rng() * 19, (rng() - .5) * 61]
@@ -54,7 +54,7 @@ export function rainfall(strength = 1): T.LineSegments<T.BufferGeometry, T.Shade
         alpha=.34*strength*(1.-smoothstep(7.,31.,-mv.z))*smoothstep(.4,2.,-mv.z);
         gl_Position=projectionMatrix*mv;
       }`,
-    fragmentShader: 'varying float alpha; void main(){gl_FragColor=vec4(.69,.83,.90,alpha);}',
+    fragmentShader: `varying float alpha; void main(){gl_FragColor=vec4(${grey === undefined ? '.69,.83,.90' : `${grey},${grey},${grey}`},alpha);}`,
   })
   const rain = new T.LineSegments(g, m)
   rain.frustumCulled = false

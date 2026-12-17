@@ -41,7 +41,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
   const printer = breach ? createNightPrint(renderer) : null
-  const night = printer ? createNightLight(printer.viewport) : null
+  const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
@@ -104,7 +104,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) hideFarMoving(movingGroup, camera.position)
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
-      night?.frame(lamps, brief.frame(view, camera.position, time), camera.position)
+      night?.frame(lamps, brief.frame(view, camera.position, time), camera.position, time)
       hud.draw(view, frameSeconds)
     },
     dispose() {

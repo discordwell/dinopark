@@ -20,41 +20,26 @@ export function cardView(act: DemoDayAct | IpoAct | EndingAct): CardView {
 const money = (m: number): string => (Math.abs(m) >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${Math.round(m)}M`)
 const points = (n: number): string => n.toFixed(1)
 
-/** r7: the investors score the demo moment's thrill against the gate. */
+/** r7: the investors score the demo moment's thrill against the gate, in as few words as will do (R35). */
 function demoDayCard({ result }: DemoDayAct): CardView {
-  const scored = `The investors scored your demo at ${points(result.demoThrill)} thrill. They needed ${points(result.gate)}.`
+  const scored = `Thrill ${points(result.demoThrill)}. They needed ${points(result.gate)}.`
   return result.passed
-    ? {
-        card: 'demoDay',
-        title: 'Demo day: funded',
-        lines: [scored, `Series A pays ${money(result.seriesAM)}. Build your viewing experience.`],
-        passed: true,
-        button: 'Start Series A',
-      }
-    : {
-        card: 'demoDay',
-        title: 'Demo day: passed over',
-        lines: [scored, 'Rebuild the demo pen and show them again.'],
-        passed: false,
-        button: 'Rebuild the demo',
-      }
+    ? { card: 'demoDay', title: 'Funded', lines: [scored, `Series A: ${money(result.seriesAM)}.`], passed: true, button: 'Start Series A' }
+    : { card: 'demoDay', title: 'They passed', lines: [scored, 'Rework the demo and show them again.'], passed: false, button: 'Rebuild the demo' }
 }
 
-/** r58, r59: the valuation against the gate; on a miss, the board's two largest gaps in dollars. */
+/** r58, r59: the valuation against the gate; on a miss, the board's two largest gaps in dollars (one click away on the card). */
 function ipoCard({ valuation, report, outcome }: IpoAct): CardView {
-  const lines = [
-    `Your park is valued at ${money(valuation.totalM)}. The IPO needs ${money(report.targetM)}.`,
-    ...valuation.lines.map((line) => `${line.label}: ${line.unit === 'millions' ? money(line.value) : String(line.value)}`),
-  ]
+  const lines = [`Valued at ${money(valuation.totalM)}. The IPO needed ${money(report.targetM)}.`]
   const gaps = report.reached ? [] : report.gaps.map((gap) => `${gap.sentence} (worth ${money(gap.worthM)})`)
   switch (outcome) {
     case 'public':
-      return { card: 'ipo', title: 'The IPO: you are public', lines, gaps, outcome, button: 'Ring the bell' }
+      return { card: 'ipo', title: 'You are public', lines, gaps, outcome, button: 'Ring the bell' }
     case 'bridge':
       return {
         card: 'ipo',
-        title: 'The IPO: the board wants more',
-        lines: [...lines, `The board offers a ${money(FUNDING.bridgeRoundM)} bridge round, a rebuild and ${FUNDING.bridgeDays} more operating days.`],
+        title: 'The board wants more',
+        lines: [...lines, `A ${money(FUNDING.bridgeRoundM)} bridge round and ${FUNDING.bridgeDays} more days.`],
         gaps,
         outcome,
         button: 'Take the bridge round',
@@ -62,8 +47,8 @@ function ipoCard({ valuation, report, outcome }: IpoAct): CardView {
     case 'sold':
       return {
         card: 'ipo',
-        title: 'The IPO: the park is sold',
-        lines: [...lines, 'A second miss. The buyer takes the park and you keep no stake.'],
+        title: 'The park is sold',
+        lines: [...lines, 'A second miss. The buyer takes the park; you keep no stake.'],
         gaps,
         outcome,
         button: 'Go to opening day',

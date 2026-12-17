@@ -235,7 +235,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
       const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0]) : 'Not now'
-      advisor.react(REACTION_LINES.refused.replace('{why}', `${why}.`), ADVISOR_TIMING.refusalSeconds)
+      advisor.react(REACTION_LINES.refused.replace('{why}', `${why.replace(/\.$/, '')}.`), ADVISOR_TIMING.refusalSeconds)
     }
   }
 
@@ -253,7 +253,7 @@ export const mountBuilder: MountBuilder = (host) => {
         pickTool(entry ? entry.tool : { tool: 'inspect' })
         // On a small window the drawer closes once a part is in hand, so the site shows; a pen keeps
         // it open for its escort.
-        if (entry && entry.tool.tool !== 'pen' && small()) folded.left = true
+        if (entry && (entry.tool.tool !== 'pen' || view.round === 'seed') && small()) folded.left = true
         break
       }
       case 'group': {
@@ -433,7 +433,7 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
-    if (!g) return null
+    if (!g) return v.hoverName ? { html: esc(v.hoverName), ok: true } : null
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0]) : 'Not here')}</span>`, ok: false }
     const lines = [g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after
@@ -529,8 +529,10 @@ export const mountBuilder: MountBuilder = (host) => {
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewCursor = cursor
-      const startCause = { seed: '', seriesA: 'Series A', bridge: 'bridge round', betweenDays: '' }[view.round]
-      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', startCause)
+      // A part the palette no longer shows (the seed's one viewing point once placed) goes out of hand.
+      if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
+      // The round's name heads the bar, so the money it brought needs no second label.
+      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
       figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')
       react(view)
       advisor.instruct(view.advice)

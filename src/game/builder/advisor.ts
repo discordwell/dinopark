@@ -14,21 +14,20 @@ const PORTRAIT = `<svg viewBox="0 0 48 48" aria-hidden="true">
 <path d="M17 34l3 12M31 34l-3 12" stroke="#c9d3cf" stroke-width="1.4"/>
 <circle cx="24" cy="20" r="9.5" fill="#d9a37a"/>
 <path d="M14.5 18c0-7 4.5-10 9.5-10s9.5 3 9.5 9c-3-3-7-4-10-4s-6 2-9 5z" fill="#4a3a2e"/>
-<circle cx="20" cy="21" r="3.2" fill="#fff" fill-opacity=".35" stroke="#1d2b28" stroke-width="1.4"/>
-<circle cx="28.5" cy="21" r="3.2" fill="#fff" fill-opacity=".35" stroke="#1d2b28" stroke-width="1.4"/>
-<path d="M23.2 21h2.1" stroke="#1d2b28" stroke-width="1.4"/>
+<circle cx="20" cy="21" r="3.2" fill="#fff" fill-opacity=".35" stroke="#123849" stroke-width="1.4"/>
+<circle cx="28.5" cy="21" r="3.2" fill="#fff" fill-opacity=".35" stroke="#123849" stroke-width="1.4"/>
+<path d="M23.2 21h2.1" stroke="#123849" stroke-width="1.4"/>
 <path d="M21 26.5c2 1.3 4.5 1.3 6.5 0" stroke="#6b3d2a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
 <path d="M33 11l6-5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/>
 </svg>`
 
 export const ADVISOR_CSS = `
 .dp-advisor{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;pointer-events:auto;max-width:min(620px,calc(100% - 24px));z-index:4}
-.dp-advisor .face{width:52px;height:52px;flex:none;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.3);background:#ffe9a8}
+.dp-advisor .face{width:52px;height:52px;flex:none;border-radius:50%;border:2px solid #123849;box-shadow:2px 3px 0 rgba(6,60,68,.34);background:#ffe467}
 .dp-advisor .face svg{width:100%;height:100%;display:block}
-.dp-advisor .say{position:relative;background:#fffdf4;color:#1d2b28;font:15px/1.35 system-ui,sans-serif;padding:9px 14px;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.25);margin-bottom:6px;transition:opacity .25s}
-.dp-advisor .say::before{content:"";position:absolute;left:-7px;bottom:12px;border:7px solid transparent;border-right-color:#fffdf4;border-left:0}
-.dp-advisor .say.react{background:#fff3c4}
-.dp-advisor .say.react::before{border-right-color:#fff3c4}
+.dp-advisor .say{position:relative;background:#fff5d5;color:#123849;font:600 15px/1.35 system-ui,sans-serif;padding:9px 14px;border-radius:14px;border:2px solid #123849;box-shadow:2px 3px 0 rgba(6,60,68,.34);margin-bottom:6px;transition:opacity .25s}
+.dp-advisor .say::before{content:"";position:absolute;left:-9px;bottom:12px;border:7px solid transparent;border-right-color:#123849;border-left:0}
+.dp-advisor .say.react{background:#ffe467}
 .dp-advisor .say.long{font-size:14px}
 @media (max-width:1100px),(max-height:620px){
   .dp-advisor .face{width:40px;height:40px}
