@@ -1,42 +1,59 @@
-import { clay, block, joint, rod } from '../kit/forms.ts'
+import * as T from 'three'
+import { clay, block, joint, part, rod, type Vec } from '../kit/forms.ts'
 import { rigidAsset } from '../kit/fx.ts'
-import { carry, fpLengths, leftAction } from './pose.ts'
+import { carry, fpLengths, magazineOffset } from './pose.ts'
 
 const {idle,walk,run,aim,fire,reload}=fpLengths
 export const rifle=rigidAsset('fp.rifle',{idle,walk,run,aim,fire,reload},root=>{
   const g=joint(root), m=clay()
   g.name='carbine'
-  const teal='#396c68', rim='#476069', cream='#cfccab', rubber='#3c4d4f'
-  // Cast shells, a sealed nose and bright sight beads distinguish reserve equipment in rain.
-  block(g,m,teal,[0,.064,-.14],[.093,.099,.39],.018)
-  block(g,m,rim,[0,.117,-.13],[.085,.021,.31],.008)
-  block(g,m,teal,[0,.059,.168],[.069,.070,.28],.014).rotation.x=-.07
-  block(g,m,rubber,[0,.046,.303],[.096,.123,.038],.014)
-  block(g,m,rubber,[0,-.015,.006],[.050,.119,.054],.011).rotation.x=-.24
+  const metal='#424952', rim='#746c61', wood='#ad7048', cream='#ead09b', rubber='#363d40'
+  block(g,m,metal,[0,.063,-.14],[.087,.095,.39],.013)
+  block(g,m,rim,[0,.111,-.135],[.075,.012,.32],.004)
+  block(g,m,wood,[0,.053,.161],[.067,.076,.25],.015).rotation.x=.12
+  block(g,m,'#744d38',[0,.083,.193],[.063,.037,.19],.013)
+  // The gate's paired chevrons repeat in brass on the founder's stock.
+  for(const z of [.16,.202]) {
+    for(const side of [-1,1]) {
+      rod(g,m,'#edbd70',[side*.019,.103,z+.014],[0,.103,z-.006],.004,.004,6)
+      rod(g,m,'#d99c54',[side*.034,.068,z+.012],[side*.034,.053,z-.003],.004,.004,6)
+    }
+  }
+  block(g,m,rubber,[0,.031,.299],[.080,.131,.033],.011)
+  block(g,m,wood,[0,-.019,.018],[.048,.121,.051],.009).rotation.x=-.30
+  const guard:Vec[]=[[0,.019,-.103],[0,-.041,-.086],[0,-.048,-.025],[0,-.017,-.008]]
+  for(let i=1;i<guard.length;i++) rod(g,m,rim,guard[i-1]!,guard[i]!,.007,.007,8)
+  rod(g,m,'#b9a38b',[0,.018,-.056],[0,-.019,-.043],.006,.004)
+  // Dark well lip and the brass floorplate remain readable when separated.
+  block(g,m,rubber,[0,.014,-.154],[.070,.018,.092],.004)
   const magazine=joint(g)
   magazine.name='magazine'
-  block(magazine,m,'#92aa96',[0,-.023,-.145],[.055,.120,.079],.01).rotation.x=.14
-  block(g,m,cream,[0,.069,-.362],[.094,.082,.19],.014)
-  for(let i=0;i<5;i++)
-    block(g,m,rubber,[0,.066,-.30-i*.030],[.102,.086,.013],.004)
-  rod(g,m,rim,[0,.067,-.446],[0,.067,-.635],.026,.021,12)
-  rod(g,m,teal,[0,.067,-.60],[0,.067,-.676],.034,.031,12)
-  rod(g,m,rubber,[0,.067,-.676],[0,.067,-.683],.022,.019,12)
-  const muzzle=joint(g,0,.067,-.82)
+  block(magazine,m,'#79817c',[0,-.050,-.156],[.055,.130,.076],.008).rotation.x=.11
+  block(magazine,m,'#c09b63',[0,-.115,-.161],[.062,.016,.083],.004)
+  for(const x of [-.029,.029]) {
+    for(const z of [-.139,-.168]) block(magazine,m,rubber,[x,-.058,z],[.003,.080,.005])
+  }
+  block(g,m,cream,[0,.066,-.370],[.086,.079,.19],.013)
+  for(let i=0;i<4;i++) block(g,m,'#756553',[0,.065,-.31-i*.036],[.092,.084,.011],.003)
+  rod(g,m,metal,[0,.067,-.45],[0,.067,-.635],.023,.018,12)
+  rod(g,m,rubber,[0,.067,-.607],[0,.067,-.680],.029,.026,12)
+  const muzzle=joint(g,0,.067,-.75)
   muzzle.name='muzzle'
   muzzle.rotation.y=Math.PI
-  for(const z of [-.025,-.492]) {
-    block(g,m,rim,[0,.125,z],[.044,.075,.027],.005)
-    block(g,m,'#cedb8e',[0,.164,z],[.018,.011,.018],.003)
+  // Rear aperture, front bead and a brass maker's inlay seen from above.
+  block(g,m,metal,[0,.129,-.105],[.034,.044,.023],.004)
+  part(g,m,new T.TorusGeometry(.022,.005,7,20),rim,[0,.168,-.105])
+  block(g,m,metal,[0,.113,-.50],[.019,.090,.023],.003)
+  block(g,m,cream,[0,.162,-.50],[.011,.014,.014],.002)
+  block(g,m,'#da9a52',[0,.120,-.232],[.043,.007,.108],.003)
+  for(const x of [-.044,.044]) {
+    block(g,m,'#222c32',[x,.071,-.148],[.005,.039,.102],.003)
+    block(g,m,rim,[x,.057,-.125],[.007,.010,.052])
   }
-  block(g,m,'#eabc55',[.049,.070,-.12],[.007,.025,.094],.002)
 },root=>{
-  const g=root.getObjectByName('carbine')!
-  const magazine=root.getObjectByName('magazine')!
+  const g=root.getObjectByName('carbine')!, magazine=root.getObjectByName('magazine')!
   return (clip,t)=>{
     carry(g,clip,t)
-    const lower=clip==='reload'?leftAction(clip,t):0
-    magazine.position.set(-.035*lower,-.126*lower,.072*lower)
-    magazine.rotation.z=.22*lower
+    magazineOffset(magazine.position,clip,t)
   }
 })
