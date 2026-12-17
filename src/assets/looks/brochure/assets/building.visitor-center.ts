@@ -17,6 +17,8 @@ import {
   define,
   badge,
   footprint,
+  flat,
+  type V,
   banner,
   cracks,
   reserve,
@@ -90,10 +92,13 @@ function wing(m: Cut, side: number) {
         [-4.5, 5.69, s * 1.99],
       )
       m.surface = tile.enamel
-      for (let x = -4; x <= 4; x += 2) m.beam(orange, [x, 4.66, s * 3.79], [x, 5.71, s * 2], 0.085)
+      for (const x of [-3, 0, 3])
+        m.quad(paper, [x - 0.57, 4.66, s * 3.79], [x + 0.57, 4.66, s * 3.79],
+          [x + 0.57, 5.72, s * 2], [x - 0.57, 5.72, s * 2])
     }
     m.box(orange, 0, 5.68, 0, 9, 0.2, 4.1)
-    m.box(red, 0, 5.8, 0, 9, 0.17, 3.77)
+    m.box(red, 0, 5.8, 0, 9, 0.17, 4.06)
+    for (const x of [-3, 0, 3]) flat(m, paper, x, 5.9, 0, 1.14, 4.06)
     for (let j = 0; j < 14; j++) {
       const x = (j - 6.5) * 0.64,
         col = j % 2 ? paper : gold
@@ -111,6 +116,45 @@ function wing(m: Cut, side: number) {
   })
 }
 
+// The return arch straddles the park side of the hall. From the plan the
+// break between the two red roofs shows where the path leaves the building.
+function gateway(m: Cut) {
+  const z = -11.7
+  for (const s of [-1, 1]) {
+    m.box(red, s * 9, 4.37, z, 2.26, 8.74, 2.32)
+    m.box(sea, s * 9, 0.65, z, 2.52, 1.3, 2.57)
+    m.box(gold, s * 9, 7.76, z, 2.68, 0.65, 2.71)
+    m.box(paper, s * 9, 4.44, z + 1.17, 0.79, 5.77, 0.08)
+    // Continuous curved ribbon. The keystone sits over the through lane.
+    const arc = (i: number, dy: number, dz: number): V => {
+      const a = i * PI / 8
+      return [s * 9.95 * Math.sin(a), 6.68 + 5.26 * Math.cos(a) + dy, z + dz]
+    }
+    for (let i = 0; i < 4; i++) {
+      const j = i + 1
+      m.quad(red, arc(i, 0, -1.18), arc(i, 0, 1.18), arc(j, 0, 1.18), arc(j, 0, -1.18))
+      m.quad(sea, arc(i, -2.16, -1.18), arc(i, -2.16, 1.18), arc(j, -2.16, 1.18), arc(j, -2.16, -1.18))
+      for (const face of [-1.18, 1.18]) {
+        for (const [col, top, bottom] of [[red, 0, -0.64], [paper, -0.64, -1.48], [gold, -1.48, -2.16]] as const)
+          m.quad(col, arc(i, top, face), arc(i, bottom, face), arc(j, bottom, face), arc(j, top, face))
+      }
+    }
+    // Two pairs of turnstiles leave the central mosaic clear.
+    flat(m, gold, s * 5.69, 0.061, 0, 0.83, 30)
+    for (const x of [2.29, 4.38]) {
+      m.box(sea, s * x, 0.67, 10.86, 0.58, 1.23, 2.13)
+      m.box(red, s * x, 1.31, 10.86, 0.63, 0.18, 2.16)
+      m.beam(paper, [s * x, 0.99, 11.6], [s * (x - 1.34), 0.99, 11.6], 0.13)
+    }
+  }
+  for (const s of [-1, 1])
+    m.at([0, 10.56, z + s * 1.21], s > 0 ? 0 : PI, () =>
+      m.label(badge, 0, 0, 0, 2.98, 2.85, true))
+  m.surface = tile.walk
+  flat(m, cream, 0, 0.044, 0, 20.6, 30)
+  m.surface = tile.enamel
+}
+
 function hall(press: Press) {
   const m = new Cut(press),
     n = 20
@@ -120,9 +164,8 @@ function hall(press: Press) {
     () => {
       for (const s of [-1, 1]) wing(m, s)
       // Drum, clerestory and fluted crown
-      m.post(paper, 0, 3.4, 0, 5.45, 6.8, 5.45, n)
+      m.post(paper, 0, 5.29, 0, 5.45, 3.02, 5.45, n)
       for (const [y, h, r, col] of [
-        [0.27, 0.54, 5.8, sea],
         [3.94, 0.24, 5.6, ink],
         [4.38, 0.68, 5.6, glass],
         [4.87, 0.3, 5.76, blue],
@@ -139,34 +182,18 @@ function hall(press: Press) {
         m.at([0, 0, 0], (i * 2 * PI) / n, () => {
           if (i % 2) m.box(orange, 0, 8.72, 2.64, 0.09, 0.034, 2.92)
           m.box(paper, 0, 6.5, 5.62, 0.14, 1.72, 0.21)
-          if (i > 2 && i < n - 2) m.panel(sea, 0, 2.12, 5.46, 1.32, 2.98)
         })
-      // Faceted glass vestibule. A gap, hinges and one cracked pane on the night shift.
-      m.box(m.night ? '#02080b' : ink, 0, 1.97, 5.1, 8.6, 3.77, 1.26)
-      for (let i = -3; i <= 3; i++) {
+      // Doors slide into the pockets by day. After closing, only the
+      // centre pane is missing. Keep a clear view through from the walk.
+      for (const s of [-1, 1]) m.box(sea, s * 4.64, 1.94, 0, 1.2, 3.88, 10.58)
+      if (m.night) for (let i = -3; i <= 3; i++) {
         const x = i * 1.15
-        if (!m.night || i !== 0) {
-          m.box(m.night ? ink : glass, x, 1.93, 5.77, 1.08, 3.41, 0.1)
+        if (i) {
+          m.box(ink, x, 1.93, 5.77, 1.08, 3.41, 0.1)
           m.box(blue, x, 3.21, 5.84, 1.08, 0.39, 0.04)
-          if (!m.night) {
-            m.quad(
-              sea,
-              [x - 0.54, 0.35, 5.831],
-              [x + 0.54, 0.35, 5.831],
-              [x + 0.54, 1.71, 5.831],
-              [x - 0.54, 1.33, 5.831],
-            )
-            m.quad(
-              blue,
-              [x - 0.54, 1.55, 5.84],
-              [x - 0.54, 1.92, 5.84],
-              [x + 0.54, 2.73, 5.84],
-              [x + 0.54, 2.36, 5.84],
-            )
-          }
-          if (Math.abs(i) < 2) m.box(gold, x + 0.39, 1.73, 5.87, 0.065, 0.65, 0.12)
+          if (Math.abs(i) === 1) m.box(gold, x + 0.39, 1.73, 5.87, 0.065, 0.65, 0.12)
           else m.box(cream, x, 1.18, 5.85, 1.07, 0.085, 0.05)
-          if (m.night && (i === 2 || i === -2)) m.label(cracks, x, 2.06, 5.855, 1.09, 1.62)
+          if (Math.abs(i) === 2) m.label(cracks, x, 2.06, 5.855, 1.09, 1.62)
         }
         m.box(paper, x + 0.56, 1.97, 5.84, 0.085, 3.58, 0.09)
       }
@@ -233,6 +260,7 @@ function hall(press: Press) {
     },
     [1, 0.886, 1],
   )
+  gateway(m)
   // Flush terrazzo forecourt. Keep the inlays out of the stencil silhouette.
   // The two ticket-queue parasols repeat the awning stripes down on the apron.
   for (const side of [-1, 1])
@@ -253,14 +281,18 @@ function hall(press: Press) {
       m.post(gold, 0, 3.31, 0, 0.17, 0.14, 0.08, 5)
     })
   m.shadowShape((a) => {
-    a.post(ink, 0, 4.1, 0, 5.8, 8.2, 5.8, 12)
+    a.post(ink, 0, 4.1, 0, 5.8, 8.2, 5.8, 10)
     a.box(ink, 0, 4, 5.8, 11.4, 8, 3.9)
     a.panel(ink, 0, 9.1, 5.2, 4.6, 5.2)
     for (const s of [-1, 1]) {
       a.at([s * 8.25, 0, -0.9], (s * PI) / 5, () => {
         a.box(ink, 0, 2.26, 0, 9, 4.52, 8)
-        a.post(ink, s * 4.5, 2.26, 0, 4, 4.52, 4, 10)
+        a.post(ink, s * 4.5, 2.26, 0, 4, 4.52, 4, 8)
       })
+      a.panel(ink, s * 9, 4.2, -11.7, 2.38, 8.4)
+      a.quad(ink, [s * 9.97, 7.75, -11.7], [s * 9.97, 9.25, -11.7],
+        [s * 5, 11.35, -11.7], [s * 5, 8.93, -11.7])
+      a.quad(ink, [s * 5, 8.93, -11.7], [s * 5, 11.35, -11.7], [0, 11.94, -11.7], [0, 9.78, -11.7])
       a.disc(ink, s * 9.45, 2.5, 10.42, 2.05, 2.05, 12)
     }
   })
@@ -271,7 +303,7 @@ function hall(press: Press) {
     [11.1, 0.043, paper],
   ] as const) {
     if (col === paper) m.surface = tile.walk
-    m.disc(col, 0, y, 3, r, r, 36)
+    m.disc(col, 0, y, 3, r, r, 24)
   }
   m.surface = tile.enamel
   for (const [r, y, col] of [
@@ -280,7 +312,7 @@ function hall(press: Press) {
     [2.49, 0.052, gold],
     [1.93, 0.055, '#ffe792'],
   ] as const)
-    m.disc(col, 0, y, 11.85, r, r, 24)
+    m.disc(col, 0, y, 11.85, r, r, 16)
   m.surface = tile.print
   m.quad(
     paper,
