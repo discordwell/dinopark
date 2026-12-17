@@ -66,7 +66,7 @@ export default define('vehicle.shuttle', press => {
     })
   }
   if (m.night) {
-    // One blind is halfway down, a torn corner pinned in the step.
+    // A torn scrap of red fabric pinned in the step.
     m.surface = tile.leaflet
     m.at([1.38, 0.22, 4.51], PI / 2, () => {
       m.tri(red, [-0.21, 0, 0], [0.32, 0.32, 0], [0.91, -0.15, 0.08])

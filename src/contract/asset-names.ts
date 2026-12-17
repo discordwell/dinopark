@@ -67,7 +67,7 @@ export const ASSETS = [
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },
   { name: 'ground.verge', size: [CELL, 0.96, CELL], pivot: 'tile', clips: [], what: 'Outside the surveyed site, a clipped hedge and gravel verge. Local +Z faces the meadow.' },
   { name: 'ground.forecourt', size: [48, 0.03, 48], pivot: 'tile', clips: [], what: 'The 22 m entrance paving flaring into a shuttle loop, island and parking bays outside the verge.' },
-  { name: 'ground.drive', size: [12, 0.02, 240], pivot: 'tile', clips: [], what: 'Two-lane road from the shuttle loop, repeating south along Z.' },
+  { name: 'ground.drive', size: [48, 0.02, 240], pivot: 'tile', clips: [], what: 'Two-lane road from the shuttle loop, repeating south along Z.' },
   { name: 'ground.pen', size: [40, 0.01, 32], pivot: 'tile', clips: [], what: 'Paddock ground inside a pen.' },
   { name: 'ground.forest', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'Forest floor tile for a forest cell; plant.* stand on it.' },
   { name: 'ground.ridge', size: [CELL, 6, CELL], pivot: 'tile', clips: [], what: 'A raised ridge cell; a viewing point on it sees one cell farther.' },
@@ -119,6 +119,7 @@ export const ASSETS = [
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
+  { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },
   { name: 'prop.welcome', size: [5, 4, 2], pivot: 'base', clips: [], what: 'Two-sided welcome board and shuttle stop flag at the kerb.' },
   { name: 'vehicle.shuttle', size: [3, 3.6, 11], pivot: 'base', clips: [], what: 'Park shuttle with an open step on local +X at the forecourt.' },
   { name: 'vehicle.car', size: [2.2, 1.7, 4.6], pivot: 'base', clips: [], what: 'Parked two-tone saloon at the visitor drop-off, in three liveries.' },

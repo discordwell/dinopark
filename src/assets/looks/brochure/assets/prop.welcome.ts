@@ -11,6 +11,7 @@ export default define('prop.welcome', press => {
   m.at([0, m.night ? 1.57 : 2.28, m.night ? 0.52 : 0], 0, () => {
     m.box(red, 0, 0, 0, 4.55, 1.32, 0.3)
     m.box(gold, 0, -0.64, 0, 4.64, 0.12, 0.36)
+    m.at([0, 0.93, 0], 0, () => m.post(ink, 0, 0, 0, 0.77, 0.33, 0.77, 12), 1, 0, PI / 2)
     for (const a of [0, PI]) m.at([0, 0, 0], a, () => {
       m.label(welcome, -0.52, 0, 0.16, 3.21, 0.88)
       m.label(badge, 0, 0.93, 0.18, 1.68, 1.57)

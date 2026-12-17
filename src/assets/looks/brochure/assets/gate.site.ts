@@ -1,22 +1,23 @@
 import {
-  Cut, PI, badge, blue, cap, cream, define, glass, gold, ink, instance, lemon, paper,
-  pennant, red, reserve, sea, tile, title, type V,
+  Cut, PI, badge, blue, cap, cream, define, glass, gold, ink, instance, paper,
+  pennant, red, reserve, sea, tile, title,
 } from '../kit.ts'
 
 // A flat wing either side of a roundel, low enough to see the hall's return arch above it.
 // The rear is lettered too. At night one end has pulled away and fallen across the queues.
 function wing(m: Cut) {
   const fallen = m.night
-  const z = fallen ? -1.92 : 0
+  const z = fallen ? -1.92 : 0.92
   m.at([0, fallen ? 3.74 : 6.15, z], 0, () => {
     m.box(ink, 0, 0, 0, 17.8, 2.42, 0.88)
     m.box(gold, 0, 1.16, 0, 17.9, 0.31, 1.12)
     m.box(red, 0, 1.38, 0, 17.9, 0.21, 1.07)
     m.box(blue, 0, -1.14, 0, 17.8, 0.2, 0.98)
+    m.at([0, 0.38, 0], 0, () => m.post(ink, 0, 0, 0, 2.21, 1.12, 2.21, 20), 1, 0, PI / 2)
     for (const yaw of [0, PI]) m.at([0, 0, 0], yaw, () => {
-      m.label(title, -5.18, 0, 0.46, 6.23, 1.8, true)
-      m.label(reserve, 5.18, 0, 0.46, 6.23, 1.8, true)
-      m.label(badge, 0, 0.38, 0.61, 5.02, 4.77, true)
+      m.label(title, -5.17, 0, 0.46, 5.83, 1.8, true)
+      m.label(reserve, 5.17, 0, 0.46, 5.83, 1.8, true)
+      m.label(badge, 0, 0.38, 0.58, 4.72, 4.49, true)
     })
   }, 1, fallen ? -0.274 : 0)
   if (fallen) {
@@ -31,16 +32,18 @@ function pylon(m: Cut, s: number) {
     m.box(sea, 0, 3.9, 0, 2.12, 7.8, 2.53)
     m.box(ink, 0, 0.65, 0, 2.94, 1.3, 3.44)
     m.box(gold, 0, 1.38, 0, 2.72, 0.25, 3.07)
+    if (m.night) m.surface = tile.leaflet
     m.box(blue, 0, 4.6, 0, 1.52, 6.27, 2.73)
     m.box(paper, 0, 4.5, 0, 0.72, 6.22, 2.81)
     for (const face of [-1, 1]) m.at([0, 5.54, face * 1.43], 0, () => {
       m.panel(red, 0, 0, 0, 1.43, 1.43)
       m.panel(gold, 0, 0, face * 0.025, 0.84, 0.84)
     }, 1, PI / 4)
+    m.surface = tile.enamel
     m.box(red, 0, 7.79, 0, 2.97, 0.61, 3.18)
     m.box(gold, 0, 8.16, 0, 3.17, 0.23, 3.46)
     m.box(sea, 0, 8.5, 0, 2.34, 0.46, 2.67)
-    if (!m.night || s < 0) pennant(m, 0, 8.72, 0, 1.22)
+    if (!m.night || s < 0) m.at([0, 8.72, 0], 1.44, () => pennant(m, 0, 0, 0, 1.22))
   })
 }
 
@@ -75,23 +78,14 @@ function wicket(m: Cut, s: number) {
       m.box(gold, 0, 1.28, 0.81, 0.41, 0.16, 0.55)
       for (const z of [1.54, 3.39]) m.box(sea, 0, 0.51, z, 0.135, 1.02, 0.135)
       m.box(paper, 0, 0.98, 2.38, 0.16, 0.15, 2.21)
+      // Fold the arms back against the drums while the coach is unloading.
+      const reach = m.night ? 1.51 : 0.65
       for (let i = 0; i < 3; i++) {
         const a = i * PI * 2 / 3
-        m.beam(paper, [0, 0.92, 0.25], [-s * 1.51, 0.63 + Math.cos(a) * 0.46, 0.25 + Math.sin(a) * 0.56], 0.096)
+        m.beam(paper, [0, 0.92, 0.25], [-s * reach, 0.63 + Math.cos(a) * 0.46, 0.25 + Math.sin(a) * 0.56], 0.096)
       }
     })
   }
-}
-
-function balloon(m: Cut, from: V, to: V, colour: string) {
-  m.beam(paper, from, to, m.night ? 0.042 : 0.022)
-  m.at(to, 0, () => {
-    m.surface = m.night ? tile.enamelRed : tile.enamel
-    m.lathe(colour, [[0, 0.053, 0.05], [0.41, 0.45, 0.43], [0.77, 0.41, 0.38], [0.98, 0.2, 0.19]], 8)
-    m.surface = tile.leaflet
-    m.panel(paper, 0.17, 0.72, -0.36, 0.09, 0.15)
-    m.surface = tile.enamel
-  })
 }
 
 function crush(m: Cut) {
@@ -105,14 +99,22 @@ function crush(m: Cut) {
   m.box(ink, 0, 4.55, -0.94, 9.94, 0.47, 0.57)
   for (const y of [0.19, 1.37, 3.69]) m.box(paper, 0, y, -0.99, 9.77, 0.15, 0.15)
   for (const s of [-1, 1]) {
-    m.at([s * 1.28, 0.92, -3.26 + s * 0.38], s * 0.2, () => {
+    m.at([s * 1.28, s < 0 ? 0.75 : 1.27, -3.26 + s * 0.38], s * 0.2, () => {
       for (const y of [-0.32, 0.32]) m.box(paper, 0, y, 0, 4.56, 0.145, 0.17)
+      m.surface = tile.enamelRed
       m.box(red, 0, 0.12, 0, 4.54, 0.23, 0.16)
+      m.surface = tile.leaflet
       for (let j = -2; j <= 2; j++) m.box(cream, j, 0, 0, 0.1, 0.81, 0.11)
-    }, 1, -s * 0.23)
+    }, 1, s < 0 ? 0.16 : -0.41)
   }
-  balloon(m, [-0.85, 0.81, -3.87], [-1.14, 2.05, -3.99], red)
-  cap(m, 0.65, 0.028, -4.07, 1.25)
+  // A satchel still hangs by one strap, matching the pack on a guest.
+  m.at([0.31, 0.28, -3.97], -0.53, () => {
+    m.box(red, 0, 0.06, 0, 0.48, 0.5, 0.24)
+    m.box(paper, 0, -0.04, -0.13, 0.38, 0.23, 0.08)
+    m.beam(paper, [-0.16, 0.29, 0], [0.18, 0.84, 0.41], 0.063)
+    m.beam(paper, [0.17, 0.29, 0], [0.18, 0.84, 0.41], 0.063)
+  }, 1, -0.3)
+  cap(m, 1.19, 0.028, -4.07, 1.25)
 }
 
 export default define('gate.site', press => {
@@ -123,14 +125,9 @@ export default define('gate.site', press => {
   }
   wing(m)
   if (m.night) crush(m)
-  else for (const s of [-1, 1]) {
-    const tie: V = [s * 4.48, 1.04, 3.94]
-    balloon(m, tie, [s * 4.89, 2.64, 3.83], s > 0 ? red : blue)
-    balloon(m, tie, [s * 4.07, 2.3, 3.64], s > 0 ? lemon : red)
-  }
   m.shadowShape(c => {
-    c.panel(ink, 0, 6.15, 0, 18, 2.7)
-    c.panel(ink, 0, 6.5, 0, 4.3, 4.33)
+    c.panel(ink, 0, 6.15, 0.92, 18, 2.7)
+    c.panel(ink, 0, 6.5, 0.92, 4.3, 4.33)
     for (const s of [-1, 1]) {
       c.box(ink, s * 9.21, 4.36, 0, 2.5, 8.72, 2.89)
       c.box(ink, s * 5.96, 1.62, 0, 2.8, 3.24, 3.12)
