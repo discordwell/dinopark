@@ -4,7 +4,7 @@ Updated 2026-12-17T12:24Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `d49ff99`**, published 2026-12-17T12:24Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `d298537`**, published 2026-12-17T12:47Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
@@ -21,7 +21,8 @@ Updated 2026-12-17T12:24Z by the coordinator.
 - **The breach is drawn as the look's night**: 320x180 with hard pixels, dithered, black beyond the lamps, red the one colour left, a soft loss of focus with distance. It is also several times cheaper to draw (44 to 173 ms a frame against 269 to 816 ms, on this machine without a graphics card).
 - **The opening is drawn in the look now**: the dome's inside with its consoles, the claw, the tunnel, the door, your hands, the map and the console the man stands at, all by Astra, lit by the dome's own screens until they die.
 - **Finding your way at night (R57).** Every lit lamp, a building's own lights and each relay's lantern (red and blinking while dead, white once on) show as small hard points out to 120 m, long before what they light; a pale kerb parts the walk from the lawn near you. A walk from the door to the first relay with real keys and no map took 11 seconds.
-- **The sneaking part.** After the opening you have no rifle, no rounds and no aiming dot, and you walk slower than every hunter. A hunter that sees you (18 m in the dark, twice that if you stand in lamp light or sprint) stops feeding, lifts its head and turns to you; if you stay in its sight about five seconds it comes. Break its line of sight and it goes back to feeding. The small ones and the plant-eaters ignore you while you are alone. The stations near the door are dark and empty, good only to hide in; the first rifle is farther on, past a pack feeding on the walk. Starting a relay wakes the packs it powers, with a warning first. The members of the detail you find walk your trail. There is no meter: you read it from the animal. Its hiss and roar are not sounds yet.
+- **The sneaking part.** After the opening you have no rifle, no rounds and no aiming dot, and you walk slower than every hunter. A hunter that sees you (18 m in the dark, twice that if you stand in lamp light or sprint) stops feeding, lifts its head and turns to you; if you stay in its sight about five seconds it comes. Break its line of sight and it goes back to feeding. The small ones and the plant-eaters ignore you while you are alone. The stations near the door are dark and empty, good only to hide in; the first rifle is farther on, past a pack feeding on the walk. Starting a relay wakes the packs it powers, with a warning first. The members of the detail you find walk your trail. There is no meter: you read it from the animal.
+- **Your companion moment can be seen and heard.** Stand too close to a member of the detail for too long where animals can see you: eyes come on in the dark as points (pale while one is making up its mind, red once it warns), the animals close to about ten metres, stand, watch you and hiss, again and again, each at its own moment; ignore it and the nearest call in turn and come. No meter. Frames and what was heard: [`docs/proof/look/moment/`](docs/proof/look/moment). **Known wrong today:** the first time it breaks, the pack's leaps land together and take the member and you at once, so you see only a restart. Ruled (R77) and being fixed: a member is seen to step in and takes the one hit, the animals fall on them for about four seconds, and that is your moment to run; the second time nobody steps in.
 - **The map is in your hands**, and it is the picture of your park: hold M or Tab and the map comes up showing the park as you built it, isometric, in its day colours; after three seconds a circle grows over where you are and shows your surroundings larger. What you have seen broken is marked in blue ink.
 - **After the opening you stand outside the torn command center**, not in the old bunker room, and each pen's gate carries at night the number it had by day.
 - **The breach has almost no words.** No objective, no names: ammunition as marks that show when they change and fade, a hold bar, one short instruction only where you would be stuck.
@@ -41,7 +42,7 @@ Updated 2026-12-17T12:24Z by the coordinator.
 
 ## Your playtest: what is still to come
 
-What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R76). Each ruling says whether it is your words or my reading.
+What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R77). Each ruling says whether it is your words or my reading.
 
 | What | Where it is |
 |---|---|
@@ -82,7 +83,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 825 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 829 tests pass. `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
