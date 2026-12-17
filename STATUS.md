@@ -4,7 +4,7 @@ Updated 2026-12-17T04:16Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `407429c`**, published 2026-12-17T04:34Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
+**https://dinopark.discordwell.com serves `main` at `8b338ec`**, published 2026-12-17T04:34Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
 
 What that check does not cover: nobody has yet played this commit with a real mouse, a GPU or a phone. An agent went through what a real browser does differently and fixed what it found, proven with real clicks, keys and touch events in a headless browser: the night now waits for a click and pauses on Esc, each frame is drawn once (it was drawn twice), looking and walking are smooth between the 30 Hz steps, loading and a missing WebGL say so, and a phone gets touch controls for the night half (a stick, drag to look, buttons) and taps in the builder. The real Esc key and how it feels on a real screen could not be run here.
 
