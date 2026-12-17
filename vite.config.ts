@@ -13,6 +13,7 @@ const NEEDS_VITE = [
   'src/game/**/*.test.ts',
   'src/gfx/**/*.test.ts',
   'src/techdemo/**/*.test.ts',
+  'src/lookpage/**/*.test.ts',
   'src/view-assets.test.ts',
   'src/contract/asset-names.test.ts',
   'tools/look-cost.test.ts',
