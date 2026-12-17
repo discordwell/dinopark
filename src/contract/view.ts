@@ -283,6 +283,8 @@ export interface BuilderView {
   readonly escort: MemberId | null
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
+  /** What stands under the pointer, in a word or two, when no part is in hand. */
+  readonly hoverName: string | null
   /** How many different pens the guest walk passes, once it is whole (the advisor's cue for the owner's `expect` line). */
   readonly pensOnWalk: number
   readonly lighting: LightingPreset
@@ -304,8 +306,18 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
 }
 
+/** A small person on the guest walk, drawn from above (R38). */
+export interface GuestView {
+  readonly x: number
+  readonly z: number
+  readonly facing: number
+  readonly variant: number
+}
+
 export interface ConsoleView {
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[] }
+  /** The guests walking the walk while a day runs, placed from the day's clock; none between days. */
+  readonly guests: readonly GuestView[]
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
