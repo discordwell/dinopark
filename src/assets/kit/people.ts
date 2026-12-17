@@ -1,3 +1,4 @@
+import { guestFall, type Fall } from '../people/falls.ts'
 import { dinnerJacket } from '../people/jacket.ts'
 import { serviceCarbine } from '../people/service-carbine.ts'
 import * as T from 'three'
@@ -243,8 +244,13 @@ export function person(name: AssetName, w: Wardrobe) {
     const reachGrip=sleeveReach(), grip=new T.Vector3()
     const hatPoint=new T.Vector3(), hatTurn=new T.Quaternion()
     const fallenHat=new T.Quaternion().setFromEuler(new T.Euler(.18,1.1,.27))
-    const fall=keeper ? [.20,.56,-1.54] : guest ? [1.57,-.05,.02] :
-        founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
+    const landing: Fall | undefined = guest ? guestFall : undefined
+    const fall=keeper ? [.20,.56,-1.54] : founder ? [-1.46,.18,.26] : [-1.52,.19,-.24]
+    const angles=new T.Euler(), turn=new T.Quaternion()
+    function settle(bone:T.Bone, rotation: [number,number,number], amount:number, order:T.EulerOrder='XYZ') {
+      turn.setFromEuler(angles.set(...rotation,order))
+      bone.quaternion.slerp(turn,amount)
+    }
     const pose: Pose=(b,clip,u)=>{
       const phase=tau*u, breath=Math.sin(phase), run=clip==='run'||clip==='panic', walk=clip==='walk', gait=run||walk
       const dead=clip==='death'?smooth((u-.05)/.43):0
@@ -267,6 +273,16 @@ export function person(name: AssetName, w: Wardrobe) {
         .027*load-.21*wave+.20*dead)
       b[head]!.rotation.set(-.13*Number(run)-.24*dive+.15*dead+.13*aim-.21*kick,
         -.13*load+idleTurn*Number(detail && clip==='idle')+.20*aim+.58*wait+1.67*panic+.24*reach, .21*dead+.13*aim)
+      if (landing && dead) {
+        const pelvis=b[hip]!
+        pelvis.rotation.set(0,0,0)
+        settle(pelvis,landing.hip,dead)
+        pelvis.position.y=T.MathUtils.lerp(.884,landing.height,1-Math.cos(dead*Math.PI/2))
+        b[chest]!.rotation.set(0,0,0)
+        b[head]!.rotation.set(0,0,0)
+        settle(b[chest]!,landing.chest,dead)
+        settle(b[head]!,landing.head,dead)
+      }
       const held=!!(aim||wait||clip==='idle')
       if(keeper) {
         const hat=b[hatBone]!
@@ -337,7 +353,19 @@ export function person(name: AssetName, w: Wardrobe) {
           b[wrist]!.rotation.set(-1.21,-.33,.05)
         }
         if (signal) b[wrist]!.rotation.set(.23,-.68,.10+.23*breath)
-        if (dead) {
+        if (dead && landing) {
+          const side=s<0 ? landing.left : landing.right
+          b[thigh]!.rotation.set(0,0,0)
+          settle(b[thigh]!,side.thigh,dead,'XZY')
+          b[shin]!.rotation.x=dead*side.bend
+          b[foot]!.rotation.set(0,0,0)
+          settle(b[foot]!,side.boot,dead)
+          b[arm]!.rotation.set(0,0,s*.105)
+          b[elbow]!.rotation.set(-.21,0,0)
+          settle(b[arm]!,side.arm,dead)
+          settle(b[elbow]!,side.elbow,dead)
+          settle(b[wrist]!,side.hand,dead)
+        } else if (dead) {
           // Ground-side arm folds against the ribs. The free arm settles away from the chest.
           const restArm=keeper?(s>0?-.62:-1.02):guest?-.08:founder?(s>0?-.67:.08):.04
           const restElbow=keeper?(s>0?-1.7:-.62):guest?-.08:founder?(s>0?-1.8:-.22):-.27
@@ -358,8 +386,8 @@ export function person(name: AssetName, w: Wardrobe) {
           reachGrip(b,s,arm,elbow,grip)
           b[wrist]!.rotation.x=-.27
         }
-        const loose=(standing||walk) && !signal && !working && !(detail&&held)
-        if(loose) b[wrist]!.rotation.set(.04,s*1.32,0)
+        const loose=(standing||walk||!!dead) && !signal && !working && !(detail&&held)
+        if(loose&&!dead) b[wrist]!.rotation.set(.04,s*1.32,0)
         b[knuckles]!.scale.x=loose?.79:1
         b[knuckles]!.rotation.x=loose?.42:-1.68*(1-Math.max(signal,dive,panic,working))
 
