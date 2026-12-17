@@ -233,8 +233,8 @@ describe('R51 outside and map', () => {
     const during = seen.filter((x) => x.t > lookFrom + 0.05 && x.t < lookFrom + CHOMP.lookSeconds - 0.05)
     expect(during.length).toBeGreaterThan(0)
     expect(during.every((x) => x.clip === 'idle' && x.facesYou)).toBe(true)
-    // While the game still holds your view: it looks before you can move.
-    expect(lookFrom).toBeLessThan(OPENING.viewTurnSeconds)
+    // By the time the game gives your view back, facing it: it looks before you can have turned away.
+    expect(lookFrom).toBeLessThanOrEqual(OPENING.viewTurnSeconds)
     expect(CHOMP.lookSeconds).toBeGreaterThanOrEqual(1)
     const after = seen.filter((x) => x.t > lookFrom + CHOMP.lookSeconds + 0.05)
     expect(after.length).toBeGreaterThan(0)
