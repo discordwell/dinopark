@@ -2,5 +2,6 @@ import type { AssetDef } from '../../contract/assets.ts'
 
 import { bunker } from './bunker.ts'
 import { interior } from './interior.ts'
+import { commandConsole } from './console.ts'
 /** The assets of this folder, registered by `src/assets/registry.ts`. Add each definition here. */
-export const assets: AssetDef[] = [bunker, interior]
+export const assets: AssetDef[] = [bunker, interior, commandConsole]
