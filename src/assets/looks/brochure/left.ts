@@ -17,6 +17,7 @@ export function leftPieces(
   const pieces: EntityView[] = []
   const occupied: Vec3[] = []
   let next = 12, count = 0
+  const start = Math.abs(Math.trunc(first))
   const night = look === 'breach'
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]!, b = path[i]!
@@ -28,7 +29,7 @@ export function leftPieces(
       const at = (offset: number, lift = 0): Vec3 => ({
         x: a.x + next * x + offset * z, y: y + lift, z: a.z + next * z - offset * x,
       })
-      const n = Math.abs(first) + count
+      const n = start + count
       const variant = order[n % order.length]!
       const side = n % 4 < 2 ? 1 : -1
       const edge = at(side * 3.39), drop = at(side * (n % 3 === 0 ? 1.83 : 2.1))
@@ -45,11 +46,11 @@ export function leftPieces(
         facing: Math.atan2(-side * z, side * x),
       } as const
       const id = 'left:' + key + ':' + count
-      if (variant !== 0) pieces.push({ ...base, asset: 'prop.bench', key: id + ':seat', at: edge })
+      if (variant !== 0) pieces.push({ ...base, asset: 'prop.bench', variant: 1, key: id + ':seat', at: edge })
       pieces.push({
         ...base, key: id, asset: 'prop.left', variant,
         at: night ? drop : variant === 0 ? at(side * 3) : at(side * 3.34, .484),
-        facing: night ? Math.atan2(-x, -z) + side * .29 : base.facing,
+        facing: night ? Math.atan2(-x, -z) + side * .5 - .12 : base.facing,
       })
       next += gaps[n % gaps.length]!
       count++

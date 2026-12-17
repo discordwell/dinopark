@@ -99,6 +99,7 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
+  // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },
   { name: 'tunnel.keeper.hatch', size: [3, 2.5, 3], pivot: 'base', clips: ['open', 'closed'], what: 'Keeper tunnel cage entrance inside a pen; opens only when that pen is loose.' },
@@ -132,6 +133,7 @@ export const ASSETS = [
   { name: 'vehicle.car', size: [2.2, 1.7, 4.6], pivot: 'base', clips: [], what: 'Parked two-tone saloon at the visitor drop-off, in three liveries.' },
   { name: 'prop.sign.regulation', size: [2, 2.4, 0.42], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
   { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.8], pivot: 'base', clips: [], what: 'Habitat field plate at a viewing point overlooking the animals.' },
+  // Bench 1 pairs with prop.left. The belongings have fallen to the path.
   { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },

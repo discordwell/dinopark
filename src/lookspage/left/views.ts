@@ -18,4 +18,4 @@ export const rows = [
 ] as const satisfies readonly [string, AssetName, number, number, number][]
 export const room = ['rear', 'side', 'approach', 'window', 'door', 'inside', 'rack', 'desk', 'board'] as const
 export const ranges = [120, 80, 60, 50, 40, 32, 25, 22, 16]
-export const views = [...rows.map(r => r[0]), 'shift', 'bearing']
+export const views = [...rows.map(r => r[0]), 'shift', 'walk', 'bearing']

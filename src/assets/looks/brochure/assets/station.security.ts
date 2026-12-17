@@ -309,13 +309,16 @@ function dispatch(m: Cut, member: number) {
 }
 
 function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
+  // 6 + the member's index spans the first visit after the handoff.
+  // Keep the work lights and portrait until the player steps outside.
+  const onWatch = member < 6 || member >= 12
   course(m, ink, 0, .29, 6.85, 5.12, .52)
   m.surface = tile.cladding
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
     m.surface = tile.cap
     for (const x of [-1, 1]) m.panel(medium, x, 2.04, -2.08, 1.77, 1.08)
-    profile(m, .84, -2.094, 1)
+    if (onWatch) profile(m, .84, -2.094, 1)
   }
   m.surface = tile.enamel
   for (const s of [-1, 1]) {
@@ -338,7 +341,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
       if (staffed) {
         m.surface = tile.cap
         for (const d of [-1, 1]) m.panel(medium, d * .87, 1.98, .19, 1.49, 1.03)
-        profile(m, -s * .99, .2, -s)
+        if (onWatch) profile(m, -s * .99, .2, -s)
       } else shutters(m, 0, .19)
       m.surface = tile.leaflet
       m.at([0, 1.94, .26], 0, () => shield(m, .72))
@@ -372,7 +375,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
     m.panel('#495c62', 1.876, 1.98, -1.79, 1.428, 1.29)
     m.surface = tile.enamel
     m.box(ink, 1.02, 2.05, 1.82, .116, 1.25, .15)
-    sentry(m)
+    if (onWatch) sentry(m)
     dispatch(m, member)
     m.at([-1.42, 0, -1.68], 0, () => rack(m))
   } else if (waiting) {

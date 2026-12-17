@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
-import { lookStock, shadowPass, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { leftPieces, lookStock, shadowPass, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
@@ -42,16 +42,23 @@ function frame(index: number, col: number) {
   put('ground.park')
   const bearing = views[index] === 'bearing'
   const shift = views[index] === 'shift'
+  const walk = views[index] === 'walk'
   const seat = dayView && asset === 'prop.left' && variant !== 0
   const ramp = asset === 'prop.balloons' && (dayView || variant === 0)
   put('ground.path', 0, .02).scale.set(name === 'shuttle' ? 1.2 : .34, 1, 3)
-  if (bearing) {
+  if (walk && col < 6) {
+    const run = leftPieces('plate', [{ x: 0, y: .02, z: 12 }, { x: 0, y: .02, z: -12 }], look, col)
+    for (const e of run) put(e.asset, e.at.x, e.at.y, e.at.z, e.facing, e.variant)
+    const target = run.at(-1)!.at
+    eye.position.set(0, .02 + PLAYER.eyeHeight, Math.sqrt(4 ** 2 - target.x ** 2))
+    eye.lookAt(target.x, .26, target.z)
+  } else if (bearing) {
     put('marker.relay', 0, 0, 0, 0, 0, 'dead')
     put('platform.viewing')
   } else {
     if (seat) put('prop.bench', 0, .02, -.05)
     if (ramp) put('fence.light', 1.45, .02)
-    put(asset, 0, seat ? .504 : ramp ? 1.52 : .02, 0, 0, variant, name === 'station' ? 'staffed' : '')
+    put(asset, 0, seat ? .504 : ramp ? 1.52 : .02, 0, 0, walk && col !== 6 ? 6 + variant : variant, name === 'station' ? 'staffed' : '')
   }
   if (dayView) {
     const h = width * 9 / 16
@@ -76,7 +83,10 @@ function frame(index: number, col: number) {
       eye.lookAt(u, y, v)
     }
     if (bearing) face(0, 9.76, 0, 0, ranges[col])
-    else if (shift) {
+    else if (walk) {
+      if (col === 6 || col === 7) inside(-1.5, .94, .53, 1.817, 1.34)
+      if (col === 8) inside(-1.87, 1.8, -.56, 1.49, -1.55)
+    } else if (shift) {
       switch (room[col]) {
         case 'rear': face(0, 2, -2.1, 2.79, 26); break
         case 'side': face(3.1, 2, 0, 1.13, 15); break
