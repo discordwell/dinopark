@@ -24,7 +24,7 @@ function hand(press:Press,s:number,open:boolean){
     [.008,.014,.042,.051,s*.014],[.037,.001,.036,.046],[.051,-.012,.033,.034]],
     (_,i)=>i===0||i===7?skinLight:i===3||i===4?joint:flesh,10)
   for(let i=0;i<4;i++){
-    const y=.059-.025*i, length=[.079,.091,.084,.067][i]!
+    const y=.06-.026*i, length=[.079,.091,.084,.067][i]!
     const x=.032-(i===3?.012:0)
     // Taper from the broad second phalanx. Even at rest, leave a gap
     // between index and thumb and let the little finger fold in first.
@@ -32,15 +32,21 @@ function hand(press:Press,s:number,open:boolean){
       [-length,y+.017*(1-i),.008,.009,s*(x+.003)],[-length+.015,y+.015*(1-i),.011,.011,s*x],
       [-length*.53,y+.009*(1-i),.012,.012,s*(x+.003)],[-.022,y,.013,.013,s*x],[.002,y,.013,.014,s*.028]
     ]:[
-      [-.058,y-.014,.009,.009,-s*.021],[-.065,y-.004,.012,.011,-s*.013],
-      [-.062,y+.002,.014,.013,s*.009],[-.042,y+.004,.014,.013,s*x],[-.023,y,.014,.014,s*(x+.008)],
-      [.003,y-.003,.013,.014,s*(x+.006)]
+      [-.014,y-.006,.007,.009,-s*.037],[-.022,y-.005,.011,.011,-s*.038],
+      [-.052,y-.002,.012,.012,-s*.027],[-.062,y+.002,.014,.013,s*.002],[-.046,y+.004,.014,.013,s*x],
+      [-.026,y,.014,.014,s*(x+.008)],[.003,y-.003,.013,.014,s*(x+.006)]
     ]
     loft(m,profile,(row,i)=>i===4||i===5?joint:row===2||i===0?skinLight:flesh,7)
     if(open)m.at([s*x,y+.014*(1-i),-length+.01],-s*PI/2,()=>m.panel(nail,0,0,0,.015,.012))
+    if(!open){
+      m.at([s*-.041,y-.002,-.022],-s*.81,()=>{
+        m.panel(nail,0,0,.005,.012,.012)
+        m.panel(joint,.002,-.011,.003,.012,.002)
+      })
+    }
     if(!open&&i<3)m.tri(joint,[s*.03,y-.002,.026],[s*.031,y-.005,.026],[s*.013,y-.03,.044])
   }
-  m.at([s*-.029,.035,.03],s*.21,()=>thumb(m,s),.89,s*(open?.73:.38),-.44)
+  m.at([s*-.028,.034,.035],s*.17,()=>thumb(m,s),1,s*(open?.73:.57),-.51)
   return m.finish(false)
 }
 
@@ -61,14 +67,15 @@ export default define('fp.hands',press=>{
       if(s===1){
         palm.position.set(.013,-.017,.023).applyQuaternion(gun.quaternion).add(gun.position)
         palm.quaternion.copy(gun.quaternion)
-        palm.rotateY(.27)
-        palm.rotateZ(-.16)
+        palm.rotateY(.09)
+        palm.rotateZ(-.34)
+        if(clip==='interact')palm.position.y-=.117*action
       }else{
         flareGrip(palm,t)
-        palm.rotation.set(-.13,-.54,.19)
+        palm.rotation.set(-.18,-.36,.34)
         if(clip==='interact'){
-          palm.position.lerp(new Vector3(.071,-.085,-.702),action)
-          palm.rotation.set(.09+action*.71,-.42,.37+action*.64)
+          palm.position.lerp(new Vector3(.191,-.175,-.68),action)
+          palm.rotation.set(.12+action*1.02,-.41,.31-action*1.56)
         }else if(clip==='throw'){
           const u=MathUtils.clamp(t/fpLengths.throw,0,1)
           throwHand(palm.position,u)
@@ -80,7 +87,8 @@ export default define('fp.hands',press=>{
         extended!.visible=clip==='interact'&&action>.16||clip==='throw'&&t>fpLengths.throw*releaseTime
         curled.visible=!extended!.visible
       }
-      arm.position.set(s*.297,-.317,-.236)
+      arm.position.set(s*.321,-.316,-.212)
+      if(s<0&&clip==='interact')arm.position.y-=action*.118
       if(s<0&&clip==='throw')arm.position.y+=action*.163
       delta.set(0,-.017,.045).applyQuaternion(palm.quaternion).add(palm.position).sub(arm.position)
       arm.scale.y=delta.length()/.29

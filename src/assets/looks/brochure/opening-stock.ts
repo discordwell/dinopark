@@ -83,14 +83,14 @@ export function thumb(m:Cut, side:number) {
 // The rules can ask for both tools at once, and use walk at time zero
 // while standing still. The left grip stays available even while aiming.
 export function flareGrip(node:Object3D,t:number){
-  node.position.set(-.196+.006*Math.sin(6*t),-.183+.006*Math.sin(12*t)+.0016*Math.cos(t*47),-.503+.005*Math.sin(5*t))
+  node.position.set(-.224+.006*Math.sin(6*t),-.185+.006*Math.sin(12*t)+.0016*Math.cos(t*47),-.503+.005*Math.sin(5*t))
 }
 export function carry(node:Object3D,clip:string,t:number){
   const run=clip==='run', speed=run?9.52:clip==='idle'?1.85:5.818
   const sway=Math.cos(speed*t), bob=Math.sin(speed*2*t)
   const tremor=.002*Math.cos(t*43)+.0012*Math.sin(t*31)
-  node.position.set(.182+(run?.038:.011)*sway,(run?-.215:-.189)+bob*(run?.024:.008)+tremor,-.522+.014*sway)
-  node.rotation.set(-.132+.023*bob,run?.612+.134*sway:.277+.027*sway,-.115+.036*sway,'YXZ')
+  node.position.set(.233+(run?.038:.011)*sway,(run?-.225:-.205)+bob*(run?.024:.008)+tremor,-.522+.014*sway)
+  node.rotation.set(-.065+.023*bob,run?.612+.134*sway:.376+.027*sway,-.115+.036*sway,'YXZ')
   if(clip==='aim'||clip==='fire'){
     const kick=clip==='fire'?Math.sin(PI*Math.min(1,t/.37))**4:0
     node.position.set(0,-.154,-.561+.123*kick)

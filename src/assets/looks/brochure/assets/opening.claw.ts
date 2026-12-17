@@ -3,29 +3,28 @@ import { define } from '../definition.ts'
 import { Cut, type V, type Press, paper, cream, gold, tile, instance, red } from '../ink.ts'
 import { loft } from '../opening-stock.ts'
 
-const rust='#f27526', umber='#98353b', bar='#3f293d', throat='#ffe399'
+const rust='#f27929', umber='#98353b', bar='#3f293d', throat='#ffe399'
 const horn='#191a21', edge='#766f67'
 
-// The apex's body stock falls almost to black below its belly. Keep that on
-// the bars and belly, then pick out individual overlapping scutes in reflected
-// light where the wrist comes below the desk lamps.
+// Body stock fades to black below the apex's belly. Carry the same bars
+// through the tear in the reflected-light stock so they reach the guard.
 function wrist(m:Cut) {
-  m.surface=tile.hide
+  m.surface=m.night?tile.leaflet:tile.hide
   loft(m,[
-    [-4.49,1.91,.45,.44],[-3.76,1.77,.48,.48],[-3.38,1.61,.46,.46],
+    [-4.49,1.88,.45,.44],[-3.76,1.77,.48,.48],[-3.38,1.61,.46,.46],
     [-2.74,1.29,.44,.39],[-2.51,1.14,.4,.38],[-1.96,.97,.32,.33],
-    [-1.74,.92,.31,.32],[-1.29,.74,.3,.29],[-.98,.63,.34,.32],
-    [-.69,.57,.47,.36],[-.35,.55,.55,.29],[-.14,.53,.42,.2]
+    [-1.74,.92,.31,.32],[-1.29,.74,.3,.29],[-.98,.72,.34,.32],
+    [-.69,.689,.47,.33],[-.35,.728,.55,.25],[-.14,.693,.42,.19]
   ],(j,i)=> i===4||i===5 ? throat : j%2 ? bar : i===3||i===6 ? umber : i===0||i===9 ? gold : rust,10)
   for(let j=0;j<6;j++){
-    const z=-1.12-j*.56, y=.98+j*.244
+    const z=-1.12-j*.56, y=.98+j*.219
     m.lathe((i)=>i>1?bar:umber,[[y,.126,.24,0,z],[y+.27,.036,.08,0,z-.14]],5,false)
   }
   // Opposed pad. The man's back rests against this, behind the three hooks.
   m.surface=m.night?tile.leaflet:tile.hide
   m.lathe((i,j)=>j===0?horn:i<2?cream:bar,[
-    [-.47,.046,.039,-.02,-.19],[-.26,.119,.14,-.07,-.43],
-    [.13,.25,.19,-.08,-.54],[.49,.32,.28,0,-.64]
+    [.003,.046,.039,-.02,-.19],[.075,.119,.14,-.07,-.43],
+    [.24,.25,.19,-.08,-.54],[.49,.32,.28,0,-.64]
   ])
   for(const s of [-1,1])for(let i=0;i<5;i++){
     const x=s*(.31+.043*Math.abs(i-3)), z=-.5-i*.26, y=.51+i*.067
@@ -42,7 +41,7 @@ function digit(m:Cut) {
     (j,i)=> j===2||j===4 ? bar : i===3||i===4 ? cream : i===2||i===5 ? umber : rust)
   for(let j=0;j<3;j++){
     const z=.04+j*.21, y=.185-j*.006
-    m.surface=tile.hide
+    m.surface=tile.leaflet
     loft(m,[[z,y-.06,.15,.079],[z+.124,y-.024,.145,.068],[z+.24,y-.06,.095,.02]],
       (_,i)=>i===0||i===7?gold:rust,6)
     m.surface=tile.leaflet
@@ -53,7 +52,7 @@ function digit(m:Cut) {
 function hook(press:Press, side:number) {
   const m=new Cut(press)
   m.surface=tile.leaflet
-  m.lathe((i,j)=>j===0?bar:i===1||i===7?rust:i>2&&i<6?umber:cream,[
+  m.lathe((i,j)=>j===0?bar:j===1?i>2&&i<6?bar:umber:i===0||i===8?rust:i>2&&i<6?bar:gold,[
     [-.13,.122,.118,0,.179],[-.05,.172,.184,0,.104],
     [.076,.194,.21,0,.047],[.176,.129,.13,0,.03],[.197,.067,.072]
   ],9)
@@ -71,6 +70,11 @@ function hook(press:Press, side:number) {
     return [x-w*(.48+d),y,z+h*(.89-.5*d)+.005]
   }
   m.surface=tile.lit
+  // The far hook turns away from us. Keep a sliver of its outer edge.
+  if(side>0){
+    m.tri(cream,[.091,-.51,.302],[.119,-.26,.33],[.114,-.28,.366])
+    m.tri(cream,[.091,-.51,.302],[.052,-.681,.204],[.081,-.472,.359])
+  }
   m.tri(paper,rim(1),rim(3),rim(3,.135))
   m.quad(cream,rim(3),rim(4),rim(4,.19),rim(3,.135))
   m.tri(paper,rim(4),rim(5),rim(4,.19))
@@ -105,9 +109,10 @@ export default define('opening.claw',press=>{
     digit(m)
     m.shadowShape(c=>c.box(bar,0,0,.34,.32,.32,.7))
     const finger=m.finish(), nail=hook(press,s)
-    finger.position.set(.34*s,.546+(s===0?.075:0),-.34)
+    finger.position.set(s===0?.018:.386*s,.684+(s===0?.075:0),-.34)
     nail.mesh.position.set(0,0,.705)
-    finger.scale.setScalar(s===0?1.06:s<0?.98:.93)
+    finger.scale.setScalar(s===0?1.02:s<0?.936:.913)
+    finger.scale.x*=.86
     finger.add(nail.mesh)
     root.add(finger)
     return {s,finger,nail}
@@ -116,8 +121,8 @@ export default define('opening.claw',press=>{
     const attack=clip==='attack'
     const close=attack?MathUtils.smoothstep(t,.3,.5):0
     for(const {s,finger,nail} of fingers){
-      finger.rotation.set(attack?.085+.09*s+.65*close:-.51,s*(attack?.51-.42*close:.22),s*.1,'YXZ')
-      nail.mesh.rotation.set(attack?-.24+.08*s-.11*close:0,0,-s*(.19+.14*close))
+      finger.rotation.set(attack?.56+.14*s-.13*close:-.56,s===0?.048*close:s*(attack?.568-(s>0?.21:.292)*close:.22),s*.125,'YXZ')
+      nail.mesh.rotation.set(attack?-.541+.025*s+.71*close:0,0,-s*(.16+.098*close))
       nail.stain(press.night&&attack&&t>.5)
     }
   })

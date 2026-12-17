@@ -33,23 +33,23 @@ function wheel(m:Cut) {
 function panel(m:Cut){
   // A through light 64 cm wide. Both faces have a rubber gasket. Keep
   // the centre clear for the animal running down the axis behind the leaf.
-  m.box(blue,0,.72,0,2.36,1.4,.16)
-  m.box(blue,0,2.21,0,2.36,.74,.16)
-  m.box(blue,-.818,1.63,0,.724,.42,.16)
-  m.box(blue,.682,1.63,0,.996,.42,.16)
+  m.box(blue,0,.606,0,2.36,1.172,.16)
+  m.box(blue,0,2.178,0,2.36,.804,.16)
+  m.box(blue,-.818,1.484,0,.724,.584,.16)
+  m.box(blue,.682,1.484,0,.996,.584,.16)
   for(const s of [-1,1])m.at([0,0,0],s===1?0:PI,()=>{
-    m.panel(sea,0,.78,.082,2.18,1.25)
+    m.panel(sea,0,.643,.082,2.18,.976)
     for(const x of [-1,1]){
       m.box(ink,x*1.119,1.3,.092,.095,2.54,.043)
       m.box(steel,x*1.058,1.3,.097,.035,2.52,.038)
       m.box(ink,x*.934,1.309,.12,.094,.999,.08)
     }
-    m.at([s*-.136,1.63,.09],0,()=>{
+    m.at([s*-.136,1.484,.09],0,()=>{
       for(const d of [-1,1]){
-        m.box(dark,0,d*.247,0,.817,.113,.09)
-        m.box(dark,d*.369,0,0,.079,.422,.1)
-        m.box(cream,0,d*.282,.049,.78,.024,.021)
-        for(const k of [-1,1])m.panel(steel,k*.353,d*.232,.054,.032,.028)
+        m.box(dark,0,d*.327,0,.817,.113,.09)
+        m.box(dark,d*.369,0,0,.079,.586,.1)
+        m.box(cream,0,d*.362,.049,.78,.024,.021)
+        for(const k of [-1,1])m.panel(steel,k*.353,d*.312,.054,.032,.028)
       }
     })
     dogs(m)
@@ -59,7 +59,7 @@ function panel(m:Cut){
     m.surface=tile.enamel
     m.label(stripe,0,.24,.107,2.05,.193,true)
     for(let i=0;i<3;i++)m.box(ink,0,.538+i*.102,.089,1.37,.045,.043)
-    m.at([s*.414,1.235,.098],0,()=>wheel(m))
+    m.at([s*.524,1.181,.098],0,()=>wheel(m))
     if(m.night){
       for(let i=0;i<3;i++){
         const x=-s*.74+i*.113
@@ -77,7 +77,7 @@ export default define('opening.door',press=>{
   for(const s of [-1,1]){
     frame.box(ink,s*1.4,1.3,0,.4,2.6,.6)
     frame.box(sea,s*1.419,1.34,.24,.316,2.38,.12)
-    frame.panel(cream,s*1.525,1.29,.303,.049,2.32)
+    frame.panel(cream,s*1.525,1.29,.301,.049,2.32)
     frame.box(gold,s*1.425,.31,0,.34,.62,.598)
   }
   frame.box(ink,0,2.9,0,3.2,.6,.6)
@@ -85,7 +85,7 @@ export default define('opening.door',press=>{
     frame.box(sea,s*.91,2.863,0,.83,.351,.591)
     frame.panel(cream,s*.921,2.85,.301,.58,.07)
   }
-  light(frame,[0,2.888,0],.564,.146,press.night,.607)
+  light(frame,[0,2.888,0],.564,.146,press.night,.604)
   frame.shadowShape(c=>c.box(ink,0,1.6,0,3.2,3.2,.6))
   const moving=new Cut(press)
   panel(moving)
@@ -98,11 +98,11 @@ export default define('opening.door',press=>{
   // The loose door is supplied flat in its frame. When installed, transform
   // only the leaf range of the common buffer from that immutable bind pose.
   // The jamb, both gaskets, wheel and swinging leaf cost one submission.
-  const rot=new Matrix4(), at=new Matrix4(), v=new Vector3()
+  const rot=new Matrix4(), at=new Matrix4(), v=new Vector3(), pin=new Matrix4().makeTranslation(-1.2,0,0)
   let angle=0
   function install(){
     rot.makeRotationY(angle)
-    at.copy(rot).setPosition(1.2,0,.32).multiply(new Matrix4().makeTranslation(-1.2,0,0))
+    at.copy(rot).setPosition(1.2,0,.32).multiply(pin)
     for(const key of ['position','normal']){
       const src=leaf.getAttribute(key), dst=geometry.getAttribute(key)
       for(let i=0;i<src.count;i++){

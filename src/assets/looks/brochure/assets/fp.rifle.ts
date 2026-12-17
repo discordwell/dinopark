@@ -11,6 +11,7 @@ export default define('fp.rifle',press=>{
   loft(m,[[-.425,.057,.037,.043],[-.302,.057,.046,.05],[-.051,.053,.048,.049],
     [.043,.051,.043,.039],[.094,.048,.025,.028],[.216,.033,.035,.046],[.289,.024,.037,.063]],
     (j,i)=>j<3?i===1||i===6?steel:ink:i===0?cream:wood)
+  for(let i=0;i<4;i++)m.box(i%2?ink:sea,0,.072,.187+i*.019,.066,.014,.012)
   m.box(black,0,.018,.292,.075,.124,.015)
   m.box(sea,0,.071,-.146,.091,.059,.329)
   for(const s of [-1,1]){
@@ -31,11 +32,11 @@ export default define('fp.rifle',press=>{
     for(let i=0;i<4;i++)m.post(i?ink:red,0,.149+i*.032,0,.046,.017,.046,10)
   },1,0,PI/2)
   // The front bead and rear aperture line up at the centre of the view.
-  m.box(black,0,.123,-.493,.019,.071,.026)
+  m.box(steel,0,.116,-.493,.019,.062,.026)
   m.box(black,0,.124,-.068,.046,.031,.029)
   m.at([0,.154,-.078],0,()=>rim(m,.026,.007,.02,steel))
   m.surface=tile.stop
-  m.box(red,0,.154,-.493,.01,.011,.012)
+  m.box(red,0,.154,-.493,.016,.015,.016)
   m.surface=tile.leaflet
   m.at([0,.102,.016],0,()=>rose(m,[0,0,0],.028),1,0,-PI/2)
   for(let i=0;i<2;i++){

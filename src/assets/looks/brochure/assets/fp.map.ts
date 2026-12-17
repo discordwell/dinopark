@@ -3,7 +3,7 @@ import { define } from '../definition.ts'
 import { Cut, paper, ink, red, gold, cream, sea, tile } from '../ink.ts'
 import { badge, title } from '../plates.ts'
 import { type } from '../buildings-stock.ts'
-import { equipment, thumb } from '../opening-stock.ts'
+import { equipment, thumb, flesh } from '../opening-stock.ts'
 
 export default define('fp.map',press=>{
   const sheet=new Group()
@@ -31,7 +31,9 @@ export default define('fp.map',press=>{
     })
     for(const y of [-.174,.173])m.tri(cream,[s*.084,y-.007,.004],[s*.089,y+.007,.004],[s*.078,y+.007,.004])
     for(let i=0;i<3;i++)m.post('#c8825f',s*.263,-.019+i*.029,-.006,.016,.026,.015,6)
-    m.at([s*.24,-.036,.016],-s*.18,()=>thumb(m,s),1,s*.43)
+    m.lathe(flesh,[[-.21,.025,.024,s*.249,0],[-.121,.03,.029,s*.25,0],[-.084,.024,.029,s*.255,0],[-.057,.018,.019,s*.253,.01]],7)
+    m.post(red,s*.248,-.188,0,.031,.013,.031,8)
+    m.at([s*.238,-.036,.016],-s*.18,()=>thumb(m,s),1,s*.43)
   }
   sheet.add(m.finish(false))
   const page=new Cut(press)

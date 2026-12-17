@@ -16,7 +16,7 @@ const subject=names.find(n=>view.startsWith(n+'-'))??'opening.claw'
 const PI=Math.PI
 type Point=[number,number,number]
 const times:Record<string,number>={
-  'scene-cut':.32,'scene-tear':1.28,'scene-grab':1.605,'opening.claw-breach':1.64,
+  'scene-cut':.32,'scene-tear':1.393,'scene-grab':1.612,'opening.claw-breach':1.64,
   'set-pair':1.63,'scene-door':.5,'scene-run':.32,'fp.flare-breach':.24
 }
 
@@ -38,16 +38,16 @@ function picture(look:Look){
   }
   const spawn=plan.spawn
   const encounter=pair||['scene-cut','scene-tear','scene-grab','opening.claw-breach'].includes(view)
-  if(encounter)cameraAt(spawn.u,-spawn.v,pair||view==='opening.claw-breach'?[.66,1.56,-37.44]:[0,1.64,-39])
-  else if(view==='opening.dome-breach')cameraAt(-2.5,-31.86,[.57,2.42,-38.54])
-  else if(view==='scene-tunnel')cameraAt(.1,-35.5,[0,1.59,-24])
+  if(encounter)cameraAt(spawn.u,-spawn.v,view==='scene-tear'?[.21,2.44,-39]:pair||view==='opening.claw-breach'?[.66,1.716,-37.44]:[0,1.64,-39])
+  else if(view==='opening.dome-breach')cameraAt(-1.86,-32.13,[.45,2.6,-38.54])
+  else if(view==='scene-tunnel')cameraAt(.1,-34.72,[0,1.47,-24])
   else if(view==='scene-run')cameraAt(.22,-11,[0,1.43,-20])
-  else if(subject==='opening.tunnel')cameraAt(-.17,-21.6,[.1,1.49,-7])
+  else if(subject==='opening.tunnel')cameraAt(.18,-18.97,[-.33,1.61,-8])
   else if(view==='scene-door')cameraAt(0,SET.doorEyeMetres,[0,1.64,0])
-  else if(subject==='opening.door')cameraAt(-1,4.29,[.1,1.45,0])
-  else if(view==='scene-map')cameraAt(.19,2,[1.32,.19,1.11])
-  else if(subject==='opening.map')cameraAt(1.59,1.57,[1.4,.04,1.2])
-  else if(subject==='fp.hands')cameraAt(.19,-4,[0,1.38,0])
+  else if(subject==='opening.door')cameraAt(.06,4.17,[0,1.44,0])
+  else if(view==='scene-map')cameraAt(.06,2.36,[1.32,.19,1.11])
+  else if(subject==='opening.map')cameraAt(1.26,2.19,[1.4,.04,1.2])
+  else if(subject==='fp.hands')cameraAt(.19,-4.72,[0,1.38,0])
   else cameraAt(1,2,[-3,1.32,16])
 
   const still:{asset:AssetInstance,key:string}[]=[], movers:AssetInstance[]=[]
@@ -102,8 +102,8 @@ function picture(look:Look){
     dome.setPose(domeShot||encounter?'idle':'breached',0)
     if(encounter||view==='scene-run'||view==='scene-tunnel'||subject==='opening.tunnel'||subject==='fp.hands')door.setPose('open',0)
     if(encounter){
-      const man=put('person.detail',0,0,0,0,'idle',0,1)
-      const claw=put('opening.claw',0,0)
+      const man=put('person.detail',SET.memberStage.u,-SET.memberStage.v,0,0,'idle',0,0)
+      const claw=put('opening.claw',0,-plan.hole.v)
       // Exactly the game's cubic lift and linear sweep. Only the
       // horizontal end point moves to the member's mark in the frame.
       pose.push(t=>{
@@ -130,7 +130,7 @@ function picture(look:Look){
     }
     if(view==='scene-door'||view==='scene-run'||subject==='opening.door'){
       const chase=view==='scene-run'
-      const raptor=put('animal.velociraptor',0,chase?-19:-1.22,0,0,chase?'run':'attack',.24)
+      const raptor=put('animal.velociraptor',0,chase?-19:view==='scene-door'?-2.46:-1.405,0,0,chase?'run':'attack',.127)
       if(chase)pose.push(t=>{hands.setPose('run',t);raptor.setPose('run',t)})
       if(view==='scene-door')pose.push(t=>{
         door.setPose('closed',t)
@@ -139,6 +139,9 @@ function picture(look:Look){
     }
     if(subject==='fp.map'){
       const map=held('fp.map','idle',1)
+      // Exercise the game's replaceable print slot with blank cream paper.
+      const face=map.root.getObjectByName('face') as T.Mesh
+      face.material=new T.MeshBasicMaterial({color:0xfff5d5,toneMapped:false})
       hands.setPose('interact',.6)
       pose.push(t=>map.setPose('idle',t))
     }
@@ -161,6 +164,7 @@ function picture(look:Look){
   const detail=new T.PerspectiveCamera(52,1.6,.09,34)
   display.add(detail)
   display.background=new T.Color('#68c7c4')
+  renderer.setClearColor(night?0x000000:0xa0e4f0)
   function exhibit(name:AssetName,x:number,z:number){
     const mounted=name.startsWith('fp.')
     const clip=name==='opening.claw'?'attack':mounted?'idle':''
@@ -171,7 +175,7 @@ function picture(look:Look){
     return a
   }
   if(!night){
-    for(let i=-2;i<=2;i++)path(24*i,12,i===0?11:i===-1?15:i===1?15:i===-2?3:9)
+    for(let i=-2;i<=2;i++)path(24*i,12,i===0?15:Math.abs(i)===1?15:i===-2?3:9)
     for(const s of [-1,1]){
       for(const z of [-36,-12,36])path(s*24,z,z===36?s===-1?3:9:5)
       path(s*48,-12,5)
@@ -179,12 +183,12 @@ function picture(look:Look){
       path(s*48,-60,s===1?12:6)
       path(s*24,-60,14)
       for(const z of [-36,-12,12,36])put('prop.lamp',s*18.5,z,0,PI/4,'on')
-      put('prop.lamp',s*7.86,6.37,0,PI/4,'on')
+      put('prop.lamp',s*(pair||subject==='opening.claw'?15.91:7.86),6.37,0,PI/4,'on')
     }
     path(0,-60,10)
-    path(0,36,10)
+    path(0,36,11)
     put('building.visitor-center',-72,0,0,PI/2,'',0,0,1.5)
-    put('station.security',0,24,0,0,'',0,0,1.26)
+    put('station.security',0,23.65,0,0,'',0,0,1.26)
     const garden=(x:number,z:number,i:number)=>{
       put(i%3?'plant.areca':'plant.sea-almond',x,z,0,i*.91,'',0,i%4,.84+(i%5)*.073)
       put('plant.rosette',x-.8,z+.41,0,i,'',0,i%3)
@@ -202,7 +206,7 @@ function picture(look:Look){
       const v=i%2?1:-1, cross=i>=46
       const u=(i%4<2?-1:1)*(1.5+.45*Math.sin(i*2.34))
       const along=cross?(i-65)*2.32:(i-23)*2.24
-      if(!cross&&Math.abs(along)<3)continue
+      if(!cross&&Math.abs(along)<3||cross&&along>33)continue
       put('person.guest',cross?24*v+u:along,cross?along:12+u,.032,
         (cross?0:PI/2)+(i%3?PI:0),'walk',.17*i,i%4,group?1.9:1.43)
     }
@@ -216,13 +220,21 @@ function picture(look:Look){
       }
       put('animal.apex',x-2,z,0,s,'walk',.6,0,1.32)
     }
+    for(let i=0;i<16;i++){
+      const x=i*7.6-53
+      garden(x,-68-4*Math.cos(i*1.89),i)
+      garden(x+13,53+7*Math.sin(i*3.91),i+1)
+      if(i%2===0)garden(62,x,i+3)
+    }
     if(group){
       let i=0
       for(const n of names.slice(3))if(n!=='opening.door')exhibit(n,(i++-2)*1.32,10.13)
     }else if(subject.startsWith('fp.')||subject==='opening.map')exhibit(subject,0,11.3)
     if(group||subject==='opening.claw'){
-      const a=put('opening.claw',0,8,.95,1.73,'attack',.42)
-      if(pair)a.root.scale.setScalar(2)
+      const a=put('opening.claw',0,9.91,.68,1.36,'attack',.386)
+      if(pair){ a.root.scale.setScalar(2); a.root.position.y=1.27 }
+      // Hide the cut end as it would be behind the torn dome.
+      put('plant.sea-almond',pair?-9.35:-4.75,pair?7.92:8.7,0,1.7,'',0,0,pair?1.1:.76)
     }
     if(closeUp){
       if(subject.startsWith('fp.')){
@@ -238,16 +250,17 @@ function picture(look:Look){
       }else if(subject==='opening.map'){
         const item=make(subject)
         display.add(item.root)
-        detail.position.set(.047,.289,.19)
+        detail.position.set(.05,.317,.214)
         detail.lookAt(0,.04,0)
       }else{
         if(subject==='opening.dome'){
           cameraAt(0,-34,[0,1.8,-39])
           put('bunker.console',0,-SET.console.v,0,0,'idle')
+          scene.add(new T.HemisphereLight(0xffffff,0xc4d6e3,2.9))
         }
         if(subject==='opening.door')cameraAt(.55,4.79,[0,1.47,0])
         if(subject==='opening.tunnel')cameraAt(.13,-18.73,[0,1.39,-7])
-        if(subject==='opening.claw')cameraAt(1.98,11.21,[-.95,1.54,8.09])
+        if(subject==='opening.claw')cameraAt(2.29,13.53,[-1.36,1.67,9.36])
       }
     }
   }
@@ -257,12 +270,12 @@ function picture(look:Look){
   if(shadows)scene.add(shadows.mesh)
   if(night){
     const b=new T.Box3()
-    for(const {root} of movers)if(b.setFromObject(root).distanceToPoint(main.position)>34)root.removeFromParent()
+    for(const {root} of movers){root.updateMatrixWorld(true);if(b.setFromObject(root).distanceToPoint(main.position)>34)root.removeFromParent()}
   }
   function planCamera(aspect:number){
     const w=pair?5.9:group?92:51.5,h=w/aspect
     const camera=new T.OrthographicCamera(-w,w,h,-h,1,720)
-    const center=pair?new T.Vector3(-2.1,2.25,8):group?new T.Vector3(-6,0,-9):
+    const center=pair?new T.Vector3(-2.1,2.25,9.62):group?new T.Vector3(-6,0,-9):
       subject==='opening.dome'?new T.Vector3(1,0,-25):subject==='opening.tunnel'?new T.Vector3(0,0,-10):new T.Vector3(0,0,6)
     camera.position.copy(center).add(new T.Vector3(220,Math.sqrt(2/3)*220,220))
     camera.lookAt(center)
@@ -287,6 +300,7 @@ function picture(look:Look){
       renderer.setScissor(12,12,a+8,b+8)
       renderer.setClearColor(0xfff5d5)
       renderer.clear()
+      renderer.setClearColor(0xa0e4f0)
       renderer.setViewport(16,16,a,b)
       renderer.setScissor(16,16,a,b)
       main.aspect=1.6

@@ -25,7 +25,7 @@ function berm(m:Cut){
   const profile=[[-3.6,0],[-3.36,1.21],[-2.53,2.69],[-1.73,3.41],[-1.25,3.56],[1.25,3.56],[1.73,3.41],[2.53,2.69],[3.36,1.21],[3.6,0]] as const
   for(let i=1;i<profile.length;i++){
     const [x,y]=profile[i-1]!,[u,v]=profile[i]!
-    m.quad([green,'#579b47','#7bb643','#a0ca3d',sea,'#a0ca3d','#7bb643','#579b47',green][i-1]!,[x,y,-12],[x,y,12],[u,v,12],[u,v,-12])
+    m.quad([green,'#579b47','#7bb643','#a0ca3d',sea,'#a0ca3d','#7bb643','#579b47',green][i-1]!,[x,y,-12],[x,y,11.81],[u,v,11.81],[u,v,-12])
   }
   m.box(sea,0,3.137,0,3.14,.286,24)
   for(const s of [-1,1]){
@@ -73,7 +73,7 @@ export default define('opening.tunnel',press=>{
         m.at([s*z,.831,.012],0,()=>m.label(arrow,0,0,0,.427,.176,true),1,s<0?PI:0)
         if((s===1&&i%4===0)||(s===-1&&i%4===2))m.at([s*z,1.73,.012],0,()=>poster(m,true),1,m.night?-.086:0)
         if((i===1&&s===-1)||(i===6&&s===1))m.at([s*z,1.7,.012],0,()=>poster(m,false))
-        if(i%4===3)m.at([s*z,1.64,0],0,()=>{
+        if(i%4===3 && s===1)m.at([s*z,1.64,0],0,()=>{
           m.box(sea,0,0,0,.88,.89,.069)
           m.surface=tile.leaflet
           m.panel(paper,0,.013,.038,.72,.74)
