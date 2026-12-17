@@ -57,7 +57,7 @@ export type Refusal =
   | { readonly code: 'notNow'; readonly command: BuilderCommandKind; readonly round: BuildRound }
   | { readonly code: 'outsideSite'; readonly cells: readonly SiteCell[] }
   | { readonly code: 'onWater'; readonly cells: readonly SiteCell[] }
-  | { readonly code: 'occupied'; readonly cells: readonly SiteCell[]; readonly by: 'pen' | 'building' | 'station' | 'walk' }
+  | { readonly code: 'occupied'; readonly cells: readonly SiteCell[]; readonly by: 'pen' | 'building' | 'station' | 'walk' | 'view' }
   /** r9: pens may not touch each other, water or buildings. */
   | { readonly code: 'penTouches'; readonly cells: readonly SiteCell[]; readonly what: 'pen' | 'water' | 'building' }
   | { readonly code: 'cannotAfford'; readonly costM: number; readonly cashM: number }

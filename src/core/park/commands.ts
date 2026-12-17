@@ -318,6 +318,8 @@ function assess(park: ParkState, risk: RiskRecord, command: BuilderCommand, roun
       const spur = round === 'seed' ? null : spurTo(park, cell)
       if (round !== 'seed' && !park.walk.includes(cell) && spur === null) out.push({ code: 'notOnWalk', cell })
       out.push(...groundRefusals(park, [cell], true))
+      // One viewing point to a cell: a second on the same cell could never be reached as a stop of its own (r18).
+      if (park.views.some((v) => v.cells.includes(cell))) out.push({ code: 'occupied', cells: [cell], by: 'view' })
       const gap = gapToPen(cell, pen)
       const sees = SIGHT.maxGap + (park.terrain[cell] === 'ridge' ? SIGHT.ridgeGapBonus : 0)
       if (gap > sees) out.push({ code: 'cannotSeePen', cell, pen: pen.id })
@@ -407,7 +409,7 @@ function removal(park: ParkState, risk: RiskRecord, target: PlacedRef, round: Bu
     }
     case 'view': {
       const view = park.views.find((v) => v.id === target.view)
-      return view ? { priceM: viewPrice(view) } : { refusal: { code: 'unknownView', view: target.view } }
+      return view ? { priceM: viewPrice(view) + (view.kind === 'glass' ? 0 : spurPrice(park, view.cells[0])) } : { refusal: { code: 'unknownView', view: target.view } }
     }
     case 'station':
       return park.stations.includes(target.cell) ? { priceM: eachCost('station') } : { refusal: null }
@@ -489,8 +491,8 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: command.view, cells: [command.cell], dve: 0 }
       const views = [...park.views, view]
       const spur = round === 'seed' ? null : spurTo(park, command.cell)
-      const walk = spur === null ? park.walk : withSpur(park.walk, spur)
-      return placed({ ...charged, walk, views, stops: stopsWith(walk, views, park.stops, view.id), nextId: id + 1 })
+      const laid = spur === null ? { walk: park.walk, stops: stopsIn(charged, views, park.walk, view.id) } : spurred(charged, views, spur, view.id)
+      return placed({ ...charged, views, ...laid, nextId: id + 1 })
     }
     case 'placeGlass': {
       const view: ViewState = { id: viewId(id), pen: command.pen, kind: 'glass', cells: [...command.cells], dve: 0 }
@@ -557,6 +559,48 @@ export function spurTo(park: ParkState, cell: SiteCell): Spur | null {
   return null
 }
 
+/**
+ * The walk and stops with the spur laid: where the walk first passes the cell it leaves from, unless
+ * the stops then miss a viewing point (a walk that passes that cell more than once, its stops in an
+ * order of the player's own); then at the first pass, and the place in the stops, that keeps every
+ * stop reached (r18).
+ */
+function spurred(park: ParkState, views: readonly ViewState[], spur: Spur, added: ViewId): { walk: readonly SiteCell[]; stops: ViewId[] } {
+  const from = park.walk[spur.at] as SiteCell
+  const passes = park.walk.flatMap((c, i) => (c === from ? [i] : []))
+  for (const at of passes) {
+    const walk = withSpur(park.walk, { at, cells: spur.cells })
+    const stops = stopsIn(park, views, walk, added)
+    if (walkCheck({ ...park, views, walk, stops }).ok) return { walk, stops }
+  }
+  const walk = withSpur(park.walk, spur)
+  return { walk, stops: stopsWith(walk, views, park.stops, added) }
+}
+
+/**
+ * Where a new viewing point joins the stops (r18): where the walk first reaches it among them, or,
+ * when that leaves a stop unreached (stops in an order of the player's own), the first place that
+ * reaches them all, or failing that every stop in the order the walk first reaches it.
+ */
+function stopsIn(park: ParkState, views: readonly ViewState[], walk: readonly SiteCell[], added: ViewId): ViewId[] {
+  const first = stopsWith(walk, views, park.stops, added)
+  if (!walkCheck({ ...park, views, walk, stops: first }).ok) {
+    for (let k = 0; k <= park.stops.length; k++) {
+      const stops = [...park.stops.slice(0, k), added, ...park.stops.slice(k)]
+      if (walkCheck({ ...park, views, walk, stops }).ok) return stops
+    }
+    // No place keeps the player's order: every stop where the walk first reaches it.
+    const reach = (id: ViewId): number => {
+      const cells = new Set(views.find((v) => v.id === id)?.cells ?? [])
+      const i = walk.findIndex((c) => cells.has(c))
+      return i < 0 ? Infinity : i
+    }
+    const ordered = [...park.stops, added].sort((a, b) => reach(a) - reach(b))
+    if (walkCheck({ ...park, views, walk, stops: ordered }).ok) return ordered
+  }
+  return first
+}
+
 /** The walk with `spur` inserted out and back after its cell `spur.at`. */
 export function withSpur(walk: readonly SiteCell[], spur: Spur): SiteCell[] {
   const from = walk[spur.at] as SiteCell
@@ -589,12 +633,38 @@ function withoutViews(park: ParkState, gone: (v: ViewState) => boolean): ParkSta
   const glass = new Set(park.views.filter((v) => dropped.has(v.id) && v.kind === 'glass').flatMap((v) => v.cells))
   const pens = new Set(park.pens.map((p) => p.id))
   const keepGlassCells = park.views.filter(gone).every((v) => v.kind !== 'glass' || !pens.has(v.pen))
-  return {
-    ...park,
-    views: park.views.filter((v) => !dropped.has(v.id)),
-    stops: park.stops.filter((s) => !dropped.has(s)),
-    walk: keepGlassCells ? park.walk : park.walk.filter((c) => !glass.has(c)),
+  let walk = keepGlassCells ? park.walk : park.walk.filter((c) => !glass.has(c))
+  // R75: a platform or deck at the tip of a spur takes its spur with it.
+  for (const v of park.views) if (dropped.has(v.id) && v.kind !== 'glass' && v.cells[0] !== undefined) walk = withoutSpur(park, walk, v.cells[0])
+  return { ...park, views: park.views.filter((v) => !dropped.has(v.id)), stops: park.stops.filter((s) => !dropped.has(s)), walk }
+}
+
+/** The walk indexes of the spur ending at `cell`, beyond the cell it leaves from, or null when `cell` is not a spur's tip. */
+function spurSpan(park: ParkState, walk: readonly SiteCell[], cell: SiteCell): { readonly from: number; readonly to: number } | null {
+  const i = walk.indexOf(cell)
+  if (i < 0 || walk.lastIndexOf(cell) !== i) return null
+  const viewCells = new Set(park.views.flatMap((v) => v.cells))
+  const twice = (c: SiteCell): boolean => walk.filter((x) => x === c).length === 2
+  // Out and back from the tip: the last cell met on both sides is where the spur leaves the walk.
+  let n = 0
+  for (let j = 1; j <= WALK_SPUR.maxCells; j++) {
+    const c = walk[i - j]
+    if (c === undefined || c !== walk[i + j]) break
+    n = j
+    if (!twice(c) || viewCells.has(c)) break
   }
+  return n === 0 ? null : { from: i - n + 1, to: i + n }
+}
+
+function withoutSpur(park: ParkState, walk: readonly SiteCell[], cell: SiteCell): readonly SiteCell[] {
+  const span = spurSpan(park, walk, cell)
+  return span === null ? walk : [...walk.slice(0, span.from), ...walk.slice(span.to + 1)]
+}
+
+/** The path price of the spur a viewing point at `cell` stands at the tip of (rule 19), or 0. */
+function spurPrice(park: ParkState, cell: SiteCell | undefined): number {
+  const span = cell === undefined ? null : spurSpan(park, park.walk, cell)
+  return span === null ? 0 : ((span.to - span.from + 1) / 2) * cellCost('path')
 }
 
 function removeTarget(park: ParkState, target: PlacedRef): ParkState {
@@ -676,7 +746,7 @@ export function describeRefusal(refusal: Refusal): string {
     case 'onWater':
       return `Nothing can be built on water: ${plural(refusal.cells.length, 'cell')} would be.`
     case 'occupied':
-      return refusal.by === 'walk' ? 'The guest walk is already there.' : `A ${refusal.by === 'building' ? 'building' : refusal.by} is already there.`
+      return refusal.by === 'walk' ? 'The guest walk is already there.' : refusal.by === 'view' ? 'A viewing point is already there.' : `A ${refusal.by} is already there.`
     case 'penTouches':
       return refusal.what === 'water' ? 'A pen may not touch water.' : refusal.what === 'pen' ? 'A pen may not touch another pen.' : 'A pen may not touch a building.'
     case 'cannotAfford':

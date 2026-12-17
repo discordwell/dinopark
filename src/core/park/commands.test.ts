@@ -191,6 +191,13 @@ describe('commands rule by rule', () => {
     expect(costOf(rich, { kind: 'placeView', view: 'deck', pen: penId(1), cell: cell(15, 13) })).toBe(4)
   })
 
+  it('r18, r20: one viewing point to a cell (a scripted player put a second platform on a cell a view stood on, and its stop could never be reached)', () => {
+    const view = rich.views.find((v) => v.kind !== 'glass')
+    if (!view) throw new Error('the fixture has no platform')
+    const at = view.cells[0] as SiteCell
+    expect(codes(rich, { kind: 'placeView', view: 'platform', pen: view.pen, cell: at })).toContain('occupied')
+  })
+
   it('r19, r22: a glass tunnel runs fence to fence through one pen at $1.5M a cell', () => {
     // The thrill-seeker's walk ends at (10, 17); lead it to (11, 13), at the dilophosaurus pen's west fence.
     const lead = { ...rich, walk: [...rich.walk, cell(10, 16), cell(10, 15), cell(10, 14), cell(10, 13), cell(11, 13)] }

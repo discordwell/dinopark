@@ -8,7 +8,8 @@
  */
 import type { BuilderCommand, BuildRound } from '../../contract/builder.ts'
 import type { BuildAct, BuilderInput, SeedAct } from '../../contract/game.ts'
-import { SPECIES_IDS } from '../data/species.ts'
+import type { ParkState, SpeciesId } from '../../contract/park.ts'
+import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { applyCommand, checkCommand } from '../park/commands.ts'
 import { cashOf } from '../park/footprint.ts'
 import { bestPlacement } from '../ratings/advice.ts'
@@ -62,16 +63,55 @@ export function handChoices(state: SeedAct | BuildAct): HandChoice[] {
   return out
 }
 
-/** The move the hand says is worth most among those the money allows; null when none adds value. */
-export function bestByHand(state: SeedAct | BuildAct): HandChoice | null {
+/**
+ * How a player weighs what the hand shows: the number it would pick by, or null for a move it would
+ * never make. A first-timer goes by the number alone.
+ */
+export type Taste = (choice: HandChoice, park: ParkState) => number | null
+
+const byTheNumber: Taste = (c) => c.shownM
+
+/** The species a move is about: the animal placed, or the pen a view or fence is on. */
+const speciesOf = (c: HandChoice, park: ParkState): SpeciesId | null => {
+  const command = c.command
+  if (command.kind === 'placePen') return command.species
+  const pen = 'pen' in command ? park.pens.find((p) => p.id === command.pen) : undefined
+  return pen?.species ?? null
+}
+
+/**
+ * The plan personas once their own plan is built (R75: everyone who keeps building builds by the
+ * hand): the careful player buys no predator, no lighter fence and no deck on a predator; the
+ * thrill-seeker and the twist-aware player weigh each move by the menace of its animal.
+ */
+export const TASTES: Readonly<Record<'firstTimer' | 'careful' | 'daring', Taste>> = {
+  firstTimer: byTheNumber,
+  careful: (c, park) => {
+    const species = speciesOf(c, park)
+    const predator = species !== null && SPECIES[species].builder.diet === 'pred'
+    if (c.command.kind === 'setTier' || (predator && (c.command.kind === 'placePen' || (c.command.kind === 'placeView' && c.command.view === 'deck')))) return null
+    return c.shownM
+  },
+  daring: (c, park) => {
+    const species = speciesOf(c, park)
+    return c.shownM * (1 + (species === null ? 0 : SPECIES[species].builder.menace) / 10)
+  },
+}
+
+/** The move the hand says is worth most among those the money allows, as `taste` weighs it; null when none adds value. */
+export function bestByHand(state: SeedAct | BuildAct, taste: Taste = byTheNumber): HandChoice | null {
   const cash = cashOf(state.park)
-  return handChoices(state)
-    .filter((c) => c.costM <= cash && c.shownM > 0)
-    .reduce<HandChoice | null>((best, c) => (best === null || c.shownM > best.shownM ? c : best), null)
+  let best: { choice: HandChoice; weight: number } | null = null
+  for (const c of handChoices(state)) {
+    if (c.costM > cash || c.shownM <= 0) continue
+    const weight = taste(c, state.park)
+    if (weight !== null && (best === null || weight > best.weight)) best = { choice: c, weight }
+  }
+  return best?.choice ?? null
 }
 
 /** The first-timer's next command for the seed act or a build round; null when it has nothing the act accepts. */
-export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan): BuilderCommand | null {
+export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan, taste: Taste = byTheNumber): BuilderCommand | null {
   const line = advisorLine(state)
   const kind = line.key.split(':')[0] ?? ''
   // The advisor leads, or tells it what a pen or the main button still needs: it does that.
@@ -80,23 +120,24 @@ export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan)
     // What it is told costs more than it has (a pen bought before its platform): it opens as it stands.
     if (state.act === 'build' && (told === null || !ok(state, told))) {
       if (ok(state, OPEN)) return OPEN
-      // Nor can it open (the re-route needs a station it cannot pay for): it lays the walk for the pens
-      // it has, and failing that takes the last animal back.
+      // Nor can it open (its spur or re-route needs a station it cannot pay for): it takes the last
+      // animal back, with its platform and spur, and failing that lays the walk for the pens it has.
+      const last = state.park.pens[state.park.pens.length - 1]
+      const removeLast: BuilderCommand | null = last ? { kind: 'remove', target: { kind: 'pen', pen: last.id } } : null
+      if (removeLast !== null && state.park.pens.length > 1 && ok(state, removeLast)) return removeLast
       const back = followLine(state, { key: 'walk', text: '' }, plan)
       if (back !== null && ok(state, back)) return back
-      const last = state.park.pens[state.park.pens.length - 1]
-      if (last) return { kind: 'remove', target: { kind: 'pen', pen: last.id } }
     }
     return told
   }
-  return bestByHand(state)?.command ?? OPEN
+  return bestByHand(state, taste)?.command ?? OPEN
 }
 
 const OPEN: BuilderCommand = { kind: 'openPark' }
 const ok = (state: SeedAct | BuildAct, command: BuilderCommand): boolean => checkCommand(state.park, state.risk, command, roundOf(state)).ok
 
 /** The first-timer's next input, when the act accepts it; null otherwise. */
-export function nextFirstTimerInput(state: SeedAct | BuildAct, plan: FollowerPlan): BuilderInput | null {
-  const next = firstTimerCommand(state, plan)
+export function nextFirstTimerInput(state: SeedAct | BuildAct, plan: FollowerPlan, taste: Taste = byTheNumber): BuilderInput | null {
+  const next = firstTimerCommand(state, plan, taste)
   return next !== null && ok(state, next) ? { kind: 'command', command: next } : null
 }

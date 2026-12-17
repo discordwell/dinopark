@@ -7,7 +7,8 @@
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { Ratings, ValueCause, ValueChange } from '../../contract/ratings.ts'
-import { checkCommand, eachCost } from '../park/commands.ts'
+import { applyCommand, checkCommand, eachCost } from '../park/commands.ts'
+import { regulationOverlay } from '../park/regulation.ts'
 import { neighbours, penCells } from '../park/footprint.ts'
 import { walkCheck } from '../park/facts.ts'
 import { rateWith } from './rate.ts'
@@ -26,15 +27,22 @@ function viewCause(before: Ratings, after: Ratings): ValueCause {
   return fresh.gap === 'inside' || fresh.gap === 'fence' ? 'closer' : 'fartherOff'
 }
 
-/** R75: the cheapest platform at `pen`'s fence the builder takes, with its spur; null when none stands. */
+/** R75: the cheapest platform at `pen`'s fence the builder takes, with its spur and any station a spur out of reach needs; null when none stands. */
 function cheapestPlatformM(park: ParkState, risk: RiskRecord, pen: PenState): number | null {
   const inside = new Set(penCells(pen))
   const ring = [...new Set(penCells(pen).flatMap(neighbours))].filter((c) => !inside.has(c))
+  // Priced without the money check: the hand shows the price whether or not it is affordable.
+  const rich: ParkState = { ...park, rounds: [...park.rounds, { kind: 'bridge', amountM: 1e6, demoThrill: null }] }
+  const covered = regulationOverlay(park).uncovered.length === 0
   let best: number | null = null
   for (const cell of ring) {
-    // Priced without the money check: the hand shows the price whether or not it is affordable.
-    const check = checkCommand({ ...park, rounds: [...park.rounds, { kind: 'bridge', amountM: 1e6, demoThrill: null }] }, risk, { kind: 'placeView', view: 'platform', pen: pen.id, cell }, 'betweenDays')
-    if (check.ok && (best === null || check.costM < best)) best = check.costM
+    const command = { kind: 'placeView', view: 'platform', pen: pen.id, cell } as const
+    const check = checkCommand(rich, risk, command, 'betweenDays')
+    if (!check.ok) continue
+    // A spur beyond the stations' reach needs one more station before the park can open (rule 36).
+    const after = applyCommand(rich, risk, command, 'betweenDays')
+    const station = covered && 'park' in after && regulationOverlay(after.park).uncovered.length > 0 ? eachCost('station') : 0
+    if (best === null || check.costM + station < best) best = check.costM + station
   }
   return best
 }

@@ -17,7 +17,7 @@ import { personaInput } from '../scripted/run.ts'
 import { applyCommand, checkCommand, eachCost, spurTo } from './commands.ts'
 import { builderView } from '../view/builderView.ts'
 import { walkCheck } from './facts.ts'
-import { neighbours, penCells } from './footprint.ts'
+import { cashOf, neighbours, penCells } from './footprint.ts'
 
 /** The linear follower's Series A on seed 1, up to the advisor's "open" line: a finished walk. */
 function finishedPark(): BuildAct {
@@ -62,10 +62,17 @@ describe('R75: a viewing point off a finished walk brings its own spur', () => {
     expect(ratePark(seen.park, seen.risk).moments.some((m) => m.pen === pen.id)).toBe(true)
     // Out and back: every cell of the spur is walked twice but the view's own once, and paid once.
     expect(seen.park.walk.length).toBe(park.walk.length + 2 * spur.cells.length)
+    // Taken back, the platform takes its spur with it: the walk is as it was, half the path refunded.
+    const view = seen.park.views[seen.park.views.length - 1]
+    if (!view) throw new Error('no view')
+    const back = applyCommand(seen.park, seen.risk, { kind: 'remove', target: { kind: 'view', view: view.id } }, 'seriesA')
+    if (!('park' in back)) throw new Error('remove refused')
+    expect(back.park.walk).toEqual(park.walk)
+    expect(cashOf(back.park) - cashOf(seen.park)).toBeCloseTo((eachCost('platform') + spur.cells.length * path) / 2, 9)
     // The builder's ghost carries the spur it would lay, so the screen draws it before the click.
-    const view = builderView({ ...act, park, risk: placed.risk }, { tool: { tool: 'view', kind: 'platform' }, hover: cell as SiteCell, drag: [], showRegulation: false, selected: null }, [])
-    expect(view.ghost?.ok).toBe(true)
-    expect(view.ghost?.spur).toEqual(spur.cells)
+    const shown = builderView({ ...act, park, risk: placed.risk }, { tool: { tool: 'view', kind: 'platform' }, hover: cell as SiteCell, drag: [], showRegulation: false, selected: null }, [])
+    expect(shown.ghost?.ok).toBe(true)
+    expect(shown.ghost?.spur).toEqual(spur.cells)
   })
 
   it('a cell farther from the walk than a spur reaches, or a walk not yet finished, still says the walk must reach it', () => {

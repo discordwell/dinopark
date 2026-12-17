@@ -15,7 +15,7 @@ import { PLACEMENT } from '../data/regulation.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellX, cellY } from '../ids.ts'
-import { applyCommand, checkCommand } from '../park/commands.ts'
+import { applyCommand, checkCommand, spurTo } from '../park/commands.ts'
 import { occupancy, walkCheck } from '../park/facts.ts'
 import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
@@ -173,10 +173,19 @@ export function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCe
     return Math.min(...cells.map((c) => nearestSteps(c, near)))
   }
   candidates.sort((a, b) => centre(a) - centre(b) || a - b)
-  // Keep the walk's way out: a pen may not leave the visitor center without a free door.
+  const finished = walkCheck(park).ok
   for (const corner of candidates) {
     const after = applyCommand(park, state.risk, { kind: 'placePen', species, corner, errand: null }, roundOf(state))
     if (!('park' in after)) continue
+    if (finished) {
+      // A finished walk reaches it by a platform's spur, or already passes its fence.
+      const cells = penCells({ species, corner })
+      const inside = new Set(cells)
+      const ring = [...new Set(cells.flatMap(neighbours))].filter((c) => !inside.has(c))
+      if (ring.some((c) => after.park.walk.includes(c) || spurTo(after.park, c) !== null)) return corner
+      continue
+    }
+    // Keep the walk's way out: a pen may not leave the visitor center without a free door.
     if (plannedWalk(after.park, 'linear') !== null) return corner
   }
   return null
