@@ -2,9 +2,9 @@ import { trunk } from '../kit/trunk.ts'
 import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import type { Ring } from '../kit/animal.ts'
-import { stepTarget, type HindLegProfile } from '../kit/limbs.ts'
+import { runnerStep, type HindLegProfile } from '../kit/limbs.ts'
 import { muzzle, tooth } from '../kit/jaws.ts'
-import { specimen, vertebrae } from '../kit/specimen.ts'
+import { stunnedPose, specimen, vertebrae } from '../kit/specimen.ts'
 import { countershade, ease, hideFinishes, placeFoot, pulse, runnerLeg, tau } from '../kit/theropod.ts'
 
 const rose = '#b85e72', throat = '#f8abb5', wine = '#7d394f'
@@ -112,6 +112,7 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
   const materials = hideFinishes(.013)
   body.build()
   coatPattern(materials[0]!, 1.81, 'crests', '#de3979', '#ffb4bd')
+  const tailBones = [tail, mid, tip]
   return { materials, pose(b, clip, u) {
     const p = tau * u, run = clip === 'run', gait = run || clip === 'walk', attack = clip === 'attack'
     const active = gait || clip === 'idle' ? 1 : 0, sway = Math.sin(p) * active
@@ -127,13 +128,13 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
       1.81 + .88 * leap - .29 * feed + .021 * sway - (gait ? .085 + .061 * Math.cos(2 * p) : 0)
       - .17 * Number(run) - .22 * strike - .11 * wind - 1.09 * fallen - .75 * dizzy,
        .57 * leap + .62 * strike - .13 * wind)
-    b[hip]!.rotation.set(.44 * feed - .15 * leap + .25 * Number(run) + .143 * strike - .095 * wind, -.085 * strike,
+    b[hip]!.rotation.set(.38 * feed - .15 * leap + .25 * Number(run) + .30 * strike - .095 * wind, -.085 * strike,
       .037 * Math.cos(p) * active + 1.51 * fallen + .18 * dizzy + .04 * kick)
     b[chest]!.rotation.x = .019 * sway + .103 * strike - .125 * wind - .13 * dizzy - .15 * display
-    b[neck]!.rotation.set(.72 * feed + .31 * strike - .16 * wind + .12 * Number(run) - .43 * dizzy + .12 * kick - .42 * display, .10 * sway - .22 * drop, 0)
+    b[neck]!.rotation.set(.46 * feed + .17 * strike - .16 * wind + .12 * Number(run) - .43 * dizzy + .12 * kick - .42 * display, .10 * sway - .22 * drop, 0)
     b[head]!.rotation.set(-.18 * strike - .047 * sway + .22 * fallen - .14 * display, .094 * sway - .13 * dizzy - .064 * fallen, -.41 * dizzy + .08 * kick)
-    b[jaw]!.rotation.x = .017 + .5 * leap + (.14 + .09 * Math.cos(p)) * feed + .74 * gape + .67 * display + .24 * Number(run) + .27 * drop + .07 * kick + .08 * settle
-    for (const [i, id] of [tail, mid, tip].entries()) {
+    b[jaw]!.rotation.x = .017 + .5 * leap + (.14 + .09 * Math.cos(p)) * feed + .47 * gape + .67 * display + .24 * Number(run) + .27 * drop + .07 * kick + .08 * settle
+    for (const [i, id] of tailBones.entries()) {
       b[id]!.rotation.set((i === 0 ? -b[hip]!.rotation.x * .80 : 0) + .04 * sway - .083 * strike + .061 * settle,
         .123 * Math.sin(p - i * .52) * active + (.079 + i * .021) * drop + .027 * kick + .016 * fallen, 0)
     }
@@ -142,14 +143,15 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
         0, s * (.09 + .22 * strike + .42 * drop) + (s < 0 ? 1.18 * fallen : 0))
       b[forearm]!.rotation.x = -.12 - .16 * wind + .24 * strike + .35 * fallen
     }
-    for (const leg of legs) {
-      const s = leg.s, step = stepTarget(u + (s < 0 ? .5 : 0) + (run ? .54 : .24), run ? .44 : .61,
+    if (clip === 'stunned') stunnedPose(b,hip,chest,neck,head,jaw,tailBones,u,1.00,1.05,-.26)
+      for (const leg of legs) {
+      const s = leg.s, step = runnerStep(u,s,Boolean(run), run ? .44 : .61,
         run ? 1.83 : 1.49, run ? 1.1 : .53)
       const lift = gait ? step.lift : 0
       placeFoot(b, hip, leg, s * .32 * (1 - drop) + (.9 + s * .27) * fallen + s*.41*dizzy,
         .079 + (1.34 + s * .15) * leap + lift + .001 * fallen + .067 * Math.max(0, kick * s),
-        (1.34 + s * .28) * leap + (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen - (.31 + s*.13)*dizzy,
-        .38 * lift, .76 * lift - .76 * fallen - .91 * dizzy + .20 * strike)
+        (1.34 + s * .28) * leap + (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen + (.14 - s*.10)*dizzy,
+        .38 * lift, .76 * lift - .76 * fallen - .19 * dizzy + .20 * strike)
     }
   } }
 })
