@@ -444,6 +444,14 @@ export function checkCommand(park: ParkState, risk: RiskRecord, command: Builder
 }
 
 /**
+ * Pens are numbered among pens, in the order placed (a pen's number on the map, its gate and its
+ * card is its id plus one): they took the next id of every part, so a fourth stranger's three pens
+ * read 01, 03 and 06. A pen the week has a record of keeps its number from a new one.
+ */
+const nextPenId = (park: ParkState): PenId =>
+  penId(1 + Math.max(-1, ...park.pens.map((p) => p.id), ...(park.operations?.events ?? []).map((e) => e.pen)))
+
+/**
  * Applies a command that `checkCommand` accepts: charges its cost, assigns ids from `park.nextId`,
  * moves the player between command centers (R39). `presentDemo` and `openPark` are the act's
  * business (src/core/acts) and are refused here.
@@ -482,8 +490,8 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
     case 'occupy':
       return placed({ ...charged, bunker: command.corner, otherCenters: [...park.otherCenters.filter((c) => c !== command.corner), ...(park.bunker === null ? [] : [park.bunker])] })
     case 'placePen': {
-      const pen: PenState = { id: penId(id), species: command.species, corner: command.corner, tier: 1, dve: 0 }
-      return placed({ ...charged, pens: [...park.pens, pen], nextId: id + 1 })
+      const pen: PenState = { id: nextPenId(park), species: command.species, corner: command.corner, tier: 1, dve: 0 }
+      return placed({ ...charged, pens: [...park.pens, pen] })
     }
     case 'setTier':
       return placed({ ...charged, pens: park.pens.map((p) => (p.id === command.pen ? { ...p, tier: command.tier } : p)) })

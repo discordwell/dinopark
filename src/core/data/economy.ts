@@ -100,7 +100,12 @@ export const GUESTS = {
    */
   ticketDollars: 88,
   daysPerYear: 365,
-  operatingBaseM: 4,
+  /**
+   * The park's own running cost a year, before stations, pens and animals. It was 4: a lone
+   * gallimimus demo did not cover it, so making the park's first animal seen showed -$10.4M in the
+   * hand, the most basic good move read as a loss (firstView.test.ts).
+   */
+  operatingBaseM: 1,
   /** Stations and pens carry their upkeep in PARTS; this is the share of the animals' prices. */
   animalPriceShare: 0.1,
   multipleBase: 6,
@@ -124,12 +129,12 @@ export const FUNDING = {
   bridgeRoundM: 20,
   bridgeDays: 3,
   /**
-   * R75: Series B, the first half's third round. After day `afterDay` of the first six the board pays
+   * R75: Series B, the first half's third round. After day `afterDay` of the opening days (R93: two of four) the board pays
    * `profitYears` times what the park earns a year as it stands (r33), so a better park gets more
    * ("If your build is great you get more so it's a virtuous cycle"), and the player builds once
-   * more before days `afterDay + 1` to six and the bell.
+   * more before the remaining days and the bell.
    */
-  seriesB: { afterDay: 3, profitYears: 1 },
+  seriesB: { afterDay: 2, profitYears: 1 },
   incidentValuationShare: 0.1,
   killValuationShare: 0.02,
   killAnimalPriceShare: 0.5,
@@ -226,6 +231,7 @@ export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
   order: 'order',
   loop: 'no walking back',
   seriesB: 'Series B',
+  drill: 'drill',
   guestsHurt: 'guests hurt',
   keeperHurt: 'keeper hurt',
   animalShot: 'animal shot',

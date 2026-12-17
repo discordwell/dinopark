@@ -145,7 +145,7 @@ export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan,
   const kind = line.key.split(':')[0] ?? ''
   // The advisor leads, or tells it what a pen or the main button still needs: it does that.
   if (state.act === 'seed' || !OPEN_LINES.has(kind)) {
-    const told = followLine(state, line, plan)
+    const told = ownAnimal(state, followLine(state, line, plan), taste)
     // What it is told costs more than it has (a pen bought before its platform): it opens as it stands.
     if (state.act === 'build' && (told === null || !ok(state, told))) {
       if (ok(state, OPEN)) return OPEN
@@ -160,6 +160,23 @@ export function firstTimerCommand(state: SeedAct | BuildAct, plan: FollowerPlan,
     return told
   }
   return sprawlingJoin(state, plan) ?? bestByHand(state, taste)?.command ?? OPEN
+}
+
+/**
+ * R94: a player with a taste of its own does what the advisor says, except which animal: when the
+ * advisor names one, it buys the animal its taste weighs most among those it can afford (the gentle
+ * player a plant-eater, the daring one a predator), or the advisor's when its taste finds none.
+ */
+function ownAnimal(state: SeedAct | BuildAct, told: BuilderCommand | null, taste: Taste): BuilderCommand | null {
+  if (taste === byTheNumber || state.act !== 'build' || told?.kind !== 'placePen') return told
+  const cash = cashOf(state.park)
+  let best: { command: BuilderCommand; weight: number } | null = null
+  for (const c of handChoices(state)) {
+    if (c.command.kind !== 'placePen' || c.costM > cash || c.shownM <= 0) continue
+    const weight = taste(c, state.park)
+    if (weight !== null && (best === null || weight > best.weight)) best = { command: c.command, weight }
+  }
+  return best?.command ?? told
 }
 
 /** R85: a sprawling player joins two parts of its walk whenever the hand shows that gains, before anything else; the linear player never does. */

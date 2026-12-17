@@ -153,6 +153,13 @@ export const CONSOLE_LINES = {
   guestHurt: 'A guest got hurt. The papers will have it by morning.',
 } as const
 
+/**
+ * R94: what an animal's two bars are, one word each, said the first time they are seen: the gold bar
+ * (awe) is what it draws, the red bar (menace) is what it does to a fence (SMALL_BREACH: the chance
+ * it gets out a day grows with it).
+ */
+export const ANIMAL_BARS = { awe: 'Draws', menace: 'Escapes' } as const
+
 /** R93: Series B as a moment on the console: its money and what it is for. `{amount}`, `{next}` (the day it waits for). */
 export const SERIES_B_MOMENT = {
   title: 'Series B',

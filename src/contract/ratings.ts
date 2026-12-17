@@ -142,6 +142,8 @@ export type ValueCause =
   | 'loop'
   /** R93: the week's own moves (weekMoves): Series B's money, guests hurt, a keeper hurt, an animal shot. */
   | 'seriesB'
+  /** The park can open: the bell's drill from the command center to the headline counts (r57, R76). */
+  | 'drill'
   | 'guestsHurt'
   | 'keeperHurt'
   | 'animalShot'

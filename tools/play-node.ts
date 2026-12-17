@@ -37,7 +37,8 @@ import { shownValue } from '../src/core/ratings/shown.ts'
 import { walkCheck } from '../src/core/park/facts.ts'
 import { walkedAgain } from '../src/core/park/loop.ts'
 import { FUNDING } from '../src/core/data/economy.ts'
-import { nextFirstTimerInput, seriesBCommand } from '../src/core/scripted/firstTimerBot.ts'
+import { OPERATIONS } from '../src/core/data/operations.ts'
+import { nextFirstTimerInput, seriesBCommand, TASTES } from '../src/core/scripted/firstTimerBot.ts'
 import { seriesBToSpend, sirenCostsM } from '../src/core/ratings/funding.ts'
 import { hurtChance, injuryChance, routeSteps, teamRoute } from '../src/core/ops/response.ts'
 import { FOLLOWERS, PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
@@ -374,7 +375,7 @@ interface ArcRun {
   readonly rounds: readonly ArcRound[]
   /** Opening days played between rounds, in order: the count in each stretch at the console. */
   readonly dayStretches: readonly number[]
-  readonly bells: readonly { readonly valueM: number; readonly outcome: string; readonly pastContainLine: boolean }[]
+  readonly bells: readonly { readonly valueM: number; readonly outcome: string; readonly pastContainLine: boolean; readonly sirens: number; readonly sirenCostM: number }[]
   /** R76, R83: the largest change one builder command made to the value shown, and the command's kind; a walk finished while the gauge showed it pending is left out. */
   readonly largestMove: { readonly deltaM: number; readonly kind: string }
   readonly consoleMinutes: number
@@ -409,19 +410,33 @@ const BUILDER_CLICKS_A_MINUTE = 3
 const CARD_MINUTES = 1 / 3
 
 /** R75's scripted first-timer, by walk shape; it plays the console and the night as the follower of that shape. */
-const FIRST_TIMERS = { firstTimerLinear: 'followerLinear', firstTimerSprawling: 'followerSprawling' } as const
+const FIRST_TIMER_FOLLOWS = { firstTimerLinear: 'followerLinear', firstTimerSprawling: 'followerSprawling' } as const
+/**
+ * R94's three players, each a linear first-timer: the advisor's taste (firstTimerLinear), every gentle
+ * choice (a stegosaurus demo, plant-eaters for the advisor's animals, no predator deck or lighter
+ * fence), and every dangerous one (a dilophosaurus demo, the most menacing animal it can afford,
+ * menace weighed in every move).
+ */
+const NERVES = {
+  firstTimerGentle: { taste: 'careful', demo: 'stegosaurus' },
+  firstTimerDaring: { taste: 'daring', demo: 'dilophosaurus' },
+} as const
+const FIRST_TIMERS = { ...FIRST_TIMER_FOLLOWS, firstTimerGentle: 'followerLinear', firstTimerDaring: 'followerLinear' } as const
 type Player = Persona | keyof typeof FIRST_TIMERS
 const isFirstTimer = (who: Player): who is keyof typeof FIRST_TIMERS => who in FIRST_TIMERS
 
 function playerInput(state: GameState, who: Player): GameInput | null {
   if (!isFirstTimer(who)) return personaInput(state, who)
   const follower = FIRST_TIMERS[who]
+  const nerve = who in NERVES ? NERVES[who as keyof typeof NERVES] : null
+  const plan = nerve === null ? FOLLOWERS[follower].follower : { ...FOLLOWERS[follower].follower, demo: nerve.demo }
+  const taste = TASTES[nerve?.taste ?? 'firstTimer']
   if (state.act === 'seed' || state.act === 'build') {
-    const input = nextFirstTimerInput(state, FOLLOWERS[follower].follower)
+    const input = nextFirstTimerInput(state, plan, taste)
     return input && ({ act: state.act, input } as GameInput)
   }
   // R75: the first-timer spends Series B by the hand, as it chose in Series A.
-  const spend = state.act === 'operations' && seriesBToSpend(state) ? seriesBCommand(state, FOLLOWERS[follower].follower) : null
+  const spend = state.act === 'operations' && seriesBToSpend(state) ? seriesBCommand(state, plan, taste) : null
   if (spend !== null) return { act: 'operations', input: { kind: 'tick', input: { command: { kind: 'rebuild', command: spend } } } }
   return personaInput(state, follower)
 }
@@ -430,7 +445,7 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
   let state: GameState = newGame(seedOf(seed))
   const rounds: ArcRound[] = []
   const dayStretches: number[] = []
-  const bells: { valueM: number; outcome: string; pastContainLine: boolean }[] = []
+  const bells: ArcRun['bells'][number][] = []
   let largestMove = { deltaM: 0, kind: 'none' }
   let loops = 0
   let open: { name: string; commands: number; clicks: number; cashIn: number; spent: number } | null = null
@@ -446,7 +461,14 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
     open = null
   }
   for (; inputs < MAX_INPUTS && state.act !== 'breach' && state.act !== 'ending'; inputs++) {
-    if (state.act === 'ipo' && !inIpo) bells.push({ valueM: state.valuation.totalM, outcome: state.outcome, pastContainLine: state.park.ipo.pastContainLine })
+    if (state.act === 'ipo' && !inIpo)
+      bells.push({
+        valueM: state.valuation.totalM,
+        outcome: state.outcome,
+        pastContainLine: state.park.ipo.pastContainLine,
+        sirens: state.park.operations?.events.length ?? 0,
+        sirenCostM: -(state.valuation.incidentsM + state.valuation.killsM),
+      })
     inIpo = state.act === 'ipo'
     const input = playerInput(state, persona)
     if (input === null) {
@@ -557,6 +579,9 @@ function reportArc(all: readonly ArcRun[]): void {
     const firstBells = runs.flatMap((r) => (r.bells[0] ? [r.bells[0].valueM / FUNDING.ipoGateM] : []))
     const contain = runs.filter((r) => r.bells.some((b) => b.pastContainLine)).length
     const moves = runs.map((r) => Math.abs(r.largestMove.deltaM) / FUNDING.ipoGateM)
+    const first = runs.flatMap((r) => (r.bells[0] ? [r.bells[0]] : []))
+    const q = (xs: number[]): string => `${f1(median(xs))} (p10 ${f1(quantile(xs, 0.1))}, p90 ${f1(quantile(xs, 0.9))})`
+    console.log(`  R94: sirens in the opening week ${q(first.map((b) => b.sirens))}; what they cost $${q(first.map((b) => b.sirenCostM))}M; weeks with no siren past the forced one ${first.filter((b) => b.sirens <= OPERATIONS.minBreaches).length} of ${first.length}`)
     console.log(`  R83: first bell in gates ${f2(median(firstBells))} (p10 ${f2(quantile(firstBells, 0.1))}, p90 ${f2(quantile(firstBells, 0.9))}); contain offered ${contain} of ${runs.length}; largest move in gates ${f2(median(moves))} (max ${f2(Math.max(...moves))}, by ${JSON.stringify(tally(runs, (r) => [r.largestMove.kind]))})`)
     const nights = runs.flatMap((r) => (r.night ? [r.night] : []))
     if (nights.length > 0) {
@@ -570,8 +595,8 @@ function reportArc(all: readonly ArcRun[]): void {
 const f2 = (x: number): string => x.toFixed(2)
 
 async function arcBatch(which: string, from: number, count: number, workers: number, withNight: boolean): Promise<void> {
-  const everyone: readonly Player[] = [...PERSONAS, ...(Object.keys(FIRST_TIMERS) as Player[])]
-  const personas = which === 'all' ? everyone : which === 'firstTimers' ? (Object.keys(FIRST_TIMERS) as Player[]) : [which as Player]
+  const everyone: readonly Player[] = [...PERSONAS, ...(Object.keys(FIRST_TIMER_FOLLOWS) as Player[])]
+  const personas = which === 'all' ? everyone : which === 'firstTimers' ? (Object.keys(FIRST_TIMERS) as Player[]) : which === 'nerves' ? (['firstTimerGentle', 'firstTimerLinear', 'firstTimerDaring'] as Player[]) : (which.split(',') as Player[])
   const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i })))
   const results: ArcRun[] = []
   const self = fileURLToPath(import.meta.url)

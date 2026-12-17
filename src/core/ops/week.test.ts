@@ -70,12 +70,12 @@ describe('R93: the week', () => {
     for (const week of weeks) expect(week.waitedAfter).toEqual([FUNDING.seriesB.afterDay, OPERATIONS.days])
   })
 
-  it('a quiet day passes in seconds: the six days run in under two minutes of clock at Play', () => {
-    for (const week of weeks) expect(week.ticks / TICK_HZ).toBeLessThan(120)
+  it('a quiet day passes in seconds: the four days run in under a minute and a half of clock at Play', () => {
+    for (const week of weeks) expect(week.ticks / TICK_HZ).toBeLessThan(90)
   })
 
   it('Series B arrives as a moment: its money and what it is for', () => {
-    for (const week of weeks) expect(week.seriesBLine).toMatch(/^\$\d+M from the board\. Build with it before day 4\.$/)
+    for (const week of weeks) expect(week.seriesBLine).toMatch(/^\$\d+M from the board\. Build with it before day 3\.$/)
   })
 
   it('the value never moves without a cause on screen: the moves listed add up to every change since opening', () => {

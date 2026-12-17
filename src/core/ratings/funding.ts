@@ -145,13 +145,22 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
  * comes too late hurts guests (an incident), lethal rounds kill the animal.
  */
 export function sirenCostsM(park: OpenPark, risk: RiskRecord, pen: PenId): { readonly incidentM: number; readonly killM: number } {
-  const ipo = ipoOf(park, risk)
   const animal = park.pens.find((p) => p.id === pen)
-  const priceM = animal ? SPECIES[animal.species].builder.priceM * FUNDING.killAnimalPriceShare : 0
-  return {
-    incidentM: FUNDING.incidentValuationShare * ipo.ratingM * ipo.perAfterOperationsM,
-    killM: (FUNDING.killValuationShare * ipo.ratingM + priceM) * ipo.perAfterOperationsM,
-  }
+  return sirenCostBasis(park, risk)(animal ? SPECIES[animal.species].builder.priceM : 0)
+}
+
+/**
+ * R86, R94: what an incident and the kill of an animal of `priceM` take off the value, from one
+ * valuation of the park (an open park's IPO valuation, or the rating while it is being built).
+ */
+export function sirenCostBasis(park: ParkState, risk: RiskRecord): (priceM: number) => { readonly incidentM: number; readonly killM: number } {
+  const ipo = isOpen(park) ? ipoOf(park, risk) : null
+  const ratingM = Math.max(0, ipo?.ratingM ?? ratePark(park, risk).valuationM)
+  const per = ipo?.perAfterOperationsM ?? 1
+  return (priceM) => ({
+    incidentM: FUNDING.incidentValuationShare * ratingM * per,
+    killM: (FUNDING.killValuationShare * ratingM + priceM * FUNDING.killAnimalPriceShare) * per,
+  })
 }
 
 /** R93: one move of the value during the opening week and what made it, in VALUE_CAUSES' words. */

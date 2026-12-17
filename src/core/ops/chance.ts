@@ -9,14 +9,15 @@ import { penFacts } from '../park/facts.ts'
 /** The rule every term of the breach chance belongs to: r47 adds up rules 14 to 17 and 21. */
 const RULE = 47
 
-/** Points a day (percent) with each term named: base, hungry, deck, defect, habitat, tunnel; never below the floor. */
+/** Points a day (percent) with each term named: menace behind the fence (R94), hungry, deck, defect, habitat, tunnel; never below the floor. */
 export function breachPoints(park: ParkState, risk: RiskRecord, pen: PenId): { readonly points: number; readonly factors: readonly Factor[] } {
   const state = park.pens.find((p) => p.id === pen)
   if (!state) throw new Error(`breachPoints: no pen ${pen}`)
   const facts = penFacts(park, risk, state)
-  const strength = SPECIES[state.species].breach.strength
+  const menace = SPECIES[state.species].builder.menace
   const term = (label: string, value: number): Factor => ({ label, op: 'plus', value, rule: RULE })
-  const factors: Factor[] = [term('Strength against fence', SMALL_BREACH.perPoint * (strength - state.tier + SMALL_BREACH.offset))]
+  // R94: the red bar behind its fence.
+  const factors: Factor[] = [term('Menace against fence', SMALL_BREACH.perMenace * menace * (SMALL_BREACH.fence[state.tier] ?? 1))]
   if (facts.hungry) factors.push(term('Hungry', SMALL_BREACH.hungry))
   if (facts.deck) factors.push(term('Feeding deck', SMALL_BREACH.deck))
   if (facts.defect) factors.push(term('Hidden defect', SMALL_BREACH.defect))

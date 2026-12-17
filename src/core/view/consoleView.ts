@@ -1,4 +1,5 @@
 /** Unit `park-screens`. The console's view model (R9): a small live map, alarms with their options, teams. */
+import { opsDaysAhead, weekRisk } from '../ops/weekRisk.ts'
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Alarm } from '../../contract/operations.ts'
@@ -178,7 +179,10 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
   return {
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain },
     entities,
-    pens: made.pens,
+    pens: made.pens.map((p) => {
+      const week = weekRisk(park, act.risk, opsDaysAhead(act)).find((r) => r.pen === p.pen)
+      return { ...p, weekChance: week?.chance ?? 0, breakoutCostM: week?.breakoutCostM ?? 0 }
+    }),
     opening: made.opening,
     commandCenters: made.commandCenters,
     day: ops.day,

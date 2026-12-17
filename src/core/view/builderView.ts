@@ -4,6 +4,7 @@
  * regulation overlay, the ratings panel with the two gaps to the next gate, the palette, and the
  * command centers with the one the player occupies and what it watches (R39).
  */
+import { handRisk, opsDaysAhead, WHOLE_WEEK, weekRisk, type DaysAhead } from '../ops/weekRisk.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { BuildingKind, BuildRound, BuilderCommand, PlacedRef, Refusal } from '../../contract/builder.ts'
 import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract/game.ts'
@@ -14,7 +15,7 @@ import { shownValue, type ShownValue } from '../ratings/shown.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
-import { MONEY } from '../data/economy.ts'
+import { FUNDING, MONEY } from '../data/economy.ts'
 import { BUILDING_PART, FENCES, PARTS } from '../data/parts.ts'
 import { DEFECTS, SEAT } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
@@ -159,9 +160,10 @@ function feedingAt(park: ParkState, pen: ParkState['pens'][number]): PenPlan['fe
   return cell === undefined ? null : { x: (cellX(cell) + 0.5) * M, z: (cellY(cell) + 0.5) * M }
 }
 
-export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
+export function penPlans(park: ParkState, risk: RiskRecord, ahead: DaysAhead = WHOLE_WEEK): PenPlan[] {
   const facts = allPenFacts(park, risk)
   const seen = new Set(ratePark(park, risk).moments.map((m) => m.pen))
+  const week = new Map(weekRisk(park, risk, ahead).map((r) => [r.pen, r]))
   return park.pens.map((pen) => ({
     pen: pen.id,
     species: pen.species,
@@ -175,7 +177,15 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     unseen: !seen.has(pen.id),
     animal: `pen:${pen.id}:animal`,
     feeding: feedingAt(park, pen),
+    weekChance: week.get(pen.id)?.chance ?? 0,
+    breakoutCostM: week.get(pen.id)?.breakoutCostM ?? 0,
   }))
+}
+
+/** R94: the opening days a park being built or rebuilt still has ahead of it. */
+function daysAheadOf(state: SeedAct | BuildAct | OperationsAct): DaysAhead {
+  if (state.act === 'operations') return opsDaysAhead(state)
+  return state.act === 'build' && state.round === 'bridge' ? { days: FUNDING.bridgeDays, forced: false } : WHOLE_WEEK
 }
 
 const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
@@ -716,12 +726,21 @@ function valueOf(park: ParkState, risk: RiskRecord, command: BuilderCommand, rou
   return 'park' in applied ? valueChange(park, risk, command, applied.park, applied.risk) : null
 }
 
+/** R94: what the command risks this week, and the chance for the pen it is about; null in the seed round. */
+function riskOf(park: ParkState, risk: RiskRecord, command: BuilderCommand, round: BuildRound): GhostView['risk'] {
+  if (round === 'seed') return null
+  const applied = applyCommand(park, risk, command, round)
+  if (!('park' in applied)) return null
+  const pen = command.kind === 'placePen' ? (applied.park.pens.find((p) => !park.pens.some((q) => q.id === p.id))?.id ?? null) : 'pen' in command ? command.pen : null
+  return handRisk(park, risk, pen, applied.park, applied.risk)
+}
+
 function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: BuilderCursor): BuilderGhost | null {
   const at = commandAt(park, cursor)
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
   const spur = at.command.kind === 'placeView' && round !== 'seed' ? (spurTo(park, at.command.cell)?.cells ?? []) : []
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), spur }
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), risk: riskOf(park, risk, at.command, round), spur }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,
@@ -859,7 +878,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     roundName: roundTitle(state, round),
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain, cellWorldMetres: M },
     entities: parkEntities(park, risk),
-    pens: penPlans(park, risk),
+    pens: penPlans(park, risk, daysAheadOf(state)),
     opening: openingGround(park),
     plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
     commandCenters: commandCenters(park),

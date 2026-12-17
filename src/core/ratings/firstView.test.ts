@@ -28,6 +28,24 @@ function seriesAStart(persona: Persona, seed: number): BuildAct {
   return state
 }
 
+describe('a first view of the unseen demo gallimimus', () => {
+  it('the advisor follower: a lone gallimimus made seen shows a gain in the hand (it showed -$10.4M)', () => {
+    const state = seriesAStart('followerLinear', 1)
+    const { park, risk } = state
+    const pen = park.pens[0]
+    if (!pen || pen.species !== 'gallimimus' || park.pens.length !== 1) throw new Error('the demo is no longer a lone gallimimus')
+    const inside = new Set(penCells(pen))
+    const ring = [...new Set(penCells(pen).flatMap((c) => neighbours(c)))].filter((c) => !inside.has(c))
+    const hands = ring.flatMap((cell) => {
+      const command = { kind: 'placeView', pen: pen.id, view: 'platform', cell } as const
+      const applied = applyCommand(park, risk, command, 'seriesA')
+      return 'park' in applied ? [{ cost: applied.park.spentM - park.spentM, hand: valueChange(park, risk, command, applied.park, applied.risk) }] : []
+    })
+    const cheapest = [...hands].sort((a, b) => a.cost - b.cost)[0]
+    expect(cheapest?.hand.deltaM).toBeGreaterThan(0)
+  }, 60_000)
+})
+
 describe('a first view of the unseen demo stegosaurus', () => {
   for (const persona of ['careful', 'thrillSeeker'] as const) {
     it(`${persona}: the nearest platform at its fence shows a gain in the hand; a far one that loses says "long walk"`, () => {
