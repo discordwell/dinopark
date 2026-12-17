@@ -72,6 +72,13 @@ for (const look of ['builder', 'breach'] as const)
         }
         return { hit, dispose: a.dispose }
       }
+      // Across the missing chart the lower courses must still stop the
+      // view from the desk, including rays just to either side of it.
+      for (const x of [-2.4, -1, 0, 1, 2.4]) for (const y of [0.22, 1.64, 1.93]) {
+        const wall = cast('opening.dome', x, y, -7.04, -1, 1.4)
+        expect(wall.hit('breached')).toBe(true)
+        wall.dispose()
+      }
       const tear = cast('opening.dome', 0, 2.26, -3.5, -1, 10)
       expect(['idle', 'breached', 'idle'].map((c) => tear.hit(c))).toEqual([true, false, true])
       tear.dispose()

@@ -195,6 +195,13 @@ function printShop(night: boolean) {
           vec2 spot;
           float reflective=kerb ? 1.65 : .44*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
+          // Baked pool from the emergency strips, shared across the seam
+          // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
+          if(kind==${tile.threshold}||kind==${tile.tunnelFloor}) {
+            float z=kind==${tile.tunnelFloor} ? local.z+20. : local.z;
+            vec2 d=vec2(local.x*.83,(z-8.)*.35);
+            light+=2.1*exp(-dot(d,d));
+          }
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;
           if(kind==5) light=2.8;
@@ -208,13 +215,14 @@ function printShop(night: boolean) {
             // across an animal feeding on the ground or standing on a ridge.
             float rim=pow(1.-clamp(dot(-eye,n),0.,1.),2.);
             float key=.18+.13*max(n.y,0.)+.32*rim;
-            paint=copy(luma(base)*min(light+key,1.22)*dirt*1.28);
+            float grey=luma(base)*min(light+key,1.22)*dirt*1.28;
+            paint=printInk?copy(grey):vec3(grey);
             if(flush) {
               float catchLight=max(0.,dot(n,vec3(-.68,.4,.6)));
               paint=signal*(.19+.58*catchLight+.35*light+.25*rim)*dirt*(.64+1.8*luma(base));
             }
           }
-          if(kind==10)paint=copy(min(.99,light*1.39+.32));
+          if(kind==10)paint=vec3(min(.99,light*1.39+.32));
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.
