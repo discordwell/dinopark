@@ -68,6 +68,8 @@ export interface TopDownScene {
   toScreen(x: number, z: number): { x: number; y: number } | null
   /** Glides the view over `seconds` to a ground point, zoomed in to `step` or closer (the beat on an arrival). */
   glide(x: number, z: number, step: number, seconds: number): void
+  /** Glides back over `seconds` to where the view was before the last glide (the beat's end). */
+  glideBack(seconds: number): void
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
   dispose(): void
@@ -143,7 +145,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   surround.position.set(W / 2, -0.3, D / 2)
   root.add(surround)
   const kerb = ink(PLAN_COLOUR.siteEdge)
-  const edge = 3
+  const edge = PLAN_LOOK.siteEdgeMetres
   for (const [x, z, w, d] of [
     [W / 2, -edge / 2, W + 2 * edge, edge],
     [W / 2, D + edge / 2, W + 2 * edge, edge],
@@ -322,6 +324,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   let gliding: { from: IsoView; to: IsoView; t: number; seconds: number; shown: IsoView | null } | null = null
+  /** Where the view was before the last glide, to go back to. */
+  let before: IsoView | null = null
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
   let framed: { key: string; view: IsoView } | null = null
@@ -396,7 +400,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     },
     glide(x, z, step, seconds) {
       const from = pointer.view()
+      before = from
       gliding = { from, to: { target: { x, z }, step: Math.min(from.step, step) }, t: 0, seconds, shown: null }
+    },
+    glideBack(seconds) {
+      if (!before) return
+      gliding = { from: pointer.view(), to: before, t: 0, seconds, shown: null }
+      before = null
     },
     dispose() {
       // The card between acts shows the park as it was left.

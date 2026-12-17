@@ -216,6 +216,16 @@ describe('commands rule by rule', () => {
     expect(codes(rich, { kind: 'placeBuilding', building: 'strongpoint', corner: cell(2, 2) })).toContain('alreadyPlaced')
   })
 
+  it('found by play (R39): a command center or strongpoint across water from the visitor center is refused', () => {
+    // Fence a dry cell off with water all round: it is dry, yet nobody could walk out of it.
+    const lone = cell(2, 2)
+    const terrain = [...rich.terrain]
+    for (const n of [cell(1, 1), cell(2, 1), cell(3, 1), cell(1, 2), cell(3, 2), cell(1, 3), cell(2, 3), cell(3, 3)]) terrain[n] = 'water'
+    const moated: ParkState = { ...rich, terrain }
+    expect(codes(moated, { kind: 'placeBuilding', building: 'bunker', corner: lone })).toEqual(['cutOffByWater'])
+    expect(codes(rich, { kind: 'placeBuilding', building: 'bunker', corner: lone })).toEqual([])
+  })
+
   it('R39: moving into another command center is free and no risk; only a command center is moved into', () => {
     const two = apply(rich, empty, { kind: 'placeBuilding', building: 'bunker', corner: cell(2, 2) }).park
     expect(checkCommand(two, empty, { kind: 'occupy', corner: cell(2, 2) }, 'seriesA')).toEqual({ ok: true, costM: 0, riskPoints: 0 })

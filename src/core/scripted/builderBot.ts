@@ -233,7 +233,7 @@ function suits(park: ParkState, corner: SiteCell, seat: PersonaPlan['seat']): bo
  */
 export function seatSteps(act: BuildAct, seat: PersonaPlan['seat']): BuilderCommand[] {
   const park = act.park
-  if (park.bunker === null || suits(park, park.bunker, seat)) return []
+  if (seat === 'stay' || park.bunker === null || suits(park, park.bunker, seat)) return []
   const spare = park.otherCenters.find((c) => suits(park, c, seat))
   if (spare !== undefined) return [{ kind: 'occupy', corner: spare }]
   const head = headlinePen(park)

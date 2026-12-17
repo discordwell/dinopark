@@ -3,6 +3,7 @@ import type { AlarmId, SiteCell } from '../../contract/ids.ts'
 import type { OpsSpeed } from '../../contract/operations.ts'
 import type { Rounds } from '../../contract/park.ts'
 import type { ConsoleView } from '../../contract/view.ts'
+import { ADVISOR_TIMING, CONSOLE_LINES } from '../../core/data/advisor.ts'
 import { FUNDING } from '../../core/data/economy.ts'
 import { HURT } from '../../core/data/operations.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
@@ -36,6 +37,26 @@ export const mountConsole: MountConsole = (host) => {
   host.overlay.append(style)
   const advisor = createAdvisor(host.overlay)
   let numbersOpen = false
+  /** What the advisor has reacted to: alarms whose guests were hurt, and the day it last reported. */
+  const hurtSeen = new Set<AlarmId>()
+  let reportedDay: number | null = null
+  let hurtToday = false
+  const react = (v: ConsoleView) => {
+    for (const a of v.alarms) {
+      if (!a.guestsHurt || hurtSeen.has(a.alarm)) continue
+      hurtSeen.add(a.alarm)
+      hurtToday = true
+      advisor.react(CONSOLE_LINES.guestHurt, ADVISOR_TIMING.reactionSeconds, 0, 'concerned')
+    }
+    const between = v.dayProgress === null
+    if (reportedDay === null) reportedDay = v.day
+    if (between && v.day > reportedDay) {
+      reportedDay = v.day
+      const line = (hurtToday ? CONSOLE_LINES.dayHurt : CONSOLE_LINES.dayQuiet).replace('{day}', String(v.day)).replace('{value}', money(v.valuationM))
+      advisor.react(line, ADVISOR_TIMING.reactionSeconds, 0, hurtToday ? 'neutral' : 'pleased')
+      hurtToday = false
+    }
+  }
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
     if (!view) return
@@ -112,7 +133,7 @@ export const mountConsole: MountConsole = (host) => {
   }
 
   const rightHtml = (v: ConsoleView) => {
-    const head = `<div class="dp-head"><b>Numbers</b><button class="fold" data-action="fold" aria-label="${numbersOpen ? 'Close' : 'Open'} the numbers">${numbersOpen ? '&#9656;' : '&#9666;'}</button></div>`
+    const head = `<div class="dp-head" data-action="fold"><b>Numbers</b><button class="fold" data-action="fold" aria-label="${numbersOpen ? 'Close' : 'Open'} the numbers">${numbersOpen ? '&#9656;' : '&#9666;'}</button></div>`
     if (!numbersOpen) return head
     return [
       head,
@@ -150,6 +171,7 @@ export const mountConsole: MountConsole = (host) => {
       left.el.hidden = leftBody === ''
       right.set(rightHtml(view))
       right.el.classList.toggle('folded', !numbersOpen)
+      react(view)
       advisor.instruct(view.advice)
       advisor.frame(frameSeconds)
     },

@@ -586,6 +586,10 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
       return pen ? { command: { kind: 'setTier', pen: pen.id, tier: tool.tier }, cells: penCells(pen) } : null
     }
     case 'walk': {
+      // A click on the walk behind its end takes the walk back to there, to turn somewhere new
+      // (first-timer, 2026-12-17: a closed walk could not reach a new pen without undoing cell by cell).
+      const at = park.walk.lastIndexOf(cell)
+      if (cursor.drag.length === 0 && at >= 0 && at < park.walk.length - 1) return { command: { kind: 'trimWalk', count: park.walk.length - 1 - at }, cells: park.walk.slice(at + 1) }
       const cells = cursor.drag.length > 0 ? cursor.drag : runTo(park.walk, cell)
       return { command: { kind: 'extendWalk', cells }, cells }
     }
@@ -617,6 +621,15 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
  * reads it through this type (reported to the integrator as a contract gap).
  */
 export type BuilderGhost = GhostView & { readonly command: BuilderCommand }
+
+/** The walk is a loop once it has left the visitor center and come back to it. */
+export function walkStateOf(park: ParkState): BuilderView['walkState'] {
+  if (park.walk.length === 0) return 'none'
+  const vc = buildingCells('visitorCenter', park.visitorCenter)
+  const last = park.walk[park.walk.length - 1] as SiteCell
+  const back = park.walk.length > 1 && vc.some((c) => gapBetween([c], [last]) === 1 && (cellX(c) === cellX(last) || cellY(c) === cellY(last)))
+  return back ? 'closed' : 'open'
+}
 
 export const ghostCommand = (ghost: GhostView | null): BuilderCommand | null =>
   ghost !== null && 'command' in ghost ? (ghost as BuilderGhost).command : null
@@ -731,12 +744,13 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     palette: palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),
     route: park.walk,
+    walkState: walkStateOf(park),
     stops: stopMarkers(park, risk, ratings),
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
     ratings,
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
-    advice: builderAdvice(state, advance.refusals, demo),
+    advice: builderAdvice(state, advance.refusals, demo, ratings.gate),
     hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),
     lighting: 'builderDay',

@@ -65,7 +65,14 @@ async function placeByClick(page: Page, command: BuilderCommand): Promise<void> 
   const picked = await pickTool(page, command)
   if (!picked || (command.kind !== 'placePen' && command.kind !== 'placeView' && command.kind !== 'placeBuilding' && command.kind !== 'occupy')) throw new Error(`no palette tile for ${command.kind}`)
   const cell = command.kind === 'placeView' ? command.cell : command.corner
+  // The look tool shows no ghost on open ground: aim with the station tool, whose ghost is the cell, then put it down.
+  if (command.kind === 'occupy') await pickTool(page, { kind: 'placeStation', cell })
   const at = await aim(page, cell)
+  if (command.kind === 'occupy') {
+    await pickTool(page, command)
+    await page.mouse.move(at.x, at.y)
+    await step(page, 0)
+  }
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
   if (hit !== 'CANVAS') throw new Error(`a panel (${hit}) covers the map at (${cellX(cell)}, ${cellY(cell)})`)
   await page.mouse.click(at.x, at.y)
@@ -125,19 +132,25 @@ await driveBuild(3000, async (page, url) => {
     const move = player.next(s)
     const input = move.act && 'act' in move.act && move.act.act === 'build' && move.act.input.kind === 'command' ? move.act.input.command : null
     if (input?.kind === 'openPark' && !seated && s.act === 'build') {
-      // R39: build a second command center by the headline's pen and move in, both by clicks.
+      // R39, by clicks: a second command center where no pen is seen, moved into; then back into the
+      // first, beside the headline, which the advisor calls risky.
+      const first = s.park.bunker
       for (let i = 0; i < 2; i++) {
         const now = await state(page)
         if (now.act !== 'build') break
-        const [seat] = seatSteps(now, 'near')
+        const [seat] = seatSteps(now, 'far')
         if (!seat) break
         await placeByClick(page, seat)
       }
-      const after = await state(page)
-      check(after.act === 'build' && after.park.otherCenters.length === 1, 'a second command center stands and the first is kept')
+      let after = await state(page)
+      check(after.act === 'build' && after.park.otherCenters.length === 1 && after.park.otherCenters[0] === first, 'a second command center stands, moved into, and the first is kept')
+      if (first === null || after.act !== 'build') throw new Error('no first command center')
+      await shot(page, 'seat-far')
+      await placeByClick(page, { kind: 'occupy', corner: first })
+      after = await state(page)
       const v = await view(page)
       const centers = v.screen === 'builder' ? v.view.commandCenters : []
-      check(centers.length === 2 && centers.filter((c) => c.occupied).length === 1 && centers.find((c) => c.occupied)?.corner === (after.act === 'build' ? after.park.bunker : null), 'the glow is on the one moved into')
+      check(after.act === 'build' && after.park.bunker === first && centers.length === 2 && centers.filter((c) => c.occupied).length === 1 && centers.find((c) => c.occupied)?.corner === first, 'a click on the first moves back in, and the glow goes with it')
       await frames(page, 2)
       const said = await page.evaluate(() => document.querySelector<HTMLElement>('.dp-advisor')?.innerText ?? document.body.innerText)
       log(`  the advisor: ${JSON.stringify(said)}`)

@@ -12,7 +12,7 @@ import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
-import { commandCenterCorners, gapBetween, occupancy, walkCheck } from './facts.ts'
+import { commandCenterCorners, dryReach, gapBetween, occupancy, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
 import { regulationOverlay } from './regulation.ts'
 
@@ -202,6 +202,11 @@ export function buildingRefusals(park: ParkState, building: BuildingKind, corner
   if (strongpoint !== null && centers.length > 0) {
     const d = Math.min(...centers.map((b) => straightCells(strongpoint, b)))
     if (d < PLACEMENT.strongpointMinCellsFromBunker) out.push({ code: 'strongpointTooCloseToBunker', cells: d, min: PLACEMENT.strongpointMinCellsFromBunker })
+  }
+  // Found by play (R39): a command center across the river left the player stranded at night.
+  if ((building === 'bunker' || building === 'strongpoint') && park.visitorCenter !== null && cells.every((c) => park.terrain[c] !== 'water')) {
+    const reach = dryReach(park)
+    if (!cells.some((c) => reach.has(c))) out.push({ code: 'cutOffByWater', corner })
   }
   if (building === 'strongpoint') {
     if (park.walk.length === 0) out.push({ code: 'missing', what: 'walk' })
@@ -585,6 +590,8 @@ export function describeRefusal(refusal: Refusal): string {
       return 'That does not fit on the site.'
     case 'onWater':
       return `Nothing can be built on water: ${plural(refusal.cells.length, 'cell')} would be.`
+    case 'cutOffByWater':
+      return 'Water cuts it off from the visitor center: nobody could walk out of it.'
     case 'occupied':
       return refusal.by === 'walk' ? 'The guest walk is already there.' : `A ${refusal.by === 'building' ? 'building' : refusal.by} is already there.`
     case 'penTouches':

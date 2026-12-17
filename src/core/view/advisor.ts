@@ -7,7 +7,7 @@ import type { Refusal } from '../../contract/builder.ts'
 import type { BuildAct, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
 import type { AdvisorLine, BuilderView, PaletteEntry } from '../../contract/view.ts'
-import { CONSOLE_LINES, EXPECT_NEEDS_SPECIES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
+import { ADVICE, CONSOLE_LINES, EXPECT_NEEDS_SPECIES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { walkCheck } from '../park/facts.ts'
@@ -15,7 +15,7 @@ import { walkCheck } from '../park/facts.ts'
 const line = (key: string, text: string): AdvisorLine => ({ key, text })
 
 /** The step for the first thing the main button still needs. */
-function stepFor(refusal: Refusal): AdvisorLine {
+function stepFor(refusal: Refusal, park: ParkState): AdvisorLine {
   switch (refusal.code) {
     case 'missing':
       switch (refusal.what) {
@@ -37,8 +37,12 @@ function stepFor(refusal: Refusal): AdvisorLine {
     case 'walkNotClosed':
     case 'walkNotJoined':
       return line('walkLoop', STEP_LINES.walkLoop)
-    case 'stopNotReached':
-      return line('walkOrder', STEP_LINES.walkOrder)
+    case 'stopNotReached': {
+      // Out of order is a reroute; not on the walk at all is a walk still being laid.
+      const view = park.views.find((v) => v.id === refusal.view)
+      const onWalk = view !== undefined && view.cells.some((c) => park.walk.includes(c))
+      return onWalk ? line('walkOrder', STEP_LINES.walkOrder) : line('walkOn', STEP_LINES.walkOn)
+    }
     case 'regulation':
       // Owner's wording, 2026-12-16 (O21, ruling R10): the regulation is quoted as written.
       return line('regulation', REGULATION.sentence)
@@ -58,11 +62,12 @@ const askRank = (r: Refusal): number => {
 }
 
 /** The builder's instruction: the first thing the main button needs, or, when it is ready, what to weigh. */
-export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusals: readonly Refusal[], demo: { thrill: number; needed: number } | null): AdvisorLine {
+export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusals: readonly Refusal[], demo: { thrill: number; needed: number } | null, gate?: { valuationM: number; targetM: number }): AdvisorLine {
   if (state.act === 'operations') return line('rebuild', STEP_LINES.rebuild)
   const first = [...refusals].sort((a, b) => askRank(a) - askRank(b))[0]
-  if (first) return stepFor(first)
+  if (first) return stepFor(first, state.park)
   if (demo) return demo.thrill < demo.needed ? line('demoLow', STEP_LINES.demoLow) : line('demoReady', STEP_LINES.demoReady)
+  if (gate && gate.valuationM < gate.targetM * ADVICE.shortShare) return line('short', STEP_LINES.short)
   return line('open', STEP_LINES.open)
 }
 

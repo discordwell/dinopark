@@ -340,7 +340,7 @@ describe('the detail (r62 to r66, R4, R5)', () => {
     const lines = generateWithDraws(thrillPark, thrillRisk, seed, section9).rollCall
     const dana = lines.findIndex((l) => l.includes('Dana'))
     expect(lines[dana]).toContain('(9, 8)')
-    expect(lines[dana]).toContain('dilophosaurus-pen inspection')
+    expect(lines[dana]).toContain('the watch by the dilophosaurus pen')
     expect(lines.findIndex((l) => l.includes('Lindqvist'))).toBeLessThan(lines.findIndex((l) => l.includes('Reyes')))
     expect(lines.findIndex((l) => l.includes('Reyes'))).toBeLessThan(lines.findIndex((l) => l.includes('Marsh')))
   })

@@ -59,6 +59,8 @@ export type Refusal =
   | { readonly code: 'notNow'; readonly command: BuilderCommandKind; readonly round: BuildRound }
   | { readonly code: 'outsideSite'; readonly cells: readonly SiteCell[] }
   | { readonly code: 'onWater'; readonly cells: readonly SiteCell[] }
+  /** A command center or the strongpoint the visitor center cannot be walked to from without crossing water. */
+  | { readonly code: 'cutOffByWater'; readonly corner: SiteCell }
   | { readonly code: 'occupied'; readonly cells: readonly SiteCell[]; readonly by: 'pen' | 'building' | 'station' | 'walk' }
   /** r9: pens may not touch each other, water or buildings. */
   | { readonly code: 'penTouches'; readonly cells: readonly SiteCell[]; readonly what: 'pen' | 'water' | 'building' }

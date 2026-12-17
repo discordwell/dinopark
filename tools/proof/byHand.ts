@@ -33,7 +33,7 @@ async function place(page: Page, plannedCommand: BuilderCommand, log: HandLog): 
     for (const [i, cell] of cells.entries()) {
       // The walk tool's ghost is the straight run to the pointer, which does not say which cell the
       // pointer is on; aim with the station tool, whose ghost is the cell itself, then take the walk tool.
-      const byStation = command.kind === 'extendWalk' || command.kind === 'setTier'
+      const byStation = command.kind === 'extendWalk' || command.kind === 'setTier' || command.kind === 'occupy'
       if (byStation) await pickTool(page, { kind: 'placeStation', cell })
       let at = await aim(page, cell)
       if (byStation) {

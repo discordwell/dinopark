@@ -1,13 +1,13 @@
 /** The advisor (R36): the owner's three lines word for word, and one short instruction for every step (R35). */
 import { describe, expect, it } from 'vitest'
 import type { GameState } from '../../contract/game.ts'
-import { ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
+import { ADVICE, ARRIVAL_LINES, CONSOLE_LINES, OWNER_LINES, REACTION_LINES, STEP_LINES } from '../data/advisor.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { scriptedInput } from '../scripted/run.ts'
 import { seedOf } from '../ids.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { expectLineOn, pensOnWalk } from './advisor.ts'
+import { builderAdvice, expectLineOn, pensOnWalk } from './advisor.ts'
 import { builderView, nameAt } from './builderView.ts'
 import { SPECIES } from '../data/species.ts'
 import { IDLE_UI } from './screen.ts'
@@ -83,5 +83,19 @@ describe('the advisor', () => {
     const view = builderView(state as Extract<GameState, { act: 'build' }>, IDLE_UI.cursor, [])
     expect(view.advance.refusals.some((r) => /strongpoint/i.test(r))).toBe(true)
     expect(view.advice.key).toBe('walk')
+  })
+  it('found by a first-timer: one cell of walk is a walk being laid, not a walk to reroute', () => {
+    const full = buildPark(PLANS.THRILL_SEEKER)
+    const state = (walk: typeof full.walk) => ({ version: 1, act: 'build', seed: seedOf(1), park: { ...full, walk }, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA' }) as Extract<GameState, { act: 'build' }>
+    expect(builderView(state(full.walk.slice(0, 1)), IDLE_UI.cursor, []).advice.key).toBe('walkOn')
+    // The whole walk with its stops swapped round is a walk to reroute.
+    const swapped = { ...state(full.walk), park: { ...full, stops: [...full.stops].reverse() } }
+    expect(builderView(swapped, IDLE_UI.cursor, []).advice.key).toBe('walkOrder')
+  })
+  it('found by a first-timer: a park ready to open but far short of its gate is sent back to the animals', () => {
+    const full = buildPark(PLANS.THRILL_SEEKER)
+    const state = { version: 1, act: 'build', seed: seedOf(1), park: full, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA' } as Extract<GameState, { act: 'build' }>
+    expect(builderAdvice(state, [], null, { valuationM: 7.8, targetM: 355 }).key).toBe('short')
+    expect(builderAdvice(state, [], null, { valuationM: 355 * ADVICE.shortShare, targetM: 355 }).key).toBe('open')
   })
 })

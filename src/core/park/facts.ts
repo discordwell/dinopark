@@ -29,6 +29,24 @@ export function gapBetween(a: readonly SiteCell[], b: readonly SiteCell[]): numb
 /** r17: whether a pen hides a defect, drawn from the map seed and the pen id alone. */
 export const defectRoll = (mapSeed: number, pen: PenId): number => createRng(mapSeed).fork(`defect:${pen}`).next()
 
+/**
+ * The cells a person can walk to from the visitor center without crossing water. A command center
+ * or the strongpoint outside it would leave the player stranded at night.
+ */
+export function dryReach(park: Pick<ParkState, 'terrain' | 'visitorCenter'>): Set<SiteCell> {
+  const start = buildingCells('visitorCenter', park.visitorCenter).filter((c) => park.terrain[c] !== 'water')
+  const seen = new Set<SiteCell>(start)
+  const queue = [...start]
+  for (let cell = queue.shift(); cell !== undefined; cell = queue.shift()) {
+    for (const n of neighbours(cell)) {
+      if (seen.has(n) || park.terrain[n] === 'water') continue
+      seen.add(n)
+      queue.push(n)
+    }
+  }
+  return seen
+}
+
 /** R39: every command center standing, the occupied one first. */
 export const commandCenterCorners = (park: Pick<ParkState, 'bunker' | 'otherCenters'>): SiteCell[] => [...(park.bunker === null ? [] : [park.bunker]), ...park.otherCenters]
 

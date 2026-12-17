@@ -27,13 +27,17 @@ export const STEP_LINES = {
   demoLow: 'Thrill’s thin. A scarier animal, or a closer view.',
   demoReady: 'That’ll do. Present the demo when you’re ready.',
   bunker: 'You’ll want a command center. Somewhere to run the park from.',
-  strongpoint: 'And a strongpoint, {n} cells from the command center. The insurers insist.',
+  strongpoint: 'And a strongpoint, at least {n} cells from the command center. The insurers insist.',
   walk: 'Guests need a walk. Out of the visitor center, past the pens, back.',
   view: 'Now a viewing point on the walk, beside a pen.',
   walkLoop: 'The walk has to come back to the visitor center.',
+  /** A viewing point the walk has not reached yet: the walk is still being laid, so no scolding (first-timer, 2026-12-17). */
+  walkOn: 'Keep the walk going: past each viewing point, then back to the visitor center.',
   walkOrder: 'The walk misses a viewing point. Reroute it, or change the order.',
   stations: 'Security stations by the walk. Press R to see the gaps.',
   open: 'We could open. Or make it scarier first. Your call.',
+  /** Ready to open but far short of the gate (under ADVICE.shortShare of it): back to the animals (first-timer, 2026-12-17). */
+  short: 'Far short of the IPO. A scarier animal near the walk moves it.',
   other: 'Something’s missing. Hover the button to see what.',
   rebuild: 'Changes cost full price now. Back to the console when done.',
 } as const
@@ -71,7 +75,14 @@ export const CONSOLE_LINES = {
   running: 'Guests in. Watch the pens.',
   loose: '{species} is out. Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',
+  /** The advisor's reactions on the console: a guest hurt, and each day's end (the first-timer's "most days nothing happens"). */
+  guestHurt: 'A guest got hurt. The papers will have it by morning.',
+  dayQuiet: 'Day {day} done, nobody hurt. Worth {value}.',
+  dayHurt: 'Day {day} done. Worth {value}.',
 } as const
+
+/** The advisor's own judgement: a park worth under `shortShare` of its gate is called far short. */
+export const ADVICE = { shortShare: 0.5 } as const
 
 /** Seconds a reaction stays before the instruction comes back, and the beat before the first large predator's line. */
 export const ADVISOR_TIMING = { reactionSeconds: 4.5, refusalSeconds: 3.5, ownerLineSeconds: 9, beatSeconds: 2.5 } as const

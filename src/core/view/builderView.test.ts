@@ -345,6 +345,17 @@ describe('the builder view', () => {
     expect(look.hoverName).toBe(PARTS.bunker.name)
   })
 
+  test('found by a first-timer: the walk tool on the walk takes it back to there, so a loop can turn to a new pen', () => {
+    const walk = build.park.walk
+    const at = 3
+    const cell = walk[at] as SiteCell
+    const back = commandAt(build.park, { ...IDLE_UI.cursor, tool: { tool: 'walk' }, hover: cell })
+    expect(back?.command).toEqual({ kind: 'trimWalk', count: walk.length - 1 - walk.lastIndexOf(cell) })
+    expect(builderView(build, IDLE_UI.cursor, []).walkState).toBe('closed')
+    expect(builderView({ ...build, park: { ...build.park, walk: walk.slice(0, at + 1) } }, IDLE_UI.cursor, []).walkState).toBe('open')
+    expect(builderView({ ...build, park: { ...build.park, walk: [] } }, IDLE_UI.cursor, []).walkState).toBe('none')
+  })
+
   test('R39: a pen the seat watches is marked, with any defect it found', () => {
     const v = builderView(build, IDLE_UI.cursor, [])
     const watched = new Set(watchedPens(build.park).map((p) => p.id))

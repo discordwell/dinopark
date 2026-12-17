@@ -302,6 +302,8 @@ export interface BuilderView {
   readonly ghost: GhostView | null
   /** The derived walk in order, and its moments, for the route line and the order list. */
   readonly route: readonly SiteCell[]
+  /** Whether the walk is not begun, open at its end, or back at the visitor center (a closed loop takes no more cells). */
+  readonly walkState: 'none' | 'open' | 'closed'
   readonly stops: readonly WalkMarker[]
   readonly regulation: RegulationOverlay | null
   readonly ratings: RatingsPanel

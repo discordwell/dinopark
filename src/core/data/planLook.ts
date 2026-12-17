@@ -95,6 +95,11 @@ export const PLAN_LOOK = {
    * square's side wide at `edgeAlpha`, its inside at `fillAlpha`, just under the glow.
    */
   watch: { edge: 0.025, edgeAlpha: 0.75, fillAlpha: 0.09, y: 0.19 },
+  /** The site's kerb, metres wide, round the outside of the site. */
+  siteEdgeMetres: 7,
+  /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
+  ghostBadOpacity: 0.9,
+  ghostOkOpacity: 0.6,
   /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
@@ -138,9 +143,12 @@ export const FENCE_LOOK: Readonly<Record<FenceTier, { readonly colour: string; r
 
 /** The plan's ground and marks. */
 export const PLAN_COLOUR = {
-  /** The look's lawn (grass #addb5b), and a shade darker beyond the site so its edge reads. */
+  /**
+   * The look's lawn (grass #addb5b), and beyond the site a duller, darker green so its edge reads
+   * (first-timer, 2026-12-17: "the grass is the same green on both sides of a thin tan line").
+   */
   meadow: '#addb5b',
-  surround: '#9fd052',
+  surround: '#86ad5a',
   /** A pen's floor: sand, and the next pens take the next ink, so neighbouring pens tell apart from above. */
   paddock: '#eedd89',
   paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],
