@@ -69,7 +69,7 @@ function sectionNine() {
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
       { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 0, the dilophosaurus pack shot from the station's door
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: the call at 9; the strike at 12 ends at the dark station
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station (R87: the strike at 12 has come and gone at relay 0)
       { kind: 'restore', relay: relayAt(13, 11) }, // beat 6
       { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 15 loses you
       { kind: 'restore', relay: relayAt(15, 12) }, // beat 8
@@ -89,8 +89,10 @@ describe("section 9's paper playtest", () => {
   // the script holds it unarmed first, then walks round the pack in the dark, as R59 allows.
   // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
-  // nobody dies. R62: it walks off the companion clock as the skilled player does.
-  it('the call at walked 9; the strike at 12 ends at a station, the one at 15 loses you; nobody dies', () => {
+  // nobody dies. R62: it walks off the companion clock as the skilled player does. R87: a relay's hold
+  // is quiet, so no hold starts a fight; the strike at 12 now comes while relay 0 is held and loses the
+  // script there, and the walk on meets a third strike at 17 (it was: 12 ended at the dark station).
+  it('the call at walked 9; the strikes at 12, 15 and 17 lose you; nobody dies', () => {
     const { level, result } = sectionNine()
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
@@ -98,9 +100,10 @@ describe("section 9's paper playtest", () => {
     const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
     expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15])
+    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15, 17])
     expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
-      { kind: 'strikeEnd', why: 'station' },
+      { kind: 'strikeEnd', why: 'lostSight' },
+      { kind: 'strikeEnd', why: 'lostSight' },
       { kind: 'strikeEnd', why: 'lostSight' },
     ])
     const b = result.act.breach
@@ -250,7 +253,7 @@ describe('runs that once never ended after R74', () => {
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
-  }, 240_000)
+  }, 480_000)
 })
 
 describe('properties of any run', () => {

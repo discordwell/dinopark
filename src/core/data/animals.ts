@@ -114,6 +114,22 @@ export const TRUCE = {
 } as const
 
 /**
+ * R87 (2026-12-17): a relay is loud when it comes on, not while you hold it. The packs that hear it (of
+ * the hunters within `TRUCE.noise.relay.cells`: every pack feeding at the relay, and the nearest other
+ * group, R73) go to `warning` and come to the relay, to the noise and not to you (mode `search`): they
+ * walk there and search round it `circleMetres` out for "about twenty seconds" (`seconds`; the timer
+ * also gives the walk there `travelSlack` times its straight line), then go back to their food. One
+ * that sees you finds you by its own sight clock (R59), its warning first (R81).
+ */
+export const RELAY_SEARCH = {
+  seconds: 20,
+  circleMetres: 4,
+  travelSlack: 1.5,
+  /** How fast a searching pack goes round the relay, degrees a second. */
+  turnDegreesPerSecond: 24,
+} as const
+
+/**
  * R59: sneaking is by sight. A hunter that can see you (line of sight, within its sight range) runs
  * a clock: at `warnSeconds` it is `warning` (it looks up, turns to face you, shadows you from its
  * ground, no farther than `tetherMetres` from where it fed, and hisses), at `hostileSeconds` it is

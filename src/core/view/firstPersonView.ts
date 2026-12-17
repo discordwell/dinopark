@@ -20,7 +20,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
-import { refugeDark } from '../breach/power.ts'
+import { refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -364,6 +364,8 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
   home: ['walk'],
   flee: ['run'],
   lured: ['walk'],
+  // R87 (gameplay): searching a relay's platform; look's to draw as a sniffing, head-down search.
+  search: ['walk'],
 }
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
@@ -570,7 +572,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     const what = 'relay' in b.holding.target ? 'Restoring the relay' : 'Dropping the gate'
     return { text: `${what}: ${Math.floor(b.holding.seconds)} of ${of} s`, key: 'interact', options: [] }
   }
-  const relay = level.relays.find((r, i) => !b.relaysOn[i] && near(r.cell))
+  // R87 (gameplay): the rules' own reach, the box in front of you.
+  const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
   // R62: at a station's door, what use would do there, asked of the rule itself (party.ts waitOrCome is pure).

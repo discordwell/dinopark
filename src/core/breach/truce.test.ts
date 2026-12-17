@@ -9,6 +9,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { HOLDS } from '../data/breach.ts'
 import { packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
@@ -106,7 +107,7 @@ describe('R54: loud acts', () => {
     expect(statesOf(walked.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
-  test('the tick makes the noises: a shot, a sprint, a flare, a relay; R63: a station door is quiet', () => {
+  test('the tick makes the noises: a shot, a sprint, a flare, a relay coming on (R87: holding it is quiet); R63: a station door is quiet', () => {
     const b: BreachState = { ...corridorBreachState(level), player: at(9, 10, { yaw: -Math.PI / 2 }) }
     const act = (over: Partial<BreachState>): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: { ...b, ...over } })
     const kinds = (a: BreachAct, input = IDLE_INPUT): string[] => {
@@ -119,7 +120,8 @@ describe('R54: loud acts', () => {
     expect(kinds(act({}), { ...IDLE_INPUT, fire: true })).toEqual(['shot'])
     expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1, sprint: true })).toEqual(['sprint'])
     expect(kinds(act({}), { ...IDLE_INPUT, flare: true })).toEqual(['flare'])
-    expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual(['relay'])
+    expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual([])
+    expect(kinds(act({ player: at(12, 10), relayProgress: [HOLDS.relaySeconds - 1 / TICK_HZ] }), { ...IDLE_INPUT, use: true })).toEqual(['relay'])
     // R63: walking east from the station's doorstep into it makes no noise (a station door once woke packs 34 m off).
     const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
     const going = act({ player: { ...player, at: doorstep, yaw: -Math.PI / 2 } })

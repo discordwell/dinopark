@@ -138,6 +138,11 @@ export const PLAYER = {
   radius: 0.35,
   eyeHeight: 1.65,
   useRangeMetres: 3,
+  /**
+   * R87 (asked by look from the stranger's night, 2026-12-17: "HOLD E" showed with the box behind you):
+   * a relay is in reach only with its box within this many degrees of where you look.
+   */
+  useFacingDegrees: 60,
   sprintRecoverPerSecond: 1,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
@@ -178,6 +183,13 @@ export const HOLDS = {
    * for the woken packs to arrive and force you off it once or twice, not long enough to be the level.
    */
   relaySeconds: 45,
+  /**
+   * R87 (2026-12-17): "Letting go keeps what was held; it runs down slowly, not at once." Seconds of a
+   * relay's progress lost for each second nobody holds it (a 20 s hold is gone in 400 s). (Tried 0.2:
+   * a player walking off the companion clock at a watched relay, hold 2.5 s and step off 4.5, lost
+   * half of each hold, and section 9's relay 0 took 325 s with its detail.)
+   */
+  relayFadePerSecond: 0.05,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,
