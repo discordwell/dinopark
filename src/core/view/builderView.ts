@@ -29,6 +29,7 @@ import { valueChange } from '../ratings/valueChange.ts'
 import { createRng } from '../rng.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import { builderAdvice, introduced, pensOnWalk } from './advisor.ts'
+import { allStationStaff } from './staff.ts'
 import { soundsFor } from './sounds.ts'
 
 const M = CELL_WORLD_METRES
@@ -754,6 +755,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     opening: openingGround(park),
     plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
     commandCenters: commandCenters(park),
+    staff: allStationStaff(park),
     cashM: cashOf(park),
     palette: palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),

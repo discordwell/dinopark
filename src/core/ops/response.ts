@@ -5,7 +5,7 @@ import { HURT, STUN } from '../data/operations.ts'
 import { SPECIES } from '../data/species.ts'
 import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
 import { networkRoute, occupancy, penFacts, walkCheck, watchedPens } from '../park/facts.ts'
-import { SEAT } from '../data/risk.ts'
+import { SEAT, STATION_STAFF } from '../data/risk.ts'
 
 const NO_RISK = { acts: [] } as const
 
@@ -81,10 +81,22 @@ export function incidentView(park: ParkState, pen: PenId): ViewId | null {
   return byWalk.find((v) => facing.has(v)) ?? park.views.find((v) => v.pen === pen)?.id ?? null
 }
 
-/** r55: stunning a strength-3 animal takes the first uninjured member after the first in roster order. */
-export function stunMember(park: ParkState, pen: PenId, rounds: Rounds, injured: readonly MemberId[]): MemberId | null {
+/** R37: the member who staffs `station` (STATION_STAFF), or null when it is not a station or nobody can. */
+export function stationMember(park: Pick<ParkState, 'stations' | 'detail'>, station: SiteCell): MemberId | null {
+  const i = park.stations.indexOf(station)
+  const staff = park.detail.slice(STATION_STAFF.firstMember)
+  return i < 0 || staff.length === 0 ? null : (staff[i % staff.length]?.id ?? null)
+}
+
+/**
+ * r55: stunning a strength-3 animal takes a member along: R37, the one who staffs the sending
+ * station; when that one is injured or already out, the first free member after the first in roster order.
+ */
+export function stunMember(park: ParkState, pen: PenId, rounds: Rounds, unavailable: readonly MemberId[], station: SiteCell | null): MemberId | null {
   if (rounds !== 'stun' || SPECIES[penOf(park, pen).species].breach.strength < STUN.injuryStrength) return null
-  return park.detail.slice(1).find((m) => !injured.includes(m.id))?.id ?? null
+  const own = station === null ? null : stationMember(park, station)
+  if (own !== null && !unavailable.includes(own)) return own
+  return park.detail.slice(STATION_STAFF.firstMember).find((m) => !unavailable.includes(m.id))?.id ?? null
 }
 
 /** Members injured in operations so far (r55). */
@@ -93,13 +105,17 @@ export const injuredMembers = (park: ParkState): MemberId[] =>
 
 /**
  * R70: who a loose animal puts at risk. Guests, at the viewing point that faces it (r51), when even
- * the nearest station's team could arrive too late for them (r50); and the member a stun takes
- * along (r55), who is not named before the break (R37).
+ * the nearest station's team could arrive too late for them (r50); and the member a stun from the
+ * nearest station takes along (r55): R37, the one who staffs it.
  */
 export function atRisk(park: OpenPark, pen: PenId): { readonly guests: ViewId | null; readonly member: MemberId | null } {
   const view = incidentView(park, pen)
-  const nearest = Math.min(...park.stations.map((s) => teamRoute(park, s, pen)).flatMap((r) => (r ? [routeSteps(r)] : [])))
-  const reachable = Number.isFinite(nearest)
-  const guests = view !== null && (!reachable || hurtChance(park, pen, nearest, 'lethal') > 0) ? view : null
-  return { guests, member: stunMember(park, pen, 'stun', injuredMembers(park)) }
+  const routes = park.stations.flatMap((s) => {
+    const r = teamRoute(park, s, pen)
+    return r ? [{ station: s, steps: routeSteps(r) }] : []
+  })
+  const first = routes.reduce<(typeof routes)[number] | null>((best, r) => (best === null || r.steps < best.steps ? r : best), null)
+  const guests = view !== null && (first === null || hurtChance(park, pen, first.steps, 'lethal') > 0) ? view : null
+  // R37: the member at risk is the nearest station's, whom a stun from there takes along.
+  return { guests, member: stunMember(park, pen, 'stun', injuredMembers(park), first?.station ?? null) }
 }

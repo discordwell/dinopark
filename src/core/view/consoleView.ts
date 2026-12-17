@@ -2,7 +2,8 @@
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Alarm } from '../../contract/operations.ts'
-import type { ConsoleAlarmView, ConsoleView, EntityView } from '../../contract/view.ts'
+import type { ConsoleAlarmView, ConsoleLogLine, ConsoleView, EntityView } from '../../contract/view.ts'
+import { staffOf, stationStaff } from './staff.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
@@ -64,6 +65,8 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
               return [
                 {
                   station,
+                  // R37: the member who staffs it goes with its team.
+                  staff: stationStaff(park, station),
                   pathCells,
                   seconds: pathCells / OPERATIONS.teamCellsPerSecond,
                   hurtChance: { stun: hurtChance(park, pen.id, pathCells, 'stun'), lethal: hurtChance(park, pen.id, pathCells, 'lethal') },
@@ -92,12 +95,20 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     return [{ key: `team:${a.id}`, x, y, rounds: a.state.team.rounds }]
   })
 
+  const out = new Map(alarms.filter((a) => a.phase === 'loose' || a.phase === 'responding').map((a) => [Number(a.pen), a]))
+  const killed = new Set(ops.replacing.map(Number))
   const stunned = new Set((park.operations?.events ?? []).filter((e) => e.rounds === 'stun').map((e) => Number(e.pen)))
   const entities: EntityView[] = [
     // An animal stunned in operations lies stunned in its pen on the console (the asset's `stunned` clip).
-    ...parkEntities(park, risk, 'dim').map((e) => {
+    // R70: a loose animal stands outside its gate where the team meets it (under its own key, so the
+    // pen's amble does not take it back in), and r52's kill leaves its pen empty until the next day.
+    ...parkEntities(park, risk, 'dim').flatMap((e) => {
       const pen = /^pen:(\d+):animal$/.exec(e.key)?.[1]
-      return pen !== undefined && stunned.has(Number(pen)) ? { ...e, clip: 'stunned' as const } : e
+      if (pen === undefined) return [e]
+      if (killed.has(Number(pen))) return []
+      const loose = out.get(Number(pen))
+      if (loose) return [{ ...e, key: `${e.key}:loose`, at: { x: loose.x * CELL_WORLD_METRES, y: e.at.y, z: loose.y * CELL_WORLD_METRES } }]
+      return [stunned.has(Number(pen)) ? { ...e, clip: 'stunned' as const } : e]
     }),
     ...alarms.filter((a) => a.phase !== 'resolved').map((a) => marker(`alarm:${a.alarm}`, 'marker.incident', a.x, a.y)),
     ...teams.map((t) => marker(t.key, 'marker.team', t.x, t.y)),
@@ -107,12 +118,14 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     const p = park.pens.find((q) => q.id === pen)
     return p ? SPECIES[p.species].name : `pen ${pen}`
   }
-  const log = (park.operations?.events ?? []).map((e) => {
-    const parts = [`Day ${e.day}: ${speciesOf(e.pen)} out, ${e.rounds} team from (${cellX(e.team)}, ${cellY(e.team)}), ${e.pathCells} cells`]
+  // R37: a small breakout's line names the member who went, the one hurt if a stun took one along.
+  const log = (park.operations?.events ?? []).map((e): ConsoleLogLine => {
+    const staff = staffOf(park, e.injured) ?? stationStaff(park, e.team)
+    const who = staff ? `${staff.name}'s team` : 'a team'
+    const parts = [`Day ${e.day}: ${speciesOf(e.pen)} out, ${who}, ${e.rounds === 'stun' ? 'stun' : 'lethal'} rounds, ${e.pathCells} cells`]
     if (e.incident !== null) parts.push('guests hurt')
-    // R37: the first half names no member of the detail.
-    if (e.injured !== null) parts.push('a guard injured')
-    return parts.join(', ')
+    if (e.injured !== null && staff) parts.push(`${staff.name} injured`)
+    return { text: parts.join(', '), staff }
   })
 
   const gate = gateReport(park, risk, 'ipo')

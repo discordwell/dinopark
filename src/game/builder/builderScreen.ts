@@ -22,7 +22,7 @@ import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
-import { createPanel, esc, money, moneyDelta, mountOverlay } from './panels.ts'
+import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
 import { createPick } from './pick.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
@@ -215,7 +215,12 @@ export const mountBuilder: MountBuilder = (host) => {
     cursor = next
     host.setUi({ cursor })
   }
-  const pickTool = (tool: BuilderTool) => setCursor({ ...cursor, tool, drag: [] })
+  /** R37: the station whose card is open (a click on a station with nothing in hand), or null. */
+  let staffAt: SiteCell | null = null
+  const pickTool = (tool: BuilderTool) => {
+    staffAt = null
+    setCursor({ ...cursor, tool, drag: [] })
+  }
 
   const unmountOverlay = mountOverlay(host.overlay)
   const style = document.createElement('style')
@@ -253,6 +258,13 @@ export const mountBuilder: MountBuilder = (host) => {
   tip.className = 'dp-tip'
   tip.hidden = true
   host.overlay.append(tip)
+  // R37: the station's card, docked beside the station; a click on it closes it.
+  const staffBox = document.createElement('div')
+  staffBox.hidden = true
+  staffBox.addEventListener('click', () => {
+    staffAt = null
+  })
+  host.overlay.append(staffBox)
 
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
@@ -439,7 +451,9 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
-    if (!g) return v.hoverName ? { html: esc(v.hoverName), ok: true } : null
+    // R37: a station says a click shows who works there.
+    const staffed = v.staff.some((s) => s.station === cursor.hover && s.station !== staffAt)
+    if (!g) return v.hoverName ? { html: esc(v.hoverName) + (staffed ? ' <span class="dim">click to see who works here</span>' : ''), ok: true } : null
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState) : 'Not here')}</span>`, ok: false }
     // R39: the look tool over another command center moves in.
     const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
@@ -471,6 +485,19 @@ export const mountBuilder: MountBuilder = (host) => {
     const x = Math.min(at.x + 24, window.innerWidth - tip.offsetWidth - 8)
     const y = Math.min(Math.max(8, at.y - tip.offsetHeight - 16), window.innerHeight - tip.offsetHeight - 80)
     tip.style.transform = `translate(${x}px, ${y}px)`
+  }
+
+  const drawStaff = (v: BuilderView) => {
+    const open = v.staff.find((s) => s.station === staffAt)
+    const at = open && scene ? scene.toScreen(centre(open.station, v.site.cellWorldMetres).x, centre(open.station, v.site.cellWorldMetres).z) : null
+    staffBox.hidden = !open || !at
+    if (!open || !at) return
+    const html = staffCard(open.staff)
+    if (staffBox.innerHTML !== html) staffBox.innerHTML = html
+    // The card's pointer at the station's roof, the card kept inside the window.
+    const x = Math.min(at.x + 30, window.innerWidth - 272)
+    const y = Math.min(Math.max(8, at.y - 82), window.innerHeight - 196)
+    staffBox.style.transform = `translate(${x}px, ${y}px)`
   }
 
   const marksOf = (v: BuilderView): CellMark[] => {
@@ -570,6 +597,8 @@ export const mountBuilder: MountBuilder = (host) => {
       if (taken !== null) {
         const command = ghostCommand(view.ghost)
         if (command) send(view, command)
+        // R37: with nothing in hand, a click on a station opens its card, and a click elsewhere closes it.
+        else if (cursor.tool.tool === 'inspect') staffAt = taken !== staffAt && view.staff.some((s) => s.station === taken) ? taken : null
       }
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
@@ -602,6 +631,7 @@ export const mountBuilder: MountBuilder = (host) => {
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
+      drawStaff(view)
     },
     dispose() {
       window.removeEventListener('pointerdown', skipBeat, true)
@@ -611,6 +641,7 @@ export const mountBuilder: MountBuilder = (host) => {
       scene?.dispose()
       for (const p of [top, left, right]) p.dispose()
       tip.remove()
+      staffBox.remove()
       advisor.dispose()
       style.remove()
       unmountOverlay()

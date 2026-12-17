@@ -298,6 +298,27 @@ export interface WalkMarker {
   readonly tags: readonly ('reveal' | 'finale' | 'hungry' | 'deck' | 'glass' | 'ridge' | 'sweetSpot')[]
 }
 
+/**
+ * R37: a member of the detail as the first half shows them: the roster index the portrait is keyed
+ * by, and the name. Seen only on their station's card and in a small breakout's lines.
+ */
+export interface StaffView {
+  readonly member: number
+  readonly name: string
+}
+
+/** R37: who works at a security station, for the card a click on it opens. */
+export interface StationStaffView {
+  readonly station: SiteCell
+  readonly staff: StaffView
+}
+
+/** A line of the console's log, and the member it names (R37), if any. */
+export interface ConsoleLogLine {
+  readonly text: string
+  readonly staff: StaffView | null
+}
+
 export interface BuilderView {
   readonly act: ActName
   readonly round: 'seed' | 'seriesA' | 'bridge' | 'betweenDays'
@@ -312,6 +333,8 @@ export interface BuilderView {
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
   readonly commandCenters: readonly CommandCenterView[]
+  /** R37: each security station and the member who staffs it. */
+  readonly staff: readonly StationStaffView[]
   readonly cashM: number
   readonly palette: readonly PaletteEntry[]
   readonly ghost: GhostView | null
@@ -351,7 +374,7 @@ export interface ConsoleAlarmView {
   readonly secondsLoose: number
   readonly guestsHurt: boolean
   /** Each station that could respond, nearest first, with its path, response time and the chance guests are hurt (r50). */
-  readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
+  readonly options: readonly { readonly station: SiteCell; readonly staff: StaffView | null; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
   /** R70: who it puts at risk: guests at this viewing point, and the member a stun takes along (unnamed before the break, R37). */
   readonly atRisk: { readonly guests: ViewId | null; readonly member: MemberId | null }
 }
@@ -404,7 +427,7 @@ export interface ConsoleView {
   readonly teams: readonly { readonly key: string; readonly x: number; readonly y: number; readonly rounds: Rounds }[]
   readonly valuationM: number
   readonly gate: GateReport
-  readonly log: readonly string[]
+  readonly log: readonly ConsoleLogLine[]
   /** Between days: rebuild at full price (r56) through the builder screen. */
   readonly canRebuild: boolean
   readonly canStartDay: boolean
