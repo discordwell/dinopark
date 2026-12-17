@@ -7,8 +7,16 @@
 //   curl 'localhost:47811/?op=click&x=640&y=400'         ops: click dbl move down up wheel drag key
 //                                                         keydown keyup type wait shot reload close
 //   curl 'localhost:47811/?op=goto&u=?state=ops.json'    goto opens a URL relative to the first one
+//   curl 'localhost:47811/?op=heard'                     the sounds started since the last call, one a line
+//   curl 'localhost:47811/?op=turn&dx=200&dy=0'          moves the mouse by that much from where it is, so a
+//                                                         first-person look turns without ever coming back
+//   curl 'localhost:47811/?op=text'                      the words on screen
+//   curl 'localhost:47811/?op=fps'                       frames the page drew in the last two seconds, per second
+//   curl 'localhost:47811/?op=until&re=HOLD%20E&ms=20000' waits, keys held as they are, until words on
+//                                                         screen match: a person's reaction to a prompt on
+//                                                         a machine too slow to watch frame by frame
 import { createServer } from 'node:http'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -18,15 +26,60 @@ const out = resolve(outArg)
 mkdirSync(out, { recursive: true })
 const log = (line: string) => appendFileSync(join(out, 'log.txt'), `${new Date().toISOString()} ${line}\n`)
 
+// What a listener hears, from the tones the page starts: a new tone is matched by its wave and pitch
+// to its name in the game's own table, so the log says which sound played, how loud and from which side.
+const TONE = /'([a-z]+\.[A-Za-z]+)': tone\((\d+), [\d.]+(?:, '(\w+)')?/g
+const toneNames = new Map<string, string>()
+for (const [, name, hz, wave = 'sine'] of readFileSync(new URL('../../src/game/sound/sound.ts', import.meta.url), 'utf8').matchAll(TONE)) {
+  if (name && hz) toneNames.set(`${wave}@${hz}`, name)
+}
+const listen = (): void => {
+  type Heard = { t: number; key: string; pan: number; gain: number }
+  const heard: Heard[] = []
+  let last: Heard | null = null
+  ;(window as unknown as { __heard: Heard[] }).__heard = heard
+  // A mixin's constructor must take any[].
+  const wrap = <T extends new (...args: any[]) => object>(Base: T, onNew: (node: InstanceType<T>, options: Record<string, unknown>) => void): T =>
+    class extends Base {
+      constructor(...args: any[]) {
+        super(...args)
+        onNew(this as InstanceType<T>, (args[1] ?? {}) as Record<string, unknown>)
+      }
+    }
+  let pan = 0
+  let band = 0
+  window.StereoPannerNode = wrap(StereoPannerNode, (_, o) => { pan = Number(o.pan ?? 0) })
+  window.BiquadFilterNode = wrap(BiquadFilterNode, (_, o) => { band = Number(o.frequency ?? 0) })
+  const push = (key: string): void => {
+    last = { t: performance.now(), key, pan, gain: 0 }
+    heard.push(last)
+  }
+  window.OscillatorNode = wrap(OscillatorNode, (_, o) => push(`${String(o.type ?? 'sine')}@${Number(o.frequency ?? 0)}`))
+  window.AudioBufferSourceNode = wrap(AudioBufferSourceNode, () => push(`noise@${band}`))
+  window.GainNode = wrap(GainNode, (node) => {
+    const ramp = node.gain.linearRampToValueAtTime.bind(node.gain)
+    node.gain.linearRampToValueAtTime = (value: number, at: number) => {
+      if (value > 0 && last && last.gain === 0) last.gain = value
+      return ramp(value, at)
+    }
+  })
+}
+
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 page.setDefaultTimeout(600_000)
+await page.addInitScript(listen)
 page.on('pageerror', (error) => log(`PAGE ERROR ${error.message}`))
 page.on('console', (message) => {
   if (message.type() === 'error' || message.type() === 'warning') log(`console ${message.type()} ${message.text()}`)
 })
 await page.goto(url)
-let shots = 0
+// A driver restarted on the same folder numbers its frames on from the last one.
+let shots = readdirSync(out).filter((name) => /^\d{3}/.test(name)).length
+
+// Where the mouse is: a turn is a move relative to it, unbounded by the window, since a look under
+// pointer lock reads only how far the mouse moved.
+let mouse = { x: 640, y: 400 }
 
 async function run(op: string, q: URLSearchParams): Promise<string> {
   const n = (name: string) => Number(q.get(name) ?? 0)
@@ -35,7 +88,14 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
   switch (op) {
     case 'click': await m.click(n('x'), n('y'), { delay: 60 }); break
     case 'dbl': await m.dblclick(n('x'), n('y')); break
-    case 'move': await m.move(n('x'), n('y'), { steps: Math.max(1, n('steps')) }); break
+    case 'move':
+      mouse = { x: n('x'), y: n('y') }
+      await m.move(mouse.x, mouse.y, { steps: Math.max(1, n('steps')) })
+      break
+    case 'turn':
+      mouse = { x: mouse.x + n('dx'), y: mouse.y + n('dy') }
+      await m.move(mouse.x, mouse.y, { steps: Math.max(4, Math.round(Math.hypot(n('dx'), n('dy')) / 25)) })
+      break
     case 'down': await m.down(); break
     case 'up': await m.up(); break
     case 'wheel': await m.wheel(n('dx'), n('dy')); break
@@ -58,11 +118,44 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
       await page.screenshot({ path: file, type: 'jpeg', quality: 80 })
       return file
     }
+    case 'heard': {
+      const heard = await page.evaluate(() => (window as unknown as { __heard: { t: number; key: string; pan: number; gain: number }[] }).__heard.splice(0))
+      return heard
+        .map(({ t, key, pan, gain }) => {
+          const side = pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'ahead'
+          return `${(t / 1000).toFixed(1)}s ${toneNames.get(key) ?? key} loud ${gain.toFixed(3)} ${side}`
+        })
+        .join('\n')
+    }
+    case 'text': return page.evaluate(() => document.body.innerText)
+    case 'fps':
+      return String(
+        await page.evaluate(
+          () =>
+            new Promise<number>((done) => {
+              let frames = 0
+              const start = performance.now()
+              const tick = (): void => {
+                frames++
+                if (performance.now() - start < 2000) requestAnimationFrame(tick)
+                else done(frames / ((performance.now() - start) / 1000))
+              }
+              requestAnimationFrame(tick)
+            }),
+        ),
+      )
+    case 'until': {
+      const re = new RegExp(q.get('re') ?? '', 'i')
+      const end = Date.now() + (n('ms') || 30_000)
+      while (Date.now() < end) {
+        const text = await page.evaluate(() => document.body.innerText)
+        if (re.test(text)) return `matched after ${((Date.now() - end + (n('ms') || 30_000)) / 1000).toFixed(1)}s: ${text}`
+        await page.waitForTimeout(150)
+      }
+      return 'timed out'
+    }
     case 'close':
-      setTimeout(async () => {
-        await browser.close()
-        process.exit(0)
-      }, 50)
+      setTimeout(() => void browser.close().finally(() => process.exit(0)), 50)
       return 'closing'
     default: throw new Error(`unknown op ${op}`)
   }
