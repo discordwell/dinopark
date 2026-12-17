@@ -19,6 +19,7 @@ import { createKerb } from '../scene/kerb.ts'
 import { createFarPoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
+import { createMapFace } from './mapFace.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
@@ -60,7 +61,15 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {} })
-  const held = createEntityLayer(eyeGroup, { prepare, look })
+  // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
+  const mapFace = createMapFace()
+  const held = createEntityLayer(eyeGroup, {
+    prepare: (root, asset) => {
+      prepare?.(root, asset)
+      if (asset === 'fp.map') mapFace.attach(root)
+    },
+    look,
+  })
 
   // The stage's own daylight would wash out the night; the preset brings its own light.
   const stageLights = scene.children.filter((c): c is T.Light => (c as T.Light).isLight === true && c.visible)
@@ -121,6 +130,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
       }
+      if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds)
     },
     dispose() {
@@ -134,6 +144,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       moving.dispose()
       held.dispose()
+      mapFace.dispose()
       eyeGroup.removeFromParent()
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()

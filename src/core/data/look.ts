@@ -240,3 +240,31 @@ export const TOP_DOWN = {
   /** Below this window size (a phone held sideways) the side panels start folded. */
   foldPanelsBelow: { width: 760, height: 440 },
 } as const
+
+/**
+ * The map in your hands (R42, R56; src/game/fp/mapFace.ts): the park in the builder's day inks on
+ * map paper, blue ink for what has changed, and the circle that closes on you. `pixels` is the face's
+ * canvas (the sheet's printed face is 0.476 by 0.302 m), `margin` the paper round the site, in
+ * canvas pixels; the circle is `circleShare` of the face's height in radius once grown, over
+ * `circleGrowSeconds` from when the rules first show it.
+ */
+export const MAP_FACE = {
+  pixels: [512, 325],
+  margin: 12,
+  circleShare: 0.3,
+  circleGrowSeconds: 0.35,
+  paper: '#f4e9c8',
+  line: '#123849',
+  gold: '#ffb928',
+  red: '#ed4034',
+  blue: '#2347b5',
+  ground: {
+    meadow: '#d5e2a6',
+    forest: '#7ba363',
+    water: '#6fb3d6',
+    pen: '#c4d99a',
+    building: '#3d5a66',
+    walk: '#f2cf8d',
+    road: '#bdb4a0',
+  },
+} as const
