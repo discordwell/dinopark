@@ -1,0 +1,115 @@
+/**
+ * A run as text, for the browser's save (src/game/app/saving.ts). The state is plain JSON, so the
+ * text is the state with a stamp: the save format and the rules the run was played under. A save
+ * with another stamp is refused whole, never half-loaded. Pure: the shell passes the clock in.
+ * save.test.ts proves a decoded save plays on to the same ending as the run it was taken from.
+ */
+import type { EndingAct, GameEvent, GameState } from '../contract/game.ts'
+import { RULES_VERSION } from './data/rules.ts'
+import * as RULES from './data/rules.ts'
+import { advanceGame, legalInputs } from './game.ts'
+import { gateReport } from './ratings/funding.ts'
+import { ratePark } from './ratings/rate.ts'
+
+/** Bump when GameState's shape changes, so a save of the old shape is refused instead of loaded. */
+export const SAVE_FORMAT = 1
+
+/** FNV-1a, 32 bits, as hex. */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+  return (hash >>> 0).toString(16).padStart(8, '0')
+}
+
+/** The rules' version and a hash of every number in their tables: a save made under other rules has another stamp. */
+export const rulesStamp = (tables: object): string => `${RULES_VERSION} ${fnv1a(JSON.stringify(tables))}`
+
+/** This build's rules. */
+export const SAVE_RULES = rulesStamp(RULES)
+
+/**
+ * The events after which the browser saves, besides every discrete input (a builder command, a
+ * card's continue): a new act, the end of an operations day, and in the breach a station's save,
+ * a relay on, a reload and a hit. Never a plain tick.
+ */
+export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'saved', 'relayOn', 'reloaded', 'hit'])
+
+/** A run that can still be played: every act but the ending, which nothing saves. */
+export type LiveGame = Exclude<GameState, EndingAct>
+
+/** A run worth keeping: one that has not ended and has at least its first building. */
+export const worthKeeping = (game: GameState): game is LiveGame => game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)
+
+const LIVE_ACTS: readonly string[] = ['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach'] satisfies readonly LiveGame['act'][]
+
+/**
+ * Why a save was not loaded. `unreadable`: not a save (damaged or cut short). `otherFormat`,
+ * `otherRules`: made by another version of the game. `broken`: stamped right, but this build
+ * cannot play it.
+ */
+export type SaveRefusal = 'unreadable' | 'otherFormat' | 'otherRules' | 'broken'
+
+export type DecodedSave =
+  | { readonly ok: true; readonly game: LiveGame; readonly savedAt: number }
+  | { readonly ok: false; readonly reason: SaveRefusal }
+
+/** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
+export function encodeSave(game: LiveGame, savedAt: number): string {
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state: game })
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const refused = (reason: SaveRefusal): DecodedSave => ({ ok: false, reason })
+
+/**
+ * Parses a save. Text that `encodeSave` wrote under this format and these rules is a GameState by
+ * construction, so past the stamp the check is only that the run is live and takes one advance.
+ * Never throws.
+ */
+export function decodeSave(text: string): DecodedSave {
+  let file: unknown
+  try {
+    file = JSON.parse(text)
+  } catch {
+    return refused('unreadable')
+  }
+  if (!isRecord(file) || typeof file.format !== 'number' || typeof file.rules !== 'string' || typeof file.savedAt !== 'number' || !isRecord(file.state)) return refused('unreadable')
+  if (file.format !== SAVE_FORMAT) return refused('otherFormat')
+  if (file.rules !== SAVE_RULES) return refused('otherRules')
+  const state = file.state
+  if (state.version !== 1 || typeof state.seed !== 'number' || typeof state.act !== 'string' || !LIVE_ACTS.includes(state.act)) return refused('broken')
+  const game = state as unknown as LiveGame
+  try {
+    const legal = legalInputs(game)
+    if (legal.ended) return refused('broken')
+    advanceGame(game, legal.inputs[0])
+  } catch {
+    return refused('broken')
+  }
+  return { ok: true, game, savedAt: file.savedAt }
+}
+
+const money = (m: number): string => (Math.abs(m) >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${Math.round(m)}M`)
+
+/** Where a saved run stands, for the first screen: the act, the day, and the valuation or the relays on. */
+export function whereSaved(game: LiveGame): string {
+  switch (game.act) {
+    case 'seed':
+      return 'The seed round, building the demo.'
+    case 'demoDay':
+      return game.result.passed ? `Demo day: Series A raised, ${money(game.result.seriesAM)}.` : 'Demo day: the demo fell short.'
+    case 'build':
+      return `${game.round === 'seriesA' ? 'Series A' : 'The bridge round'}, building the park. Valued at ${money(ratePark(game.park, game.risk).valuationM)}.`
+    case 'operations': {
+      const { day, lastDay, phase } = game.ops
+      const when = phase.phase === 'day' ? `day ${day} of ${lastDay} under way` : day === 0 ? 'before day 1' : `day ${day} of ${lastDay} done`
+      return `Operations, ${when}. Valued at ${money(gateReport(game.park, game.risk, 'ipo').valuationM)}.`
+    }
+    case 'ipo':
+      return `The IPO: valued at ${money(game.valuation.totalM)}.`
+    case 'breach': {
+      const on = game.breach.relaysOn.filter(Boolean).length
+      return `The breach: ${on} of ${game.breach.relaysOn.length} relays on.`
+    }
+  }
+}

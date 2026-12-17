@@ -57,6 +57,6 @@ export function siteRig(width: number, depth: number): { readonly limits: TopDow
   const across = Math.max(width, depth)
   return {
     limits: { bounds: { min: { x: 0, z: 0 }, max: { x: width, z: depth } }, minDistance: across * 0.06, maxDistance: across * 2 },
-    view: { target: { x: width / 2, z: depth / 2 }, distance: across * 1.15, turns: 0 },
+    view: { target: { x: width / 2, z: depth / 2 }, distance: across * 0.72, turns: 0 },
   }
 }

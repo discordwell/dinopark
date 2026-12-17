@@ -61,6 +61,9 @@ await driveBuild(3600, async (page, url) => {
     const state = JSON.parse(await readFile(join(statesDir, f), 'utf8')) as GameState
     await writeFile(join(served, f), JSON.stringify(state))
   }
+  // `--size 740x360` photographs at another viewport (a phone held sideways).
+  const size = flag('--size')?.split('x').map(Number)
+  if (size) await page.setViewportSize({ width: size[0]!, height: size[1]! })
   for (const f of wanted) {
     const started = performance.now()
     await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${f.file}`))

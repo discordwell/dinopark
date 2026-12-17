@@ -29,6 +29,20 @@ describe('helpLine', () => {
     expect([...seen]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
   }, 60_000)
 
+  it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {
+    let state: GameState = newGame(seedOf(1))
+    const lines = new Set<string>()
+    for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
+      const firstPerson = state.act === 'breach' || ('walk' in state && state.walk !== null)
+      if (firstPerson) lines.add(helpLine(state, IDLE_UI, 'touch'))
+      const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+      if (result.ok) state = result.state
+    }
+    expect(lines.size).toBeGreaterThan(3)
+    for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
+    expect([...lines].join(' ')).toMatch(/left thumb/)
+  }, 60_000)
+
   it('r36, R10: a park short of stations is told the regulation in the owner\'s words', () => {
     const park = { ...buildPark(PLANS.THRILL_SEEKER), stations: [] }
     const state: GameState = { version: 1, act: 'build', seed: seedOf(1), park, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA', walk: null }

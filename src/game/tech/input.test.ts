@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
-import { createInput, firstPersonOf } from './input.ts'
+import { createInput, firstPersonOf, LOOK_SPEED } from './input.ts'
 
 const idle = { ...IDLE_INPUT, interact: false }
 
@@ -20,6 +20,20 @@ describe('input', () => {
     input.act({ use: true, crouch: true, flare: true, choose: 'contain' })
     expect(input.take()).toMatchObject({ use: true, crouch: true, flare: true, choose: 'contain' })
     expect(input.take()).toMatchObject({ use: true, crouch: true, flare: false, choose: null })
+  })
+
+  it('turns twice as far for the same mouse move at look speed 2, and keeps the speed within its range', () => {
+    const input = createInput()
+    input.look(100, 40)
+    const standard = input.take()
+    input.setLookSpeed(2)
+    input.look(100, 40)
+    const fast = input.take()
+    expect(fast.yawDelta).toBeCloseTo(2 * standard.yawDelta, 12)
+    expect(fast.pitchDelta).toBeCloseTo(2 * standard.pitchDelta, 12)
+    input.setLookSpeed(100)
+    input.look(100, 0)
+    expect(input.take().yawDelta).toBeCloseTo(LOOK_SPEED.max * standard.yawDelta, 12)
   })
 
   it('maps WASD and the arrows, keeps diagonals at full speed and no faster, and sprints on Shift', () => {

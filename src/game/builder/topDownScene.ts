@@ -6,6 +6,7 @@
 import { BufferGeometry, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { TOP_DOWN } from '../../core/data/look.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { builderDay } from '../../gfx/lighting.ts'
 import { siteRig } from '../../gfx/rigs/topDown.ts'
@@ -44,7 +45,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const M = site.cellWorldMetres
   const root = new Group()
   stage.scene.add(root)
-  const layer = createEntityLayer(root)
+  const layer = createEntityLayer(root, { shareStill: true })
   const lights = builderDay(stage.scene)
   // The day preset's fog is set for walking; from above it would hide the park.
   const fog = stage.scene.fog
@@ -179,10 +180,20 @@ export const PANEL_CSS = `
 .dp-panel table{border-collapse:collapse;width:100%}
 .dp-panel td{padding:1px 4px;vertical-align:top}
 .dp-panel td.n{text-align:right;white-space:nowrap}
-.dp-top{top:8px;left:270px;right:320px;display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap}
-.dp-left{top:8px;left:8px;width:250px;max-height:calc(100vh - 56px)}
-.dp-right{top:8px;right:8px;width:300px;max-height:calc(100vh - 56px)}
-.dp-bottom{bottom:48px;left:50%;transform:translateX(-50%);max-width:60vw}
+.dp-top{top:8px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 500px);display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.dp-left{top:8px;left:8px;width:230px;max-height:calc(100vh - 64px)}
+.dp-right{top:8px;right:8px;width:270px;max-height:calc(100vh - 64px)}
+.dp-bottom{bottom:52px;left:50%;transform:translateX(-50%);max-width:min(60vw,520px)}
+.dp-panel .dp-fold{display:block;width:100%;margin:0 0 4px;padding:2px 6px;background:none;border:none;border-bottom:1px solid #50615b;color:#9aa9a3;font-size:12px;text-align:right}
+.dp-left .dp-fold{text-align:right}.dp-right .dp-fold{text-align:left}
+.dp-panel.dp-folded{width:auto;padding:4px 6px;overflow:hidden}
+.dp-folded>div{display:none}
+.dp-folded .dp-fold{border:none;margin:0;color:#ffd23f}
+@media (max-width:1100px),(max-height:620px){
+  .dp-panel{font-size:12px;padding:6px 8px;background:rgba(18,26,24,.8)}
+  .dp-left{width:200px}.dp-right{width:236px}
+  .dp-top{max-width:calc(100vw - 460px)}
+}
 .dp-left button,.dp-right button{display:block;width:100%}
 .dp-bar{height:6px;background:#2d3b37;border-radius:3px;overflow:hidden;width:160px}
 .dp-bar>div{height:100%;background:#ffd23f}
@@ -194,6 +205,27 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
   const el = document.createElement('div')
   el.className = `dp-panel ${className}`
   overlay.append(el)
+  // The side panels fold to a tab, so the park is not hidden behind them (folded at first on a small screen).
+  const side = className === 'dp-left' ? 'left' : className === 'dp-right' ? 'right' : null
+  const body = side ? document.createElement('div') : el
+  if (side) {
+    const fold = document.createElement('button')
+    fold.className = 'dp-fold'
+    fold.type = 'button'
+    const label = () => {
+      const folded = el.classList.contains('dp-folded')
+      fold.textContent = folded ? (side === 'left' ? 'Build ›' : '‹ Ratings') : side === 'left' ? '‹ Hide' : 'Hide ›'
+      fold.title = folded ? 'Show this panel' : 'Fold this panel away to see the park'
+    }
+    fold.addEventListener('click', (e) => {
+      e.stopPropagation()
+      el.classList.toggle('dp-folded')
+      label()
+    })
+    if (innerWidth < TOP_DOWN.foldPanelsBelow.width || innerHeight < TOP_DOWN.foldPanelsBelow.height) el.classList.add('dp-folded')
+    label()
+    el.append(fold, body)
+  }
   el.addEventListener('click', (e) => {
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')
     if (target && el.contains(target) && !(target instanceof HTMLSelectElement)) onAction(target.dataset.action ?? '', target.dataset, target)
@@ -208,7 +240,7 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
     set(next: string) {
       if (next === html) return
       html = next
-      el.innerHTML = next
+      body.innerHTML = next
     },
     dispose: () => el.remove(),
   }

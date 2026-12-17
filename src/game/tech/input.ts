@@ -37,9 +37,13 @@ export interface Input {
   releaseAll(): void
   /** Mouse movement in CSS pixels. */
   look(dx: number, dy: number): void
+  /** Scales `look` from now on: the player's look speed, clamped to LOOK_SPEED. */
+  setLookSpeed(speed: number): void
 }
 
 const LOOK_RADIANS_PER_PIXEL = 0.0025
+/** The player's look speed, a multiple of LOOK_RADIANS_PER_PIXEL: a quarter as fast up to three times. */
+export const LOOK_SPEED = { min: 0.25, max: 3, step: 0.05, standard: 1 } as const
 const MOVE_KEYS: Record<string, readonly [number, number]> = {
   KeyW: [0, 1],
   ArrowUp: [0, 1],
@@ -81,6 +85,7 @@ export function createInput(): Input {
   let flare = false
   let interact = false
   let choose: FirstPersonInput['choose'] = null
+  let lookSpeed: number = LOOK_SPEED.standard
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
@@ -145,8 +150,11 @@ export function createInput(): Input {
       dropPresses()
     },
     look(dx, dy) {
-      yaw -= dx * LOOK_RADIANS_PER_PIXEL
-      pitch -= dy * LOOK_RADIANS_PER_PIXEL
+      yaw -= dx * LOOK_RADIANS_PER_PIXEL * lookSpeed
+      pitch -= dy * LOOK_RADIANS_PER_PIXEL * lookSpeed
+    },
+    setLookSpeed(speed) {
+      lookSpeed = Math.min(LOOK_SPEED.max, Math.max(LOOK_SPEED.min, speed))
     },
   }
 }

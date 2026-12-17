@@ -8,7 +8,7 @@ Play it at **https://dinopark.discordwell.com**. It runs in the browser with no 
 
 ## How to play
 
-Each screen has one line at the bottom that says what to do next.
+Each screen has one line at the bottom that says what to do next. A run is not saved between visits: once you have placed the visitor center, the browser asks before a reload, closing the tab or the back button ends it.
 
 ### The builder (the seed round and Series A)
 
@@ -51,16 +51,18 @@ Read the card and press its button, or Enter.
 
 | Input | What it does |
 | --- | --- |
-| Click the view | Lets the game hold the mouse. Esc gives it back; click again to carry on. |
+| Click the view | Lets the game hold the mouse; a sign says so until it does. Esc gives the mouse back and pauses the night until you click the view again. |
 | Mouse | Looks around. |
 | W A S D, or the arrow keys | Walk. |
 | Shift (held) | Sprint, for a few seconds at a time. |
 | C (held) | Crouch. |
 | Left click | Fires the rifle. |
-| E (held) | Turns on a relay (30 seconds in all; progress is kept if you let go). At the end, holds the headline's gate shut to contain it. |
+| E (held) | Turns on a relay (45 seconds in all; progress is kept if you let go). At the end, holds the headline's gate shut to contain it. |
 | F | Throws your flare where you look. A burning flare draws the big animal to it for 20 seconds. |
 | M or Tab (held) | Shows the map: relays, stations, your detail, the strongpoint, packs and animal territories. |
 | 1 or 2, or the buttons | At the strongpoint: 1 goes back to contain the park (only if your IPO passed the contain line), 2 escapes by helicopter. |
+
+On a phone or tablet the first-person half shows its own controls: a stick under the left thumb to walk (push it far to sprint), a drag on the right half of the screen to look, and Fire, Use, Flare and Map buttons. In the builder a tap places and a drag pans. A keyboard and mouse play best.
 
 Walk into a security station to refill your rifle, take its one flare, pick up anyone waiting there and save. If you die, you start again from the last station you saved at, or from the bunker door before the first.
 
@@ -68,13 +70,13 @@ Walk into a security station to refill your rifle, take its one flare, pick up a
 
 1. **The seed round.** Place the visitor center on the south edge of the site, a research lab and one starter pen (gallimimus, stegosaurus or dilophosaurus) with a viewing platform beside it. Walk into the demo pen once to find the best place to watch from, then present the demo. You are trying to show investors a thrilling first exhibit.
 2. **Demo day.** Investors rate the demo's thrill. If it is high enough you raise a Series A of about $100M; if not, you rebuild the demo and try again.
-3. **Series A.** Build the park: pens and their fences (wire, electric, or a moat and wall), the guest walk from the visitor center round the pens and back, viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The panel on the right rates thrill and fear and shows how far the park is from the $600M IPO gate. The regulation requires a security station within 500 m of every part of the walk. You also place the command bunker and a strongpoint. Inspections and errands are risky acts: they pay now and cost you in the breach. Then open the park.
+3. **Series A.** Build the park: pens and their fences (wire, electric, or a moat and wall), the guest walk from the visitor center round the pens and back, viewing platforms, feeding decks and glass tunnels on the walk, and the order guests meet them in. The panel on the right rates thrill and fear and shows how far the park is from the IPO gate. The regulation requires a security station within 500 m of every part of the walk. You also place the command bunker and a strongpoint. Inspections and errands are risky acts: they pay now and cost you in the breach. Then open the park.
 4. **Operations.** Six days. When a pen breaks out, choose stun or lethal rounds and send a team from a station. Incidents and kills lower the valuation. You may book a test ride for 10% on the valuation. Then ring the IPO bell.
-5. **The IPO.** The underwriters time a drill from your bunker. At $600M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. At $850M or more the IPO passes the contain line.
+5. **The IPO.** The underwriters time a drill from your bunker. At $355M or more the park goes public. A first miss brings a $20M bridge round, a rebuild and three more days; a second miss sells the park, and you keep no stake. At $900M or more the IPO passes the contain line. (These numbers live in `src/core/data/economy.ts`, `FUNDING`, and move as the game is tuned.)
 6. **The breach.** That night the park's headline animal breaks into the bunker. The radio roll call says who is with you and who is waiting at which station, and which of your choices sent them there. Turn on every relay at the viewing points along your walk, fetch your people from the stations, fight off the packs and keep away from the headline when you hear its call. When every relay is on, the strongpoint opens: escape by helicopter, or, past the contain line, go back and contain the park.
 7. **The ending.** A card shows the valuation, the share of the park you keep (more for containing it, less for each death, nothing if it was sold), each member's fate and what caused each death.
 
-**How long it takes.** A first run takes roughly 30 to 60 minutes: 10 to 30 minutes of building, about 5 minutes of operations (six 30-second days and the choices between them), and the breach. The scripted players finish the breach in 9 to 11 minutes of game time (`pnpm play:node`, seed 1); a person new to it takes longer. The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
+**How long it takes.** A first run takes roughly 30 to 60 minutes: 10 to 30 minutes of building, about 5 minutes of operations (six 30-second days and the choices between them), and the breach. The scripted players finish the breach in about 11 minutes of game time (`pnpm play:node careful 1`, and the same for `thrillSeeker` and `twistAware`); a person new to it takes longer. The design aims at about 115 minutes in all, with a 30 to 40 minute breach; the current build is shorter than that.
 
 ## Run it locally
 
