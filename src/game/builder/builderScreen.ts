@@ -689,7 +689,8 @@ export const mountBuilder: MountBuilder = (host) => {
         // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
         ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
         // R78: a pen nobody can see is named on the map as unseen, at every zoom.
-        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ ...scene!.animalAt(p), text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen', lift: PLAN_LOOK.labelLift })),
+        // It stands at the pen's far corner, the top of its diamond, not on the animal: riding the animal it hid the number printed on the pen's ground (round five).
+        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ x: p.x + p.span * PLAN_LOOK.unseenAt, z: p.z + p.span * PLAN_LOOK.unseenAt, text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen' })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
