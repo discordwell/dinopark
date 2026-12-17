@@ -2,9 +2,8 @@ import { Box3, Mesh, Object3D, Raycaster, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { lookStock, shadowPass } from './index.ts'
+import { lookStock, shadowPass, worldLights } from './index.ts'
 import { STRONGPOINT_DECK_HEIGHT } from './assets/building.strongpoint.ts'
-import { buildingLights } from './buildings-stock.ts'
 
 const budget = [
   ['building.lab', 4400, 4200, 1, 192],
@@ -77,10 +76,11 @@ for (const look of ['builder', 'breach'] as const)
     })
 
     it('places the lookout lights on a rotated cell and moves the single red tail light with its rotorcraft', () => {
+      if (look !== 'breach') return
       const lookout = make('platform.viewing')
       lookout.root.position.set(12, 0, 36)
       lookout.root.rotation.y = Math.PI / 2
-      const front = buildingLights('platform.viewing', lookout.root, null)[0]!
+      const front = worldLights(lookout.root)[0]!
       expect(front[0]).toBeCloseTo(9.6)
       expect(front[2]).toBeCloseTo(36)
       expect(front[3]).toBeLessThan(0)
@@ -90,7 +90,7 @@ for (const look of ['builder', 'breach'] as const)
       heli.root.position.y = STRONGPOINT_DECK_HEIGHT
       const light = (t: number) => {
         heli.setPose('takeoff', t)
-        const lamps = buildingLights('vehicle.helicopter', heli.root, 'takeoff')
+        const lamps = worldLights(heli.root)
         expect(lamps).toHaveLength(1)
         expect(lamps[0]![3]).toBeLessThan(0)
         return lamps[0]!

@@ -5,7 +5,7 @@ import { REGULATION } from '../../../core/data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../../../core/data/species.ts'
 import { getAsset } from '../../registry.ts'
 import { batchCopies, lookStock, shadowPass } from './index.ts'
-import { notice, speciesLabel } from './pens-stock.ts'
+import { notice, speciesLabel } from './index.ts'
 
 const limits = [
   ['fence.wire', 220, 1, 6],

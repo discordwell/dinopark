@@ -1,7 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, sea, tile } from '../ink.ts'
-import { banner, title } from '../plates.ts'
-import { cap } from '../buildings-stock.ts'
+import { define, Cut, gold, ink, instance, paper, sea, tile, banner, title, cap } from '../kit.ts'
 
 export default define('prop.bench', (press) => {
   const m = new Cut(press)

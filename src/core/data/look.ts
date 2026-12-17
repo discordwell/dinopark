@@ -9,9 +9,8 @@
  * The breach as the picked look prints its night (docs/art/looks/brochure.md, "Using the look in a
  * scene"), as the look panel asked: near black beyond the lamps' reach, the far distance
  * swallowed, red the only colour. The look's own stock (src/assets/looks/brochure/press.ts) is
- * handed the lamps, fog, eye light, viewport and time from here each frame (src/game/scene/night.ts);
- * the stand-in assets are lit and inked by a copy of its model with the rest of these numbers,
- * which the stock keeps in its shader, so a change to one of those is a change in both places.
+ * handed the scene overrides below each frame. The stock and patched materials share the same
+ * uniforms and shader functions (src/assets/looks/brochure/illumination.ts).
  * Colours are display values, 0 to 1.
  */
 export const NIGHT_PRINT = {
@@ -24,27 +23,12 @@ export const NIGHT_PRINT = {
   far: 34,
   /** Still scenery farther than this (metres, to its bounding sphere) is not drawn. */
   drawMetres: 34,
-  /** The fog closes radially from `near` to `far` metres into the black, where a low bank of mist (`bank` at the horizon, thinning by `sharpness` above and below `at`) is all that shows. */
-  fog: { near: 10, far: 34, bank: 0.078, sharpness: 13, at: 0.019 },
-  /** Light without a lamp: ambient plus a Lambert term toward `toward` (normalised in the shader). */
-  ambient: 0.036,
-  lambert: 0.081,
-  toward: [0.5, 0.8, -0.3],
-  /**
-   * The lamp model, per lit lamp at distance r < reach: power * (1 - r/reach)^2 / (1 + spread r^2),
-   * capped, then times wrap + (1 - wrap) Lambert. A negative power is a red safety light.
-   */
-  lamp: { slots: 16, reach: 9, spread: 0.14, cap: 2.2, wrap: 0.08 },
+  /** Optional overrides passed to the brochure's setLights. Omit fields to use the stock defaults. */
+  lighting: { print: true },
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
   power: { walkLamp: 11, stationLamp: 6 },
-  /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
-  eye: { power: 0.72, spread: 7, from: 2, by: 16 },
-  /** A lamp's glow in the air between it and the eye: strength per unit power, how fast it narrows off the ray (white, red), faded from `from` to `by` metres. */
-  glow: { strength: 0.055, white: 1.85, red: 2.9, from: 8, by: 32 },
-  /** Highlights of lamps on wet ground within `within` metres: exponent and strength. */
-  wet: { exponent: 63, strength: 0.41, within: 14 },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */
@@ -74,48 +58,11 @@ export const NIGHT_PRINT = {
   levels: 31,
 } as const
 
-/**
- * Lights an asset carries in its breach form, in the asset's own frame (metres, +Z its front) with
- * the lamp model's power: the scene lights them wherever the asset stands. Copied from the look's
- * test page (src/lookspage/brochure/main.ts) for the look's assets that do not carry their own yet
- * (the buildings carry theirs: buildingLights, src/game/scene/night.ts entityLights).
- */
-export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [number, number, number, number])[]>>> = {
-  'building.visitor-center': [
-    [-2.2, 3.2, 7.3, 5.8],
-    [4.46, 3.22, 7.31, -6],
-    [-3.79, 6.5, 6.39, 1.5],
-    [1.6, 8.21, 7.1, 2.4],
-    [-11.98, 5.6, 2.3, 9],
-    [11.98, 5.6, 2.3, 9],
-  ],
-  'gate.pen': [
-    [-3.36, 5.78, 0.87, -6],
-    [3.36, 5.78, 0.87, -6],
-    [1.89, 5.32, 1.89, 4.27],
-  ],
-}
-
-/**
- * Lights an asset carries only in one clip, in the same frame and power as ASSET_LIGHTS. The
- * console's three screens light the dome in the opening (R41: the dome lit by its console), half a
- * metre in front of them at their height; dead, they are dark. The wrecked jeep keeps a headlamp and
- * its red roof flasher.
- */
-export const CLIP_LIGHTS: Readonly<Partial<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, number])[]>>>>> = {
-  'bunker.console': { idle: [[0, 1.3, 0.5, 2]] },
-  // The wrecked jeep's surviving headlamp and its red roof flasher (src/lookspage/world/README.md, "Scene handoff").
-  'prop.jeep': {
-    wreck: [
-      [-0.674, 0.971, 2.22, 1.05],
-      [0.495, 2.111, 0.051, -2.66],
-    ],
-  },
-}
+export const relayLens = [0, 9.76, 0] as const
 
 /**
  * Lights seen through the dark (R57: darkness hides the world, never the way). Every lit lamp, a
- * station's lamp, the lights the scenery carries (ASSET_LIGHTS: a gate's red beacons, the hall's
+ * station's lamp, the lights the scenery carries (a gate's red beacons, the hall's
  * windows), a relay's lantern and the strongpoint's deck lamps show as a small hard point, drawn
  * over the printed frame (src/game/scene/points.ts) out to `reach` metres while the geometry still
  * ends at NIGHT_PRINT.far. No glow and no halo: `sizes` frame pixels by distance (the first size
@@ -150,8 +97,8 @@ export const FAR_LIGHTS = {
   white: [0.94, 1, 0.97],
   /** Points an asset shows by its clip, in its own frame (metres, +Z its front), and their kind. */
   carried: {
-    // The beacon's lantern (src/assets/markers/relay.ts): blinking red while its relay is dead, the thing to find; white once on.
-    'marker.relay': { dead: [[0, 9.76, 0, 'relayDead']], on: [[0, 9.76, 0, 'relayOn']] },
+    // The beacon's lantern (marker.relay): blinking red while its relay is dead, the thing to find; white once on.
+    'marker.relay': { dead: [[...relayLens, 'relayDead']], on: [[...relayLens, 'relayOn']] },
   },
 } as const
 

@@ -3,7 +3,7 @@ import { InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { shadowPass, lookStock } from './index.ts'
-import { flock } from './herd-stock.ts'
+import { batchPack } from './index.ts'
 
 const names = ['animal.triceratops', 'animal.stegosaurus', 'animal.gallimimus', 'animal.diplodocus'] as const
 function cost(root: Object3D) {
@@ -111,7 +111,7 @@ for (const look of ['builder', 'breach'] as const) {
     }
     it('draws eight independent runners in seven calls, including all sixteen feet', () => {
       const birds = Array.from({ length: 8 }, () => make('animal.gallimimus'))
-      const group = flock(birds)
+      const group = batchPack(birds)
       birds.forEach((b, i) => {
         b.root.position.x = i * 1.58
         b.root.rotation.y = i * 0.27

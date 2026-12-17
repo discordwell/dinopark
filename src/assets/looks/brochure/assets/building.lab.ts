@@ -1,5 +1,5 @@
-import { define } from '../definition.ts'
 import {
+  define,
   Cut,
   type V,
   PI,
@@ -14,9 +14,15 @@ import {
   red,
   tile,
   instance,
-} from '../ink.ts'
-import { course, light, type, spill, pennant } from '../buildings-stock.ts'
-import { banner, cracks, stripe } from '../plates.ts'
+  course,
+  light,
+  lettering,
+  spill,
+  pennant,
+  banner,
+  cracks,
+  stripe,
+} from '../kit.ts'
 
 // Twin, egg-shaped skylights over the nursery galleries. One of the smaller
 // incubators below has been pushed right through the glass onto the walk.
@@ -176,7 +182,7 @@ export default define('building.lab', (press) => {
         m.box(glass, s * 1.17, 1.91, 8.31, 2.28, 3.51, 0.11)
         m.label(stripe, s * 1.17, 1.31, 8.38, 2.22, 0.29)
       }
-      type(m, 'KEEPER', 0, 4.61, 8.11, 4.3, 0.65)
+      lettering(m, 'KEEPER', 0, 4.61, 8.11, 4.3, 0.65)
       light(m, [0, 3.87, 8.34], 2.3, 0.13)
     })
   })
@@ -187,7 +193,7 @@ export default define('building.lab', (press) => {
       m.box(i === 1 ? gold : paper, x, h / 2, 6.43, 0.55, h, 1.76)
       m.box(sea, x, h, 6.43, 0.56, 0.21, 1.83)
     }
-    m.label(banner, s * 4.13, 2.1, 7.34, 1.32, 2.2, true)
+    m.label(banner, s * 4.13, 2.1, 7.34, 1.32, 2.2, true, true)
     m.box(ink, s * 1.62, 1.99, 6.68, 3.26, 3.81, 0.2)
     m.box(paper, s * 1.66, 1.97, 6.87, 0.14, 3.56, 0.19)
     for (let i = 0; i < 2; i++) {
@@ -210,8 +216,8 @@ export default define('building.lab', (press) => {
   m.surface = tile.enamelRed
   m.panel(red, 0, 6.26, 7.24, 6.51, 3.13)
   m.surface = tile.leaflet
-  type(m, 'LAB', 0, 6.26, 7.26, 5.81, 2.28)
-  type(m, 'HATCHERY', 0, 4.11, 9.68, 6.49, 0.65)
+  lettering(m, 'LAB', 0, 6.26, 7.26, 5.81, 2.28)
+  lettering(m, 'HATCHERY', 0, 4.11, 9.68, 6.49, 0.65)
   m.surface = tile.enamel
   if (m.night) {
     m.at([5.96, 0.08, 8.61], 0.26, () => {
@@ -240,4 +246,9 @@ export default define('building.lab', (press) => {
     }
   })
   return instance(m.finish())
-})
+}, () => [
+  [-3.28, 3.38, 8.66, 6.4],
+  [3.28, 3.39, 8.66, -7],
+  [6.71, 0.56, 9.18, -1.9],
+  [6, 1.08, 9.34, 0.87],
+])

@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, cream, ink, instance, paper, PI, tile } from '../ink.ts'
-import { arrow, banner } from '../plates.ts'
+import { define, Cut, cream, ink, instance, paper, PI, tile, arrow, banner } from '../kit.ts'
 
 function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold: number) {
   m.at(
@@ -30,6 +28,8 @@ export default define('ground.path', (press, variant) => {
   const y = 0
   function paving(x: number, z: number, w: number, d: number, color?: string) {
     m.surface = color ? tile.enamel : tile.walk
+    if (m.night && color) m.surface = tile.kerb
+    if (m.night && !mask) m.surface = tile.paving
     m.quad(color ?? paper, [x - w, y, z + d], [x + w, y, z + d], [x + w, y, z - d], [x - w, y, z - d])
   }
   if (!mask) paving(0, 0, 12, 12)

@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, instance, orange } from '../ink.ts'
-import { fronds } from '../fronds.ts'
+import { define, Cut, gold, instance, orange, fronds } from '../kit.ts'
 
 export default define('plant.areca', (press, variant) => {
   const m = new Cut(press)

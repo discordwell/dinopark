@@ -1,13 +1,11 @@
-import { define } from '../definition.ts'
-import { Cut, instance, mint, paper, random } from '../ink.ts'
-import { contour, fill, riverInk } from '../world-stock.ts'
+import { define, Cut, instance, mint, paper, random, contour, fill, tile } from '../kit.ts'
 
 // Low bits match ground.path (N=1, E=2, S=4, W=8). Higher bits vary the current.
 export default define('ground.water', (press, variant) => {
   const m = new Cut(press),
     r = random(7184 + (variant >>> 4))
   const night = m.night
-  const { water, bank } = riverInk(m)
+  const water = night ? tile.water : tile.enamel, bank = night ? tile.bank : tile.enamel
   contour(m, variant & 15, (section, side) => {
     const edge = section(0, 0),
       foam = section(0.7, 0),

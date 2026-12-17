@@ -3,8 +3,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
-import { buildingLights } from '../../assets/looks/brochure/buildings-stock.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
 import { names, views, type Subject } from './views.ts'
 
 const params = new URLSearchParams(location.search)
@@ -69,12 +68,14 @@ function picture(look: Look) {
     if (name === 'person.guest') people.push(asset)
     else if (name === 'prop.flare' || name === 'animal.apex') moving.push({ asset, clip })
     else still.push({ asset, key: name + '#' + variant + '#' + clip })
-    if (night) lamps.push(...buildingLights(name, root, clip))
+    if (night && (name.startsWith('building.') || name.startsWith('platform.') ||
+        name === 'station.security' || name === 'prop.jeep' || name === 'tunnel.keeper'))
+      lamps.push(...worldLights(root))
     return root
   }
   function lamp(x: number, z: number, on = true) {
-    place('prop.lamp', x, z, PI / 4, 0, 1, 0, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, PI / 4, 0, 1, 0, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function tree(x: number, z: number, i: number, size = 1) {
     place(i % 4 === 0 ? 'plant.areca' : 'plant.sea-almond', x, z, i * 1.15, i % 3, size)
@@ -168,9 +169,6 @@ function picture(look: Look) {
   }
   function jeep(x: number, z: number, scale = 1) {
     place('prop.jeep', x, z, 0, 0, scale, 0.029, night ? 'wreck' : 'idle')
-    if (night) {
-      lamps.push([x - 0.674, 1, z + 2.22, 1.05], [x + 0.495, 2.14, z + 0.051, -2.66])
-    }
   }
   function rubble(x: number, z: number) {
     place('prop.debris', x, z, 0, 0, 1, 0.024)
@@ -180,7 +178,6 @@ function picture(look: Look) {
     for (let j = 0; j < count; j++) {
       const u = x + 8 * j
       place('tunnel.keeper', u, z, 0, j % 3, 1, night ? 0 : -1)
-      if (night) lamps.push([u, 2.5, z, 3.32])
     }
   }
   const stationScale = (24 * PLAN_LOOK.buildingFill * 0.8) / assetSpec('station.security').size[0]
@@ -361,8 +358,8 @@ function picture(look: Look) {
       lamp(-4, -11.86)
       lamp(11, -11.87)
       if (night) {
-        place('gate.pen', 4.34, -12.3, 0, 7, 1, 0, 'open')
-        lamps.push([0.98, 5.78, -11.43, -6], [7.7, 5.78, -11.43, -6])
+        const gate = place('gate.pen', 4.34, -12.3, 0, 7, 1, 0, 'open')
+        lamps.push(...worldLights(gate).slice(0, 2))
       }
     }
     guests(0, 24, 28)
@@ -399,8 +396,11 @@ function picture(look: Look) {
       bed(-6, -2.96, 9)
     }
     if (subject === 'prop.flare') {
-      place('prop.flare', 0, 0, 0, 0, 1, 0.021, 'burn')
-      if (night) lamps.push([0, 1, 0, -6])
+      const flare = place('prop.flare', 0, 0, 0, 0, 1, 0.021, 'burn')
+      for (const light of worldLights(flare)) {
+        light[1] -= flare.position.y // The proof meters the pool from grade.
+        lamps.push(light)
+      }
     }
     if (subject === 'prop.carcass') {
       place('prop.carcass', 0, 0, -0.26, 0, 1, 0.032)
@@ -582,9 +582,7 @@ function picture(look: Look) {
     shop.setLights({
       sun: [-0.49, 0.55, 0.71],
       time: t,
-      eye: 0.72,
       lamps,
-      fog: [10, 34],
       viewport: [size.x, size.y],
     })
     renderer.info.autoReset = false

@@ -1,7 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, gold, ink, instance, paper, red, sea } from '../ink.ts'
-import { reserve } from '../plates.ts'
-import { notice, typeset } from '../pens-stock.ts'
+import { define, Cut, gold, ink, instance, paper, red, sea, reserve, notice, typeset } from '../kit.ts'
 
 export default define('prop.sign.regulation', (press) => {
   const m = new Cut(press)

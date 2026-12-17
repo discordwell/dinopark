@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { Cut, instance, random } from '../ink.ts'
-import { contour, fill } from '../world-stock.ts'
+import { define, Cut, instance, random, contour, fill } from '../kit.ts'
 
 export default define('ground.ridge', (press, variant) => {
   const m = new Cut(press),

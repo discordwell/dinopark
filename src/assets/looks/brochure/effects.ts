@@ -1,3 +1,4 @@
+import { refresh } from './batches.ts'
 import * as T from 'three'
 import { Cut, arc, instance, type V } from './ink.ts'
 
@@ -29,9 +30,7 @@ export function flecks(cut: Cut, count: number, move: (part: T.Object3D, i: numb
       part.updateMatrix()
       mesh.setMatrixAt(i, part.matrix)
     }
-    mesh.instanceMatrix.needsUpdate = true
-    mesh.boundingBox = null
-    mesh.computeBoundingSphere()
+    refresh(mesh)
   }
   return { mesh, pose }
 }

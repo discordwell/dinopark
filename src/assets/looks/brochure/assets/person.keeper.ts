@@ -1,6 +1,4 @@
-import { define } from '../definition.ts'
-import { cream, gold, ink, paper, red, sea } from '../ink.ts'
-import { sides, staff } from '../pack-stock.ts'
+import { define, cream, gold, ink, paper, red, sea, sides, staff } from '../kit.ts'
 
 export default define('person.keeper', (press) =>
   staff(press, {
