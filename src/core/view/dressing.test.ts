@@ -1,0 +1,76 @@
+/**
+ * The dressed level (src/core/view/dressing.ts): the walk drawn as a path inside its cells, rails
+ * only where it faces a pen, nothing growing on the paving, and the same dressing every time.
+ */
+import { describe, expect, test } from 'vitest'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { BreachLevel, CellKind } from '../../contract/level.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { DRESSING } from '../data/look.ts'
+import { SITE } from '../data/scale.ts'
+import { cellX, cellY } from '../ids.ts'
+import { corridorLevel } from '../../testing/levels.ts'
+import { buildPark, cell, PLANS } from '../../testing/parks.ts'
+import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
+
+const base = corridorLevel()
+const walk = [6, 7, 8, 9, 11, 12, 13, 14].map((x) => cell(x, 10))
+const park = { ...buildPark(PLANS.THRILL_SEEKER), walk, views: [] }
+// The corridor's pen reaches down to row 9 here, so cells 8 to 12 of the walk face it.
+const grid: CellKind[] = base.grid.map((k, i) => (Math.floor(i / SITE.width) === 9 && i % SITE.width >= 8 && i % SITE.width <= 12 ? 'emptyPen' : k))
+const level: BreachLevel = { ...base, grid }
+const m = level.cellWorldMetres
+
+const centre = (c: SiteCell) => ({ x: (cellX(c) + 0.5) * m, z: (cellY(c) + 0.5) * m })
+/** Whether (x, z) is inside a paving strip's rectangle. */
+function onStrip(e: EntityView, x: number, z: number): boolean {
+  const across = (e.length ?? 0) / 2
+  const along = (e.scale * 24) / 2
+  const turned = Math.abs(Math.sin(e.facing)) > 0.5
+  const dx = Math.abs(x - e.at.x)
+  const dz = Math.abs(z - e.at.z)
+  return turned ? dx <= along && dz <= across : dx <= across && dz <= along
+}
+
+describe('the dressed level', () => {
+  const dressed = dressLevel(level, park)
+  const strips = dressed.filter((e) => e.key.startsWith('pave:'))
+
+  test('the same level is dressed the same way, every key once', () => {
+    expect(dressLevel(level, park)).toEqual(dressed)
+    const keys = dressed.map((e) => e.key)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  test('the walk is a path narrower than its cells: paving at each walk cell centre, none a cell edge away from it', () => {
+    for (const c of walk) {
+      const { x, z } = centre(c)
+      expect(strips.some((s) => onStrip(s, x, z))).toBe(true)
+      expect(strips.some((s) => onStrip(s, x, z - m / 2 + 1))).toBe(false)
+    }
+    for (const s of strips.filter((e) => e.asset === 'ground.path' && !e.key.startsWith('pave:square'))) expect(s.length).toBe(DRESSING.walkWidth)
+  })
+
+  test('nothing grows on the paving, and lamps stand beside it', () => {
+    const layout = pavedLayout(level, park)
+    for (const p of dressed.filter((e) => e.asset.startsWith('plant.'))) {
+      expect(strips.some((s) => onStrip(s, p.at.x, p.at.z)), p.key).toBe(false)
+    }
+    for (const c of walk) {
+      const lamp = lampSpot(layout, c, m)
+      expect(strips.some((s) => onStrip(s, lamp.x, lamp.z))).toBe(false)
+      expect(Math.hypot(lamp.x - centre(c).x, lamp.z - centre(c).z)).toBeLessThan(DRESSING.walkWidth)
+    }
+  })
+
+  test('guest rails stand only where the walk faces a pen', () => {
+    const rails = dressed.filter((e) => e.asset === 'fence.light')
+    expect(rails.length).toBeGreaterThan(0)
+    for (const r of rails) {
+      // North of the walk, beside the cells that face the pen.
+      expect(r.at.z).toBeLessThan(10.5 * m)
+      expect(r.at.x).toBeGreaterThanOrEqual(8 * m)
+      expect(r.at.x).toBeLessThanOrEqual(13 * m)
+    }
+  })
+})

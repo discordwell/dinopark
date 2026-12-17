@@ -7,6 +7,7 @@ import { getAsset, isPlaceholder } from '../../assets/registry.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { createInstancedScenery, INSTANCED, type InstancedScenery } from './instanced.ts'
 
 export interface EntityLayer {
   /** Adds, moves, poses and removes instances so the layer shows exactly `entities`. */
@@ -21,6 +22,8 @@ export interface EntityLayerOptions {
    * stretching one. For still scenery, where hundreds of tiles, trees and bays repeat a few assets.
    */
   shareStill?: boolean
+  /** Called once on each new instance (or shared template) before it is shown, with its asset name. */
+  prepare?: (root: Object3D, asset: string) => void
 }
 
 interface Entry {
@@ -32,20 +35,32 @@ interface Entry {
   readonly laid: boolean
 }
 
-export function createEntityLayer(parent: Object3D, { shareStill = false }: EntityLayerOptions = {}): EntityLayer {
+export function createEntityLayer(parent: Object3D, { shareStill = false, prepare }: EntityLayerOptions = {}): EntityLayer {
   const live = new Map<string, Entry>()
   const templates = new Map<string, AssetInstance>()
+  let instanced: { readonly keys: string; readonly scenery: InstancedScenery } | null = null
+
+  const templateOf = (e: EntityView): AssetInstance => {
+    const variant = e.variant ?? 0
+    const shared = `${e.asset}#${variant}`
+    let template = templates.get(shared)
+    if (!template) {
+      template = getAsset(e.asset, assetSpec(e.asset).size, variant)
+      prepare?.(template.root, e.asset)
+      templates.set(shared, template)
+    }
+    return template
+  }
 
   const make = (e: EntityView): Entry => {
     const spec = assetSpec(e.asset)
     const variant = e.variant ?? 0
-    if (!shareStill || e.clip !== null) return { asset: e.asset, variant, length: e.length, instance: seeThrough(e, getAsset(e.asset, spec.size, variant)), laid: false }
-    const shared = `${e.asset}#${variant}`
-    let template = templates.get(shared)
-    if (!template) {
-      template = getAsset(e.asset, spec.size, variant)
-      templates.set(shared, template)
+    if (!shareStill || e.clip !== null) {
+      const instance = seeThrough(e, getAsset(e.asset, spec.size, variant))
+      prepare?.(instance.root, e.asset)
+      return { asset: e.asset, variant, length: e.length, instance, laid: false }
     }
+    const template = templateOf(e)
     const still = (root: Object3D): AssetInstance => ({ root, clips: [], setPose() {}, clipLength: () => 0, dispose() {} })
     if (spec.pivot !== 'span' || e.length === null) return { asset: e.asset, variant, length: e.length, instance: still(template.root.clone()), laid: false }
     const bays = Math.max(1, Math.round(e.length / spec.size[0]))
@@ -67,7 +82,15 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
     live.delete(key)
   }
   return {
-    sync(entities) {
+    sync(all) {
+      // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
+      const repeated = shareStill ? all.filter((e) => e.clip === null && INSTANCED.has(e.asset)) : []
+      const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !INSTANCED.has(e.asset)) : all
+      const keys = repeated.map((e) => e.key).join('|')
+      if (instanced?.keys !== keys) {
+        instanced?.scenery.dispose()
+        instanced = repeated.length > 0 ? { keys, scenery: createInstancedScenery(parent, repeated, templateOf) } : null
+      }
       const seen = new Set<string>()
       for (const e of entities) {
         seen.add(e.key)
@@ -78,10 +101,12 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
         }
         if (!entry) {
           entry = make(e)
+          entry.instance.root.name = e.asset
           live.set(e.key, entry)
           parent.add(entry.instance.root)
         }
         const { root } = entry.instance
+        root.userData.clip = e.clip
         root.position.set(e.at.x, e.at.y, e.at.z)
         root.rotation.set(0, e.facing, 0)
         const along = entry.laid ? e.scale : e.length === null ? e.scale : e.length / assetSpec(e.asset).size[0]
@@ -97,6 +122,8 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
     },
     dispose() {
       for (const key of [...live.keys()]) remove(key)
+      instanced?.scenery.dispose()
+      instanced = null
       for (const template of templates.values()) template.dispose()
       templates.clear()
     },

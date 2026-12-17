@@ -23,6 +23,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
+import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { soundsFor } from './sounds.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -59,6 +60,14 @@ export const LOOK = {
   radioHeight: 1,
   /** Height of a burning flare's light, metres. */
   flareLightHeight: 1,
+  /** Seconds the hands show a flare's throw (fp.hands' throw clip). */
+  throwSeconds: 0.93,
+  /** Metres from a station's side to its ammunition locker. */
+  lockerBeside: 0.9,
+  /** Height of the strongpoint's flight deck (building.strongpoint exports STRONGPOINT_DECK_HEIGHT = 8.01). */
+  strongpointDeck: 8.01,
+  /** A feeding pack's carcass lies this far from its cell centre, metres. */
+  carcassOffset: 3,
 } as const
 
 // ---------------------------------------------------------------- small builders
@@ -239,24 +248,25 @@ interface WalkLamp {
 }
 const lampMemo = new WeakMap<BreachLevel, readonly WalkLamp[]>()
 
-function walkLamps(level: BreachLevel): readonly WalkLamp[] {
+function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   const memo = lampMemo.get(level)
   if (memo) return memo
   const m = level.cellWorldMetres
   const lampTop = assetSpec('prop.lamp').size[1]
+  const layout = pavedLayout(level, park)
   const lamps: WalkLamp[] = []
-  level.grid.forEach((kind, i) => {
-    const cell = i as SiteCell
-    if (kind !== 'path' || (cellX(cell) + cellY(cell)) % LOOK.lampEvery !== 0) return
+  for (const [cell, kind] of layout.kind) {
+    // A lamp beside every walk cell; a service road's every other.
+    if (kind === 'square' || (kind === 'road' && (cellX(cell) + cellY(cell)) % LOOK.lampEvery !== 0)) continue
     let relay: RelayId | null = null
     let best = Infinity
     for (const r of level.relays) {
       const d = chebyshev(cell, r.cell)
       if (d < best) [relay, best] = [r.id, d]
     }
-    const c = centreOf(cell, m)
-    lamps.push({ key: `lamp:${cell}`, at: v3(c.x + LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay, colour: LOOK.lampColour })
-  })
+    const at = lampSpot(layout, cell, m)
+    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour })
+  }
   for (const s of level.stations) {
     const c = centreOf(s.cell, m)
     lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: null, colour: LOOK.stationLampColour })
@@ -279,32 +289,24 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
 export function breachScenery(level: BreachLevel, park: ParkState): SceneryView {
   const m = level.cellWorldMetres
   const out: EntityView[] = [siteGround(m)]
-  const walk = new Set(park.walk)
-  const trunks = new Map<SiteCell, Vec2[]>()
   for (const c of level.geometry.colliders) {
     if (c.shape.kind === 'box' && (c.id.startsWith('prop.jeep:') || c.id.startsWith('prop.crate:'))) {
       const { min, max } = c.shape
-      out.push(entity(c.id, c.id.startsWith('prop.jeep:') ? 'prop.jeep' : 'prop.crate', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2)))
+      const jeep = c.id.startsWith('prop.jeep:')
+      // A jeep in the breach is a wreck (the clean carrier is the console's by day).
+      out.push(entity(c.id, jeep ? 'prop.jeep' : 'prop.crate', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2), jeep ? { clip: 'wreck' } : {}))
     }
-    if (c.shape.kind !== 'circle') continue
-    const cell = cellAt(Math.floor(c.shape.center.x / m), Math.floor(c.shape.center.z / m))
-    if (cell !== null && level.grid[cell] === 'forest') trunks.set(cell, [...(trunks.get(cell) ?? []), c.shape.center])
   }
-
-  level.grid.forEach((kind, i) => {
-    const cell = i as SiteCell
-    const at = on(centreOf(cell, m))
-    const terrain = park.terrain[cell]
-    const tile = (asset: AssetName) => out.push(entity(`tile:${cell}`, asset, at, { length: m, scale: m / assetSpec(asset).size[2] }))
-    if (kind === 'path' || kind === 'station' || kind === 'strongpoint' || kind === 'bunker') tile(walk.has(cell) || kind !== 'path' ? 'ground.path' : 'ground.service-road')
-    else if (terrain === 'water') tile('ground.water')
-    else if (kind === 'forest') {
-      tile('ground.forest')
-      out.push(...treesIn(cell, m, level.seed, trunks.get(cell) ?? []))
+  out.push(...dressLevel(level, park))
+  // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
+  for (const p of level.packs) {
+    if (p.behaviour !== 'feeding') continue
+    const c = centreOf(p.cell, m)
+    out.push(entity(`carcass:${p.id}`, 'prop.carcass', v3(c.x + LOOK.carcassOffset, 0, c.z), { facing: p.id * 1.3 }))
+    if (p.cause.kind === 'feeding' && p.cause.site !== 'crowd') {
+      out.push(entity(`keeper:${p.id}`, 'person.keeper', v3(c.x + LOOK.carcassOffset + 2, 0, c.z + 1), { facing: p.id * 2.1, clip: 'death', clipTime: 60 }))
     }
-    // A ridge cell stays meadow: the walked world is flat (the player's eye never rises), and a
-    // 6 m ground.ridge tile would bury the player walking over it.
-  })
+  }
 
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
@@ -481,14 +483,18 @@ const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set<BreachEvent['kind']>([
 const sounds = (events: readonly GameEvent[]): SoundCue[] => (events.length === 0 ? [] : soundsFor(events))
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
-function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean): EntityView[] {
+function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }): EntityView[] {
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
   const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
-  const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (fire ?? gait)
+  const throwing = flare.thrownAgo !== null ? { clip: 'throw' as ClipName, clipTime: flare.thrownAgo } : null
+  const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (throwing ?? fire ?? gait)
   const out = [entity('held:hands', 'fp.hands', v3(0, 0, 0), hands)]
   if (rifle) out.push(entity('held:rifle', 'fp.rifle', v3(0, 0, 0), fire ?? gait))
+  // The flare rides in the left hand while one is carried, and leaves it in the throw.
+  if (throwing) out.push(entity('held:flare', 'fp.flare', v3(0, 0, 0), throwing))
+  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', v3(0, 0, 0), { clip: 'idle', clipTime: gait.clipTime }))
   return out
 }
 
@@ -548,7 +554,8 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
   const allOn = level.relays.length > 0 && level.relays.every((_, i) => b.relaysOn[i])
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
   if (b.ending?.kind === 'escape') {
-    entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m)), { clip: 'takeoff', clipTime: 0 }))
+    // On the strongpoint's flight deck, not inside its walls.
+    entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), { clip: 'takeoff', clipTime: 0 }))
   }
 
   const glowHeight = assetSpec('fx.flare-glow').size[1] / 2
@@ -586,9 +593,20 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
 
   const cooldownSeconds = b.player.cooldown / TICK_HZ
   const firing = b.player.cooldown > 0 ? AMMO.fireSeconds - cooldownSeconds : null
-  entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true))
+  // The newest flare's burn time is the time since it was thrown; the throw shows for the hands' clip length.
+  const newest = b.activeFlares.reduce((least, f) => Math.min(least, FLARE.burnSeconds - f.secondsLeft), Infinity)
+  const thrownAgo = newest < LOOK.throwSeconds ? newest : null
+  entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true, { carried: b.flares > 0, thrownAgo }))
 
-  const lamps: LampView[] = walkLamps(level).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
+  // The ammunition locker beside each station stands open while you are in its reach.
+  for (const st of level.stations) {
+    const c = centreOf(st.cell, m)
+    const [w] = assetSpec('station.security').size
+    const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
+  }
+
+  const lamps: LampView[] = walkLamps(level, park).map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
 
