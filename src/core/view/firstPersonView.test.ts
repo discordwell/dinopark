@@ -89,11 +89,22 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ phase: 'atStrongpoint' }, sold), []).hud.prompt?.options).toEqual(['escape'])
   })
 
-  test('the map marks relays, stations with who waits there, packs, the strongpoint and you', () => {
-    const map = breachView(act, []).hud.map ?? []
-    expect(map.find((m) => m.kind === 'station')?.label).toBe('Station: Dana')
-    expect(map.filter((m) => m.kind === 'relay')).toHaveLength(1)
-    expect(map.some((m) => m.kind === 'pack') && map.some((m) => m.kind === 'strongpoint') && map.some((m) => m.kind === 'player')).toBe(true)
+  test('the map marks relays by number, stations with who waits there and their flare, packs, the strongpoint and you', () => {
+    const map = breachView(act, []).hud.map
+    expect(map).not.toBeNull()
+    const markers = map?.markers ?? []
+    expect(markers.find((m) => m.kind === 'station')).toMatchObject({ label: 'Dana', flare: true })
+    expect(markers.filter((m) => m.kind === 'relay').map((m) => m.label)).toEqual(['1'])
+    expect(markers.some((m) => m.kind === 'pack') && markers.some((m) => m.kind === 'strongpoint') && markers.some((m) => m.kind === 'player')).toBe(true)
+    const station = level.stations[0]!.cell
+    expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
+  })
+
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named', () => {
+    const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
+    expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
+    expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
+    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => SPECIES[p.species].name).sort())
   })
 })
 

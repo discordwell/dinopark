@@ -3,14 +3,13 @@
  * flares, relays, the objective, the prompt, the headline's tell (R13), captions, the roll call
  * (R5) and the map while M or Tab is held.
  */
-import type { FirstPersonView, HudView, MapMarker } from '../../contract/view.ts'
-import { SITE } from '../../core/data/scale.ts'
+import type { FirstPersonView, HudView } from '../../contract/view.ts'
+import { drawMap } from './map.ts'
 import type { ScreenHost } from '../screens.ts'
 
 /** Seconds a caption stays after the frame that raised it. */
 const CAPTION_SECONDS = 2.5
 const MAP_KEYS = ['KeyM', 'Tab']
-const MAP_CELL_PX = 22
 
 const CSS = `
 .fp-hud{position:absolute;inset:0;pointer-events:none;font:15px/1.35 ui-sans-serif,system-ui,sans-serif;color:#e8eef0;text-shadow:0 1px 2px #000}
@@ -35,7 +34,8 @@ const CSS = `
 .fp-hud .near{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(170,0,0,.55);animation:fp-pulse 1.1s ease-in-out infinite}
 .fp-hud .near span{position:absolute;top:14%;width:100%;text-align:center;font-size:18px;letter-spacing:.2em;text-transform:uppercase;color:#ffb3a8}
 @keyframes fp-pulse{50%{opacity:.55}}
-.fp-hud .map{left:50%;top:50%;transform:translate(-50%,-50%);padding:10px}
+.fp-hud .map{left:50%;top:12px;transform:translateX(-50%);padding:6px;line-height:0}
+.fp-hud .map canvas{display:block;max-width:calc(100vw - 44px);max-height:calc(100vh - 130px);width:auto;height:auto}
 .fp-hud [hidden]{display:none!important}
 `
 
@@ -163,44 +163,3 @@ const STATE_WORDS: Readonly<Record<HudView['detail'][number]['state'], string>> 
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
-
-const MARKER_STYLE: Readonly<Record<MapMarker['kind'], { colour: string; size: number }>> = {
-  territory: { colour: 'rgba(255,170,40,.28)', size: 1 },
-  tunnel: { colour: '#8fd0ff', size: 0.35 },
-  pack: { colour: '#ff6a5a', size: 0.3 },
-  relay: { colour: '#9aa3a8', size: 0.4 },
-  relayOn: { colour: '#ffe27a', size: 0.4 },
-  station: { colour: '#5fc8ff', size: 0.5 },
-  member: { colour: '#ffd27a', size: 0.2 },
-  strongpoint: { colour: '#b6ff8a', size: 0.6 },
-  player: { colour: '#ffffff', size: 0.3 },
-}
-
-function drawMap(canvas: HTMLCanvasElement, markers: readonly MapMarker[]) {
-  const w = SITE.width * MAP_CELL_PX
-  const h = SITE.height * MAP_CELL_PX
-  if (canvas.width !== w) [canvas.width, canvas.height] = [w, h]
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.fillStyle = '#0c171c'
-  ctx.fillRect(0, 0, w, h)
-  ctx.strokeStyle = 'rgba(255,255,255,.05)'
-  for (let x = 0; x <= SITE.width; x++) ctx.strokeRect(x * MAP_CELL_PX, 0, 0, h)
-  for (let y = 0; y <= SITE.height; y++) ctx.strokeRect(0, y * MAP_CELL_PX, w, 0)
-  ctx.font = '11px sans-serif'
-  for (const m of markers) {
-    const style = MARKER_STYLE[m.kind]
-    const s = style.size * MAP_CELL_PX
-    ctx.fillStyle = style.colour
-    if (m.kind === 'territory') ctx.fillRect((m.x - 0.5) * MAP_CELL_PX, (m.y - 0.5) * MAP_CELL_PX, s, s)
-    else {
-      ctx.beginPath()
-      ctx.arc(m.x * MAP_CELL_PX, m.y * MAP_CELL_PX, s / 2, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    if (m.label && m.kind !== 'member' && m.kind !== 'territory') {
-      ctx.fillStyle = '#dde'
-      ctx.fillText(m.label, m.x * MAP_CELL_PX + s / 2 + 3, m.y * MAP_CELL_PX + 4)
-    }
-  }
-}
