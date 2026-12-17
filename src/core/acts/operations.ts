@@ -115,7 +115,7 @@ function dispatch(act: OperationsAct, id: Alarm['id'], station: SiteCell, rounds
   if (out.some((t) => t.station === station)) return { ok: false, refusal: { code: 'stationBusy', station } }
   const route = teamRoute(act.park, station, alarm.pen) ?? [station, gateCell(act.park, alarm.pen)]
   const unavailable = [...injuredMembers(act.park), ...out.flatMap((t) => (t.member === null ? [] : [t.member]))]
-  const team: Team = { station, rounds, member: stunMember(act.park, alarm.pen, rounds, unavailable), route, progressCells: 0 }
+  const team: Team = { station, rounds, member: stunMember(act.park, alarm.pen, rounds, unavailable, station), route, progressCells: 0 }
   events.push({ kind: 'dispatched', alarm: id, station, rounds })
   const alarms = act.ops.alarms.map((a) => (a.id === id ? { ...a, state: { phase: 'responding' as const, team } } : a))
   return { ok: true, act: withOps(act, { alarms }) }

@@ -7,6 +7,7 @@ import type { OperationsAct } from '../../contract/game.ts'
 import type { OpenPark } from '../../contract/park.ts'
 import { LOOSE_RISK } from '../data/advisor.ts'
 import { STUN } from '../data/operations.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { alarmId, cellX, cellY, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
@@ -38,6 +39,23 @@ describe('R70: a small breakout is seen', () => {
       if (!alarm) continue
       const inside = penCells(pen).some((c) => alarm.x >= cellX(c) && alarm.x < cellX(c) + 1 && alarm.y >= cellY(c) && alarm.y < cellY(c) + 1)
       expect(inside, `${pen.species} drawn loose inside its pen`).toBe(false)
+    }
+  })
+
+  it('the loose animal is drawn where the console says it is, and a killed one is gone from its pen', () => {
+    // First-timer, 2026-12-17: "Dilophosaurus loose" with the animal standing in its pen, and the
+    // same animal back in the pen after a lethal round.
+    for (const pen of thrill.pens) {
+      const view = consoleView(looseAt(pen), [])
+      const alarm = view.alarms[0]!
+      const drawn = view.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:animal`))
+      expect(drawn.map((e) => e.key)).toEqual([`pen:${pen.id}:animal:loose`])
+      expect(drawn[0]?.at.x).toBeCloseTo(alarm.x * CELL_WORLD_METRES)
+      expect(drawn[0]?.at.z).toBeCloseTo(alarm.y * CELL_WORLD_METRES)
+      const act = looseAt(pen)
+      const after: OperationsAct = { ...act, ops: { ...act.ops, alarms: [], replacing: [pen.id] } }
+      expect(consoleView(after, []).entities.some((e) => e.key.startsWith(`pen:${pen.id}:animal`))).toBe(false)
+      expect(consoleView({ ...after, ops: { ...after.ops, replacing: [] } }, []).entities.some((e) => e.key === `pen:${pen.id}:animal`)).toBe(true)
     }
   })
 
