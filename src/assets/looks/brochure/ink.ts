@@ -122,7 +122,7 @@ export class Cut {
   label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false, bothSides = false) {
     const prev = this.surface
     const first = this.c.length
-    this.surface = ad ? tile.ad : tile.print
+    this.surface = this.night && prev === tile.number ? tile.number : ad ? tile.ad : tile.print
     this.quad(
       '#ffffff',
       [x - w / 2, y - h / 2, z],
