@@ -156,8 +156,8 @@ function showAsset() {
     const azimuth = MathUtils.degToRad(stop.azimuth)
     if (night && !animal) {
       target.set(0, height * .43, 0)
-      const bearing = .48
-      camera.position.set(Math.sin(bearing)*20,1.7,Math.cos(bearing)*20 + depth*.5)
+      const bearing = .48, range = query.get('range') === '30' ? 30 : 20
+      camera.position.set(Math.sin(bearing)*range,1.7,Math.cos(bearing)*range + depth*.5)
       camera.fov = MathUtils.clamp(MathUtils.radToDeg(2*Math.atan(Math.max(width/camera.aspect,height,depth*.45)*.62/20)),28,80)
       camera.updateProjectionMatrix()
     } else if (night) {
