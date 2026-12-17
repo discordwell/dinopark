@@ -143,6 +143,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   for (const s of park.stations) {
     const w = cellCentreWorld(s, M)
     out.push(entity(`station:${s}`, 'station.security', v3(w.x, 0, w.z), { tint }))
+    out.push(entity(`jeep:${s}`, 'prop.jeep', v3(w.x - .28 * M, 0, w.z), { tint }))
   }
 
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {

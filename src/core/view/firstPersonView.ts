@@ -273,6 +273,10 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
   const walk = new Set(park.walk)
   const trunks = new Map<SiteCell, Vec2[]>()
   for (const c of level.geometry.colliders) {
+    if (c.shape.kind === 'box' && c.id.startsWith('prop.jeep:')) {
+      const { min, max } = c.shape
+      out.push(entity(c.id, 'prop.jeep', v3((min.x + max.x) / 2, 0, (min.z + max.z) / 2)))
+    }
     if (c.shape.kind !== 'circle') continue
     const cell = cellAt(Math.floor(c.shape.center.x / m), Math.floor(c.shape.center.z / m))
     if (cell !== null && level.grid[cell] === 'forest') trunks.set(cell, [...(trunks.get(cell) ?? []), c.shape.center])
