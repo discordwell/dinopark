@@ -114,12 +114,18 @@ export const PLAN_LOOK = {
   /**
    * The site's verge (art/ingame, brochure.md "Outside ring"): the paved approach from the verge's
    * opening to the visitor center, `approachWidth` metres wide and as deep as a cell less the hall's
-   * depth (`hallDepthPerScale` metres at its scale), just above the meadow. The way in goes on out
-   * through the opening as a road `roadCells` cells long into the country, lamps either side every
-   * cell `lampOffset` metres off its edge, and the park's sign (Pip) `signOffset` metres off its east
-   * edge one cell out, so the pad reads as the way in (round four: "a blank sand pad").
+   * depth (`hallDepthPerScale` metres at its scale), just above the meadow. Beyond the opening the
+   * way in is art/arrival's (`arrivalPieces`: gate, forecourt, shuttle, road), so the pad reads as
+   * the way in (round four: "a blank sand pad").
    */
-  verge: { approachWidth: 22, hallDepthPerScale: 15, approachY: 0.025, roadCells: 5, lampOffset: 2.5, signOffset: 7 },
+  verge: { approachWidth: 22, hallDepthPerScale: 15, approachY: 0.025 },
+  /**
+   * The untouched seed's first frame (brochure.md "The way in", art/arrival's first.png): the gate, the
+   * forecourt, the visitor center and the lab together, the view's middle `right` metres east of the
+   * hall on the site's south edge, at zoom `step`; a window too narrow to show `halfWide` metres
+   * either side of that middle widens until it does. The usual fit comes back with the first pen.
+   */
+  firstFrame: { right: 9, step: 3, halfWide: 60 },
   /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
   ghostBadOpacity: 0.9,
   ghostOkOpacity: 0.6,
