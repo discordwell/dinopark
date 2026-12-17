@@ -9,9 +9,8 @@
  * The breach as the picked look prints its night (docs/art/looks/brochure.md, "Using the look in a
  * scene"), as the look panel asked: near black beyond the lamps' reach, the far distance
  * swallowed, red the only colour. The look's own stock (src/assets/looks/brochure/press.ts) is
- * handed the lamps, fog, eye light, viewport and time from here each frame (src/game/scene/night.ts);
- * the stand-in assets are lit and inked by a copy of its model with the rest of these numbers,
- * which the stock keeps in its shader, so a change to one of those is a change in both places.
+ * handed the scene overrides below each frame. The stock and patched materials share the same
+ * uniforms and shader functions (src/assets/looks/brochure/illumination.ts).
  * Colours are display values, 0 to 1.
  */
 export const NIGHT_PRINT = {
@@ -24,27 +23,12 @@ export const NIGHT_PRINT = {
   far: 34,
   /** Still scenery farther than this (metres, to its bounding sphere) is not drawn. */
   drawMetres: 34,
-  /** The fog closes radially from `near` to `far` metres into the black, where a low bank of mist (`bank` at the horizon, thinning by `sharpness` above and below `at`) is all that shows. */
-  fog: { near: 10, far: 34, bank: 0.078, sharpness: 13, at: 0.019 },
-  /** Light without a lamp: ambient plus a Lambert term toward `toward` (normalised in the shader). */
-  ambient: 0.036,
-  lambert: 0.081,
-  toward: [0.5, 0.8, -0.3],
-  /**
-   * The lamp model, per lit lamp at distance r < reach: power * (1 - r/reach)^2 / (1 + spread r^2),
-   * capped, then times wrap + (1 - wrap) Lambert. A negative power is a red safety light.
-   */
-  lamp: { slots: 16, reach: 9, spread: 0.14, cap: 2.2, wrap: 0.08 },
+  /** Optional overrides passed to the brochure's setLights. Omit fields to use the stock defaults. */
+  lighting: { print: true },
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
   power: { walkLamp: 11, stationLamp: 6 },
-  /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
-  eye: { power: 0.72, spread: 7, from: 2, by: 16 },
-  /** A lamp's glow in the air between it and the eye: strength per unit power, how fast it narrows off the ray (white, red), faded from `from` to `by` metres. */
-  glow: { strength: 0.055, white: 1.85, red: 2.9, from: 8, by: 32 },
-  /** Highlights of lamps on wet ground within `within` metres: exponent and strength. */
-  wet: { exponent: 63, strength: 0.41, within: 14 },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */

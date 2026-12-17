@@ -7,7 +7,8 @@ export const brochure = Object.values(
     import: 'default',
   }),
 )
-export { lookStock, type Light } from './press.ts'
+export { lookStock, type Light, type Lighting } from './press.ts'
 export { shadowPass } from './shadows.ts'
 export * from './kit.ts'
 export { batchCopies, batchPack } from './batches.ts'
+export { lampSlots, nightDefaults, lightGLSL, fogGLSL, type LightControls } from './illumination.ts'

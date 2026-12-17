@@ -400,9 +400,7 @@ function picture(look: Look) {
     const size = renderer.getDrawingBufferSize(new T.Vector2())
     shop.setLights({
       sun: [-0.49, 0.55, 0.71],
-      eye: 0.72,
       lamps,
-      fog: [10, 34],
       viewport: [size.x, size.y],
       time: t,
     })

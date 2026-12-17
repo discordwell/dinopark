@@ -582,9 +582,7 @@ function picture(look: Look) {
     shop.setLights({
       sun: [-0.49, 0.55, 0.71],
       time: t,
-      eye: 0.72,
       lamps,
-      fog: [10, 34],
       viewport: [size.x, size.y],
     })
     renderer.info.autoReset = false

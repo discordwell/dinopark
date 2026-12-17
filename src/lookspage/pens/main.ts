@@ -276,7 +276,7 @@ function picture(look: Look) {
     renderer.setPixelRatio(night ? 1 : Math.min(devicePixelRatio, 1.5))
     renderer.setSize(night ? Math.round(180 * aspect) : w, night ? 180 : innerHeight, false)
     const size = renderer.getDrawingBufferSize(new T.Vector2())
-    shop.setLights({ time: t, lamps, viewport: [size.x, size.y], sun: [-0.49, 0.55, 0.71], fog: [10, 34], eye: 0.72 })
+    shop.setLights({ time: t, lamps, viewport: [size.x, size.y], sun: [-0.49, 0.55, 0.71] })
     renderer.render(scene, camera(night, aspect))
     const { triangles, calls } = renderer.info.render
     return { triangles, calls, textureBytes: shop.bytes }

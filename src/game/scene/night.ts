@@ -2,8 +2,8 @@
  * The breach's light and ink (docs/art/looks/brochure.md, "Using the look in a scene"). The picked
  * look's own assets draw with its stock (`lookStock('breach')`), which lights and inks itself; each
  * frame the scene hands it the lamps, the fog, the eye light, the viewport and the time. Every other
- * material in the first-person scene (the retired stand-ins) is lit and inked by a copy of the same
- * model with the same lamps: ambient plus one Lambert term, NIGHT_PRINT.lamp.slots lamps with the
+ * material in the first-person scene (the retired stand-ins) is lit and inked by the same
+ * model with the same lamps: ambient plus one Lambert term, sixteen lamps with the
  * look's short falloff (white, or red for a negative power), the eye's light, the lamps' glow in
  * the air, the look's wall wear, lamp highlights on wet ground; then the copier's grey with signal
  * red the one colour kept, the radial fog into the black and its low bank of mist, the darker edge,
@@ -17,7 +17,7 @@
  * screen. Other shader materials (the rain, an effect) are left as they are.
  */
 import * as T from 'three'
-import { lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
@@ -40,10 +40,7 @@ export interface NightLight {
 }
 
 /** What every patched material reads, shared by reference. */
-interface Uniforms {
-  readonly lookLamps: { value: T.Vector4[] }
-  readonly lookViewport: { value: T.Vector2 }
-  readonly lookTime: { value: number }
+type Uniforms = ReturnType<typeof lookStock>['lightUniforms'] & {
   readonly lookPatina: { value: T.Texture }
 }
 
@@ -55,9 +52,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   const patina = shop.maps.patina
   if (!patina) throw new Error("the look's breach stock has no wall wear")
   const uniforms: Uniforms = {
-    lookLamps: { value: Array.from({ length: P.lamp.slots }, () => new T.Vector4()) },
-    lookViewport: { value: viewport },
-    lookTime: { value: 0 },
+    ...shop.lightUniforms,
     lookPatina: { value: patina },
   }
   const patched = new Map<string, T.Material>()
@@ -110,6 +105,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     material.customProgramCacheKey = () => `${ownKey}|night:ink`
     material.onBeforeCompile = (shader, renderer) => {
       own.call(material, shader, renderer)
+      shader.uniforms.dp = uniforms.dp
+      shader.fragmentShader = fogGLSL + shader.fragmentShader
       const end = shader.fragmentShader.lastIndexOf('}')
       shader.fragmentShader = `${shader.fragmentShader.slice(0, end)}${SHADER_INK}\n}`
     }
@@ -137,10 +134,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
       lights.push(...near)
-      lights.length = Math.min(lights.length, P.lamp.slots)
-      uniforms.lookLamps.value.forEach((slot, i) => slot.set(...(lights[i] ?? ([0, 0, 0, 0] as const))))
-      uniforms.lookTime.value = time
-      shop.setLights({ lamps: lights, fog: [P.fog.near, P.fog.far], eye: P.eye.power, time, viewport: [viewport.x, viewport.y] })
+      lights.length = Math.min(lights.length, lampSlots)
+      shop.setLights({ ...P.lighting, lamps: lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
       for (const m of clones) m.dispose()
@@ -216,14 +211,12 @@ function print(material: T.Material, kind: Kind, uniforms: Uniforms): void {
     Object.assign(shader.uniforms, uniforms, { lookWet: { value: kind.wet }, lookReflect: { value: kind.reflect } })
     shader.defines = {
       ...shader.defines,
-      LOOK_LAMPS: P.lamp.slots,
       ...(kind.lit ? { LOOK_LIT: 1 } : {}),
       ...(kind.wet > 0 ? { LOOK_WET: 1 } : {}),
-      ...(kind.reflect > 0 ? { LOOK_REFLECT: 1 } : {}),
       ...(kind.added ? { LOOK_ADDED: 1 } : {}),
       ...(kind.snap ? { LOOK_SNAP: 1 } : {}),
     }
-    shader.vertexShader = `uniform vec2 lookViewport;\nvarying vec3 lookView;\n${shader.vertexShader.replace('#include <fog_vertex>', `${SNAP}\n#include <fog_vertex>`)}`
+    shader.vertexShader = `uniform vec2 viewport;\nvarying vec3 lookView;\n${shader.vertexShader.replace('#include <fog_vertex>', `${SNAP}\n#include <fog_vertex>`)}`
     let fragment = `${HEAD}\n${shader.fragmentShader.replace('#include <opaque_fragment>', INK)}`
     if (kind.lit) fragment = fragment.replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${LIGHT}`)
     shader.fragmentShader = fragment
@@ -236,15 +229,14 @@ const SNAP = `
   lookView = mvPosition.xyz;
   #ifdef LOOK_SNAP
   if (gl_Position.w > ${f(P.snap.beyondMetres)}) {
-    vec2 lookGrid = lookViewport * ${f(P.snap.perPixel / 2)};
+    vec2 lookGrid = viewport * ${f(P.snap.perPixel / 2)};
     gl_Position.xy = floor(gl_Position.xy / gl_Position.w * lookGrid + .5) / lookGrid * gl_Position.w;
   }
   #endif`
 
 const HEAD = `
-uniform vec4 lookLamps[LOOK_LAMPS];
-uniform vec2 lookViewport;
-uniform float lookTime, lookWet, lookReflect;
+${lightGLSL}
+uniform float lookWet, lookReflect;
 uniform sampler2D lookPatina;
 varying vec3 lookView;
 vec3 lookGlow = vec3(0.);
@@ -265,44 +257,16 @@ const LIGHT = `{
   vec2 lookFace = lookAxis.y > .7 ? lookWorld.xz : vec2(lookAxis.x > lookAxis.z ? lookWorld.z : lookWorld.x, -lookWorld.y);
   float lookDirt = texture2D(lookPatina, lookFace / ${f(P.wear.every)}).r;
   vec3 lookBase = sRGBTransferOETF(vec4(clamp(diffuseColor.rgb, 0., 1.), 1.)).rgb * (${f(P.wear.base)} + ${f(P.wear.dirt)} * lookDirt);
-  float lookGrey = dot(lookBase, ${v3(P.luma)});
-  float lookLight = ${f(P.ambient)} + ${f(P.lambert)} * max(0., dot(lookN, normalize(${v3(P.toward)})));
-  vec3 lookRed = vec3(0.);
-  vec3 lookShine = vec3(0.);
+  float lookLight, lookPools = 0.;
+  vec3 lookRed, lookShine;
+  vec2 lookSpot;
   #ifdef LOOK_WET
     vec2 lookP = lookWorld.xz;
-    float lookPools = lookWet * smoothstep(-.2, .9, sin(lookP.x * .31 + sin(lookP.y * .23)) + cos(lookP.y * .51 - lookP.x * .27) * .48);
+    lookPools = lookWet * smoothstep(-.2, .9, sin(lookP.x * .31 + sin(lookP.y * .23)) + cos(lookP.y * .51 - lookP.x * .27) * .48);
   #endif
-  for (int i = 0; i < LOOK_LAMPS; i++) {
-    vec4 lamp = lookLamps[i];
-    if (lamp.w == 0.) continue;
-    float power = lamp.w < 0. ? lamp.w * (.78 + .22 * cos(4. * lookTime + 1.8)) : lamp.w;
-    vec3 colour = power < 0. ? ${v3(P.signal)} : vec3(.93, 1., .98);
-    vec3 delta = lamp.xyz - lookWorld;
-    float r = length(delta);
-    float pulse = min(${f(P.lamp.cap)}, abs(power) * pow(max(0., 1. - r / ${f(P.lamp.reach)}), 2.) / (1. + ${f(P.lamp.spread)} * r * r));
-    float lit = ${f(P.lamp.wrap)} + ${f(1 - P.lamp.wrap)} * max(0., dot(lookN, delta / max(r, 1e-4)));
-    if (power > 0.) lookLight += pulse * lit;
-    else lookRed += colour * pulse * lit;
-    #ifdef LOOK_WET
-      if (r < ${f(P.wet.within)}) {
-        vec3 toward = normalize(normalize(delta) - lookEye);
-        lookShine += colour * lookPools * pow(max(toward.y, 0.), ${f(P.wet.exponent)}) * abs(power) * ${f(P.wet.strength)} / (1. + .025 * r * r);
-      }
-    #endif
-    vec3 toLamp = lamp.xyz - cameraPosition;
-    float along = dot(toLamp, lookEye);
-    float off = length(toLamp - lookEye * along);
-    if (along > 0. && along < lookDistance + .32)
-      lookGlow += colour * ${f(P.glow.strength)} * abs(power) * exp(-off * (power < 0. ? ${f(P.glow.red)} : ${f(P.glow.white)})) * (1. - smoothstep(${f(P.glow.from)}, ${f(P.glow.by)}, along));
-  }
-  vec2 lookSpot = (gl_FragCoord.xy - .5 * lookViewport) / lookViewport.y;
-  float lookEyeLight = ${f(P.eye.power)} * exp(-dot(lookSpot, lookSpot) * ${f(P.eye.spread)}) * (1. - smoothstep(${f(P.eye.from)}, ${f(P.eye.by)}, lookDistance));
-  lookLight += lookEyeLight * max(0., dot(-lookEye, lookN));
-  #ifdef LOOK_REFLECT
-    lookLight += lookEyeLight * lookReflect;
-  #endif
-  vec3 lookOut = lookBase * lookLight + lookGrey * lookRed + lookShine;
+  illuminate(lookWorld, lookN, lookEye, lookDistance, lookPools, 0, lookReflect,
+             lookLight, lookRed, lookShine, lookGlow, lookSpot);
+  vec3 lookOut = lookBase * lookLight + luma(lookBase) * lookRed + lookShine;
   reflectedLight.directDiffuse = sRGBTransferEOTF(vec4(lookOut, 1.)).rgb;
   reflectedLight.indirectDiffuse = vec3(0.);
   reflectedLight.directSpecular = vec3(0.);
@@ -315,23 +279,16 @@ const INK = `{
   float lookDistance = length(lookRay);
   vec3 lookEye = lookRay / max(lookDistance, 1e-4);
   vec3 c = sRGBTransferOETF(vec4(max(outgoingLight, 0.), 1.)).rgb;
-  float value = dot(c, ${v3(P.luma)});
-  vec3 paper = ${v3(P.paper[0])} * value + ${v3(P.paper[1])} * value * value;
-  vec3 inked = mix(paper, ${v3(P.signal)} * c.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (c.r - max(c.g, c.b)) / max(c.r, 1e-4)));
-  float fog = smoothstep(${f(P.fog.near)}, ${f(P.fog.far)}, lookDistance);
+  vec3 inked = mix(copy(luma(c)), signal * c.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (c.r - max(c.g, c.b)) / max(c.r, 1e-4)));
+  float fog = fogAmount(lookDistance);
   #ifdef LOOK_ADDED
     inked *= 1. - fog;
   #else
-    float bank = ${f(P.fog.bank)} * exp(-${f(P.fog.sharpness)} * abs(lookEye.y - ${f(P.fog.at)}));
-    inked = inked * (1. - fog) + vec3(bank) * fog;
+    inked = inked * (1. - fog) + (dp.fog.colour + vec3(mistBank(lookEye.y))) * fog;
   #endif
   inked += lookGlow;
-  vec2 spot = (gl_FragCoord.xy - .5 * lookViewport) / lookViewport.y;
-  inked *= 1. - ${f(P.vignette.strength)} * smoothstep(${f(P.vignette.from)}, ${f(P.vignette.to)}, length(spot));
-  const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-  ivec2 p = ivec2(gl_FragCoord.xy) % 4;
-  float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
-  gl_FragColor = vec4(floor(clamp(inked, 0., 1.) * ${f(P.levels)} + threshold) / ${f(P.levels)}, diffuseColor.a);
+  vec2 spot = (gl_FragCoord.xy - .5 * viewport) / viewport.y;
+  gl_FragColor = vec4(screen(inked * vignette(spot)), diffuseColor.a);
 }`
 
 /** The look's ink at the end of an effect's own shader: grey paper with signal red kept, faded into the dark by its depth. */
@@ -341,7 +298,7 @@ const SHADER_INK = `{
   vec3 lookPaper = ${v3(P.paper[0])} * lookV + ${v3(P.paper[1])} * lookV * lookV;
   lookC = mix(lookPaper, ${v3(P.signal)} * lookC.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (lookC.r - max(lookC.g, lookC.b)) / max(lookC.r, 1e-4)));
   float lookZ = ${f(P.near * P.far)} / (${f(P.far)} - gl_FragCoord.z * ${f(P.far - P.near)});
-  gl_FragColor.rgb = lookC * (1. - smoothstep(${f(P.fog.near)}, ${f(P.fog.far)}, lookZ));
+  gl_FragColor.rgb = lookC * (1. - fogAmount(lookZ));
 }`
 
 export interface NightAir {

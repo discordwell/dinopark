@@ -474,9 +474,7 @@ function picture(look: Look) {
       sun: [-0.49, 0.55, 0.71],
       time: 1.14 + dt,
       viewport: [size.x, size.y],
-      eye: 0.72,
       lamps,
-      fog: [10, 34],
     })
     renderer.render(scene, cameraFor(night, w / h))
     const { triangles, calls } = renderer.info.render
