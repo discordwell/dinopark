@@ -42,8 +42,8 @@ function printShop(night: boolean) {
   }
   const viewport = new T.Vector2(320, 180)
   const lamps = Array.from({ length: 16 }, () => new T.Vector4(0, 0, 0, 0))
-  const sun = new T.Vector3(-.26, .55, .77).normalize()
-  const fog = new T.Vector2(9, 34)
+  const sun = new T.Vector3(-0.49, 0.55, 0.71).normalize()
+  const fog = new T.Vector2(10, 34)
   const stock = new T.ShaderMaterial({
     side: T.DoubleSide,
     defines: { ...(night ? { NIGHT: 1, LAMPS: lamps.length } : {}) },
@@ -51,7 +51,7 @@ function printShop(night: boolean) {
       ...Object.fromEntries(Object.entries(maps).map(([k, value]) => [k, { value }])),
       sun: { value: sun },
       fogRange: { value: fog },
-      eyePower: { value: .76 },
+      eyePower: { value: 0.72 },
       time: { value: 0 },
       viewport: { value: viewport },
       lamps: { value: lamps },
@@ -75,6 +75,8 @@ function printShop(night: boolean) {
         #endif
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        // Walked scenes can lay paths and paddocks at the same grade as the meadow.
+        if(paint.w==2.) gl_Position.z+=.000002*gl_Position.w;
         st=uv;printUV=uv;
         #ifdef NIGHT
           if(paint.w==16.) {
@@ -82,7 +84,7 @@ function printShop(night: boolean) {
             vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
             world=cameraPosition+ray*mat3(viewMatrix)*38.;
           }
-          if(gl_Position.w>.5 && paint.w!=2. && paint.w!=3.) {
+          if(gl_Position.w>.5 && paint.w!=2. && paint.w!=3. && paint.w!=14.) {
             vec2 grid=viewport*2.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -217,6 +219,7 @@ function printShop(night: boolean) {
             // The rust in the hide holds through the red separation.
             vec3 hide=mix(vec3(luma(base)),base,.88);
             paint=hide*min(light,1.13)*dirt*1.19;
+            paint*=.11+.89*smoothstep(2.45,base.g>.82 ? 3.08 : 4.05,world.y);
           }
           if(kind==10)paint=vec3(1.,.94,.83)*light*1.39;
           if(kind==6)paint=vec3(1.,.065,.015);
@@ -259,11 +262,12 @@ function printShop(night: boolean) {
     if (state.viewport) viewport.set(...state.viewport)
     if (state.eye !== undefined) stock.uniforms.eyePower!.value = state.eye
     if (state.time !== undefined) stock.uniforms.time!.value = state.time
-    if (state.lamps) lamps.forEach((lamp, i) => {
-      const entry = state.lamps![i]
-      if (entry) lamp.set(...entry)
-      else lamp.set(0, 0, 0, 0)
-    })
+    if (state.lamps)
+      lamps.forEach((lamp, i) => {
+        const entry = state.lamps![i]
+        if (entry) lamp.set(...entry)
+        else lamp.set(0, 0, 0, 0)
+      })
   }
   const bytes = Object.values(maps).reduce((sum, t) => {
     const n = t.image.width
@@ -272,12 +276,12 @@ function printShop(night: boolean) {
   // A background pass, independent of scene scale and camera translation.
   const sky = night ? new T.BufferGeometry() : undefined
   if (sky) {
-    sky.setAttribute('position', new T.Float32BufferAttribute([-1,-1,0, 3,-1,0, -1,3,0],3))
-    sky.setAttribute('paint', new T.Float32BufferAttribute([0,0,0,16, 0,0,0,16, 0,0,0,16],4))
+    sky.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
+    sky.setAttribute('paint', new T.Float32BufferAttribute([0, 0, 0, 16, 0, 0, 0, 16, 0, 0, 0, 16], 4))
   }
   function atmosphere() {
     if (!sky) throw Error('Only breach scenes use a sky pass')
-    const pass = new T.Mesh(sky,stock)
+    const pass = new T.Mesh(sky, stock)
     pass.frustumCulled = false
     pass.renderOrder = 10
     return pass

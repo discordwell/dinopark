@@ -21,12 +21,13 @@ export function shadowPass(roots: readonly T.Object3D[]) {
   geometry.setAttribute('position', position)
   const mesh = new T.Mesh(geometry, lookStock('builder').shadow!)
   mesh.renderOrder = 2
-  const matrix = new T.Matrix4(), p = new T.Vector3()
+  const matrix = new T.Matrix4(),
+    p = new T.Vector3()
   function update() {
     for (const root of roots) root.updateWorldMatrix(true, true)
     let next = 0
     for (const source of casters) {
-      const attr = source.geometry.getAttribute('position')
+      const attr = source.geometry.userData.silhouette ?? source.geometry.getAttribute('position')
       const copies = source instanceof T.InstancedMesh ? source.count : 1
       for (let i = 0; i < copies; i++) {
         if (source instanceof T.InstancedMesh) {

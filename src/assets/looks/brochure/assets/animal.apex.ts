@@ -47,7 +47,8 @@ function body(m: Cut, rings: Ring[], colors: (strip: number, sector: number) => 
   }
   for (const j of [0, rings.length - 1]) {
     const a = skin[j]!
-    for (let i = 1; i < n - 1; i++) m.tri(colors(j ? j - 1 : 0, i), a[0]!, a[j ? i + 1 : i]!, a[j ? i : i + 1]!)
+    for (let i = 1; i < n - 1; i++)
+      m.tri(colors(j ? j - 1 : 0, i), a[0]!, a[j ? i + 1 : i]!, a[j ? i : i + 1]!)
   }
 }
 function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, col = paper) {
@@ -58,7 +59,8 @@ function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, co
       [y, r, r, x, z],
       [y + h, 0.008, 0.009, x, z - 0.048],
     ],
-    4, false,
+    4,
+    false,
   )
   m.surface = tile.hide
 }
@@ -82,10 +84,11 @@ function skull(m: Cut) {
           ? throat
           : i === 0 || i === 11
             ? gold
-            : j === 1 || (j===2 && (i===2||i===9))
+            : j === 1 || (j === 2 && (i === 2 || i === 9))
               ? mask
               : flank,
   )
+  m.endShadow()
   for (const s of [-1, 1]) {
     // Eye socket, glint and heavy lachrymal ridge
     m.at([s * 0.765, 0.25, 0.59], (s * PI) / 2, () => {
@@ -156,6 +159,7 @@ function mandible(m: Cut) {
     () => brick,
     8,
   )
+  m.endShadow()
   for (const s of [-1, 1])
     for (let i = 0; i < 8; i++)
       tooth(m, s * (0.55 - i * 0.024), -0.057, 0.48 + i * 0.207, i % 3 ? 0.216 : 0.28, 0.082, cream)
@@ -183,8 +187,17 @@ function tyrant(press: Press) {
       [3.16, 4.5, 0.45, 0.44],
     ],
     (j, i) =>
-      i >= 4 && i <= 7 ? throat : j % 2 === 1 && (i < 3 || i > 8) ? mask : i === 0 || i === 11 ? gold : i===3 || i===8 ? '#cc5323' : flank,
+      i >= 4 && i <= 7
+        ? throat
+        : j % 2 === 1 && (i < 3 || i > 8)
+          ? mask
+          : i === 0 || i === 11
+            ? gold
+            : i === 3 || i === 8
+              ? '#cc5323'
+              : flank,
   )
+  m.endShadow()
   for (let i = 0; i < 4; i++) {
     const z = 2.49 - i * 0.74,
       y = 4.64 - Math.abs(0.6 - z) * 0.3 + Math.max(0, z - 1) * 0.72
@@ -287,15 +300,18 @@ function tyrant(press: Press) {
         6,
       )
     }
-    return [thigh, calf, foot].map(part=>{
+    foot.shadowShape((c) => c.box(ink, 0, -0.52, 0.49, 0.74, 0.42, 1.24))
+    return [thigh, calf, foot].map((part) => {
       const mesh = new T.InstancedMesh(part.finish().geometry, press.stock, 2)
       root.add(mesh)
       return mesh
     })
   }
   const parts = legParts()
-  const legs = [-1,1].map(s=>{
-    const hip = new T.Group(), knee = new T.Group(), ankle = new T.Group()
+  const legs = [-1, 1].map((s) => {
+    const hip = new T.Group(),
+      knee = new T.Group(),
+      ankle = new T.Group()
     hip.add(knee)
     knee.add(ankle)
     hip.position.set(s * 0.87, 3.26, 0)
@@ -303,33 +319,33 @@ function tyrant(press: Press) {
     ankle.position.set(0, -1.05, -0.78)
     return { s, hip, knee, ankle }
   })
-  const lengths: Record<string, number> = { idle:4, walk:1.72, run:1.07, attack:1.42, roar:3, death:2 }
+  const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2 }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
-  rig.scale.x = .93
+  rig.scale.x = 0.93
   rig.add(...root.children)
   root.add(rig)
   const model = instance(root, lengths, (clip, t) => {
-    const fall = clip==='death' ? Math.min(1,Math.max(0,t/2)) : 0
-    rig.rotation.z=fall*PI*.5
-    rig.position.y=fall*1.42
-    const phase = (t * tau) / (lengths[clip] ?? 4),
+    const fall = clip === 'death' ? Math.min(1, Math.max(0, t / 2)) : 0
+    rig.rotation.z = fall * PI * 0.5
+    rig.position.y = fall * 1.46
+    const phase = clip === 'death' ? fall * tau : (t * tau) / (lengths[clip] ?? 4),
       walk = clip === 'walk' || clip === 'run',
-      strike = clip === 'attack' ? Math.sin(.5*phase)**6 : 0,
+      strike = clip === 'attack' ? Math.sin(0.5 * phase) ** 6 : 0,
       roar = clip === 'roar' ? Math.sin(0.5 * phase) ** 4 : strike
     trunk.position.y = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
-    head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * .55
+    head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
-    head.position.z = 2.78 + strike*.48
-    legs.forEach(({s,hip,knee,ankle}, side) => {
+    head.position.z = 2.78 + strike * 0.48
+    legs.forEach(({ s, hip, knee, ankle }, side) => {
       // Solve both links from a planted ankle.
       const stride = (phase / tau + (s > 0 ? 0.34 : 0.84)) % 1
       const swing = Math.max(0, 2 * stride - 1)
-      const halfReach = clip==='run' ? 1.14 : .84
+      const halfReach = clip === 'run' ? 1.14 : 0.84
       const reach = walk ? halfReach * (stride < 0.5 ? 1 - 4 * stride : -Math.cos(PI * swing)) : s * 0.44
       const height = walk ? 0.37 * Math.sin(PI * swing) ** 2 : 0
       hip.position.y = 3.26 + trunk.position.y
@@ -345,17 +361,18 @@ function tyrant(press: Press) {
         angle +
         Math.acos((lower ** 2 + d ** 2 - upper ** 2) / (2 * lower * d)) -
         hip.rotation.x
-      ankle.rotation.x = -hip.rotation.x - knee.rotation.x + (walk ? .14 * Math.sin(PI*swing)**2 : 0)
+      ankle.rotation.x = -hip.rotation.x - knee.rotation.x + (walk ? 0.14 * Math.sin(PI * swing) ** 2 : 0)
       hip.updateMatrixWorld(true)
-      const chain = [hip,knee,ankle]
-      parts.forEach((mesh,i)=>mesh.setMatrixAt(side,chain[i]!.matrixWorld))
+      const chain = [hip, knee, ankle]
+      parts.forEach((mesh, i) => mesh.setMatrixAt(side, chain[i]!.matrixWorld))
     })
     for (const mesh of parts) {
       mesh.instanceMatrix.needsUpdate = true
+      mesh.boundingBox = null
       mesh.computeBoundingSphere()
     }
   })
-  model.setPose('idle',0)
+  model.setPose('idle', 0)
   return model
 }
 
