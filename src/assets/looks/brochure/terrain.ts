@@ -13,6 +13,7 @@ export function contour(
   m: Cut,
   mask: number,
   draw: (section: (inset: number, y: number) => V[], side: number) => void,
+  form = 0,
 ) {
   for (let i = 0; i < 4; i++) {
     const north = mask & (1 << i),
@@ -44,6 +45,20 @@ export function contour(
           p(7.7 - d * 0.57, end - (pond ? 2.51 : 0.83))
           p(end - (pond ? 0.91 : 0.25), 6.1 - d * 0.31)
           p(end + (i % 2 ? -0.18 : 0.62), 0)
+        }
+        // The broad bluff, recessed saddle and fluted rock keep the
+        // boundary profile and their six-metre grade at every join.
+        if (form && !(north && east)) {
+          for (const point of fan) {
+            const x = point[0], z = -point[2]
+            const edge = north ? z : east ? x : 0
+            if (edge === 12) continue
+            const pinch = form === 1 ? 1 - .5 * (1 - Math.cos(edge * PI / 12))
+              : Math.sin(edge * PI / 12) ** 2
+            const k = 1 - (form === 1 ? .35 : .24) * pinch
+            if (!east) point[0] *= k
+            if (!north) point[2] *= k
+          }
         }
         return fan
       }, i),

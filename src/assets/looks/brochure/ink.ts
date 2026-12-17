@@ -64,6 +64,8 @@ export const tile = {
   wire: 35,
   moat: 36,
   lagoon: 37,
+  glade: 38,
+  summit: 39,
 }
 export interface Press {
   night: boolean

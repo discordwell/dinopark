@@ -169,19 +169,29 @@ function printShop(night: boolean) {
             base=textureLod(sheet,vec2(coords.x,1024.-coords.y)/1024.,lod).rgb;
           }
         }
-        if(kind==2) {
+        if(kind==2 || kind==${tile.glade} || kind==${tile.summit}) {
           base=texture2D(lawn,world.xz/12.).rgb;
           #ifndef NIGHT
-            // Broad cuts and a dark, meandering verge beyond the stripes.
+            // Grain in metres, independent of the size of the survey or bluff.
             vec2 p=world.xz;
-            float swale=sin(p.x*.047+p.y*.019)+.57*cos(p.y*.085+p.x*.009);
-            float band=step(.5,fract((p.x+.13*p.y)/17.));
-            base*=.96+.04*band;
-            base=mix(base,vec3(.47,.75,.32),.53*smoothstep(.34,1.35,swale));
-            // The final mower pass follows the surveyed rectangle even where
-            // the day map omits the hedge. Local coordinates survive stretching.
-            float margin=320.-max(abs(local.x),abs(local.z));
-            base=mix(vec3(.22,.57,.35),base,smoothstep(1.8,6.,margin));
+            float field=sin(.029*p.x+.036*p.y+.82*cos(.064*p.x))+.71*cos(.043*p.y-.062*p.x)
+                        +.38*sin(.16*p.x+.12*p.y)+.21*sin(.37*p.y-.24*p.x);
+            base+=vec3(.047,.018,-.008)*field+vec3(.038,.011,-.039);
+            base+=vec3(.026,.014,-.012)*smoothstep(.64,.92,field);
+            if(kind==${tile.glade}) {
+              // Leave a variable-width fringe on each exposed side. Fade
+              // to the exact neighbouring grass, including its small tufts.
+              int sides=int(ink.r*255.+.5);
+              vec4 margin=vec4(12.+local.z,12.-local.x,12.-local.z,12.+local.x);
+              if((sides & 1)!=0) margin.x=24.;
+              if((sides & 2)!=0) margin.y=24.;
+              if((sides & 4)!=0) margin.z=24.;
+              if((sides & 8)!=0) margin.w=24.;
+              float edge=min(min(margin.x,margin.y),min(margin.z,margin.w));
+              float brush=sin(.53*p.x-.49*p.y)+.75*cos(.79*p.y+.17*p.x)+.38*cos(p.x+.73*p.y);
+              float shade=smoothstep(1.,10.,edge+2.3*brush)*smoothstep(.0,2.,edge);
+              base=mix(base,vec3(.29,.65,.29)+vec3(.036,.021,.01)*brush,shade);
+            }
           #endif
         }
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
