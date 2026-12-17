@@ -1,5 +1,5 @@
 import { MeshStandardMaterial } from 'three'
-import { fixturePools, halo } from '../kit/practicals.ts'
+import { fadeInDaylight, fixturePools, halo } from '../kit/practicals.ts'
 import { cream, foot, iron, mint, ochre, steel, structure, tunnelSection } from '../kit/buildings.ts'
 
 export const keeperTunnel = structure('tunnel.keeper', (b) => {
@@ -49,4 +49,5 @@ export const keeperTunnel = structure('tunnel.keeper', (b) => {
     b.box(ochre, [x, 1.47, 1.49], [.68, .08, .04])
     for (const s of [-1, 1]) b.box(ochre, [x + .25, 1.47 + s * .065, 1.49], [.24, .08, .04]).rotation.z = -s * .60
   }
+  fadeInDaylight(b)
 })

@@ -1,5 +1,5 @@
 import { DoubleSide, MeshStandardMaterial } from 'three'
-import { halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, spill } from '../kit/practicals.ts'
 import { cream, foot, mint, ochre, pale, steel, structure, tunnelSection } from '../kit/buildings.ts'
 
 export const glassTunnel = structure('tunnel.glass', (b) => {
@@ -54,4 +54,5 @@ export const glassTunnel = structure('tunnel.glass', (b) => {
     b.bar(pale, [-4, y, z], [4, y, z], k === 8 ? .062 : .035)
   }
   for (let i = 0; i < 12; i++) b.box('#a08969', [-(11 * .667) / 2 + i * .667, .352, 0], [.025, .01, 4.23])
+  fadeInDaylight(b)
 })

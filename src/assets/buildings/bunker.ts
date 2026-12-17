@@ -1,6 +1,6 @@
 import { ExtrudeGeometry, RingGeometry, Shape, Vector2 } from 'three'
 import { part } from '../kit/forms.ts'
-import { halo, signalLens, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, signalLens, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 import {
   cream,
@@ -170,6 +170,7 @@ export const bunker = structure('building.bunker', (b) => {
     for (let i = 0; i < 7; i++) b.box(foot, [4.54, 5.02, z + (i - 3) * .42], [1.97, .18, .19])
   }
   litSign(b.g, 3.65, .55, [0, 4.08, 7.55], 'COMMAND', 'CALDERA  /  OPERATIONS')
+  fadeInDaylight(b)
 }, (root) => {
   const intact = root.getObjectByName('intact')!, wreck = root.getObjectByName('wreck')!
   return (clip) => {

@@ -1,5 +1,5 @@
 import { cream, foot, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
-import { halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 
 export const hatch = structure('tunnel.keeper.hatch', (b) => {
@@ -51,6 +51,7 @@ export const hatch = structure('tunnel.keeper.hatch', (b) => {
     spill(access, [0, .67 - i * .106, z], '#ffbf6a', 2.21, .28, .67)
   }
   litSign(b.g, 1.61, .27, [0, 2.33, 1.014], 'KEEPERS', 'ACCESS  /  BELOW')
+  fadeInDaylight(b)
 }, (root) => {
   const gate = root.getObjectByName('gate')!
   const access = root.getObjectByName('access lamps')!, sealed = root.getObjectByName('sealed lamps')!

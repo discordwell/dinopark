@@ -1,5 +1,5 @@
 import { cream, foot, iron, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
-import { halo, signalLens, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, signalLens, spill } from '../kit/practicals.ts'
 import { sign } from '../kit/facilities.ts'
 
 export const relay = structure('relay.box', (b) => {
@@ -45,6 +45,7 @@ export const relay = structure('relay.box', (b) => {
     b.box(pale, [s * .50, 1.85, -.05], [.10, .026, .55])
   }
   sign(b.g, .41, .25, [.267, 1.50, .29], 'RELAY', 'PEN  /  GRID')
+  fadeInDaylight(b)
 }, (root) => {
   const power = root.getObjectByName('power')!, lever = root.getObjectByName('breaker')!
   const fault = root.getObjectByName('fault')!, pulse = root.getObjectByName('fault pulse')!

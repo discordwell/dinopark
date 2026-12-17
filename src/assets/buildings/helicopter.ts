@@ -7,7 +7,7 @@ import {
   RingGeometry,
   TorusGeometry,
 } from 'three'
-import { halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, spill } from '../kit/practicals.ts'
 import { oval, part, type Vec } from '../kit/forms.ts'
 import { cream, easing, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
@@ -146,6 +146,7 @@ export const helicopter = structure('vehicle.helicopter', (b) => {
       '#d8d1b0',
     )
   }
+  fadeInDaylight(b)
 }, (root) => {
   const hull = root.getObjectByName('airframe')!,
     rotor = root.getObjectByName('main rotor')!,

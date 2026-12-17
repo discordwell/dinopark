@@ -8,7 +8,7 @@ import {
   PlaneGeometry,
 } from 'three'
 import { part, type Vec } from '../kit/forms.ts'
-import { glowingPane, halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, glowingPane, halo, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 import { coral, cream, foot, mint, ochre, sea, steel, structure } from '../kit/buildings.ts'
 
@@ -140,4 +140,5 @@ export const visitorCenter = structure('building.visitor-center', (b) => {
     b.box(steel, [x, 1.11, 7.81], [2.6, .5, .51])
     b.box('#b78c61', [x, 1.41, 7.81], [3.16, .16, .76])
   }
+  fadeInDaylight(b)
 })

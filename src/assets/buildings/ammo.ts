@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, spill } from '../kit/practicals.ts'
 import { cream, foot, iron, ochre, sea, steel, structure } from '../kit/buildings.ts'
 import { sign } from '../kit/facilities.ts'
 
@@ -57,6 +57,7 @@ export const ammo = structure(
     // A three-bar inventory mark is legible in plan and from the refill side.
     for (let i = -1; i <= 1; i++) lid.box(steel, [i * .131, .199, .345], [.060, .006, .226]).rotation.y = -.22
     sign(b.g, .68, .252, [0, .48, .395], 'SUPPLY', 'SECURITY   /   REFILL')
+    fadeInDaylight(b)
   },
   (root) => {
     const lid = root.getObjectByName('lid')!

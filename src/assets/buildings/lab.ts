@@ -1,5 +1,5 @@
 import { BoxGeometry, SphereGeometry } from 'three'
-import { glowingPane, halo, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, glowingPane, halo, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 import { cream, door, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
@@ -86,4 +86,5 @@ export const lab = structure('building.lab', (b) => {
   for (const x of [-6.72, -4.68]) b.bar(ochre, [x, 1.03, -11.83], [x, .52, -11.09], .055)
   // Service descent at the rear.
   for (let i = 0; i < 7; i++) b.box(i % 2 ? foot : steel, [-5.7, .6 - i * .042, -11.86 + i * .11], [2.25, .08, .11])
+  fadeInDaylight(b)
 })

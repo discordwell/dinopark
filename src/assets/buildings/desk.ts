@@ -1,7 +1,7 @@
 // The same instrument desk is installed in the command room and available as a separate prop.
 import { MeshBasicMaterial, PlaneGeometry } from 'three'
 import { canvasTexture } from '../kit/materials.ts'
-import { spill } from '../kit/practicals.ts'
+import { fadeInDaylight, spill } from '../kit/practicals.ts'
 import { part, type Vec } from '../kit/forms.ts'
 import { cream, iron, type Masonry, mint, sea, steel } from '../kit/buildings.ts'
 
@@ -123,4 +123,5 @@ export function consoleDesk(b: Masonry) {
   indicator(new PlaneGeometry(1.37, .052), '#9fffe0', [0, .87, .613])
   spill(faces, [0, 1.028, .13], '#72ffe0', 2.95, .95, .82)
   spill(faces, [0, .029, .62], '#66e9cf', 3.4, 1.8, .70)
+  fadeInDaylight(b)
 }

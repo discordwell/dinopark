@@ -1,6 +1,6 @@
 import { RingGeometry } from 'three'
 import { part } from '../kit/forms.ts'
-import { halo, navigationHalo, signalLens, spill } from '../kit/practicals.ts'
+import { fadeInDaylight, halo, navigationHalo, signalLens, spill } from '../kit/practicals.ts'
 import { litSign } from '../kit/facilities.ts'
 import { cream, foot, iron, mint, ochre, pale, sea, steel, structure } from '../kit/buildings.ts'
 
@@ -122,6 +122,7 @@ export const strongpoint = structure('building.strongpoint', (b) => {
     for (let i = 0; i < 4; i++) b.lit('#ffe4a2', [s * (4.8 + i * .91), 5.01, 9.13], [.60, .15, .10])
     b.box(ochre, [s * 2.95, .43, 8.9], [.24, .06, 1.58])
   }
+  fadeInDaylight(b)
 }, (root) => {
   const left = root.getObjectByName('left')!, right = root.getObjectByName('right')!
   const safe = root.getObjectByName('vault lights')!, locked = root.getObjectByName('locked lights')!
