@@ -280,3 +280,10 @@ export const MAP_FACE = {
     road: '#bdb4a0',
   },
 } as const
+
+/**
+ * What you hold (the hands, the rifle, the map) is drawn in front of the world: its depth is pressed
+ * into this share of the depth range nearest the eye, so a plant you walk into or a wall you face
+ * never cuts through your hands or hides the map.
+ */
+export const HELD_DEPTH = { share: 0.02 } as const

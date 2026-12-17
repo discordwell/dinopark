@@ -20,6 +20,7 @@ import { createKerb } from '../scene/kerb.ts'
 import { createFarPoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
+import { createHeldOverWorld } from './held.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
@@ -69,10 +70,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   let picture: ParkPicture | null = null
   const plan = scenery.plan
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  const overWorld = createHeldOverWorld()
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
       if (asset === 'fp.map') mapFace.attach(root)
+      overWorld.over(root)
     },
     look,
   })
@@ -150,6 +153,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       moving.dispose()
       held.dispose()
+      overWorld.dispose()
       mapFace.dispose()
       picture?.dispose()
       eyeGroup.removeFromParent()
