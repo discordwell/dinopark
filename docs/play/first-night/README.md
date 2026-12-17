@@ -86,3 +86,44 @@ The first minute, yes: the claw, the raptor on the console, the run, the slam, t
 ## Where the findings went
 
 To `asks/gameplay.md`, 9 findings in 8 lines (4, 8, 12, 14, 15, 19, 21, 23, 24); to `asks/look.md`, 10 (5, 6, 7, 9, 10, 11, 13, 18, 20, 22, the map's three among them); to `asks/art.md`, 1 (13). Findings 1 to 3 need nothing.
+
+## After reading the rulings (R42 to R78) and the moment's proof frames
+
+Read only after everything above was written: `docs/design/03-rulings-from-the-owner.md` and `docs/proof/look/moment/`. To tell what my sounds were, I also read `src/core/view/sounds.ts`, which maps the rules' events to the sounds the driver logged. Trunk has moved since `31ba276`: the map fitted to the park with bolder ink and a warning pose for every hunter (lane/look a528cb0, fce4de2), R72 and R73 (lane/gameplay 32c17c5). Those may change some of what follows; I have not replayed them.
+
+### Rules I never noticed as a player
+
+- **R59, sneaking by sight.** A hunter that sees me turns to face me, shadows me and hisses, then comes; breaking its line of sight runs the clock back. In two parks I never saw an animal turn, follow or move at all between my frames. Two deaths were a charge with 0.3 and 0.6 s of notice. I could not have known that standing in sight was the danger, or that walking on (or behind something) was the answer.
+- **R60 and R74, the first rifle 1.5 to 3 minutes from the door.** In about 20 minutes of game time I did not find it and did not know it existed. Nothing in the picture points at a staffed station rather than a dark one.
+- **R56, blue ink.** I passed two broken boom gates and walked into the torn dome from outside, and held the map many times: no ink that I could see. (The ink was made bolder after this build.)
+- **R55, R62, R77, the companion and its moment.** No member ever joined me: the log has no `memberJoined` chatter in either night. The owner's moment needs a member found first, and a stranger who cannot find a station never reaches it.
+- **R72, the small ones scatter.** I never knowingly saw a compy or a gallimimus.
+- **R65, keeper tunnels.** Never seen.
+- **R46, breakages to fix before the strongpoint's door opens.** I never knew there was a door to open or a place to reach.
+
+### Rules I noticed and misread
+
+- **The six faces (R37, R41, R52).** I read the second face, ringed in red after my third death, as a member who had died for me. The moment's proof frames show the same row with the second face crossed out from the start: it is the man the claw took in the opening, the cull. The faces appear when they change, so the first time I saw them was after a death, and I tied them to that death.
+- **The security kiosk (R60, R63).** A refuge near the door: dark inside, nobody there, nothing in it, and it saves. I heard `station.save` twice near it and took it for a pleasant chime; I read the kiosk as a broken promise. Every restart after that put me back near it, which I read as "back at the start". The kiosk's windows glow from outside (R57: "a security station's window ... a light to walk toward"), which is what made it read as help.
+- **`rifle.reload` at every death** is the rules' `reloaded` event, loading the save. It plays the rifle's reload sound. With no rifle, I heard a gun. R77 names the same thing ("a person saw a reload and nothing else").
+- **`animal.die` at every death** is `actorDown`. I heard an animal die each time I died.
+- **The relay's hisses (R61).** Holding E at a relay is loud and its own packs warn first: the eleven hisses before death 2 were that warning. I did not know holding E was loud, and I read the hisses only after the stretch. A listening person would have had several seconds to let go and leave; whether they would have understood why is another matter, since nothing ties the hiss to the box under their hand.
+- **The bite (R41, R51: "the pair are placed by the level for this purpose").** In the careful park the pair is a small raptor and a long-necked carcass, which reads as the small one winning.
+- **The map (R42, R56: "the position circle shows after about three seconds").** Three seconds of game time was about seven of mine, and I first thought the circle did not exist. The red triangle inside it is right in kind and too small to show which way I face.
+- **The opening's restart (R71).** Worked as written: after a catch I faced the lit EXIT and ran. The words then say `AHEAD` instead of `BEHIND YOU`.
+
+### The owner's sentences about the night I did not experience at all
+
+- "you have to get to like some kind of strongpoint."
+- "your detail will jump in and take what would be a lethal hit."
+- "If you've done cowboy moves the squad will be spread out and you have to find your extra lives."
+- "Yes the dinosaurs do in fact have a truce" — I met animals that ignored me, but nothing that read as a truce I could break.
+- "later on you'll get an NPC and if you stay too close for too long any Dino who sees you, even the tiny ones that would normally ignore you, starts shadowing you and hissing a warning. Then you fucking die as every nearby 'saur homes in on you with extreme prejudice and your squad won't take one for the team the second time."
+- "When something has changed (probably broken) he'll note it on the map in blue ink."
+- "Horror/shooter it could be a mix of like fodder velociraptors that jump at you and big dinos that you really ought to avoid." — no shooting; no raptor jumped at me after the tunnel that I saw.
+- "Yeah then you get to decide contain vs escape."
+- "Hmm maybe what it does is it generates some breakages throughout the park that have to be fixed before the door will open."
+- "Or maybe you have to get into a cage to access the keeper tunnels for an area."
+- "your phase 2 becomes harder based on your level of risk tolerance" — the two parks felt different (the thrill park busier and lit, the careful one dark and far from everything), but I could not tell harder from more confusing.
+
+What I did experience of his night: the cut ("a complete surprise"), the claw, the tunnel, the raptor, the door, the bite, the map in hand, "you are slower", and, for one minute, "a danger that was abstract becomes suddenly real because you are not a disembodied mind you are a monkey."
