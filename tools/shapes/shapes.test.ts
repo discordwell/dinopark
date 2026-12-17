@@ -20,7 +20,13 @@ describe('a linear and a sprawling park as levels', () => {
   it('are built from the same animals, fences and money', () => {
     const pens = (r: typeof linear) => r.built.park.pens.map((p) => `${p.species}:${p.tier}`).sort()
     expect(pens(sprawling)).toEqual(pens(linear))
-    expect(sprawling.built.park.rounds).toEqual(linear.built.park.rounds)
+    // The same rounds, and the same money raised before the park opens. A round raised later pays
+    // on each park's own takings (R75's Series B), so its amount differs by design.
+    const kinds = (r: typeof linear) => r.built.park.rounds.map((round) => round.kind)
+    const raisedBeforeOpening = (r: typeof linear) =>
+      r.built.park.rounds.filter((round) => round.kind === 'seed' || round.kind === 'seriesA')
+    expect(kinds(sprawling)).toEqual(kinds(linear))
+    expect(raisedBeforeOpening(sprawling)).toEqual(raisedBeforeOpening(linear))
     expect(sprawling.built.park.views.length).toBe(linear.built.park.views.length)
   })
 
