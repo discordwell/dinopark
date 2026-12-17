@@ -86,7 +86,7 @@ function portal(m: Cut, broken: boolean) {
   if (!broken) return
 
   // Shutter wrenched off its guides, severed conduit and a hanging fluorescent.
-  m.at([-1.18,1.29,6.9],-0.23,()=>{
+  m.at([-1.18,1.58,6.9],-0.23,()=>{
     m.box(ink,0,0,0,1.68,2.26,0.19)
     m.label(stripe,0,0.48,0.103,1.61,0.34)
     for (let i=-2;i<=2;i++) m.panel(sea,0,i*0.2-0.36,0.11,1.6,0.09)
