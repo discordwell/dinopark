@@ -51,7 +51,8 @@ const MOVE_KEYS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0],
 }
 const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight']
-const CROUCH_KEYS = ['ControlLeft', 'ControlRight', 'KeyC']
+// Not Ctrl: Ctrl+W, crouching while walking forward, closes the tab and no page can stop it.
+const CROUCH_KEYS = ['KeyC']
 const USE_KEYS = ['KeyE']
 const FIRE_CODES = ['Mouse0']
 const FLARE_CODES = ['KeyF']

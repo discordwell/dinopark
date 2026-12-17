@@ -36,7 +36,7 @@ describe('input', () => {
     expect(input.take()).toMatchObject({ moveX: 0, moveZ: 0, sprint: false })
   })
 
-  it('crouches on Ctrl or C, uses while E is held, throws a flare on F and chooses on 1 and 2', () => {
+  it('crouches on C, uses while E is held, throws a flare on F and chooses on 1 and 2', () => {
     const input = createInput()
     input.press('KeyC', false)
     input.press('KeyE', false)
@@ -47,7 +47,7 @@ describe('input', () => {
     input.release('KeyC')
     input.press('ControlLeft', false)
     input.press('Digit1', false)
-    expect(input.take()).toMatchObject({ crouch: true, choose: 'contain' })
+    expect(input.take()).toMatchObject({ crouch: false, choose: 'contain' })
   })
 
   it('turns left and looks up for a mouse moved left and up', () => {

@@ -24,6 +24,11 @@ function recording(start: GameState, next: (input: GameInput) => GameState = () 
   return { session, inputs }
 }
 
+/** A session whose every operations tick starts a day. */
+function dayStarting(start: GameState) {
+  return { session: createSession(start, (state): Advance => ({ ok: true, state, events: [{ kind: 'dayStarted', day: 2 }] })) }
+}
+
 describe('the session behind window.__dino', () => {
   it('feeds a hold to every tick of a step and its presses to the first tick only', () => {
     const { session, inputs } = recording(breach)
@@ -70,6 +75,13 @@ describe('the session behind window.__dino', () => {
     expect(session.ui).toEqual(IDLE_UI)
     expect(session.takeEvents()).toEqual([{ kind: 'actChanged', from: 'operations', to: 'ending' }])
     expect(session.takeEvents()).toEqual([])
+  })
+
+  it('r56: closes the rebuild when the next day starts', () => {
+    const { session } = dayStarting(operations)
+    session.setUi({ rebuilding: true })
+    session.tick()
+    expect(session.ui.rebuilding).toBe(false)
   })
 
   it('applies a card continue at once and ticks nothing on a card', () => {
