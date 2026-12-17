@@ -360,6 +360,21 @@ describe('the truce on screen', () => {
     expect(steps(FOOTFALLS['animal.diplodocus'].metres + 10)).toBe(0)
   })
 
+  test('R77: the member who stepped in lies where they fell, the animals on them, their eyes off you; the body stays', () => {
+    const b = act.breach
+    const body = { x: b.player.at.x + 1, z: b.player.at.z }
+    const compy = { id: actorId(0), kind: 'compy' as const, at: { x: body.x + 0.4, z: body.z }, facing: -Math.PI / 2, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const hit = { tick: tickOf(600), cause: { kind: 'feeding' as const, site: 'lab' as const, view: null }, takenBy: memberId(0), died: true }
+    const hostile = { state: 'hostile' as const, seconds: COMPANION.hostileSeconds, by: 'companion' as const, noticed: 0 }
+    const at = (tick: number, seconds: number) =>
+      breachView(withBreach({ tick: tickOf(tick), hits: [hit], actors: [compy], attention: [hostile], withYou: [], party: [], dead: [memberId(0)], companion: { ...b.companion, breaks: 1, fallOn: { at: body, seconds, actors: [actorId(0)] } } }), [])
+    const during = at(660, COMPANION.fallOnSeconds - 2)
+    expect(keyed(during, 'member:0')).toMatchObject({ asset: 'person.detail', clip: 'death', at: { x: body.x, z: body.z }, variant: 0 })
+    expect(keyed(during, 'actor:0')?.clip).toBe('eat')
+    expect(during.glints).toEqual([])
+    expect(keyed(at(9000, 0), 'member:0')).toMatchObject({ at: { x: body.x, z: body.z }, clip: 'death' })
+  })
+
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
     const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:'))
     expect(lit(false).length).toBeGreaterThan(0)

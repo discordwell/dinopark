@@ -25,6 +25,15 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     // break on, nobody takes a hit from an animal it made hostile.
     const spurned = landing.by !== 'headline' && next.attention[landing.by]?.by === 'companion' && next.companion.breaks >= 2
     const member = spurned ? undefined : next.withYou.find((m) => !hitThisTick.has(m))
+    // R77: at the first break the member who steps in front of you takes the leap as a life.
+    if (landing.stepIn !== undefined && member !== undefined) {
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true }
+      if (landing.by !== 'headline') events.push({ kind: 'steppedIn', member, at: landing.stepIn, by: landing.by })
+      events.push({ kind: 'hit', hit, by: landing.by })
+      hitThisTick.add(member)
+      next = { ...next, hits: [...next.hits, hit], withYou: next.withYou.filter((m) => m !== member), dead: [...next.dead, member] }
+      continue
+    }
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
       const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
@@ -89,7 +98,8 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     holding: null,
     // R55: the party is with you where you come back; the clock starts again (its breaks stand).
     ...gather(snapshot.withYou.filter(alive), snapshot.player, state.trail),
-    companion: { ...state.companion, seconds: 0, stage: 'quiet' },
+    // R77: whoever fell on the member who stepped in is back where the save had it.
+    companion: { ...state.companion, seconds: 0, stage: 'quiet', ...(state.companion.fallOn ? { fallOn: { ...state.companion.fallOn, seconds: 0 } } : {}) },
     // R56: the notes are what you know; the map comes back down.
     map: state.map === null ? null : { ...state.map, raisedSeconds: 0, circle: null },
     // R30: a restart at the door gives you the door's grace again.

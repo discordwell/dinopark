@@ -103,7 +103,7 @@ export function tickClock(level: BreachLevel, b: BreachState, player: PlayerStat
   const running = above && party.some((p) => distance(p.at, player.at) <= COMPANION.closeMetres && seenTogether(level, b.actors, player, p.at, lit))
   const was = b.companion
   const seconds = running ? was.seconds + TICK_SECONDS : Math.max(0, was.seconds - COMPANION.backRate * TICK_SECONDS)
-  if (seconds >= COMPANION.breakSeconds - 1e-9) return { clock: { seconds: 0, stage: 'quiet', breaks: was.breaks + 1 }, signal: { stage: 'break', at: player.at } }
+  if (seconds >= COMPANION.breakSeconds - 1e-9) return { clock: { ...was, seconds: 0, stage: 'quiet', breaks: was.breaks + 1 }, signal: { stage: 'break', at: player.at } }
   const warning = seconds >= COMPANION.warnSeconds - 1e-9
   return { clock: { ...was, seconds, stage: warning ? 'warning' : 'quiet' }, signal: warning ? { stage: 'warning', at: player.at } : null }
 }
