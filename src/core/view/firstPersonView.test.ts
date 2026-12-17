@@ -294,6 +294,24 @@ describe("the pen's number", () => {
   })
 })
 
+describe('the companion at a station (R62)', () => {
+  test("at a station's door the prompt says what use does there: Wait here with a member by you, Come with me with members waiting", () => {
+    const st = level.stations[0]!
+    const m = level.cellWorldMetres
+    const door = { x: (st.cell % 30) * m - 1, z: (Math.floor(st.cell / 30) + 0.5) * m }
+    const you = { ...act.breach.player, at: door, inside: null, underground: null }
+    const member = memberId(0)
+    const on = act.breach.relaysOn.map(() => true)
+    const withHim = breachView(withBreach({ player: you, relaysOn: on, withYou: [member], party: [{ member, at: { x: door.x - 1, z: door.z }, facing: 0, next: 1 }], waiting: [] }), [])
+    expect(withHim.hud.prompt).toMatchObject({ text: 'Wait here', key: 'press' })
+    const left = breachView(withBreach({ player: you, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] }), [])
+    expect(left.hud.prompt).toMatchObject({ text: 'Come with me', key: 'press' })
+    expect(helpLine({ ...act, breach: { ...act.breach, phase: 'crossing', player: you, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] } }, IDLE_UI)).toBe('E: Come with me')
+    const away = { ...you, at: { x: door.x - 10, z: door.z } }
+    expect(breachView(withBreach({ player: away, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] }), []).hud.prompt).toBeNull()
+  })
+})
+
 describe('dark stations', () => {
   test('R60: a dark station has no lamp and its locker stays shut beside you', () => {
     const st = level.stations[0]!
