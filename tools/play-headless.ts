@@ -1,7 +1,7 @@
 // Usage: pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware] [--input [--state <file>]]
 // Builds the game, boots it with ?headless=1 and plays a whole run through window.__dino with the
 // proof's player (tools/proof/player.ts) or the scripted player of a persona: builder commands
-// through act, pen walks, the console days and the breach as held input and step. With --input the
+// through act, the console days and the breach as held input and step. With --input the
 // run is played by mouse and keyboard events instead (tools/proof/byHand.ts), as a person would;
 // it saves the GameState at each act it reaches (shots/hand/<act>.json), and `--state` starts it there.
 // Saves shots/play/NN-<what>.png (shots/hand/ with --input) at each act change, at the regulation
@@ -86,15 +86,12 @@ await driveBuild(byHand ? 3600 : 2700, async (page, url) => {
         console.log(`  ${before.act} -> ${after.act} at ${Math.round((performance.now() - started) / 1000)} s`)
       }
       // r36, R10: the regulation overlay, once the walk and both stations stand (the R key).
-      if (!regulation && after.act === 'build' && after.park.stations.length === 2 && after.park.bunker !== null && !after.walk) {
+      if (!regulation && after.act === 'build' && after.park.stations.length === 2 && after.park.bunker !== null) {
         regulation = true
         await page.keyboard.press('r')
         await page.evaluate(() => window.__dino!.step(0))
         await snap('regulation')
         await page.keyboard.press('r')
-      }
-      if (after.act === 'operations' && before.act === 'operations' && after.walk && !before.walk) {
-        await snap('test-ride')
       }
       if (after.act !== 'breach') return
       // r66, R5: the roll call at the bunker door.

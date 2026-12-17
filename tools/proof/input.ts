@@ -1,8 +1,7 @@
 /**
  * Unit `proof`. A person's paths through the built game with real mouse and keyboard events:
- * placing the seed buildings and a pen by clicking the palette and the map, laying the guest walk
- * by clicks, the demo walk with W and the mouse, dispatching a team on the console, and walking
- * and shooting in the breach. Anything a person would do with a button is done with that button;
+ * placing pens and buildings by clicking the palette and the map, laying the guest walk by clicks,
+ * dispatching a team on the console, and walking and shooting in the breach. Anything a person would do with a button is done with that button;
  * window.__dino only moves the clock (`step`) and reads the state to aim the next click.
  */
 import type { Page } from 'playwright'
@@ -175,10 +174,10 @@ export async function button(page: Page, text: string, within = 'body'): Promise
 }
 
 /**
- * Picks the palette entry for a command, and its escort when the command names one. Returns the
- * command the screen will send, or null when the palette has no entry for it. The escort picker
- * offers only members not yet named; when the plan's escort is not offered, the first one offered
- * goes instead and the returned command says so.
+ * Picks the palette entry for a command, and the escort when the command has one. Returns the
+ * command the screen will send, or null when the palette has no entry for it. The game picks who
+ * escorts and who covers an inspection (R37), so the returned command names the member the screen
+ * sends, which may not be the plan's.
  */
 export async function pickTool(page: Page, command: BuilderCommand): Promise<BuilderCommand | null> {
   const label = paletteLabel(command)
@@ -186,9 +185,9 @@ export async function pickTool(page: Page, command: BuilderCommand): Promise<Bui
   await page.locator('.dp-left button', { hasText: label }).first().click()
   await step(page, 0)
   if (command.kind === 'inspect') {
-    await page.locator('.dp-left select[data-action="cover"]').selectOption(String(command.cover))
-    await step(page, 0)
-    return command
+    const v = await view(page)
+    const tool = v.screen === 'builder' ? v.view.palette.find((e) => e.tool.tool === 'inspectPen')?.tool : undefined
+    return tool?.tool === 'inspectPen' ? { ...command, cover: tool.cover } : command
   }
   if (command.kind === 'placePen' && command.errand !== null) {
     const select = page.locator('.dp-left select[data-action="errand"]')
@@ -210,7 +209,7 @@ const SPECIES_LABEL: Record<string, string> = {
   velociraptor: 'Velociraptor pen',
   tyrannosaurus: 'Tyrannosaurus pen',
 }
-const BUILDING_LABEL: Record<string, string> = { visitorCenter: 'Visitor center', lab: 'Research lab', bunker: 'Command bunker', strongpoint: 'Strongpoint' }
+const BUILDING_LABEL: Record<string, string> = { bunker: 'Command bunker', strongpoint: 'Strongpoint' }
 
 function paletteLabel(command: BuilderCommand): string | null {
   switch (command.kind) {

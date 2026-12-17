@@ -3,8 +3,7 @@
  * scripted player (unit `scripted`) lands. It speaks in `DinoAct` moves, the same calls a page
  * makes through window.__dino, so one player drives both the browser and the Node replay.
  *
- * - Seed and Series A: section 9's thrill-seeker park as commands (plan.ts); pen walks by
- *   `penWalkAutopilot`.
+ * - Seed and Series A: section 9's thrill-seeker park as commands (plan.ts).
  * - Operations: the standing orders (R9: stun, or lethal at strength 3; the test ride on day 3).
  * - IPO and demo day: continue.
  * - The breach: follows the level's tour on the nav grid, holds use at each relay, shoots fodder
@@ -20,7 +19,6 @@ import { cellCentreWorld, memberId } from '../../src/core/ids.ts'
 import { findPath, type NavGrid } from '../../src/core/geom/nav.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
-import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { describeRefusal } from '../../src/core/park/commands.ts'
 import { levelNav } from '../../src/level/geometry.ts'
 import { scriptedInput } from '../../src/core/scripted/run.ts'
@@ -37,8 +35,7 @@ export interface Move {
 }
 
 const TICK = 1 / 30
-/** Seconds of clock between the player's looks during a pen walk, a day and the breach. */
-export const WALK_STEP = 1
+/** Seconds of clock between the player's looks during a day and the breach. */
 export const DAY_STEP = 1
 export const BREACH_STEP = 0.5
 /** The proof's breach player fires at fodder this close, and walks on past fodder farther off. */
@@ -83,7 +80,6 @@ export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
   let breach: BreachBot | null = null
 
   const builderMove = (state: Extract<GameState, { act: 'seed' | 'build' }>): Move => {
-    if (state.walk) return hold(penWalkAutopilot(state.walk), WALK_STEP, 'pen walk')
     if (state.act === 'seed') {
       const step = seed[seedAt]
       if (step) {
@@ -91,7 +87,6 @@ export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
         const command = step(idsOf(state.park, plan))
         return { act: wrap(state, command), note: command.kind }
       }
-      if (!state.demoWalked) return { act: wrap(state, { kind: 'demoWalk' }), note: 'demo walk' }
       return { act: wrap(state, { kind: 'presentDemo' }), note: 'present the demo' }
     }
     const step = seriesA[buildAt]
@@ -116,7 +111,6 @@ export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
         case 'operations': {
           const command = ordersToCommand(state, orders)
           if (command) return { act: { act: 'operations', input: { kind: 'tick', input: { command } } }, step: TICK, note: command.kind }
-          if (state.walk) return hold(penWalkAutopilot(state.walk), WALK_STEP, 'test ride')
           return { step: DAY_STEP }
         }
         case 'breach':
@@ -248,9 +242,8 @@ export function scriptedPlayer(persona: Persona): Player {
       switch (input.act) {
         case 'seed':
         case 'build':
-          return input.input.kind === 'walk' ? hold(input.input.input, WALK_STEP, 'pen walk') : { act: input, note: input.input.command.kind }
+          return { act: input, note: input.input.command.kind }
         case 'operations':
-          if (input.input.kind === 'walk') return hold(input.input.input, WALK_STEP, 'test ride')
           return input.input.input.command
             ? { act: input, step: TICK, note: input.input.input.command.kind }
             : { step: DAY_STEP }

@@ -7,7 +7,7 @@ import type { BuilderCommand } from '../../contract/builder.ts'
 import type { SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry } from '../../contract/view.ts'
 import { cellAt, memberId } from '../../core/ids.ts'
-import { ghostCommand } from '../../core/view/builderView.ts'
+import { ghostCommand, resultLine } from '../../core/view/builderView.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { createPanel, createTopDownScene, esc, money, mountOverlay, type CellMark, type MarkLine, type TopDownScene } from './topDownScene.ts'
@@ -50,6 +50,8 @@ export const mountBuilder: MountBuilder = (host) => {
   let viewHover: SiteCell | null = cursor.hover
   let pending: SiteCell | null = null
   let message = ''
+  /** True when `message` is a command's answer (R33), not a refusal. */
+  let answered = false
   let scene: TopDownScene | null = null
   let last: BuilderView | null = null
 
@@ -67,7 +69,8 @@ export const mountBuilder: MountBuilder = (host) => {
     }
     if (view.act !== 'seed' && view.act !== 'build') return
     const result = host.act({ act: view.act, input: { kind: 'command', command } })
-    if (result.ok) message = ''
+    answered = result.ok
+    if (result.ok) message = resultLine(result.events) ?? ''
     else message = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command ? view.ghost.why.join(' ') : `Refused: ${result.refusal.code}.`
   }
 
@@ -84,18 +87,12 @@ export const mountBuilder: MountBuilder = (host) => {
       case 'errand':
         if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: data.value ? memberId(Number(data.value)) : null })
         break
-      case 'cover':
-        if (cursor.tool.tool === 'inspectPen' && data.value) pickTool({ ...cursor.tool, cover: memberId(Number(data.value)) })
-        break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
         break
       case 'advance':
         if (view.round === 'betweenDays') host.setUi({ rebuilding: false })
         else send(view, view.round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' })
-        break
-      case 'demoWalk':
-        send(view, { kind: 'demoWalk' })
         break
       case 'trim':
         send(view, { kind: 'trimWalk', count: 1 })
@@ -129,7 +126,6 @@ export const mountBuilder: MountBuilder = (host) => {
       `<span>Cash <b>${money(v.cashM)}</b></span>`,
       `<span>Risk ${v.riskScore}</span>`,
       `<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Regulation (R)</button>`,
-      v.round === 'seed' ? '<button data-action="demoWalk">Walk into the demo pen</button>' : '',
       v.round !== 'betweenDays' ? '<button data-action="trim">Undo last walk cell</button>' : '',
       `<button data-action="advance" ${blocked ? 'disabled' : ''}>${esc(v.advance.label)}</button>`,
       blocked ? `<div class="bad" style="flex-basis:100%">${v.advance.refusals.map(esc).join('<br>')}</div>` : '',
@@ -141,14 +137,10 @@ export const mountBuilder: MountBuilder = (host) => {
     const cls = [on ? 'on' : '', e.affordable ? '' : 'poor'].join(' ')
     let html = `<button data-action="tool" data-i="${i}" class="${cls}" ${e.allowed ? '' : 'disabled'}>${esc(e.label)} <span class="dim">${money(e.costM)}</span></button>`
     if (!on) return html
-    const free = v.detail.filter((m) => !m.named)
     if (e.tool.tool === 'pen') {
-      const errand = e.tool.errand
-      html += `<select data-action="errand"><option value="">No escort: pay the delivery</option>${free.map((m) => `<option value="${m.member}" ${errand === m.member ? 'selected' : ''}>Escort: ${esc(m.name)}</option>`).join('')}</select>`
-    }
-    if (e.tool.tool === 'inspectPen') {
-      const cover = e.tool.cover
-      html += `<select data-action="cover">${v.detail.map((m) => `<option value="${m.member}" ${cover === m.member ? 'selected' : ''}>Cover: ${esc(m.name)}</option>`).join('')}</select>`
+      // R37: the game picks who escorts; the first half names no one.
+      const escort = e.tool.errand ?? v.escort
+      html += `<select data-action="errand"><option value="">Pay the delivery</option>${escort === null ? '' : `<option value="${escort}" ${e.tool.errand !== null ? 'selected' : ''}>Escort it with the detail</option>`}</select>`
     }
     if (e.warning) html += `<div class="warn">${esc(e.warning)}</div>`
     return html
@@ -159,8 +151,6 @@ export const mountBuilder: MountBuilder = (host) => {
       '<h3>Build</h3>',
       `<button data-action="tool" data-i="-1" class="${cursor.tool.tool === 'inspect' ? 'on' : ''}">Look (Esc)</button>`,
       ...v.palette.map((e, i) => entryHtml(e, i, v)),
-      '<h3>Detail</h3>',
-      v.detail.map((m) => `<div>${esc(m.name)}${m.named ? ' <span class="dim">(named)</span>' : ''}</div>`).join(''),
       '<div class="dim">Drag to pan, wheel to zoom, Q/E to turn.</div>',
     ].join('')
 
@@ -206,7 +196,7 @@ export const mountBuilder: MountBuilder = (host) => {
       parts.push(`<div class="${g.ok ? 'ok' : 'bad'}">${g.ok ? 'Click to place' : 'Refused'} ${money(g.costM)}</div>`)
       for (const why of g.why) parts.push(`<div class="bad">${esc(why)}</div>`)
     }
-    if (message) parts.push(`<div class="bad">${esc(message)}</div>`)
+    if (message) parts.push(`<div class="${answered ? 'ok' : 'bad'}">${esc(message)}</div>`)
     if (v.regulation) {
       parts.push(`<div class="warn">${esc(v.regulation.sentence)}</div>`)
       parts.push(`<div class="${v.regulation.uncovered.length ? 'bad' : 'ok'}">${v.regulation.uncovered.length} walk cells uncovered</div>`)

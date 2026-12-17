@@ -1,19 +1,17 @@
 /**
  * Unit `proof`. The run a person plays first, with real mouse and keyboard events (input.ts): the
- * seed by clicks, the demo walk by keys and mouse, Series A's pens, walk, views, stations and
- * buildings by clicks, the console by its buttons, the cards by Enter, and the breach by keys and
+ * seed's pen and platform by clicks, Series A's pens, walk, views, stations, buildings and
+ * inspections by clicks, the console by its buttons, the cards by Enter, and the breach by keys and
  * mouse following the proof player's route. Commands no palette click makes yet (setTier,
- * orderStops, placeGlass, inspect) go through window.__dino and are logged, so the gap shows.
+ * orderStops, placeGlass) go through window.__dino and are logged, so the gap shows.
  */
 import type { Page } from 'playwright'
 import type { BuilderCommand } from '../../src/contract/builder.ts'
 import type { GameState } from '../../src/contract/game.ts'
-import { PEN_WALK } from '../../src/core/data/risk.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { THRILL_SEEKER } from '../../src/testing/parks.ts'
-import { aim, button, clickCells, distance, keyboard, pickTool, state, step, turn, view, wrapAngle, yawTo } from './input.ts'
+import { aim, button, clickCells, keyboard, pickTool, state, step, turn, view } from './input.ts'
 import { idsOf, seedSteps, seriesASteps } from './plan.ts'
 import { proofPlayer } from './player.ts'
 
@@ -89,26 +87,6 @@ async function place(page: Page, plannedCommand: BuilderCommand, log: HandLog): 
   log(`  by command (no click path): ${command.kind}`)
 }
 
-/** A pen walk with W, E and the mouse: to the sweet spot, back to the gate, hold E there. */
-async function penWalk(page: Page, log: HandLog): Promise<void> {
-  const keys = keyboard(page)
-  await page.mouse.click(480, 300)
-  for (let i = 0; i < 400; i++) {
-    const s = await state(page)
-    const walk = 'walk' in s ? s.walk : null
-    if (!walk) break
-    const goal = walk.sweetSpot.found ? walk.gate : walk.sweetSpot.at
-    const p = walk.player
-    const off = wrapAngle(yawTo(p.at, goal) - p.yaw)
-    if (Math.abs(off) > 0.08) await turn(page, off)
-    const far = distance(p.at, goal) > PEN_WALK.findRadius / 2
-    await keys.set(far ? ['KeyW'] : walk.sweetSpot.found ? ['KeyE'] : [])
-    await step(page, far ? 0.5 : 0.2)
-  }
-  await keys.set([])
-  log('  walked the pen by keys and mouse')
-}
-
 /**
  * Plays from wherever the page's run stands (the seed, or a state opened with `?state=`) to the
  * ending. `save` keeps the GameState at each act a person reaches, so a later run can start there.
@@ -118,8 +96,6 @@ export async function playByHand(page: Page, log: HandLog, shot: (what: string) 
   if ((await state(page)).act === 'seed') {
     for (const s of seedSteps(plan)) await place(page, s(idsOf((await state(page) as Extract<GameState, { act: 'seed' }>).park, plan)), log)
     await shot('hand-seed')
-    await button(page, 'Walk into the demo pen')
-    await penWalk(page, log)
     await button(page, 'Present the demo')
     await page.keyboard.press('Enter')
     await step(page, 0)
@@ -131,8 +107,6 @@ export async function playByHand(page: Page, log: HandLog, shot: (what: string) 
       if (st.act !== 'build') throw new Error(`left the build act early: ${st.act}`)
       const command = s(idsOf(st.park, plan))
       await place(page, command, log)
-      // An inspection is a pen walk; walk it by hand too.
-      if ((await state(page) as { walk?: unknown }).walk) await penWalk(page, log)
     }
     await shot('hand-build')
     await button(page, 'Open the park')

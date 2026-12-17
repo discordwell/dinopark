@@ -15,10 +15,9 @@ import { checkCommand, describeRefusal } from '../park/commands.ts'
 export type Controls = 'keys' | 'touch'
 
 /** The first-person lines' words for each kind of controls. */
-const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'look' | 'use' | 'map' | 'shoot' | 'flare' | 'choose' | 'escape', string>>>> = {
+const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'map' | 'shoot' | 'flare' | 'choose' | 'escape', string>>>> = {
   keys: {
     move: 'W A S D to walk, the mouse to look (click the view to hold the mouse)',
-    look: 'look around with the mouse',
     use: 'hold E',
     map: 'hold M for the map',
     shoot: 'click to shoot, F throws a flare',
@@ -28,7 +27,6 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'look' | 'use' |
   },
   touch: {
     move: 'the left thumb walks, a drag on the right looks',
-    look: 'drag on the right to look around',
     use: 'hold Use',
     map: 'hold Map for the map',
     shoot: 'Fire shoots, Flare throws a flare',
@@ -64,19 +62,11 @@ export function helpLine(state: GameState, ui: ScreenUi, controls: Controls = 'k
   switch (state.act) {
     case 'seed':
     case 'build': {
-      const walk = state.walk
-      if (walk) {
-        return walk.sweetSpot.found
-          ? `You found the best spot: walk back to the gate and ${words.use} to leave.`
-          : `Walk into the pen to find the best place to watch the animal from (${words.move}).`
-      }
       const park = state.park
       if (state.act === 'seed') {
-        if (park.visitorCenter === null) return 'Start your park: pick Visitor center on the left and click the south edge of the site.'
-        if (park.lab === null) return 'Pick Research lab and click open ground to place it.'
-        if (park.pens.length === 0) return 'Pick a starter pen (gallimimus, stegosaurus or dilophosaurus) and click open ground: this is your demo.'
+        // R34: the visitor center and the lab stand already; the first thing to do is the first choice.
+        if (park.pens.length === 0) return 'Your visitor center and lab are built. Pick a starter pen (gallimimus, stegosaurus or dilophosaurus) and click open ground: this is your demo.'
         if (park.views.length === 0) return 'Pick Viewing platform and click a cell right beside your demo pen.'
-        if (!state.demoWalked) return "Click 'Walk into the demo pen' to see your animal up close."
         return "Click 'Present the demo' to show investors your demo and raise Series A."
       }
       const check = checkCommand(park, state.risk, { kind: 'openPark' }, state.round)
@@ -89,7 +79,6 @@ export function helpLine(state: GameState, ui: ScreenUi, controls: Controls = 'k
     case 'operations': {
       const ops = state.ops
       if (ops.alarms.some((a) => a.state.phase === 'loose')) return 'An animal is loose: choose stun or lethal, then press Dispatch on a station to send its team.'
-      if (state.walk) return `You are on the deck for the test ride: ${words.look}; it ends when the day does.`
       if (ops.phase.phase === 'day') return 'The day is running: watch the map and answer the siren when a pen breaks out.'
       if (ui.rebuilding) return "Rebuild at full price if you need to, then click 'Back to the console'."
       if (ops.day < ops.lastDay) return ops.day === 0 ? 'Press Start day 1 to open the gates to guests.' : `Press Start day ${ops.day + 1}, or rebuild or book the test ride first.`

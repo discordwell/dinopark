@@ -3,14 +3,16 @@ import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Alarm } from '../../contract/operations.ts'
 import type { ConsoleAlarmView, ConsoleView, EntityView } from '../../contract/view.ts'
+import { FUNDING } from '../data/economy.ts'
 import { OPERATIONS } from '../data/operations.ts'
+import { RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellX, cellY } from '../ids.ts'
 import { hurtChance, teamRoute } from '../ops/response.ts'
 import { penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
-import { freeMember, parkEntities, riskWarning, soundsOf } from './builderView.ts'
+import { freeMember, parkEntities, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
@@ -100,7 +102,6 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     ...teams.map((t) => marker(t.key, 'marker.team', t.x, t.y)),
   ]
 
-  const name = (member: number) => park.detail.find((m) => m.id === member)?.name ?? `member ${member}`
   const speciesOf = (pen: number) => {
     const p = park.pens.find((q) => q.id === pen)
     return p ? SPECIES[p.species].name : `pen ${pen}`
@@ -108,13 +109,19 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
   const log = (park.operations?.events ?? []).map((e) => {
     const parts = [`Day ${e.day}: ${speciesOf(e.pen)} out, ${e.rounds} team from (${cellX(e.team)}, ${cellY(e.team)}), ${e.pathCells} cells`]
     if (e.incident !== null) parts.push('guests hurt')
-    if (e.injured !== null) parts.push(`${name(e.injured)} injured`)
+    // R37: the first half names no member of the detail.
+    if (e.injured !== null) parts.push('a guard injured')
     return parts.join(', ')
   })
 
   const gate = gateReport(park, risk, 'ipo')
   const spotter = ops.testRide?.spotter ?? freeMember(park, risk)
   const taken = ops.testRide !== null || park.operations?.testRideDay != null || risk.acts.some((a) => a.kind === 'testRide')
+  const rodeOn = park.operations?.testRideDay ?? null
+  const rideStatus =
+    ops.testRide !== null ? `Test ride booked for day ${ops.testRide.day}.`
+    : rodeOn !== null ? `Test ride done on day ${rodeOn}: the IPO valuation gains ${Math.round(FUNDING.testRideValuationShare * 100)}%.`
+    : null
   const drilled = drill(park, risk)
   const lastDayDone = betweenDays && ops.day >= ops.lastDay
 
@@ -135,8 +142,10 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRingBell: lastDayDone,
     testRide: {
       decks: park.views.filter((v) => v.kind === 'deck').map((v) => v.id),
-      warning: spotter === null ? '' : riskWarning(park, 'testRide', spotter),
+      warning: RISK.testRide.warning,
+      spotter,
       taken,
+      status: rideStatus,
     },
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
     sounds: soundsOf(events),

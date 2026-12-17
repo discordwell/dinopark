@@ -2,8 +2,9 @@
  * The two parks `pnpm proof:shapes` compares. Both have the same three animals behind the same
  * fences (a stegosaurus behind wire, a dilophosaurus behind the electric fence, a triceratops
  * behind wire), the same five viewing platforms by exhibit, the same errand, and the same seed act
- * (the stegosaurus demo pen and its platform at the same cells), so both raise the same money.
- * Only the shape differs.
+ * (the stegosaurus demo pen and its platform, at the same cells as drawn; on seed 1 the builder
+ * lays the linear park two cells east to meet the visitor center the game placed), so both raise
+ * the same money. Only the shape differs.
  */
 import type { ParkPlan } from '../../src/testing/parks.ts'
 import { LINEAR } from '../../src/testing/parks.ts'
@@ -32,12 +33,13 @@ export const SPRAWLING_SHAPE: ParkPlan = {
     { kind: 'platform', pen: 0, cells: [[14, 9]] },
     { kind: 'platform', pen: 2, cells: [[24, 10]] },
   ],
+  // R34: the walk leaves from and comes back to the visitor center the game placed on seed 1, at (10, 18).
   walk: [
-    [14, 17], [5, 17], [5, 13], [3, 13], [5, 13], [5, 11], [9, 11], [9, 10], [9, 11], [14, 11], [14, 9], [14, 11],
-    [24, 11], [24, 10], [24, 11], [24, 17], [15, 17],
+    [10, 17], [5, 17], [5, 13], [3, 13], [5, 13], [5, 11], [9, 11], [9, 10], [9, 11], [14, 11], [14, 9], [14, 11],
+    [24, 11], [24, 10], [24, 11], [24, 17], [11, 17],
   ],
-  visitorCenter: [14, 18],
-  lab: [21, 6],
+  visitorCenter: [10, 18],
+  lab: [12, 18],
   bunker: [17, 9],
   strongpoint: [27, 17],
   stations: [[6, 14], [20, 10], [20, 16]],

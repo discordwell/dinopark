@@ -5,10 +5,9 @@ import type { Rounds } from '../../contract/park.ts'
 import type { ConsoleView } from '../../contract/view.ts'
 import { FUNDING } from '../../core/data/economy.ts'
 import { HURT } from '../../core/data/operations.ts'
-import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { alarmId, cellAt, cellX, cellY, memberId, viewId } from '../../core/ids.ts'
+import { alarmId, cellAt, cellX, cellY, viewId } from '../../core/ids.ts'
 import { createPanel, createTopDownScene, esc, money, mountOverlay, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
 import type { MountConsole } from '../screens.ts'
 
@@ -23,15 +22,6 @@ const SPEED_LABEL: Readonly<Record<OpsSpeed, string>> = { 0: 'Pause', 1: 'Play',
 
 const at = (cell: SiteCell) => `(${cellX(cell)}, ${cellY(cell)})`
 const pct = (share: number) => `${Math.round(share * 100)}%`
-
-/**
- * The spotter the test ride's warning names. ConsoleView.testRide carries the warning but not the
- * member's id; members are named by roster order (r3), so the id is the roster index of the name.
- */
-function spotterIn(warning: string) {
-  const i = ROSTER.findIndex((name) => warning.includes(name))
-  return i < 0 ? null : memberId(i)
-}
 
 export const mountConsole: MountConsole = (host) => {
   const rounds = new Map<AlarmId, Rounds>()
@@ -70,7 +60,7 @@ export const mountConsole: MountConsole = (host) => {
         deck = data.value ? viewId(Number(data.value)) : null
         break
       case 'testRide': {
-        const spotter = spotterIn(view.testRide.warning)
+        const spotter = view.testRide.spotter
         const chosen = deck ?? view.testRide.decks[0] ?? null
         if (spotter !== null && chosen !== null) host.console({ kind: 'testRide', deck: chosen, spotter })
         break
@@ -127,7 +117,7 @@ export const mountConsole: MountConsole = (host) => {
         parts.push('<h3>Test ride</h3>')
         parts.push(`<select data-action="deck">${v.testRide.decks.map((d) => `<option value="${d}" ${deck === d ? 'selected' : ''}>Deck ${d}</option>`).join('')}</select>`)
         parts.push(`<div class="warn">${esc(v.testRide.warning)}</div>`)
-        parts.push('<button data-action="testRide">Take the test ride tomorrow</button>')
+        parts.push('<button data-action="testRide">Book the test ride for tomorrow</button>')
       }
     }
     return parts.join('')
@@ -141,7 +131,7 @@ export const mountConsole: MountConsole = (host) => {
       '<h3>Underwriters\' drill</h3>',
       `<div>${v.drill.cells} cells from the bunker to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
       v.drill.boltHole ? '<div class="warn">The bunker is a bolt hole.</div>' : '',
-      v.testRide.taken ? '<div class="dim">Test ride taken.</div>' : '',
+      v.testRide.status ? `<div class="dim">${esc(v.testRide.status)}</div>` : '',
       '<h3>Log</h3>',
       v.log.length ? v.log.map((l) => `<div>${esc(l)}</div>`).join('') : '<div class="dim">No breaches yet.</div>',
     ].join('')

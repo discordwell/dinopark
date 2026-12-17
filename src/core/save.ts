@@ -12,7 +12,7 @@ import { gateReport } from './ratings/funding.ts'
 import { ratePark } from './ratings/rate.ts'
 
 /** Bump when GameState's shape changes, so a save of the old shape is refused instead of loaded. */
-export const SAVE_FORMAT = 1
+export const SAVE_FORMAT = 2
 
 /** FNV-1a, 32 bits, as hex. */
 function fnv1a(text: string): string {
@@ -37,8 +37,8 @@ export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged'
 /** A run that can still be played: every act but the ending, which nothing saves. */
 export type LiveGame = Exclude<GameState, EndingAct>
 
-/** A run worth keeping: one that has not ended and has at least its first building. */
-export const worthKeeping = (game: GameState): game is LiveGame => game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)
+/** A run worth keeping: one that has not ended and has its first pen (R34: the game places the buildings before it). */
+export const worthKeeping = (game: GameState): game is LiveGame => game.act !== 'ending' && (game.act !== 'seed' || game.park.pens.length > 0)
 
 const LIVE_ACTS: readonly string[] = ['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach'] satisfies readonly LiveGame['act'][]
 

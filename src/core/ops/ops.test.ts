@@ -4,7 +4,6 @@
  * Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, GameEvent, GameState, OperationsAct, OperationsInput } from '../../contract/game.ts'
 import type { ConsoleCommand, StandingOrders } from '../../contract/operations.ts'
 import type { OpenPark } from '../../contract/park.ts'
@@ -326,11 +325,6 @@ describe('between days', () => {
     expect(advanceOperations(act, tickInput({ kind: 'ringBell' }))).toMatchObject({ ok: false, refusal: { code: 'daysLeft', days: 6 } })
     const last = { ...act, ops: { ...act.ops, day: act.ops.lastDay } }
     expect(advanceOperations(last, tickInput({ kind: 'startDay' }))).toMatchObject({ ok: false, refusal: { code: 'noDaysLeft' } })
-  })
-
-  test('a walk tick with no test ride running is refused', () => {
-    const act = startOperations(seedOf(1), opening, thrillRisk, 1)
-    expect(advanceOperations(act, { kind: 'walk', input: IDLE_INPUT })).toMatchObject({ ok: false, refusal: { code: 'noWalk' } })
   })
 
   test('r59: after a bridge round operations runs days 7 to 9 and keeps counting breaches', () => {

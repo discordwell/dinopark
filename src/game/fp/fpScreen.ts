@@ -1,6 +1,5 @@
 /**
- * Unit `fp-view`. The first-person view (src/gfx/rigs/firstPerson.ts) for the breach and the pen
- * walks: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
+ * Unit `fp-view`. The first-person view (src/gfx/rigs/firstPerson.ts) for the breach: scenery once, entities each frame, lamps, the lighting preset, and the HUD in the overlay.
  *
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
  * in the world. The app renders the stage after each draw.
@@ -35,7 +34,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const eyeGroup = new T.Group()
   camera.add(eyeGroup)
 
-  // The night grade belongs to the breach; a pen walk by day draws the assets as they are.
+  // The night grade belongs to the breach; scenery of another key draws the assets as they are.
   const night = scenery.key.startsWith('breach:') ? createNightGrade() : null
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare })

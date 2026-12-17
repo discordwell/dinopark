@@ -10,37 +10,16 @@
  *   breach --(ended)--> ending (terminal: no input is legal)
  *
  * The builder acts take discrete commands. Operations and the breach take one tick of input per
- * call, at 30 Hz. A pen walk (the demo walk, an inspection, the test ride) is a first-person
- * interlude inside the seed, build and operations acts: while one is active the act takes walk
- * ticks and refuses everything else.
+ * call, at 30 Hz. Until the breach the player has no body (R31): the risky acts are choices that
+ * resolve at once (R33).
  */
-import type { Vec2 } from '../core/geom/vec2.ts'
-import type { BreachEvent, BreachState, FirstPersonInput, Hit, PlayerState } from './breach.ts'
+import type { BreachEvent, BreachState, FirstPersonInput, Hit } from './breach.ts'
 import type { BuilderCommand, Refusal } from './builder.ts'
-import type { AlarmId, MemberId, PenId, Seed, SiteCell, Tick, ViewId } from './ids.ts'
+import type { AlarmId, MemberId, PenId, Seed, SiteCell, ViewId } from './ids.ts'
 import type { BreachLevel } from './level.ts'
 import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
-import type { OpenPark, ParkState, PublicPark, Rounds, RiskRecord } from './park.ts'
+import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord } from './park.ts'
 import type { GateReport, IpoValuation } from './ratings.ts'
-
-// ---------------------------------------------------------------- the pen walk
-
-/**
- * The player in first person in the first half: walking into a pen, or standing on a deck for the
- * test ride. Nothing can hurt the player (r6, design only); the screen still warns (r5, r44).
- * An inspection ends when the player holds use at the gate after reaching the sweet spot.
- */
-export interface PenWalk {
-  readonly pen: PenId
-  readonly purpose: 'demo' | 'inspect' | 'testRide'
-  readonly tick: Tick
-  readonly player: PlayerState
-  readonly animal: { readonly at: Vec2; readonly facing: number; readonly moving: boolean }
-  readonly gate: Vec2
-  readonly sweetSpot: { readonly at: Vec2; readonly found: boolean }
-  /** Present only when the pen has a defect; an inspection finds and fixes it (r42). */
-  readonly defect: { readonly at: Vec2; readonly found: boolean } | null
-}
 
 // ---------------------------------------------------------------- the acts
 
@@ -53,9 +32,6 @@ export interface SeedAct extends ActBase {
   readonly act: 'seed'
   readonly park: ParkState
   readonly risk: RiskRecord
-  readonly walk: PenWalk | null
-  readonly demoWalked: boolean
-  readonly demoAttempts: number
 }
 
 export interface DemoDayResult {
@@ -78,7 +54,6 @@ export interface BuildAct extends ActBase {
   readonly park: ParkState
   readonly risk: RiskRecord
   readonly round: 'seriesA' | 'bridge'
-  readonly walk: PenWalk | null
 }
 
 export interface OperationsAct extends ActBase {
@@ -86,8 +61,6 @@ export interface OperationsAct extends ActBase {
   readonly park: OpenPark
   readonly risk: RiskRecord
   readonly ops: OperationsState
-  /** The test ride's first-person view while its day runs. */
-  readonly walk: PenWalk | null
 }
 
 export type IpoOutcome = 'public' | 'bridge' | 'sold'
@@ -136,15 +109,11 @@ export type ActName = GameState['act']
 
 // ---------------------------------------------------------------- inputs
 
-/** A builder act takes a command, or a walk tick while a pen walk is active. */
-export type BuilderInput =
-  | { readonly kind: 'command'; readonly command: BuilderCommand }
-  | { readonly kind: 'walk'; readonly input: FirstPersonInput }
+/** A builder act takes one command. */
+export type BuilderInput = { readonly kind: 'command'; readonly command: BuilderCommand }
 
-/** Operations takes a console tick, or a walk tick during the test ride (the day still runs). */
-export type OperationsInput =
-  | { readonly kind: 'tick'; readonly input: OpsTickInput }
-  | { readonly kind: 'walk'; readonly input: FirstPersonInput }
+/** Operations takes one console tick. */
+export type OperationsInput = { readonly kind: 'tick'; readonly input: OpsTickInput }
 
 export type GameInput =
   | { readonly act: 'seed'; readonly input: BuilderInput }
@@ -162,10 +131,9 @@ export type InputOf<A extends ActName> = Extract<GameInput, { readonly act: A }>
 export type BuilderEvent =
   | { readonly kind: 'placed'; readonly command: BuilderCommand['kind']; readonly costM: number }
   | { readonly kind: 'removed'; readonly refundM: number }
-  | { readonly kind: 'walkStarted'; readonly pen: PenId; readonly purpose: PenWalk['purpose'] }
-  | { readonly kind: 'walkFound'; readonly what: 'sweetSpot' | 'defect' }
-  | { readonly kind: 'walkEnded'; readonly pen: PenId }
-  | { readonly kind: 'riskTaken'; readonly points: number; readonly member: MemberId }
+  /** r42, R33: an inspection resolves at once; `defectFixed` when it found a hidden defect. */
+  | { readonly kind: 'inspected'; readonly pen: PenId; readonly defectFixed: boolean }
+  | { readonly kind: 'riskTaken'; readonly risk: RiskActKind; readonly points: number; readonly member: MemberId }
 
 export type OpsEvent =
   | { readonly kind: 'siren'; readonly alarm: AlarmId; readonly pen: PenId }
@@ -188,8 +156,6 @@ export type GameRefusal =
   | Refusal
   | OpsRefusal
   | { readonly code: 'wrongAct'; readonly expected: ActName; readonly got: ActName }
-  | { readonly code: 'walkActive' }
-  | { readonly code: 'noWalk' }
   | { readonly code: 'ended' }
 
 /** What one advance returns. A refused input leaves the state as it was. */

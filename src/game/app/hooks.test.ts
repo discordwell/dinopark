@@ -11,8 +11,8 @@ import { createSession } from './session.ts'
 const park = buildPark(PLANS.THRILL_SEEKER)
 const level = corridorLevel()
 const breach: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk: riskOf(PLANS.THRILL_SEEKER), level, breach: corridorBreachState(level) }
-/** Only `act` and `walk` matter to the session; the recording advance never reads the rest. */
-const operations = { ...breach, act: 'operations', walk: null } as unknown as GameState
+/** Only `act` matters to the session; the recording advance never reads the rest. */
+const operations = { ...breach, act: 'operations' } as unknown as GameState
 
 function recording(start: GameState, next: (input: GameInput) => GameState = () => start) {
   const inputs: GameInput[] = []
@@ -103,14 +103,14 @@ describe('the session behind window.__dino', () => {
   })
 
   // Found by playing seed 1 (2026-12-17): a siren during the test ride paused the day, the ride only
-  // took walk ticks and showed first person, so the alarm could never be answered and the day never ended.
-  it('section 6, r43: a siren during the test ride shows the console, and its dispatch takes a tick', () => {
+  // took walk ticks and showed first person, so the alarm could never be answered and the day never
+  // ended. R31 took the ride off the screen: its day is on the console like any other.
+  it('section 6, r43, R31: the test ride\'s day runs on the console, siren or none, and a dispatch takes a tick', () => {
     const loose = { id: alarmId(0), pen: 0, day: 3, startedTick: 0, state: { phase: 'loose' } }
     const ops = { day: 3, lastDay: 6, phase: { phase: 'day', tickInDay: 10 }, speed: 1, alarms: [loose], schedule: [], consoleBreaches: 1, replacing: [], testRide: null }
-    const walk = { purpose: 'testRide', pen: 0 }
-    const riding = { ...breach, act: 'operations', walk, ops } as unknown as GameState
+    const riding = { ...breach, act: 'operations', park: { ...park, operations: { events: [], testRideDay: 3, bridgeRounds: 0 } }, ops } as unknown as GameState
     expect(screenOf(riding, IDLE_UI)).toBe('console')
-    expect(screenOf({ ...riding, ops: { ...ops, alarms: [] } } as unknown as GameState, IDLE_UI)).toBe('firstPerson')
+    expect(screenOf({ ...riding, ops: { ...ops, alarms: [] } } as unknown as GameState, IDLE_UI)).toBe('console')
     const { session, inputs } = recording(riding)
     const command = { kind: 'dispatch', alarm: alarmId(0), station: cell(14, 10), rounds: 'stun' } as const
     session.act({ act: 'operations', input: { kind: 'tick', input: { command } } })
@@ -118,7 +118,7 @@ describe('the session behind window.__dino', () => {
     session.tick()
     expect(inputs).toEqual([
       { act: 'operations', input: { kind: 'tick', input: { command } } },
-      { act: 'operations', input: { kind: 'walk', input: IDLE_INPUT } },
+      { act: 'operations', input: { kind: 'tick', input: { command: null } } },
     ])
   })
 })
