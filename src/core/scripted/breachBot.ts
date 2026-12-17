@@ -375,6 +375,20 @@ function contain(act: BreachAct): FirstPersonInput {
 }
 
 /**
+ * One tick of a scripted step (playtest.ts): shoot fodder that comes at you, hold use within reach
+ * of a relay, otherwise walk to the cell, sprinting while the headline strikes. Never a flare.
+ */
+export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number): FirstPersonInput {
+  const { level, breach: b } = act
+  const coming = b.rounds > 0 ? target(level, b) : null
+  if (coming && FODDER_HOSTILE.has(coming.mode)) return shoot(act, coming, skill)
+  const at = cellCentreWorld(cell, level.cellWorldMetres)
+  if (why === 'relay' && distance(b.player.at, at) <= PLAYER.useRangeMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
+  const striking = b.headline.phase === 'striking' && b.player.inside === null
+  return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking)
+}
+
+/**
  * One tick of the breach. Pure: the same state and skill give the same input (aim error is drawn
  * from the level's seed and the tick). `skill` (0.3 to 0.7) sets aim and caution: a careful
  * player refills sooner. `atStrongpoint` is the choice it makes there when contain is offered (r92).
