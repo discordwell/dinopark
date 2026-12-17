@@ -21,28 +21,53 @@ export function shadowPass(roots: readonly T.Object3D[]) {
   geometry.setAttribute('position', position)
   const mesh = new T.Mesh(geometry, lookStock('builder').shadow!)
   mesh.renderOrder = 2
-  const matrix = new T.Matrix4(),
-    p = new T.Vector3()
+  const matrix = new T.Matrix4()
+  const sphere = new T.Sphere()
+  const out = position.array as Float32Array
   function update() {
     for (const root of roots) root.updateWorldMatrix(true, true)
     let next = 0
     for (const source of casters) {
-      const attr = source.geometry.userData.silhouette ?? source.geometry.getAttribute('position')
+      // The casters' own Float32 positions (ink.ts), read and written in place: the same arithmetic as
+      // Vector3.applyMatrix4 without a call per vertex (round five: the moving pass was most of the crowd's frame).
+      const from = ((source.geometry.userData.silhouette ?? source.geometry.getAttribute('position')) as T.BufferAttribute).array as Float32Array
+      const casts: number = source.geometry.userData.casts
       const copies = source instanceof T.InstancedMesh ? source.count : 1
       for (let i = 0; i < copies; i++) {
         if (source instanceof T.InstancedMesh) {
           source.getMatrixAt(i, matrix)
           matrix.premultiply(source.matrixWorld)
         } else matrix.copy(source.matrixWorld)
-        for (let j = 0; j < source.geometry.userData.casts; j++) {
-          p.fromBufferAttribute(attr, j).applyMatrix4(matrix)
-          position.setXYZ(next++, p.x, p.y, p.z)
+        const e = matrix.elements
+        const e0 = e[0]!, e1 = e[1]!, e2 = e[2]!, e3 = e[3]!, e4 = e[4]!, e5 = e[5]!, e6 = e[6]!, e7 = e[7]!
+        const e8 = e[8]!, e9 = e[9]!, e10 = e[10]!, e11 = e[11]!, e12 = e[12]!, e13 = e[13]!, e14 = e[14]!, e15 = e[15]!
+        for (let j = 0; j < casts; j++) {
+          const x = from[j * 3]!, y = from[j * 3 + 1]!, z = from[j * 3 + 2]!
+          const w = 1 / (e3 * x + e7 * y + e11 * z + e15)
+          out[next++] = (e0 * x + e4 * y + e8 * z + e12) * w
+          out[next++] = (e1 * x + e5 * y + e9 * z + e13) * w
+          out[next++] = (e2 * x + e6 * y + e10 * z + e14) * w
         }
       }
     }
     position.needsUpdate = true
-    geometry.computeBoundingSphere()
-    geometry.boundingSphere!.radius += 16 // allow for projection at the patch edges
+    // BufferGeometry.computeBoundingSphere's sums (box centre, then the farthest vertex), over the stored values.
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
+    for (let k = 0; k < out.length; k += 3) {
+      const x = out[k]!, y = out[k + 1]!, z = out[k + 2]!
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z)
+      x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z)
+    }
+    const empty = out.length === 0
+    const cx = empty ? 0 : (x0 + x1) * 0.5, cy = empty ? 0 : (y0 + y1) * 0.5, cz = empty ? 0 : (z0 + z1) * 0.5
+    let far = 0
+    for (let k = 0; k < out.length; k += 3) {
+      const dx = cx - out[k]!, dy = cy - out[k + 1]!, dz = cz - out[k + 2]!
+      far = Math.max(far, dx * dx + dy * dy + dz * dz)
+    }
+    sphere.center.set(cx, cy, cz)
+    sphere.radius = Math.sqrt(far) + 16 // allow for projection at the patch edges
+    geometry.boundingSphere = sphere
   }
   update()
   return { mesh, update, dispose: () => geometry.dispose() }

@@ -63,6 +63,7 @@ export const mountConsole: MountConsole = (host) => {
     const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : `$${n.toLocaleString('en-US')}`
     return [{ x: (cellX(r.cell) + 0.5) * CELL_WORLD_METRES, z: (cellY(r.cell) + 0.5) * CELL_WORLD_METRES, text: `${value} ${r.moved.label}`, kind: r.kind === 'hurt' ? 'alarm' : 'stop' }]
   }
+  const rebuild = () => host.setUi({ rebuilding: true })
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
     if (!view) return
@@ -81,7 +82,7 @@ export const mountConsole: MountConsole = (host) => {
         break
       }
       case 'rebuild':
-        host.setUi({ rebuilding: true })
+        rebuild()
         break
       case 'fold':
         numbersOpen = !numbersOpen
@@ -185,7 +186,8 @@ export const mountConsole: MountConsole = (host) => {
       right.set(rightHtml(view))
       right.el.classList.toggle('folded', !numbersOpen)
       react(view)
-      advisor.instruct(view.advice)
+      // R75: Series B's line is one click from the rebuild it asks for.
+      advisor.instruct(view.advice, view.advice.key === 'seriesB' && view.canRebuild ? rebuild : undefined)
       advisor.frame(frameSeconds)
     },
     dispose() {
