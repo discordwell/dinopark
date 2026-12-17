@@ -168,7 +168,7 @@ Better than the earlier nights:
 
 - **The map is taken with the first press.** In both parks "PRESS E TO PICK UP THE MAP." came up as I came out of the door, and one press took the map. On the third night two presses did nothing while the line was up.
 - **The map's arrow agreed with my walks every time** I held the map for 4 s or more (I raised it 16 times in each park). I still turned the wrong way twice in A. Facing south on the map, my left is the map's right, and I turned by the screen.
-- **The hiss now sounds like a threat.** The five hisses before B's death were at loudness 0.24, louder than the death itself (0.20). On the second night they were 0.06 to 0.10. I heard them for 10 s and kept walking toward the kiosk, because I could not tell where they came from: every one was "ahead".
+- **The hiss now sounds like a threat.** The five hisses before B's death were at loudness 0.24, louder than the death itself (0.20). On the second night they were 0.06 to 0.10. I heard them for 10 s and kept walking toward the kiosk anyway: they came from ahead, where the frames showed only the lit kiosk until the last one.
 
 Still not met, or worse:
 
