@@ -29,9 +29,9 @@ export interface Sample {
   readonly surface?: 'paving' | 'grass'
 }
 
-const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die']
+const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
-  'relay.on', 'player.die', 'member.shout', 'member.die', 'door.open', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'relay.on', 'player.die', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
   'flare.throw', 'flare.burn', 'station.save', 'station.refill', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]

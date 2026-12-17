@@ -190,6 +190,16 @@ export const VOICES = {
   horn: { level: 0.3, seconds: 2.6, spinSeconds: 0.35, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.25 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
+  /**
+   * R90: the strongpoint's barred door tried: the handle gives, and the bar jumps in its brackets and
+   * holds, a few iron knocks that ring (`hz` each, a little apart), over the door's own dull body.
+   */
+  barred: { level: 0.5, handleHz: 2600, knocks: [0, 0.07, 0.16, 0.22], hz: [1180, 1420, 1100, 1300], ringQ: 14, ringSeconds: 0.25, bodyHz: 190, bodyQ: 1.4, bodySeconds: 0.15, body: 1.6 },
+  /**
+   * R89, R91: an animal feeding where it lies: tearing, a bone cracking now and then, wet chewing, so
+   * it is heard before it is seen. Bigger animals chew slower and lower (`size` scales the pace and band).
+   */
+  feed: { level: 1, seconds: 3, chewEvery: [0.28, 0.5], chewHz: 420, chewSeconds: 0.12, tearHz: 1300, tearQ: 2.5, tears: 2, tearSeconds: 0.35, cracks: 2, crackHz: 2800 },
   /** Your feet: on paving a heel click and a scuff, on grass a soft swish; sprinting harder and shorter. */
   steps: {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
