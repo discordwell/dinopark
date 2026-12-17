@@ -175,6 +175,16 @@ export const RELOAD = {
   homeCells: 4,
 } as const
 
+/**
+ * R91 (2026-12-17, the coordinator's ruling for the owner): no death twice the same way. A second
+ * death of the player to the same animal (a pack as one) within `sameSpotMetres` of where the first
+ * left them leaves that animal fed and uninterested in the player for `fedSeconds` of the night.
+ */
+export const SECOND_DEATH = {
+  fedSeconds: 180,
+  sameSpotMetres: 24,
+} as const
+
 /** r77, r93, R19 */
 export const HOLDS = {
   /**

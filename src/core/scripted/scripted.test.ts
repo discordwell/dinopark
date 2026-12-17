@@ -51,6 +51,11 @@ function wholeRun(persona: Persona, seed: number, profile: NonNullable<RunOption
   }
   return run
 }
+/**
+ * The reloads at which a night is a loop, not a hard night (the coordinator's decision, 2026-12-17T20:54Z:
+ * a loop was 54 and 88 reloads, a hard night is 10 to 15; under 20).
+ */
+const LOOP_RELOADS = 20
 /** The seed every persona plays to the ending; R27 and R39 read the same runs. */
 const WHOLE_RUN_SEED = 20261217
 
@@ -161,14 +166,24 @@ describe('a whole run in Node', () => {
 })
 
 describe('R27: the breach profiles', () => {
-  it('the first-timer finishes the breach slower than the skilled profile from the same start', () => {
-    // The whole run's seed, so the first half and the skilled night are the ones the whole run plays.
-    const skilled = wholeRun('thrillSeeker', WHOLE_RUN_SEED, 'skilled')
-    const firstTimer = wholeRun('thrillSeeker', WHOLE_RUN_SEED, 'firstTimer')
-    expect(skilled.ended && firstTimer.ended).toBe(true)
-    expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
+  it('the first-timer does worse than the skilled profile from the same starts: more deaths over three seeds, longer on most', () => {
+    // One seed's two nights compared by a strict inequality is luck (the coordinator, 2026-12-17T20:54Z:
+    // compare deaths and time together). The seeds are those whose skilled nights the file already plays
+    // (the whole run's, and the thrill-seeker's 13 and 59 below), so only two first-timer nights are new.
+    // Time alone is not the test: a first-timer who loses its detail early walks the rest faster alone
+    // (seed 20261217: 13.4 minutes against the skilled player's 21.2, one death each).
+    const seeds = [WHOLE_RUN_SEED, 13, 59]
+    const nightsOf = (profile: 'skilled' | 'firstTimer') => seeds.map((seed) => wholeRun('thrillSeeker', seed, profile))
+    const skilled = nightsOf('skilled')
+    const firstTimer = nightsOf('firstTimer')
+    expect([...skilled, ...firstTimer].every((r) => r.ended)).toBe(true)
+    const deaths = (runs: RunResult[]): number => runs.reduce((n, r) => n + (r.counts.reloaded ?? 0), 0)
+    const said = `first-timer ${firstTimer.map((r) => `${r.ticks.breach}/${r.counts.reloaded ?? 0}`)}, skilled ${skilled.map((r) => `${r.ticks.breach}/${r.counts.reloaded ?? 0}`)} (ticks/deaths)`
+    expect(deaths(firstTimer), said).toBeGreaterThan(deaths(skilled))
+    const longer = seeds.filter((_, i) => (firstTimer[i] as RunResult).ticks.breach > (skilled[i] as RunResult).ticks.breach).length
+    expect(longer, said).toBeGreaterThan(seeds.length / 2)
     // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
-  }, 720_000)
+  }, 1_500_000)
 
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
     // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the
@@ -225,7 +240,7 @@ describe('runs that once never ended', () => {
     for (const [persona, seed] of [['twistAware', 10], ['thrillSeeker', 13]] as const) {
       const run = wholeRun(persona, seed, 'skilled')
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
-      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
+      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(LOOP_RELOADS)
     }
   }, 810_000)
 })
@@ -241,7 +256,7 @@ describe('runs that once never ended under the truce', () => {
   it('twist-aware seed 58 ends for the first-timer', () => {
     const run = wholeRun('twistAware', 58, 'firstTimer')
     expect(run.ended, run.log.slice(-3).join(' / ')).toBe(true)
-    expect(run.counts.reloaded ?? 0).toBeLessThan(10)
+    expect(run.counts.reloaded ?? 0).toBeLessThan(LOOP_RELOADS)
   }, 720_000)
 })
 
@@ -254,7 +269,7 @@ describe('runs that once never ended under sneaking by sight', () => {
     for (const seed of [16, 42]) {
       const run = wholeRun('twistAware', seed, 'firstTimer')
       expect(run.ended, `${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
-      expect(run.counts.reloaded ?? 0, `${seed}`).toBeLessThan(10)
+      expect(run.counts.reloaded ?? 0, `${seed}`).toBeLessThan(LOOP_RELOADS)
     }
   }, 990_000)
 })
@@ -268,7 +283,7 @@ describe('runs that once never ended before the first rifle', () => {
     for (const persona of ['followerLinear', 'followerSprawling'] as const) {
       const run = wholeRun(persona, 22, 'firstTimer')
       expect(run.ended, `${persona}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
-      expect(run.counts.reloaded ?? 0, persona).toBeLessThan(10)
+      expect(run.counts.reloaded ?? 0, persona).toBeLessThan(LOOP_RELOADS)
     }
   }, 810_000)
 })
@@ -282,7 +297,20 @@ describe('runs that once never ended after R74', () => {
     for (const [persona, seed, profile] of [['twistAware', 15, 'firstTimer'], ['thrillSeeker', 59, 'skilled']] as const) {
       const run = wholeRun(persona, seed, profile)
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
-      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
+      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(LOOP_RELOADS)
+    }
+  }, 990_000)
+})
+
+// Found by economy in round three (R83 to R86 changed the parks, lane/economy e472023): the skilled
+// follower on seed 7 met the same strike at the same second after every reload at the door, 88 times;
+// twist-aware seed 2 never ended either. R91: no death twice the same way (src/core/breach/secondDeath.test.ts).
+describe('runs that once never ended on economy\'s parks', () => {
+  it('follower-linear seed 7 and twist-aware seed 2 end for the skilled profile', () => {
+    for (const [persona, seed] of [['followerLinear', 7], ['twistAware', 2]] as const) {
+      const run = wholeRun(persona, seed, 'skilled')
+      expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(LOOP_RELOADS)
     }
   }, 990_000)
 })
