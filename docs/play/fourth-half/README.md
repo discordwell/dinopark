@@ -96,3 +96,53 @@ Before playing I had read `docs/owner-notes.md`, STATUS down to the end of "Live
 | `18-siren.jpg` | A siren: "Send Reyes: 6s, 0% guests hurt" with his face; Stun preselected. |
 | `19-day-six-done.jpg` | Day 6 done: only the dilophosaurus is reported. "Ring the IPO bell". |
 | `20-ipo-card.jpg` | The IPO card: "Valued at $443M. The IPO needed $355M." Where I stopped. |
+
+## Against the earlier strangers, and the rulings
+
+Written after the play. Only then did I read `docs/play/first-timer/README.md` whole and rulings R66 to R78 and R83 to R86.
+
+### The earlier strangers' first-half findings
+
+| Earlier finding | Now | What I saw |
+| --- | --- | --- |
+| First play 1: the first animal is chosen blind | same | Names still cut off ("Dilophosau...", "Velocirapt..."); the two bars still have no labels (`02`) |
+| 1.2: the site's edge cannot be seen | gone | The ghost refuses on hover; I never tried off the site |
+| 1.3: the top bar's button jumps under the pointer | gone | Each button stayed where I clicked it, four times |
+| 1.4: the strongpoint reads as the way out | better | It read as an insurer's demand, in the park's colours (`12`) |
+| 1.5, 1.6, 1.15, 2.4 to 2.6, 2's last item: the walk (first cell, scolding, cannot branch, no end drawn, loop misses pens, site blocks the loop, "misses a viewing point") | gone | I never touched the walk tool; every path came with its platform (`08`) |
+| 1.7: which building is the visitor center | gone | Labelled from the first frame (`01`) |
+| 1.8: Build and Numbers open only on their arrows | gone | A click on "Animals" opened it |
+| 1.9: "10 cells from the bunker" | gone | "at least 10 cells from the command center", and the band is washed (`11`) |
+| 1.10, 2's "the value only falls": doing what the advisor asks ruins the park | gone, except one line | The value rose with every step but one: the advisor's raptor still shows "-$13.0M" in the hand (`07`) |
+| 1.11: most days nothing happens | better | Every day ends with a line ("leaned on the wire today. It held."), but no number moves and I only watched |
+| 1.12: the siren speaks of people not shown | better | "Send Reyes" with his face and "0% guests hurt" (`18`); the loose animal still not seen outside |
+| 1.13, 1.17, 1.18: the IPO card's "Why", the negative valuation, the sale | not met | I passed the bell at $443M |
+| 1.14: the advisor never sends you back to the animals | gone | Raptors, then the diplodocus, by name |
+| 1.16, 2's camera: the tyrannosaur close-up | not met | I bought no tyrannosaur |
+| 2: the glass tunnel is silent; undo leaves a platform alone | not met | I used neither |
+| 3: the strongpoint's ghost prints a raw float | gone | "$6.0M Value -$6.0M price" |
+| 3: the strongpoint's band is not shown (7 minutes) | gone | Washed; 2 actions (`11`) |
+| 3: the value falls at "Open the park" with no line | same, as a rise | $369.1M to $406.1M at the click, no line (`16`) |
+| 3: a viewing point counts for the wrong pen | not met; a cousin | A pen read "unseen" beside its own platform (`06`) |
+| 3: no Series B line at day 3 | same | No Series B, and the value rose at day 3 with no line (`17`) |
+| 3: two "-$4.0M building" chips for one buy | same | Two "-$6.0M building" chips (`12`) |
+
+Of the 24 earlier first-half findings I could judge: 14 gone, 3 better, 5 the same (one of them as a rise instead of a fall), and 7 not met. None worse. New this time: the purple wrench (`09`), "unseen" beside its own platform (`06`), and the gate decided nothing (`15`).
+
+### The rulings
+
+| Ruling | As I met it |
+| --- | --- |
+| R66: the value against the gate, and each part's effect in the hand | As written. It decided every placement I made. |
+| R67: doing what the game asks never ruins the park | As written. Following the advisor never lowered the value, except the raptor's line in the hand. |
+| R68: every day ends with something that happened, one line and one number | Half. A line every day, never a number that moved; the value moved once, after day 3, with no line. |
+| R69: never below zero; a missed bell says why | Never met. I was never near it. |
+| R70: a small breakout is seen | Half. I saw a face, a name and "0% guests hurt", but not the animal outside its pen or the team leaving its station. Both "loose" tags stood in one spot. |
+| R71 to R74, R77 | Night rulings; not in the first half. |
+| R75: the advisor leads up to the first opening day, then steps back; 35 to 50 minutes; five pens; the last third is the player's choice | Not as written. The advisor led every step to "That's an IPO number" before the first opening day. Following it with the hand's best spot made the gate in Series A. I rang the first bell at 30 minutes with three pens, and I chose nothing about danger. |
+| R76: no lurch; an animal before its view shows as "out of sight", not as a loss | Misread. "-$13.0M once seen for $14.0M" read to me as a loss after it is seen. One click moved the value by half the gate, though the hand showed it before the click. |
+| R78: the walk lays itself; an unseen pen is named | As written for the path. The unseen pen was named, but it was a pen with a platform beside it. Funded to open took 13.5 minutes for 8 buys and no walk work. |
+| R83: the bell close; no exhibit moves the value by a multiple | Half. $443M is 1.25 gates (R92: anywhere under 2.5 is near enough). One feeding deck moved the park 1.9 times. |
+| R84: raptors and a diplodocus each raise the value in the hand | Not as written for the raptor (`07`). As written for the diplodocus (`14`). |
+| R85: a loop is worth making | Never noticed. Nothing in the hand or the advisor's lines suggested a loop, and I never opened the walk tool. |
+| R86: every siren costs something, whichever button | Not experienced. Both sirens I answered cost nothing I could see: stun, 6 seconds, nobody hurt, the value unchanged. "Lethal" I never tried. |
