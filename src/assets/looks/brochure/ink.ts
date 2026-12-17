@@ -25,7 +25,7 @@ export function random(seed: number) {
 export function arc(i: number, count: number) {
   return [Math.sin((tau * i) / count), Math.cos((tau * i) / count)] as const
 }
-export const tile = { enamel: 0, print: 1, lawn: 2, walk: 3, hide: 4, lit: 5, stop: 6, ad: 7, sky: 9 }
+export const tile = { enamel: 0, print: 1, lawn: 2, walk: 3, hide: 4, lit: 5, stop: 6, ad: 7, pin: 8, cap: 9, tooth: 10, enamelRed: 11, number: 12, skin: 13 }
 export interface Press {
   night: boolean
   stock: T.ShaderMaterial
@@ -169,11 +169,7 @@ export class Cut {
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     geo.computeVertexNormals()
     const mesh = new T.Mesh(geo, this.press.stock)
-    if (cast && this.press.shadow) {
-      const shade = new T.Mesh(geo, this.press.shadow)
-      shade.renderOrder = 2
-      mesh.add(shade)
-    }
+    geo.userData.casts = cast
     return mesh
   }
 }
@@ -189,9 +185,12 @@ export function instance(
     setPose,
     clipLength: (clip) => lengths[clip] ?? 0,
     dispose() {
+      const geometries = new Set<T.BufferGeometry>()
       root.traverse((o) => {
-        if (o instanceof T.Mesh && !o.material.transparent) o.geometry.dispose()
+        if (o instanceof T.InstancedMesh) o.dispose()
+        if (o instanceof T.Mesh) geometries.add(o.geometry)
       })
+      for (const geo of geometries) geo.dispose()
     },
   }
 }

@@ -11,8 +11,15 @@ export const badge: Rect = [0, 0, 440, 416],
   arrow: Rect = [0, 688, 240, 108],
   welcome: Rect = [272, 688, 486, 98],
   footprint: Rect = [800, 680, 188, 190],
-  cracks: Rect = [0, 820, 512, 200]
+  cracks: Rect = [0, 813, 512, 192]
 function texture(n: number, draw: (c: Pen) => void, night: boolean) {
+  // Geometry and poses can be inspected without a browser.
+  if (typeof document === 'undefined') {
+    const t = new T.Texture()
+    t.image = { width: n, height: n }
+    t.generateMipmaps = !night
+    return t
+  }
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = n
   const c = canvas.getContext('2d')!
@@ -71,14 +78,13 @@ function dino(c: Pen) {
     blue,
     12,
   )
-  path('M120 358Q195 309 174 241Q242 292 322 307L246 324L244 386Q187 396 120 358', paper)
-  path('M153 222 Q251 246 388 207 Q351 316 263 308 Q189 302 153 222Z', ink, 8)
-  path('M201 274Q250 251 316 295Q249 316 201 274', red)
-  path('M177 231L213 260L224 235L252 271L271 231L303 257L318 228L341 241L363 219 Q241 246 177 231', paper, 3, paper)
-  path('M136 223 Q147 205 169 212', blue, 8)
-  path('M145 190Q131 105 183 117Q222 126 209 189Z', paper, 8)
-  mark(c, 188, 166, 20, ink)
-  mark(c, 194, 156, 7, paper)
+  path('M120 358Q195 309 174 241Q242 292 339 305L246 324L244 386Q187 396 120 358', paper)
+  path('M165 227 Q261 247 381 213 Q350 279 267 276 Q205 275 165 227Z', ink, 7)
+  path('M200 236L222 251L236 239L260 256L277 237L299 250L315 232L334 239L350 226 Q254 248 200 236', paper, 3, paper)
+  path('M150 223 Q161 216 175 219', blue, 6)
+  path('M151 186Q143 127 180 130Q211 133 207 183Z', paper, 8)
+  mark(c, 188, 164, 17, ink)
+  mark(c, 195, 156, 5, paper)
   mark(c, 375, 165, 9, ink)
   mark(c, 350, 168, 6, ink)
   for (const [x, y] of [
@@ -88,58 +94,11 @@ function dino(c: Pen) {
     [104, 296],
     [120, 283],
   ] as const)
-    mark(c, x, y, 8, mint)
+    mark(c, x, y, 6, mint)
   path('M136 116Q165 74 201 96L164 102Z', ink, 6)
 }
-export const crowns: Rect[] = [
-  [2, 821, 216, 194],
-  [230, 821, 216, 194],
-  [515, 821, 216, 194],
-]
-function canopy(c: Pen, variant: number) {
-  const r = random(130 + variant)
-  const [shadow, dark, mid, light, tip] =
-    variant === 2
-      ? (['#165d4c', '#23784c', '#41a435', '#74c031', '#cae55b'] as const)
-      : variant
-        ? (['#115e4d', '#148859', '#36aa53', '#78cb49', '#aedb4a'] as const)
-        : (['#337833', '#529d35', '#86c736', '#b7dd44', '#e0ee72'] as const)
-  // Each lobe has a cut-out scallop and two smaller colour separations.
-  function cluster(x: number, y: number, size: number) {
-    const blobs = Array.from({ length: 13 }, (_, i) => {
-      const a = (tau * i) / 13,
-        rad = size * (0.51 + 0.19 * r())
-      return { x: x + rad * Math.sin(a), y: y + 0.78 * rad * Math.cos(a), s: (0.24 + r() * 0.26) * size }
-    })
-    mark(c, x, y, size * 0.71, shadow)
-    for (const b of blobs) mark(c, b.x, b.y, b.s, shadow)
-    for (const b of blobs) mark(c, b.x - 1, b.y - 4, b.s * 0.87, dark)
-    mark(c, x - 2, y - 4, size * 0.62, dark)
-    for (const b of blobs) if (b.y < y + size * 0.22) mark(c, b.x - 3, b.y - 5, b.s * 0.76, mid)
-    mark(c, x - 5, y - 10, size * 0.56, mid)
-    for (const b of blobs) if (b.y < y - size * 0.22) mark(c, b.x - 4, b.y - 6, b.s * 0.64, light)
-    for (let j = 0; j < 6; j++) {
-      const px = x - size * 0.52 + r() * size,
-        py = y - r() * size * 0.42
-      c.fillStyle = j % 3 ? light : tip
-      c.fill(new Path2D(`M${px} ${py}q-12 -1 -10 -8 q9 0 10 8 m1 0 q1 -10 9 -9 q0 8 -9 9`))
-    }
-  }
-  if (variant === 2) {
-    cluster(102, 128, 54)
-    cluster(62, 97, 55)
-    cluster(153, 107, 50)
-    cluster(97, 69, 46)
-    cluster(136, 67, 45)
-    cluster(119, 46, 40)
-    return
-  }
-  cluster(85, 121, 55)
-  cluster(144, 123, 52)
-  cluster(52, 98, 44)
-  cluster(164, 88, 43)
-  cluster(108, 97, 59)
-  cluster(99, 49, 42)
+export function digit(i: number): Rect {
+  return [525 + (i % 5) * 53, 807 + Math.floor(i / 5) * 99, 53, 99]
 }
 export function plates(night: boolean) {
   return texture(
@@ -163,12 +122,14 @@ export function plates(night: boolean) {
         c.fillRect(0, 0, 1024, 13)
         c.fillStyle = brick
         c.fillRect(0, 222, 1024, 18)
-        lettering(c, 'CALDERA', 28, 207, 946, 165, brick, 0.17)
-        lettering(c, 'CALDERA', 22, 191, 946, 165, paper, 0.17)
+        lettering(c, 'CALDERA', 41, 200, 942, 150, brick)
+        lettering(c, 'CALDERA', 41, 192, 942, 150, paper)
       })
       panel(reserve, gold, () => lettering(c, 'R E S E R V E', 30, 70, 484, 53, ink))
       panel(warning, paper, () => {
-        lettering(c, '07', 8, 170, 244, 154, ink)
+        c.fillStyle = red
+        c.fill(new Path2D('M18 162L130 9L242 162Z'))
+        lettering(c, '!', 94, 147, 72, 83, paper)
         c.fillStyle = red
         c.fillRect(0, 180, 260, 132)
         lettering(c, 'KEEP', 12, 239, 236, 52, paper)
@@ -200,8 +161,9 @@ export function plates(night: boolean) {
           ),
         )
       })
-      if (!night) crowns.forEach((rect, i) => panel(rect, 'transparent', () => canopy(c, i)))
-      else
+      for (let i = 0; i < 10; i++)
+        panel(digit(i), paper, () => lettering(c, String(i), 0, 88, 53, 76, ink))
+      if (night)
         panel(cracks, 'transparent', () => {
           c.strokeStyle = ink
           c.lineWidth = 4
