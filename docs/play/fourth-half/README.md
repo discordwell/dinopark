@@ -125,9 +125,9 @@ Written after the play. Only then did I read `docs/play/first-timer/README.md` w
 | 3: the value falls at "Open the park" with no line | same, as a rise | $369.1M to $406.1M at the click, no line (`16`) |
 | 3: a viewing point counts for the wrong pen | not met; a cousin | A pen read "unseen" beside its own platform (`06`) |
 | 3: no Series B line at day 3 | same | No Series B, and the value rose at day 3 with no line (`17`) |
-| 3: two "-$4.0M building" chips for one buy | same | Two "-$6.0M building" chips (`12`) |
+| 3 (its notes, not its write-up): two "-$4.0M building" chips for one buy | same | Two "-$6.0M building" chips (`12`) |
 
-Of the 24 earlier first-half findings I could judge: 14 gone, 3 better, 5 the same (one of them as a rise instead of a fall), and 7 not met. None worse. New this time: the purple wrench (`09`), "unseen" beside its own platform (`06`), and the gate decided nothing (`15`).
+Counting each earlier finding once (the grouped rows hold several): of 32, 17 are gone, 3 better, 4 the same (one of them now a rise instead of a fall) and 8 not met. None is worse. New this time: the purple wrench (`09`), "unseen" beside its own platform (`06`), and the gate decided nothing (`15`).
 
 ### The rulings
 
