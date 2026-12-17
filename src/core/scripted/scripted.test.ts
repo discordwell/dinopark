@@ -13,7 +13,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { generateWithDraws } from '../../level/generate.ts'
 import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
-import { runOnFrom, runToBreach, runToEnd, scriptedInput } from './run.ts'
+import { runOnFrom, runToBreach, scriptedInput, type RunOptions, type RunResult } from './run.ts'
 import { PERSONAS, type Persona } from './personas.ts'
 import { seatSeesHeadline } from '../ratings/funding.ts'
 import { watchedPens } from '../park/facts.ts'
@@ -23,6 +23,36 @@ import { cellCentreWorld } from '../ids.ts'
 import { levelNav } from '../../level/geometry.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+
+/**
+ * Each first half (seed to the IPO bell) and each night after it is played once and shared by every
+ * test that needs it: a whole run is runOnFrom(runToBreach), and the first half is the same for every
+ * breach profile. Each test's limit is about twice its time on a machine at load 28 (2026-12-17),
+ * counting the shared runs it plays itself when it runs alone.
+ */
+const halves = new Map<string, RunResult>()
+const nights = new Map<string, RunResult>()
+const optionsOf = (persona: Persona, seed: number): RunOptions => ({ seed: seedOf(seed), persona, maxInputs: 400_000 })
+function firstHalf(persona: Persona, seed: number): RunResult {
+  const key = `${persona} ${seed}`
+  let run = halves.get(key)
+  if (!run) {
+    run = runToBreach(optionsOf(persona, seed))
+    halves.set(key, run)
+  }
+  return run
+}
+function wholeRun(persona: Persona, seed: number, profile: NonNullable<RunOptions['profile']>): RunResult {
+  const key = `${persona} ${seed} ${profile}`
+  let run = nights.get(key)
+  if (!run) {
+    run = runOnFrom(firstHalf(persona, seed), { ...optionsOf(persona, seed), profile })
+    nights.set(key, run)
+  }
+  return run
+}
+/** The seed every persona plays to the ending; R27 and R39 read the same runs. */
+const WHOLE_RUN_SEED = 20261217
 
 /** The nearest open nav cell's centre to a point. */
 function levelNavNear(level: BreachLevel, p: Vec2): Vec2 {
@@ -108,38 +138,37 @@ describe("section 9's paper playtest", () => {
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])
-  }, 240_000)
+  }, 30_000)
 })
 
 describe('a whole run in Node', () => {
   it('each persona plays from the seed to the ending card within the tick budget', () => {
     for (const persona of ['careful', 'thrillSeeker', 'twistAware'] as const) {
-      const run = runToEnd({ seed: seedOf(20261217), persona, maxInputs: 400_000 })
+      const run = wholeRun(persona, WHOLE_RUN_SEED, 'skilled')
       expect(run.ended, `${persona}: ${run.log.slice(-5).join(' / ')}`).toBe(true)
       expect(run.final.act).toBe('ending')
       // Six operations days of 30 s, three more after a bridge; a breach under an hour.
       expect(run.ticks.operations).toBeLessThanOrEqual(9 * 30 * TICK_HZ + 9 * 60)
       expect(run.ticks.breach).toBeLessThanOrEqual(60 * 60 * TICK_HZ)
     }
-  }, 480_000)
+  }, 330_000)
 })
 
 describe('R27: the breach profiles', () => {
   it('the first-timer finishes the breach slower than the skilled profile from the same start', () => {
-    const options = { seed: seedOf(1), persona: 'thrillSeeker' as const, maxInputs: 400_000 }
-    const before = runToBreach(options)
-    const skilled = runOnFrom(before, { ...options, profile: 'skilled' })
-    const firstTimer = runOnFrom(before, { ...options, profile: 'firstTimer' })
+    // The whole run's seed, so the first half and the skilled night are the ones the whole run plays.
+    const skilled = wholeRun('thrillSeeker', WHOLE_RUN_SEED, 'skilled')
+    const firstTimer = wholeRun('thrillSeeker', WHOLE_RUN_SEED, 'firstTimer')
     expect(skilled.ended && firstTimer.ended).toBe(true)
     expect(firstTimer.ticks.breach).toBeGreaterThan(skilled.ticks.breach)
     // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
-  }, 720_000)
+  }, 240_000)
 
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
     // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the
     // rifle first and keep it quiet: in 40 seeds no whole run goes under any more (seed 4 and 47
     // did). So the strike is set up: struck a cell from the tunnel's lab door, with no flare.
-    const before = runToBreach({ seed: seedOf(47), persona: 'twistAware', maxInputs: 400_000 })
+    const before = firstHalf('twistAware', 47)
     if (before.final.act !== 'breach') throw new Error('no breach')
     expect(before.final.park.keeperTunnels.length).toBe(1)
     let act: GameState = playOpening(before.final).act
@@ -159,7 +188,7 @@ describe('R27: the breach profiles', () => {
       under = act.act === 'breach' && act.breach.player.underground !== null
     }
     expect(under).toBe(true)
-  }, 240_000)
+  }, 90_000)
 })
 
 // Found by play after R29 and R30 moved packs (no counted reload loop since any of these fixes):
@@ -169,8 +198,9 @@ describe('R27: the breach profiles', () => {
 // round a loose large animal near it, and steps off a triceratops's charge when it has no flare.
 describe('R39: where the personas sit', () => {
   it('the thrill seeker sits by its headline and takes the risk each day; the careful one sits where no pen is seen and takes none', () => {
+    // The whole run's first halves, already played.
     const at = (persona: Persona) => {
-      const run = runToBreach({ seed: seedOf(1), persona, maxInputs: 400_000 })
+      const run = firstHalf(persona, WHOLE_RUN_SEED)
       if (run.final.act !== 'breach') throw new Error(`${persona} stopped in ${run.final.act}`)
       return run.final
     }
@@ -181,17 +211,17 @@ describe('R39: where the personas sit', () => {
     const careful = at('careful')
     expect(watchedPens(careful.park)).toEqual([])
     expect(careful.risk.acts).toEqual([])
-  }, 480_000)
+  }, 120_000)
 })
 
 describe('runs that once never ended', () => {
   it('twist-aware seed 10 and thrill-seeker seed 13 end for the skilled profile', () => {
     for (const [persona, seed] of [['twistAware', 10], ['thrillSeeker', 13]] as const) {
-      const run = runToEnd({ seed: seedOf(seed), persona, maxInputs: 400_000, profile: 'skilled' })
+      const run = wholeRun(persona, seed, 'skilled')
       expect(run.ended, `${persona} ${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${persona} ${seed}`).toBeLessThan(10)
     }
-  }, 480_000)
+  }, 270_000)
 })
 
 // Found by play under the truce (R54): twist-aware seed 58's first-timer never ended. A relay's hold
@@ -202,10 +232,10 @@ describe('runs that once never ended', () => {
 // packs and died on every reload (seed 20261217): it now opens fire on them from range first.
 describe('runs that once never ended under the truce', () => {
   it('twist-aware seed 58 ends for the first-timer', () => {
-    const run = runToEnd({ seed: seedOf(58), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
+    const run = wholeRun('twistAware', 58, 'firstTimer')
     expect(run.ended, run.log.slice(-3).join(' / ')).toBe(true)
     expect(run.counts.reloaded ?? 0).toBeLessThan(10)
-  }, 480_000)
+  }, 240_000)
 })
 
 // Found by play under R59 to R64: twist-aware seeds 16 and 42's first-timers never ended. In a
@@ -215,11 +245,11 @@ describe('runs that once never ended under the truce', () => {
 describe('runs that once never ended under sneaking by sight', () => {
   it('twist-aware seeds 16 and 42 end for the first-timer', () => {
     for (const seed of [16, 42]) {
-      const run = runToEnd({ seed: seedOf(seed), persona: 'twistAware', maxInputs: 400_000, profile: 'firstTimer' })
+      const run = wholeRun('twistAware', seed, 'firstTimer')
       expect(run.ended, `${seed}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
       expect(run.counts.reloaded ?? 0, `${seed}`).toBeLessThan(10)
     }
-  }, 480_000)
+  }, 330_000)
 })
 
 describe('properties of any run', () => {
@@ -277,11 +307,11 @@ describe('properties of any run', () => {
         expect(legal.ended).toBe(state.act === 'ending')
       }
     }
-  }, 1200_000)
+  }, 330_000)
 
   it('every state survives a JSON round trip', () => {
     for (const seed of SEEDS) for (const state of runOf(seed).states) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
-  }, 1200_000)
+  }, 330_000)
 
   it('the same seed and inputs give the same run', () => {
     for (const seed of SEEDS) {
@@ -294,7 +324,7 @@ describe('properties of any run', () => {
       }
       expect(JSON.stringify(replay)).toBe(JSON.stringify(states[states.length - 1]))
     }
-  }, 1200_000)
+  }, 330_000)
 })
 
 // Found by play (rounds one to four): on seeds 19 and 54 no scripted player ever built, and both
@@ -306,9 +336,9 @@ describe('a river as low as rule 2 allows', () => {
   it('seeds 19 and 54 give every persona a park and a breach', () => {
     for (const seed of [19, 54]) {
       for (const persona of ['careful', 'thrillSeeker', 'twistAware'] as const) {
-        const run = runToBreach({ seed: seedOf(seed), persona, maxInputs: 400_000 })
+        const run = firstHalf(persona, seed)
         expect(run.final.act, `${persona} ${seed}: ${run.log.slice(-2).join(' / ')}`).toBe('breach')
       }
     }
-  }, 480_000)
+  }, 240_000)
 })
