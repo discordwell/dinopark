@@ -6,6 +6,7 @@ import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../
 
 const params = new URLSearchParams(location.search)
 const view = params.get('view') ?? 'builder'
+const strip = view === 'breach-strip'
 const pair = view === 'pair',
   park = view === 'builder-park'
 const PI = Math.PI
@@ -20,6 +21,7 @@ if (
     'breach-center',
     'breach-gate',
     'breach-path',
+    'breach-strip',
     'pair',
   ].includes(view)
 )
@@ -35,7 +37,10 @@ function hall(x: number, y: number, z: number): [number, number, number] {
 function cameraFor(night: boolean, aspect: number) {
   if (night) {
     const camera = new T.PerspectiveCamera(pair ? 68 : 52, aspect, 0.09, 34)
-    if (view === 'breach-path') {
+    if (strip) {
+      camera.position.set(0, 1.64, 10)
+      camera.lookAt(0, 1.24, 0)
+    } else if (view === 'breach-path') {
       camera.position.set(-1.45, 1.64, 35.77)
       camera.lookAt(16, 1.37, 27.3)
     } else if (view === 'breach-gate') {
@@ -126,8 +131,15 @@ function picture(look: Look) {
     place('plant.rosette', x + 0.87, z + 0.46, i % 4, 0, scale)
   }
   place('ground.park', 0, 0)
-  const hallRoot = place('building.visitor-center', hallX, hallZ, 0, PI / 4)
-  if (park) {
+  if (strip) {
+    // The game's full tile stretched along local Z, including a junction. No scene kerb.
+    place('ground.path', 0, 0).scale.set(8 / 24, 1, 96 / 24)
+    place('ground.path', 12, -6, 0, PI / 2).scale.set(8 / 24, 1, 32 / 24)
+    const on = !params.has('dark')
+    light(-5.4, 1.6, on, PI + 0.5)
+    light(5.4, 1.6, on, -0.5)
+  } else if (park) {
+    place('building.visitor-center', hallX, hallZ, 0, PI / 4)
     // The 12 by 8 site has grid lines from (-144,-96) to (144,96).
     pen(-72, -24, 2, 7)
     walk(-60, 36, 5)
@@ -180,6 +192,7 @@ function picture(look: Look) {
     ]
     sites.forEach(([x, z], i) => tree(x, z, i, 1.32 + (i % 3) * 0.27))
   } else {
+    const hallRoot = place('building.visitor-center', hallX, hallZ, 0, PI / 4)
     pen(24, 0, 2, 7)
     walk(-12, 36, 3)
     walk(12, 36, 27)
@@ -303,7 +316,7 @@ function picture(look: Look) {
     : still
   const scenery = batchCopies(visible)
   scene.add(scenery.root)
-  const population = night ? 1 : park ? 40 : 52
+  const population = strip ? 0 : night ? 1 : park ? 40 : 52
   for (let i = 0; i < population; i++) guests.push(make('person.guest', i))
   const crowd = batchCopies(guests.map((asset) => ({ key: 'person.guest', asset })))
   scene.add(crowd.root)

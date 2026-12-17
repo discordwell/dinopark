@@ -88,7 +88,7 @@ function printShop(night: boolean) {
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
-          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14.) {
+          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
             vec2 grid=viewport*${print.snap.perPixel / 2}.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -116,6 +116,8 @@ function printShop(night: boolean) {
       #endif
       void main(){
         int kind=int(ink.w+.5);
+        bool kerb=kind==${tile.kerb}, pavingStrip=kind==${tile.paving};
+        if(pavingStrip) kind=3;
         vec3 base=ink.rgb;
         vec3 n=gl_FrontFacing?norm:-norm;
         vec2 coord=st;
@@ -123,6 +125,7 @@ function printShop(night: boolean) {
           coord=mix(printUV,coord*gl_FragCoord.w,.32);
         #endif
         if(kind==1 || kind==7 || kind==12){
+          if (!gl_FrontFacing && ink.r<0.) coord.x=-ink.r-coord.x;
           vec4 decal=texture2D(sheet,coord);
           if(decal.a<.47)discard;
           base=decal.rgb;
@@ -173,6 +176,10 @@ function printShop(night: boolean) {
           if(kind==10)dirt=.9;
           float stock=luma(base)*(${print.wear.base}+${print.wear.dirt}*dirt);
 
+          // Full strips can overlap at junctions. A lighter value leaves no stripe across the exit.
+          // Lift only the upward face at a walking angle. Keep close-ups and tunnel walls unchanged.
+          float guide=pavingStrip && n.y>.77 ? smoothstep(-.5,-.18,eye.y) : 0.;
+          stock*=1.+.38*guide;
           float scarlet=smoothstep(.40,.62,base.r-max(base.g,base.b));
           if(kind==4||kind==10)scarlet=0.;
           if(kind==3||kind==2)scarlet=0.;
@@ -180,7 +187,8 @@ function printShop(night: boolean) {
           float light;
           vec3 bounce, shine, glow;
           vec2 spot;
-          illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,0.,light,bounce,shine,glow,spot);
+          float reflective=kerb ? 1.65 : .44*guide;
+          illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;
           if(kind==5) light=2.8;

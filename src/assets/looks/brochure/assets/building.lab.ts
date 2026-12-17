@@ -193,7 +193,7 @@ export default define('building.lab', (press) => {
       m.box(i === 1 ? gold : paper, x, h / 2, 6.43, 0.55, h, 1.76)
       m.box(sea, x, h, 6.43, 0.56, 0.21, 1.83)
     }
-    m.label(banner, s * 4.13, 2.1, 7.34, 1.32, 2.2, true)
+    m.label(banner, s * 4.13, 2.1, 7.34, 1.32, 2.2, true, true)
     m.box(ink, s * 1.62, 1.99, 6.68, 3.26, 3.81, 0.2)
     m.box(paper, s * 1.66, 1.97, 6.87, 0.14, 3.56, 0.19)
     for (let i = 0; i < 2; i++) {

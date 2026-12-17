@@ -45,6 +45,8 @@ export const tile = {
   sky: 16,
   water: 17,
   bank: 18,
+  kerb: 19,
+  paving: 20,
 }
 export interface Press {
   night: boolean
@@ -99,8 +101,9 @@ export class Cut {
     this.point(c, n, u + w, v)
     this.point(d, n, u, v)
   }
-  label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false) {
+  label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false, bothSides = false) {
     const prev = this.surface
+    const first = this.c.length
     this.surface = ad ? tile.ad : tile.print
     this.quad(
       '#ffffff',
@@ -110,6 +113,12 @@ export class Cut {
       [x - w / 2, y + h / 2, z],
       rect,
     )
+    // A loose sign needs the same reading direction on each face. The unused red
+    // channel holds the negative sum of the U bounds. Leave directional arrows alone.
+    if (bothSides) {
+      const axis = (2 * rect[0] + rect[2]) / 1024
+      for (let i = first; i < this.c.length; i += 4) this.c[i] = -axis
+    }
     this.surface = prev
   }
   panel(color: string, x: number, y: number, z: number, w: number, h: number) {
