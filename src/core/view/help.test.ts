@@ -1,11 +1,39 @@
 /** Every screen of a whole run says what to do next once: the help line, or the advisor where it speaks (R35, R36). */
 import { describe, expect, it } from 'vitest'
-import type { GameState } from '../../contract/game.ts'
+import type { GameInput, GameState } from '../../contract/game.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
+
+/**
+ * The thrill-seeker's whole run on seed 1 as its inputs, chosen once and shared by the tests below:
+ * choosing an input costs far more than applying it, so each test replays the inputs instead.
+ */
+let thrillSeekerInputs: readonly GameInput[] | null = null
+function* thrillSeekerRun(): Generator<GameState> {
+  if (thrillSeekerInputs === null) {
+    const inputs: GameInput[] = []
+    let state: GameState = newGame(seedOf(1))
+    for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
+      const input = scriptedInput(state, 'thrillSeeker')
+      const result = advanceGame(state, input)
+      if (!result.ok) throw new Error(`the scripted run was refused in ${state.act}`)
+      inputs.push(input)
+      state = result.state
+    }
+    thrillSeekerInputs = inputs
+  }
+  let state: GameState = newGame(seedOf(1))
+  yield state
+  for (const input of thrillSeekerInputs) {
+    const result = advanceGame(state, input)
+    if (!result.ok) throw new Error(`the replayed run was refused in ${state.act}`)
+    state = result.state
+    yield state
+  }
+}
 
 describe('helpLine', () => {
   it('R34: a new game opens with the visitor center and the lab built and one instruction, to pick the demo\'s animal', () => {
@@ -21,18 +49,17 @@ describe('helpLine', () => {
     const seen = new Set<string>()
     const breachLines: string[] = []
     let last = ''
-    for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
+    let i = 0
+    for (state of thrillSeekerRun()) {
+      if (state.act === 'ending') break
       const line = helpLine(state, IDLE_UI)
       // A whole view every step of the operations days costs a minute; look at every step where the
       // act or the help line changes, and every 16th step between.
       const moment = `${state.act} ${line}`
-      const look = moment !== last || i % 16 === 0
+      const sixteenth = i++ % 16 === 0
+      const look = moment !== last || sixteenth
       last = moment
-      if (!look) {
-        const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
-        if (result.ok) state = result.state
-        continue
-      }
+      if (!look) continue
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const card = view.screen === 'card'
@@ -46,8 +73,6 @@ describe('helpLine', () => {
         if (state.breach.opening === null) breachLines.push(line)
       } else expect(said).toHaveLength(1)
       seen.add(state.act)
-      const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
-      if (result.ok) state = result.state
     }
     seen.add(state.act)
     expect(helpLine(state, IDLE_UI)).toMatch(/Play again/)
@@ -58,13 +83,8 @@ describe('helpLine', () => {
   }, 180_000)
 
   it('on a touch screen, names the touch controls, never W A S D, the mouse or a key', () => {
-    let state: GameState = newGame(seedOf(1))
     const lines = new Set<string>()
-    for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
-      if (state.act === 'breach') lines.add(helpLine(state, IDLE_UI, 'touch'))
-      const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
-      if (result.ok) state = result.state
-    }
+    for (const state of thrillSeekerRun()) if (state.act === 'breach') lines.add(helpLine(state, IDLE_UI, 'touch'))
     expect(lines.size).toBeGreaterThanOrEqual(3)
     for (const line of lines) expect(line).not.toMatch(/W A S D|mouse|click|hold [EM]\b|\(F\)|Press [12]/)
     // The opening names the left thumb only where a touch player is stuck (src/core/view/opening.test.ts);
