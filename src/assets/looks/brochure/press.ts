@@ -175,7 +175,7 @@ function printShop(night: boolean) {
           if(kind==4)dirt=.58+.25*texture2D(scales,(local.zy+local.x*vec2(.63,.37))/2.8).r;
           if(kind==10)dirt=.9;
           float stock=luma(base)*(.18+1.05*dirt);
-          
+
           float scarlet=smoothstep(.40,.62,base.r-max(base.g,base.b));
           if(kind==4||kind==10)scarlet=0.;
           if(kind==3||kind==2)scarlet=0.;
