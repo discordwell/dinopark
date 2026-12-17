@@ -38,16 +38,24 @@ export const hatch = structure('tunnel.keeper.hatch', (b) => {
     for (const y of [.31, .45, .59]) b.box('#41666b', [x, y, -1.54], [.7, .043, .039])
   }
   const access = b.group('access lamps'), sealed = b.group('sealed lamps')
-  for (const [bay, tint] of [[access, '#69ffad'], [sealed, '#ff5032']] as const) {
-    bay.lit(tint, [1.04, 2.34, 1.02], [.34, .20, .14])
-    halo(bay, [1.04, 2.34, 1.10], tint, 1.37)
+  // A hot opal centre reads against either colour filter, even under the builder sun.
+  b.box(steel, [1.04, 2.33, 1.04], [.46, .32, .13])
+  for (const [bay, tint, core] of [[access, '#56ff99', '#d5ffdf'], [sealed, '#ff3826', '#ffceac']] as const) {
+    bay.lit(tint, [1.04, 2.33, 1.11], [.38, .24, .11])
+    bay.lit(core, [1.04, 2.33, 1.17], [.26, .075, .024])
+    halo(bay, [1.04, 2.33, 1.20], tint, 1.85, .94)
+    halo(bay, [1.04, 2.33, 1.20], core, .83, .57)
     spill(bay, [1.05, .045, 1.65], tint, 2.0, 2.6, .56)
   }
   access.lit('#ffe2a1', [0, 1.02, -.87], [1.64, .13, .14])
   halo(access, [0, 1.02, -.76], '#ffce78', 1.5, .44)
+  for (const s of [-1, 1]) {
+    access.lit('#ffdd93', [s * 1.10, .50, -.66], [.065, .115, .53])
+    halo(access, [s * 1.04, .50, -.66], '#ffa854', .87, .55)
+  }
   for (let i = 0; i < 6; i++) {
     const z = .66 - i * .29
-    access.lit('#ffcd83', [0, .677 - i * .106, z + .125], [1.68, .018, .046])
+    access.lit('#ffcd83', [0, .677 - i * .106, z + .125], [1.86, .029, i % 2 ? .061 : .091])
     spill(access, [0, .67 - i * .106, z], '#ffbf6a', 2.21, .28, .67)
   }
   litSign(b.g, 1.61, .27, [0, 2.33, 1.014], 'KEEPERS', 'ACCESS  /  BELOW')
