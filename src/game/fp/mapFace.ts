@@ -139,6 +139,16 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
         ctx.stroke()
+        // R88: a stop of the man's route beyond the circle (it hid the first leg, round five's replay)
+        // shows on the circle's rim in its direction, as its own mark: the way to go from where you are.
+        for (const stop of map.route) {
+          const [sx, sy] = at(stop.x, stop.y)
+          const dx = (sx - px0) * near
+          const dy = (sy - py0) * near
+          const d = Math.hypot(dx, dy)
+          if (d <= r) continue
+          rimMark(ctx, stop.kind, cx + (dx / d) * r, cy + (dy / d) * r, ink * F.rimShare, F.noteLine)
+        }
       }
       texture.needsUpdate = true
     },
@@ -235,6 +245,30 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     ctx.moveTo(x + ux * from, y + uy * from)
     ctx.lineTo(nx - ux * to, ny - uy * to)
   })
+  ctx.stroke()
+}
+
+/** A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads over the line. */
+function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['kind'], x: number, y: number, s: number, line: number): void {
+  const rings = kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : kind === 'station' ? [F.stationRing] : []
+  const outer = s * (rings.at(-1) ?? F.relayMark)
+  ctx.fillStyle = F.paper
+  ctx.beginPath()
+  ctx.arc(x, y, outer + line, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = F.blue
+  ctx.fillStyle = F.blue
+  ctx.lineWidth = line
+  ctx.beginPath()
+  if (kind === 'relay') {
+    ctx.arc(x, y, s * F.relayMark, 0, Math.PI * 2)
+    ctx.fill()
+    return
+  }
+  for (const r of rings) {
+    ctx.moveTo(x + s * r, y)
+    ctx.arc(x, y, s * r, 0, Math.PI * 2)
+  }
   ctx.stroke()
 }
 

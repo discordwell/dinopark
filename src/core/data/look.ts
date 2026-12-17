@@ -155,6 +155,13 @@ export const RELAY_LOOK = {
 } as const
 
 /**
+ * R39 at night: a command center the player built and did not sit in stands shut and dark (src/game/scene/night.ts):
+ * none of building.bunker's own lamps, only `shelter`, the dim bar over its front door (x, y, z in its
+ * own frame, +Z its front, and power), drawn as the kit's 'shelter' mark, seen from near only.
+ */
+export const CLOSED_CENTER = { shelter: [0, 2.9, 7.8, 0.47] } as const
+
+/**
  * The kerb along every edge of the paving at night (src/game/scene/kerb.ts), so the walk separates
  * from the lawn within the eye light's reach (R57): metres high and wide, its inner face this far
  * inside the paving's edge, its colour (display RGB) before the night's print, and the step its
@@ -295,6 +302,8 @@ export const MAP_FACE = {
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
   /** R88: the blot at the relay the man's route throws first, its radius in notes. */
   relayMark: 0.45,
+  /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
+  rimShare: 0.6,
   stationRing: 1.2,
   goalRing: 1.5,
   ringGap: 0.45,

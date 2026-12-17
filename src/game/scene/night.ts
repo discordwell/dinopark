@@ -21,7 +21,7 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, type Light } fro
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 
@@ -151,7 +151,9 @@ const inked = new WeakSet<T.Material>()
 
 // Match render/entities.ts. Long static spans lay whole bays along local X.
 export function entityLights(e: EntityView): Light[] {
-  const lights = assetLights(e.asset, e.clip, e.clipTime)
+  // R39, R79: a command center nobody sits in is shut at night, its lamps out and no arch; it is a refuge
+  // found from near by the dim bar over its door, as an empty station is. The torn one keeps its own.
+  const lights = e.asset === 'building.bunker' && e.clip === 'closed' ? [[...CLOSED_CENTER.shelter, 'shelter'] as Light] : assetLights(e.asset, e.clip, e.clipTime)
   if (!lights.length) return []
   const spec = assetSpec(e.asset)
   const span = spec.pivot === 'span' && e.clip === null && e.length !== null

@@ -36,6 +36,13 @@ describe('the marks are given every light by its kind', () => {
     expect(kinds(thing('bunker', 'building.bunker', 'breached'))).toContain('command')
   })
 
+  // Regression (round four's replay of the careful park): a closed command center, lit as a working one,
+  // was taken for the one the player had left. Shut at night: one dim door bar, no lamp, no arch.
+  test('a closed command center is dark at night but for its door bar, as an empty station', () => {
+    expect(entityLights(thing('building:closed:1', 'building.bunker', 'closed'))).toHaveLength(1)
+    expect(kinds(thing('building:closed:1', 'building.bunker', 'closed'))).toEqual(['shelter'])
+  })
+
   // Regression (2026-12-17, Astra's packet): a still span laid as whole bays copied only four fields
   // per bay, so a broken fence longer than one bay lost its kind and showed no breathing dashes.
   test('a broken fence laid as three bays keeps its kind on every bay', () => {
