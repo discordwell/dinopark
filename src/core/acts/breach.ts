@@ -95,7 +95,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
-    const back = { ...reload(hit.state), tick: b.tick }
+    const restored = reload(hit.state)
+    // A save taken before the contain choice holds the headline as it was; the choice stands (r60).
+    const headline = restored.phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
+    const back = { ...restored, headline, tick: b.tick }
     events.push({ kind: 'reloaded', at: back.save.at })
     return { ok: true, state: { ...act, breach: back }, events }
   }
