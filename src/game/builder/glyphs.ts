@@ -3,7 +3,7 @@
  * species' colour from the plan, the rest a plain line drawing of the part.
  */
 import type { BuilderTool } from '../../contract/view.ts'
-import { FENCE_LOOK, PLAN_COLOUR, SPECIES_COLOUR } from '../../core/view/planLook.ts'
+import { FENCE_LOOK, PLAN_COLOUR, SPECIES_COLOUR } from '../../core/data/planLook.ts'
 
 const svg = (body: string): string =>
   `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#eef3ec" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`

@@ -157,6 +157,12 @@ export interface SceneryView {
 
 // ---------------------------------------------------------------- the builder
 
+/** One line of the advisor (R36), keyed so a screen can tell a new line from the same one. */
+export interface AdvisorLine {
+  readonly key: string
+  readonly text: string
+}
+
 /** The builder screen's own state: which tool is in hand and where the pointer is. Not game state. */
 export type BuilderTool =
   | { readonly tool: 'inspect' }
@@ -204,6 +210,8 @@ export interface PaletteEntry {
   readonly group: 'buildings' | 'pens' | 'fences' | 'walk' | 'security' | 'tools'
   /** R2: the risky acts carry a warning in the game. */
   readonly warning: string | null
+  /** R35: the round has introduced it, so the palette shows it; a part not yet introduced is not shown at all. */
+  readonly shown: boolean
 }
 
 export interface RatingsPanel {
@@ -271,6 +279,10 @@ export interface BuilderView {
   readonly riskScore: number
   /** The detail roster with who is free to name in a risky act (r44). */
   readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly named: boolean }[]
+  /** R35, R36: the one instruction on screen, in the advisor's voice. */
+  readonly advice: AdvisorLine
+  /** How many different pens the guest walk passes, once it is whole (the advisor's cue for the owner's `expect` line). */
+  readonly pensOnWalk: number
   readonly lighting: LightingPreset
   readonly sounds: readonly SoundCue[]
 }
@@ -313,6 +325,8 @@ export interface ConsoleView {
   readonly testRide: { readonly decks: readonly ViewId[]; readonly warning: string; readonly taken: boolean }
   /** The bolt-hole and drill note the console shows (r40, r57). */
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
+  /** R35, R36: the one instruction on screen, in the advisor's voice. */
+  readonly advice: AdvisorLine
   readonly sounds: readonly SoundCue[]
 }
 

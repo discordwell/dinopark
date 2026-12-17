@@ -1,55 +1,110 @@
 /**
- * Unit `park-screens`. The builder: the park from above (topDownScene.ts) with the panels at its
- * edges. Left, the palette, grouped, with the held part's card; top, the round, its purpose, the cash
- * and the main button with what still stands in its way; right, how far the park is from its gate and
- * what is costing it most, with the walk order and the full table one click away. Beside the pointer,
- * what the held part would do here, or the rule that refuses it.
+ * Unit `park-screens`. The builder: the park from above (topDownScene.ts) with as few words over it
+ * as will do (R35). The advisor at the bottom says the one instruction (R36); the top bar holds the
+ * round, a number only once the player has moved it, and the main button; the palette on the left
+ * shows only what the round has introduced; the numbers and the walk's order are one click away on
+ * the right, closed until asked for. Beside the pointer, the price, or why not, in a few words.
  */
-import type { BuilderCommand } from '../../contract/builder.ts'
-import type { SiteCell, ViewId } from '../../contract/ids.ts'
+import type { BuilderCommand, Refusal } from '../../contract/builder.ts'
+import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry } from '../../contract/view.ts'
+import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
+import { PLAN_COLOUR, SPECIES_COLOUR } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { cellCentreWorld, memberId } from '../../core/ids.ts'
+import { cellCentreWorld } from '../../core/ids.ts'
+import { describeRefusal } from '../../core/park/commands.ts'
+import { expectLineOn, isLargePredator } from '../../core/view/advisor.ts'
 import { ghostCommand } from '../../core/view/builderView.ts'
-import { PLAN_COLOUR, SPECIES_COLOUR } from '../../core/view/planLook.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
+import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { glyph } from './glyphs.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay } from './panels.ts'
 import { createPick } from './pick.ts'
 import { createTopDownScene, type CellMark, type MarkLine, type TopDownScene } from './topDownScene.ts'
 
-const FEAR_BAND = { tooTame: 'too tame', right: 'just right', tooScary: 'too scary' } as const
-
-const ROUND = {
-  seed: { name: 'Seed round', purpose: 'Build one exhibit for investors: they score its thrill on demo day.', button: 'Investors score your demo and pay Series A.' },
-  seriesA: { name: 'Series A', purpose: 'Build the park and the walk through it, then open it for six days.', button: 'Opens the gates: six days of guests, then the IPO.' },
-  bridge: { name: 'Bridge round', purpose: 'The IPO missed: rebuild, then three more days to try again.', button: 'Opens the gates for three more days.' },
-  betweenDays: { name: 'Rebuild', purpose: 'Changes between days cost full price.', button: 'Back to the console.' },
-} as const
+const ROUND_NAME = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' } as const
 
 const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: string }[] = [
-  { key: 'buildings', name: 'Buildings' },
-  { key: 'pens', name: 'Pens' },
+  { key: 'pens', name: 'Animals' },
   { key: 'walk', name: 'Walk and viewing' },
   { key: 'fences', name: 'Fences' },
   { key: 'security', name: 'Security' },
+  { key: 'buildings', name: 'Buildings' },
   { key: 'tools', name: 'Tools' },
 ]
 
-/** One sentence per part on how it is placed and what it is for. */
+/** The palette group the advisor's instruction points at: its header glows (no words needed). */
+const HINT: Readonly<Record<string, PaletteEntry['group']>> = {
+  visitorCenter: 'buildings',
+  lab: 'buildings',
+  demoPen: 'pens',
+  demoView: 'walk',
+  bunker: 'buildings',
+  strongpoint: 'buildings',
+  walk: 'walk',
+  view: 'walk',
+  walkLoop: 'walk',
+  regulation: 'security',
+}
+
+/** How the held part is placed, in a few words. */
 const HOW: Readonly<Record<BuilderTool['tool'], string>> = {
-  inspect: 'Look around: drag to pan, wheel to zoom, Q and E to turn.',
-  building: 'Click open ground for its corner.',
-  pen: 'Click open ground for its top-left corner. Pens may not touch each other, water or buildings.',
-  tier: 'Click a pen to change its fence.',
-  walk: 'Start beside the visitor center; click a cell in line with the end of the walk to lay a straight run. Come back to the center.',
-  view: 'Click a walk cell beside a pen: guests watch that pen from here. Each one is a stop on the walk.',
-  glass: 'Click a pen cell in line with the end of the walk: the walk runs through the pen under glass.',
-  station: 'Every walk cell must be within 500 m (10 cells) of a station. Press R to see which are.',
-  tunnel: 'Click a pen: a tunnel runs to it from the lab, and it breaks out less.',
-  remove: 'Click something you placed to take it away.',
-  inspectPen: 'Click a pen to walk into it yourself.',
+  inspect: '',
+  building: 'Click open ground.',
+  pen: 'Click open ground.',
+  tier: 'Click a pen.',
+  walk: 'Click in line with the walk’s end.',
+  view: 'Click right beside a pen.',
+  glass: 'Click a pen in line with the walk.',
+  station: 'Click near the walk.',
+  tunnel: 'Click a pen.',
+  remove: 'Click what to take away.',
+  inspectPen: 'Click a pen.',
+}
+
+/** Why a part will not go here, in a few words. */
+function shortWhy(r: Refusal): string {
+  switch (r.code) {
+    case 'notNow':
+      return 'Not this round'
+    case 'outsideSite':
+      return 'Off the site'
+    case 'onWater':
+      return 'On water'
+    case 'occupied':
+      return 'Something’s there'
+    case 'penTouches':
+      return r.what === 'water' ? 'Touches water' : r.what === 'pen' ? 'Touches a pen' : 'Touches a building'
+    case 'cannotAfford':
+      return `Costs ${money(r.costM)}`
+    case 'notOnWalk':
+      return 'Must be on the walk'
+    case 'walkNotJoined':
+      return 'Must join the walk'
+    case 'walkNotClosed':
+      return 'The walk must loop back'
+    case 'cannotSeePen':
+      return 'Too far from the pen'
+    case 'deckNotAtFence':
+      return 'Must be at a fence'
+    case 'glassNotThroughPen':
+      return 'Must cross a pen'
+    case 'notSouthEdge':
+      return 'South edge only'
+    case 'strongpointTooCloseToBunker':
+      return `${r.min} cells from the bunker`
+    case 'strongpointTooFarFromWalk':
+      return `Within ${r.max} cells of the walk`
+    case 'alreadyPlaced':
+      return 'Already placed'
+    case 'notStarter':
+      return 'Not a starter'
+    case 'demoPenTaken':
+      return 'One demo pen only'
+    default:
+      return describeRefusal(r)
+  }
 }
 
 /** The palette entry's short name: the label without its unit. */
@@ -76,6 +131,35 @@ const sameEntry = (a: BuilderTool, b: BuilderTool) => entryKey(a) === entryKey(b
 /** Parts placed once: after one lands the pointer goes back to looking. */
 const ONE_OFF: ReadonlySet<BuilderTool['tool']> = new Set(['building', 'pen', 'tunnel', 'inspectPen'])
 
+/** What moved a number, in a word or two: the part the player placed. */
+function causeOf(command: BuilderCommand): string {
+  switch (command.kind) {
+    case 'placePen':
+      return SPECIES[command.species].name.toLowerCase()
+    case 'placeView':
+      return command.view === 'deck' ? 'deck' : 'platform'
+    case 'extendWalk':
+    case 'trimWalk':
+      return 'walk'
+    case 'setTier':
+      return 'fence'
+    case 'placeStation':
+      return 'station'
+    case 'placeTunnel':
+      return 'tunnel'
+    case 'placeGlass':
+      return 'glass'
+    case 'placeBuilding':
+      return 'building'
+    case 'orderStops':
+      return 'new order'
+    case 'remove':
+      return 'removed'
+    default:
+      return ''
+  }
+}
+
 const centre = (cell: SiteCell, M: number) => {
   const c = cellCentreWorld(cell, M)
   return { x: c.x, z: c.z }
@@ -84,47 +168,76 @@ const centre = (cell: SiteCell, M: number) => {
 const TAG = { reveal: 'reveal', finale: 'finale', hungry: 'hungry', deck: 'deck', glass: 'glass', ridge: 'ridge', sweetSpot: 'sweet spot' } as const
 const tagText = (tags: readonly (keyof typeof TAG)[]) => tags.map((t) => TAG[t]).join(', ')
 
-const signed = (n: number, digits = 1) => `${n < 0 ? '-' : '+'}${Math.abs(n).toFixed(digits)}`
+const signed = (n: number, digits = 1) => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(digits)}`
+
+/** A small window: the drawers start shut and close once a part is in hand. */
+const small = () => window.innerWidth < 1100 || window.innerHeight < 620
+
+/** A number on the top bar: hidden until the player moves it, then shown with what moved it for a moment. */
+interface Figure {
+  value: number
+  shown: boolean
+  delta: number
+  cause: string
+  until: number
+}
+
+/** Lines said once in a session, so a remount (a new act) does not repeat them. */
+const said = new Set<string>()
 
 export const mountBuilder: MountBuilder = (host) => {
   let cursor: BuilderCursor = IDLE_UI.cursor
   /** The cursor the current view was built with: as it stood when the last draw ended. */
   let viewCursor: BuilderCursor = cursor
   const pick = createPick()
-  let message: { text: string; ok: boolean; until: number } | null = null
   let time = 0
   let scene: TopDownScene | null = null
   let last: BuilderView | null = null
   let openGroup: PaletteEntry['group'] | null = null
-  const folded = { left: false, right: false, stops: false, table: true }
-  // A small window starts with the drawers shut, so the park shows.
-  if (window.innerWidth < 1100 || window.innerHeight < 620) folded.left = folded.right = true
+  const folded = { left: small(), right: true }
+  let cause = ''
+  const figures: { cash: Figure | null; score: Figure | null } = { cash: null, score: null }
+  let previousPens: Map<PenId, string> | null = null
+  let previous: BuilderView | null = null
 
   const setCursor = (next: BuilderCursor) => {
     cursor = next
     host.setUi({ cursor })
   }
   const pickTool = (tool: BuilderTool) => setCursor({ ...cursor, tool, drag: [] })
-  const say = (text: string, ok: boolean) => {
-    message = { text, ok, until: time + (ok ? 2.5 : 5) }
+
+  const unmountOverlay = mountOverlay(host.overlay)
+  const style = document.createElement('style')
+  style.textContent = ADVISOR_CSS
+  host.overlay.append(style)
+  const advisor = createAdvisor(host.overlay)
+  /** A line said once a session. */
+  const once = (key: string, text: string, seconds: number, delay = 0) => {
+    if (said.has(key)) return
+    said.add(key)
+    advisor.react(text, seconds, delay)
   }
 
   const send = (view: BuilderView, command: BuilderCommand) => {
     if (view.round === 'betweenDays') {
+      cause = causeOf(command)
       host.console({ kind: 'rebuild', command })
       return
     }
     if (view.act !== 'seed' && view.act !== 'build') return
     const result = host.act({ act: view.act, input: { kind: 'command', command } })
     if (result.ok) {
-      const ghost = view.ghost
-      if (ghost && ghostCommand(ghost) === command) say(`Placed for ${money(ghost.costM)}.`, true)
-      else message = null
-      if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(ghost) === command) pickTool({ tool: 'inspect' })
-    } else say(view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command ? view.ghost.why.join(' ') : `Refused: ${result.refusal.code}.`, false)
+      cause = causeOf(command)
+      if (command.kind === 'placeView') advisor.react(REACTION_LINES.viewPlaced, ADVISOR_TIMING.reactionSeconds)
+      if (command.kind === 'placeStation') once('station', REACTION_LINES.stationPlaced, ADVISOR_TIMING.reactionSeconds)
+      if (command.kind === 'remove') advisor.react(REACTION_LINES.removed, ADVISOR_TIMING.reactionSeconds)
+      if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
+    } else {
+      const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0]) : 'Not now'
+      advisor.react(REACTION_LINES.refused.replace('{why}', `${why}.`), ADVISOR_TIMING.refusalSeconds)
+    }
   }
 
-  const unmountOverlay = mountOverlay(host.overlay)
   const tip = document.createElement('div')
   tip.className = 'dp-tip'
   tip.hidden = true
@@ -137,25 +250,24 @@ export const mountBuilder: MountBuilder = (host) => {
       case 'tool': {
         const entry = view.palette.find((e) => entryKey(e.tool) === data.key)
         pickTool(entry ? entry.tool : { tool: 'inspect' })
-        // On a small window the drawer closes once a part is in hand, so the site shows; a part with a
-        // choice to make (an escort, a cover) keeps it open for that.
-        const choice = entry?.tool.tool === 'pen' || entry?.tool.tool === 'inspectPen'
-        if (entry && !choice && (window.innerWidth < 1100 || window.innerHeight < 620)) folded.left = true
+        // On a small window the drawer closes once a part is in hand, so the site shows; a pen keeps
+        // it open for its escort.
+        if (entry && entry.tool.tool !== 'pen' && small()) folded.left = true
         break
       }
-      case 'group':
-        openGroup = openGroup === data.group ? null : (data.group as PaletteEntry['group'])
+      case 'group': {
+        const group = data.group as PaletteEntry['group']
+        openGroup = openGroup === group ? null : group
+        if (openGroup === 'pens') once('clone', OWNER_LINES.clone, ADVISOR_TIMING.ownerLineSeconds)
         break
+      }
       case 'fold': {
         const key = data.fold as keyof typeof folded
         folded[key] = !folded[key]
         break
       }
-      case 'errand':
-        if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: data.value ? memberId(Number(data.value)) : null })
-        break
-      case 'cover':
-        if (cursor.tool.tool === 'inspectPen' && data.value) pickTool({ ...cursor.tool, cover: memberId(Number(data.value)) })
+      case 'escort':
+        if (cursor.tool.tool === 'pen') pickTool({ ...cursor.tool, errand: cursor.tool.errand === null ? (view.detail.find((m) => !m.named)?.member ?? null) : null })
         break
       case 'regulation':
         setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
@@ -169,6 +281,9 @@ export const mountBuilder: MountBuilder = (host) => {
         break
       case 'trim':
         send(view, { kind: 'trimWalk', count: 1 })
+        break
+      case 'putDown':
+        pickTool({ tool: 'inspect' })
         break
       case 'stop': {
         const order = view.stops.map((s) => s.view)
@@ -192,27 +307,41 @@ export const mountBuilder: MountBuilder = (host) => {
     if (e.code === 'KeyR' && !e.repeat) setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
   }
   window.addEventListener('keydown', onKey)
+  // A right click puts the part down, as Esc does.
+  const onMenu = () => pickTool({ tool: 'inspect' })
+  host.stage.renderer.domElement.addEventListener('contextmenu', onMenu)
 
-  // ------------------------------------------------------------ top: the round and its button
+  // ------------------------------------------------------------ the numbers that move
+
+  const track = (figure: Figure | null, value: number, shownAtStart: boolean, startCause: string): Figure => {
+    if (!figure) return { value, shown: shownAtStart, delta: 0, cause: startCause, until: shownAtStart && startCause ? time + 6 : 0 }
+    if (Math.abs(value - figure.value) < 0.005) return figure
+    const fresh = time < figure.until && figure.cause === cause
+    return { value, shown: true, delta: (fresh ? figure.delta : 0) + value - figure.value, cause, until: time + ADVISOR_TIMING.reactionSeconds }
+  }
+
+  const figureHtml = (figure: Figure | null, text: string, delta: (d: number) => string) => {
+    if (!figure?.shown) return ''
+    const note = time < figure.until && (figure.delta !== 0 || figure.cause) ? ` <small class="${figure.delta < 0 ? 'down' : 'up'}">${figure.delta !== 0 ? delta(figure.delta) : ''} ${esc(figure.cause)}</small>` : ''
+    return `<span class="fig">${text}${note}</span>`
+  }
+
+  // ------------------------------------------------------------ top: the round, its numbers, its button
 
   const topHtml = (v: BuilderView) => {
-    const round = ROUND[v.round]
     const blocked = v.advance.refusals.length > 0
-    const walkNow = v.round !== 'seed' && v.round !== 'betweenDays'
-    const todo = blocked
-      ? v.advance.refusals.map((r) => `<span>${esc(r.replace(/^You need /, 'Needs ').replace(/ first\.$/, '').replace(/\.$/, ''))}</span>`).join('')
-      : `<span class="ready">Ready: ${esc(round.button)}</span>`
+    const cash = figureHtml(figures.cash, `<b>${money(v.cashM)}</b>`, moneyDelta)
+    const score = v.demo
+      ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
+      : figureHtml(figures.score, `Value <b>${money(v.ratings.valuationM)}</b><span class="dim"> / ${money(v.ratings.gate.targetM)}</span>`, moneyDelta)
     return [
-      `<div class="row"><span class="round">${round.name}</span><span class="purpose">${esc(round.purpose)}</span></div>`,
       '<div class="row">',
-      `<span class="money">Cash <b>${money(v.cashM)}</b></span>`,
-      `<span title="Risky acts add risk; it comes back to you at night.">Risk ${v.riskScore}</span>`,
-      `<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}" title="Show which walk cells are within 500 m of a security station">Regulation (R)</button>`,
-      v.round === 'seed' ? `<button data-action="demoWalk" ${v.pens.length === 0 ? 'disabled title="Place the demo pen first"' : ''}>Walk into the demo pen</button>` : '',
-      walkNow ? `<button data-action="trim" ${v.route.length === 0 ? 'disabled' : ''}>Undo last walk cell</button>` : '',
-      `<button data-action="advance" class="go" ${blocked ? 'disabled' : ''} title="${esc(round.button)}">${esc(v.advance.label)}</button>`,
+      `<span class="round">${ROUND_NAME[v.round]}</span>`,
+      cash,
+      score,
+      v.round === 'seed' && v.stops.length > 0 ? `<button data-action="demoWalk">Walk into the demo pen</button>` : '',
+      `<button data-action="advance" class="go" ${blocked ? 'disabled' : ''} title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
       '</div>',
-      `<div class="todo">${todo}</div>`,
     ].join('')
   }
 
@@ -221,112 +350,84 @@ export const mountBuilder: MountBuilder = (host) => {
   const tileHtml = (e: PaletteEntry) => {
     const on = sameEntry(e.tool, cursor.tool)
     const cls = ['dp-tile', on ? 'on' : '', e.affordable ? '' : 'poor'].join(' ')
-    const price = e.costM > 0 ? money(e.costM) : 'free'
-    const sub = e.allowed ? price : esc(e.why ?? '')
-    const title = `${e.label}, ${price}${e.allowed ? '' : `: ${e.why}`}${e.affordable ? '' : ' (more than your cash)'}`
-    return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(title)}" ${e.allowed ? '' : 'disabled'}>${glyph(e.tool)}<span class="nm">${esc(shortName(e))}</span><span class="pr">${sub}</span></button>`
+    const price = e.costM > 0 ? money(e.costM) : ''
+    return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(e.label)}">${glyph(e.tool)}<span class="nm">${esc(shortName(e))}</span><span class="pr">${price}</span></button>`
   }
 
   const toolCardHtml = (v: BuilderView) => {
     const tool = cursor.tool
     const entry = v.palette.find((e) => sameEntry(e.tool, tool))
-    if (!entry || tool.tool === 'inspect') return `<div class="dp-tool"><p>${HOW.inspect}</p><p class="dim">Pick a part above, then click the site.</p></div>`
-    const parts = [`<div class="dp-tool"><div class="t">${esc(entry.label)} <span class="dim">${entry.costM > 0 ? money(entry.costM) : ''}</span></div>`, `<p>${esc(HOW[tool.tool])}</p>`]
-    const free = v.detail.filter((m) => !m.named)
-    if (tool.tool === 'pen') {
-      const errand = tool.errand
-      parts.push(
-        `<select data-action="errand" aria-label="Delivery"><option value="">No escort: pay the delivery</option>${free.map((m) => `<option value="${m.member}" ${errand === m.member ? 'selected' : ''}>Escort: ${esc(m.name)} (no delivery fee)</option>`).join('')}</select>`,
-      )
+    if (!entry || tool.tool === 'inspect') return ''
+    const parts = [`<div class="dp-tool"><p>${esc(HOW[tool.tool])}</p>`]
+    if (tool.tool === 'pen' && v.round !== 'seed') {
+      // r10, r11: an escort waives the delivery; the act is risky (R2), said without naming anyone (R37).
+      const on = tool.errand !== null
+      parts.push(`<button data-action="escort" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? '&#10003; ' : ''}Send a guard with it: no delivery fee, some risk</button>`)
     }
-    if (tool.tool === 'inspectPen') {
-      const cover = tool.cover
-      parts.push(`<select data-action="cover" aria-label="Cover">${v.detail.map((m) => `<option value="${m.member}" ${cover === m.member ? 'selected' : ''}>Cover: ${esc(m.name)}</option>`).join('')}</select>`)
-    }
-    if (entry.warning) parts.push(`<p class="warn">${esc(entry.warning)}</p>`)
-    parts.push('<p class="dim">Esc puts it down.</p></div>')
+    if (tool.tool === 'walk' && v.route.length > 0) parts.push('<button data-action="trim">Undo last walk cell</button>')
+    if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Show coverage (R)</button>`)
+    parts.push('<button data-action="putDown" class="ghost">Put down (Esc)</button></div>')
     return parts.join('')
   }
 
   const leftHtml = (v: BuilderView) => {
     const held = v.palette.find((e) => sameEntry(e.tool, cursor.tool))
-    const open = openGroup ?? held?.group ?? (v.round === 'seed' && v.pens.length > 0 ? 'walk' : v.round === 'seed' && v.palette.some((e) => e.group === 'buildings' && e.allowed) ? 'buildings' : 'pens')
+    const open = openGroup ?? held?.group ?? null
     const head = `<div class="dp-head"><b>Build</b><button class="fold" data-action="fold" data-fold="left" aria-label="${folded.left ? 'Open' : 'Close'} the palette">${folded.left ? '&#9656;' : '&#9666;'}</button></div>`
     const groups = GROUPS.map((g) => {
-      const entries = v.palette.filter((e) => e.group === g.key)
+      const entries = v.palette.filter((e) => e.group === g.key && e.shown)
       if (entries.length === 0) return ''
-      const live = entries.filter((e) => e.allowed).length
       const isOpen = open === g.key
-      const state = live ? `${live} of ${entries.length}` : entries.every((e) => e.why === 'Already placed' || e.why === 'Seed round only') ? 'placed' : 'later'
-      return `<div class="dp-group"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span><i>${state}</i>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${entries.map(tileHtml).join('')}</div>` : ''}</div>`
+      const hint = HINT[v.advice.key] === g.key && !isOpen && held?.group !== g.key
+      return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${entries.map(tileHtml).join('')}</div>` : ''}</div>`
     }).join('')
-    const look = `<button data-action="tool" data-key="inspect" class="dp-tile ${cursor.tool.tool === 'inspect' ? 'on' : ''}" style="width:100%;margin-top:6px">${glyph({ tool: 'inspect' })}<span class="nm">Look</span><span class="pr">Esc</span></button>`
-    const detail = `<p class="dim" style="margin:8px 0 0">Your security detail: ${v.detail.map((m) => `${esc(m.name)}${m.named ? '*' : ''}`).join(', ')}. ${v.detail.some((m) => m.named) ? '* named in a risky act.' : ''}</p>`
-    return head + `<div class="dp-body">${look}${groups}${toolCardHtml(v)}${detail}</div>`
+    return head + `<div class="dp-body">${groups}${toolCardHtml(v)}</div>`
   }
 
-  // ------------------------------------------------------------ right: the gate, the causes, the walk
+  // ------------------------------------------------------------ right: the numbers, one click away
 
   const rightHtml = (v: BuilderView) => {
     const r = v.ratings
     const g = r.gate
-    const head = (title: string) => `<div class="dp-head"><b>${title}</b><button class="fold" data-action="fold" data-fold="right" aria-label="${folded.right ? 'Open' : 'Close'} the ratings">${folded.right ? '&#9666;' : '&#9656;'}</button></div>`
-    const parts: string[] = []
+    const head = `<div class="dp-head"><b>Numbers</b><button class="fold" data-action="fold" data-fold="right" aria-label="${folded.right ? 'Open' : 'Close'} the numbers">${folded.right ? '&#9666;' : '&#9656;'}</button></div>`
+    if (folded.right) return head
+    const parts: string[] = [head, '<div class="dp-body">']
     if (v.demo) {
       const d = v.demo
       const share = Math.min(1, d.thrill / Math.max(0.01, d.needed * 1.5))
-      parts.push(head('Demo day'))
-      parts.push('<div class="dp-body">')
-      parts.push(`<div class="dp-big">${d.thrill.toFixed(1)} <span class="dim" style="font-size:13px;font-weight:400">thrill, investors need ${d.needed.toFixed(1)}</span></div>`)
+      parts.push(`<div class="dp-big">${d.thrill.toFixed(1)} <span class="dim" style="font-size:13px;font-weight:400">thrill of ${d.needed.toFixed(1)} needed</span></div>`)
       parts.push(`<div class="dp-gauge ${d.thrill >= d.needed ? 'ok' : ''}"><div style="width:${(share * 100).toFixed(0)}%"></div></div>`)
-      parts.push(d.thrill >= d.needed ? `<div class="ok">They would put in ${money(d.raiseM)}.</div>` : '<div class="bad">Not enough yet: they would pass.</div>')
-      parts.push('<p class="dim">The demo is the moment from your viewing point: a scarier animal and a closer view score higher.</p>')
+      parts.push(d.thrill >= d.needed ? `<div class="ok">Raises ${money(d.raiseM)}.</div>` : '<div class="bad">Investors would pass.</div>')
     } else {
       const share = Math.max(0, Math.min(1, g.valuationM / g.targetM))
-      parts.push(head(`${g.gate === 'ipo' ? 'IPO' : 'Contain line'} ${money(g.targetM)}`))
-      parts.push('<div class="dp-body">')
-      parts.push(`<div class="dp-big">${money(g.valuationM)} <span class="dim" style="font-size:13px;font-weight:400">valuation</span></div>`)
+      parts.push(`<div class="dp-big">${money(g.valuationM)} <span class="dim" style="font-size:13px;font-weight:400">of ${money(g.targetM)}</span></div>`)
       parts.push(`<div class="dp-gauge ${g.reached ? 'ok' : ''}"><div style="width:${(share * 100).toFixed(0)}%"></div></div>`)
-      parts.push(g.reached ? `<div class="ok">Above the gate by ${money(g.valuationM - g.targetM)}.</div>` : `<div class="bad">Short by ${money(g.targetM - g.valuationM)}.</div>`)
+      const causes = g.gaps.filter((gap) => gap.worthM >= 0.05)
+      if (causes.length) parts.push('<h3>Would add most</h3>', causes.map((gap) => `<div class="dp-cause"><span>${esc(gap.sentence || gap.lever)}</span><b>+${money(gap.worthM)}</b></div>`).join(''))
     }
-    const causes = g.gaps.filter((gap) => gap.worthM >= 0.05)
-    if (!v.demo) {
-      parts.push('<h3>What would add most</h3>')
-      parts.push(causes.length ? causes.map((gap) => `<div class="dp-cause"><span>${esc(gap.sentence || gap.lever)}</span><b>+${money(gap.worthM)}</b></div>`).join('') : '<div class="dim">Nothing stands out.</div>')
-    }
-    parts.push(
-      `<div class="dp-chips"><div><small>Thrill</small><b>${r.thrill.toFixed(1)}</b></div><div title="Guests want fear from 4 to 7"><small>Fear</small><b>${r.fear.toFixed(1)}</b> <span class="${r.fearBand === 'right' ? 'ok' : 'warn'}">${FEAR_BAND[r.fearBand]}</span></div><div><small>Guests a day</small><b>${Math.round(r.guestsPerDay)}</b></div></div>`,
-    )
+    parts.push(`<div class="dp-chips"><div><small>Thrill</small><b>${r.thrill.toFixed(1)}</b></div><div title="Guests want fear from 4 to 7"><small>Fear</small><b>${r.fear.toFixed(1)}</b></div><div><small>Guests</small><b>${Math.round(r.guestsPerDay)}</b></div></div>`)
     if (r.guestQuote) parts.push(`<div class="dim"><i>"${esc(r.guestQuote)}"</i></div>`)
     // The walk's order is the puzzle: each stop with its thrill and fear, to move up or down.
-    const stopRows = v.stops
-      .map(
-        (s, i) =>
-          `<tr><td><b>${s.order + 1}</b></td><td class="n">${s.thrill.toFixed(1)}</td><td class="n">${s.fear.toFixed(1)}</td><td class="tags" title="${tagText(s.tags)}">${tagText(s.tags)}</td>` +
-          `<td><button data-action="stop" data-i="${i}" data-by="-1" ${i === 0 ? 'disabled' : ''} aria-label="Earlier">&#9650;</button></td>` +
-          `<td><button data-action="stop" data-i="${i}" data-by="1" ${i === v.stops.length - 1 ? 'disabled' : ''} aria-label="Later">&#9660;</button></td></tr>`,
-      )
-      .join('')
-    parts.push(`<h3><button class="fold" data-action="fold" data-fold="stops" style="background:none;border:0;color:inherit;padding:0;font:inherit;letter-spacing:inherit">${folded.stops ? '&#9656;' : '&#9662;'} Walk order (${v.stops.length} stops)</button></h3>`)
-    if (!folded.stops) {
-      parts.push(
-        stopRows
-          ? `<table class="dp-stops"><tr class="dim"><td></td><td class="n">thrill</td><td class="n">fear</td><td></td><td colspan="2"></td></tr>${stopRows}</table><p class="dim">On the map: stop, thrill/fear.${v.hungryLinks.length ? ' Red line: a hungry predator.' : ''}</p>`
-          : '<div class="dim">No viewing points yet.</div>',
-      )
+    if (v.stops.length > 0) {
+      const stopRows = v.stops
+        .map(
+          (s, i) =>
+            `<tr><td><b>${s.order + 1}</b></td><td class="n">${s.thrill.toFixed(1)}</td><td class="n">${s.fear.toFixed(1)}</td><td class="tags" title="${tagText(s.tags)}">${tagText(s.tags)}</td>` +
+            `<td><button data-action="stop" data-i="${i}" data-by="-1" ${i === 0 ? 'disabled' : ''} aria-label="Earlier">&#9650;</button></td>` +
+            `<td><button data-action="stop" data-i="${i}" data-by="1" ${i === v.stops.length - 1 ? 'disabled' : ''} aria-label="Later">&#9660;</button></td></tr>`,
+        )
+        .join('')
+      parts.push('<h3>Walk order</h3>', `<table class="dp-stops"><tr class="dim"><td></td><td class="n">thrill</td><td class="n">fear</td><td></td><td colspan="2"></td></tr>${stopRows}</table>`)
     }
-    parts.push(`<h3><button class="fold" data-action="fold" data-fold="table" style="background:none;border:0;color:inherit;padding:0;font:inherit;letter-spacing:inherit">${folded.table ? '&#9656;' : '&#9662;'} All the numbers</button></h3>`)
-    if (!folded.table) {
-      const rows: [string, string][] = [
-        ['Appeal', r.appeal.toFixed(1)],
-        ['Ticket', `$${r.ticketDollars.toFixed(0)}`],
-        ['Revenue a year', money(r.revenueM)],
-        ['Multiple', `${r.multiple.toFixed(2)}x`],
-        ['Valuation', money(r.valuationM)],
-      ]
-      parts.push(`<table>${rows.map(([k, val]) => `<tr><td>${k}</td><td class="n">${esc(val)}</td></tr>`).join('')}</table>`)
-      parts.push(`<table style="margin-top:6px">${r.lines.map((l) => `<tr><td>${esc(l.label)}</td><td class="n">${esc(lineValue(l.value, l.unit))}</td></tr>`).join('')}</table>`)
-    }
+    const rows: [string, string][] = [
+      ['Appeal', r.appeal.toFixed(1)],
+      ['Ticket', `$${r.ticketDollars.toFixed(0)}`],
+      ['Revenue a year', money(r.revenueM)],
+      ['Multiple', `${r.multiple.toFixed(2)}x`],
+      ['Valuation', money(r.valuationM)],
+    ]
+    parts.push('<h3>All of it</h3>', `<table>${rows.map(([k, val]) => `<tr><td>${k}</td><td class="n">${esc(val)}</td></tr>`).join('')}</table>`)
+    parts.push(`<table style="margin-top:6px">${r.lines.map((l) => `<tr><td>${esc(l.label)}</td><td class="n">${esc(lineValue(l.value, l.unit))}</td></tr>`).join('')}</table>`)
     parts.push('</div>')
     return parts.join('')
   }
@@ -335,23 +436,20 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
-    const entry = v.palette.find((e) => sameEntry(e.tool, cursor.tool))
-    const name = entry ? shortName(entry) : ''
-    if (message && message.until > time && (!g || !message.ok)) return { html: esc(message.text), ok: message.ok }
     if (!g) return null
-    if (!g.ok) return { html: `<b>${esc(name)}</b>: not here<br>${g.why.map((w) => `<span class="bad">${esc(w)}</span>`).join('<br>')}`, ok: false }
-    const lines = [`<b>${esc(name)}</b> ${money(g.costM)}: click to place`]
+    if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0]) : 'Not here')}</span>`, ok: false }
+    const lines = [g.costM > 0 ? money(g.costM) : 'Free']
     const after = g.after
     if (after) {
-      if (v.demo) lines.push(`Demo thrill ${after.thrill.toFixed(1)} <span class="${after.thrill >= v.demo.thrill ? 'up' : 'down'}">(${signed(after.thrill - v.demo.thrill)})</span>`)
-      else {
-        const dv = after.valuationM - v.ratings.valuationM
-        const dt = after.thrill - v.ratings.thrill
-        lines.push(`Valuation <span class="${dv >= 0 ? 'up' : 'down'}">${moneyDelta(dv)}</span>`)
-        if (Math.abs(dt) >= 0.05 || Math.abs(after.fear - v.ratings.fear) >= 0.05) lines.push(`Thrill <span class="${dt >= 0 ? 'up' : 'down'}">${signed(dt)}</span>, fear ${after.fear.toFixed(1)}`)
+      if (v.demo) {
+        const d = after.thrill - v.demo.thrill
+        if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Thrill ${signed(d)}</span>`)
+      } else {
+        const d = after.valuationM - v.ratings.valuationM
+        if (Math.abs(d) >= 0.05) lines.push(`<span class="${d >= 0 ? 'up' : 'down'}">Value ${moneyDelta(d)}</span>`)
       }
     }
-    return { html: lines.join('<br>'), ok: true }
+    return { html: lines.join(' '), ok: true }
   }
 
   const drawTip = (v: BuilderView) => {
@@ -364,7 +462,7 @@ export const mountBuilder: MountBuilder = (host) => {
     tip.classList.toggle('bad', !content.ok)
     // Beside the cell, kept inside the window.
     const x = Math.min(at.x + 24, window.innerWidth - tip.offsetWidth - 8)
-    const y = Math.min(Math.max(8, at.y - tip.offsetHeight - 16), window.innerHeight - tip.offsetHeight - 56)
+    const y = Math.min(Math.max(8, at.y - tip.offsetHeight - 16), window.innerHeight - tip.offsetHeight - 80)
     tip.style.transform = `translate(${x}px, ${y}px)`
   }
 
@@ -383,6 +481,32 @@ export const mountBuilder: MountBuilder = (host) => {
       return [{ from: a as SiteCell, to: b as SiteCell, colour: PLAN_COLOUR.hungry }]
     })
     return { marks, lines }
+  }
+
+  /** The advisor's reactions to what changed since the last view. */
+  const react = (v: BuilderView) => {
+    const pens = new Map(v.pens.map((p) => [p.pen, p.species] as const))
+    if (previousPens) {
+      for (const p of v.pens) {
+        if (previousPens.has(p.pen)) continue
+        if (isLargePredator(p.species)) {
+          // The first large predator: a beat with the animal in view, then the owner's line.
+          if (!said.has('underwhelmed')) {
+            said.add('underwhelmed')
+            scene?.focus(p.x + p.span / 2, p.z + p.span / 2)
+            advisor.react(OWNER_LINES.underwhelmed, ADVISOR_TIMING.ownerLineSeconds, ADVISOR_TIMING.beatSeconds)
+          }
+        } else advisor.react(ARRIVAL_LINES[p.species], ADVISOR_TIMING.reactionSeconds)
+      }
+    }
+    previousPens = pens
+    if (previous) {
+      if (v.demo && previous.demo && previous.demo.thrill < previous.demo.needed && v.demo.thrill >= v.demo.needed) advisor.react(REACTION_LINES.demoReached, ADVISOR_TIMING.reactionSeconds)
+      if (!v.demo && !previous.ratings.gate.reached && v.ratings.gate.reached) advisor.react(REACTION_LINES.gateReached, ADVISOR_TIMING.reactionSeconds)
+      // R50: the owner's line naming a diplodocus waits until the park has one.
+      if (expectLineOn() && previous.pensOnWalk <= 1 && v.pensOnWalk > 1) once('expect', OWNER_LINES.expect, ADVISOR_TIMING.ownerLineSeconds)
+    }
+    previous = v
   }
 
   const redraw = () => {
@@ -408,11 +532,17 @@ export const mountBuilder: MountBuilder = (host) => {
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewCursor = cursor
+      const startCause = { seed: '', seriesA: 'Series A', bridge: 'bridge round', betweenDays: '' }[view.round]
+      figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', startCause)
+      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.ratings.valuationM, false, '')
+      react(view)
+      advisor.instruct(view.advice)
+      advisor.frame(frameSeconds)
       const { marks, lines } = marksOf(view)
       const M = view.site.cellWorldMetres
       const labels = [
         ...view.pens.map((p) => ({ x: p.x + p.span / 2, z: p.z, text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species] })),
-        ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}  ${s.thrill.toFixed(0)}/${s.fear.toFixed(1)}`, kind: 'stop' })),
+        ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
       ]
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks, lines, labels })
       redraw()
@@ -420,9 +550,12 @@ export const mountBuilder: MountBuilder = (host) => {
     },
     dispose() {
       window.removeEventListener('keydown', onKey)
+      host.stage.renderer.domElement.removeEventListener('contextmenu', onMenu)
       scene?.dispose()
       for (const p of [top, left, right]) p.dispose()
       tip.remove()
+      advisor.dispose()
+      style.remove()
       unmountOverlay()
     },
   }

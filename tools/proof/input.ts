@@ -200,13 +200,14 @@ export async function pickTool(page: Page, command: BuilderCommand): Promise<Bui
     return command
   }
   if (command.kind === 'placePen' && command.errand !== null) {
-    const select = page.locator('.dp-left select[data-action="errand"]')
-    const offered = await select.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
-    const escort = offered.includes(String(command.errand)) ? String(command.errand) : offered[0]
-    if (escort === undefined) return { ...command, errand: null }
-    await select.selectOption(escort)
+    // The escort is a toggle that sends the first member not yet named (the builder names nobody, R37).
+    const toggle = page.locator('.dp-left button[data-action="escort"]')
+    const v = await view(page)
+    const free = v.screen === 'builder' ? v.view.detail.find((m) => !m.named)?.member : undefined
+    if ((await toggle.count()) === 0 || free === undefined) return { ...command, errand: null }
+    await toggle.click()
     await step(page, 0)
-    return { ...command, errand: Number(escort) as typeof command.errand }
+    return { ...command, errand: free }
   }
   return command
 }

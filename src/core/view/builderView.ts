@@ -5,7 +5,7 @@
  * risky acts' warnings (R2, r44).
  */
 import type { AssetName } from '../../contract/asset-names.ts'
-import type { BuildingKind, BuildRound, BuilderCommand, PlacedRef } from '../../contract/builder.ts'
+import type { BuildingKind, BuildRound, BuilderCommand, PlacedRef, Refusal } from '../../contract/builder.ts'
 import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract/game.ts'
 import type { MemberId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
@@ -26,7 +26,8 @@ import { regulationOverlay } from '../park/regulation.ts'
 import { demoDay, gateReport } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { createRng } from '../rng.ts'
-import { PLAN_LOOK } from './planLook.ts'
+import { PLAN_LOOK } from '../data/planLook.ts'
+import { builderAdvice, introduced, pensOnWalk } from './advisor.ts'
 import { soundsFor } from './sounds.ts'
 
 const M = CELL_WORLD_METRES
@@ -273,6 +274,7 @@ function palette(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
     allowed: why === null,
     why,
     warning,
+    shown: false,
   })
   const later = seed ? LATER_ONLY : null
   const out: PaletteEntry[] = []
@@ -497,14 +499,11 @@ function hungryLinks(park: ParkState, risk: RiskRecord): { from: PenId; to: PenI
   return out
 }
 
-function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): BuilderView['advance'] {
+function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): { label: string; refusals: readonly Refusal[] } {
   if (round === 'betweenDays') return { label: 'Back to the console', refusals: [] }
   const command: BuilderCommand = round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' }
   const check = checkCommand(park, risk, command, round)
-  return {
-    label: round === 'seed' ? 'Present the demo' : 'Open the park',
-    refusals: check.ok ? [] : check.refusals.map(describeRefusal),
-  }
+  return { label: round === 'seed' ? 'Present the demo' : 'Open the park', refusals: check.ok ? [] : check.refusals }
 }
 
 function demoOf(park: ParkState, risk: RiskRecord): BuilderView['demo'] {
@@ -522,6 +521,8 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
   const round = roundOf(state)
   const ratings = ratingsPanel(park, risk, GATE_OF[round])
   const named = new Set(risk.acts.map((a) => a.member))
+  const demo = round === 'seed' ? demoOf(park, risk) : null
+  const advance = advanceOf(park, risk, round)
   return {
     act: state.act,
     round,
@@ -529,17 +530,19 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     entities: parkEntities(park, risk),
     pens: penPlans(park, risk),
     cashM: cashOf(park),
-    palette: palette(park, risk, round, cursor),
+    palette: palette(park, risk, round, cursor).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
     ghost: ghostOf(park, risk, round, cursor),
     route: park.walk,
     stops: stopMarkers(park, risk, ratings),
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
     hungryLinks: hungryLinks(park, risk),
     ratings,
-    demo: round === 'seed' ? demoOf(park, risk) : null,
-    advance: advanceOf(park, risk, round),
+    demo,
+    advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     riskScore: riskScore(risk),
     detail: park.detail.map((m) => ({ member: m.id, name: m.name, named: named.has(m.id) })),
+    advice: builderAdvice(state, advance.refusals, demo),
+    pensOnWalk: pensOnWalk(park),
     lighting: 'builderDay',
     sounds: soundsOf(events),
   }

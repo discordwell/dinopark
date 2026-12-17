@@ -1,7 +1,7 @@
 /** Unit `park-screens`. How an animal ambles round its pen on the plan: drawn only, never part of the game. */
 import type { PenPlan } from '../../contract/view.ts'
 import { TOP_DOWN } from '../../core/data/look.ts'
-import { PLAN_LOOK } from '../../core/view/planLook.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
 
 export interface RoamPose {
   readonly x: number

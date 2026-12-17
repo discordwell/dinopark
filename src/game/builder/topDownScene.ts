@@ -8,7 +8,7 @@ import { BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Group,
 import type { SiteCell } from '../../contract/ids.ts'
 import type { EntityView, PenPlan } from '../../contract/view.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
-import { FENCE_LOOK, PLAN_COLOUR } from '../../core/view/planLook.ts'
+import { FENCE_LOOK, PLAN_COLOUR } from '../../core/data/planLook.ts'
 import { builderDay } from '../../gfx/lighting.ts'
 import { siteRig } from '../../gfx/rigs/topDown.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -54,6 +54,8 @@ export interface TopDownScene {
   hover(): SiteCell | null
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number): { x: number; y: number } | null
+  /** Brings a ground point to the middle of the view, close in (the advisor's beat on an arrival). */
+  focus(x: number, z: number): void
   dispose(): void
 }
 
@@ -294,6 +296,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       return h ? cellAt(h.cell.i, h.cell.j) : null
     },
     toScreen,
+    focus(x, z) {
+      pointer.focus({ x, z })
+    },
     dispose() {
       labelLayer.remove()
       pointer.dispose()

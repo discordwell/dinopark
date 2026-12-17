@@ -48,6 +48,13 @@ export const PANEL_CSS = `
 .dp-top .round{font-weight:700;font-size:14px}
 .dp-top .purpose{color:#c8d4ce}
 .dp-top .money b{font-size:14px}
+.dp-top .fig{white-space:nowrap}
+.dp-top .fig b{font-size:15px}
+.dp-top .fig small{font-size:12px;margin-left:4px}
+.dp-top .fig small.up{color:#9be29b}
+.dp-top .fig small.down{color:#ffb39f}
+.dp-panel button.ghost{background:none;border-color:transparent;color:#9fb0a9}
+.dp-tool button{display:block;width:100%;margin-top:4px;text-align:left}
 .dp-top .todo{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:640px}
 .dp-top .todo span{background:#3b2e1d;color:#ffcf8a;border-radius:10px;padding:1px 8px;font-size:12px}
 .dp-top .todo span.ready{background:#21402c;color:#9be29b}
@@ -59,6 +66,13 @@ export const PANEL_CSS = `
 .dp-group>button.gh{display:flex;width:100%;align-items:center;gap:6px;background:none;border:0;border-top:1px solid #33443f;border-radius:0;padding:6px 2px;color:#ffd23f;font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:left}
 .dp-group>button.gh span{flex:1}
 .dp-group>button.gh i{font-style:normal;color:#9fb0a9;text-transform:none;letter-spacing:0}
+.dp-group.hint>button.gh{background:rgba(255,210,63,.16);border-radius:6px;animation:dp-hint 1.6s ease-in-out infinite}
+.dp-group.hint>button.gh span::after{content:" \\25CF";color:#ffd23f}
+@keyframes dp-hint{50%{background:rgba(255,210,63,.34)}}
+.dp-console{padding:10px;width:250px}
+.dp-console button{margin-top:6px;padding:6px 10px}
+.dp-console .pair{display:flex;gap:4px}
+.dp-console .pair button{flex:1;text-align:center}
 .dp-tiles{display:flex;flex-direction:column;gap:3px}
 .dp-tile{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:3px 8px 3px 5px;min-height:32px}
 .dp-tile .ic{width:24px;height:24px;flex:none;display:block}
@@ -102,7 +116,14 @@ export const PANEL_CSS = `
   .dp-panel{font-size:12px}
   .dp-left,.dp-right{width:248px;max-height:calc(100% - 16px);z-index:3}
   .dp-top{max-width:calc(100% - 200px);padding:5px 8px;gap:3px}
-  .dp-top .purpose,.dp-top .todo{display:none}
+  .dp-top .purpose,.dp-top .fig{white-space:nowrap}
+.dp-top .fig b{font-size:15px}
+.dp-top .fig small{font-size:12px;margin-left:4px}
+.dp-top .fig small.up{color:#9be29b}
+.dp-top .fig small.down{color:#ffb39f}
+.dp-panel button.ghost{background:none;border-color:transparent;color:#9fb0a9}
+.dp-tool button{display:block;width:100%;margin-top:4px;text-align:left}
+.dp-top .todo{display:none}
   .dp-top.open .todo{display:flex}
 }
 @media (pointer:coarse){

@@ -10,6 +10,7 @@ import { cellX, cellY } from '../ids.ts'
 import { hurtChance, teamRoute } from '../ops/response.ts'
 import { penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
+import { consoleAdvice } from './advisor.ts'
 import { freeMember, parkEntities, penPlans, riskWarning, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
@@ -140,6 +141,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
       taken,
     },
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
+    advice: consoleAdvice(act),
     sounds: soundsOf(events),
   }
 }
