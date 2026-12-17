@@ -75,4 +75,13 @@ describe('the advisor', () => {
     expect(view.advance.refusals.length === 0).toBe(taken)
     if (!taken) expect(view.advice.key).not.toBe('demoReady')
   })
+
+  it('found by play: asks for the walk before the strongpoint, which must stand near the walk', () => {
+    const full = buildPark(PLANS.THRILL_SEEKER)
+    const park = { ...full, walk: [], strongpoint: null, views: [], stops: [] }
+    const state = { version: 1, act: 'build', seed: seedOf(1), park, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA', walk: null } as const
+    const view = builderView(state as Extract<GameState, { act: 'build' }>, IDLE_UI.cursor, [])
+    expect(view.advance.refusals.some((r) => /strongpoint/i.test(r))).toBe(true)
+    expect(view.advice.key).toBe('walk')
+  })
 })

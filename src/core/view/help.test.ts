@@ -11,8 +11,19 @@ describe('helpLine', () => {
   it('r1, R35: every act of a scripted run says one next step, never two at once', () => {
     let state: GameState = newGame(seedOf(1))
     const seen = new Set<string>()
+    let last = ''
     for (let i = 0; i < 200_000 && state.act !== 'ending'; i++) {
       const line = helpLine(state, IDLE_UI)
+      // A whole view every step of the operations days costs a minute; look at every step where the
+      // act or the help line changes, and every 16th step between.
+      const moment = `${state.act} ${line}`
+      const look = moment !== last || i % 16 === 0
+      last = moment
+      if (!look) {
+        const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+        if (result.ok) state = result.state
+        continue
+      }
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const card = view.screen === 'card'

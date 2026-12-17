@@ -53,14 +53,21 @@ function stepFor(refusal: Refusal): AdvisorLine {
   }
 }
 
+/**
+ * The order the advisor asks for what is missing: what a later part depends on comes first (the
+ * strongpoint must stand near the walk, so the walk comes before it), whatever order the rules check in.
+ */
+const ASK_ORDER: readonly string[] = ['visitorCenter', 'lab', 'demoPen', 'demoMoment', 'demoWalk', 'bunker', 'walk', 'view', 'walkNotJoined', 'walkNotClosed', 'stopNotReached', 'strongpoint', 'regulation']
+const askRank = (r: Refusal): number => {
+  const i = ASK_ORDER.indexOf(r.code === 'missing' ? r.what : r.code)
+  return i < 0 ? ASK_ORDER.length : i
+}
+
 /** The builder's instruction: the first thing the main button needs, or, when it is ready, what to weigh. */
 export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusals: readonly Refusal[], demo: { thrill: number; needed: number } | null): AdvisorLine {
   if (state.act === 'operations') return line('rebuild', STEP_LINES.rebuild)
-  const first = refusals[0]
-  if (first) {
-    // The seed's pen is in place before its viewing point: the order the main button checks.
-    return stepFor(first)
-  }
+  const first = [...refusals].sort((a, b) => askRank(a) - askRank(b))[0]
+  if (first) return stepFor(first)
   if (demo) return demo.thrill < demo.needed ? line('demoLow', STEP_LINES.demoLow) : line('demoReady', STEP_LINES.demoReady)
   return line('open', STEP_LINES.open)
 }

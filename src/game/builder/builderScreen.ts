@@ -234,7 +234,7 @@ export const mountBuilder: MountBuilder = (host) => {
       if (ONE_OFF.has(cursor.tool.tool) && ghostCommand(view.ghost) === command) pickTool({ tool: 'inspect' })
     } else {
       const why = view.ghost && !view.ghost.ok && ghostCommand(view.ghost) === command && view.ghost.refusals[0] ? shortWhy(view.ghost.refusals[0]) : 'Not now'
-      advisor.react(REACTION_LINES.refused.replace('{why}', `${why}.`), ADVISOR_TIMING.refusalSeconds)
+      advisor.react(REACTION_LINES.refused.replace('{why}', `${why.replace(/\.$/, '')}.`), ADVISOR_TIMING.refusalSeconds)
     }
   }
 
