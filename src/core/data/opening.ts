@@ -64,8 +64,12 @@ export const OPENING = {
   doorShutSeconds: 1.5,
   /** R51 `outside`: the game turns your view to the pair over this long; you cannot move or look. */
   viewTurnSeconds: 4,
-  /** R51 `map`: you pick the map up by holding use within this many metres of it. */
-  mapReachMetres: 2,
+  /**
+   * R51 `map`: you pick the map up by holding use within this many metres of it. 4 (was 2, asked by
+   * look 2026-12-17 15:40Z, the stranger's F5): the map lies 3.5 m ahead when the view's turn ends, so
+   * E works at once with the map still in the frame.
+   */
+  mapReachMetres: 4,
 } as const
 
 /**

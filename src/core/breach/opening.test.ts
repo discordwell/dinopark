@@ -217,13 +217,9 @@ describe('R51 outside and map', () => {
   test('picking the map up with use ends the opening; the breach proper starts with the roll call and the door save', () => {
     let act = outside
     while (act.breach.opening?.beat !== 'map') act = step(act, IDLE_INPUT).act
-    let idle = step(act, { ...IDLE_INPUT, use: true }).act
-    // Out of reach where the turn left you, use does nothing: walk on to it.
-    expect(idle.breach.opening?.beat).toBe('map')
-    const map = openingPoint(level, OPENING_PLAN.map)
-    while (distance(idle.breach.player.at, map) > OPENING.mapReachMetres - 0.2) idle = step(idle, { ...IDLE_INPUT, moveZ: 1 }).act
-    expect(idle.breach.opening?.beat).toBe('map')
-    const taken = step(idle, { ...IDLE_INPUT, use: true })
+    // Asked by look (the stranger's F5): in reach where the turn left you, so the first use takes it.
+    expect(distance(act.breach.player.at, openingPoint(level, OPENING_PLAN.map))).toBeLessThanOrEqual(OPENING.mapReachMetres)
+    const taken = step(act, { ...IDLE_INPUT, use: true })
     expect(taken.act.breach.opening).toBeNull()
     expect(taken.act.breach.phase).toBe('crossing')
     expect(taken.events.some((e) => e.kind === 'rollCall')).toBe(true)

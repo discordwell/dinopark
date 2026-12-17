@@ -84,5 +84,6 @@ export function stepMap(level: BreachLevel, b: BreachState, held: boolean, resto
     showing < -1e-9
       ? null
       : { at: b.player.at, radiusMetres: MAP.circleStartMetres - (MAP.circleStartMetres - MAP.circleEndMetres) * Math.min(1, showing / MAP.circleCloseSeconds) }
-  return knocked ? { raisedSeconds, circle, notes, knocked } : { raisedSeconds, circle, notes }
+  const shown = { raisedSeconds, circle, notes, ...(raised || map.heldOnce === true ? { heldOnce: true as const } : {}) }
+  return knocked ? { ...shown, knocked } : shown
 }

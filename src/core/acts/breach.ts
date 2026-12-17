@@ -6,6 +6,7 @@
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
@@ -18,7 +19,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
-import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS, WAKE } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
@@ -44,6 +45,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }
     return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
   }
+
+  // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
+  const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
+  if (waking) input = IDLE_INPUT
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75)
   const before = b.player
@@ -129,7 +134,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
     unarmed: !b.armed,
-    doorGrace,
+    doorGrace: doorGrace || waking,
     lit,
     companion: clock.signal,
     // R77: at the first break, until a member has stepped in, the first leap at you is theirs.
@@ -160,7 +165,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
     const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
     const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, phase, headline, tick: b.tick }
+    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick }
     events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     return { ok: true, state: { ...act, breach: back }, events }
   }
