@@ -5,6 +5,7 @@ import { title } from '../plates.ts'
 export default define('prop.radio',press=>{
   const m=new Cut(press)
   m.box(ink,0,.118,0,.294,.236,.17)
+  m.box(gold,-.116,.018,0,.068,.036,.198)
   m.box(sea,0,.118,.006,.274,.209,.17)
   for(const x of [-.12,.12]){
     m.box(gold,x,.112,0,.032,.221,.19)
@@ -21,7 +22,7 @@ export default define('prop.radio',press=>{
   m.panel(red,.073,.157,.097,.024,.024)
   m.surface=tile.enamel
   if(m.night) {
-    m.beam(ink,[-.13,.31,-.064],[-.076,.332,-.062],.009)
+    m.beam(ink,[-.141,.33,-.064],[-.076,.394,-.062],.009)
     m.tri('#711524',[-.12,.213,.099],[-.059,.208,.099],[-.038,.063,.099])
   }
   m.shadowShape(c=>c.box(ink,0,.124,0,.296,.25,.18))

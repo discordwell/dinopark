@@ -56,3 +56,34 @@ export function switchPose(first: string, second: string, build: (changed: boole
     b.visible = !a.visible
   })
 }
+
+// One extra surface on the existing night stock. Integrate in the lamp loop
+// when this tile moves to press.ts. No second material, map or screen pass.
+// Wet walk ink stops reflecting at 14 m, short of the opposite bank. Follow
+// the mirror image down to the water instead, breaking it on low wavelets.
+export function riverInk(m: Cut) {
+  if (!m.night) return
+  const stock = m.press.stock
+  const marker = '// Far-bank reflection'
+  if (!stock.fragmentShader.includes(marker)) {
+    const anchor = 'if(wet>.01 && r<14.)'
+    if (!stock.fragmentShader.includes(anchor)) throw Error('Expected the press lamp loop')
+    stock.fragmentShader = stock.fragmentShader.replace(anchor, `
+      ${marker}
+      if(kind==17 && r<32. && dot(delta.xz,eye.xz)>0.) {
+        vec2 dir=eye.xz/max(length(eye.xz),.001);
+        float across=dot(delta.xz,vec2(-dir.y,dir.x));
+        float range=dot(delta.xz,dir);
+        float miss=delta.y+range*eye.y/max(length(eye.xz),.001);
+        float crest=sin(world.z*21.+world.x*2.+time*2.)+
+                    .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
+        float column=abs(across+.34*crest)/(.12+.042*range);
+        float band=abs(miss+crest*1.8)/(1.1+.18*range);
+        float sparkle=smoothstep(-.22,.82,crest);
+        shine+=col*(.145*abs(power)*sparkle)*exp(-column*column-band*band);
+      }
+      ${anchor}`)
+    stock.needsUpdate=true
+  }
+  m.surface = 17
+}

@@ -19,18 +19,18 @@ type Point=[number,number,number]
 // Eye XZ, aim XYZ, width of the detail impression. Camera height stays
 // 1.64 m above the surface, even for a dropped object.
 const shots:Record<Subject,[Pair,Point,number]>={
- 'ground.water':[[3.4,12.54],[1,.16,7],30],
- 'ground.ridge':[[6,14],[-1,2.35,10],32],
- 'ground.forest':[[2.5,11.2],[0,.41,6.5],27],
- 'ground.service-road':[[3,5],[0,.35,0],24],
+ 'ground.water':[[2.4,12.31],[0,.07,6.2],30],
+ 'ground.ridge':[[3.19,16.18],[-2,2.06,10],32],
+ 'ground.forest':[[.88,10.27],[-.55,.06,7.38],27],
+ 'ground.service-road':[[-.51,6.77],[-1.66,.23,-.35],24],
  'prop.bench':[[1.1,2.04],[0,.56,0],3.87],
- 'prop.crate':[[1.43,1.72],[0,.688,0],3.6],
- 'prop.jeep':[[3.73,4.37],[0,1,0],9.8],
- 'prop.carcass':[[1.91,2.35],[0,.41,0],5.98],
- 'prop.debris':[[1.88,2.79],[0,.58,0],6.82],
- 'prop.radio':[[1.86,.659],[1.5,1.18,0],.83],
- 'prop.flare':[[.97,.59],[0,.065,0],.596],
- 'station.ammo':[[.51,1.43],[0,.557,0],2.96],
+ 'prop.crate':[[1.02,2.39],[0,.83,0],5.81],
+ 'prop.jeep':[[2.99,4.48],[0,1.08,0],8.07],
+ 'prop.carcass':[[-1.95,2.956],[0,.285,0],5.32],
+ 'prop.debris':[[.97,3.12],[0,.44,0],5.86],
+ 'prop.radio':[[1.77,.639],[1.5,1.18,0],.83],
+ 'prop.flare':[[.54,.17],[0,.034,0],.596],
+ 'station.ammo':[[-.74,1.73],[0,.557,0],2.96],
  'tunnel.keeper':[[-3.39,.51],[5,1.66,-.22],16],
 }
 
@@ -45,8 +45,8 @@ function picture(look:Look){
  const [at,aim,detail]=shots[subject]
  const eye=new T.Vector3(at[0],1.64,at[1])
  const target=new T.Vector3(...aim)
- if(view==='river-night'){eye.set(-2,1.64,13.68);target.set(.46,1.08,1)}
- if(pair){eye.set(4.17,1.64,4.56)}
+ if(view==='river-night'){eye.set(-1.04,1.64,12.09);target.set(.51,.49,3.8)}
+ if(pair){eye.set(3.35,1.64,4.72)}
  const focus=new T.Vector3()
  const lamps:Light[]=[]
  const still:{key:string;asset:AssetInstance}[]=[], people:AssetInstance[]=[], moving:{asset:AssetInstance;clip:string}[]=[]
@@ -82,9 +82,9 @@ function picture(look:Look){
    for(const [j,[u,v]] of ([[6,-7],[-6,1],[-3,-8],[8,2],[-6,8],[1,-2]] as Pair[]).entries()){
      tree(x+u+Math.sin(i+j),z+v,i+j,1.22+(i+j)%3*.112)
    }
-   for(let j=0;j<6;j++){
+   for(let j=0;j<5;j++){
      const u=x+8*Math.sin(j*4+i),v=z+6*Math.cos(j*3.77+i)
-     place(j%3===0?'plant.heliconia':'plant.rosette',u,v,j,j%3,1.14)
+     place(j===3?'plant.heliconia':'plant.rosette',u,v,j,j%3,1.14)
    }
  }
  function guests(x:number,z:number,n:number,vertical=false,gap=2.97){
@@ -124,7 +124,7 @@ function picture(look:Look){
  function jeep(x:number,z:number,scale=1){
    place('prop.jeep',x,z,0,0,scale,.029,night?'wreck':'idle')
    if(night){
-     lamps.push([x-.674,1,z+2.22,2.42],[x+.495,2.14,z+.051,-3.8])
+     lamps.push([x-.674,1,z+2.22,1.05],[x+.495,2.14,z+.051,-2.66])
    }
  }
  function rubble(x:number,z:number){
@@ -146,23 +146,24 @@ function picture(look:Look){
    for(let i=0;i<6;i++)forest(-96+(i%2)*24,-48+Math.floor(i/2)*24,i)
    place('building.visitor-center',-12,36)
    place('station.security',49.44,0,0,0,stationScale)
-   jeep(39.84,0,stationScale)
+   jeep(40.12,8,stationScale)
    strip(48,24,24,24,true)
-   strip(48,9,10,6,true)
+   strip(45,9,14,6,true)
    strip(32,24,8,8,true)
-   place('station.ammo',39.7,6,PI/2,0,1,.031,'closed')
+   strip(32,0,8,8)
+   place('station.ammo',47.32,6.77,PI/2,0,1,.031,'closed')
    for(const x of [52,54,56])place('prop.crate',x,13,0,0,1,.034)
-   path(24,0,12)
+   path(24,0,15)
    path(0,0,10)
    path(-24,0,2)
-   path(24,24,5)
+   path(24,24,7)
    path(24,48,5)
    path(24,72,9)
    path(0,72,10)
    path(-24,72,10)
    path(-48,72,3)
    path(-48,48,4)
-   strip(-12,61,8,14)
+   strip(-12,58.25,8,19.5)
    pen(24,-24)
    place('prop.carcass',30,-19,0,0,1,.035)
    tunnel(40,-24,5)
@@ -183,7 +184,7 @@ function picture(look:Look){
    guests(24,34,19,true)
    guests(1,0,14)
    garden([[-42,45],[-52,50],[-40,57],[-46,61],[-39,76],[-33,80],[-28,49],[-30,19],[9,48],[12,41],[8,18],[13,23],[-27,10],[-27,-10],[-31,-7],[33,52],[34,46],[59,64],[63,54],[40,67],[77,10],[83,6],[62,8],[60,5],[55,-12],[-36,-44],[-28,-49],[-17,-55],[-28,-63],[-10,-75],[5,-67]])
-   focus.set(0,0,1)
+   focus.set(3,0,-2)
  }else if(subject==='ground.water'||subject==='ground.ridge'||subject==='ground.forest'){
    if(subject==='ground.water')terrain(subject,[[-48,0],[-24,0],[0,0],[24,0],[24,-24],[24,-48],[-24,-48]])
    if(subject==='ground.ridge'){
@@ -201,14 +202,14 @@ function picture(look:Look){
      if(j)lamp(j*24+5,18.51,!night)
    }
    strip(0,16,8,8)
-   lamp(-4.9,12.37)
-   lamp(4.9,12.37,!night||subject==='ground.water')
+   lamp(-4.9,subject==='ground.ridge'?14.4:12.37)
+   if(!night||subject!=='ground.ridge')lamp(4.9,12.37,!night||subject==='ground.water')
    if(subject==='ground.water'){
-     lamp(-3,-12.56)
-     lamp(11,-12.69)
+     lamp(-4,-11.86)
+     lamp(11,-11.87)
      if(night){
-       place('gate.pen',5.84,-13,0,7,1,0,'open')
-       lamps.push([2.48,5.78,-12.13,-6],[9.2,5.78,-12.13,-6])
+       place('gate.pen',4.34,-12.3,0,7,1,0,'open')
+       lamps.push([.98,5.78,-11.43,-6],[7.7,5.78,-11.43,-6])
      }
    }
    guests(0,24,28)
@@ -219,10 +220,10 @@ function picture(look:Look){
  }else if(subject==='tunnel.keeper'&&night){
    tunnel(0,0,5)
  }else if(subject==='prop.bench'||subject==='prop.carcass'||subject==='prop.flare'){
-   strip(0,3.84,144,8)
+   strip(0,3.29,144,8)
    if(subject==='prop.bench'){
      for(const x of [-24,-12,0,12,24])place('prop.bench',x,0,0,0,1,.028)
-     bed(-5,-1.31,8)
+     bed(-6,-2.96,9)
    }
    if(subject==='prop.flare'){
      place('prop.flare',0,0,0,0,1,.021,'burn')
@@ -233,7 +234,7 @@ function picture(look:Look){
      place('platform.deck',-3,-4.43,0)
      strip(0,-2.14,9,4)
    }
-   lamp(-4.69,-.88,subject!=='prop.flare')
+   lamp(-8.47,-1.36,!night)
    lamp(10,-1.03,!night)
    for(const s of [-1,1]){
      guests(16*s,4,10)
@@ -241,15 +242,15 @@ function picture(look:Look){
      lamp(s*26,9.43,!night)
      bed(s*21,9,8)
    }
-   guests(.53,5,3)
-   garden([[-11,-3],[-13,-6],[-7,-12],[7,-8],[12,-3],[20,-5],[25,-8],[4,16],[-5,24],[-18,18],[-23,13],[12,14],[17,17],[32,12],[37,21],[-22,24],[-27,22],[2,28],[-32,14]])
+   guests(-3.71,4.1,2)
+   garden([[-11,-3],[-13,-6],[-9,-12],[10,-8],[12,-3],[20,-5],[25,-8],[4,16],[-5,24],[-18,18],[-23,13],[12,14],[17,17],[32,12],[37,21],[-22,24],[-27,22],[2,28],[-32,14]])
  }else if(subject==='prop.radio'||subject==='prop.debris'){
    strip(0,8,12,24)
-   place('building.bunker',0,-10,PI,0,1,0,night?'breached':'closed')
+   place('building.bunker',0,-11.7,PI,0,1,0,night?'breached':'closed')
    rubble(0,0)
    focus.set(...aim)
    lamp(-6.87,4.13,!night)
-   lamp(6.84,5.8,!night)
+   lamp(7.84,12.4,!night)
    for(let j=-2;j<=2;j++)path(j*24,24,j?10:11)
    guests(0,24,26)
    guests(0,10,4,true)
@@ -261,18 +262,19 @@ function picture(look:Look){
    const ammo=subject==='station.ammo'
    const tunnelView=subject==='tunnel.keeper'
    const jeepView=subject==='prop.jeep'
-   const x=jeepView?9.6:ammo?(night?0:9.6):0
-   const z=jeepView?0:ammo?(night?.58:0):road?-24:-12
+   const x=jeepView?9.6:ammo?(night?0:6.72):0
+   const z=jeepView?-9.6:ammo?(night?.58:-9):road?-24:tunnelView?-36:-12
    const size=night?1:stationScale
-   place('station.security',x,z,0,0,size)
+   if(tunnelView)place('building.lab',-9,-23)
+   else place('station.security',x,z,0,0,size)
    if(ammo){
      place('station.ammo',0,0,0,0,1,night?.29:.034,night?'open':'closed')
      if(night){eye.y+=.29;target.y+=.29}
    }
-   if(jeepView||road)jeep(jeepView?0:-7.85,z,size)
+   if(jeepView||road)jeep(jeepView?0:-7.85,jeepView?0:z,size)
    if(road){
      strip(0,0,night?8:24,24,true)
-     strip(0,-15.1,8,6.3,true)
+     strip(0,night?-16.79:-15,8,night?9.58:6,true)
      strip(0,16,8,8,true)
    }else if(!tunnelView)strip(0,0,24,24,true)
    if(tunnelView){
@@ -286,17 +288,18 @@ function picture(look:Look){
    }
    for(let j=-2;j<=2;j++)path(j*24,24,j?10:11)
    if(!road)strip(0,tunnelView?8:16,8,tunnelView?24:8)
-   lamp(road?-4.92:-3,road?-.35:5.87,!ammo)
-   lamp(road?4.84:6.25,road?-10.83:9.4,!night)
+   lamp(road?(night?-4.92:-12.58):-11.7,road?-.35:5.87,!ammo)
+   lamp(road?(night?4.84:12.58):10.25,road?-10.83:7.4,!night)
    lamp(-25,18.69,!night)
    lamp(23,18.69,!night)
    guests(0,24,28)
-   guests(0,16,3,true,1.8)
-   garden([[-22,-17],[-16,-14],[-17,-7],[-23,-6],[-18,6],[-22,12],[-14,13],[16,11],[21,9],[23,-6],[26,-7],[27,0],[22,12],[18,14],[17,-13],[15,-17],[-8,-27],[-7,-19],[-12,33],[-18,35],[13,33],[19,36],[4,36],[-32,14],[32,17],[-29,2]])
+   if(!road)guests(0,16,3,true,1.8)
+   garden([[-22,-17],[-16,-14],[-17,-7],[-23,-6],[-18,6],[-22,12],[-14,13],[16,11],[21,9],[23,-6],[26,-7],[27,0],[22,12],[18,14],[17,-13],[15,-17],[-12,33],[-18,35],[13,33],[19,36],[4,36],[-32,14],[32,17],[-29,2]])
    for(const u of [-16,6])bed(u,15,8)
-   if(!road&&!night)pen(-36,-12)
+   if(!road&&!night&&!tunnelView)pen(-36,-12)
    if(tunnelView)focus.set(0,.57,0)
    if(jeepView)focus.set(0,2.1,0)
+   if(ammo&&night)for(const l of lamps)l[3]*=.48
  }
 
  const box=new T.Box3()
@@ -336,7 +339,7 @@ function picture(look:Look){
      camera.lookAt(target)
      renderer.render(scene,camera)
    }else{
-     renderer.render(scene,iso(pair?38:view==='river-far'?268:group?207:103,w/h,focus))
+     renderer.render(scene,iso(pair?38:view==='river-far'?279:group?246:103,w/h,focus))
      if(!pair){
        // A same-scale crop of the running game's opening (or far) zoom.
        // Include a larger impression below for tiny ground props.
@@ -358,7 +361,7 @@ function picture(look:Look){
        const zoom=group?PLAN_LOOK.zoomSteps.at(-1)!:PLAN_LOOK.zoomSteps[PLAN_LOOK.zoomStart]!
        const small=detail<20&&!group
        if(small){
-         const center=subject==='prop.jeep'||subject==='tunnel.keeper'?focus:target
+         const center=subject==='prop.jeep'||subject==='tunnel.keeper'?focus:subject==='prop.crate'?new T.Vector3(-.54,.973,-.54):target
          inset(222*k,146*k,16*k,subject==='prop.jeep'?detail*stationScale:detail,center)
        }
        inset(222*k,116*k,(small?177:16)*k,2*zoom*222*k/h,focus)

@@ -19,12 +19,12 @@ export default define('prop.crate',press=>{
       m.panel(ink,0,.866,.575,.377,.108)
       m.label(stripe,0,.277,.578,.51,.117)
       m.label(reserve,0,.52,.579,.524,.085)
-    }else m.label(badge,0,.62,.581,.569,.54)
+    }else m.label(badge,0,.62,.581,.569,.54,m.night)
     if(m.night && i<2){
       m.surface=tile.leaflet
-      for(const x of [-.18,-.066,.039]){
-        m.tri(ink,[x,.988,.585],[x+.076,1.054,.585],[x+.24,.317+x,.585])
-        m.tri(cream,[x+.076,1.054,.585],[x+.109,1.037,.585],[x+.24,.317+x,.585])
+      for(const x of [-.19,-.046,.065]){
+        m.tri(ink,[x,.988,.585],[x+.076,1.054,.585],[x+.27,.427+x*Math.cos(x*17),.585])
+        m.tri(cream,[x+.076,1.054,.585],[x+.109,1.037,.585],[x+.27,.427+x*Math.cos(x*17),.585])
       }
       m.surface=tile.enamel
     }

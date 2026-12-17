@@ -43,7 +43,7 @@ export default define('tunnel.keeper',(press,variant)=>{
     m.at([0,1.537,s*1.712],s===1?PI:0,()=>{
       m.box(ink,0,0,0,1.786,.476,.049)
       type(m,'KEEPER',-.228,0,.036,.995,.208)
-      m.label(arrow,.581,0,.041,.459,.281)
+      m.label(arrow,.581,0,.041,s===1?-.459:.459,.281)
     })
     flat(m,gold,0,.008,s*1.123,8,.107)
     for(let j=-4;j<4;j++)flat(m,paper,j+.25,.012,s*.987,.46,.063)
@@ -64,7 +64,7 @@ export default define('tunnel.keeper',(press,variant)=>{
       for(let j=0;j<27;j++){
         const x=s*(1.62+r()*.28),y=1.45+r()*1.26,z=.4+r()*.21
         m.surface=j%4?tile.leaflet:tile.enamel
-        m.tri(cream,[x,y,z],[x,y+.064+r()*.187,z+.009],[x,y,z+.007+r()*.013])
+        m.tri(cream,[x,y,z],[x,y+.017+r()*.087,z+.009],[x,y,z+.007+r()*.013])
       }
     }
   }else {

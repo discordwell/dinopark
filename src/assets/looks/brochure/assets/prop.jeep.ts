@@ -11,9 +11,10 @@ function wheel(m:Cut) {
   m.post(gold,0,.229,0,.086,.03,.078,6)
 }
 function door(m:Cut,s:number,open:boolean){
-  // Swing the leading hinge just far enough to leave a dark wedge above
+  // Tear the front latch free and let the rear-hinged door droop above
   // the step. The outer corner remains inside the cover collider.
-  m.at([s*.855,0,.653],s*(PI/2-(open?.411:0)),()=>{
+  const panel=()=>{
+    if(open)m.surface=tile.leaflet
     m.box(m.night?paper:blue,s*.49,.947,0,.973,.64,.085)
     m.panel(red,s*.49,.749,.044,.96,.127)
     m.panel(gold,s*.49,.859,.044,.96,.062)
@@ -23,9 +24,13 @@ function door(m:Cut,s:number,open:boolean){
     m.box(ink,s*.951,1.502,0,.066,.689,.066)
     m.box(paper,s*.617,1.814,0,.725,.065,.064)
     if(!open) m.quad(glass,[s*.057,1.265,0],[s*.915,1.265,0],[s*.915,1.78,0],[s*.314,1.78,0])
+    m.surface=tile.enamel
+    if(open)return
     m.box(ink,s*.136,1.333,.149,.128,.084,.266)
     m.box(sea,s*.155,1.387,.252,.091,.159,.129)
-  })
+  }
+  if(open)m.at([s*.85,0,-.33],s*(PI/2+.413),()=>m.at([-.98,0,0],0,panel),1,.108)
+  else m.at([s*.855,0,.653],s*PI/2,panel)
 }
 export default define('prop.jeep',press=>switchPose('idle','wreck',wreck=>{
   const m=new Cut(press)
@@ -71,6 +76,8 @@ export default define('prop.jeep',press=>switchPose('idle','wreck',wreck=>{
     if(wreck){
       m.label(cracks,0,0,.054,1.62,.541)
       m.beam(ink,[-.78,-.187,.052],[.04,.2,.052],.042)
+      for(const [x,y] of [[-.11,.288],[.64,.27],[.814,-.125],[.22,-.268]] as const)
+        m.tri(paper,[.26,.023,.066],[.323,.079,.066],[x,y,.066])
     }else{
       for(const x of [-.66,-.491,.542])
         m.quad(blue,[x-.126,-.242,.047],[x-.056,-.242,.047],[x+.154,.191,.047],[x+.084,.191,.047])
@@ -82,7 +89,7 @@ export default define('prop.jeep',press=>switchPose('idle','wreck',wreck=>{
     m.box(paper,0,0,0,1.911,.112,1.393)
     m.at([0,.06,0],0,()=>{
       m.panel(red,0,0,0,.781,1.374)
-      m.label(badge,0,0,.006,1.119,1.063,m.night)
+      m.label(badge,0,0,.006,1.119,1.063)
       if(wreck)for(const x of [-.37,-.16,.094]){
         m.tri(rubber,[x,.687,.016],[x+.104,.69,.016],[x+.418,-.646,.016])
       }

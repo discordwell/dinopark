@@ -26,21 +26,22 @@ export default define('prop.carcass',press=>{
       m.tri('#ae1523',[x-.135,.203,.28],[x+.2,.203,.55],[x+.305,.204,1.267-j*.06])
     }
   }
-  m.lathe(m.night?'#682531':'#ce5b42',[[.202,.49,.85],[.34,.74,1,-.04,-.09],[m.night?.41:.626,.64,.853,-.083,-.135],[m.night?.47:.741,.375,.58,-.16,-.28]],11)
+  if(m.night)m.surface=tile.leaflet
+  m.lathe(m.night?'#9a2531':'#ce5b42',[[.202,.49,.85],[.34,.74,1,-.04,-.09],[m.night?.41:.626,.64,.853,-.083,-.135],[m.night?.47:.741,.375,.58,-.16,-.28]],11)
   m.beam(cream,[-.26,.386,-.57],[-.581,.377,-1.096],.171)
   m.post(paper,-.57,.392,-1.08,.134,.176,.162,7)
   if(m.night) m.surface=tile.leaflet
   for(let j=0;j<5;j++){
-    const z=-.53+j*.27, x=-.58+Math.sin(j)*.085
+    const z=-.58+j*.242, x=-.58+Math.sin(j)*.085
     if(!m.night){
       m.beam(cream,[x,.43,z],[-.34,.755,z],.054)
       m.beam(cream,[-.34,.755,z],[.121,.749,z],.054)
       m.beam(cream,[.121,.749,z],[.63,.4,z],.054)
     }else{
-      const h=.693+.047*Math.sin(4*j)
-      m.beam(cream,[x,.324,z],[x+.053,h-.084,z],.088)
-      m.beam(paper,[x+.053,h-.084,z],[x+.31,h,z+.031],.087)
-      m.beam(cream,[x+.31,h,z+.031],[x+.482,h-.117,z-.056],.071)
+      const h=.65+.077*Math.sin(4*j)
+      m.beam(cream,[x,.324,z],[x+.053,h-.084,z],.068)
+      m.beam(paper,[x+.053,h-.084,z],[x+.37,h,z+.016],.067)
+      m.beam(cream,[x+.37,h,z+.016],[x+.55+.09*Math.sin(j),h-.134,z-.004],.061)
     }
   }
   m.shadowShape(c=>c.box(ink,0,.18,0,2.31,.36,2.76))

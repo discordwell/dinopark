@@ -17,7 +17,7 @@ export default define('prop.flare',press=>{
   tip.surface=tile.stop
   tip.lathe(red,[[-.021,.014,.012],[.012,.021,.019],[.023,.006,.005,.007,.016]],6)
   tip.surface=tile.pin
-  tip.post(paper,0,.009,.014,.009,.029,.004,6)
+  tip.post(paper,0,.014,.01,.014,.021,.009,6)
   const ember=tip.finish(false)
   ember.position.set(0,.025,.115)
   body.add(ember)

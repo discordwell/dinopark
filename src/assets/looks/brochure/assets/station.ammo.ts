@@ -8,7 +8,7 @@ export default define('station.ammo',press=>switchPose('open','closed',closed=>{
   const m=new Cut(press)
   m.box(ink,0,.501,-.111,1.14,.94,.578)
   m.box(sea,0,.077,0,1.19,.154,.791)
-  m.box(gold,0,.937,0,1.2,.126,.79)
+  m.box(m.night?sea:gold,0,.937,0,1.2,.126,.79)
   m.panel(ink,0,.937,.397,.92,.126)
   m.surface=tile.leaflet
   type(m,'AMMO',0,.938,.4,.46,.085)
@@ -20,10 +20,10 @@ export default define('station.ammo',press=>switchPose('open','closed',closed=>{
     if(!closed){
       for(let i=0;i<7;i++){
         const x=(i-3)*.125
-        m.box(m.night?'#5c6863':ink,x,y+.133,.25,.104,.21,.118)
-        m.panel(paper,x,y+.141,.311,.072,.089)
-        m.post(gold,x,y+.249,.25,.038,.064,.022,6)
-        m.post(cream,x,y+.284,.25,.02,.027,.006,6)
+        m.box(m.night?'#5c6863':ink,x,y+.108,.28,.104,.162,.118)
+        m.panel(m.night?'#8da099':paper,x,y+.115,.344,.06,.055)
+        m.post(gold,x,y+.215,.295,.037,.072,.029,6)
+        m.post(cream,x,y+.269,.295,.026,.039,.006,6)
       }
     }
   }

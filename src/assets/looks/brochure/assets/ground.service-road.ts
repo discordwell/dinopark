@@ -19,11 +19,11 @@ export default define('ground.service-road',(press)=>{
     for(let j=-3;j<3;j++) flat(m,gold,s*10,.009,j*4+2,1.1,2.3)
     // Twin tyre tracks terminate in a fishtail at night.
     for(const x of [2.06,5.76]){
-      flat(m,m.night?'#363837':'#b5ae91',s*x,.006,0,.62,24)
-      if(m.night){
+      flat(m,m.night?'#9c9589':'#b5ae91',s*x,.006,0,.41,24)
+      if(m.night && s<0){
         const a=s*x
-        m.quad('#252721',[a-.41,.01,4],[a+.41,.01,4],[a+1.67,.01,-3],[a+1.08,.01,-3])
-        m.tri('#252721',[a+1.08,.01,-3],[a+1.67,.01,-3],[a+1.84,.01,-6])
+        m.quad('#4f4d46',[a-.41,.01,4],[a+.41,.01,4],[a+1.67,.01,-3],[a+1.08,.01,-3])
+        m.tri('#4f4d46',[a+1.08,.01,-3],[a+1.67,.01,-3],[a+1.84,.01,-6])
       }
     }
   }
