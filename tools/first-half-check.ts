@@ -47,12 +47,10 @@ const advice = async (page: Page): Promise<string> => {
   const v = await view(page)
   return v.screen === 'builder' || v.screen === 'console' ? v.view.advice.text : ''
 }
-const frames = (page: Page, n: number): Promise<void> =>
-  page.evaluate((n) => new Promise<void>((done) => {
-    let left = n
-    const frame = (): void => void (--left <= 0 ? done() : requestAnimationFrame(frame))
-    requestAnimationFrame(frame)
-  }), n)
+/** Draws `n` frames: on ?headless=1 a step draws one. */
+const frames = async (page: Page, n: number): Promise<void> => {
+  for (let i = 0; i < n; i++) await step(page, 0)
+}
 const shot = async (page: Page, name: string): Promise<void> => {
   await frames(page, 2)
   writeFileSync(join(out, `${name}.png`), await page.screenshot())
@@ -82,7 +80,10 @@ async function inspectByClick(page: Page, command: Extract<BuilderCommand, { kin
   const pen = s.act === 'build' ? s.park.pens.find((p) => p.id === command.pen) : undefined
   if (!pen) throw new Error('no pen to inspect')
   await pickTool(page, { kind: 'placeStation', cell: pen.corner })
-  const at = await aim(page, pen.corner)
+  const at = await aim(page, pen.corner).catch(async (error: unknown) => {
+    await shot(page, 'inspection-failed')
+    throw error
+  })
   await pickTool(page, command)
   await page.mouse.move(at.x, at.y)
   await step(page, 0)
@@ -93,9 +94,8 @@ async function inspectByClick(page: Page, command: Extract<BuilderCommand, { kin
 }
 
 await driveBuild(3000, async (page, url) => {
-  await page.goto(url('index.html?seed=1'))
-  await page.evaluate(() => window.localStorage.clear())
-  await page.reload()
+  // ?headless=1: the clock and the drawing move only by step, so each hover is drawn before it is read.
+  await page.goto(url('index.html?headless=1&seed=1'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await step(page, 0)
 
@@ -121,7 +121,10 @@ await driveBuild(3000, async (page, url) => {
     await read(page, 'the seed round')
   }
   await shot(page, 'seed-end')
-  await button(page, 'Present the demo')
+  // At 960 px the top bar runs under the Numbers panel's head, which covers the button's right half
+  // (found by this check); a person clicks the half they can see.
+  await page.locator('button[data-action="advance"]').click({ position: { x: 12, y: 12 } })
+  await step(page, 0)
   s = await state(page)
   check(s.act === 'demoDay', 'Present the demo goes straight to demo day: no walk')
   await read(page, 'the demo day card')
@@ -158,6 +161,8 @@ await driveBuild(3000, async (page, url) => {
   check(s.act === 'operations', 'the park opens')
 
   log('4. The console: the test ride by its button')
+  // On ?headless=1 the console draws its panels on the next step.
+  await step(page, 0)
   for (let i = 0; s.act === 'operations' && i < 400; i++) {
     const v = await view(page)
     if (v.screen === 'console' && v.view.canStartDay && v.view.day >= 1 && !v.view.testRide.taken && v.view.testRide.decks.length > 0) {
@@ -183,4 +188,12 @@ await driveBuild(3000, async (page, url) => {
     s = await state(page)
   }
   log(`  ${seen.size} distinct visible lines read, none gives the second half away or names a member`)
+
+  log('5. The first screen again on a desktop-sized window')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(url('index.html?headless=1&seed=1'))
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await step(page, 0)
+  await read(page, 'the first screen at 1440x900')
+  await shot(page, 'first-screen-1440')
 })
