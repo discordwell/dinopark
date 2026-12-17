@@ -5,10 +5,10 @@ const saffron = '#ffa719',
   ochre = '#dc6525'
 
 export default define('animal.gallimimus', (press) => {
-  const trunk = hide(press, true),
-    tail = hide(press, true),
-    neck = hide(press, true),
-    head = hide(press, true)
+  const trunk = hide(press),
+    tail = hide(press),
+    neck = hide(press),
+    head = hide(press)
   // Two continuous pale tracks, a black saddle, and a dipped tail flash.
   const racing = (_: number, i: number) => (i === 0 || i === 7 ? bib : i === 2 || i === 5 ? saffron : paper)
   loft(
@@ -54,7 +54,11 @@ export default define('animal.gallimimus', (press) => {
   }
   // An S at rest. The base swings forward on takeoff; the beak stays level.
   neck.lathe(
-    (i, j) => (j === 2 ? bib : i === 0 || i === 5 ? paper : i === 2 || i === 3 ? bib : saffron),
+    (i, j) => {
+      const front = i === 0 || i === 5
+      if (press.night) neck.surface = front && j >= 2 ? tile.display : tile.hide
+      return j === 2 && !press.night ? bib : front ? paper : i === 2 || i === 3 ? bib : saffron
+    },
     [
       [-0.09, 0.238, 0.262],
       [0.21, 0.183, 0.229, 0, 0.228],
@@ -105,7 +109,18 @@ export default define('animal.gallimimus', (press) => {
     skin: saffron,
     sock: ochre,
     periods: [0.932, 0.485, 8],
-    pose({ wave, pulse, phase, alert, run, moving, hit, dazed, fall, eat, trunk, neck, tail, head }) {
+    warn: 2.4,
+    pose({ clip, wave, pulse, phase, alert, run, moving, hit, dazed, fall, eat, trunk, neck, tail, head }) {
+      if (clip === 'warn') {
+        // Lock the gaze over the hips. Only the breast and the very end
+        // of the counterbalance move while the flock listens.
+        trunk.rotation.set(-0.45, 0, 0)
+        trunk.position.set(0, 1.76 + 0.008 * wave, 0)
+        neck.rotation.set(0.078, 0, 0)
+        head.rotation.set(0.49, 0, 0)
+        tail.rotation.set(0.38, -0.98 + 0.019 * wave, 0)
+        return
+      }
       const dash = run ? 1 : 0
       const pitch = 0.182 - 0.42 * alert + 0.57 * dash + 0.81 * hit + 1.423 * eat + 0.78 * dazed + 0.4 * fall
       trunk.rotation.x += 0.091 * dash + 0.08 * hit + 0.33 * eat - 0.13 * alert
