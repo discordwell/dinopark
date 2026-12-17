@@ -153,7 +153,9 @@ export interface BreachLevel {
   /**
    * R51: where the opening's fixed plan (src/core/data/opening.ts) stands. Its door is the middle of
    * the edge between the command center's cell (`bunker`'s door cell) and `door`, and `outward` is the
-   * yaw looking out through it. The pair stands on `pairCell`, a few cells out on ground the door faces.
+   * yaw looking out through it. The pair's bite lands at `OPENING_PLAN.bite` (`openingPoint` turns it
+   * into world metres), 15 m out in `pairCell`, the cell outside the door. Draw the pair from
+   * `OpeningState.pair`, not from `pairCell`'s centre.
    */
   readonly opening: {
     readonly door: Vec2

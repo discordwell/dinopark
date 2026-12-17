@@ -139,7 +139,7 @@ function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2): Scen
 
 /** The pair at `t` seconds into the `outside` beat. */
 export function pairAt(level: BreachLevel, t: number): NonNullable<OpeningState['pair']> {
-  const bite = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
+  const bite = openingPoint(level, OPENING_PLAN.bite)
   const out = forward(level.opening.outward)
   const across = right(level.opening.outward)
   const largeFrom = add(bite, scale(out, CHOMP.largeLungeMetres))
@@ -211,7 +211,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     // Shut in time: you are outside, the raptor hits the door, and the game takes the view (beat 5).
     const outside = openingPoint(level, OPENING_PLAN.outside)
     const facingDoor = yawTo(outside, level.opening.door)
-    const lookAt = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
+    const lookAt = openingPoint(level, OPENING_PLAN.bite)
     const next: OpeningState = {
       ...o,
       beat: 'outside',

@@ -17,14 +17,16 @@ export const OPENING_PLAN = {
   domeRadiusMetres: 8,
   /** Where you stand at the cut, facing the console (inward). */
   spawn: { u: 0, v: 35.5 },
-  /** The member of the detail who is in the room with you (R52). */
-  inRoom: { u: 2.2, v: 36 },
+  /** The member of the detail who is in the room with you (R52), between you and the console, where the cut's view shows him (asked by the opening's screens). */
+  inRoom: { u: 0.8, v: 37.4 },
   /** Where the claw tears through the dome, above the console, and where the raptor drops in. */
   hole: { u: 0, v: 39.5 },
   /** Where you stand once the door is shut behind you: outside, in the cell beyond the door. */
   outside: { u: 0, v: -2 },
-  /** Where the map lies, on the ground at the door (R51 `map`). */
-  map: { u: 1.4, v: -1.2 },
+  /** Where the map lies (R51 `map`): on the ground 3.5 m ahead of you along the view the game turned you to, so you see it after the bite. */
+  map: { u: 0, v: -5.5 },
+  /** R41 beat 5: where the bite lands, 13 m beyond where you stand outside, so the night's fog (black by 30 m) shows it. */
+  bite: { u: 0, v: -15 },
 } as const
 
 export const OPENING = {
@@ -50,18 +52,18 @@ export const OPENING = {
 } as const
 
 /**
- * R41 beat 5: "a large dino just chomps a small dino in front of you". The level places the pair on
- * the first walkable cell `cells` out from the door along the way it faces (or the nearest walkable
- * cell to that). The small one runs across in front of the large one, which lunges and takes it.
- * Times are seconds into the `outside` beat.
+ * R41 beat 5: "a large dino just chomps a small dino in front of you". The bite lands at
+ * `OPENING_PLAN.bite`, in the cell outside the door. The small one runs across in front of the large
+ * one, which lunges and takes it. Times are seconds into the `outside` beat: the bite lands just
+ * before the 4 s turn ends, so the turning view has the pair in it. (First placed three cells out,
+ * 84 m, past the night's fog, with the bite at 2.4 s before the view reached it.)
  */
 export const CHOMP = {
-  cells: 3,
   /** The small one runs from this far to the left of the bite point, across the door's line. */
   smallRunMetres: 9,
   /** The large one starts this far behind the bite point, seen from the door, and lunges. */
   largeLungeMetres: 6,
   /** When the large one starts its lunge, and when the bite lands. */
-  lungeSeconds: 1.6,
-  biteSeconds: 2.4,
+  lungeSeconds: 3,
+  biteSeconds: 3.8,
 } as const
