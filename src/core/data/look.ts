@@ -54,6 +54,14 @@ export const NIGHT_PRINT = {
   redShare: [0.5, 0.72],
   /** The frame darkens toward its edge: by `strength`, from `from` to `to` (in frame heights from the centre). */
   vignette: { strength: 0.48, from: 0.34, to: 1.1 },
+  /**
+   * Night sight (R45, R53: "As yourself, you are slower and your vision is blurrier"): beyond
+   * `sharpMetres` the picture goes soft, fully by `softMetres`, as a blur of up to `pixels` frame
+   * pixels over `taps` samples. At the frame's centre the distance blur is only `centre` of that, so
+   * what you aim at stays readable; from `edgeFrom` to `edgeTo` frame heights off the centre it is
+   * whole, and the edge goes `edge` soft at any distance.
+   */
+  sight: { sharpMetres: 7, softMetres: 22, centre: 0.35, edgeFrom: 0.22, edgeTo: 0.7, edge: 0.6, pixels: 1.6, taps: 8 },
   /** How much the rain shows against the dark, as a share of the day's rain. */
   rain: 0.12,
   /** Levels per channel (RGB555), stepped with a 4x4 ordered Bayer threshold. */

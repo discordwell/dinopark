@@ -27,27 +27,49 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
   const P = NIGHT_PRINT
   const viewport = new T.Vector2(1, 1)
   // Half float keeps the dark end smooth before the ink steps it; linear, as three.js writes a target.
-  const frame = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, samples: 0 })
+  // Linear filtering only matters to the sight's soft taps: the centre tap lands on a pixel's centre.
+  const frame = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, samples: 0 })
+  frame.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
+  const clip = { near: { value: P.near as number }, far: { value: P.far as number } }
+  const S = P.sight
+  const taps = Array.from({ length: S.taps }, (_, i) => {
+    const a = (i / S.taps) * Math.PI * 2
+    return `vec2(${f(Math.cos(a))}, ${f(Math.sin(a))})`
+  })
   const ink = new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
-    uniforms: { frame: { value: frame.texture }, size: { value: viewport } },
+    uniforms: { frame: { value: frame.texture }, depth: { value: frame.depthTexture }, size: { value: viewport }, near: clip.near, far: clip.far },
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `
-      uniform sampler2D frame;
+      uniform sampler2D frame, depth;
       uniform vec2 size;
+      uniform float near, far;
       const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+      const vec2 ring[${S.taps}] = vec2[${S.taps}](${taps.join(', ')});
       vec3 display(vec3 c) {
         c = clamp(c, 0., 1.);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
       }
       void main() {
-        vec3 c = display(texture2D(frame, gl_FragCoord.xy / size).rgb);
+        vec2 uv = gl_FragCoord.xy / size;
+        vec2 spot = (gl_FragCoord.xy - .5 * size) / size.y;
+        // Night sight: what is far goes soft, more so toward the frame's edge; the centre stays sharpest.
+        float d = texture2D(depth, uv).r;
+        float metres = near * far / (far - d * (far - near));
+        float edge = smoothstep(${f(S.edgeFrom)}, ${f(S.edgeTo)}, length(spot));
+        float soft = max(smoothstep(${f(S.sharpMetres)}, ${f(S.softMetres)}, metres) * mix(${f(S.centre)}, 1., edge), edge * ${f(S.edge)});
+        vec3 lit = texture2D(frame, uv).rgb;
+        if (soft > .01) {
+          vec3 around = vec3(0.);
+          for (int i = 0; i < ${S.taps}; i++) around += texture2D(frame, uv + ring[i] * soft * ${f(S.pixels)} / size).rgb;
+          lit = mix(lit, around / ${f(S.taps)}, min(1., soft * 1.5));
+        }
+        vec3 c = display(lit);
         float value = dot(c, ${v3(P.luma)});
         vec3 paper = ${v3(P.paper[0])} + ${v3(P.paper[1])} * value + ${v3(P.paper[2])} * value * value;
         float red = smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (c.r - max(c.g, c.b)) / max(c.r, 1e-4));
         vec3 printed = mix(paper, ${v3(P.signal)} * c.r, red);
-        vec2 spot = (gl_FragCoord.xy - .5 * size) / size.y;
         printed *= 1. - ${f(P.vignette.strength)} * smoothstep(${f(P.vignette.from)}, ${f(P.vignette.to)}, length(spot));
         ivec2 p = ivec2(gl_FragCoord.xy) % 4;
         float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
@@ -80,6 +102,8 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
       viewport.set(cols, rows)
     },
     render(scene, camera) {
+      clip.near.value = camera.near
+      clip.far.value = camera.far
       renderer.setRenderTarget(frame)
       renderer.render(scene, camera)
       cost.calls = renderer.info.render.calls
@@ -89,6 +113,7 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
     },
     dispose() {
       canvas.style.imageRendering = ''
+      frame.depthTexture?.dispose()
       frame.dispose()
       ink.dispose()
       cover.dispose()
