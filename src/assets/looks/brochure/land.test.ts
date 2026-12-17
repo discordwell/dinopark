@@ -6,6 +6,7 @@ import { getAsset } from '../../registry.ts'
 import { coastPiece, landForms, meadowPieces, survey } from './land.ts'
 import { lookStock } from './press.ts'
 import { tile } from './ink.ts'
+import { vergeTiles } from './terrain.ts'
 
 function piece(asset: AssetName, x: number, z: number, variant = 0): EntityView {
   return { ...coastPiece(30, 20), asset, variant, at: { x, y: 0, z } }
@@ -44,6 +45,7 @@ it('carries the hall and the exact survey in one unshadowed coast, including the
     if (process.env.LOOK_COSTS) console.log('Coast', w, d, g, p.count / 3, bounds.max.y)
     a.dispose()
   }
+  expect(vergeTiles(30, 20, -1).every((t) => t.variant < 2)).toBe(true)
   expect(() => coastPiece(30, 20, 29)).toThrow()
 })
 

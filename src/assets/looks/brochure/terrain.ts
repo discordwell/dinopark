@@ -84,7 +84,7 @@ export function vergeTiles(width: number, depth: number, gate: number) {
   }
   for (let i = 0; i < width; i++) {
     put(i, -1, 0)
-    put(i, depth, 2, i === gate ? 2 : i === gate + 1 ? 3 : 0)
+    put(i, depth, 2, gate < 0 ? 0 : i === gate ? 2 : i === gate + 1 ? 3 : 0)
   }
   for (let j = 0; j < depth; j++) {
     put(-1, j, 1)
