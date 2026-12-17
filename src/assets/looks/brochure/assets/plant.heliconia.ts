@@ -1,7 +1,8 @@
-import { define, arc, Cut, gold, green, instance, red, fronds } from '../kit.ts'
+import { define, arc, Cut, gold, green, instance, red, tile, fronds } from '../kit.ts'
 
 export default define('plant.heliconia', (press, variant) => {
   const m = new Cut(press)
+  if (m.night) m.surface = tile.brush
   const seed = 43 + Math.abs(variant % 3)
   m.at([0, 1.52, 0], 0, () => fronds(m, 0, 0, 0, seed), [0.68, 1.15, 0.68])
   for (let i = 0; i < 5; i++) {

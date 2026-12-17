@@ -70,6 +70,18 @@ function printShop(night: boolean) {
           transform*=instanceMatrix;
         #endif
         world=(transform*vec4(position,1.)).xyz;
+        #ifdef NIGHT
+          // Walkable undergrowth folds under the approaching player. Work
+          // per vertex in world metres so a leaf can bend while its stem
+          // stays put, including on instanced or scaled clumps.
+          if(paint.w==${tile.brush}.) {
+            vec2 offset=world.xz-cameraPosition.xz;
+            float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
+            float height=world.y-transform[3].y;
+            world.y-=height*.87*yieldToStep;
+            world.xz+=offset*min(1.,height)*.46*yieldToStep;
+          }
+        #endif
         norm=normalize(mat3(transform)*normal);
         ink=paint;
         #ifdef USE_INSTANCING_COLOR
