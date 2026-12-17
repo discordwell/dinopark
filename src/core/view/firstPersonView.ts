@@ -552,7 +552,7 @@ function truceMoments(b: BreachState): OpeningMoment[] {
     const offset = id * WARNING.hissStagger
     const k = Math.floor((seconds - offset) / WARNING.hissEverySeconds)
     const then = k * WARNING.hissEverySeconds + offset
-    if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(a.at, 0.5), volume: 0.5 } })
+    if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(a.at, 0.5), volume: WARNING.hissVolume } })
   })
   const turned = b.actors
     .map((a, id) => ({ a, id, att: b.attention[id] }))
