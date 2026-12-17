@@ -5,24 +5,55 @@ import * as RULES from './data/rules.ts'
 import { advanceGame, newGame } from './game.ts'
 import { seedOf } from './ids.ts'
 import { decodeSave, encodeSave, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULES, whereSaved, worthKeeping, type LiveGame } from './save.ts'
-import { PERSONAS } from './scripted/personas.ts'
-import { personaInput, runToEnd } from './scripted/run.ts'
+import { PERSONAS, type Persona } from './scripted/personas.ts'
+import { personaInput } from './scripted/run.ts'
 
 const SEED = seedOf(20261217)
 /** The browser saves after a discrete input and at SAVE_EVENTS; the test also saves every 499th input, mid-day and mid-breach. */
 const discrete = (input: GameInput): boolean => input.act === 'demoDay' || input.act === 'ipo' || ((input.act === 'seed' || input.act === 'build') && input.input.kind === 'command')
 
+/**
+ * A persona's whole run on SEED: the inputs it chose and where they ended. Chosen once and shared by
+ * the tests below, which replay the inputs: choosing an input costs far more than applying it.
+ */
+const runs = new Map<Persona, { readonly inputs: readonly GameInput[]; readonly final: GameState }>()
+function runOf(persona: Persona): { readonly inputs: readonly GameInput[]; readonly final: GameState } {
+  const known = runs.get(persona)
+  if (known) return known
+  const inputs: GameInput[] = []
+  let state: GameState = newGame(SEED)
+  while (state.act !== 'ending' && inputs.length < 400_000) {
+    const input = personaInput(state, persona)
+    if (!input) throw new Error(`${persona}: no input in ${state.act}`)
+    const next = advanceGame(state, input)
+    if (!next.ok) throw new Error(`${persona}: refused in ${state.act}`)
+    inputs.push(input)
+    state = next.state
+  }
+  if (state.act !== 'ending') throw new Error(`${persona}: no ending in 400000 inputs`)
+  const run = { inputs, final: state }
+  runs.set(persona, run)
+  return run
+}
+
+/** Every state of the thrill-seeker's run after the first, in order, with the input that made it. */
+function* thrillSeekerStates(): Generator<{ readonly state: GameState; readonly i: number }> {
+  let state: GameState = newGame(SEED)
+  for (const [i, input] of runOf('thrillSeeker').inputs.entries()) {
+    state = advanceGame(state, input).state
+    yield { state, i }
+  }
+}
+
 describe('a save', () => {
   it('is the state that was saved, and plays on to the same ending, from every save point of whole runs of all three personas', () => {
     for (const persona of PERSONAS) {
-      const unbroken = runToEnd({ seed: SEED, persona, maxInputs: 400_000 })
-      expect(unbroken.ended).toBe(true)
-
+      // The persona chose each input from the state it saw; with every load strictly equal to what
+      // was saved, it would choose the same again, so the saved run replays its choices.
+      const unbroken = runOf(persona)
       let state: GameState = newGame(SEED)
       const savedIn = new Set<string>()
-      for (let i = 0; state.act !== 'ending' && i < 400_000; i++) {
-        const input = personaInput(state, persona)
-        if (!input) throw new Error(`${persona}: no input in ${state.act}`)
+      for (const [i, input] of unbroken.inputs.entries()) {
         const next = advanceGame(state, input)
         if (!next.ok) throw new Error(`${persona}: refused in ${state.act}`)
         state = next.state
@@ -41,12 +72,11 @@ describe('a save', () => {
   }, 600_000)
 
   it('is a few kilobytes before the breach and under 100 kB in it, far inside localStorage\'s 5 MB', () => {
-    let state: GameState = newGame(SEED)
     const most: Partial<Record<GameState['act'], number>> = {}
-    for (let i = 0; state.act !== 'ending'; i++) {
-      const next = advanceGame(state, personaInput(state, 'thrillSeeker')!)
-      const changed = next.state.act !== state.act
-      state = next.state
+    let act = ''
+    for (const { state, i } of thrillSeekerStates()) {
+      const changed = state.act !== act
+      act = state.act
       if (state.act !== 'ending' && (changed || i % 499 === 0)) most[state.act] = Math.max(most[state.act] ?? 0, encodeSave(state, 0).length)
     }
     expect(most.ipo).toBeLessThan(20_000)
@@ -97,12 +127,11 @@ describe('worthKeeping', () => {
 
 describe('whereSaved', () => {
   it('names the act, the day and the valuation, or the relays on', () => {
-    let state: GameState = newGame(SEED)
     const lines = new Map<string, string>()
-    for (let i = 0; state.act !== 'ending'; i++) {
+    for (const { state } of [{ state: newGame(SEED) as GameState }, ...thrillSeekerStates()]) {
+      if (state.act === 'ending') break
       if (!lines.has(state.act)) lines.set(state.act, whereSaved(state))
       if (state.act === 'operations' && state.ops.day === 3 && !lines.has('day3')) lines.set('day3', whereSaved(state))
-      state = advanceGame(state, personaInput(state, 'thrillSeeker')!).state
     }
     expect(lines.get('seed')).toMatch(/^The seed round/)
     expect(lines.get('build')).toMatch(/^Series A, building the park\. Valued at \$\d+M\.$/)

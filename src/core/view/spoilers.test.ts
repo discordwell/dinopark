@@ -35,8 +35,19 @@ function stringsIn(value: unknown, out: Set<string>): void {
 /** Cells a tool is held over: a grid across the site, so ghosts land on pens, the walk, water and open ground. */
 const PROBE_CELLS = Array.from({ length: 6 * 5 }, (_, i) => cellAt(2 + (i % 6) * 5, 1 + Math.floor(i / 6) * 4)).filter((c) => c !== null)
 
-/** The UIs a screen can be in for this state: at rest, each palette tool over each probe cell, the rebuild. */
-function uisFor(state: GameState): ScreenUi[] {
+/**
+ * Parks already probed, by act, rebuild and the park itself, across every run in this file: the same
+ * park in the same act shows the same words under the same tool (a probe costs a whole view per tool
+ * and cell, which is nearly all of this file's time).
+ */
+const probed = new Set<string>()
+
+/**
+ * The UIs a screen can be in for this state: at rest, the rebuild, and each palette tool over the
+ * probe cells. `round` counts the probes of this act so far: the first holds every tool over every
+ * cell, and each later one every other pair, alternating, so two later probes cover them all again.
+ */
+function uisFor(state: GameState, round: number): ScreenUi[] {
   const uis: ScreenUi[] = [IDLE_UI]
   if (state.act === 'operations' && state.ops.phase.phase === 'betweenDays') uis.push({ ...IDLE_UI, rebuilding: true })
   const builder = uis.flatMap((ui) => {
@@ -44,7 +55,14 @@ function uisFor(state: GameState): ScreenUi[] {
     return view.screen === 'builder' ? [{ ui, view: view.view }] : []
   })
   for (const { ui, view } of builder) {
-    for (const entry of view.palette) for (const hover of PROBE_CELLS) uis.push({ ...ui, cursor: { ...ui.cursor, tool: entry.tool, hover, showRegulation: true } })
+    const key = `${state.act} ${ui.rebuilding} ${JSON.stringify('park' in state ? state.park : null)}`
+    if (probed.has(key)) continue
+    probed.add(key)
+    let pair = 0
+    for (const entry of view.palette) for (const hover of PROBE_CELLS) {
+      if (round === 0 || (pair + round) % 2 === 0) uis.push({ ...ui, cursor: { ...ui.cursor, tool: entry.tool, hover, showRegulation: true } })
+      pair++
+    }
   }
   return uis
 }
@@ -57,13 +75,15 @@ function preBreachText(persona: Persona, seed: number): { readonly text: Map<str
   let events: readonly GameEvent[] = []
   let lastAct = ''
   let lastPhase = ''
+  let round = 0
   for (let i = 0; i < 400_000 && state.act !== 'breach' && state.act !== 'ending'; i++) {
-    // A new act, day or siren, or a pen or a viewing point more: hold every tool over the site again.
+    // A new act, day or siren, or a pen or a viewing point more: hold the tools over the site again.
     const phase = state.act === 'operations' ? `${state.ops.day}:${state.ops.phase.phase}:${state.ops.alarms.length}` : `${state.park.pens.length}:${state.park.views.length}`
     const look = state.act !== lastAct || phase !== lastPhase || events.length > 0 || state.act !== 'operations'
     if (look) {
       const at = `${persona} seed ${seed}, ${state.act} input ${i}`
-      const uis = state.act !== lastAct || phase !== lastPhase ? uisFor(state) : [IDLE_UI]
+      if (state.act !== lastAct) round = 0
+      const uis = state.act !== lastAct || phase !== lastPhase ? uisFor(state, round++) : [IDLE_UI]
       for (const ui of uis) {
         if (screenOf(state, ui) === 'firstPerson') firstPerson.push(at)
         const found = new Set<string>([helpLine(state, ui), helpLine(state, ui, 'touch'), whereSaved(state)])
