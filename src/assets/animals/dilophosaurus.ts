@@ -1,12 +1,14 @@
+import { trunk } from '../kit/trunk.ts'
+import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import type { Ring } from '../kit/animal.ts'
-import type { HindLegProfile } from '../kit/limbs.ts'
+import { stepTarget, type HindLegProfile } from '../kit/limbs.ts'
 import { muzzle, tooth } from '../kit/jaws.ts'
-import { specimen } from '../kit/specimen.ts'
-import { countershade, ease, hideFinishes, mantleBars, placeFoot, pulse, runnerLeg, spineWeights, stepTarget, tau } from '../kit/theropod.ts'
+import { specimen, vertebrae } from '../kit/specimen.ts'
+import { countershade, ease, hideFinishes, placeFoot, pulse, runnerLeg, tau } from '../kit/theropod.ts'
 
-const bronze = '#b5ab69', throat = '#f2d6a0', moss = '#96995b'
-const duration = { idle: 3.5, walk: 1.37, run: .72, attack: 1.02, stunned: 1.42, death: 1.72 }
+const rose = '#b85e72', throat = '#f8abb5', wine = '#7d394f'
+const duration = { idle: 3.5, walk: 1.37, run: .72, attack: 1.02, display: 2.6, stunned: 1.42, death: 1.72 }
 
 export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04], duration, rig => {
   const { joint, loft, sweep, oval } = rig
@@ -15,15 +17,16 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
   const jaw = joint([0, 2.27, 1.79], head)
   const tail = joint([0, 1.88, -.67], hip), mid = joint([0, 1.79, -1.48], tail)
   const tip = joint([0, 1.74, -2.35], mid)
-  const spine = spineWeights([[-2.65, tip], [-1.63, mid], [-.84, tail], [-.12, hip], [.63, chest], [1.26, neck], [1.72, head]])
+  const spine = vertebrae([[-2.65, tip], [-1.63, mid], [-.84, tail], [-.12, hip], [.63, chest], [1.26, neck], [1.72, head]])
   const ribs: Ring[] = [
     [-3.22, 1.88, .006, .008], [-2.90, 1.81, .053, .055], [-2.36, 1.73, .10, .103],
     [-1.73, 1.75, .157, .154], [-1.19, 1.83, .229, .217], [-.73, 1.85, .32, .30],
-    [-.31, 1.80, .396, .417], [.09, 1.74, .435, .478], [.54, 1.70, .403, .501],
-    [.84, 1.73, .334, .422], [1.05, 1.855, .236, .337], [1.18, 2.025, .181, .266],
+    [-.31, 1.80, .396, .417], [.09, 1.74, .435, .478], [.54, 1.59, .51, .652],
+    [.84, 1.62, .428, .556], [1.05, 1.855, .236, .337], [1.18, 2.025, .181, .266],
     [1.31, 2.218, .169, .242], [1.54, 2.33, .188, .218], [1.77, 2.34, .172, .193], [1.93, 2.32, .031, .068],
   ]
-  loft(ribs, spine, countershade(ribs, throat, bronze, moss), { sides: 22, steps: 2 })
+  const hide = countershade(ribs, throat, rose, wine)
+  const body = trunk(rig, ribs, spine, hide, 20, 2)
   const cranium: Ring[] = [
     [1.57, 2.386, .035, .07], [1.69, 2.397, .179, .177], [1.88, 2.402, .239, .202],
     [2.06, 2.403, .207, .178], [2.25, 2.384, .158, .138], [2.47, 2.353, .133, .104],
@@ -39,7 +42,7 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
     ? 2.274 + .056 * Math.exp(-((z - 2.48) ** 2) / .0048) - .033 * ease((z - 2.58) * 5)
     : 2.249 - .012 * ease((z - 2.35) * 3)
   const mesh = { scale: .45, sections: 20, sides: 16 }
-  muzzle(rig, cranium, true, head, gum, { hide: '#8b945b', lip: '#bb926a', flesh: '#d56e78' }, mesh)
+  muzzle(rig, cranium, true, head, gum, { hide: '#a14d63', lip: '#bb926a', flesh: '#d56e78' }, mesh)
   muzzle(rig, dentary, false, jaw, gum, { hide: throat, lip: '#caa47c', flesh: '#d66876' }, mesh)
   oval([0, 2.247, 2.26], [.13, .048, .418], '#c25468', jaw, [0, 0, 0], 1, 12)
   loft([[1.72, 2.28, .02, .03], [1.83, 2.27, .147, .108], [1.99, 2.267, .158, .076], [2.12, 2.257, .019, .035]],
@@ -68,7 +71,7 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
     oval([s * .238, 2.444, 2.008], [.020, .040, .051], '#d8ce78', head, [0, 0, 0], 1, 8)
     oval([s * .254, 2.445, 2.019], [.008, .026, .018], '#35363a', head, [0, 0, 0], 1, 7)
     sweep([[s * .166, 2.477, 1.764], [s * .225, 2.504, 1.926], [s * .218, 2.504, 2.014],
-      [s * .155, 2.46, 2.125]], [.019, .049, .039, .012], '#bb9d71', head, .78)
+      [s * .155, 2.46, 2.125]], [.019, .049, .039, .012], '#cf7080', head, .78)
     oval([s * .133, 2.345, 2.676], [.013, .025, .057], '#534f42', head, [-.2, 0, 0], 0, 7)
     for (let i = 0; i < 11; i++) {
       const z = 2.055 + i * .065, x = s * (.176 - .084 * ease((z - 2.02) / .72) + .016 * ease((z - 2.54) / .16))
@@ -83,14 +86,15 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
     }
     const arm = joint([s * .264, 1.79, .76], chest), forearm = joint([s * .374, 1.39, .565], arm)
     arms.push({ s, arm, forearm })
-    sweep([[s * .208, 1.80, .79], [s * .339, 1.64, .74], [s * .372, 1.415, .542],
-      [s * .376, 1.363, .566]], [.145, .128, .08, .067], bronze, arm, .9)
+    body.arm(s, [.49,1.0], chest, arm, [
+      [1.49,.60,.416,.132,.174], [1.414,.55,.396,.091,.103], [1.383,.566,.375,.078,.078],
+    ], hide)
     sweep([[s * .375, 1.409, .54], [s * .403, 1.31, .616], [s * .387, 1.17, .803],
-      [s * .386, 1.165, .898]], [.076, .084, .047, .052], '#acac76', forearm)
+      [s * .386, 1.165, .898]], [.076, .084, .047, .052], '#bd6978', forearm)
     for (const d of [-1, 0, 1]) {
       const x = .386 + d * .039, z = 1.034 + .046 * (1 - Math.abs(d))
       sweep([[s * .386, 1.167, .857], [s * x, 1.129, .957], [s * x, 1.122, z]],
-        [.035, .028, .023], '#c0b583', forearm, 1, 0, 5)
+        [.035, .028, .023], '#df8894', forearm, 1, 0, 5)
       sweep([[s * x, 1.124, z - .023], [s * x, 1.115, z + .024], [s * (x - .01), 1.052, z + .052]],
         [.025, .021, .001], '#725b56', forearm, .84, 0, 5)
     }
@@ -102,46 +106,48 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
       [1.014, .367, .109, .129], [.916, .29, .115, .137], [.77, .112, .119, .154],
       [.625, -.078, .094, .134], [.462, -.236, .064, .082], [.392, -.218, .053, .059],
       [.232, -.129, .044, .06], [.097, -.04, .069, .083], [.077, -.005, .054, .072]],
-    flank: bronze, footColor: '#a8a183', footScale: .427,
+    socket: { trunk: body, span: [-.58,.33] }, flank: hide, footColor: '#ab6073', footScale: .427,
   }
-  const legs = [-1, 1].map(s => runnerLeg(rig, hip, s, profile, 16))
+  const legs = [-1, 1].map(s => runnerLeg(rig, hip, s, profile))
   const materials = hideFinishes(.013)
-  mantleBars(materials[0]!, 1.81, '#74694e', '#dbc88d', 'ocelli')
+  body.build()
+  coatPattern(materials[0]!, 1.81, 'crests', '#de3979', '#ffb4bd')
   return { materials, pose(b, clip, u) {
     const p = tau * u, run = clip === 'run', gait = run || clip === 'walk', attack = clip === 'attack'
     const active = gait || clip === 'idle' ? 1 : 0, sway = Math.sin(p) * active
     const strike = attack ? pulse(u, .13, .51, .93) : 0, wind = attack ? pulse(u, 0, .17, .34) : 0
     const gape = attack ? ease((u - .14) / .25) * (1 - ease((u - .53) / .103)) : 0
+    const display = clip === 'display' ? Math.sin(Math.PI*u)**2 : 0
     const fallen = clip === 'death' ? ease((u - .035) / .44) : 0, dizzy = Number(clip === 'stunned')
     const drop = fallen + dizzy, kick = dizzy * Math.sin(3 * p) ** 7
     const settle = clip === 'death' ? pulse(u, .41, .51, .80) : 0
-    b[hip]!.position.set(.067 * Math.cos(p) * active + .14 * drop,
+    b[hip]!.position.set((run ? -.235 : gait ? .235 : .067) * Math.cos(p) * active + .14 * drop,
       1.81 + .021 * sway - (gait ? .085 + .061 * Math.cos(2 * p) : 0)
-      - .17 * Number(run) - .22 * strike - .11 * wind - 1.25 * fallen - 1.21 * dizzy,
+      - .17 * Number(run) - .22 * strike - .11 * wind - 1.09 * fallen - .75 * dizzy,
       .62 * strike - .13 * wind)
-    b[hip]!.rotation.set(.18 * Number(run) + .143 * strike - .095 * wind, -.085 * strike,
-      .037 * Math.cos(p) * active + 1.51 * fallen + .84 * dizzy + .04 * kick)
-    b[chest]!.rotation.x = .019 * sway + .103 * strike - .125 * wind - .13 * dizzy
-    b[neck]!.rotation.set(.31 * strike - .16 * wind + .12 * Number(run) - .22 * dizzy, .10 * sway - .22 * drop, 0)
-    b[head]!.rotation.set(-.18 * strike - .047 * sway + .22 * fallen, .094 * sway - .13 * dizzy - .064 * fallen, -.41 * dizzy + .08 * kick)
-    b[jaw]!.rotation.x = .017 + .74 * gape + .24 * Number(run) + .27 * drop + .07 * kick + .08 * settle
+    b[hip]!.rotation.set(.25 * Number(run) + .143 * strike - .095 * wind, -.085 * strike,
+      .037 * Math.cos(p) * active + 1.51 * fallen + .18 * dizzy + .04 * kick)
+    b[chest]!.rotation.x = .019 * sway + .103 * strike - .125 * wind - .13 * dizzy - .15 * display
+    b[neck]!.rotation.set(.31 * strike - .16 * wind + .12 * Number(run) - .43 * dizzy + .12 * kick - .42 * display, .10 * sway - .22 * drop, 0)
+    b[head]!.rotation.set(-.18 * strike - .047 * sway + .22 * fallen - .14 * display, .094 * sway - .13 * dizzy - .064 * fallen, -.41 * dizzy + .08 * kick)
+    b[jaw]!.rotation.x = .017 + .74 * gape + .67 * display + .24 * Number(run) + .27 * drop + .07 * kick + .08 * settle
     for (const [i, id] of [tail, mid, tip].entries()) {
       b[id]!.rotation.set((i === 0 ? -b[hip]!.rotation.x * .80 : 0) + .04 * sway - .083 * strike + .061 * settle,
         .123 * Math.sin(p - i * .52) * active + (.079 + i * .021) * drop + .027 * kick + .016 * fallen, 0)
     }
     for (const { s, arm, forearm } of arms) {
       b[arm]!.rotation.set(-.14 - .68 * strike + .22 * Number(run) + s * .17 * sway * Number(gait),
-        0, s * (.09 + .22 * strike + .42 * drop) + (s < 0 ? 1.18 * drop : 0))
+        0, s * (.09 + .22 * strike + .42 * drop) + (s < 0 ? 1.18 * fallen : 0))
       b[forearm]!.rotation.x = -.12 - .16 * wind + .24 * strike + .35 * fallen
     }
     for (const leg of legs) {
-      const s = leg.s, step = stepTarget(u + (s < 0 ? .5 : 0) + (run ? .07 : .19), run ? .44 : .61,
-        run ? 1.83 : .96, run ? .55 : .29)
+      const s = leg.s, step = stepTarget(u + (s < 0 ? .5 : 0) + (run ? .54 : .24), run ? .44 : .61,
+        run ? 1.83 : 1.49, run ? 1.1 : .53)
       const lift = gait ? step.lift : 0
-      placeFoot(b, hip, leg, s * .32 * (1 - drop) + (1.016 + s * .24) * drop,
-        .079 + lift + (s > 0 ? .10 : -.010) * drop + .067 * Math.max(0, kick * s),
-        (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s * .57 * drop,
-        .59 * lift - .26 * drop, .58 * lift - .76 * drop + .20 * strike)
+      placeFoot(b, hip, leg, s * .32 * (1 - drop) + (.9 + s * .27) * fallen + s*.41*dizzy,
+        .079 + lift + .001 * fallen + .067 * Math.max(0, kick * s),
+        (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen - (.31 + s*.13)*dizzy,
+        .38 * lift, -.80 * lift - .76 * fallen - .91 * dizzy + .20 * strike)
     }
   } }
 })

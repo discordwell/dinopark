@@ -84,3 +84,55 @@ export function stripedHide(bars: string, edge: string, bodyLength = 12.6, hipHe
   }
   return mat
 }
+
+/** Pattern drawn in bind space on the connected trunk, including its limbs.
+ * p is measured in hip heights. Each species has a distinctive mark in plan. */
+export function coatPattern(mat: T.MeshStandardMaterial, height: number, species: keyof typeof patterns, ink: string, trim: string) {
+  // The rib and leg sockets change UV direction. Project the scales in bind
+  // space so they keep a consistent size over a bending knee or shoulder.
+  mat.bumpMap = null
+  mat.roughnessMap = null
+  mat.customProgramCacheKey = () => species
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.ink = {value: new T.Color(ink)}
+    shader.uniforms.trim = {value: new T.Color(trim)}
+    shader.vertexShader = 'attribute float hideMask; varying float mask; varying vec3 coat;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', `#include <begin_vertex>\ncoat = position / ${height.toFixed(4)}; mask = hideMask;`)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+      vec3 w = abs(normalize(cross(dFdx(coat), dFdy(coat))));
+      w /= max(.001, w.x+w.y+w.z);
+      vec3 scales = texture2D(map,coat.zy*2.4).rgb*w.x + texture2D(map,coat.xz*2.4).rgb*w.y
+        + texture2D(map,coat.xy*2.4).rgb*w.z;
+      diffuseColor.rgb *= mix(texture2D(map,vMapUv).rgb,scales,mask);`)
+    shader.fragmentShader = 'varying float mask; varying vec3 coat; uniform vec3 ink, trim;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      vec3 p = coat;
+      float wave = 0., field = smoothstep(.48, .92, p.y);
+      ${patterns[species]}
+      diffuseColor.rgb = mix(diffuseColor.rgb, trim, mask * field * smoothstep(.0,.19,wave));
+      diffuseColor.rgb = mix(diffuseColor.rgb, ink, mask * field * smoothstep(.29,.46,wave));`)
+  }
+}
+
+const patterns = {
+  runner: `wave = cos(24.*p.z+6.*p.y+5.*abs(p.x)+.8*sin(9.*p.z-4.*p.y));
+    field *= smoothstep(-1.19,-.92,p.z)*(1.-smoothstep(.45,.67,p.z));`,
+  crests: `vec2 cell = vec2(3.4*p.z + 1.4*p.y, 4.1*(p.y+.3*abs(p.x)));
+    cell.x += .41*floor(cell.y);
+    vec2 spot = fract(cell)-.5;
+    float ring = 1.-10.*abs(length(spot)-(.24+.065*sin(floor(cell.x)*2.7)));
+    float rails = 1.-abs(abs(p.x)-(.074+.015*cos(5.*p.z)))*23.;
+    rails *= smoothstep(.96,1.13,p.y);
+    wave=max(ring*(1.-smoothstep(.98,1.15,p.y)), rails);
+    field *= smoothstep(-1.55,-1.15,p.z);`,
+  chevrons: `wave=cos(15.*p.z - 11.*abs(p.x) + 4.*p.y);
+    field *= smoothstep(.83,1.07,p.y+.07*cos(14.*p.z)) * (1.-smoothstep(.36,.62,p.z));`,
+  shield: `wave=cos(13.*p.z+9.*abs(p.x)+3.*p.y+1.5*sin(4.*p.z));
+    field *= .86*smoothstep(.69,.99,p.y+.065*cos(13.*p.z));`,
+  plates: `wave=cos(17.*p.z-3.4*p.y+3.8*abs(p.x)+1.6*sin(5.3*p.z+4.*p.y));
+    field *= smoothstep(.54,1.0,p.y+.08*sin(13.*p.z))*(1.-smoothstep(.57,.88,p.z));`,
+  saddle: `float scallop = .055*cos(28.*p.z+5.*abs(p.x));
+    float border = abs((p.z-.23)/.31)+max(0.,1.12-p.y+scallop)*4.7;
+    wave=clamp((1.-border)*5.,-1.,1.);
+    field=1.;`,
+}

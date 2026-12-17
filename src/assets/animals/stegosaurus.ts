@@ -1,5 +1,8 @@
+import { trunk } from '../kit/trunk.ts'
+import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import type { AnimalRig, Ring, Weight } from '../kit/animal.ts'
+import { hideFinishes } from '../kit/theropod.ts'
 import { hoofLeg, stance } from '../kit/quadruped.ts'
 import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
@@ -10,32 +13,31 @@ function plate(rig: AnimalRig, spine: Weight, z: number, y: number, s: number, h
     [-0.16, 0.64, 0.21, 0.0],
     [0.02, 0.78, 0.19, -0.02],
     [0.2, 0.91, 0.16, -0.06],
-    [0.43, 1, 0.125, -0.16],
-    [0.7, 0.81, 0.081, -0.3],
-    [0.91, 0.4, 0.04, -0.47],
-    [1, 0.018, 0.003, -0.61],
+    [0.39, 1.04, 0.103, -0.15],
+    [0.64, 0.79, 0.069, -0.37],
+    [0.84, 0.39, 0.027, -0.64],
+    [1, 0.012, 0.002, -0.83],
   ]
   const pos: number[] = [],
     uv: number[] = [],
     idx: number[] = []
-  const sides = 16,
-    x = s * (0.095 + span * 0.12)
+  const sides = 20,
+    x = s * (0.028 + span * 0.23)
   for (const [j, [t, width, r, sweep]] of (rows as [number, number, number, number][]).entries()) {
-    for (let i = 0; i <= sides; i++) {
+    for (let i = 0; i < sides; i++) {
       const a = (i * tau) / sides,
         c = Math.cos(a),
         w = Math.sin(a)
-      const ridge = 1 + 0.3 * Math.cos(4 * Math.PI * w)
+      const ridge = 1 + 0.065 * Math.cos(4 * Math.PI * w)
       pos.push(
-        x + s * Math.max(0, t) * h * 0.39 + c * r * (0.44 + 0.7 * h) * ridge,
+        x + s * Math.max(0, t) * h * 0.39 + c * r * h * .83 * ridge,
         y + t * h,
         z + (sweep + width * w) * span,
       )
       uv.push(i / sides, t)
-      if (i < sides && j < rows.length - 1) {
-        const k = j * (sides + 1) + i,
-          n = k + sides + 1
-        idx.push(k, n, k + 1, k + 1, n, n + 1)
+      if (j < rows.length - 1) {
+        const k = j*sides+i, next = j*sides+(i+1)%sides
+        idx.push(k,k+sides,next,next,k+sides,next+sides)
       }
     }
   }
@@ -44,8 +46,8 @@ function plate(rig: AnimalRig, spine: Weight, z: number, y: number, s: number, h
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   g.setIndex(idx)
   const base = new T.Color('#946987'),
-    flesh = new T.Color('#e7adcb'),
-    rim = new T.Color('#ffdefa')
+    flesh = new T.Color('#cc86b9'),
+    rim = new T.Color('#f2ceee')
   rig.add(
     g,
     (p) => {
@@ -64,7 +66,7 @@ function plate(rig: AnimalRig, spine: Weight, z: number, y: number, s: number, h
 export const stegosaurus = specimen(
   'animal.stegosaurus',
   [2.25, 4.15, 8.15],
-  { idle: 5.1, graze: 5.8, walk: 2.72, attack: 1.95, stunned: 3.7, death: 3.15 },
+  { idle: 5.1, graze: 5.8, walk: 2.72, run: 1.27, attack: 1.95, stunned: 3.7, death: 3.15 },
   (rig) => {
     const { joint, loft, oval, sweep } = rig
     const hip = joint([0, 2.6, 0]),
@@ -103,18 +105,13 @@ export const stegosaurus = specimen(
       [2.72, 1.5, 0.22, 0.2],
       [2.89, 1.49, 0.02, 0.04],
     ]
-    const plum = new T.Color('#91739d'),
-      band = new T.Color('#b99cb6'),
-      belly = new T.Color('#d5b89c')
+    const plum = new T.Color('#a36db2'),
+      belly = new T.Color('#e0a1c4')
     const pigment = (p: T.Vector3) => {
       const level = p.y + 0.18 * p.z
-      const wash = 0.5 + 0.5 * Math.cos(6 * p.z - 3.5 * p.y + 0.9 * Math.sin(2 * p.z))
-      return belly
-        .clone()
-        .lerp(plum, smooth((level - 1.12) / 1.18))
-        .lerp(band, smooth((wash - 0.5) / 0.47) * smooth((p.y - 1.65) / 0.91) * 0.64)
+      return belly.clone().lerp(plum, smooth((level - .95) / 1.14))
     }
-    loft(body, spine, pigment, { sides: 24, steps: 3 })
+    const torso = trunk(rig, body, spine, pigment, 24, 3)
     // Empty intervals between the alternating rows keep each blade legible from the path.
     const plates = [
       [-3.24, 0.18, 0.14],
@@ -137,7 +134,7 @@ export const stegosaurus = specimen(
         a = body[k - 1]!,
         b = body[k]!
       const top = T.MathUtils.lerp(a[1] + a[3], b[1] + b[3], (z - a[0]) / (b[0] - a[0]))
-      plate(rig, spine, z, top - 0.066, i % 2 ? 1 : -1, h, span)
+      plate(rig, spine, z, top - .035, i % 2 ? 1 : -1, h + .095, span)
     }
     const ivory = new T.Color('#eddac0'),
       sheath = new T.Color('#826979')
@@ -228,12 +225,16 @@ export const stegosaurus = specimen(
       }
     }
     const legs = [-1, 1].flatMap((s) => [
-      hoofLeg(rig, hip, s, false, -0.12, 2.58, 0.58, 0.398, pigment, '#968597'),
-      hoofLeg(rig, hip, s, true, 1.38, 1.96, 0.53, 0.323, pigment, '#968597'),
+      hoofLeg(rig, hip, torso, s, false, -0.12, 2.58, 0.58, 0.398, pigment, '#97659b'),
+      hoofLeg(rig, hip, torso, s, true, 1.38, 1.96, 0.53, 0.323, pigment, '#97659b'),
     ])
-    return (bones, clip, u) => {
+    torso.build()
+    const materials = hideFinishes(.016)
+    materials[1]!.roughness = .54
+    coatPattern(materials[0]!, 2.6, 'plates', '#603e7c', '#d69cc5')
+    return { materials, pose(bones, clip, u) {
       const a = u * tau,
-        walk = Number(clip === 'walk'),
+        walk = Number(clip === 'walk'), run = Number(clip === 'run'),
         graze = Number(clip === 'graze')
       const asleep = Number(clip === 'stunned'),
         dead = clip === 'death' ? smooth((u - 0.05) / 0.43) : 0
@@ -243,38 +244,38 @@ export const stegosaurus = specimen(
       const breath = Math.sin(a) * (1 - dead),
         rock = Math.cos(a) * (1 - dead)
       bones[hip]!.position.set(
-        0.11 * rock + 0.19 * lash + 0.15 * dead,
+        0.11 * rock + 0.19 * lash + 0.15 * dead - .34*asleep,
         2.6 +
           0.033 * breath -
-          0.12 * walk +
+          0.12 * walk - .19*run +
           0.054 * walk * Math.cos(2 * a) -
           0.07 * graze -
           0.24 * lash -
-          0.96 * asleep -
-          1.49 * dead,
+          0.51 * asleep -
+          1.18 * dead,
         0,
       )
       bones[hip]!.rotation.set(
-        0.033 * walk + 0.082 * graze + 0.1 * lash,
+        0.033 * walk + .16*run + 0.082 * graze + 0.1 * lash,
         0.035 * breath - 0.34 * lash + 0.13 * wind,
-        0.035 * rock + 0.14 * lash + 0.28 * asleep + -1.28 * dead,
+        0.035 * rock + 0.14 * lash + 0.28 * asleep + -.48 * dead,
       )
       bones[chest]!.rotation.set(0.035 * breath + 0.12 * graze + 0.11 * asleep, 0.23 * lash, 0)
       bones[neck]!.rotation.set(
-        0.03 * breath + 0.38 * graze - 0.04 * asleep - 0.29 * lash,
-        0.13 * breath + 0.51 * lash + 0.34 * dead,
+        0.03 * breath + 0.38 * graze + +.047*dead - 0.04 * asleep - 0.29 * lash,
+        0.13 * breath + 0.51 * lash + 0-.13 * dead + .68 * asleep,
         0,
       )
       bones[head]!.rotation.set(
         0.044 * rock + 0.22 * graze - 0.16 * lash,
         0.12 * breath + 0.4 * lash + 0.16 * dead,
-        -0.09 * lash,
+        -0.09 * lash - .42 * asleep,
       )
       bones[jaw]!.rotation.x = 0.022 + graze * (0.09 + 0.077 * Math.cos(3 * a)) + 0.07 * dead
       for (const [i, b] of [tail1, tail2, tail3].entries()) {
         const wave = Math.sin(a - i * 0.69) * (1 - dead)
         bones[b]!.rotation.set(
-          0.045 * wave + 0.19 * lash - 0.09 * wind + 0.04 * dead,
+          0.045 * wave + 0.19 * lash - 0.09 * wind + - (i===0 ? .075 : .017)*dead - (i===0 ? .25 : .03)*asleep,
           0.15 * wave + 0.055 * rock - (0.62 + 0.12 * i) * lash + 0.3 * wind - 0.026 * dead,
           0,
         )
@@ -284,14 +285,13 @@ export const stegosaurus = specimen(
         hip,
         legs,
         (u + 0.16) % 1,
-        1.53 * walk,
-        0.35 * walk,
-        dead + 0.3 * asleep,
+        1.53 * walk + 2.25*run,
+        0.35 * walk + .64*run,
+        dead,
         0.35 * lash - 0.05 * asleep + 0.11 * graze,
-        false,
-        dead ? -1 : 1,
+        Boolean(run),
+        asleep,
       )
-    }
+    } }
   },
-  true,
 )

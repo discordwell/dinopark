@@ -2,7 +2,6 @@ import * as T from 'three'
 import type { AssetDef, Size } from '../../contract/assets.ts'
 import { animalRig, type AnimalRig, type Weight } from './animal.ts'
 import { disposeTree } from './materials.ts'
-import { pebble } from './hide.ts'
 
 export const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1)
 export const tau = Math.PI * 2
@@ -21,34 +20,16 @@ export function vertebrae(stops: [number, number][]): Weight {
   }
 }
 
-function specimenMaterials(gloss: boolean) {
-  const scales = pebble()
-  const materials = [
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      map: scales,
-      bumpMap: scales,
-      bumpScale: 0.018,
-      roughness: 0.66,
-    }),
-  ]
-  if (gloss) materials.push(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.36 }))
-  return materials
-}
-
 /** A shared bind mesh, with private bones and bone texture for every animal. */
 export function specimen(
   name: string,
   size: Size,
   lengths: Record<string, number>,
-  sculpt: (rig: AnimalRig) => Pose | { pose: Pose; materials: T.Material[] },
-  gloss = false,
+  sculpt: (rig: AnimalRig) => { pose: Pose; materials: T.Material[] },
 ): AssetDef {
   function build() {
     const rig = animalRig()
-    const result = sculpt(rig)
-    const pose = typeof result === 'function' ? result : result.pose
-    const materials = typeof result === 'function' ? specimenMaterials(gloss) : result.materials
+    const { pose, materials } = sculpt(rig)
     const skeleton = rig.bind(materials)
     const parents = rig.bones.map((b) => rig.bones.indexOf(b.parent as T.Bone))
     const meshes = rig.root.children.filter((o): o is T.SkinnedMesh => o instanceof T.SkinnedMesh)

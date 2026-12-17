@@ -1,9 +1,10 @@
 import * as T from 'three'
 import type { AnimalRig, Ring, Weight } from './animal.ts'
 
+import type { Trunk } from './trunk.ts'
 import type { Vec } from './forms.ts'
 
-const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1)
+import { smooth } from './specimen.ts'
 
 export interface HindLegProfile {
   hipWidth: number
@@ -15,36 +16,64 @@ export interface HindLegProfile {
   footColor: string
   footScale: number
   /** Omit individual toe scutes and use fewer radial sections on flock animals. */
+  socket?: { trunk: Trunk; span: [number, number] }
   lowDetail?: boolean
 }
 
 /** The pelvis, femur, tibia and hock share a continuous muscle envelope down to the toe pivot. */
-export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile, sides = profile.lowDetail ? 10 : 20, steps = profile.lowDetail ? 1 : 2) {
+export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile) {
   const { joint, bones, loft } = rig
   const [thighAt, kneeAt, hockAt, toeAt] = profile.joints
   const x = s * profile.hipWidth
   const attach = ([y, z]: [number, number], parent: number) => joint([x, y, z], parent)
-  const thigh = attach(thighAt, hip), shin = attach(kneeAt, thigh)
-  const ankle = attach(hockAt, shin), toe = attach(toeAt, ankle)
+  const thigh = attach(thighAt, hip),
+    shin = attach(kneeAt, thigh)
+  const ankle = attach(hockAt, shin),
+    toe = attach(toeAt, ankle)
   bones[toe]!.name = 'digit-' + s
   const legBind: Weight = (p) => {
+    const footBlend = (p.y - toeAt[0]) / (hockAt[0] - toeAt[0])
+    if (profile.socket && footBlend < 0.51) return [toe, ankle, smooth(footBlend / 0.51)]
+
     const knee = (p.y - kneeAt[0]) / (thighAt[0] - kneeAt[0])
     const hock = (p.y - hockAt[0]) / (kneeAt[0] - hockAt[0])
-    if (knee > .21) return [thigh, hip, .73 * smooth((knee - .48) / .87)]
-    if (knee > -.21) return [shin, thigh, smooth((knee + .21) / .42)]
-    if (hock > .23) return [shin, shin, 0]
-    return [ankle, shin, smooth((hock + .24) / .47)]
+    if (knee > 0.21) return [thigh, hip, 0.73 * smooth((knee - 0.48) / 0.87)]
+    if (knee > -0.21) return [shin, thigh, smooth((knee + 0.21) / 0.42)]
+    if (hock > 0.23) return [shin, shin, 0]
+    return [ankle, shin, smooth((hock + 0.24) / 0.47)]
   }
-  loft(
-    profile.rings,
-    legBind,
-    (p) =>
-      new T.Color(profile.footColor).lerp(
-        typeof profile.flank === 'string' ? new T.Color(profile.flank) : profile.flank(p),
-        smooth((p.y - hockAt[0] - .19 * profile.footScale) / (thighAt[0] - hockAt[0]) * 1.52),
-      ),
-    { leg: x, sides, steps },
-  )
+  const pigment = (p: T.Vector3) =>
+    new T.Color(profile.footColor).lerp(
+      typeof profile.flank === 'string' ? new T.Color(profile.flank) : profile.flank(p),
+      smooth(((p.y - hockAt[0] - 0.19 * profile.footScale) / (thighAt[0] - hockAt[0])) * 1.52),
+    )
+  if (profile.socket) {
+    const knee = kneeAt[0],
+      hock = hockAt[0]
+    const rings: Ring[] = profile.rings
+      .filter((r) => r[0] < thighAt[0] - 0.24 * (thighAt[0] - knee))
+      .map(([y, z, width, length]) => {
+        const calf = Math.max(0, Math.sin(Math.PI * T.MathUtils.clamp((y - hock) / (knee - hock), 0, 1)))
+        const thigh = smooth((y - knee) / (thighAt[0] - knee))
+        const foot = 1 - smooth((y - toeAt[0]) / (hock - toeAt[0]))
+        return [
+          y,
+          z - calf * length * 0.42,
+          width * (1.15 + 0.48 * thigh + 0.27 * calf + 0.22 * foot),
+          length * (1.12 + 0.51 * thigh + 0.48 * calf + 0.18 * foot),
+        ]
+      })
+    profile.socket.trunk.socket({
+      side: s,
+      span: profile.socket.span,
+      rings,
+      centerX: () => x,
+      weight: legBind,
+      pigment,
+    })
+  } else {
+    loft(profile.rings, legBind, pigment, { leg: x, sides: 20, steps: 2 })
+  }
   return { thigh, shin, ankle, toe, s }
 }
 
@@ -52,15 +81,26 @@ export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLeg
   const { sweep, oval } = rig
   const leg = hindLimb(rig, hip, s, profile)
   const { toe, ankle } = leg
-  const x = s * profile.hipWidth, toeAt = profile.joints[3]
+  const x = s * profile.hipWidth,
+    toeAt = profile.joints[3]
   const footScale = profile.footScale
-  const footPoint = (
-    p: Vec,
-  ): Vec => [x + (p[0] - x) * footScale, toeAt[0] + (p[1] - .22) * footScale, toeAt[1] + (p[2] + .05) * footScale]
+  const footPoint = (p: Vec): Vec => [
+    x + (p[0] - x) * footScale,
+    toeAt[0] + (p[1] - 0.22) * footScale,
+    toeAt[1] + (p[2] + 0.05) * footScale,
+  ]
   const pad = (p: Vec, size: Vec, color: string, rot: Vec = [0, 0, 0], detail = 10) =>
     oval(footPoint(p), size.map((v) => v * footScale) as Vec, color, toe, rot, 0, profile.lowDetail ? 6 : detail)
   const digit = (points: Vec[], radii: number[], color: string, bone = toe) =>
-    sweep(points.map(footPoint), radii.map((r) => r * footScale), color, bone, 1, 0, profile.lowDetail ? 5 : 7)
+    sweep(
+      points.map(footPoint),
+      radii.map((r) => r * footScale),
+      color,
+      bone,
+      1,
+      0,
+      profile.lowDetail ? 5 : 7,
+    )
   pad([x, 0.18, 0.04], [0.245, 0.16, 0.31], profile.footColor)
   for (const f of [-1, 0, 1]) {
     const spread = f * 0.39,
@@ -117,25 +157,29 @@ export function plantLeg(
   toePitch: number,
   hockPitch: number,
   kneeDirection = 1,
+  kneeLift = 0,
 ) {
   const pelvis = rig.bones[hip]!
-  const thigh = rig.bones[leg.thigh]!, shin = rig.bones[leg.shin]!
-  const ankle = rig.bones[leg.ankle]!, toe = rig.bones[leg.toe]!
+  const thigh = rig.bones[leg.thigh]!,
+    shin = rig.bones[leg.shin]!
+  const ankle = rig.bones[leg.ankle]!,
+    toe = rig.bones[leg.toe]!
   const start = thigh.position.clone().applyQuaternion(pelvis.quaternion).add(pelvis.position)
   const axisX = new T.Vector3(1, 0, 0)
   const ankleQ = new T.Quaternion().setFromAxisAngle(axisX, hockPitch)
   const hock = target.clone().sub(toe.position.clone().applyQuaternion(ankleQ))
   const axis = hock.clone().sub(start)
-  const a = shin.position.length(), b = ankle.position.length()
-  const distance = T.MathUtils.clamp(axis.length(), Math.abs(a - b) + .001, a + b - .001)
+  const a = shin.position.length(),
+    b = ankle.position.length()
+  const distance = T.MathUtils.clamp(axis.length(), Math.abs(a - b) + 0.001, a + b - 0.001)
   axis.normalize()
-  const pole = new T.Vector3(0, 0, kneeDirection)
+  const pole = new T.Vector3(0, kneeLift, kneeDirection)
   pole.addScaledVector(axis, -pole.dot(axis)).normalize()
   const along = (a * a - b * b + distance * distance) / (2 * distance)
-  const knee = start.clone().addScaledVector(axis, along).addScaledVector(
-    pole,
-    Math.sqrt(Math.max(0, a * a - along * along)),
-  )
+  const knee = start
+    .clone()
+    .addScaledVector(axis, along)
+    .addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)))
   const aim = (rest: T.Vector3, direction: T.Vector3) =>
     new T.Quaternion().setFromUnitVectors(rest.clone().normalize(), direction.normalize())
   const femurQ = aim(shin.position, knee.clone().sub(start))
@@ -144,4 +188,14 @@ export function plantLeg(
   shin.quaternion.copy(femurQ).invert().multiply(tibiaQ)
   ankle.quaternion.copy(tibiaQ).invert().multiply(ankleQ)
   toe.quaternion.copy(ankleQ).invert().multiply(new T.Quaternion().setFromAxisAngle(axisX, toePitch))
+}
+
+/** Stance moves at constant speed under the hip. The hock folds during the return. */
+export function stepTarget(phase: number, stance: number, stride: number, clearance: number) {
+  const u = phase - Math.floor(phase),
+    swing = (u - stance) / (1 - stance)
+  return {
+    z: stride * (u < stance ? 0.5 - u / stance : -0.5 + smooth(swing)),
+    lift: u < stance ? 0 : Math.sin(Math.PI * swing) * clearance,
+  }
 }

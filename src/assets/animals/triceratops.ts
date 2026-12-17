@@ -1,5 +1,8 @@
+import { trunk } from '../kit/trunk.ts'
+import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
 import type { AnimalRig, Ring } from '../kit/animal.ts'
+import { hideFinishes } from '../kit/theropod.ts'
 import { hoofLeg, stance } from '../kit/quadruped.ts'
 import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
@@ -17,14 +20,19 @@ function shield(rig: AnimalRig, head: number) {
     [0.58, 0.165],
     [0.72, 0.125],
     [0.84, 0.113],
-    [0.945, 0.085],
+    [0.945, 0.135],
     [1, 0.012],
-    [0.977, -0.084],
+    [0.963, -0.139],
     [0.82, -0.14],
     [0.56, -0.205],
     [0.25, -0.245],
     [0.008, -0.25],
   ]
+  // The lateral wings curl aft around the cheeks; the underside roots in the
+  // squamosal, while the crown leans back over the first cervical vertebrae.
+  function shieldZ(x: number, y: number) {
+    return 2.71 - (y > 2.68 ? 1.10 : .40)*(y-2.68) - .87*x*x
+  }
   for (const [j, [radius, depth]] of (tracks as [number, number][]).entries()) {
     for (let i = 0; i <= sections; i++) {
       const angle = (i / sections) * tau,
@@ -34,13 +42,14 @@ function shield(rig: AnimalRig, head: number) {
       const r = radius * (1 + 0.082 * flute * radius ** 2)
       const x = 1.14 * r * c * (0.92 + 0.14 * s)
       const y = 2.68 + r * s * (s > 0 ? 1.09 : 0.81)
-      const z = 2.62 - 0.64 * (y - 2.68) - 0.29 * Math.abs(x) ** 1.6 + depth + 0.065 * flute * radius
+      const dome = .22*(1-radius*radius)
+      const z = shieldZ(x,y) + 1.95*depth + dome + .065*flute*radius
       positions.push(x, y, z)
       uv.push(x, y)
-      const color = new T.Color(j >= 7 ? '#7f874e' : '#566a49')
-      color.lerp(new T.Color('#d3cf42'), smooth((radius - 0.24) / 0.49) * (0.66 + 0.34 * flute))
-      if ((j === 2 || j === 4) && s > -0.35) color.lerp(new T.Color('#65774a'), 0.9 * flute)
-      if (j === 5 || j === 7) color.set('#958c4e')
+      const color = new T.Color(j >= 7 ? '#e0d02b' : '#e2d741')
+      color.lerp(new T.Color('#fffc79'), smooth((radius - 0.24) / 0.49) * (0.66 + 0.34 * flute))
+      if ((j === 2 || j === 4) && s > -0.35) color.lerp(new T.Color('#697e46'), 0.9 * flute)
+      if (j === 5 || j === 7) color.set('#676e46')
       if (j === 6) color.set('#ffe5a2')
       colors.push(color)
       if (i < sections && j < tracks.length - 1) {
@@ -54,9 +63,10 @@ function shield(rig: AnimalRig, head: number) {
     const angle = ((i - 1) * Math.PI) / 6
     const c = Math.cos(angle),
       s = Math.sin(angle)
-    const x = 1.14 * c * (0.92 + 0.14 * s)
-    const y = 2.68 + s * (s > 0 ? 1.09 : 0.81)
-    const z = 2.62 - 0.64 * (y - 2.68) - 0.29 * Math.abs(x) ** 1.6 + 0.06
+    const r = 1 + .082*(.5+.5*Math.cos(12*angle))
+    const x = 1.14*r*c*(.92+.14*s)
+    const y = 2.68+r*s*(s>0 ? 1.09 : .81)
+    const z = shieldZ(x,y)+.04
     rig.sweep(
       [
         [x * 0.97, y - 0.04 * s, z],
@@ -122,20 +132,12 @@ export const triceratops = specimen(
       [2.9, 2.51, 0.47, 0.46],
       [3.09, 2.49, 0.03, 0.06],
     ]
-    const flank = new T.Color('#a4ae75'),
-      belly = new T.Color('#e2c390'),
-      back = new T.Color('#66835d')
-    const mark = new T.Color('#c8c182')
-    const pigment = (p: T.Vector3) => {
-      const y = p.y + 0.22 * Math.cos(p.z * 2.5)
-      const band = 0.5 + 0.5 * Math.cos(p.z * 7.8 - p.y * 3.9 + 0.57 * Math.sin(p.z * 2.2))
-      return belly
-        .clone()
-        .lerp(flank, smooth((y - 1.76) / 0.7))
-        .lerp(back, smooth((y - 2.18) / 0.83))
-        .lerp(mark, smooth((band - 0.59) / 0.38) * smooth((p.y - 2.03) / 0.61) * 0.83)
-    }
-    loft(rings, spine, pigment, { sides: 32, steps: 4 })
+    const flank = new T.Color('#a4c4ae'),
+      belly = new T.Color('#c9d8af'),
+      back = new T.Color('#83a89c')
+    const pigment = (p: T.Vector3) => belly.clone().lerp(flank, smooth((p.y-1.5)/.8))
+      .lerp(back, smooth((p.y-2.3)/1.0))
+    const torso = trunk(rig, rings, spine, pigment, 28, 4)
     shield(rig, head)
     loft(
       [
@@ -148,7 +150,7 @@ export const triceratops = specimen(
         [4.01, 2.14, 0.23, 0.19],
       ],
       head,
-      (p) => new T.Color('#929d66').lerp(back, smooth((p.y - 2.18) / 0.67)),
+      (p) => new T.Color('#a7bc9a').lerp(back, smooth((p.y - 2.18) / 0.67)),
       { sides: 24, square: 0.84 },
     )
     loft(
@@ -235,17 +237,20 @@ export const triceratops = specimen(
       12,
     )
     const legs = [-1, 1].flatMap((s) => [
-      hoofLeg(rig, hip, s, false, -0.12, 2.7, 0.69, 0.46, pigment, '#83816a'),
-      hoofLeg(rig, hip, s, true, 1.58, 2.6, 0.71, 0.425, pigment, '#83816a'),
+      hoofLeg(rig, hip, torso, s, false, -0.12, 2.7, 0.69, 0.46, pigment, '#789775'),
+      hoofLeg(rig, hip, torso, s, true, 1.58, 2.6, 0.71, 0.425, pigment, '#789775'),
     ])
-    return (bones, clip, u) => {
+    torso.build()
+    const materials = hideFinishes(.016)
+    coatPattern(materials[0]!, 2.8, 'shield', '#507c78', '#dbe6b9')
+    return { materials, pose(bones, clip, u) {
       const a = tau * u,
         breath = Math.sin(a),
         walk = clip === 'walk',
         run = clip === 'run'
       const dead = clip === 'death' ? smooth((u - 0.04) / 0.43) : 0
       const dazed = Number(clip === 'stunned'),
-        fallen = dead + 0.46 * dazed
+        fallen = dead
       const graze = Number(clip === 'graze'),
         hit = Number(clip === 'attack')
       const jab = hit * smooth((u - 0.22) / 0.26) * (1 - smooth((u - 0.55) / 0.45))
@@ -253,37 +258,37 @@ export const triceratops = specimen(
       const gait = Number(walk || run),
         pulse = (1 - dead) * breath
       bones[hip]!.position.set(
-        0.1 * Math.cos(a) * (1 - dead) + 0.23 * dead,
+        0.1 * Math.cos(a) * (1 - dead) + 0.23 * dead - .44*dazed,
         2.8 -
           0.14 * gait +
           0.055 * gait * Math.cos(2 * a) +
           0.025 * pulse -
           0.15 * Number(run) -
-          1.51 * dead -
-          1.28 * dazed -
+          1.42 * dead -
+          0.67 * dazed -
           0.08 * graze -
           0.24 * jab,
         0.52 * jab - 0.2 * load,
       )
       bones[hip]!.rotation.set(
-        0.055 * gait + 0.085 * Number(run) + 0.07 * graze - 0.07 * jab,
+        0.055 * gait + 0.085 * Number(run) + 0.07 * graze + .16 * jab,
         0.025 * pulse,
-        0.026 * Math.cos(a) * (1 - dead) + 1.52 * dead + 0.33 * dazed,
+        0.026 * Math.cos(a) * (1 - dead) + -.78 * dead + 0.33 * dazed,
       )
-      bones[chest]!.rotation.x = 0.014 * pulse + 0.1 * graze + 0.1 * Number(run) - 0.075 * jab
+      bones[chest]!.rotation.x = 0.014 * pulse + 0.1 * graze + 0.1 * Number(run) + .11 * jab
       bones[neck]!.rotation.set(
-        0.032 * pulse + 0.59 * graze + 0.25 * Number(run) + 0.39 * load + 0.06 * jab + 0.12 * dazed,
-        0.1 * pulse - 0.2 * dead + 0.25 * jab,
-        -0.16 * jab,
+        0.032 * pulse + 0.59 * graze + 0.25 * Number(run) + 0.39 * load + .30 * jab + 0.12 * dazed,
+        0.1 * pulse + .5 * dazed - 0.01 * dead + 0.25 * jab,
+        -0.11 * jab,
       )
       bones[head]!.rotation.set(
-        0.024 * pulse + 0.39 * graze + 0.13 * Number(run) - 0.035 * jab + 0.19 * dazed,
+        0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .19 * jab - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
         0.045 * Math.cos(a) * (1 - dead),
-        -0.08 * dazed,
+        -.49 * dazed,
       )
       bones[jaw]!.rotation.x = 0.025 + graze * (0.07 + 0.063 * Math.cos(3 * a)) + 0.09 * dead
-      bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - 0.2 * dead, 0.14 * pulse + 0.28 * jab, 0)
-      bones[tip]!.rotation.set(-0.04 * pulse, 0.17 * Math.sin(a - 0.75) * (1 - dead) + 0.23 * dead, 0)
+      bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - 0.24 * dead, 0.14 * pulse + 0.28 * jab, 0)
+      bones[tip]!.rotation.set(-0.04 * pulse - .10*dead, 0.17 * Math.sin(a - 0.75) * (1 - dead) + 0.23 * dead - .44*dazed, 0)
       stance(
         bones,
         hip,
@@ -293,9 +298,8 @@ export const triceratops = specimen(
         run ? 0.59 : walk ? 0.33 : 0,
         fallen,
         0.36 * jab + 0.37 * dazed + 0.19 * graze,
-        run,
+        run, dazed,
       )
-    }
+    } }
   },
-  true,
 )

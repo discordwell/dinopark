@@ -26,7 +26,7 @@ export function animalRig() {
     bones.push(b)
     return bones.length - 1
   }
-  function add(g: T.BufferGeometry, color: string | ((v: T.Vector3) => T.Color), binding: Binding, layer = 0) {
+  function add(g: T.BufferGeometry, color: string | ((v: T.Vector3) => T.Color), binding: Binding, layer = 0, patterned = false) {
     const coords = g.getAttribute('position'),
       colors = [],
       indices = [],
@@ -41,6 +41,7 @@ export function animalRig() {
       indices.push(a, b, 0, 0)
       weights.push(1 - w, w, 0, 0)
     }
+    g.setAttribute('hideMask', new T.Float32BufferAttribute(new Float32Array(coords.count).fill(Number(patterned)), 1))
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(indices, 4))
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))

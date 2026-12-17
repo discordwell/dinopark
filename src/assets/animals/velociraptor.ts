@@ -1,29 +1,32 @@
+import { trunk } from '../kit/trunk.ts'
+import { coatPattern } from '../kit/hide.ts'
 import type { Ring } from '../kit/animal.ts'
 import { muzzle, tooth } from '../kit/jaws.ts'
-import { specimen } from '../kit/specimen.ts'
-import { countershade, ease, hideFinishes, mantleBars, placeFoot, plume, pulse, runnerLeg, spineWeights, stepTarget, tau } from '../kit/theropod.ts'
-import type { HindLegProfile } from '../kit/limbs.ts'
+import { specimen, vertebrae } from '../kit/specimen.ts'
+import { countershade, ease, hideFinishes, placeFoot, plume, pulse, runnerLeg, tau } from '../kit/theropod.ts'
+import { stepTarget, type HindLegProfile } from '../kit/limbs.ts'
 
-const lagoon = '#247f88', mantle = '#347e83', oyster = '#ddd7ab'
+const lagoon = '#247f88', mantle = '#347e83', oyster = '#a0dece'
 const darkFan: [string, string, string] = ['#275c6d', '#44969a', '#b8dccc']
 const fork: [string, string, string] = ['#829f96', '#fff1cc', '#fff5dc']
 
 export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
   { idle: 2.8, walk: 1.04, run: .53, attack: 1.12, call: 1.8, stunned: 1.1, death: 1.34 }, rig => {
-    const { joint, loft, oval, sweep } = rig
+    const { joint, oval, sweep } = rig
     const hip = joint([0, 1.08, 0]), chest = joint([0, 1.08, .33], hip)
     const neck = joint([0, 1.16, .56], chest), head = joint([0, 1.33, .83], neck)
     const jaw = joint([0, 1.315, .92], head)
     const tail = joint([0, 1.12, -.38], hip), whip = joint([0, 1.14, -.97], tail)
-    const spine = spineWeights([[-1.20, whip], [-.49, tail], [-.05, hip], [.35, chest], [.63, neck], [.88, head]])
+    const spine = vertebrae([[-1.20, whip], [-.49, tail], [-.05, hip], [.35, chest], [.63, neck], [.88, head]])
     const ribs: Ring[] = [
       [-1.61, 1.19, .006, .008], [-1.38, 1.15, .036, .048], [-1.02, 1.13, .056, .073],
       [-.67, 1.12, .088, .102], [-.41, 1.11, .145, .15], [-.18, 1.09, .209, .22],
-      [.05, 1.065, .229, .253], [.28, 1.05, .205, .244], [.46, 1.075, .174, .219],
+      [.05, 1.065, .229, .253], [.28, .987, .252, .327], [.46, 1.015, .212, .282],
       [.58, 1.16, .124, .171], [.69, 1.276, .101, .148], [.82, 1.345, .108, .132],
       [.93, 1.35, .091, .101], [.99, 1.35, .012, .035],
     ]
-    loft(ribs, spine, countershade(ribs, oyster, lagoon, mantle), { sides: 18, steps: 2 })
+    const hide = countershade(ribs, oyster, lagoon, mantle)
+    const body = trunk(rig, ribs, spine, hide, 18, 2)
     const nose: Ring[] = [
       [.80, 1.375, .045, .065], [.89, 1.38, .113, .126], [.99, 1.39, .131, .11],
       [1.09, 1.373, .096, .075], [1.22, 1.356, .072, .051], [1.32, 1.35, .062, .048], [1.36, 1.333, .004, .013],
@@ -61,12 +64,13 @@ export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
       }
       const arm = joint([s * .143, 1.10, .428], chest), wrist = joint([s * .231, .84, .507], arm)
       arms.push({ s, arm, wrist })
-      sweep([[s * .128, 1.09, .43], [s * .19, 1.01, .405], [s * .223, .92, .326],
-        [s * .23, .856, .438], [s * .23, .84, .526]], [.084, .068, .051, .04, .035], lagoon, arm)
+      body.arm(s, [.29,.54], chest, arm, [
+        [.90,.355,.222,.063,.081], [.862,.412,.236,.044,.058], [.840,.508,.232,.033,.050],
+      ], hide)
       for (let i = 0; i < 5; i++) {
         plume(rig, [s * .232, .922 - i * .018, .335 + i * .042],
-          [s * (.306 + .007 * i), .89 - .033 * i, .089 + i * .014],
-          .051, .018, arm, darkFan, .018)
+          [s * (.306 + .007 * i), .861 - .019 * i, .047 + i*i * .011],
+          .064, .017, arm, [darkFan[0],darkFan[1],fork[1]], .018)
       }
       for (let i = 0; i < 3; i++) {
         const x = .226 + i * .015, reach = .611 + i % 2 * .046
@@ -80,11 +84,12 @@ export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
         [.85, .04, .125, .165], [.67, .155, .078, .104], [.60, .193, .065, .072],
         [.536, .127, .069, .088], [.453, .016, .058, .079], [.34, -.141, .041, .05],
         [.291, -.142, .032, .038], [.16, -.081, .028, .034], [.053, -.017, .043, .041]],
-      flank: lagoon, footColor: '#9fa783', footScale: .237,
+      socket: { trunk: body, span: [-.255,.177] }, flank: hide, footColor: '#3c928e', footScale: .237,
     }
-    const legs = [-1, 1].map(s => runnerLeg(rig, hip, s, profile, 14, true))
+    const legs = [-1, 1].map(s => runnerLeg(rig, hip, s, profile, true))
     const materials = hideFinishes(.007)
-    mantleBars(materials[0]!, 1.08, '#266277', '#74bdaf')
+    body.build()
+    coatPattern(materials[0]!, 1.08, 'runner', '#266277', '#74bdaf')
     return { materials, pose(b, clip, u) {
       const p = tau * u, breath = Math.sin(p), wave = Math.cos(p)
       const run = clip === 'run', gait = run || clip === 'walk', attack = clip === 'attack'
@@ -96,30 +101,30 @@ export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
       const roll = dead + stunned, twitch = stunned * Math.sin(3 * p) ** 5
       const rest = clip === 'idle' || gait ? 1 : 0
       const pelvis = b[hip]!
-      pelvis.position.set(.034 * wave * rest + .075 * roll,
+      pelvis.position.set((run ? -.123 : gait ? .123 : .034) * wave * rest + .075 * roll,
         1.08 + .012 * breath * rest - (gait ? .066 + .04 * Math.cos(2 * p) : 0) - (run ? .10 : 0)
-        + .47 * jump - .20 * crouch - .75 * dead - .75 * stunned, .39 * jump + .037 * crouch)
-      pelvis.rotation.set(.14 * Number(run) - .21 * jump + .13 * crouch - .14 * call, .04 * breath * rest,
-        .035 * wave * rest + 1.52 * dead + .89 * stunned + .07 * twitch)
+        + .47 * jump - .20 * crouch - .75 * dead - .48 * stunned, .39 * jump + .037 * crouch)
+      pelvis.rotation.set(.24 * Number(run) - .21 * jump + .13 * crouch - .14 * call, .04 * breath * rest,
+        .035 * wave * rest + 1.52 * dead + .16 * stunned + .07 * twitch)
       b[chest]!.rotation.x = -.10 * call + .14 * jump + .02 * breath * rest
-      b[neck]!.rotation.set(-.55 * call + .11 * jump + .15 * Number(run) + -.36 * stunned, .11 * breath * rest - .38 * roll, 0)
+      b[neck]!.rotation.set(-.55 * call + .11 * jump + .15 * Number(run) + -.53 * stunned + .15 * twitch, .11 * breath * rest - .38 * roll, 0)
       b[head]!.rotation.set(-.29 * call + .08 * wave * rest + .10 * twitch, -.05 * wave * rest + .12 * twitch, -.09 * dead - .62 * stunned)
       b[jaw]!.rotation.x = .035 + .68 * jump + .83 * call + .17 * Number(run) + .22 * roll + .1 * twitch
       b[tail]!.rotation.set(-pelvis.rotation.x * .8 - .07 * call, .12 * breath * rest + .05 * dead + .102 * stunned, 0)
-      b[whip]!.rotation.set(.034 * wave * rest + .16 * jump, .16 * Math.sin(p - .6) * rest + .072 * dead + .106 * stunned + .035 * twitch, 0)
+      b[whip]!.rotation.set((run ? -.123 : gait ? .123 : .034) * wave * rest + .16 * jump, .16 * Math.sin(p - .6) * rest + .072 * dead + .106 * stunned + .035 * twitch, 0)
       for (const { s, arm, wrist } of arms) {
         b[arm]!.rotation.set(-.20 - .91 * jump + .32 * Number(run) + .18 * s * breath * Number(gait),
-          s * .21 * jump, s * (.12 + .76 * jump + .22 * call + .32 * roll) + (s < 0 ? 1.12 * roll + .055 * stunned : 0))
+          s * .21 * jump, s * (.12 + .76 * jump + .22 * call + .32 * roll) + (s < 0 ? 1.12 * dead + .055 * stunned : 0))
         b[wrist]!.rotation.x = .16 - .40 * jump + .22 * roll
       }
       for (const leg of legs) {
-        const s = leg.s, step = stepTarget(u + (s < 0 ? .5 : 0) + (run ? .07 : .20), run ? .42 : .62,
-          run ? 1.02 : .52, run ? .38 : .18)
+        const s = leg.s, step = stepTarget(u + (s < 0 ? .5 : 0) + (run ? .54 : .24), run ? .42 : .62,
+          run ? 1.02 : .86, run ? .69 : .34)
         const lift = gait ? step.lift : 0
-        placeFoot(b, hip, leg, s * (.174 + .11 * jump) * (1 - roll) + (.63 + s * .14) * roll,
-          .045 + lift + (.91 + s * .08) * jump + (s > 0 ? .06 : .01) * roll + .034 * Math.max(0, twitch * s),
-          (gait ? step.z : s * .088) + (1.08 + s * .12) * jump + s * .32 * roll,
-          .45 * lift - .69 * jump - .22 * roll, .6 * lift - 1.15 * jump - .77 * roll)
+        placeFoot(b, hip, leg, s * (.174 + .11 * jump) * (1 - roll) + (.48 + s * .16) * dead + s * .205 * stunned,
+          .045 + lift + (.91 + s * .08) * jump + .002 * dead + .034 * Math.max(0, twitch * s),
+          (gait ? step.z : s * .088) + (1.08 + s * .12) * jump + s * .47 * dead - (.18 + .07*s) * stunned,
+          .45 * lift - .69 * jump, -1.19 * lift - 1.15 * jump - .66 * dead - .93 * stunned)
       }
     } }
   })

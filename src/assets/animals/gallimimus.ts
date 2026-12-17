@@ -1,12 +1,15 @@
+import { trunk } from '../kit/trunk.ts'
+import { coatPattern } from '../kit/hide.ts'
 import * as T from 'three'
+import { scaleHide } from '../kit/theropod.ts'
 import type { HindLegProfile } from '../kit/limbs.ts'
-import { hindLeg, plantLeg } from '../kit/limbs.ts'
+import { hindLeg, plantLeg, stepTarget } from '../kit/limbs.ts'
 import { smooth, specimen, tau, vertebrae } from '../kit/specimen.ts'
 
 export const gallimimus = specimen(
   'animal.gallimimus',
   [1.05, 3.27, 5.06],
-  { idle: 3.2, graze: 3.75, walk: 1.34, run: 0.58, death: 1.7 },
+  { idle: 3.2, graze: 3.75, walk: 1.34, run: 0.58, stunned: 1.8, death: 1.7 },
   (rig) => {
     const { joint, loft, sweep, oval } = rig
     const hip = joint([0, 1.9, 0]),
@@ -26,20 +29,17 @@ export const gallimimus = specimen(
       [1.31, nape],
       [1.64, head],
     ])
-    const light = new T.Color('#f2d9a4'),
-      gold = new T.Color('#d7a044'),
-      blue = new T.Color('#3763a7')
-    const buff = new T.Color('#ffde98'),
-      ochre = new T.Color('#a97d48')
+    const light = new T.Color('#ffc075'),
+      gold = new T.Color('#eda33b')
+    const ochre = new T.Color('#a97d48')
     const coat = (p: T.Vector3) => {
       const neckHeight = smooth((p.z - 0.87) / 0.7)
       const level = p.y - neckHeight * 0.77
       const field = light.clone().lerp(gold, smooth((level - 1.6) / 0.46))
       field.lerp(ochre, 0.53 * smooth((-p.z - 0.38) / 0.5) * smooth((Math.cos(11 * p.z - 4 * p.y) - 0.04) / 0.81))
-      const mantle = Math.abs((p.z - 0.43 + 0.16 * Math.abs(p.x)) / 0.57) + Math.max(0, 2.09 - p.y) * 2.65
-      return field.lerp(buff, smooth((1.25 - mantle) / 0.23)).lerp(blue, smooth((1.01 - mantle) / 0.245))
+      return field
     }
-    loft(
+    const body = trunk(rig,
       [
         [-2.64, 2.12, 0.007, 0.008],
         [-2.03, 2.07, 0.074, 0.065],
@@ -61,7 +61,7 @@ export const gallimimus = specimen(
       ],
       spine,
       coat,
-      { sides: 16, steps: 2 },
+      16, 1,
     )
     loft(
       [
@@ -104,28 +104,18 @@ export const gallimimus = specimen(
     )
     const arms: number[] = []
     for (const s of [-1, 1]) {
-      oval([s * 0.177, 3.134, 1.79], [0.041, 0.075, 0.083], '#48434b', head, [0.16, 0, 0], 0, 7)
-      oval([s * 0.207, 3.14, 1.797], [0.021, 0.043, 0.049], '#e9ba6d', head, [0, 0, 0], 0, 6)
-      oval([s * 0.223, 3.143, 1.807], [0.009, 0.031, 0.026], '#303743', head, [0, 0, 0], 0, 6)
+      oval([s * 0.171, 3.134, 1.79], [0.035, 0.045, 0.064], '#48434b', head, [0.16, 0, 0], 0, 7)
+      oval([s * 0.194, 3.14, 1.797], [0.014, 0.028, 0.037], '#b87b36', head, [0, 0, 0], 0, 6)
+      oval([s * 0.206, 3.143, 1.807], [0.005, 0.021, 0.016], '#303743', head, [0, 0, 0], 0, 6)
       oval([s * 0.146, 3.082, 2.025], [0.011, 0.02, 0.03], '#65544d', head, [0, 0, 0], 0, 5)
+      sweep([[s*.143,3.168,1.67],[s*.19,3.179,1.765],[s*.19,3.162,1.82],[s*.156,3.13,1.9]],
+        [.016,.039,.032,.009], '#ac7237',head)
       const shoulder = joint([s * 0.29, 2.07, 0.65], chest)
       arms.push(shoulder)
-      sweep(
-        [
-          [s * 0.26, 2.08, 0.68],
-          [s * 0.35, 1.96, 0.59],
-          [s * 0.43, 1.73, 0.39],
-          [s * 0.445, 1.65, 0.48],
-          [s * 0.445, 1.58, 0.72],
-          [s * 0.42, 1.53, 0.86],
-        ],
-        [0.113, 0.112, 0.074, 0.068, 0.052, 0.039],
-        (p) => buff.clone().lerp(blue, smooth((p.y - 1.66) / 0.25)),
-        shoulder,
-        1,
-        0,
-        7,
-      )
+      body.arm(s, [.45,.86], chest, shoulder, [
+        [1.77,.425,.421,.124,.162], [1.69,.427,.447,.09,.11],
+        [1.625,.542,.45,.085,.132], [1.56,.74,.436,.061,.106], [1.53,.85,.42,.042,.054],
+      ], coat)
       for (const f of [-1, 0, 1]) {
         const spread = f * 0.042
         sweep(
@@ -151,8 +141,8 @@ export const gallimimus = specimen(
         [0.6, -0.19],
         [0.12, 0.015],
       ],
-      flank: coat,
-      footColor: '#b69771',
+      socket: {trunk: body, span: [-.50,.31]}, flank: coat,
+      footColor: '#b96e36',
       footScale: 0.47,
       lowDetail: true,
       rings: [
@@ -173,7 +163,10 @@ export const gallimimus = specimen(
     }
     const legs = [-1, 1].map((s) => hindLeg(rig, hip, s, profile))
     const target = new T.Vector3()
-    return (bones, clip, u) => {
+    body.build()
+    const material = scaleHide(.012)
+    coatPattern(material, 1.9, 'saddle', '#2447a1', '#ffe9a1')
+    return {materials: [material], pose(bones, clip, u) {
       const a = u * tau,
         walking = clip === 'walk',
         running = clip === 'run',
@@ -181,42 +174,41 @@ export const gallimimus = specimen(
       const run = Number(running),
         graze = Number(clip === 'graze'),
         dead = clip === 'death' ? smooth((u - 0.04) / 0.44) : 0
+      const dazed = Number(clip === 'stunned')
       const wave = Math.sin(a) * (1 - dead),
         rock = Math.cos(a) * (1 - dead)
       bones[hip]!.position.set(
-        0.055 * rock + 0.13 * dead,
-        1.9 + 0.021 * wave + Number(gait) * (-0.09 + 0.082 * Math.cos(2 * a)) - 0.2 * run - 0.3 * graze - 1.395 * dead,
+        (running ? -.19 : walking ? .19 : .055) * rock + 0.13 * dead,
+        1.9 + 0.021 * wave + Number(gait) * (-0.09 + 0.082 * Math.cos(2 * a)) - 0.2 * run - 0.3 * graze - 1.32 * dead - .84*dazed,
         0,
       )
-      bones[hip]!.rotation.set(0.1 * Number(gait) + 0.19 * run + 0.24 * graze, 0.022 * wave, 0.035 * rock + 1.7 * dead)
+      bones[hip]!.rotation.set(0.1 * Number(gait) + 0.19 * run + 0.24 * graze, 0.022 * wave, 0.035 * rock + 1.47 * dead + .23*dazed)
       bones[chest]!.rotation.x = 0.023 * wave + 0.13 * run + 0.11 * graze
-      bones[neck]!.rotation.set(-0.065 * rock + 0.57 * run + 1.04 * graze, 0.12 * wave - 0.025 * dead, 0)
+      bones[neck]!.rotation.set(-0.065 * rock + 0.57 * run + 1.04 * graze + .48*dazed, .44*dazed + 0.12 * wave - 0.025 * dead, 0)
       bones[nape]!.rotation.set(0.055 * wave - 0.14 * run + 0.27 * graze, 0.09 * rock - 0.14 * dead, 0)
-      bones[head]!.rotation.set(0.041 * rock - 0.58 * run + 0.18 * graze, 0.18 * wave + 0.13 * rock, -0.06 * wave)
+      bones[head]!.rotation.set(0.041 * rock - 0.58 * run + 0.18 * graze, 0.18 * wave + 0.13 * rock, -0.06 * wave + (.25+.13*wave)*dazed)
       bones[jaw]!.rotation.x = 0.008 + graze * (0.085 + 0.074 * Math.cos(3 * a)) + 0.075 * run + 0.08 * dead
       bones[tail]!.rotation.set(-bones[hip]!.rotation.x - 0.041 * rock + 0.085 * dead, 0.12 * wave + 0.105 * dead, 0)
       bones[tip]!.rotation.set(0.041 * wave, 0.13 * Math.sin(a - 0.76) * (1 - dead) + 0.11 * dead, 0)
       for (const [i, b] of arms.entries()) {
         const s = i === 0 ? -1 : 1
         bones[b]!.rotation.set(
-          -0.12 + 0.24 * s * rock * Number(gait) + 0.77 * run + 0.35 * graze,
+          -0.12 + 0.24 * s * rock * Number(gait) - .89 * run + 0.35 * graze,
           s * (0.05 + 0.17 * run),
-          s * (0.11 + 0.7 * run + 0.31 * graze - 0.58 * dead),
+          s * (0.11 + .07 * run + 0.31 * graze - 0.58 * dead),
         )
       }
       for (const leg of legs) {
-        const step = (u + (leg.s < 0 ? 0.5 : 0) + (running ? 0.032 : 0.092)) % 1
-        const support = running ? 0.42 : 0.62,
-          swing = Math.max(0, (step - support) / (1 - support))
-        const travel = step < support ? 0.5 - step / support : smooth(swing) - 0.5
-        const lift = gait ? Math.sin(Math.PI * swing) * (running ? 0.89 : 0.45) : 0
+        const step = stepTarget(u + (leg.s < 0 ? .5 : 0) + (running ? .54 : .24),
+          running ? .42 : .62, running ? 2.76 : 1.66, running ? .89 : .45)
+        const lift = gait ? step.lift : 0
         target.set(
           leg.s * 0.276 * (1 - dead) + (0.91 + leg.s * 0.17) * dead,
-          0.108 + lift + 0.03 * dead,
-          (gait ? travel * (running ? 2.76 : 1.66) : leg.s * 0.233) + leg.s * 0.39 * dead,
+          0.095 + lift,
+          (gait ? step.z : leg.s * 0.233) + leg.s * .82 * dead - .33*dazed,
         )
-        plantLeg({ bones }, hip, leg, target, 0.3 * lift - 0.22 * dead, 0.35 * lift - 0.41 * dead)
+        plantLeg({ bones }, hip, leg, target, .3 * lift, -.62 * lift - .55 * dead - .47*dazed)
       }
-    }
+    } }
   },
 )
