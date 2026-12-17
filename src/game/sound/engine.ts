@@ -3,7 +3,7 @@
  * limiter), where each cue is heard from, which beds and tune play for the scene, and the cut between
  * the halves. The live player (sound.ts) and the offline renderer (src/soundpage) drive the same engine.
  */
-import type { SoundCue, SoundName } from '../../contract/view.ts'
+import type { SoundCue } from '../../contract/view.ts'
 import { MIX, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
@@ -152,11 +152,13 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const hearing: Hearing = { place: (at, volume) => place({ sound: 'animal.call', at: at && { x: at.x, y: 0, z: at.z }, volume }).node, reverb }
 
   let mode: Mode = 'none'
+  let lastDay: Extract<SoundScene, { kind: 'day' }> | null = null
   let tune: Tune | null = null
   let day: Bed | null = null
   let night: Bed | null = null
   let room: Bed | null = null
-  const lastStarted = new Map<SoundName, number>()
+  /** When each sound last started, by name and, for a placed one, the metre it came from. */
+  const lastStarted = new Map<string, number>()
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity
   let lastSprint = -Infinity
@@ -177,7 +179,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
 
   function effort(now: number): number {
     const B = VOICES.breath
-    if (now - lastSprint < 0.6) return Math.min(1, (now - sprintSince) / B.buildSeconds)
+    if (lastSprint === -Infinity) return 0
+    if (now - lastSprint < B.gapSeconds) return Math.max(0, Math.min(1, (now - sprintSince) / B.buildSeconds))
     const built = Math.min(1, (lastSprint - sprintSince) / B.buildSeconds)
     return Math.max(0, built * (1 - (now - lastSprint) / B.easeSeconds))
   }
@@ -188,6 +191,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const until = now + MIX.aheadSeconds
       switch (scene.kind) {
         case 'hold':
+          // The dome's first second: the day plays on as it was, mid-phrase, until the claw.
+          if (mode === 'day' && lastDay) {
+            day?.update(lastDay, now, until)
+            tune?.play(lastDay.growth, until)
+          }
           break
         case 'day':
           if (mode !== 'day') {
@@ -199,6 +207,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             space('day', now)
             mode = 'day'
           }
+          lastDay = scene
           day?.update(scene, now, until)
           tune?.play(scene.growth, until)
           break
@@ -227,6 +236,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'quiet':
           if (scene.space) space(scene.space, now)
+          if (scene.surface) surface = scene.surface
           if (mode !== 'quiet') {
             cutDay(now)
             night?.stop(now, false)
@@ -251,15 +261,18 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     },
     cue(cue, scene, heardBy, now) {
       listener = heardBy ?? listener
-      if (now - (lastStarted.get(cue.sound) ?? -Infinity) < MIX.repeatSeconds) return null
-      lastStarted.set(cue.sound, now)
+      // The same sound from the same place is not started twice at once (your footsteps arrive every
+      // tick); four animals hissing at once from four places are four hisses.
+      const key = cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound
+      if (now - (lastStarted.get(key) ?? -Infinity) < MIX.repeatSeconds) return null
+      lastStarted.set(key, now)
       const { node, heard } = place(cue)
       const s: Strike = { ctx, out: node, t: now, rng }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint')
       if (own) {
         const sprint = cue.sound === 'step.sprint'
         if (sprint) {
-          if (now - lastSprint > 0.6) sprintSince = now
+          if (now - lastSprint > VOICES.breath.gapSeconds) sprintSince = now
           lastSprint = now
         }
         stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint)

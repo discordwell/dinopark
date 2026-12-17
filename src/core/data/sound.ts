@@ -110,7 +110,7 @@ export const VOICES = {
    */
   hiss: { level: 0.27, seconds: 1.15, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
-  chitter: { level: 0.95, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
+  chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /** R50: a footfall of something very large, felt more than heard: a falling sub thump and the ground's crunch. */
   step: { level: 0.62, seconds: 0.6, hz: 52, toHz: 26, crunchHz: 320, crunch: 0.35, crunchSeconds: 0.12 },
   /** A big animal's charge: a rising rumble of feet coming fast, with the breath on top. */
@@ -126,8 +126,8 @@ export const VOICES = {
   door: { level: 0.21, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, clank: 0.3, clankHz: 2100 },
   /** Your feet: on paving a heel click and a scuff, on grass a soft swish; sprinting harder and shorter. */
   steps: {
-    paving: { level: 0.55, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 110, heel: 0.5, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
-    grass: { level: 0.5, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
+    paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 110, heel: 0.5, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
+    grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
     sprint: { gain: 1.35, shorter: 0.7 },
     /** The pitch and loudness of each step differ by up to this share, so a walk is not a metronome. */
     jitter: 0.12,
@@ -136,7 +136,7 @@ export const VOICES = {
    * "you are not a disembodied mind you are a monkey": your own breath while you sprint, in and out
    * through the mouth, building over the first `buildSeconds` and dying away over `easeSeconds` after.
    */
-  breath: { level: 0.5, cycleSeconds: 0.95, inShare: 0.42, formants: [620, 1250, 2600], formantQ: 3.5, buildSeconds: 4, easeSeconds: 3, fastest: 0.62 },
+  breath: { level: 0.25, cycleSeconds: 0.95, inShare: 0.42, formants: [620, 1250, 2600], formantQ: 3.5, buildSeconds: 4, easeSeconds: 3, fastest: 0.62, gapSeconds: 0.6 },
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
   /** A member dying: a cry that breaks and falls. */
@@ -154,7 +154,7 @@ export const VOICES = {
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4 },
   refill: { level: 0.7, rattles: 9, everySeconds: 0.045, hz: 3200 },
   /** The radio: a squelch, then a voice too garbled to make out. */
-  radio: { level: 0.75, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140 },
+  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140 },
   rollCall: { seconds: 1.1, beepHz: 1750, beepSeconds: 0.09 },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */
   strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
@@ -167,7 +167,7 @@ export const DAY_CUES = {
   /** A soft click (a part taken up, a removal). */
   click: { level: 0.5, hz: 2900, seconds: 0.012, body: 700 },
   /** Something built: a click, then a satisfying set-down, a soft wooden thump with a little settle. */
-  place: { level: 0.42, clickHz: 2600, thumpHz: 140, toHz: 90, thumpSeconds: 0.18, knockHz: 520, knockSeconds: 0.08, settle: [0.07, 0.13], settleHz: 1900 },
+  place: { level: 0.3, clickHz: 2600, thumpHz: 140, toHz: 90, thumpSeconds: 0.18, knockHz: 520, knockSeconds: 0.08, settle: [0.07, 0.13], settleHz: 1900 },
   /** A refusal that is not harsh: two soft low wood taps, the second lower. */
   refuse: { level: 0.13, hz: [392, 330], gapSeconds: 0.09, seconds: 0.11 },
   /** A till on income: the drawer's bell and a coin. */
@@ -192,7 +192,9 @@ export const DAY_BED = {
   /** Bird calls: each song is a few sine sweeps; this many a second on average, from anywhere left to right. */
   birds: { perSecond: 0.55, gain: 0.11, songs: 5, lowHz: 2200, highHz: 5600, farGain: 0.4 },
   /** The crowd's murmur: its gain reaches `gain` at `fullGuests` on the walk, as the square root. */
-  crowd: { gain: 0.45, fullGuests: 120, mouths: 6, formants: [520, 1100, 2300], formantQ: 2.2, syllableHz: [2.5, 5.5], laughsPerSecond: 0.06 },
+  crowd: { gain: 0.45, fullGuests: 120, mouths: 6, formants: [520, 1100, 2300], formantQ: 2.2, syllableHz: [2.5, 5.5], laughsPerSecond: 0.12 },
+  /** A guest laughing or a child squealing over the murmur: a few voiced bursts, at the crowd's share of `laughsPerSecond`. */
+  laugh: { gain: 0.06, hz: [190, 420], bursts: [2, 5], burstSeconds: 0.09, gapSeconds: 0.07, formants: [800, 1400, 2700], childShare: 0.35, childUp: 1.9 },
   /** An animal's far call from a pen now and then: one every this many seconds, at this gain, heard through the air. */
   calls: { everySeconds: [18, 45], gain: 0.22, lowpassHz: 2600, wet: 0.6 },
 } as const
@@ -207,7 +209,8 @@ export const NIGHT_BED = {
   floor: { gain: 0.05, hz: 70 },
   wind: { gain: 0.14, lowHz: 160, highHz: 520, gustSeconds: [5, 14], least: 0.2, whistleHz: [620, 980], whistleQ: 14, whistle: 0.12 },
   /** Crickets: each sings trains of short chirps at its own place and pitch. */
-  insects: { gain: 0.07, crickets: 5, hz: [4100, 4900], pulses: [3, 4], pulseSeconds: 0.016, pulseGap: 0.034, trainSeconds: [0.55, 1.3], hushMetres: 26, hushSeconds: 0.8, backSeconds: 7 },
+  /** Each cricket sings for `singSeconds` and rests for `restSeconds`, so the chorus thins and swells instead of droning. */
+  insects: { gain: 0.05, crickets: 6, hz: [4100, 4900], pulses: [3, 4], pulseSeconds: 0.016, pulseGap: 0.034, trainSeconds: [0.55, 1.3], singSeconds: [6, 18], restSeconds: [4, 16], hushMetres: 26, hushSeconds: 0.8, backSeconds: 7 },
   /** The visitor center's tannoy running down, and a turnstile ticking: each heard once a night, when you come within `metres`. */
   tannoy: { metres: 45, volume: 0.8, sag: 0.16, slower: 1.6, crackle: 0.4 },
   turnstile: { metres: 30, volume: 0.6, ticks: 9, everySeconds: [0.25, 0.6], hz: 1800 },

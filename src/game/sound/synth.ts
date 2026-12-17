@@ -60,7 +60,10 @@ export function osc(s: Strike, type: OscillatorType, hz: number, t: number, seco
 
 export const filter = (ctx: BaseAudioContext, type: BiquadFilterType, hz: number, Q = 0.707): BiquadFilterNode => new BiquadFilterNode(ctx, { type, frequency: hz, Q })
 
-export const gain = (ctx: BaseAudioContext, value = 0): GainNode => new GainNode(ctx, { gain: value })
+export const gain = (ctx: BaseAudioContext, value: number): GainNode => new GainNode(ctx, { gain: value })
+
+/** A gain at silence, for an envelope (strike, swell) to shape: it passes nothing until shaped. */
+export const envelope = (ctx: BaseAudioContext): GainNode => new GainNode(ctx, { gain: 0 })
 
 /**
  * An envelope on a gain: up to `peak` in `attack`, then down exponentially to silence by `seconds`
@@ -120,7 +123,8 @@ export function parallel(from: AudioNode, into: readonly AudioNode[], out: Audio
  */
 export function formantVoice(s: Strike, hz: number, formants: readonly number[], Q: number, t: number, seconds: number, type: OscillatorType = 'sawtooth'): { readonly source: OscillatorNode; readonly level: GainNode } {
   const source = osc(s, type, hz, t, seconds)
-  const level = gain(s.ctx)
+  // Silent until the caller shapes `level` with an envelope.
+  const level = envelope(s.ctx)
   formants.forEach((f, i) => source.connect(filter(s.ctx, 'bandpass', f, Q)).connect(gain(s.ctx, 1 / (i + 1))).connect(level))
   level.connect(s.out)
   return { source, level }

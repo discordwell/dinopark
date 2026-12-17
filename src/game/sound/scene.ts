@@ -41,7 +41,7 @@ export type SoundScene =
       readonly visitorCenter: Vec2 | null
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
-  | { readonly kind: 'quiet'; readonly space?: 'day' | 'room' | 'night'; readonly animals?: readonly HeardAnimal[] }
+  | { readonly kind: 'quiet'; readonly space?: 'day' | 'room' | 'night'; readonly animals?: readonly HeardAnimal[]; readonly surface?: 'paving' | 'grass' }
 
 const PAVED = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
 const HUNTERS: ReadonlySet<string> = new Set(HUNTER_SIGHT.hunters)

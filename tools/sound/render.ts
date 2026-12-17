@@ -28,7 +28,7 @@ const out = resolve(option('out', join(root, '.audit/sound')))
 const rate = Number(option('rate', '44100'))
 const seed = Number(option('seed', '1'))
 const step = Number(option('step', '1'))
-const [what, ...names] = args
+const [what, ...names] = args.filter((a) => !a.startsWith('--'))
 mkdirSync(out, { recursive: true })
 
 type Job = { readonly name: string; readonly spec: Omit<RenderSpec, 'sampleRate' | 'seed'> }
@@ -62,6 +62,17 @@ try {
     writeFileSync(`${file}.json`, JSON.stringify(m, null, 1))
     console.log(meterLine(job.name, m))
     if (what !== 'samples') console.log(`  loudness every ${m.stepSeconds}s: ${m.momentary.map((x) => x.toFixed(0)).join(' ')}`)
+    // Each cue in its place: its loudest 400 ms in the second after it starts, and which side, against the second before.
+    const timeline = 'timeline' in job.spec && job.spec.timeline ? job.spec.timeline : null
+    if (timeline && args.includes('--cues')) {
+      const cut = (a: number, b: number) => floats.map((ch) => ch.subarray(Math.max(0, Math.round(a * rate)), Math.min(ch.length, Math.round(b * rate))))
+      for (const { t, cue } of timeline.cues) {
+        if (cue.sound.startsWith('step.') && cue.at === null) continue
+        const after = meter(cut(t, t + 1.2), rate)
+        const before = meter(cut(t - 1, t), rate)
+        console.log(`  ${t.toFixed(2).padStart(6)}s ${cue.sound.padEnd(15)} vol ${cue.volume.toFixed(2)} ${cue.at ? 'placed' : 'unplaced'}  max ${after.maxMomentary.toFixed(1)} LUFS (before ${before.maxMomentary.toFixed(1)})  side ${after.sideDb.toFixed(1)} dB`)
+      }
+    }
   }
 } finally {
   await browser.close()

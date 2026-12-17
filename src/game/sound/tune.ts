@@ -7,7 +7,7 @@
  */
 import { MIX, TUNE } from '../../core/data/sound.ts'
 import { struck } from './voices.ts'
-import { filter, gain, noise, osc, pick, type Strike, strike } from './synth.ts'
+import { filter, envelope, gain, noise, osc, pick, type Strike, strike } from './synth.ts'
 
 type Rhythm = readonly (readonly [number, number])[]
 
@@ -102,7 +102,7 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
     const m = TUNE.marimba
     struck({ ...s, t }, hz, m.partials.map(([r, g, sec]) => [r, g, sec * (hz < 300 ? 1.5 : 1)] as const), m.gain * velocity)
     const n = noise(s, t, 0.01)
-    const e = gain(ctx)
+    const e = envelope(ctx)
     strike(e.gain, t, m.tick * velocity, 0.0005, 0.01)
     n.connect(filter(ctx, 'bandpass', m.tickHz, 2)).connect(e).connect(bus)
   }
@@ -112,14 +112,14 @@ export function createTune(ctx: BaseAudioContext, out: AudioNode, rng: () => num
   const bass = (hz: number, t: number, velocity: number): void => {
     const b = TUNE.bass
     const o = osc(s, 'triangle', hz, t, b.seconds)
-    const e = gain(ctx)
+    const e = envelope(ctx)
     strike(e.gain, t, b.gain * velocity, 0.006, b.seconds)
     o.connect(filter(ctx, 'lowpass', b.lowpassHz)).connect(e).connect(bus)
   }
   const shaker = (t: number, velocity: number): void => {
     const sh = TUNE.shaker
     const n = noise(s, t, sh.seconds)
-    const e = gain(ctx)
+    const e = envelope(ctx)
     strike(e.gain, t, sh.gain * velocity, 0.004, sh.seconds)
     n.connect(filter(ctx, 'highpass', sh.hz)).connect(e).connect(bus)
   }

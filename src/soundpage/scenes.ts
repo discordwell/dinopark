@@ -25,6 +25,8 @@ export interface Sample {
   readonly cue: SoundCue
   readonly kind: AnimalKind | null
   readonly seconds: number
+  /** For your own steps: what you walk on. */
+  readonly surface?: 'paving' | 'grass'
 }
 
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die']
@@ -42,7 +44,7 @@ export const SAMPLES: readonly Sample[] = [
   { name: 'animal.hiss:behind-8m', cue: cue('animal.hiss', v3(0, 8), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:right-30m', cue: cue('animal.hiss', v3(30, -5), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'relay.on:at-8m', cue: cue('relay.on', v3(3, -7), 2.5), kind: null, seconds: 5 },
-  { name: 'player.die:1', cue: cue('player.die'), kind: null, seconds: 3 },
+  ...(['paving', 'grass'] as const).flatMap((surface) => (['step.walk', 'step.sprint'] as const).map((sound) => ({ name: `${sound}:${surface}`, cue: cue(sound, null, 0.4), kind: null, seconds: 1.5, surface }))),
   ...OTHER_CUES.map((sound) => ({ name: sound, cue: cue(sound), kind: null, seconds: sound.startsWith('flare') || sound === 'relay.on' || sound === 'sting.ending' ? 5 : 3 })),
 ]
 
@@ -51,7 +53,7 @@ export function sampleTimeline(sample: Sample): Timeline {
   const day = sample.cue.sound.startsWith('ui.') || sample.cue.sound.startsWith('park.')
   const animals = sample.kind && sample.cue.at ? [beast(sample.cue.at.x, sample.cue.at.z, sample.kind)] : []
   // Silence around it: no bed, only the space it is heard in.
-  const scene: SoundScene = { kind: 'quiet', space: day ? 'day' : 'night', animals }
+  const scene: SoundScene = { kind: 'quiet', space: day ? 'day' : 'night', animals, ...(sample.surface ? { surface: sample.surface } : {}) }
   return { seconds: sample.seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: sample.cue }] }
 }
 
@@ -150,6 +152,15 @@ export const SCENES: Readonly<Record<string, () => Timeline>> = {
     }
     return { seconds: 60, slices, cues: steps(0.5, 50, 0.55) }
   },
+  /** Sprinting: on the paving, onto the grass, then stopping to stand; your breath builds and eases. */
+  sprint: () => ({
+    seconds: 20,
+    slices: [
+      { t: 0, scene: nightScene({ x: 0, z: 0 }, 'paving', []), listener: EAR },
+      { t: 6, scene: nightScene({ x: 0, z: 0 }, 'grass', []), listener: EAR },
+    ],
+    cues: steps(0.3, 11, 0.31, 'step.sprint', 0.4),
+  }),
   /** A death with its warning: a raptor sees you; hisses on the left, again and nearer; the call; the pack; you. */
   death: () => {
     const raptor = (z: number, x: number) => beast(x, z, 'velociraptor')

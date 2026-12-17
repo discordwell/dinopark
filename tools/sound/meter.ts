@@ -21,6 +21,8 @@ export interface Meter {
   readonly sounding: number
   /** Right minus left, dB (positive: on the right). */
   readonly sideDb: number
+  /** How rough it is: the share of its loudness that flutters at 20 to 80 Hz (a rasp, a rattle, a growl), 0 smooth. */
+  readonly roughness: number
 }
 
 const db = (x: number): number => (x > 0 ? 10 * Math.log10(x) : -Infinity)
@@ -128,6 +130,24 @@ export function meter(channels: readonly Float32Array[], rate: number, stepSecon
     return s / n
   }
   const sideDb = channels.length > 1 ? db(rms(channels[1]!)) - db(rms(channels[0]!)) : 0
+  // Roughness: the loudness envelope in 1 ms steps, its flutter at about 40 Hz over its level, where it sounds.
+  const ms = Math.round(rate / 1000)
+  const fine = new Float32Array(Math.floor(n / ms))
+  for (let k = 0; k < fine.length; k++) {
+    let e = 0
+    for (let i = k * ms; i < (k + 1) * ms; i++) e += mid[i]! * mid[i]!
+    fine[k] = Math.sqrt(e / ms)
+  }
+  const finePeak = Math.max(...fine)
+  const flutter = bandPass(fine, 1000, 40, 0.6)
+  let [fl, lv, count] = [0, 0, 0]
+  for (let k = 0; k < fine.length; k++) {
+    if (fine[k]! < finePeak / 30) continue
+    fl += flutter[k]! * flutter[k]!
+    lv += fine[k]!
+    count++
+  }
+  const roughness = count ? Math.sqrt(fl / count) / (lv / count) : 0
   return {
     seconds: n / rate,
     peakDb: 20 * Math.log10(Math.max(peak, 1e-9)),
@@ -140,6 +160,7 @@ export function meter(channels: readonly Float32Array[], rate: number, stepSecon
     attack: first >= 0 && near >= 0 ? ((near - first) * step) / rate : 0,
     sounding: first >= 0 ? ((last - first + 1) * step) / rate : 0,
     sideDb,
+    roughness: Math.round(roughness * 100) / 100,
   }
 }
 
@@ -148,7 +169,7 @@ export function meterLine(name: string, m: Meter): string {
   const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '-inf')
   const band = m.bands.reduce((best, b) => (b[1] > best[1] ? b : best), m.bands[0] ?? [0, 0])
   const sides = m.sideDb > 3 ? 'right' : m.sideDb < -3 ? 'left' : 'centre'
-  return `${name.padEnd(30)} len ${f(m.sounding, 2)}s  peak ${f(m.peakDb)} dBFS  ${f(m.lufs)} LUFS  max ${f(m.maxMomentary)}  attack ${(m.attack * 1000).toFixed(0)} ms  band ${band[0]} Hz  side ${f(m.sideDb)} dB (${sides})${m.clipped ? `  CLIPPED ${m.clipped}` : ''}`
+  return `${name.padEnd(30)} len ${f(m.sounding, 2)}s  peak ${f(m.peakDb)} dBFS  ${f(m.lufs)} LUFS  max ${f(m.maxMomentary)}  attack ${(m.attack * 1000).toFixed(0)} ms  band ${band[0]} Hz  side ${f(m.sideDb)} dB (${sides})  rough ${m.roughness.toFixed(2)}${m.clipped ? `  CLIPPED ${m.clipped}` : ''}`
 }
 
 /** A 16-bit stereo WAV file of `channels`. */

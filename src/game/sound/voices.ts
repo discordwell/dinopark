@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { CALLS, DAY_CUES, KINDS, VOICES } from '../../core/data/sound.ts'
-import { between, filter, formantVoice, gain, noise, osc, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
+import { between, filter, formantVoice, envelope, gain, noise, osc, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
 export type AnimalKind = keyof typeof KINDS
@@ -35,7 +35,7 @@ function compy(s: Strike, angry: boolean): void {
     mod.connect(depth).connect(carrier.frequency)
     carrier.frequency.setValueAtTime(hz, t)
     carrier.frequency.exponentialRampToValueAtTime(hz * (i % 2 ? 0.75 : 1.3), t + c.seconds)
-    const env = gain(s.ctx)
+    const env = envelope(s.ctx)
     strike(env.gain, t, 1, 0.004, c.seconds)
     carrier.connect(env).connect(s.out)
   }
@@ -51,7 +51,7 @@ function gallimimus(s: Strike, angry: boolean): void {
     source.frequency.linearRampToValueAtTime(hz - c.dropHz, t + c.seconds)
     strike(level.gain, t, 1, 0.015, c.seconds)
     const breath = noise(s, t, c.seconds)
-    const be = gain(s.ctx)
+    const be = envelope(s.ctx)
     strike(be.gain, t, c.breath, 0.01, c.seconds)
     breath.connect(filter(s.ctx, 'bandpass', c.formantHz, 1.5)).connect(be).connect(s.out)
   }
@@ -78,14 +78,14 @@ function dilophosaurus(s: Strike, angry: boolean): void {
   vibrato(s, hoot, c.vibratoHz, c.vibratoCents, c.hootSeconds)
   hoot.frequency.setValueAtTime(c.hz * 0.9, s.t)
   hoot.frequency.linearRampToValueAtTime(c.hz, s.t + c.hootSeconds * 0.4)
-  const he = gain(s.ctx)
+  const he = envelope(s.ctx)
   swell(he.gain, s.t, 0.9, 0.08, c.hootSeconds, 0.2)
   hoot.connect(filter(s.ctx, 'lowpass', c.hz * 4)).connect(he).connect(s.out)
   // The frill's rattle, harder when it means it.
   const t = s.t + c.hootSeconds * 0.8
   const rattle = noise(s, t, c.rattleSeconds)
   const r = tremolo({ ...s, t }, c.rattleHz, 1, c.rattleSeconds, 'square')
-  const re = gain(s.ctx)
+  const re = envelope(s.ctx)
   swell(re.gain, t, c.rattleGain * (angry ? 1.5 : 1), 0.05, c.rattleSeconds, 0.1)
   rattle.connect(filter(s.ctx, 'bandpass', c.rattleBandHz, c.rattleQ)).connect(r).connect(re).connect(s.out)
 }
@@ -99,7 +99,7 @@ function stegosaurus(s: Strike, angry: boolean): void {
   source.frequency.linearRampToValueAtTime(c.hz + c.bendHz * (angry ? 1 : 0.2), s.t + seconds)
   swell(level.gain, s.t, 2.2, 0.25, seconds, 0.5)
   const breath = noise(s, s.t, seconds)
-  const be = gain(s.ctx)
+  const be = envelope(s.ctx)
   swell(be.gain, s.t, c.breath, 0.2, seconds, 0.4)
   breath.connect(filter(s.ctx, 'bandpass', c.formantHz * 1.6, 1)).connect(be).connect(s.out)
 }
@@ -107,7 +107,7 @@ function stegosaurus(s: Strike, angry: boolean): void {
 function triceratops(s: Strike, angry: boolean): void {
   const c = CALLS.triceratops
   const snort = noise(s, s.t, c.snortSeconds)
-  const se = gain(s.ctx)
+  const se = envelope(s.ctx)
   strike(se.gain, s.t, 0.9, 0.01, c.snortSeconds)
   snort.connect(filter(s.ctx, 'bandpass', c.snortHz, 1.2)).connect(se).connect(s.out)
   const t = s.t + c.snortSeconds + 0.06
@@ -133,7 +133,7 @@ function diplodocus(s: Strike, angry: boolean): void {
   sheen.frequency.linearRampToValueAtTime(b * c.sheenRatio, s.t + seconds * 0.45)
   sheen.frequency.linearRampToValueAtTime(z * c.sheenRatio, s.t + seconds)
   const shimmer = tremolo(s, c.tremoloHz, c.tremolo, seconds)
-  const env = gain(s.ctx)
+  const env = envelope(s.ctx)
   swell(env.gain, s.t, 1, seconds * 0.3, seconds, seconds * 0.35)
   body.connect(shimmer)
   sheen.connect(gain(s.ctx, c.sheen)).connect(shimmer)
@@ -146,7 +146,7 @@ function tyrannosaurus(s: Strike, angry: boolean): void {
   const c = CALLS.tyrannosaurus
   const seconds = c.seconds * (angry ? 1 : 0.85)
   const throb = tremolo(s, c.throbHz, c.throb, seconds)
-  const env = gain(s.ctx)
+  const env = envelope(s.ctx)
   swell(env.gain, s.t, 1, angry ? 0.12 : 0.35, seconds, seconds * 0.4)
   throb.connect(env).connect(s.out)
   c.harmonics.forEach((h, i) => {
@@ -157,7 +157,7 @@ function tyrannosaurus(s: Strike, angry: boolean): void {
   })
   // The open mouth of a roar: breath roaring through the throat.
   const rumble = noise(s, s.t, seconds)
-  const re = gain(s.ctx)
+  const re = envelope(s.ctx)
   swell(re.gain, s.t, angry ? 1.6 : 0.5, 0.1, seconds, seconds * 0.5)
   rumble.connect(filter(s.ctx, 'lowpass', c.rumbleHz * (angry ? 3 : 1), 0.9)).connect(re).connect(throb)
   if (angry) {
@@ -185,7 +185,7 @@ const hiss: Voice = (s, kind) => {
   const seconds = v.seconds * (0.85 + size * 0.3)
   const band = v.bandHz + (1 - size) * v.smallHz
   const rise = seconds * v.riseShare
-  const out = gain(s.ctx)
+  const out = envelope(s.ctx)
   out.connect(s.out)
   // Rises to its peak, holds a breath and is cut off.
   out.gain.setValueAtTime(0, s.t)
@@ -217,7 +217,7 @@ const chitter: Voice = (s, kind) => {
     for (let i = 0; i < n; i++) {
       const t = start + i / rate + s.rng() * 0.012
       const click = noise(s, t, v.clickSeconds)
-      const env = gain(s.ctx)
+      const env = envelope(s.ctx)
       strike(env.gain, t, 0.6 + s.rng() * 0.6, 0.001, v.clickSeconds)
       click.connect(filter(s.ctx, 'bandpass', hz * (0.9 + s.rng() * 0.2), v.clickQ)).connect(env).connect(s.out)
     }
@@ -227,7 +227,7 @@ const chitter: Voice = (s, kind) => {
       const sq = osc(s, 'sawtooth', shz, t, v.squealSeconds)
       sq.frequency.setValueAtTime(shz, t)
       sq.frequency.exponentialRampToValueAtTime(shz * 1.35, t + v.squealSeconds)
-      const env = gain(s.ctx)
+      const env = envelope(s.ctx)
       strike(env.gain, t, 0.35, 0.005, v.squealSeconds)
       sq.connect(filter(s.ctx, 'bandpass', shz * 1.5, 3)).connect(env).connect(s.out)
     }
@@ -240,11 +240,11 @@ const footfall: Voice = (s, kind) => {
   const thump = osc(s, 'sine', v.hz / size ** 0.3, s.t, v.seconds)
   thump.frequency.setValueAtTime(v.hz, s.t)
   thump.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds * 0.6)
-  const env = gain(s.ctx)
+  const env = envelope(s.ctx)
   strike(env.gain, s.t, 1, 0.006, v.seconds)
   thump.connect(env).connect(s.out)
   const crunch = noise(s, s.t, v.crunchSeconds)
-  const ce = gain(s.ctx)
+  const ce = envelope(s.ctx)
   strike(ce.gain, s.t, v.crunch, 0.003, v.crunchSeconds)
   crunch.connect(filter(s.ctx, 'lowpass', v.crunchHz, 1)).connect(ce).connect(s.out)
 }
@@ -259,11 +259,11 @@ const charge: Voice = (s, kind) => {
     footfall(into({ ...s, t }, g * 0.7), kind)
   }
   const rumble = noise(s, s.t, v.seconds + 0.2)
-  const re = gain(s.ctx)
+  const re = envelope(s.ctx)
   swell(re.gain, s.t, 0.9, v.seconds, v.seconds + 0.2, 0.15)
   rumble.connect(filter(s.ctx, 'lowpass', v.rumbleHz * (1.4 - size * 0.4), 1)).connect(re).connect(s.out)
   const breath = noise(s, s.t + v.seconds * 0.5, v.seconds * 0.6)
-  const be = gain(s.ctx)
+  const be = envelope(s.ctx)
   swell(be.gain, s.t + v.seconds * 0.5, 0.3, v.seconds * 0.4, v.seconds * 0.6, 0.05)
   breath.connect(filter(s.ctx, 'bandpass', v.breathHz, 1.5)).connect(be).connect(s.out)
 }
@@ -277,7 +277,7 @@ const hurt: Voice = (s, kind) => {
   const k = kind ?? 'velociraptor'
   const yelp = osc(s, 'sawtooth', 300 * v.up / sizeOf(k) ** 0.5, s.t, v.seconds)
   yelp.frequency.exponentialRampToValueAtTime(200 / sizeOf(k) ** 0.5, s.t + v.seconds)
-  const env = gain(s.ctx)
+  const env = envelope(s.ctx)
   strike(env.gain, s.t, 1, 0.004, v.seconds)
   yelp.connect(filter(s.ctx, 'bandpass', 1400, 2)).connect(env).connect(s.out)
 }
@@ -295,7 +295,7 @@ const die: Voice = (s, kind) => {
 /** R87: the horn spins up and blares on two sour tones, then stops. */
 const horn: Voice = (s) => {
   const v = VOICES.horn
-  const out = gain(s.ctx)
+  const out = envelope(s.ctx)
   out.connect(s.out)
   swell(out.gain, s.t, 1, v.spinSeconds, v.seconds, v.tailSeconds)
   const drive = shaper(s.ctx, v.drive)
@@ -318,18 +318,18 @@ const door: Voice = (s) => {
   const bp = filter(s.ctx, 'bandpass', v.scrapeHz, v.scrapeQ)
   const wob = osc(s, 'sine', v.scrapeWobbleHz, s.t, v.scrapeSeconds)
   wob.connect(gain(s.ctx, v.scrapeHz * 0.25)).connect(bp.frequency)
-  const se = gain(s.ctx)
+  const se = envelope(s.ctx)
   swell(se.gain, s.t, 1.6, 0.05, v.scrapeSeconds, 0.05)
   scrape.connect(bp).connect(se).connect(s.out)
   const t = s.t + v.scrapeSeconds
   const thunk = osc(s, 'sine', v.thunkHz * 1.6, t, v.thunkSeconds)
   thunk.frequency.setValueAtTime(v.thunkHz * 1.6, t)
   thunk.frequency.exponentialRampToValueAtTime(v.thunkHz, t + v.thunkSeconds * 0.5)
-  const te = gain(s.ctx)
+  const te = envelope(s.ctx)
   strike(te.gain, t, 1, 0.003, v.thunkSeconds)
   thunk.connect(te).connect(s.out)
   const clank = noise(s, t, 0.08)
-  const ce = gain(s.ctx)
+  const ce = envelope(s.ctx)
   strike(ce.gain, t, v.clank, 0.001, 0.08)
   clank.connect(filter(s.ctx, 'bandpass', v.clankHz, 6)).connect(ce).connect(s.out)
 }
@@ -344,26 +344,26 @@ export function stepOn(s: Strike, surface: 'paving' | 'grass', sprint: boolean):
     const p = v.paving
     const out = into(s, p.level * g)
     const click = noise(s, s.t, p.clickSeconds)
-    const ce = gain(s.ctx)
+    const ce = envelope(s.ctx)
     strike(ce.gain, s.t, 1, 0.001, p.clickSeconds * short)
     click.connect(filter(s.ctx, 'bandpass', p.clickHz * jitter, p.clickQ)).connect(ce).connect(out.out)
     const heel = osc(s, 'sine', p.heelHz * jitter, s.t, 0.08)
-    const he = gain(s.ctx)
+    const he = envelope(s.ctx)
     strike(he.gain, s.t, p.heel, 0.002, 0.07)
     heel.connect(he).connect(out.out)
     const scuff = noise(s, s.t + 0.02, p.scuffSeconds)
-    const se = gain(s.ctx)
+    const se = envelope(s.ctx)
     swell(se.gain, s.t + 0.02, p.scuff, 0.02, p.scuffSeconds * short, p.scuffSeconds * 0.6)
     scuff.connect(filter(s.ctx, 'highpass', p.scuffHz)).connect(se).connect(out.out)
   } else {
     const p = v.grass
     const out = into(s, p.level * g)
     const swish = noise(s, s.t, p.swishSeconds)
-    const se = gain(s.ctx)
+    const se = envelope(s.ctx)
     swell(se.gain, s.t, 1, p.swishSeconds * 0.3 * short, p.swishSeconds * short, p.swishSeconds * 0.5)
     swish.connect(filter(s.ctx, 'bandpass', p.swishHz * jitter, p.swishQ)).connect(se).connect(out.out)
     const heel = osc(s, 'sine', p.heelHz * jitter, s.t, 0.1)
-    const he = gain(s.ctx)
+    const he = envelope(s.ctx)
     strike(he.gain, s.t, p.heel, 0.006, 0.09)
     heel.connect(he).connect(out.out)
   }
@@ -373,9 +373,9 @@ export function stepOn(s: Strike, surface: 'paving' | 'grass', sprint: boolean):
 export function breathOf(s: Strike, inward: boolean, effort: number, seconds: number): void {
   const v = VOICES.breath
   const n = noise(s, s.t, seconds)
-  const env = gain(s.ctx)
+  const env = envelope(s.ctx)
   swell(env.gain, s.t, effort, seconds * (inward ? 0.6 : 0.25), seconds, seconds * (inward ? 0.25 : 0.6))
-  const mouth = gain(s.ctx)
+  const mouth = gain(s.ctx, 1)
   v.formants.forEach((f, i) => n.connect(filter(s.ctx, 'bandpass', f * (inward ? 1.15 : 1), v.formantQ)).connect(gain(s.ctx, 1.4 / (i + 1))).connect(mouth))
   mouth.connect(env).connect(s.out)
 }
@@ -391,7 +391,7 @@ const shout: Voice = (s) => {
     source.frequency.linearRampToValueAtTime(hz * 0.9, t + seconds)
     swell(level.gain, t, 3, 0.02, seconds, 0.05)
     const b = noise(s, t, seconds)
-    const be = gain(s.ctx)
+    const be = envelope(s.ctx)
     swell(be.gain, t, v.breath, 0.02, seconds, 0.05)
     b.connect(filter(s.ctx, 'bandpass', formants[1] ?? 1500, 2)).connect(be).connect(s.out)
   }
@@ -410,24 +410,24 @@ const memberDie: Voice = (s) => {
 const playerDie: Voice = (s) => {
   const v = VOICES.playerDie
   const gasp = noise(s, s.t, v.gaspSeconds)
-  const ge = gain(s.ctx)
+  const ge = envelope(s.ctx)
   swell(ge.gain, s.t, 0.5, v.gaspSeconds * 0.8, v.gaspSeconds, 0.01)
   gasp.connect(filter(s.ctx, 'bandpass', v.gaspHz, 2.5)).connect(ge).connect(s.out)
   const t = s.t + v.gaspSeconds
   const crunch = noise(s, t, v.crunchSeconds)
-  const ce = gain(s.ctx)
+  const ce = envelope(s.ctx)
   strike(ce.gain, t, 1.2, 0.002, v.crunchSeconds)
   crunch.connect(filter(s.ctx, 'lowpass', v.crunchHz * 2, 0.8)).connect(ce).connect(s.out)
   for (let i = 0; i < v.crack; i++) {
     const at = t + s.rng() * v.crunchSeconds
     const c = noise(s, at, 0.006)
-    const e = gain(s.ctx)
+    const e = envelope(s.ctx)
     strike(e.gain, at, 0.9, 0.0005, 0.006)
     c.connect(filter(s.ctx, 'bandpass', v.crunchHz * (2 + s.rng() * 3), 3)).connect(e).connect(s.out)
   }
   const thud = osc(s, 'sine', v.thudHz * 2, t, v.seconds - v.gaspSeconds)
   thud.frequency.exponentialRampToValueAtTime(v.thudHz * 0.6, t + 0.3)
-  const te = gain(s.ctx)
+  const te = envelope(s.ctx)
   strike(te.gain, t, v.thud, 0.004, v.seconds - v.gaspSeconds)
   thud.connect(te).connect(s.out)
 }
@@ -435,23 +435,23 @@ const playerDie: Voice = (s) => {
 const shot: Voice = (s) => {
   const v = VOICES.shot
   const crack = noise(s, s.t, v.crackSeconds * 3)
-  const ce = gain(s.ctx)
+  const ce = envelope(s.ctx)
   strike(ce.gain, s.t, 1.5, 0.0005, v.crackSeconds * 3)
   crack.connect(filter(s.ctx, 'highpass', v.crackHz * 0.3)).connect(ce).connect(s.out)
   const body = osc(s, 'sine', v.bodyHz, s.t, v.bodySeconds)
   body.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.bodySeconds)
-  const be = gain(s.ctx)
+  const be = envelope(s.ctx)
   strike(be.gain, s.t, v.body, 0.001, v.bodySeconds)
   body.connect(be).connect(s.out)
   const boom = noise(s, s.t, v.bodySeconds)
-  const bo = gain(s.ctx)
+  const bo = envelope(s.ctx)
   strike(bo.gain, s.t, 0.8, 0.001, v.bodySeconds)
   boom.connect(filter(s.ctx, 'lowpass', 400)).connect(bo).connect(s.out)
 }
 
 const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
   const n = noise(s, s.t, seconds)
-  const e = gain(s.ctx)
+  const e = envelope(s.ctx)
   strike(e.gain, s.t, peak, 0.0005, seconds)
   n.connect(filter(s.ctx, 'bandpass', hz, Q)).connect(e).connect(s.out)
 }
@@ -462,7 +462,7 @@ const reload: Voice = (s) => {
   const v = VOICES.reload
   v.clicks.forEach((at, i) => tick(later(s, at), v.hz[i] ?? v.hz[0], v.seconds, 1.5, 6))
   const slide = noise(s, s.t + v.clicks[0]! + 0.03, v.slideSeconds)
-  const se = gain(s.ctx)
+  const se = envelope(s.ctx)
   swell(se.gain, s.t + 0.03, 0.4, 0.02, v.slideSeconds, 0.05)
   slide.connect(filter(s.ctx, 'bandpass', v.slideHz, 2)).connect(se).connect(s.out)
 }
@@ -472,7 +472,7 @@ const flareThrow: Voice = (s) => {
   const w = noise(s, s.t, v.seconds)
   const bp = filter(s.ctx, 'bandpass', v.fromHz, 1.5)
   bp.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
-  const e = gain(s.ctx)
+  const e = envelope(s.ctx)
   swell(e.gain, s.t, 1.2, v.seconds * 0.4, v.seconds, v.seconds * 0.5)
   w.connect(bp).connect(e).connect(s.out)
 }
@@ -480,7 +480,7 @@ const flareThrow: Voice = (s) => {
 const flareBurn: Voice = (s) => {
   const v = VOICES.flareBurn
   const h = noise(s, s.t, v.seconds)
-  const e = gain(s.ctx)
+  const e = envelope(s.ctx)
   swell(e.gain, s.t, 0.5, 0.1, v.seconds, 0.6)
   h.connect(filter(s.ctx, 'highpass', v.hissHz)).connect(e).connect(s.out)
   for (let i = 0; i < v.pops; i++) tick(later(s, s.rng() * v.seconds), v.popHz * (0.5 + s.rng()), 0.01, 0.5 + s.rng() * 0.5, 2)
@@ -492,7 +492,7 @@ const save: Voice = (s) => {
   const t = s.t + v.bolts[v.bolts.length - 1]! + 0.06
   for (const hz of v.humHz) {
     const o = osc(s, 'triangle', hz, t, v.humSeconds)
-    const e = gain(s.ctx)
+    const e = envelope(s.ctx)
     swell(e.gain, t, 0.35, 0.3, v.humSeconds, 0.8)
     o.connect(e).connect(s.out)
   }
@@ -507,7 +507,7 @@ function radioVoice(s: Strike, seconds: number): void {
   const v = VOICES.radio
   tick(s, 2500, v.squelchSeconds, 0.6, 0.5)
   const t = s.t + v.squelchSeconds
-  const band = gain(s.ctx)
+  const band = gain(s.ctx, 1)
   const lo = filter(s.ctx, 'highpass', v.bandLowHz)
   const hi = filter(s.ctx, 'lowpass', v.bandHighHz)
   band.connect(lo).connect(hi).connect(shaper(s.ctx, 3)).connect(gain(s.ctx, 0.7)).connect(s.out)
@@ -525,7 +525,7 @@ const radio: Voice = (s) => radioVoice(s, VOICES.radio.seconds * (0.7 + s.rng() 
 const rollCall: Voice = (s) => {
   const v = VOICES.rollCall
   const beep = osc(s, 'sine', v.beepHz, s.t, v.beepSeconds)
-  const e = gain(s.ctx)
+  const e = envelope(s.ctx)
   swell(e.gain, s.t, 0.4, 0.005, v.beepSeconds, 0.01)
   beep.connect(e).connect(s.out)
   radioVoice(later(s, v.beepSeconds + 0.05), v.seconds)
@@ -533,7 +533,7 @@ const rollCall: Voice = (s) => {
 
 const sting: Voice = (s) => {
   const v = VOICES.strike
-  const out = gain(s.ctx)
+  const out = envelope(s.ctx)
   out.connect(s.out)
   swell(out.gain, s.t, 1, v.swellSeconds, v.seconds, v.seconds * 0.6)
   for (const hz of v.hz) {
@@ -548,7 +548,7 @@ const ending: Voice = (s) => {
   const v = VOICES.ending
   v.hz.forEach((hz, i) => {
     const o = osc(s, 'triangle', hz, s.t + i * 0.25, v.seconds)
-    const e = gain(s.ctx)
+    const e = envelope(s.ctx)
     strike(e.gain, s.t + i * 0.25, 0.5, 0.05, v.decay)
     o.connect(e).connect(s.out)
   })
@@ -560,7 +560,7 @@ const ending: Voice = (s) => {
 export function struck(s: Strike, hz: number, partials: readonly (readonly [number, number, number])[], peak: number): void {
   for (const [ratio, g, seconds] of partials) {
     const o = osc(s, 'sine', hz * ratio, s.t, seconds)
-    const e = gain(s.ctx)
+    const e = envelope(s.ctx)
     strike(e.gain, s.t, peak * g, 0.002, seconds)
     o.connect(e).connect(s.out)
   }
@@ -570,7 +570,7 @@ const click: Voice = (s) => {
   const v = DAY_CUES.click
   tick(s, v.hz, v.seconds, 1.2, 3)
   const body = osc(s, 'sine', v.body, s.t, 0.03)
-  const e = gain(s.ctx)
+  const e = envelope(s.ctx)
   strike(e.gain, s.t, 0.4, 0.001, 0.03)
   body.connect(e).connect(s.out)
 }
@@ -581,11 +581,11 @@ const place: Voice = (s) => {
   const t = s.t + 0.03
   const thump = osc(s, 'sine', v.thumpHz, t, v.thumpSeconds)
   thump.frequency.exponentialRampToValueAtTime(v.toHz, t + v.thumpSeconds)
-  const te = gain(s.ctx)
+  const te = envelope(s.ctx)
   strike(te.gain, t, 1, 0.004, v.thumpSeconds)
   thump.connect(te).connect(s.out)
   const knock = osc(s, 'triangle', v.knockHz * (0.9 + s.rng() * 0.2), t, v.knockSeconds)
-  const ke = gain(s.ctx)
+  const ke = envelope(s.ctx)
   strike(ke.gain, t, 0.45, 0.002, v.knockSeconds)
   knock.connect(ke).connect(s.out)
   for (const at of v.settle) tick(later(s, 0.03 + at), v.settleHz * (0.8 + s.rng() * 0.4), 0.02, 0.25, 4)
@@ -596,11 +596,11 @@ const refuse: Voice = (s) => {
   v.hz.forEach((hz, i) => {
     const t = s.t + i * v.gapSeconds
     const o = osc(s, 'sine', hz, t, v.seconds)
-    const e = gain(s.ctx)
+    const e = envelope(s.ctx)
     strike(e.gain, t, 0.8, 0.003, v.seconds)
     o.connect(filter(s.ctx, 'lowpass', hz * 3)).connect(e).connect(s.out)
     const knock = osc(s, 'sine', hz * 2.7, t, 0.03)
-    const k = gain(s.ctx)
+    const k = envelope(s.ctx)
     strike(k.gain, t, 0.2, 0.001, 0.03)
     knock.connect(k).connect(s.out)
   })
@@ -609,7 +609,7 @@ const refuse: Voice = (s) => {
 const till: Voice = (s) => {
   const v = DAY_CUES.till
   const drawer = noise(s, s.t, v.drawerSeconds)
-  const de = gain(s.ctx)
+  const de = envelope(s.ctx)
   swell(de.gain, s.t, 0.25, 0.02, v.drawerSeconds, 0.05)
   drawer.connect(filter(s.ctx, 'bandpass', 900, 1)).connect(de).connect(s.out)
   struck(later(s, v.drawerSeconds), v.bellHz, v.partials.map((r, i) => [r, 1 / (i + 1), v.seconds / (i + 1)] as const), 0.6)
@@ -638,7 +638,7 @@ const siren: Voice = (s) => {
   const v = DAY_CUES.siren
   const o = osc(s, 'triangle', v.hz[0]!, s.t, v.seconds)
   for (let t = 0, i = 0; t < v.seconds; t += v.everySeconds, i++) o.frequency.setValueAtTime(v.hz[i % 2]!, s.t + t)
-  const e = gain(s.ctx)
+  const e = envelope(s.ctx)
   swell(e.gain, s.t, 0.8, 0.05, v.seconds, 0.2)
   o.connect(e).connect(s.out)
 }

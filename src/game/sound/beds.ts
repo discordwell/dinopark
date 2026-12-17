@@ -7,7 +7,7 @@
 import { DAY_BED, DAY_CUES, MIX, NIGHT_BED } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import type { SoundScene } from './scene.ts'
-import { between, filter, gain, noise, osc, pick, type Strike, strike, swell } from './synth.ts'
+import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell } from './synth.ts'
 import { callOf, chimeOf } from './voices.ts'
 
 /** How a bed reaches the engine: `place` gives the node to play into for a sound at `at` (null: everywhere) at `volume`; `reverb` is the space's reverb. */
@@ -90,6 +90,24 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   }
   const calls = DAY_BED.calls
   let nextCall = at + between(rng, calls.everySeconds) / 2
+  let nextLaugh = at
+  const laugh = (t: number): void => {
+    const H = DAY_BED.laugh
+    const child = rng() < H.childShare
+    const hz = between(rng, H.hz) * (child ? H.childUp : 1)
+    const pan = new StereoPannerNode(ctx, { pan: rng() * 1.6 - 0.8 })
+    const level = gain(ctx, H.gain * (0.4 + rng() * 0.6))
+    level.connect(pan).connect(crowd)
+    const n = Math.round(between(rng, H.bursts))
+    for (let k = 0; k < n; k++) {
+      const start = t + k * (H.burstSeconds + H.gapSeconds)
+      const pitch = hz * (1 - k * 0.04)
+      const { source, level: v } = formantVoice({ ctx, out: level, t: start, rng }, pitch, H.formants.map((f) => f * (child ? 1.2 : 1)), 5, start, H.burstSeconds + 0.02)
+      source.frequency.setValueAtTime(pitch * 1.05, start)
+      source.frequency.linearRampToValueAtTime(pitch * 0.9, start + H.burstSeconds)
+      swell(v.gain, start, 2.5, 0.01, H.burstSeconds, 0.04)
+    }
+  }
 
   return {
     update(scene, now, until) {
@@ -112,12 +130,20 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
           const o = osc(s, 'sine', note.from, t + note.at, note.seconds)
           o.frequency.setValueAtTime(note.from, t + note.at)
           o.frequency.exponentialRampToValueAtTime(note.to, t + note.at + note.seconds)
-          const e = gain(ctx)
+          const e = envelope(ctx)
           strike(e.gain, t + note.at, g, 0.008, note.seconds)
           o.connect(e).connect(pan)
         }
         nextBird += (-Math.log(1 - rng() * 0.95) / rate)
       }
+      // Someone laughing, a child squealing: more of them the more guests there are.
+      const crowdShare = Math.min(1, scene.guests / C.fullGuests)
+      if (crowdShare > 0) {
+        while (nextLaugh < until) {
+          laugh(nextLaugh)
+          nextLaugh += -Math.log(1 - rng() * 0.95) / (C.laughsPerSecond * crowdShare)
+        }
+      } else nextLaugh = until
       // A far call from a pen, the voice it will have at night, heard from safety.
       if (nextCall < until) {
         const pen = scene.pens.length ? pick(rng, scene.pens) : null
@@ -160,7 +186,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
   const crickets = Array.from({ length: I.crickets }, () => {
     const p = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
     p.connect(hush)
-    return { pan: p, hz: between(rng, I.hz), next: at + rng(), gain: I.gain * (0.4 + rng() * 0.6) }
+    return { pan: p, hz: between(rng, I.hz), next: at + rng(), gain: I.gain * (0.4 + rng() * 0.6), restsAt: at + between(rng, I.singSeconds) }
   })
   let hushed = false
   let nextCall = at + between(rng, N.calls.everySeconds) / 2
@@ -188,11 +214,16 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
           for (let k = 0; k < pulses; k++) {
             const t = c.next + k * (I.pulseSeconds + I.pulseGap)
             const o = osc(s, 'sine', c.hz, t, I.pulseSeconds + 0.01)
-            const e = gain(ctx)
+            const e = envelope(ctx)
             swell(e.gain, t, c.gain, 0.003, I.pulseSeconds, 0.006)
             o.connect(e).connect(c.pan)
           }
           c.next += between(rng, I.trainSeconds)
+          // A rest after a while of singing.
+          if (c.next > c.restsAt) {
+            c.next += between(rng, I.restSeconds)
+            c.restsAt = c.next + between(rng, I.singSeconds)
+          }
         }
       }
       // The park's own things, broken, each once: the tannoy running down, a turnstile ticking.
@@ -209,7 +240,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         const into = hearing.place(vc, T.volume)
         for (let k = 0; k < T.ticks; k++) {
           const n = noise(s, t, 0.02)
-          const e = gain(ctx)
+          const e = envelope(ctx)
           strike(e.gain, t, 1 - k / T.ticks / 2, 0.0005, 0.02)
           n.connect(filter(ctx, 'bandpass', T.hz * (k % 3 === 2 ? 0.7 : 1), 8)).connect(e).connect(into)
           // Slowing, as a thing does that the wind turns and lets go.
@@ -253,7 +284,7 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
         const t = nextSpark
         for (let k = 0; k < 4; k++) {
           const n = noise(s, t + k * 0.015 * rng(), 0.01)
-          const e = gain(ctx)
+          const e = envelope(ctx)
           strike(e.gain, t + k * 0.015, R.spark * rng(), 0.0005, 0.01)
           n.connect(filter(ctx, 'highpass', 3000)).connect(e).connect(bus.level)
         }
