@@ -254,12 +254,13 @@ function playFirstHalf(persona: Persona, seed: number): FirstHalf {
   const moves: { label: string; deltaM: number }[] = []
   let ticks = 0
   let commands = 0
-  let bridge = -1
+  let inIpo = false
   for (let n = 0; n < MAX_INPUTS && state.act !== 'breach' && state.act !== 'ending'; n++) {
-    if (state.act === 'ipo' && (state.park.operations?.bridgeRounds ?? 0) !== bridge) {
-      bridge = state.park.operations?.bridgeRounds ?? 0
+    if (state.act === 'ipo' && !inIpo) {
+      inIpo = true
       bells.push({ valueM: state.valuation.totalM, outcome: state.outcome })
     }
+    if (state.act !== 'ipo') inIpo = false
     const input = personaInput(state, persona)
     // The plan has nothing the act accepts (its park does not fit this site): stop, as a run does.
     if (input === null) break
