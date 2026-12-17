@@ -322,8 +322,24 @@ export const MAP_FACE = {
    * zoom every time it opens; the rules' closing circle says only when it shows.
    */
   circleCells: 3,
-  /** The stranger's F11: you, at the circle's centre, an arrow this share of the circle's radius from tail to tip, so the way you face reads at the night's print. */
-  arrowShare: 0.5,
+  /**
+   * The second stranger's night ("the arrow sometimes points the way I walk and sometimes the
+   * opposite"): the paper is the builder's picture turned north up (parkPicture's `northUp`), so the
+   * site's edges, its walks and a right angle along them stay square on the paper.
+   */
+  northUp: true,
+  /**
+   * You: a dot where you stand and a wedge of what is in front of you, `wedgeDegrees` wide in the
+   * world, each edge drawn through the paper's own projection, so the wide end is unmistakably the way
+   * you face and a turn of the head is a turn of the wedge. Its length is this share of the circle's
+   * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   */
+  wedgeShare: 0.5,
+  wedgeOpenPixels: 30,
+  wedgeDegrees: 60,
+  /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
+  wedgeAlpha: 0.55,
+  wedgeLine: 3,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',

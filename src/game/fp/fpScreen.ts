@@ -91,7 +91,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
   const plan = scenery.plan
-  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   const overWorld = createHeldOverWorld()
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {

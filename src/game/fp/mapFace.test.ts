@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { MapView } from '../../contract/view.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
-import { circleZoom, fitted, type Picture } from './mapFace.ts'
+import { Vector3 } from 'three'
+import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
+import { stride } from '../../core/breach/player.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
+import { circleZoom, fitted, onFace, paperHeading, type Picture } from './mapFace.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
 const M = 24
@@ -39,5 +44,48 @@ describe('the circle (R56)', () => {
     const at = (x: number, y: number) => [x * 10, y * 10] as const
     expect(circleZoom(at, { x: 3, y: 4 }, 60)).toBeCloseTo(60 / (MAP_FACE.circleCells * 10))
     expect(circleZoom(at, { x: 20, y: 9 }, 60)).toBeCloseTo(circleZoom(at, { x: 3, y: 4 }, 60))
+  })
+})
+
+describe('you on the map (the second stranger\'s night)', () => {
+  // Found by the second stranger ("the map's arrow sometimes points the way I walk and sometimes the
+  // opposite") and by this lane's replays (90 degrees wrong once in each park): the paper was the builder's
+  // picture turned 45 degrees, where north and east are drawn 53 degrees apart. The held map is north up
+  // now, and you are a wedge put on the paper by the paper's own projection.
+  const metres = CELL_WORLD_METRES
+  const [width, height] = MAP_FACE.picture
+  const camera = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE.width * metres, z: SITE.height * metres } }, width / height, undefined, MAP_FACE.northUp)
+  // parkPicture's own toPicture, through the same camera it draws with.
+  const pic: Picture = {
+    canvas: { width, height } as HTMLCanvasElement,
+    toPicture: (x, z) => {
+      const p = new Vector3(x, 0, z).project(camera)
+      return { u: (p.x + 1) / 2, v: (1 - p.y) / 2 }
+    },
+  }
+  const at = onFace(pic, fitted(pic, map([[4, 5], [22, 19]]), metres, (MAP_FACE.pixels[0] - 2 * MAP_FACE.margin) / (MAP_FACE.pixels[1] - 2 * MAP_FACE.margin)), metres)
+  const start: PlayerState = { at: { x: 300, z: 280 }, yaw: 0, pitch: 0, stance: 'walk', sprintLeft: 5, underground: null, inside: null, walkedMetres: 0, cooldown: 0 }
+  /** Degrees clockwise from straight up the paper. */
+  const bearing = ([dx, dy]: readonly [number, number]) => (Math.atan2(dx, -dy) * 180) / Math.PI
+  /** Where `seconds` of W at `yaw` take you in the rules, as a bearing on the paper. */
+  const walked = (yaw: number, seconds: number) => {
+    const s = stride({ ...start, yaw }, { ...IDLE_INPUT, moveZ: 1 }, seconds)
+    const to = { x: start.at.x + s.dir.x * s.metres, z: start.at.z + s.dir.z * s.metres }
+    const [x0, y0] = at(start.at.x / metres, start.at.z / metres)
+    const [x1, y1] = at(to.x / metres, to.z / metres)
+    return bearing([x1 - x0, y1 - y0])
+  }
+  const compass = [['north', 0, 0], ['east', -Math.PI / 2, 90], ['south', Math.PI, 180], ['west', Math.PI / 2, -90]] as const
+
+  it('points the way a walk in the rules goes on the paper, at the four compass headings and a diagonal', () => {
+    for (const yaw of [0, -Math.PI / 2, Math.PI, Math.PI / 2, -Math.PI / 4]) {
+      const mark = bearing(paperHeading(at, { x: start.at.x / metres, y: start.at.z / metres }, yaw))
+      const gap = Math.abs(((walked(yaw, 2) - mark + 540) % 360) - 180)
+      expect(gap).toBeLessThan(0.5)
+    }
+  })
+
+  it('draws north straight up and east straight across, so a right angle walked is a right angle on the paper', () => {
+    for (const [, yaw, paper] of compass) expect(Math.abs(((walked(yaw, 2) - paper + 540) % 360) - 180)).toBeLessThan(0.5)
   })
 })
