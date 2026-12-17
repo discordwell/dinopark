@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T09:03Z by the coordinator.
+Updated 2026-12-17T09:22Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `63b6f2c`**, published 2026-12-17T09:02Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `365ed2f`**, published 2026-12-17T09:22Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
@@ -19,6 +19,7 @@ Updated 2026-12-17T09:03Z by the coordinator.
 - **The opening is drawn in the look now**: the dome's inside with its consoles, the claw, the tunnel, the door, your hands, and the map, all by Astra, lit by the dome's own screens until they die.
 - **Finding your way at night (R57).** Every lit lamp, a building's own lights and each relay's lantern (red and blinking while dead, white once on) show as small hard points out to 120 m, long before what they light; a pale kerb parts the walk from the lawn near you. A walk from the door to the first relay with real keys and no map took 11 seconds.
 - **The breach has almost no words.** No objective, no names: ammunition as marks that show when they change and fade, a hold bar, one short instruction only where you would be stuck.
+- **The effects and marks are in the look**: the muzzle flash, the tracer, the flare's smoke and sparks, the relay's spark, a hit, a charging animal's dust, and the relay's beacon as a caged lens on a mast: hard-edged, no glow.
 - **The river, ridge, forest floor, service road and props** (bench, crate, jeep, carcass, debris, radio, flare, ammo locker, keeper tunnel) are in the look.
 
 **What you will still see that is wrong, and what is being done:**
@@ -26,7 +27,7 @@ Updated 2026-12-17T09:03Z by the coordinator.
 - In the builder the river shows as a string of separate ponds and the ridge as separate mounds: the new tiles join their neighbours only when the game tells each cell which sides are river, and the builder does not yet. The pens are also still plain sand rectangles with a line for a fence, and the first frame is too far out. All three are in the builder lane's round, which is next to merge.
 - After the opening you still have a rifle from the start and animals hunt as before. The truce is written in the rules but not on the site: nothing drew it yet, so I held it back. The look lane is drawing it now (an animal that has noticed you turns, shadows and hisses; the companion; the map in your hand), and it goes live when a person can play it.
 - The map you pick up is still the old overlay with labels, not the picture of your park.
-- Shots, flares and the relay's spark are still the retired effects. Astra is on them, the last of the retired art.
+- The advisor's face, the build palette's icons and the cards are still drawn in code, not by Astra. Astra is drawing them now, with the console in the opening's dome (the last model still in the retired art).
 - The tyrannosaur keeps its orange hide at night while everything else prints grey and red. Astra did that on purpose ("the rust in the hide holds"); it makes the one live colour in the dark the thing hunting you. Say if it should go grey.
 
 ## Your playtest: what is still to come
@@ -40,7 +41,7 @@ What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`
 | **Command centers and the purple glow** | Builder lane, this round: the glow on the one you occupy. Choosing among several comes after |
 | **"Underwhelmed? That's apex predators for you."** | Builder lane, this round: the first large predator's arrival gets its beat and the line |
 | **The diplodocus** your third line names | Drawn. The gameplay lane is adding it to the species table; the line switches on when it exists (R50) |
-| **The rest of the art** | Effects and map markers now (the last retired art); then one pass that makes the art one kit |
+| **The rest of the art** | Every model is Astra's now but one console. In hand: the interface's art (advisor, icons, cards), and one pass that makes the art one kit |
 | The frame, the mechanics and the ledger brought into line with your notes | After the above; the first-half rules are already marked |
 
 ## My readings of your notes that you might want to change
@@ -66,7 +67,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 666 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 687 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
