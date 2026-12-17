@@ -13,7 +13,7 @@ import { networkCells } from './facts.ts'
 import { applyCommand, asOpenPark, checkCommand, describeRefusal } from './commands.ts'
 import { regulationOverlay } from './regulation.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('park', LIVE)
 
 const thrill = buildPark(PLANS.THRILL_SEEKER)
