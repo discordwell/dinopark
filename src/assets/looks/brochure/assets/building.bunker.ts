@@ -1,3 +1,4 @@
+import type { Light } from '../press.ts'
 import {
   define,
   Cut,
@@ -239,4 +240,15 @@ export default define('building.bunker', (press) =>
     })
     return m
   }),
+  (clip) => {
+    const lights: Light[] = [
+      [-2.22, 2.32, -8.01, 2.46],
+      [2.22, 2.37, -8.01, -4.12],
+      [-6.96, 2.4, -6.96, -6],
+      [6.96, 2.4, -6.96, -6],
+    ]
+    if (clip === 'breached') lights.push([0, 2.2, -7.45, 1.52], [-0.57, 3.64, -4.4, -8])
+    else for (const point of lights) point[3] = Math.abs(point[3])
+    return lights
+  },
 )

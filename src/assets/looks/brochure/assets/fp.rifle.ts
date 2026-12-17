@@ -1,5 +1,6 @@
 import {
   define,
+  muzzleLight,
   Cut,
   ink,
   paper,
@@ -95,4 +96,4 @@ export default define('fp.rifle', (press) => {
     carry(gun, clip, t)
     magazineOffset(mag.position, clip, t)
   })
-})
+}, (clip, t) => clip === 'fire' ? muzzleLight(t) : [])

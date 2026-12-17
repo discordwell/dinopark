@@ -1,3 +1,5 @@
+import { walkLamp } from '../fixtures.ts'
+import { SET } from '../../../../core/view/opening.ts'
 import {
   define,
   Cut,
@@ -295,4 +297,4 @@ export default define('opening.dome', (press) => {
     else chart(m)
     return m
   })
-})
+}, () => SET.domeLamps.map(({ u, v }) => [u, walkLamp[1], SET.domeCentre - v, walkLamp[3]]))

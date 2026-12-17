@@ -62,4 +62,8 @@ export default define('gate.pen', (press, variant) => {
       leaf.rotation.z = open && press.night ? s * 0.053 : 0
     }
   })
-})
+}, () => [
+  [-3.36, 5.78, 0.87, -6],
+  [3.36, 5.78, 0.87, -6],
+  [1.89, 5.32, 1.89, 4.27],
+])

@@ -1,3 +1,5 @@
+import { walkLamp } from '../fixtures.ts'
+import { SET } from '../../../../core/view/opening.ts'
 import {
   define,
   Cut,
@@ -154,4 +156,4 @@ export default define('opening.door', (press) => {
   })
   model.setPose('open', 0)
   return model
-})
+}, () => [[SET.doorLamp.u, walkLamp[1], -SET.doorLamp.v, walkLamp[3]]])

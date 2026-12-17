@@ -3,8 +3,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
-import { buildingLights } from '../../assets/looks/brochure/buildings-stock.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
 import { views, names, type Subject } from './views.ts'
 
 const params = new URLSearchParams(location.search)
@@ -116,8 +115,8 @@ function picture(look: Look) {
       place('plant.rosette', x + (vertical ? 0 : i * 1.42), z + (vertical ? i * 1.42 : 0), i % 4, i, 1.04)
   }
   function lamp(x: number, z: number, on = !night) {
-    place('prop.lamp', x, z, 0, PI / 4, 1, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, 0, PI / 4, 1, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function guests(x: number, z: number, count: number, vertical = false, spacing = 2.37) {
     if (night) return
@@ -150,7 +149,7 @@ function picture(look: Look) {
             : 'closed'
           : ''
     const root = place(name, x + (station && !night ? 1.44 : 0), z, 0, angle, scale, clip)
-    if (night) lamps.push(...buildingLights(name, root, clip))
+    if (night) lamps.push(...worldLights(root))
     if (name === 'building.strongpoint' && (flying || group)) {
       const asset = make('vehicle.helicopter')
       asset.root.position.set(x, pad * scale, z)
@@ -474,7 +473,7 @@ function picture(look: Look) {
     for (const { asset, clip } of moving) asset.setPose(clip, t)
     const sources = [...lamps]
     if (night && flying)
-      sources.push(...buildingLights('vehicle.helicopter', moving[0]!.asset.root, 'takeoff'))
+      sources.push(...worldLights(moving[0]!.asset.root))
     sources.sort((a, b) => distance(a) - distance(b))
     walkers?.update()
     const w = innerWidth / (pair ? 2 : 1),

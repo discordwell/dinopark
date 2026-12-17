@@ -2,7 +2,7 @@ import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
 import { batchPack } from '../../assets/looks/brochure/index.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { TOP_DOWN } from '../../core/data/look.ts'
@@ -155,8 +155,8 @@ function picture(look: Look) {
     guests.push({ asset, clip, offset: id * 0.147 })
   }
   function lamp(x: number, z: number, lit = true) {
-    place('prop.lamp', x, z, 0, PI / 4, 1, lit ? 'on' : 'dead')
-    if (lit) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, 0, PI / 4, 1, lit ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function tree(x: number, z: number, i: number, k = 1) {
     place(i % 3 ? 'plant.sea-almond' : 'plant.areca', x, z, i % 4, i * 2.37, k)
@@ -223,7 +223,7 @@ function picture(look: Look) {
         const X = x + Math.cos(angle) * along + Math.sin(angle) * r,
           Z = z + Math.cos(angle) * r - Math.sin(angle) * along
         if (night && !gate && side === 0 && i === 2) continue
-        place(
+        const bay = place(
           gate ? 'gate.pen' : 'fence.electric',
           X,
           Z,
@@ -232,7 +232,7 @@ function picture(look: Look) {
           1,
           gate ? (night ? 'open' : 'closed') : night ? 'dead' : 'on',
         )
-        if (gate && night) for (const s of [-1, 1]) lamps.push([X + 3.36 * s, 5.78, Z + 0.87, -6])
+        if (gate && night) lamps.push(...worldLights(bay).slice(0, 2))
       }
     }
   }

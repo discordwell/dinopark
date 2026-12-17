@@ -106,4 +106,4 @@ export default define('tunnel.glass', (press, variant) => {
     c.quad(ink, pane(-4, 4), pane(4, 4), pane(4, 6), pane(-4, 6))
   })
   return instance(m.finish())
-})
+}, () => [[-3.43, 0.31, -2.06, -0.68], [3.43, 0.31, 2.06, -0.68]])

@@ -1,3 +1,4 @@
+import { muzzleLight } from '../fixtures.ts'
 import { define, effect, Cut, arc, gold, paper, red, tile, type V } from '../kit.ts'
 
 export default define('fx.muzzle', (press) => {
@@ -32,4 +33,4 @@ export default define('fx.muzzle', (press) => {
     star.rotation.z = [0.15, -0.27, 0.55][frame]!
     star.scale.setScalar([0.84, 1, 0.41][frame]!)
   })
-})
+}, (_, t) => muzzleLight(t))

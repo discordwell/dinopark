@@ -137,4 +137,8 @@ export default define('station.security', (press) => {
     a.box(ink, 0, 4, -2, 6.11, 0.23, 0.22)
   })
   return instance(m.finish())
-})
+}, () => [
+  [-1.87, 2.47, 2.63, 2.86],
+  [0.8, 2.1, 2.19, 1.58],
+  [-1, 2.43, -1.43, 3.8],
+])

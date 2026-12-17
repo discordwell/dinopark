@@ -293,4 +293,11 @@ function hall(press: Press) {
   return instance(m.finish())
 }
 
-export default define('building.visitor-center', hall)
+export default define('building.visitor-center', hall, () => [
+  [-2.2, 3.2, 7.3, 5.8],
+  [4.46, 3.22, 7.31, -6],
+  [-3.79, 6.5, 6.39, 1.5],
+  [1.6, 8.21, 7.1, 2.4],
+  [-11.98, 5.6, 2.3, 9],
+  [11.98, 5.6, 2.3, 9],
+])

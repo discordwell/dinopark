@@ -207,4 +207,5 @@ export default define('prop.jeep', (press) =>
     })
     return m
   }),
+  clip => clip === 'wreck' ? [[-0.674, 0.971, 2.22, 1.05], [0.495, 2.111, 0.051, -2.66]] : [],
 )

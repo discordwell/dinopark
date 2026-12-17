@@ -1,6 +1,26 @@
-import { define, Cut, paper, ink, gold, red, arc, tile, PI, equipment, flareGrip } from '../kit.ts'
-import { Group, MathUtils } from 'three'
+import { define, eventPower, Cut, paper, ink, gold, red, arc, tile, PI, equipment, flareGrip } from '../kit.ts'
+import { Group, MathUtils, Vector3 } from 'three'
 import { fpLengths, releaseTime, throwHand } from '../../../firstperson/pose.ts'
+
+const tipZ = -0.152
+function placeFlare(tube: Group, clip: string, t: number) {
+  flareGrip(tube, t)
+  tube.rotation.set(1.37, -0.22, 0.19)
+  if (clip === 'throw') {
+    const u = MathUtils.clamp(t / fpLengths.throw, 0, 1)
+    throwHand(tube.position, Math.min(u, releaseTime))
+    if (u < releaseTime) tube.rotation.x += 0.9 * Math.sin((PI * u) / releaseTime)
+    else {
+      const flight = (u - releaseTime) / (1 - releaseTime)
+      tube.position.x += 0.31 * flight
+      tube.position.z -= 3.9 * flight
+      tube.position.y += 0.83 * Math.sin(PI * flight)
+      tube.rotation.x += 5.8 * flight
+    }
+  }
+  tube.translateZ(-0.068)
+  tube.position.z -= 0.018
+}
 
 export default define('fp.flare', (press) => {
   const tube = new Group(),
@@ -49,29 +69,20 @@ export default define('fp.flare', (press) => {
     )
   }
   const flame = jet.finish(false)
-  flame.position.z = -0.152
+  flame.position.z = tipZ
   tube.add(flame)
   return equipment(tube, { idle: fpLengths.idle, throw: fpLengths.throw, burn: 1.1 }, (clip, t) => {
-    flareGrip(tube, t)
-    tube.rotation.set(1.37, -0.22, 0.19)
-    if (clip === 'throw') {
-      const u = MathUtils.clamp(t / fpLengths.throw, 0, 1)
-      throwHand(tube.position, Math.min(u, releaseTime))
-      if (u < releaseTime) tube.rotation.x += 0.9 * Math.sin((PI * u) / releaseTime)
-      else {
-        const flight = (u - releaseTime) / (1 - releaseTime)
-        tube.position.x += 0.31 * flight
-        tube.position.z -= 3.9 * flight
-        tube.position.y += 0.83 * Math.sin(PI * flight)
-        tube.rotation.x += 5.8 * flight
-      }
-    }
-    tube.translateZ(-0.068)
-    tube.position.z -= 0.018
+    placeFlare(tube, clip, t)
     flame.visible = clip !== 'idle'
     flame.scale.setScalar(
       flame.visible ? (clip === 'throw' ? 0.56 : 1) * (0.98 + 0.121 * Math.cos(t * 41)) : 0,
     )
     flame.rotation.z = t * 13
   })
+}, (clip, t) => {
+  if (!clip || clip === 'idle') return []
+  const tube = new Group()
+  placeFlare(tube, clip, t)
+  const p = tube.localToWorld(new Vector3(0, 0, tipZ))
+  return [[p.x, p.y, p.z, eventPower.flare]]
 })

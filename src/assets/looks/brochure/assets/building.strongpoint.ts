@@ -1,3 +1,4 @@
+import type { Light } from '../press.ts'
 import {
   define,
   Cut,
@@ -147,4 +148,24 @@ export default define('building.strongpoint', (press) =>
     })
     return m
   }, { seconds: 3.2 }),
+  (clip) => {
+    const lights: Light[] = [
+      [-5.92, 4.22, 9.62, 4.38],
+      [5.92, 4.22, 9.62, 4.38],
+      [-6.56, 15.63, -6.56, -6],
+      [0, 7.24, 10.08, 3.8],
+
+      [-6.56, 11.36, -4.37, 9],
+      [-4.42, 11.36, -6.56, 7],
+      [-6, 8.38, 9.36, 8],
+      [3, 8.38, 9.36, 7],
+      [9.36, 8.38, 0, 6],
+      [-9.36, 8.38, -3, 8],
+      [0, 8.38, -9.36, 8],
+      [-3, 8.38, -9.36, 7],
+    ]
+    for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, clip === 'open' ? 3.4 : -3.4])
+    if (clip === 'open') lights.push([0, 4.37, 7.82, 6], [0, 3.33, 2.36, 7])
+    return lights
+  },
 )

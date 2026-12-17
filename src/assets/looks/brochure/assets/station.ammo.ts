@@ -44,4 +44,5 @@ export default define('station.ammo', (press) =>
     m.shadowShape((c) => c.box(ink, 0, 0.5, 0, 1.2, 1, 0.8))
     return m
   }),
+  clip => clip === 'closed' ? [[0.538, 0.768, 0.4, -0.05]] : [[0, 0.839, 0.379, 0.28], [0.538, 0.768, 0.4, 0.05]],
 )

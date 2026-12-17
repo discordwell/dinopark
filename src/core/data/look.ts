@@ -74,40 +74,11 @@ export const NIGHT_PRINT = {
   levels: 31,
 } as const
 
-/**
- * Lights an asset carries in its breach form, in the asset's own frame (metres, +Z its front) with
- * the lamp model's power: the scene lights them wherever the asset stands. Copied from the look's
- * test page (src/lookspage/brochure/main.ts) for the look's assets that do not carry their own yet
- * (the buildings carry theirs: buildingLights, src/game/scene/night.ts entityLights).
- */
-export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [number, number, number, number])[]>>> = {
-  'building.visitor-center': [
-    [-2.2, 3.2, 7.3, 5.8],
-    [4.46, 3.22, 7.31, -6],
-    [-3.79, 6.5, 6.39, 1.5],
-    [1.6, 8.21, 7.1, 2.4],
-    [-11.98, 5.6, 2.3, 9],
-    [11.98, 5.6, 2.3, 9],
-  ],
-  'gate.pen': [
-    [-3.36, 5.78, 0.87, -6],
-    [3.36, 5.78, 0.87, -6],
-    [1.89, 5.32, 1.89, 4.27],
-  ],
-}
-
-/**
- * Lights an asset carries only in one clip, in the same frame and power as ASSET_LIGHTS. The
- * console's three screens light the dome in the opening (R41: the dome lit by its console), half a
- * metre in front of them at their height; dead, they are dark.
- */
-export const CLIP_LIGHTS: Readonly<Partial<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, number])[]>>>>> = {
-  'bunker.console': { idle: [[0, 1.3, 0.5, 2]] },
-}
+export const relayLens = [0, 9.76, 0] as const
 
 /**
  * Lights seen through the dark (R57: darkness hides the world, never the way). Every lit lamp, a
- * station's lamp, the lights the scenery carries (ASSET_LIGHTS: a gate's red beacons, the hall's
+ * station's lamp, the lights the scenery carries (a gate's red beacons, the hall's
  * windows), a relay's lantern and the strongpoint's deck lamps show as a small hard point, drawn
  * over the printed frame (src/game/scene/points.ts) out to `reach` metres while the geometry still
  * ends at NIGHT_PRINT.far. No glow and no halo: `sizes` frame pixels by distance (the first size
@@ -142,8 +113,8 @@ export const FAR_LIGHTS = {
   white: [0.94, 1, 0.97],
   /** Points an asset shows by its clip, in its own frame (metres, +Z its front), and their kind. */
   carried: {
-    // The beacon's lantern (src/assets/markers/relay.ts): blinking red while its relay is dead, the thing to find; white once on.
-    'marker.relay': { dead: [[0, 9.76, 0, 'relayDead']], on: [[0, 9.76, 0, 'relayOn']] },
+    // The beacon's lantern (marker.relay): blinking red while its relay is dead, the thing to find; white once on.
+    'marker.relay': { dead: [[...relayLens, 'relayDead']], on: [[...relayLens, 'relayOn']] },
   },
 } as const
 

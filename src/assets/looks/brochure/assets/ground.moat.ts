@@ -45,4 +45,4 @@ export default define('ground.moat', (press) => {
     }
   }
   return instance(m.finish(false))
-})
+}, () => [[-2, 0.42, -1.56, 0.92], [2, 0.42, -1.56, 0.92]])

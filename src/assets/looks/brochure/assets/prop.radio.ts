@@ -25,4 +25,4 @@ export default define('prop.radio', (press) => {
   }
   m.shadowShape((c) => c.box(ink, 0, 0.124, 0, 0.296, 0.25, 0.18))
   return instance(m.finish())
-})
+}, () => [[0.073, 0.157, 0.097, -0.025]])

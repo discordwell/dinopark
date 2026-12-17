@@ -52,4 +52,4 @@ export default define('relay.box', (press) => {
     a.post(on ? paper : red, 0, 2.07, -0.075, 0.255, 0.26, 0.205)
     return a
   }, { root, cast: false })
-})
+}, clip => [[0, 2.07, -0.075, clip === 'on' ? 1.25 : -1.25]])

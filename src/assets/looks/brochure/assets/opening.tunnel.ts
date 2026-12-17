@@ -1,3 +1,5 @@
+import { walkLamp } from '../fixtures.ts'
+import { SET } from '../../../../core/view/opening.ts'
 import {
   define,
   Cut,
@@ -189,4 +191,4 @@ export default define('opening.tunnel', (press) => {
   m.label(stripe, 0, 3.352, 12.002, 2.36, 0.211)
   m.shadowShape((c) => c.box(ink, 0, 1.72, 0, 5.23, 3.44, 24))
   return instance(m.finish())
-})
+}, () => SET.tunnelLamps.map(({ u, v }) => [u, walkLamp[1], SET.tunnelMiddle - v, walkLamp[3]]))

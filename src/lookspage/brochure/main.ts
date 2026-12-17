@@ -2,7 +2,7 @@ import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
 
 const params = new URLSearchParams(location.search)
 const view = params.get('view') ?? 'builder'
@@ -86,12 +86,13 @@ function picture(look: Look) {
     return asset.root
   }
   function light(x: number, z: number, on = true, angle = 0) {
-    place('prop.lamp', x, z, 0, angle, 1, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, 0, angle, 1, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
   function walk(x: number, z: number, mask: number) {
     place('ground.path', x, z, mask).position.y = 0.021
   }
+  const gates: T.Object3D[] = []
   function pen(x: number, z: number, cells: number, id: number) {
     const half = 12 * cells
     const floor = place('ground.pen', x, z, id)
@@ -102,7 +103,7 @@ function picture(look: Look) {
       for (let i = 0; i < cells * 3; i++) {
         const u = 8 * i - half + 4
         const gate = side === 0 && i === 1
-        place(
+        const bay = place(
           gate ? 'gate.pen' : 'fence.electric',
           x + Math.cos(angle) * u + Math.sin(angle) * half,
           z + Math.cos(angle) * half - Math.sin(angle) * u,
@@ -111,6 +112,7 @@ function picture(look: Look) {
           1,
           gate ? (night ? 'open' : 'closed') : night ? 'dead' : 'on',
         )
+        if (gate) gates.push(bay)
       }
     }
     const asset = make('animal.apex')
@@ -124,7 +126,7 @@ function picture(look: Look) {
     place('plant.rosette', x + 0.87, z + 0.46, i % 4, 0, scale)
   }
   place('ground.park', 0, 0)
-  place('building.visitor-center', hallX, hallZ, 0, PI / 4)
+  const hallRoot = place('building.visitor-center', hallX, hallZ, 0, PI / 4)
   if (park) {
     // The 12 by 8 site has grid lines from (-144,-96) to (144,96).
     pen(-72, -24, 2, 7)
@@ -283,15 +285,8 @@ function picture(look: Look) {
     const [lx, , lz] = hall(-5.58, 0, 15.3)
     light(lx, lz, true, PI / 4 + 0.34)
     lamps.push(
-      [...hall(-2.2, 3.2, 7.3), 5.8],
-      [...hall(4.46, 3.22, 7.31), -6],
-      [...hall(-3.79, 6.5, 6.39), 1.5],
-      [...hall(1.6, 8.21, 7.1), 2.4],
-      [...hall(-11.98, 5.6, 2.3), 9],
-      [...hall(11.98, 5.6, 2.3), 9],
-      [8.64, 5.78, 24.87, -6],
-      [15.36, 5.78, 24.87, -6],
-      [13.89, 5.32, 25.89, 4.27],
+      ...worldLights(hallRoot),
+      ...gates.flatMap(gate => worldLights(gate)),
       [6.76, 4.2, 26.57, 2.71],
       [20.67, 2.5, 38.94, 2.3],
     )

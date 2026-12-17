@@ -1,3 +1,4 @@
+import { walkLamp } from '../fixtures.ts'
 import { define, Cut, arc, gold, ink, instance, paper, red, sea, tile, banner } from '../kit.ts'
 
 export default define('prop.lamp', (press) => {
@@ -30,4 +31,4 @@ export default define('prop.lamp', (press) => {
   return instance(root, { dead: 1, on: 1 }, (clip) => {
     bulb.visible = clip === 'on'
   })
-})
+}, clip => clip === 'dead' ? [] : [[...walkLamp]])

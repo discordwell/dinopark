@@ -131,4 +131,4 @@ export default define('tunnel.keeper', (press, variant) => {
   }
   m.shadowShape((c) => c.box(ink, 0, 1.39, 0, 8, 2.78, 3.36))
   return instance(m.finish())
-})
+}, () => [[0, 2.5, 0, 3.32]])

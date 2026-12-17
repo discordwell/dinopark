@@ -17,15 +17,15 @@
  * screen. Other shader materials (the rain, an effect) are left as they are.
  */
 import * as T from 'three'
-import { lookStock, type Light } from '../../assets/looks/brochure/index.ts'
-import { buildingLights } from '../../assets/looks/brochure/buildings-stock.ts'
+import { lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { assetLights } from '../../assets/registry.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { ASSET_LIGHTS, CLIP_LIGHTS, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 
 const P = NIGHT_PRINT
-const UP = new T.Vector3(0, 1, 0)
 const f = (n: number) => n.toFixed(4)
 const v3 = (v: readonly number[]) => `vec3(${v.map(f).join(',')})`
 
@@ -49,7 +49,9 @@ interface Uniforms {
 
 export function createNightLight(viewport: T.Vector2, scenery: readonly EntityView[]): NightLight {
   const shop = lookStock('breach')
-  const carried = scenery.flatMap(entityLights)
+  // The view already submits the stage lamps. brief.ts times the nearest broken bay.
+  const carried = scenery.flatMap(e =>
+    e.asset.startsWith('opening.') || e.asset === 'fence.broken' ? [] : entityLights(e))
   const patina = shop.maps.patina
   if (!patina) throw new Error("the look's breach stock has no wall wear")
   const uniforms: Uniforms = {
@@ -152,39 +154,44 @@ const posed = new T.Object3D()
 /** Effect shaders already given the look's ink (inkCopy), for the life of the page. */
 const inked = new WeakSet<T.Material>()
 
-/**
- * The lights an asset carries in its breach form where it stands, in the world: the look's own
- * buildings by their `buildingLights` (src/assets/looks/brochure/buildings-stock.ts), the rest by
- * ASSET_LIGHTS until they carry their own.
- */
+// Match render/entities.ts. Long static spans lay whole bays along local X.
 export function entityLights(e: EntityView): Light[] {
+  const lights = assetLights(e.asset, e.clip, e.clipTime)
+  if (!lights.length) return []
+  const spec = assetSpec(e.asset)
+  const span = spec.pivot === 'span' && e.clip === null && e.length !== null
+  const width = spec.size[0]
+  const bays = span ? Math.max(1, Math.round(e.length! / width)) : 1
+  const bay = (e.length ?? width) / bays
   posed.position.set(e.at.x, e.at.y, e.at.z)
   posed.rotation.set(0, e.facing, 0)
-  posed.scale.setScalar(e.scale)
-  posed.updateMatrixWorld(true)
-  const own = buildingLights(e.asset, posed, e.clip)
-  const inClip = e.clip === null ? [] : (CLIP_LIGHTS[e.asset]?.[e.clip] ?? [])
-  const copied = [...(ASSET_LIGHTS[e.asset] ?? []), ...inClip].map(([x, y, z, power]): Light => {
-    const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
-    return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
-  })
-  return [...own, ...copied]
+  posed.scale.set(span || e.length === null ? e.scale : e.length / width, e.scale, e.scale)
+  if (!span) return worldLights(posed, lights)
+  const row: Light[] = []
+  for (let i = 0; i < bays; i++)
+    for (const [x, y, z, w] of lights)
+      row.push([(i - (bays - 1) / 2 + x / width) * bay, y, z, w])
+  return worldLights(posed, row)
 }
 
-/** The lights of the moving things that carry them (the strongpoint by its door, the bunker, the helicopter), remembered per key and clip. */
+// Lamps, stage lights and timed flashes already arrive via the view and brief.ts.
+// Keep one result per live key. A moving tail changes even within the same clip.
 export function createMovingLights(): (entities: readonly EntityView[]) => Light[] {
-  const memo = new Map<string, Light[]>()
+  const memo = new Map<string, { state: string; points: Light[] }>()
   return (entities) =>
     entities.flatMap((e) => {
       if (!MOVING_LIGHTS.has(e.asset)) return []
-      const key = `${e.key}|${e.clip}|${e.at.x}|${e.at.z}|${e.facing}`
-      let lights = memo.get(key)
-      if (!lights) memo.set(key, (lights = entityLights(e)))
-      return lights
+      const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length,
+        e.asset === 'vehicle.helicopter' ? e.clipTime : 0].join('|')
+      const cached = memo.get(e.key)
+      if (cached?.state === state) return cached.points
+      const points = entityLights(e)
+      memo.set(e.key, { state, points })
+      return points
     })
 }
 
-const MOVING_LIGHTS = new Set<string>(['building.strongpoint', 'building.bunker', 'vehicle.helicopter'])
+const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

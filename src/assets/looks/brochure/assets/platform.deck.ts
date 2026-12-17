@@ -155,4 +155,8 @@ export default define('platform.deck', (press) => {
       for (const z of [-2.22, 2.22]) a.box(ink, x, 1.22, z, 0.52, 2.44, 0.51)
   })
   return instance(m.finish())
-})
+}, () => [
+  [-4.82, 2.01, 2.88, -4.5],
+  [4.82, 2.01, 2.88, 3.81],
+  [-0.96, 4.2, 2.14, -5.2],
+])

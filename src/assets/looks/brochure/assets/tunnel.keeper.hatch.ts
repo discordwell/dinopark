@@ -62,4 +62,4 @@ export default define('tunnel.keeper.hatch', (press) => {
   })
   hatch.setPose('closed', 0)
   return hatch
-})
+}, () => [[0, 2.03, 0.82, 1.54]])

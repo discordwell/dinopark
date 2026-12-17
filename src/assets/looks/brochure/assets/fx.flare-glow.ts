@@ -1,3 +1,4 @@
+import { eventPower } from '../fixtures.ts'
 import { define, effect, flecks, kite, Cut, arc, gold, paper, red, tau, tile } from '../kit.ts'
 
 export default define('fx.flare-glow', (press) => {
@@ -73,4 +74,4 @@ export default define('fx.flare-glow', (press) => {
     sparks.pose(u)
     smoke.pose(u)
   })
-})
+}, () => [[0, -2, 0, eventPower.flare]])

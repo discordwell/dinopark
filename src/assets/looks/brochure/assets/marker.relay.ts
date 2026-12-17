@@ -1,3 +1,5 @@
+import { eventPower } from '../fixtures.ts'
+import { relayLens } from '../fixtures.ts'
 import { define, Cut, arc, blue, gold, ink, switchPose, paper, red, sea, tile } from '../kit.ts'
 
 export default define('marker.relay', (press) => {
@@ -103,4 +105,4 @@ export default define('marker.relay', (press) => {
     }
     return glass
   }, { root, cast: false })
-})
+}, clip => [[...relayLens, clip === 'on' ? -eventPower.relay : eventPower.relay]])

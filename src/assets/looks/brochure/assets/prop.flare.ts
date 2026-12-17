@@ -1,3 +1,4 @@
+import { eventPower } from '../fixtures.ts'
 import { define, Cut, gold, ink, instance, paper, PI, red, tile } from '../kit.ts'
 
 export default define('prop.flare', (press) => {
@@ -42,4 +43,4 @@ export default define('prop.flare', (press) => {
       0.8 + 0.2 * Math.sin(t * 8 * PI),
     )
   })
-})
+}, () => [[0, 1, 0, eventPower.flare]])

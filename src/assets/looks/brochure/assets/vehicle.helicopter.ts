@@ -1,5 +1,5 @@
 import { define, Cut, PI, ink, sea, glass, blue, paper, gold, red, tile, instance, type V, badge } from '../kit.ts'
-import { Group } from 'three'
+import { Group, type Object3D, Vector3 } from 'three'
 
 const steel = '#789293',
   slate = '#495f65'
@@ -106,6 +106,15 @@ function cabin(m: Cut) {
   })
 }
 
+const tailLamp = [0, 3.79, -6.18] as const
+function liftHull(hull: Object3D, clip: string | null, t: number) {
+  const u = clip === 'takeoff' ? Math.min(1, Math.max(0, (t - 0.55) / 3.45)) : 0
+  const lift = u * u * (3 - 2 * u)
+  hull.position.y = 4.5 * lift
+  hull.rotation.x = 0.073 * lift
+  hull.rotation.z = -0.048 * lift
+}
+
 export default define('vehicle.helicopter', (press) => {
   const m = new Cut(press)
   cabin(m)
@@ -115,7 +124,7 @@ export default define('vehicle.helicopter', (press) => {
   // A scene can follow the moving tail with a matching red lamp.
   const beacon = new Group()
   beacon.name = 'tail light'
-  beacon.position.set(0, 3.79, -6.18)
+  beacon.position.set(...tailLamp)
   hull.add(beacon)
   const rotor = new Cut(press),
     fan = new Cut(press)
@@ -150,16 +159,17 @@ export default define('vehicle.helicopter', (press) => {
   tail.position.set(0.33, 2.51, -5.79)
   hull.add(main, tail)
   function pose(clip: string, t: number) {
-    const fly = clip === 'takeoff',
-      u = fly ? Math.min(1, Math.max(0, (t - 0.55) / 3.45)) : 0
-    const lift = u * u * (3 - 2 * u)
-    hull.position.y = 4.5 * lift
-    hull.rotation.x = 0.073 * lift
-    hull.rotation.z = -0.048 * lift
+    const fly = clip === 'takeoff'
+    liftHull(hull, clip, t)
     const ramp = Math.min(t, 1.8)
     main.rotation.y = -0.19 + (fly ? 3 * t + 5.44 * ramp * (2 * t - ramp) : 0)
     tail.rotation.x = 0.66 + (fly ? 36 * t : 0)
   }
   pose('idle', 0)
   return instance(root, { idle: 2, takeoff: 4 }, pose)
+}, (clip, t) => {
+  const hull = new Group()
+  liftHull(hull, clip, t)
+  const p = hull.localToWorld(new Vector3(...tailLamp))
+  return [[p.x, p.y, p.z, -6]]
 })

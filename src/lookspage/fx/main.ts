@@ -2,8 +2,8 @@ import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { batchCopies, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
-import { ASSET_LIGHTS, NIGHT_LIGHTS } from '../../core/data/look.ts'
+import { batchCopies, worldLights, lookStock, shadowPass, type Light } from '../../assets/looks/brochure/index.ts'
+import { NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { applyIso, createIsoCamera } from '../../gfx/rigs/iso.ts'
 import { subjects, views } from './views.ts'
@@ -127,10 +127,7 @@ function picture(look: Look) {
     root.rotation.y = yaw
     root.scale.setScalar(scale)
     if (clip) asset.setPose(clip, 0)
-    for (const [u, y, v, power] of ASSET_LIGHTS[name] ?? []) {
-      const p = root.localToWorld(new T.Vector3(u, y, v))
-      lamps.push([p.x, p.y, p.z, power])
-    }
+    if (name === 'gate.pen' || name === 'building.visitor-center') lamps.push(...worldLights(root))
     still.push({ key: name + '#' + variant + clip, asset })
     return root
   }
@@ -321,8 +318,8 @@ function picture(look: Look) {
     [54.6, -22],
   ] as const) {
     const on = !night || x < 0 || (x === 22.75 && !relay) || (subject === 'fx.dust' && x === 0.1 && z > 0)
-    place('prop.lamp', x, z, 0, PI / 4, 1, on ? 'on' : 'dead')
-    if (on) lamps.push([x, 6.07, z, 11])
+    const post = place('prop.lamp', x, z, 0, PI / 4, 1, on ? 'on' : 'dead')
+    lamps.push(...worldLights(post))
   }
 
   function flare(x: number, z: number) {

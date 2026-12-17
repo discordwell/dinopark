@@ -1,3 +1,4 @@
+import { eventPower } from '../fixtures.ts'
 import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning } from '../kit.ts'
 
 export default define('fence.broken', (press) => {
@@ -73,4 +74,4 @@ export default define('fence.broken', (press) => {
     c.panel(ink, 0, 0.3, 1, 3.7, 0.5)
   })
   return instance(m.finish())
-})
+}, () => [[3.72, 4.51, -0.25, eventPower.alarm]])
