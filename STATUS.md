@@ -1,19 +1,21 @@
 # Status
 
-Updated 2026-12-17T04:16Z by the coordinator.
+Updated 2026-12-17T05:01Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `11b303a`**, published 2026-12-17T04:40Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
+**https://dinopark.discordwell.com serves `main` at `ecd7d9e`**, published 2026-12-17T05:01Z. `/version.txt` there shows what is live. I publish with `tools/publish-site.sh` after an integration only when typecheck, tests and the build pass and all three scripted personas finish eight seeds each in Node (24 runs, all reached an ending for this commit).
 
 What that check does not cover: nobody has yet played this commit with a real mouse, a GPU or a phone. An agent went through what a real browser does differently and fixed what it found, proven with real clicks, keys and touch events in a headless browser: the night now waits for a click and pauses on Esc, each frame is drawn once (it was drawn twice), looking and walking are smooth between the 30 Hz steps, loading and a missing WebGL say so, and a phone gets touch controls for the night half (a stick, drag to look, buttons) and taps in the builder. The real Esc key and how it feels on a real screen could not be run here.
 
 Known and being worked on:
 
 - **A reload loses your run.** The page asks before it closes; saving and a Continue button are being built now.
-- **The night half does not yet look like the park you built.** Much of it is a wide lit paved band over open lawn, and a linear and a sprawling park look alike at eye level (frames in [`docs/proof/shapes/`](docs/proof/shapes/README.md)). The graphics lane started on this at 04:20Z: darkness with pools of light, forest and pens that close the view, a narrower walk, a readable map.
+- **The night half has had its first pass and is live**: darkness with pools of light, an 8 m walk with rails and verges inside its cells, planting, wrecks, relay beacons you can see across the park, the helicopter on the strongpoint's deck (frames in [`docs/proof/shapes/`](docs/proof/shapes/README.md)). A linear and a sprawling park still look too alike at eye level, and the breach map is still crude: both are next for the graphics lane.
+- **The builder's panels cover too much of the park**, the park behind them is washed out, and animals do not show in their pens. A builder lane started on this at 04:52Z.
 - **On a phone the builder's panels cover most of the map**, and portrait is unusable. Landscape, or a laptop, for now.
-- **It is short**: a breach of about ten minutes against a design of thirty to forty.
+- **It is short**: a scripted breach is about eleven minutes against a design of thirty to forty. I refused one way to lengthen it: the tuning had raised each relay to a 90-second hold, which made a breach 60% holding a key. It is 45 seconds now (ruling R28), and the length has to come from the park's size, fetching survivors and detours, measured by play.
+- **The IPO gate is now $355M and the contain line $900M** (ruling R24, from the scripted parks: a careful park goes public on about two seeds in three; a thrill-seeker's park earns Contain on about two in three).
 
 ## Playable now
 
@@ -33,7 +35,7 @@ Also: `/look.html` and `/viewer.html?asset=<name>` show the art style and each f
 ```
 pnpm install
 pnpm build              # typecheck and build to dist/ (works from any subpath)
-pnpm test               # vitest: 395 pass
+pnpm test               # vitest: 406 pass
 pnpm dev                # the game at /
 pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
 pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)
