@@ -27,6 +27,7 @@ import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
 import { mountCard } from './cards.ts'
+import { lookSpeedControl } from './lookSpeed.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
 
@@ -204,9 +205,13 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
   // leaving the window) gives the mouse back, the first-person half also waits for that click, as
   // it does when the page opens on it (a continued breach), so the night never runs unwatched.
+  // The sign carries the look speed's slider.
   const sign = document.createElement('div')
   sign.className = 'lock'
   sign.hidden = true
+  const signLine = document.createElement('div')
+  const lookSpeed = lookSpeedControl(session.input, !options.headless)
+  sign.append(signLine, lookSpeed)
   document.body.append(sign)
   let away = false
   if (!options.headless) {
@@ -214,8 +219,9 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
       away = document.pointerLockElement !== canvas && firstPerson()
     })
     // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
-    window.addEventListener('pointerdown', () => {
-      away = false
+    // Not the slider: setting the look speed keeps the pause.
+    window.addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof Node && lookSpeed.contains(e.target))) away = false
     })
   }
   /** The player before the last tick, for drawing the eye between ticks. */
@@ -255,7 +261,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     const touchUp = touch?.sync(firstPerson()) ?? false
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
     const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
-    if (sign.textContent !== say) sign.textContent = say
+    if (signLine.textContent !== say) signLine.textContent = say
     const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
     sound?.play(soundsOf(view, events), listenerOf(view))
