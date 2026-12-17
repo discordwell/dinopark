@@ -12,6 +12,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { refugeDark } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
@@ -127,6 +128,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     headline: b.headline,
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
+    unarmed: !b.armed,
     doorGrace,
     lit,
     companion: clock.signal,
@@ -246,8 +248,8 @@ function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
 
 function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker; so is a
-  // command center you did not sit in (R39).
-  if (level.stations.some((s) => s.cell === station && s.dark) || (level.closedCenters ?? []).some((c) => c.door === station)) {
+  // command center you did not sit in (R39), and a staffed station before its relay's power (R74).
+  if (refugeDark(level, b.relaysOn, station)) {
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }

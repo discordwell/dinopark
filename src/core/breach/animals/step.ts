@@ -590,8 +590,9 @@ function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   if (h.phase === 'contain') return stepContain(t, h)
   const target = newestFlare(t)?.at ?? penCentre(t.level, t.level.headline.pen)
   const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
-  // r89: only walking above ground outside stations counts.
-  const walkedCells = h.walkedCells + (t.safe ? 0 : t.input.walkedCells)
+  // r89: only walking above ground outside stations counts; R74 (a reading): and only once you have
+  // the rifle: the walk to the first rifle is the sneaking, under the truce.
+  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true ? 0 : t.input.walkedCells)
   const due = strikeDistance(t.level, h.strikeIndex)
   let phase = h.phase
   if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {

@@ -4,6 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import { refugeDark } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -669,10 +670,14 @@ export function nextBreachStep(
   // R39: a closed command center is a refuge as a dark station is.
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
-  const lockers = [...level.stations.filter((s) => !s.dark).map((s) => s.cell), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
-  // R53: unarmed, it makes for the nearest staffed station first, for the rifle.
-  const armory = b.armed ? null : nearestRefuge(level, b, level.stations.filter((s) => !s.dark).map((s) => s.cell), p, false)
-  const goal = b.phase === 'contain' ? null : (armory ?? tourGoal(level, b))
+  const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
+  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
+  // station waits for a relay's power (the roll call says which), for that relay first.
+  const armory = b.armed ? null : nearestRefuge(level, b, lit, p, false)
+  const power = b.armed || armory !== null ? undefined : level.stations.find((s) => s.poweredBy !== undefined && !b.relaysOn[s.poweredBy])?.poweredBy
+  const powerRelay = power === undefined ? undefined : level.relays.find((r) => r.id === power)
+  const goal = b.phase === 'contain' ? null : (armory ?? (powerRelay ? ({ at: cellCentreWorld(powerRelay.cell, level.cellWorldMetres), why: 'relay', cell: powerRelay.cell } as const) : null) ?? tourGoal(level, b))
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)

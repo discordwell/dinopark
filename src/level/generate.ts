@@ -9,7 +9,7 @@ import type { MemberId, PenId, RelayId, Seed, SiteCell, ViewId } from '../contra
 import type { BreachLevel, Cause, CellKind, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
-import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
+import { HEADLINE, FODDER, LARGE, TRUCE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
@@ -416,8 +416,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const survivors = ctx.others.filter((m) => !culledSet.has(m))
   const reachable = park.stations.filter((s) => walking(door, s) !== Infinity)
   // R60: the stations near the door are dark; the detail waits only at the others, or, when every
-  // station is near, at the farthest.
-  const far = reachable.filter((s) => walking(door, s) > FIRST_RIFLE.darkWithinCells)
+  // station is near, at the farthest. R74: one nearer than the first rifle's walk waits for a relay's power.
+  const minSteps = FIRST_RIFLE.minWalkSeconds / FIRST_RIFLE.secondsPerStep
+  const far = reachable.filter((s) => walking(door, s) > FIRST_RIFLE.darkWithinSteps)
   const farthest = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)[0]
   const staffable = far.length > 0 ? far : farthest === undefined ? [] : [farthest]
   const stationsByDistance = [...staffable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)
@@ -437,11 +438,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     .map((member, i) => ({ member, station: nearestFirst[i % Math.max(1, nearestFirst.length)] }))
     .filter((s): s is { member: MemberId; station: SiteCell } => s.station !== undefined)
   const atStation = [...scattered, ...staffing]
-  const stations = park.stations.map((cell) => ({
-    cell,
-    waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b),
-    dark: !staffable.includes(cell),
-  }))
+  const unpowered = staffable.filter((s) => walking(door, s) < minSteps)
 
   // Step 7 (R20): every moment on the walk holds a relay, one per cell; an exhibit's best moment is
   // its `exhibit` relay, the others `moment` relays.
@@ -490,7 +487,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     for (const c of cells) for (const n of [c, ...neighbours(c)]) if (publicCells.has(n)) near.add(n)
     return near.size
   }
-  const waitingStations = stations.filter((s) => s.waiting.length > 0).map((s) => s.cell)
+  const waitingStations = park.stations.filter((cell) => atStation.some((x) => x.station === cell))
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.map((cell) => ({ cell, relay: null }))]
     const cellOf = (j: number): SiteCell => (points[j] as { cell: SiteCell }).cell
@@ -583,20 +580,68 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     for (let i = 0; i < PACK_SPAWNS.perIncident; i++) place(relayCellOf(v, park.walk), 'compy', 'feeding', compy, { kind: 'feeding', site: 'incident', view })
   }
 
-  // R60: one loose hunter pack feeds on the way to the first rifle, past the door's clear ground.
-  const firstRifle = nearestFirst[0]
+  // R74: a staffed station nearer the door than the first rifle's walk takes its power from a relay far
+  // enough that the walk door, relay, station is that walk, one whose hold wakes no hunter where one
+  // can (an unarmed player holds it), and none in the door's clear ground.
+  const cellsApart = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+  const hunterNear = (r: LevelRelay): boolean => packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= TRUCE.noise.relay.cells)
+  const loop = (r: LevelRelay, station: SiteCell): number => walking(door, r.cell) + walking(r.cell, station)
+  const powerOf = (station: SiteCell): LevelRelay | null =>
+    [...relays]
+      .filter((r) => loop(r, station) < Infinity)
+      .sort((a, b) => {
+        if (hunterNear(a) !== hunterNear(b)) return hunterNear(a) ? 1 : -1
+        const la = loop(a, station)
+        const lb = loop(b, station)
+        const okA = la >= minSteps
+        const okB = lb >= minSteps
+        return okA !== okB ? (okA ? -1 : 1) : okA ? la - lb || a.id - b.id : lb - la || a.id - b.id
+      })[0] ?? null
+  const power = new Map(unpowered.flatMap((station) => {
+    const relay = powerOf(station)
+    return relay === null ? [] : [[station, relay] as const]
+  }))
+  const stations = park.stations.map((cell) => {
+    const relay = power.get(cell)
+    return {
+      cell,
+      waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b),
+      dark: !staffable.includes(cell),
+      ...(relay === undefined ? {} : { poweredBy: relay.id }),
+    }
+  })
+  // The walk to the first rifle: the staffed station whose way is shortest, through its relay where it waits for one.
+  const firstWay = staffable
+    .map((station) => {
+      const relay = power.get(station)
+      return { station, relay: relay ?? null, steps: relay ? loop(relay, station) : walking(door, station) }
+    })
+    .sort((a, b) => a.steps - b.steps || a.station - b.station)[0]
+  // R60: one loose hunter pack feeds on the way to the first rifle, past the door's clear ground; R74:
+  // where the station waits for a relay's power, on the way through that relay.
   const sentry = packs.find((p) => p.species !== 'compy' && p.cause.kind !== 'feeding' && p.cause.kind !== 'scatter')
-  if (firstRifle !== undefined && sentry !== undefined) {
+  if (firstWay !== undefined && sentry !== undefined) {
     // The way a person takes: along the walk wherever it goes, off it only where it must.
     const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker']
     const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
-    const way = route(walkAdj, distancesTo(walkAdj, firstRifle), door, firstRifle).filter((c) => c !== firstRifle && clear(c) && grid[c] !== 'station')
-    const mid = way[Math.floor((way.length - 1) / 2)]
+    const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, distancesTo(walkAdj, to), from, to)
+    // Through a relay, out to it and on to the station, out of earshot of its hold.
+    const relay = firstWay.relay
+    const heard = (c: SiteCell): boolean => relay !== null && cellsApart(c, relay.cell) <= TRUCE.noise.relay.cells
+    const out = relay === null ? leg(door, firstWay.station) : [...leg(door, relay.cell), ...leg(relay.cell, firstWay.station).slice(1)]
+    const walkKinds: readonly CellKind[] = ['path', 'glass', 'gate']
+    const fits = (c: SiteCell): boolean => c !== firstWay.station && clear(c) && walkKinds.includes(grid[c] as CellKind) && !heard(c)
+    const way = out.filter(fits)
+    // A small park may have no such cell on the way: then the hunter feeds on the walk cell nearest the
+    // way's middle that is clear of the door and out of the relay's earshot, beside the way.
+    const middle = out[Math.floor((out.length - 1) / 2)] ?? door
+    const beside = grid.flatMap((_, i) => (fits(i as SiteCell) ? [i as SiteCell] : [])).sort((a, b) => cellsApart(a, middle) - cellsApart(b, middle) || a - b)
+    const mid = way[Math.floor((way.length - 1) / 2)] ?? beside[0]
     if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid }
   }
 
   // The roll call (r66, R5).
-  const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf)
+  const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf, [...power].map(([station, relay]) => ({ station, relay: relay.cell })))
 
   const tourCells = tour.distance
   const touredPublic = tour.covered
@@ -721,10 +766,13 @@ function rollCallLines(
   staffing: readonly { readonly member: MemberId; readonly station: SiteCell }[],
   culled: readonly MemberId[],
   nameOf: (id: MemberId) => string,
+  power: readonly { readonly station: SiteCell; readonly relay: SiteCell }[],
 ): string[] {
   const lines: string[] = []
   const where = (station: SiteCell): string => `the ${compass(door, station)} station (${cellX(station)}, ${cellY(station)})`
   for (const s of staffing) lines.push(`${nameOf(s.member)}, at ${where(s.station)}.`)
+  // R74: where the station waits for a relay's power, the radio says which relay.
+  for (const p of power) lines.push(`No power at ${where(p.station)}: the locker opens when the relay at (${cellX(p.relay)}, ${cellY(p.relay)}) is on.`)
   for (const s of scattered) {
     const act = ctx.risk.acts[s.act]
     const why = act ? `, since ${actName(ctx, act)}` : ''

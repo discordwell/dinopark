@@ -15,6 +15,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { heldAt, sightMetres } from './sight.ts'
+import { refugeDark } from './power.ts'
 
 export const QUIET: CompanionClock = { seconds: 0, stage: 'quiet', breaks: 0 }
 
@@ -132,7 +133,8 @@ export function waitOrCome(level: BreachLevel, b: BreachState, events: GameEvent
     const waiting = there ? b.waiting.map((w) => (w === there ? { ...w, members: [...w.members, ...b.withYou] } : w)) : [...b.waiting, { station, members: [...b.withYou] }]
     return { ...b, withYou: [], party: [], waiting }
   }
-  if (b.withYou.length > 0 || there === undefined || there.members.length === 0) return b
+  // R74: the detail waiting in a station with no power yet stays in it.
+  if (b.withYou.length > 0 || there === undefined || there.members.length === 0 || refugeDark(level, b.relaysOn, station)) return b
   const door = doorOf(level, station, player.at)
   const next = (b.trail.at(-1)?.seq ?? 0) + 1
   for (const member of there.members) events.push({ kind: 'memberJoined', member, station })

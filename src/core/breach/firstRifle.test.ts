@@ -3,7 +3,9 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { seedOf } from '../ids.ts'
+import { relayId, seedOf } from '../ids.ts'
+import { FIRST_RIFLE } from '../data/level.ts'
+import { generateBreachLevel } from '../../level/generate.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -52,5 +54,35 @@ describe('R39: a command center you did not sit in', () => {
     expect(breach.player.inside).toBe(cell(10, 10))
     expect(events.map((e) => e.kind)).toEqual(['saved'])
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
+  })
+})
+
+describe('R74: no park arms you at the door', () => {
+  test('a staffed station waiting for its relay is dark until that relay is on, then gives the rifle and its member', () => {
+    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
+    const before = enter(waiting)
+    expect(before.events.map((e) => e.kind)).toEqual(['saved'])
+    expect([before.breach.armed, before.breach.withYou.length]).toEqual([false, 0])
+    const start = corridorBreachState(waiting)
+    const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
+    const on: BreachState = { ...start, relaysOn: start.relaysOn.map(() => true), armed: false, rounds: 0, flares: 0, withYou: [], party: [], player: { ...start.player, at: doorstep, yaw: -Math.PI / 2 } }
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level: waiting, breach: on }
+    const after = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
+    if (!after.ok || after.state.act !== 'breach') throw new Error('left the breach')
+    expect(after.state.breach.armed).toBe(true)
+    expect(after.state.breach.withYou.length).toBe(1)
+  })
+
+  test('the careful park, whose one station stands by the door, powers it from a relay at least the first rifle\'s walk round, and the radio says which', () => {
+    const park = buildPark(PLANS.CAREFUL)
+    const level = generateBreachLevel(park, riskOf(PLANS.CAREFUL), seedOf(1))
+    const staffed = level.stations.filter((s) => !s.dark)
+    expect(staffed).toHaveLength(1)
+    const relay = level.relays.find((r) => r.id === staffed[0]?.poweredBy)
+    expect(relay).toBeDefined()
+    const steps = (a: number, b: number) => Math.abs((a % 30) - (b % 30)) + Math.abs(Math.floor(a / 30) - Math.floor(b / 30))
+    // At least the walk, as the crow flies on the grid (the generator measures it along the ground).
+    expect(steps(level.door, relay!.cell) + steps(relay!.cell, staffed[0]!.cell)).toBeGreaterThanOrEqual(Math.floor(FIRST_RIFLE.minWalkSeconds / FIRST_RIFLE.secondsPerStep) - 1)
+    expect(level.rollCall.some((l) => l.startsWith('No power') && l.includes(`(${relay!.cell % 30}, ${Math.floor(relay!.cell / 30)})`))).toBe(true)
   })
 })

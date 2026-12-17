@@ -221,6 +221,20 @@ describe('runs that once never ended under sneaking by sight', () => {
   }, 120_000)
 })
 
+// Found by play in round five (batch all 1 60 4, 595353a): followerLinear and followerSprawling
+// seed 22's first-timers never ended (216 minutes). The only station lay farther from the door than the
+// headline's next strike, and every reload put the unarmed player back at the door with a strike due
+// on the way. R74 (a reading): walking before the first rifle brings no strike nearer.
+describe('runs that once never ended before the first rifle', () => {
+  it('the followers\' seed 22 ends for the first-timer', () => {
+    for (const persona of ['followerLinear', 'followerSprawling'] as const) {
+      const run = runToEnd({ seed: seedOf(22), persona, maxInputs: 400_000, profile: 'firstTimer' })
+      expect(run.ended, `${persona}: ${run.log.slice(-3).join(' / ')}`).toBe(true)
+      expect(run.counts.reloaded ?? 0, persona).toBeLessThan(10)
+    }
+  }, 240_000)
+})
+
 describe('properties of any run', () => {
   /**
    * A whole run on a seed: mostly the persona's inputs, with a createRng-chosen legal input instead

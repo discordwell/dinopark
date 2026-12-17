@@ -408,6 +408,8 @@ export interface AnimalTickInput {
   readonly activeFlares: readonly Flare[]
   /** Cells the player walked this tick above ground outside stations, for the strike distance. */
   readonly walkedCells: number
+  /** R74: true until the player has the rifle: the walk to the first rifle does not bring a strike nearer. Absent: armed. */
+  readonly unarmed?: boolean
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */

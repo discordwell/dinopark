@@ -2,6 +2,8 @@
  * The generator (docs/design/01-mechanics.md rules 68 to 79, R11, section 4 and table 3.7).
  */
 import type { CellKind } from '../../contract/level.ts'
+import { PLAYER } from './breach.ts'
+import { CELL_WORLD_METRES } from './scale.ts'
 
 export const LEVEL = {
   /** r76, R20: every moment on the walk holds a relay, up to this many. */
@@ -83,16 +85,23 @@ export const LEVEL_WORLD = {
 } as const
 
 /**
- * R60: the first rifle is not at the door. A station within `darkWithinCells` of the command center
+ * R60: the first rifle is not at the door. A station within `darkWithinSteps` of the command center
  * (walking, at the step costs above) is dark: a refuge that saves, with no one in it and nothing in
  * its locker. The detail staffs the stations beyond, nearest first; when none lies beyond, the
- * farthest station is staffed. One loose hunter pack (a velociraptor or dilophosaurus pack) feeds on
- * the way to the first staffed station instead of at its relay: on the middle cell of that way, along
- * the walk, among those more than DOOR.clearCells from the door (R30), so the walk to the rifle
- * crosses a hunter's ground.
+ * farthest station is staffed. R74 (2026-12-17, "no park arms you at the door"): the first rifle is
+ * at least `minWalkSeconds` of walking from the door, a step on the walk taking `secondsPerStep` (a
+ * cell at walking pace). A staffed station nearer than that has no power until a relay comes on: the
+ * relay for which the walk from the door to it and on to the station is the shortest that is at
+ * least `minWalkSeconds` (or the longest there is); till then it is dark. One loose hunter pack (a
+ * velociraptor or dilophosaurus pack) feeds on the way to the first rifle (through that relay, where
+ * the station waits for one) instead of at its relay: on the middle cell of that way, along the walk,
+ * among those more than DOOR.clearCells from the door (R30), so the walk to the rifle crosses a
+ * hunter's ground. (Under R60 alone the careful park armed you in 13.8 s.)
  */
 export const FIRST_RIFLE = {
-  darkWithinCells: 4,
+  darkWithinSteps: 4,
+  minWalkSeconds: 90,
+  secondsPerStep: CELL_WORLD_METRES / PLAYER.walk,
   /** The way to the first rifle keeps to the walk: a step off it counts this many steps [J]. */
   offWalkStepCost: 10,
 } as const

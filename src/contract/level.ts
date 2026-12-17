@@ -136,7 +136,13 @@ export interface BreachLevel {
    * one in it, nothing in its locker and no lamp lit; the rest are staffed, lit, and give the rifle,
    * rounds and a flare.
    */
-  readonly stations: readonly { readonly cell: SiteCell; readonly waiting: readonly MemberId[]; readonly dark: boolean }[]
+  readonly stations: readonly {
+    readonly cell: SiteCell
+    readonly waiting: readonly MemberId[]
+    readonly dark: boolean
+    /** R74: a staffed station with no power until this relay is on: till then dark, as a dark station is. Absent: powered from the start. */
+    readonly poweredBy?: RelayId
+  }[]
   /**
    * R39 (the builder lane's ask of 2026-12-17 10:22Z): the command centers the player built and did
    * not sit in, closed: each `corner` the building's as the park has it, `door` the cell inside its
