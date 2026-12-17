@@ -3,12 +3,23 @@ import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vec
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
 
+/**
+ * A screen's own way of putting the frame on the canvas (the breach's night print): it sizes the
+ * drawing buffer for a window of `width` x `height` CSS pixels and draws each frame.
+ */
+export interface Print {
+  fit(width: number, height: number): void
+  render(scene: Scene, camera: PerspectiveCamera): void
+}
+
 export interface Stage {
   renderer: WebGLRenderer
   scene: Scene
   camera: PerspectiveCamera
   /** Points the sun's shadows at a ground area of `radius` metres around the origin. */
   lightArea(radius: number): void
+  /** Hands the drawing of every frame to `print` until it is given back with null. */
+  setPrint(print: Print | null): void
   render(): void
 }
 
@@ -28,13 +39,15 @@ export function createStage(): Stage {
   scene.add(sun, new HemisphereLight(0xdcebff, 0x6b5a3e, 1.2))
 
   const camera = new PerspectiveCamera(35, 1, 0.05, 2000)
+  let print: Print | null = null
   const fit = () => {
+    camera.aspect = window.innerWidth / window.innerHeight
+    camera.updateProjectionMatrix()
+    if (print) return print.fit(window.innerWidth, window.innerHeight)
     // Read again on every resize, which browser zoom also fires. Capped at 2, so a retina screen
     // does not draw four times the pixels.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(window.innerWidth, window.innerHeight)
-    camera.aspect = window.innerWidth / window.innerHeight
-    camera.updateProjectionMatrix()
   }
   fit()
   window.addEventListener('resize', fit)
@@ -50,5 +63,15 @@ export function createStage(): Stage {
   }
   lightArea(10)
 
-  return { renderer, scene, camera, lightArea, render: () => renderer.render(scene, camera) }
+  return {
+    renderer,
+    scene,
+    camera,
+    lightArea,
+    setPrint(next) {
+      print = next
+      fit()
+    },
+    render: () => (print ? print.render(scene, camera) : renderer.render(scene, camera)),
+  }
 }

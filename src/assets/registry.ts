@@ -1,6 +1,7 @@
 import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three'
 import type { AssetName } from '../contract/asset-names.ts'
-import type { AssetDef, AssetInstance, Size } from '../contract/assets.ts'
+import type { AssetDef, AssetInstance, Look, Size } from '../contract/assets.ts'
+import { brochure } from './looks/brochure/index.ts'
 import { demoCrate } from './demo-crate.ts'
 import { canvasTexture, disposeTree } from './kit/materials.ts'
 
@@ -26,6 +27,7 @@ import { assets as groundsAssets } from './grounds/index.ts'
 import { assets as markersAssets } from './markers/index.ts'
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
 const registry = new Map<AssetName, AssetDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets].map((def) => [def.name, def]))
+for (const def of brochure) registry.set(def.name, def)
 const placeholders = new WeakSet<AssetInstance>()
 
 export function listAssets(): AssetDef[] {
@@ -36,9 +38,9 @@ export function listAssets(): AssetDef[] {
  * An instance of the named asset, or a labelled placeholder box of `size` while no asset of that
  * name is registered yet. Only names on the list in src/contract/asset-names.ts are accepted.
  */
-export function getAsset(name: AssetName, size: Size, variant = 0): AssetInstance {
+export function getAsset(name: AssetName, size: Size, variant = 0, look: Look = 'builder'): AssetInstance {
   const def = registry.get(name)
-  if (def) return def.make(variant)
+  if (def) return def.make(variant, look)
   const instance = makePlaceholder(name, size)
   placeholders.add(instance)
   return instance

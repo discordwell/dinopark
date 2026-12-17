@@ -15,7 +15,7 @@ const frame = (entities: EntityView[], flares: number): FirstPersonView => ({
 describe('brief lights', () => {
   test('a burning flare outranks the nearer broken bay alarm', () => {
     const lights = createBriefLights([thing('pen:0:broken', 'fence.broken')]).frame(frame([], 1), new Vector3(10, 1.7, 10), 0)
-    expect(lights.map((l) => l.colour)).toEqual([NIGHT_LIGHTS.flare.colour, NIGHT_LIGHTS.alarm.colour])
+    expect(lights.map((l) => l.what)).toEqual(['flare', 'alarm'])
   })
 
   test('a relay pops when it turns on, not when it was on as the screen opened, and the pop fades', () => {
@@ -23,7 +23,7 @@ describe('brief lights', () => {
     const brief = createBriefLights([])
     expect(brief.frame(frame([thing('relay:1', 'relay.box', 'on'), thing('relay:2', 'relay.box', 'dead')], 0), eye, 0)).toEqual([])
     const popped = brief.frame(frame([thing('relay:1', 'relay.box', 'on'), thing('relay:2', 'relay.box', 'on')], 0), eye, 1)
-    expect(popped.map((l) => l.colour)).toEqual([NIGHT_LIGHTS.relayOn.colour])
+    expect(popped.map((l) => l.what)).toEqual(['relayOn'])
     expect(brief.frame(frame([thing('relay:1', 'relay.box', 'on'), thing('relay:2', 'relay.box', 'on')], 0), eye, 1 + NIGHT_LIGHTS.relayOn.seconds)).toEqual([])
   })
 })

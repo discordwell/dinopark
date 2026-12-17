@@ -4,7 +4,7 @@
  */
 import { Group, Mesh, type Material, type Object3D } from 'three'
 import { getAsset, isPlaceholder } from '../../assets/registry.ts'
-import type { AssetInstance } from '../../contract/assets.ts'
+import type { AssetInstance, Look } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { createInstancedScenery, INSTANCED, type InstancedScenery } from './instanced.ts'
@@ -24,6 +24,8 @@ export interface EntityLayerOptions {
   shareStill?: boolean
   /** Called once on each new instance (or shared template) before it is shown, with its asset name. */
   prepare?: (root: Object3D, asset: string) => void
+  /** Which of the game's two pictures the assets are asked for in (R40); the builder's by default. */
+  look?: Look
 }
 
 interface Entry {
@@ -35,7 +37,7 @@ interface Entry {
   readonly laid: boolean
 }
 
-export function createEntityLayer(parent: Object3D, { shareStill = false, prepare }: EntityLayerOptions = {}): EntityLayer {
+export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder' }: EntityLayerOptions = {}): EntityLayer {
   const live = new Map<string, Entry>()
   const templates = new Map<string, AssetInstance>()
   let instanced: { readonly keys: string; readonly scenery: InstancedScenery } | null = null
@@ -45,7 +47,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     const shared = `${e.asset}#${variant}`
     let template = templates.get(shared)
     if (!template) {
-      template = getAsset(e.asset, assetSpec(e.asset).size, variant)
+      template = getAsset(e.asset, assetSpec(e.asset).size, variant, look)
       prepare?.(template.root, e.asset)
       templates.set(shared, template)
     }
@@ -56,7 +58,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     const spec = assetSpec(e.asset)
     const variant = e.variant ?? 0
     if (!shareStill || e.clip !== null) {
-      const instance = seeThrough(e, getAsset(e.asset, spec.size, variant))
+      const instance = seeThrough(e, getAsset(e.asset, spec.size, variant, look))
       prepare?.(instance.root, e.asset)
       return { asset: e.asset, variant, length: e.length, instance, laid: false }
     }
