@@ -1,0 +1,212 @@
+/**
+ * Unit `proof`. The proof's own player: what it sends to the game, act by act, until the
+ * scripted player (unit `scripted`) lands. It speaks in `DinoAct` moves, the same calls a page
+ * makes through window.__dino, so one player drives both the browser and the Node replay.
+ *
+ * - Seed and Series A: section 9's thrill-seeker park as commands (plan.ts); pen walks by
+ *   `penWalkAutopilot`.
+ * - Operations: the standing orders (R9: stun, or lethal at strength 3; the test ride on day 3).
+ * - IPO and demo day: continue.
+ * - The breach: follows the level's tour on the nav grid, holds use at each relay, shoots fodder
+ *   that comes for it, then walks into the strongpoint and escapes.
+ */
+import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
+import type { BuilderCommand } from '../../src/contract/builder.ts'
+import type { BreachAct, GameInput, GameState } from '../../src/contract/game.ts'
+import type { DinoAct } from '../../src/contract/hooks.ts'
+import type { SiteCell } from '../../src/contract/ids.ts'
+import type { StandingOrders } from '../../src/contract/operations.ts'
+import { cellCentreWorld, memberId } from '../../src/core/ids.ts'
+import { findPath, type NavGrid } from '../../src/core/geom/nav.ts'
+import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { ordersToCommand } from '../../src/core/ops/orders.ts'
+import { penWalkAutopilot } from '../../src/core/park/penWalk.ts'
+import { describeRefusal } from '../../src/core/park/commands.ts'
+import { levelNav } from '../../src/level/geometry.ts'
+import { THRILL_SEEKER, type ParkPlan } from '../../src/testing/parks.ts'
+import { idsOf, seedSteps, seriesASteps } from './plan.ts'
+
+/** One move: an input through `act`, then `step` seconds of clock (either may be absent). */
+export interface Move {
+  readonly act?: DinoAct
+  readonly step?: number
+  /** Why, for the log. */
+  readonly note?: string
+}
+
+const TICK = 1 / 30
+/** Seconds of clock between the player's looks during a pen walk, a day and the breach. */
+export const WALK_STEP = 0.5
+export const DAY_STEP = 1
+export const BREACH_STEP = 0.25
+
+const wrap = (state: GameState, command: BuilderCommand): GameInput => {
+  if (state.act === 'seed') return { act: 'seed', input: { kind: 'command', command } }
+  if (state.act === 'build') return { act: 'build', input: { kind: 'command', command } }
+  throw new Error(`no builder command in the ${state.act} act`)
+}
+
+const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'nearest', rebuild: [], testRide: { day: 3, spotter: memberId(5) } }
+
+/** Angle in (-PI, PI]. */
+/** A held first-person move: a turn takes one tick (a held yawDelta turns again on every tick), a straight move `seconds`. */
+const hold = (input: FirstPersonInput, seconds: number, note: string): Move => ({
+  act: { hold: input },
+  step: Math.abs(input.yawDelta) > 1e-4 || input.fire || input.flare || input.choose !== null ? TICK : seconds,
+  note,
+})
+
+const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+/** The yaw that faces from `a` to `b` (forward(yaw) points at b). */
+const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
+
+export interface Player {
+  /** The next move for this state. */
+  next(state: GameState): Move
+  /** Called with a discrete input's refusal; the player decides whether to go on. */
+  refused(state: GameState, input: GameInput, why: string): void
+}
+
+/** The proof's player for the thrill-seeker plan. */
+export function proofPlayer(plan: ParkPlan = THRILL_SEEKER): Player {
+  const seed = seedSteps(plan)
+  const seriesA = seriesASteps(plan)
+  let seedAt = 0
+  let buildAt = 0
+  let breach: BreachBot | null = null
+
+  const builderMove = (state: Extract<GameState, { act: 'seed' | 'build' }>): Move => {
+    if (state.walk) return hold(penWalkAutopilot(state.walk), WALK_STEP, 'pen walk')
+    if (state.act === 'seed') {
+      const step = seed[seedAt]
+      if (step) {
+        seedAt++
+        const command = step(idsOf(state.park, plan))
+        return { act: wrap(state, command), note: command.kind }
+      }
+      if (!state.demoWalked) return { act: wrap(state, { kind: 'demoWalk' }), note: 'demo walk' }
+      return { act: wrap(state, { kind: 'presentDemo' }), note: 'present the demo' }
+    }
+    const step = seriesA[buildAt]
+    if (step) {
+      buildAt++
+      const command = step(idsOf(state.park, plan))
+      return { act: wrap(state, command), note: command.kind }
+    }
+    return { act: wrap(state, { kind: 'openPark' }), note: 'open the park' }
+  }
+
+  return {
+    next(state) {
+      switch (state.act) {
+        case 'seed':
+        case 'build':
+          return builderMove(state)
+        case 'demoDay':
+          return { act: { act: 'demoDay', input: { kind: 'continue' } }, note: 'continue' }
+        case 'ipo':
+          return { act: { act: 'ipo', input: { kind: 'continue' } }, note: 'continue' }
+        case 'operations': {
+          const command = ordersToCommand(state, orders)
+          if (command) return { act: { act: 'operations', input: { kind: 'tick', input: { command } } }, step: TICK, note: command.kind }
+          if (state.walk) return hold(penWalkAutopilot(state.walk), WALK_STEP, 'test ride')
+          return { step: DAY_STEP }
+        }
+        case 'breach':
+          breach ??= breachBot(state)
+          return breach.next(state)
+        case 'ending':
+          throw new Error('the run has ended')
+      }
+    },
+    refused(state, input, why) {
+      throw new Error(`refused in ${state.act}: ${JSON.stringify(input).slice(0, 200)}: ${why}`)
+    },
+  }
+}
+
+export function describe(refusal: unknown): string {
+  try {
+    return describeRefusal(refusal as Parameters<typeof describeRefusal>[0])
+  } catch {
+    return JSON.stringify(refusal)
+  }
+}
+
+// ---------------------------------------------------------------- the breach
+
+interface BreachBot {
+  next(state: BreachAct): Move
+}
+
+type Goal = { readonly kind: 'relay'; readonly id: number; readonly at: Vec2 } | { readonly kind: 'station' | 'strongpoint'; readonly cell: SiteCell; readonly at: Vec2 }
+
+function breachBot(start: BreachAct): BreachBot {
+  const level = start.level
+  const nav: NavGrid = levelNav(level)
+  const centre = (cell: SiteCell): Vec2 => cellCentreWorld(cell, level.cellWorldMetres)
+  const goals: Goal[] = level.tour.waypoints.map((w) =>
+    'relay' in w
+      ? { kind: 'relay', id: w.relay, at: centre((level.relays.find((r) => r.id === w.relay) ?? level.relays[0])!.cell) }
+      : { kind: 'station', cell: w.station, at: centre(w.station) },
+  )
+  goals.push({ kind: 'strongpoint', cell: level.strongpoint, at: centre(level.strongpoint) })
+  let path: Vec2[] = []
+  let pathFor = -1
+  let lastReloads = start.breach.reloads
+  let visited = new Set<number>()
+
+  const goalIndex = (s: BreachAct): number => {
+    const b = s.breach
+    return goals.findIndex((g, i) => {
+      if (g.kind === 'relay') return !b.relaysOn[g.id]
+      if (g.kind === 'station') return !visited.has(i)
+      return true
+    })
+  }
+
+  return {
+    next(state) {
+      const b = state.breach
+      const me = b.player.at
+      if (b.reloads !== lastReloads) {
+        // A reload puts the player back at the save: replan, and forget stations walked since.
+        lastReloads = b.reloads
+        pathFor = -1
+        visited = new Set([...visited].filter((i) => goals[i]?.kind === 'station' && b.save.at === (goals[i] as { cell: SiteCell }).cell))
+      }
+      if (b.phase === 'atStrongpoint') return hold({ ...IDLE_INPUT, choose: 'escape' }, TICK, 'escape')
+      // Fodder coming for us: face it and fire.
+      const threat = b.actors
+        .filter((a) => a.rounds > 0 && ['alert', 'stalk', 'crouch', 'leap'].includes(a.mode))
+        .map((a) => ({ a, d: distance(me, a.at) }))
+        .filter((t) => t.d < 30)
+        .sort((x, y) => x.d - y.d)[0]
+      if (threat) {
+        const turn = wrapAngle(yawTo(me, threat.a.at) - b.player.yaw)
+        const aimed = Math.abs(turn) < 0.05
+        return hold({ ...IDLE_INPUT, yawDelta: aimed ? 0 : turn, fire: aimed && b.rounds > 0 && b.player.cooldown <= 0 }, TICK * 3, 'fire')
+      }
+      const i = goalIndex(state)
+      const goal = goals[i]
+      if (!goal) return hold(IDLE_INPUT, BREACH_STEP, 'wait')
+      if (goal.kind === 'station' && b.player.inside === goal.cell) {
+        visited.add(i)
+        pathFor = -1
+        return hold(IDLE_INPUT, TICK, 'station')
+      }
+      if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true }, BREACH_STEP, 'hold relay')
+      if (pathFor !== i || path.length === 0) {
+        path = findPath(nav, me, goal.at) ?? [goal.at]
+        pathFor = i
+      }
+      while (path.length > 1 && distance(me, path[0]!) < 1.5) path.shift()
+      const target = path[0] ?? goal.at
+      const turn = wrapAngle(yawTo(me, target) - b.player.yaw)
+      if (Math.abs(turn) > 0.05) return hold({ ...IDLE_INPUT, yawDelta: turn }, TICK, 'turn')
+      const near = distance(me, target) < 3 * BREACH_STEP * 3
+      return hold({ ...IDLE_INPUT, moveZ: 1 }, near ? TICK * 3 : BREACH_STEP, `to ${goal.kind}`)
+    },
+  }
+}
+

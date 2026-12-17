@@ -10,18 +10,16 @@ import { consoleView } from './consoleView.ts'
 import { breachView, penWalkView } from './firstPersonView.ts'
 
 export function viewOf(state: GameState, ui: ScreenUi, events: readonly GameEvent[]): ScreenView {
-  const { cursor } = ui
+  const screen = screenOf(state, ui)
   switch (state.act) {
     case 'seed':
     case 'build':
       return state.walk
         ? { screen: 'firstPerson', view: penWalkView(state.park, state.walk, events) }
-        : { screen: 'builder', view: builderView(state, cursor, events) }
+        : { screen: 'builder', view: builderView(state, ui.cursor, events) }
     case 'operations':
-      if (state.walk) return { screen: 'firstPerson', view: penWalkView(state.park, state.walk, events) }
-      return state.ops.phase.phase === 'betweenDays' && ui.rebuilding
-        ? { screen: 'builder', view: builderView(state, cursor, events) }
-        : { screen: 'console', view: consoleView(state, events) }
+      if (screen === 'firstPerson' && state.walk) return { screen, view: penWalkView(state.park, state.walk, events) }
+      return screen === 'builder' ? { screen, view: builderView(state, ui.cursor, events) } : { screen: 'console', view: consoleView(state, events) }
     case 'breach':
       return { screen: 'firstPerson', view: breachView(state, events) }
     case 'demoDay':
@@ -41,7 +39,8 @@ export function screenOf(state: GameState, ui: ScreenUi): ScreenView['screen'] {
     case 'build':
       return state.walk ? 'firstPerson' : 'builder'
     case 'operations':
-      if (state.walk) return 'firstPerson'
+      // Section 6: a siren pauses the day, the test ride included; the console answers it, then the ride goes on.
+      if (state.walk && !state.ops.alarms.some((a) => a.state.phase === 'loose')) return 'firstPerson'
       return state.ops.phase.phase === 'betweenDays' && ui.rebuilding ? 'builder' : 'console'
     case 'breach':
       return 'firstPerson'
