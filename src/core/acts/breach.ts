@@ -107,11 +107,16 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = hit.state
 
-  // ---- the bunker (r66): the roll call at the door, and the save moves outside it (R12)
+  // ---- the bunker (r66): the roll call at the door. R12: "before the first station, a death
+  // restarts you outside the bunker door with what you had there": the door save is the breach's
+  // opening state (your kit, the animals, the headline) with you moved to where you stepped out.
+  // Saving the whole state as you stepped out kept whatever was then under way: out of rounds with
+  // a pack in mid-leap, every reload died in the same leap and the run could not end.
   if (b.phase === 'bunker' && !inBunker(level, b.player.at)) {
     events.push({ kind: 'rollCall', lines: level.rollCall })
-    b = { ...b, phase: 'crossing' }
-    b = { ...b, save: { at: 'door', snapshot: snapshotOf(b) } }
+    const opening = b.save.snapshot
+    const player = { ...opening.player, at: b.player.at, yaw: b.player.yaw }
+    b = { ...b, phase: 'crossing', save: { at: 'door', snapshot: { ...opening, player } } }
   }
 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts

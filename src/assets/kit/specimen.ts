@@ -82,3 +82,22 @@ export function specimen(
     },
   }
 }
+
+/** A recoverable collapse carries weight on one knee. Curl the neck across
+ * the chest and the tail the other way so the silhouette reads on the map. */
+export function stunnedPose(bones: T.Bone[], hip: number, chest: number, neck: number,
+  head: number, jaw: number, tails: readonly number[], u: number,
+  hipHeight: number, neckPitch: number, tailPitch: number, longNeck?: number) {
+  const breath=Math.sin(tau*u), pelvis=bones[hip]!
+  pelvis.position.y=hipHeight*(1+.016*breath)
+  pelvis.position.x=-.16*hipHeight
+  pelvis.rotation.set(.08,.14,.48+.018*breath)
+  bones[chest]!.rotation.x=.14+.024*breath
+  bones[neck]!.rotation.set(neckPitch+.021*breath,.56,.08)
+  if(longNeck!==undefined) bones[longNeck]!.rotation.set(.30,.27,.12)
+  bones[head]!.rotation.set(.19+.033*breath,.32,-.65)
+  bones[jaw]!.rotation.x=.035+.012*breath
+  tails.forEach((id,i)=>{
+    bones[id]!.rotation.set(i===0 ? tailPitch : .06,(i===0 ? .12 : .27)+.015*breath,0)
+  })
+}

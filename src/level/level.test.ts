@@ -117,11 +117,19 @@ describe('the level is playable', () => {
     })
   })
 
-  test('the linear park\'s tour covers at least 70% of its public cells (R11)', () => {
+  // The referee's section 4 measures walking over open ground (cost 1), so tours cut across the park
+  // and the linear level covers about a third of its walk, not R11's 70% ("left for the simulation").
+  // This test asserted the 70% target under the older network-only reading; it now checks the
+  // document's worked linear level: five relays, a tour of about 27 cells and 26 minutes.
+  test('the linear park: five relays, a tour of about 27 cells, about 26 minutes (section 4)', () => {
     const linear = parks.find((p) => p.name === 'linear')
     if (!linear) throw new Error('no linear fixture')
     const level = generateBreachLevel(linear.park, linear.risk, seeds[0] ?? seedOf(1))
-    expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
+    expect(level.relays).toHaveLength(5)
+    // "a 27-cell tour, about 26 minutes" is [D, hand]; from the bunker's cell by step 9's rules it is 29.
+    expect(Math.abs(level.estimate.tourCells - 27)).toBeLessThanOrEqual(2)
+    expect(Math.abs(level.estimate.minutes - 26)).toBeLessThanOrEqual(1)
+    expect(level.coverage.share).toBeLessThan(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
   })
@@ -148,10 +156,11 @@ describe("section 9's level", () => {
   }
   const level = (): BreachLevel => generateWithDraws(thrill, risk, seedOf(941131843), injected)
 
-  test('the animals: T. rex headline, stegosaurus loose by its fence, dilophosaurus loose by its stun', () => {
+  // The referee's section 9 and step 2: a pen stunned in operations is loose by the stun, before the fence.
+  test('the animals: T. rex headline, stegosaurus loose by its day-2 stun, dilophosaurus loose by its stun', () => {
     const l = level()
     expect(l.headline).toMatchObject({ pen: penId(2), species: 'tyrannosaurus', alpha: false })
-    expect(l.animals.find((a) => a.pen === penId(0))).toMatchObject({ state: 'loose', cause: { kind: 'fence', pen: penId(0) } })
+    expect(l.animals.find((a) => a.pen === penId(0))).toMatchObject({ state: 'loose', cause: { kind: 'stun', pen: penId(0), day: 2 } })
     expect(l.animals.find((a) => a.pen === penId(1))).toMatchObject({ state: 'loose', cause: { kind: 'stun', pen: penId(1), day: 5 } })
   })
 
@@ -169,34 +178,32 @@ describe("section 9's level", () => {
     for (const name of ['Okafor', 'Dana', 'Reyes', 'Marsh', 'Abara', 'Lindqvist']) expect(text).toContain(name)
   })
 
-  // Section 9 lists five relays, but step 10 as written also takes the dilophosaurus platform at
-  // (12,11): the tour already walks that cell (between relay 1 and relay 2), so it adds no coverage
-  // and more summed thrill, which is step 10's next tie-break. Section 9's own relays keep their
-  // order and kinds; the extra one moves one hunting pack and one crowd pack (rule question for
-  // the referee). The strict version below is an expected failure until the referee rules.
-  test('relays in tour order, 2 and 4 padding plus (12,11), packs by r78 and r79, inside the minutes band', () => {
+  // The referee's section 9: six relays, the west station first, 11 packs ($720M: four crowd packs).
+  // The one difference from the printed list is the glass relay's cell: "a glass tunnel's last cell
+  // on the walk" is (20,12) on this fixture's walk, which passes the tunnel west to east as seat-a's
+  // moment table does; section 9 prints (16,12). The strict list below stays an expected failure
+  // until the document says which way the walk passes the tunnel.
+  test('relays in tour order, the west station first, packs by r78 and r79, inside the minutes band', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(13, 11), cell(9, 10), cell(12, 11), cell(15, 12), cell(15, 14), cell(20, 12)])
-    expect(inOrder.map((r) => r.kind)).toEqual(['exhibit', 'padding', 'padding', 'exhibit', 'padding', 'exhibit'])
-    // Lab 2 at the glass exit; 6 crowd packs one per relay; the dilophosaurus pack at its platform;
-    // 2 hunting packs nearest the door, (13,11) at 3 cells, then (12,11) and (15,12) tied at 4, lower
-    // relay id first; incidents at the T. rex deck and the dilophosaurus platform.
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([2, 1, 2, 3, 2, 3])
-    // Dana's station comes after relay 2, as in section 9's beats; the door-first alternative ties on
-    // the network and loses to the walk's own order.
-    expect(l.tour.waypoints.findIndex((w) => 'station' in w && w.station === cell(9, 8))).toBe(2)
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(20, 12)])
+    expect(inOrder.map((r) => r.kind)).toEqual(['padding', 'padding', 'exhibit', 'exhibit', 'padding', 'exhibit'])
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 2, 3, 2, 3])
+    expect(l.tour.waypoints[0]).toEqual({ station: cell(9, 8) })
+    expect(l.packs).toHaveLength(11)
+    // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
+    expect(l.coverage.publicCells).toBe(34)
     expect(l.estimate.minutes).toBeGreaterThanOrEqual(LEVEL.minutes.min)
     expect(l.estimate.minutes).toBeLessThanOrEqual(LEVEL.minutes.max)
     expect(l.strikeDistances.slice(0, 4)).toEqual([24, 29, 33, 21])
-    expect(l.ending.containOffered).toBe(true)
+    expect(l.ending.containOffered).toBe(false)
   })
 
-  it.fails("section 9's printed relays exactly: five relays, packs 2, 1, 4, 2, 4 (conflicts with step 10, see above)", () => {
+  it.fails("section 9's printed relays exactly: (9,10), (12,11), (13,11), (16,12), (15,12), (15,14), packs 0, 1, 2, 3, 3, 2", () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(13, 11), cell(9, 10), cell(15, 12), cell(15, 14), cell(20, 12)])
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([2, 1, 4, 2, 4])
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(16, 12), cell(15, 12), cell(15, 14)])
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 2, 3, 3, 2])
   })
 })
 
@@ -336,18 +343,23 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     expect(f.x * (cellX(l.door) - cellX(l.bunker)) + f.z * (cellY(l.door) - cellY(l.bunker))).toBeCloseTo(1, 6)
   })
 
-  test('r76: over 40 minutes the generator drops exhibit relays, keeping the headline\'s (sprawling park)', () => {
+  // The referee's sprawling level keeps all four exhibit relays: a 49-cell tour of about 37 minutes,
+  // inside the band, so nothing is dropped (this test asserted the older 78-cell tour dropping to two).
+  test('r76: the sprawling park keeps its four exhibit relays inside the band (section 4)', () => {
     const l = generateBreachLevel(sprawling, sprawlingRisk, seed)
     expect(l.relays.every((r) => r.kind === 'exhibit')).toBe(true)
     expect(l.relays.some((r) => r.pen === penId(1))).toBe(true)
-    expect(l.relays.length).toBeLessThan(4)
+    expect(l.relays).toHaveLength(4)
+    expect(l.estimate.minutes).toBeGreaterThanOrEqual(LEVEL.minutes.min)
+    expect(l.estimate.minutes).toBeLessThanOrEqual(LEVEL.minutes.max)
   })
 
   test('r78, r79: two lab packs, one crowd pack per $150M, one hunting pack per 20 risk, one per incident', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     const count = (site: string): number => l.packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === site).length
     expect(count('lab')).toBe(2)
-    expect(count('crowd')).toBe(6)
+    // Section 9's IPO of $720M: four crowd packs.
+    expect(count('crowd')).toBe(4)
     expect(count('incident')).toBe(2)
     expect(l.packs.filter((p) => p.behaviour === 'hunting')).toHaveLength(2)
     expect(l.packs.find((p) => p.species === 'dilophosaurus')).toMatchObject({ strength: 2, cause: { kind: 'stun', day: 5 } })

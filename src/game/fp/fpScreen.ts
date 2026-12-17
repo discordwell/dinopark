@@ -112,11 +112,20 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
 }
 
-function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vector3; radius: number }[] {
+export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vector3; radius: number }[] {
   group.updateMatrixWorld(true)
   const box = new T.Box3()
   const sphere = new T.Sphere()
-  return group.children.map((object) => {
+  // Scenery that carries a light (a lit interior, a lamp) is never culled: hiding a light changes the
+  // scene's light count, which recompiles every material, a stall of seconds (a minute in software GL).
+  const lit = (object: T.Object3D): boolean => {
+    let found = false
+    object.traverse((o) => {
+      found ||= (o as T.Light).isLight === true
+    })
+    return found
+  }
+  return group.children.filter((object) => !lit(object)).map((object) => {
     box.setFromObject(object).getBoundingSphere(sphere)
     return { object, centre: sphere.center.clone(), radius: sphere.radius }
   })

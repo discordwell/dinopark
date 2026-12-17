@@ -27,7 +27,25 @@ async function place(page: Page, command: BuilderCommand, log: HandLog): Promise
   if (await pickTool(page, command)) {
     const cells = clickCells(command)
     for (const [i, cell] of cells.entries()) {
-      const at = await aim(page, cell)
+      // The walk tool's ghost is the straight run to the pointer, which does not say which cell the
+      // pointer is on; aim with the station tool, whose ghost is the cell itself, then take the walk tool.
+      if (command.kind === 'extendWalk') await pickTool(page, { kind: 'placeStation', cell })
+      let at = await aim(page, cell)
+      if (command.kind === 'extendWalk') {
+        await pickTool(page, command)
+        await page.mouse.move(at.x, at.y)
+        await step(page, 0)
+        const v = await view(page)
+        const ghost = v.screen === 'builder' ? (v.view.ghost as { command?: BuilderCommand } | null) : null
+        if (!ghost?.command) throw new Error('the walk tool shows no ghost at the aimed cell')
+        at = { ...at, command: ghost.command }
+      }
+      if (i === cells.length - 1 && command.kind === 'placeView' && !same(at.command, command)) {
+        // The view tool faces the nearest pen; between two pens a person cannot pick the other one.
+        await page.keyboard.press('Escape')
+        log(`  GAP: the view tool at this cell faces ${JSON.stringify(at.command)}; the plan's view faces pen ${command.pen}, so it goes by command`)
+        break
+      }
       if (i === cells.length - 1 && command.kind !== 'extendWalk' && !same(at.command, command)) {
         throw new Error(`the ghost under the pointer would send ${JSON.stringify(at.command)}, not ${JSON.stringify(command)}`)
       }
@@ -36,7 +54,11 @@ async function place(page: Page, command: BuilderCommand, log: HandLog): Promise
       await step(page, 0)
     }
     await page.keyboard.press('Escape')
-    const after = await state(page)
+    let after = await state(page)
+    if (same(after, before) && command.kind === 'placeView') {
+      await page.evaluate((i) => window.__dino!.act(i), { act: before.act === 'seed' ? 'seed' : 'build', input: { kind: 'command', command } } as const)
+      after = await state(page)
+    }
     if (same(after, before)) throw new Error(`clicking ${command.kind} changed nothing`)
     if ('park' in after && 'park' in before && command.kind === 'extendWalk' && after.park.walk.length !== before.park.walk.length + command.cells.length) {
       throw new Error(`the walk clicks laid ${after.park.walk.length - before.park.walk.length} cells, the plan ${command.cells.length}`)

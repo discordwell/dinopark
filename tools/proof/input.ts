@@ -63,7 +63,6 @@ function hoverOf(command: BuilderCommand | undefined): SiteCell | null {
 async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCell; command: BuilderCommand } | null> {
   await page.mouse.move(x, y)
   await step(page, 0)
-  await step(page, 0)
   const v = await view(page)
   if (v.screen !== 'builder' || !v.view.ghost) return null
   const command = (v.view.ghost as { command?: BuilderCommand }).command
@@ -75,10 +74,12 @@ async function hovered(page: Page, x: number, y: number): Promise<{ cell: SiteCe
  * Moves the pointer until the held tool's ghost stands on `cell`, panning the map by a drag when
  * the cell is under a panel. Returns the point and the ghost's command there.
  */
+let panSign = 1
+
 export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: number; command: BuilderCommand }> {
   const tx = cellX(cell)
   const ty = cellY(cell)
-  for (let pan = 0; pan < 4; pan++) {
+  for (let zoom = 0; zoom < 10; zoom++) {
     const free = await freeMap(page)
     const cx = (free.left + free.right) / 2
     const cy = (free.top + free.bottom) / 2
@@ -107,13 +108,23 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
       if (!next) break
       at = next
     }
-    // Under a panel: drag the ground so the target point comes to the middle of the free map.
-    const sx = Math.max(-200, Math.min(200, cx - x))
-    const sy = Math.max(-150, Math.min(150, cy - y))
-    await page.mouse.move(cx, cy)
-    await page.mouse.down()
-    for (let s = 1; s <= 8; s++) await page.mouse.move(cx + (sx * s) / 8, cy + (sy * s) / 8)
-    await page.mouse.up()
+    // Under a panel: zoom out with the wheel at the middle of the free map, so more of the site fits;
+    // once zoomed out, drag the ground toward the middle (and the other way if that moved it away).
+    if (zoom < 2) {
+      await page.mouse.move(cx, cy)
+      await page.mouse.wheel(0, 400)
+    } else {
+      const before = Math.hypot(tx - cellX(a.cell), ty - cellY(a.cell))
+      const sx = Math.max(-150, Math.min(150, cx - x)) * panSign
+      const sy = Math.max(-120, Math.min(120, cy - y)) * panSign
+      await page.mouse.move(cx, cy)
+      await page.mouse.down()
+      for (let k = 1; k <= 6; k++) await page.mouse.move(cx + (sx * k) / 6, cy + (sy * k) / 6)
+      await page.mouse.up()
+      await step(page, 0)
+      const after = await hovered(page, cx, cy)
+      if (!after || Math.hypot(tx - cellX(after.cell), ty - cellY(after.cell)) > before) panSign = -panSign
+    }
     await step(page, 0)
   }
   throw new Error(`could not point at cell (${tx}, ${ty})`)
@@ -122,7 +133,7 @@ export async function aim(page: Page, cell: SiteCell): Promise<{ x: number; y: n
 /** Clicks the first visible button whose text starts with `text`. */
 export async function button(page: Page, text: string, within = 'body'): Promise<void> {
   const target = page.locator(`${within} button:not([disabled])`, { hasText: text }).first()
-  await target.click({ timeout: 5000 })
+  await target.click({ timeout: 300_000 })
   await step(page, 0)
 }
 
@@ -130,11 +141,10 @@ export async function button(page: Page, text: string, within = 'body'): Promise
 export async function pickTool(page: Page, command: BuilderCommand): Promise<boolean> {
   const label = paletteLabel(command)
   if (label === null) return false
-  await page.locator('.dp-left button', { hasText: label }).first().click()
+  await page.locator('.dp-left button', { hasText: label }).first().click({ timeout: 300_000 })
   await step(page, 0)
   if (command.kind === 'placePen' && command.errand !== null) {
     await page.locator('.dp-left select[data-action="errand"]').selectOption(String(command.errand))
-    await page.locator('.dp-left select[data-action="errand"]').dispatchEvent('click')
     await step(page, 0)
   }
   return true

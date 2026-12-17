@@ -1,4 +1,4 @@
-import { rigidAsset } from '../kit/fx.ts'
+import { halo, incandescent, rigidAsset } from '../kit/fx.ts'
 import { clay, block, rod, oval } from '../kit/forms.ts'
 
 export const radio=rigidAsset('prop.radio',{},root=>{
@@ -18,6 +18,16 @@ export const radio=rigidAsset('prop.radio',{},root=>{
   rod(root,m,cream,[-.125,.373,.011],[-.128,.397,.009],.006,.004,8)
   oval(root,m,gold,[-.128,.396,.009],[.006,.005,.006],8)
   block(root,m,gold,[.140,.165,0],[.018,.056,.040],.006)
-  block(root,m,'#b0dca5',[-.088,.209,.099],[.025,.010,.007],.003)
+  // The tuning glass wraps onto the top shoulder so it can be found from either side.
+  const lit=incandescent(7)
+  block(root,m,cream,[-.012,.224,.085],[.166,.036,.045],.006)
+  block(root,lit,'#ffbb49',[-.012,.227,.089],[.152,.025,.047],.005)
+  // A side repeater shares the tuning glass circuit.
+  block(root,lit,'#ffc65a',[.140,.188,.014],[.012,.026,.084],.005)
+  halo(root,'#ffae36',.64,[.144,.19,.02],[.095,.070,.096])
+  halo(root,'#ffae36',.68,[-.012,.233,.064],[.139,.072,.096])
+  block(root,m,shell,[0,.104,-.088],[.205,.135,.010],.012)
+  block(root,m,edge,[0,.151,-.095],[.050,.012,.009],.004)
+  for(const s of [-1,1]) oval(root,m,cream,[s*.084,.056,-.095],[.005,.005,.002],6)
   for(const s of [-1,1]) block(root,m,edge,[s*.114,.016,0],[.041,.032,.192],.007)
 })

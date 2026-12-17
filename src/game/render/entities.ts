@@ -27,6 +27,7 @@ interface Entry {
   readonly asset: string
   readonly length: number | null
   readonly instance: AssetInstance
+  readonly variant: number
   /** True when the root already covers `length` with bays, so only y and z scale. */
   readonly laid: boolean
 }
@@ -37,14 +38,16 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
 
   const make = (e: EntityView): Entry => {
     const spec = assetSpec(e.asset)
-    if (!shareStill || e.clip !== null) return { asset: e.asset, length: e.length, instance: seeThrough(e, getAsset(e.asset, spec.size)), laid: false }
-    let template = templates.get(e.asset)
+    const variant = e.variant ?? 0
+    if (!shareStill || e.clip !== null) return { asset: e.asset, variant, length: e.length, instance: seeThrough(e, getAsset(e.asset, spec.size, variant)), laid: false }
+    const shared = `${e.asset}#${variant}`
+    let template = templates.get(shared)
     if (!template) {
-      template = getAsset(e.asset, spec.size)
-      templates.set(e.asset, template)
+      template = getAsset(e.asset, spec.size, variant)
+      templates.set(shared, template)
     }
     const still = (root: Object3D): AssetInstance => ({ root, clips: [], setPose() {}, clipLength: () => 0, dispose() {} })
-    if (spec.pivot !== 'span' || e.length === null) return { asset: e.asset, length: e.length, instance: still(template.root.clone()), laid: false }
+    if (spec.pivot !== 'span' || e.length === null) return { asset: e.asset, variant, length: e.length, instance: still(template.root.clone()), laid: false }
     const bays = Math.max(1, Math.round(e.length / spec.size[0]))
     const bay = e.length / bays
     const row = new Group()
@@ -54,7 +57,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
       piece.scale.x = bay / spec.size[0]
       row.add(piece)
     }
-    return { asset: e.asset, length: e.length, instance: still(row), laid: true }
+    return { asset: e.asset, variant, length: e.length, instance: still(row), laid: true }
   }
   const remove = (key: string): void => {
     const entry = live.get(key)
@@ -69,7 +72,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
       for (const e of entities) {
         seen.add(e.key)
         let entry = live.get(e.key)
-        if (entry && (entry.asset !== e.asset || (entry.laid && entry.length !== e.length))) {
+        if (entry && (entry.asset !== e.asset || entry.variant !== (e.variant ?? 0) || (entry.laid && entry.length !== e.length))) {
           remove(e.key)
           entry = undefined
         }
@@ -83,7 +86,12 @@ export function createEntityLayer(parent: Object3D, { shareStill = false }: Enti
         root.rotation.set(0, e.facing, 0)
         const along = entry.laid ? e.scale : e.length === null ? e.scale : e.length / assetSpec(e.asset).size[0]
         root.scale.set(along, e.scale, e.scale)
-        if (e.clip) entry.instance.setPose(e.clip, e.clipTime)
+        if (e.clip) {
+          // A view may ask for a clip an asset lacks (a stunned clip on an older model): idle, or no pose.
+          const { clips } = entry.instance
+          const clip = clips.includes(e.clip) ? e.clip : clips.includes('idle') ? 'idle' : null
+          if (clip) entry.instance.setPose(clip, e.clipTime)
+        }
       }
       for (const key of [...live.keys()]) if (!seen.has(key)) remove(key)
     },
