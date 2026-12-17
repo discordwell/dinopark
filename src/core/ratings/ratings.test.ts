@@ -62,8 +62,9 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
   test('valuation is profit times the multiple plus unspent cash (r35)', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.valuationM).toBeCloseTo(r.profitM * r.multiple + cashOf(thrill), 5)
-    expect(r.valuationM).toBeGreaterThan(780)
-    expect(r.valuationM).toBeLessThan(860)
+    // R67: two stations' upkeep at $1M a year, not $3M, adds about $42M to seat-a's $780M to $860M.
+    expect(r.valuationM).toBeGreaterThan(820)
+    expect(r.valuationM).toBeLessThan(900)
   })
 
   test('every number comes with the factors that made it, each naming a rule', () => {

@@ -11,7 +11,8 @@ import { ordersToCommand } from '../ops/orders.ts'
 import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './breachBot.ts'
 import type { BreachProfile } from '../data/bot.ts'
 import { nextBuilderInput } from './builderBot.ts'
-import { PERSONA_PLANS, type Persona } from './personas.ts'
+import { nextFollowerInput } from './followerBot.ts'
+import { FOLLOWERS, isFollower, PERSONA_PLANS, playStyleOf, type Persona } from './personas.ts'
 
 export interface RunOptions {
   readonly seed: Seed
@@ -61,14 +62,15 @@ function tallyKeys(event: GameEvent): string[] {
 
 /** The persona's input for any act; null when its plan has nothing the act accepts. */
 export function personaInput(state: GameState, persona: Persona): GameInput | null {
-  const plan = PERSONA_PLANS[persona]
+  const plan = playStyleOf(persona)
+  const build = (s: Extract<GameState, { act: 'seed' | 'build' }>) => (isFollower(persona) ? nextFollowerInput(s, FOLLOWERS[persona].follower) : nextBuilderInput(s, PERSONA_PLANS[persona]))
   switch (state.act) {
     case 'seed': {
-      const input = nextBuilderInput(state, plan)
+      const input = build(state)
       return input && { act: 'seed', input }
     }
     case 'build': {
-      const input = nextBuilderInput(state, plan)
+      const input = build(state)
       return input && { act: 'build', input }
     }
     case 'demoDay':
@@ -191,7 +193,7 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
   while (state.act !== 'ending' && inputs < options.maxInputs && !stop(state)) {
     let own: GameInput | null
     if (state.act === 'breach') {
-      const plan = PERSONA_PLANS[options.persona]
+      const plan = playStyleOf(options.persona)
       const step = nextBreachStep(state, plan.skill, plan.atStrongpoint, profile, mind)
       mind = step.mind
       own = { act: 'breach', input: step.input }
