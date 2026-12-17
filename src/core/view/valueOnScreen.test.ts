@@ -43,13 +43,14 @@ describe('R66: the value on screen while you build', () => {
     expect(view.gauge.share).toBeCloseTo(view.gauge.valueM / FUNDING.ipoGateM, 9)
   })
 
-  it('a pen guests cannot see yet says so: its price and upkeep now, and what it is worth once seen', () => {
+  // R76 (2026-12-17): an unseen pen is counted at what was paid, so the shown value does not fall when it is bought.
+  it('a pen guests cannot see yet says so: no loss now, and what it is worth once seen', () => {
     const tool: BuilderTool = { tool: 'pen', species: 'tyrannosaurus' }
     const hover = firstCell(tool)
     const value = builderView(act, cursorAt(tool, hover), []).ghost?.value
     expect(value?.cause).toBe('outOfSight')
     expect(VALUE_CAUSES[value?.cause ?? 'price']).toBe('out of sight')
-    expect(value?.deltaM).toBeLessThan(0)
+    expect(Math.abs(value?.deltaM ?? 1)).toBeLessThan(0.5)
     expect(value?.seenDeltaM).toBeGreaterThan(0)
   })
 

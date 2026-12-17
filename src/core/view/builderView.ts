@@ -10,6 +10,7 @@ import type { BuildAct, GameEvent, OperationsAct, SeedAct } from '../../contract
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
+import { shownValue, type ShownValue } from '../ratings/shown.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundBox, PaletteEntry, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
@@ -19,11 +20,11 @@ import { DEFECTS, SEAT } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
-import { applyCommand, checkCommand, describeRefusal } from '../park/commands.ts'
+import { applyCommand, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
 import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
-import { demoDay, gateReport } from '../ratings/funding.ts'
+import { demoDay, gateReport, seriesBToSpend } from '../ratings/funding.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { valueChange } from '../ratings/valueChange.ts'
 import { createRng } from '../rng.ts'
@@ -158,6 +159,7 @@ function feedingAt(park: ParkState, pen: ParkState['pens'][number]): PenPlan['fe
 
 export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
   const facts = allPenFacts(park, risk)
+  const seen = new Set(ratePark(park, risk).moments.map((m) => m.pen))
   return park.pens.map((pen) => ({
     pen: pen.id,
     species: pen.species,
@@ -168,6 +170,7 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
     hungry: facts.get(pen.id)?.hungry ?? false,
     watched: facts.get(pen.id)?.watched ?? false,
     defectFound: (facts.get(pen.id)?.watched ?? false) && defectRoll(park.mapSeed, pen.id) < DEFECTS.chance,
+    unseen: !seen.has(pen.id),
     animal: `pen:${pen.id}:animal`,
     feeding: feedingAt(park, pen),
   }))
@@ -667,7 +670,8 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   const at = commandAt(park, cursor)
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round) }
+  const spur = at.command.kind === 'placeView' && round !== 'seed' ? (spurTo(park, at.command.cell)?.cells ?? []) : []
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), spur }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,
@@ -681,9 +685,20 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   }
 }
 
-/** R66: the value against the gate, as one figure: the demo's Series A in the seed round, the IPO's valuation after. */
-export function gaugeOf(report: GateReport): ValueGauge {
-  return { valueM: report.valuationM, targetM: report.targetM, share: report.targetM > 0 ? Math.max(0, report.valuationM / report.targetM) : 0, gate: report.gate }
+/**
+ * R66: the value against the gate, as one figure: the demo's Series A in the seed round, the IPO's
+ * valuation after, held still while the walk is edited and with unseen animals at cost (R76, `shownValue`).
+ */
+export function gaugeOf(report: GateReport, shown: ShownValue | null = null): ValueGauge {
+  const valueM = shown?.valueM ?? report.valuationM
+  return {
+    valueM,
+    targetM: report.targetM,
+    share: report.targetM > 0 ? Math.max(0, valueM / report.targetM) : 0,
+    gate: report.gate,
+    pendingM: shown?.pendingM ?? null,
+    outOfSightM: shown?.outOfSightM ?? 0,
+  }
 }
 
 // ---------------------------------------------------------------- the walk, ratings and the main button
@@ -747,6 +762,10 @@ function demoOf(park: ParkState, risk: RiskRecord): BuilderView['demo'] {
 
 const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 'ipo', bridge: 'ipo', betweenDays: 'ipo' }
 
+/** The top bar's name for each round; R75: the rebuild after day three, when Series B has just been paid, is 'Series B'. */
+const ROUND_TITLES: Readonly<Record<BuildRound, string>> = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' }
+const roundTitle = (state: SeedAct | BuildAct | OperationsAct, round: BuildRound): string => (state.act === 'operations' && seriesBToSpend(state) ? 'Series B' : ROUND_TITLES[round])
+
 export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
 
 /** Operations between days shows the builder for r56's rebuild. */
@@ -760,6 +779,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
   return {
     act: state.act,
     round,
+    roundName: roundTitle(state, round),
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain, cellWorldMetres: M },
     entities: parkEntities(park, risk),
     pens: penPlans(park, risk),
@@ -775,7 +795,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     stops: stopMarkers(park, risk, ratings),
     regulation: cursor.showRegulation ? regulationOverlay(park) : null,
     ratings,
-    gauge: gaugeOf(ratings.gate),
+    gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     advice: builderAdvice(state, advance.refusals, demo),

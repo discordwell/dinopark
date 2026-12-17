@@ -15,8 +15,8 @@ import { PLACEMENT } from '../data/regulation.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellX, cellY } from '../ids.ts'
-import { applyCommand, checkCommand } from '../park/commands.ts'
-import { occupancy } from '../park/facts.ts'
+import { applyCommand, checkCommand, spurTo } from '../park/commands.ts'
+import { occupancy, walkCheck } from '../park/facts.ts'
 import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { bestPlacement } from '../ratings/advice.ts'
@@ -153,7 +153,7 @@ function walkTowardPlan(state: SeedAct | BuildAct, plan: readonly SiteCell[], up
 }
 
 /** The legal corner for a pen of `species` nearest the visitor center, keeping a free ring for the walk. */
-function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCell | null {
+export function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCell | null {
   const park = state.park
   const gate = gateCells(park)
   const open = walkable(park)
@@ -166,15 +166,26 @@ function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCell | nu
     const ring = [...new Set(cells.flatMap(neighbours))].filter((c) => !inside.has(c))
     return ring.some((c) => open.has(c) && !walk.has(c)) || ring.some((c) => walk.has(c))
   })
+  // Beside a finished walk a new pen goes where a platform's spur can reach it (R75); before, by the visitor center.
+  const near = walkCheck(park).ok ? [...walk] : gate
   const centre = (corner: SiteCell): number => {
     const cells = penCells({ species, corner })
-    return Math.min(...cells.map((c) => nearestSteps(c, gate)))
+    return Math.min(...cells.map((c) => nearestSteps(c, near)))
   }
   candidates.sort((a, b) => centre(a) - centre(b) || a - b)
-  // Keep the walk's way out: a pen may not leave the visitor center without a free door.
+  const finished = walkCheck(park).ok
   for (const corner of candidates) {
     const after = applyCommand(park, state.risk, { kind: 'placePen', species, corner }, roundOf(state))
     if (!('park' in after)) continue
+    if (finished) {
+      // A finished walk reaches it by a platform's spur, or already passes its fence.
+      const cells = penCells({ species, corner })
+      const inside = new Set(cells)
+      const ring = [...new Set(cells.flatMap(neighbours))].filter((c) => !inside.has(c))
+      if (ring.some((c) => after.park.walk.includes(c) || spurTo(after.park, c) !== null)) return corner
+      continue
+    }
+    // Keep the walk's way out: a pen may not leave the visitor center without a free door.
     if (plannedWalk(after.park, 'linear') !== null) return corner
   }
   return null
@@ -188,7 +199,15 @@ function viewCellFor(state: SeedAct | BuildAct, pen: PenState, onWalk: boolean):
   const ring = [...new Set(penCells(pen).flatMap(neighbours))].filter((c) => !inside.has(c))
   const candidates = ring.filter((cell) => (!onWalk || park.walk.includes(cell)) && ok(state, { kind: 'placeView', view: 'platform', pen: pen.id, cell }))
   candidates.sort((a, b) => nearestSteps(a, gate) - nearestSteps(b, gate) || a - b)
-  return candidates[0] ?? null
+  if (candidates[0] !== undefined || !onWalk) return candidates[0] ?? null
+  // Off a finished walk the platform brings its own spur (R75): the cheapest one.
+  const spurred = ring.filter((cell) => ok(state, { kind: 'placeView', view: 'platform', pen: pen.id, cell }))
+  const cost = (cell: SiteCell): number => {
+    const check = checkCommand(park, state.risk, { kind: 'placeView', view: 'platform', pen: pen.id, cell }, roundOf(state))
+    return check.ok ? check.costM : Infinity
+  }
+  spurred.sort((a, b) => cost(a) - cost(b) || nearestSteps(a, gate) - nearestSteps(b, gate) || a - b)
+  return spurred[0] ?? null
 }
 
 /** A 1x1 building's legal cell nearest `near`, off the walk the follower would lay. */
@@ -265,6 +284,13 @@ export function followLine(state: SeedAct | BuildAct, line: AdvisorLine, plan: F
     case 'walkLoop':
     case 'walkOrder':
     case 'view': {
+      // A finished walk reaches a new pen by a spur its platform brings (R75), not by a re-route; with
+      // no walk yet the platform brings the whole walk (R78).
+      if (kind === 'view' && (walkCheck(park).ok || park.walk.length === 0)) {
+        const pen = park.pens.find((p) => String(p.id) === line.key.split(':')[1])
+        const cell = pen ? viewCellFor(state, pen, true) : null
+        if (pen && cell !== null) return { kind: 'placeView', view: 'platform', pen: pen.id, cell }
+      }
       const planned = plannedWalk(park, plan.shape)
       if (planned === null) return null
       const lay = walkTowardPlan(state, planned)
@@ -298,6 +324,7 @@ export function followLine(state: SeedAct | BuildAct, line: AdvisorLine, plan: F
     }
     case 'open':
     case 'short':
+    case 'yours':
       return { kind: 'openPark' }
     default:
       return null

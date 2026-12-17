@@ -603,6 +603,11 @@ function mapGround(level: BreachLevel, park: ParkState): readonly MapGround[] {
   return ground
 }
 
+/** R81: the map comes down while an animal within reach warns you or comes for you, so you see it. */
+function mapLowered(b: BreachState): boolean {
+  return b.actors.some((a) => a.mode !== 'dead' && (b.attention[a.id]?.state ?? 'ignoring') !== 'ignoring' && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= MAP_FACE.lowerMetres)
+}
+
 function mapOf(act: BreachAct): MapView | null {
   const { breach: b, level, park } = act
   if (b.map === null) return null
@@ -619,7 +624,7 @@ function mapOf(act: BreachAct): MapView | null {
   })
   for (const s of level.stations) {
     const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
-    markers.push({ kind: 'station', ...at(s.cell), label: waiting.map((id) => nameOf(park, id)).join(', '), flare: !b.flaredStations.includes(s.cell) })
+    markers.push({ kind: 'station', ...at(s.cell), label: waiting.map((id) => nameOf(park, id)).join(', '), flare: !b.flaredStations.includes(s.cell), staffed: !s.dark })
   }
   markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
@@ -633,7 +638,7 @@ function mapOf(act: BreachAct): MapView | null {
     pens,
     markers,
     facing: b.player.yaw,
-    raisedSeconds,
+    raisedSeconds: mapLowered(b) ? 0 : raisedSeconds,
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
   }
@@ -660,7 +665,12 @@ const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set<BreachEvent['kind']>([
   'holdProgress', 'relayOn', 'doorOpen', 'rollCall', 'headlineCall', 'strikeStart', 'strikeEnd', 'flareThrown', 'footstep', 'ended',
 ])
 
-const sounds = (events: readonly GameEvent[]): SoundCue[] => (events.length === 0 ? [] : soundsFor(events))
+const sounds = (events: readonly GameEvent[], b: BreachState): SoundCue[] => {
+  if (events.length === 0) return []
+  const near = (actors: readonly Actor[]): Vec2 | null =>
+    actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
+  return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed })
+}
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
 function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }): EntityView[] {
@@ -815,7 +825,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // The newest flare's burn time is the time since it was thrown; the throw shows for the hands' clip length.
   const newest = b.activeFlares.reduce((least, f) => Math.min(least, FLARE.burnSeconds - f.secondsLeft), Infinity)
   const thrownAgo = newest < LOOK.throwSeconds ? newest : null
-  const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
+  const raised = b.map !== null && b.map.raisedSeconds > 0 && !mapLowered(b) ? b.map.raisedSeconds : null
   if (raised !== null) {
     // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
@@ -863,7 +873,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     lighting: 'breachNight',
     rain: true,
     hud,
-    sounds: sounds(events),
+    sounds: sounds(events, b),
     moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,

@@ -6,7 +6,7 @@ import { describe, expect } from 'vitest'
 import type { DemoDayAct, EndingAct, IpoAct } from '../../contract/game.ts'
 import type { GapToGate } from '../../contract/ratings.ts'
 import { FUNDING } from '../data/economy.ts'
-import { memberId, penId, relayId, seedOf, tickOf } from '../ids.ts'
+import { actorId, memberId, packId, penId, relayId, seedOf, tickOf } from '../ids.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { cardView } from './cardView.ts'
@@ -156,6 +156,20 @@ describe('sounds (r80)', () => {
   test('r80: a crouched footstep is silent, a walking one is heard', () => {
     expect(soundsFor([{ kind: 'footstep', stance: 'crouch' }])).toEqual([])
     expect(soundsFor([{ kind: 'footstep', stance: 'walk' }]).map((c) => c.sound)).toEqual(['step.walk'])
+  })
+
+  // Found by the proof lane's stranger (docs/play/first-night, 2026-12-17): an animal died and a gun was loaded at every death; the chitter played from the opening on.
+  test('R80, R81: you hear yourself die, no gun unarmed; the chitter is a turned pack, heard where it is', () => {
+    const hearing = (armed: boolean) => ({ actorAt: () => ({ x: 5, z: 7 }), packAt: () => ({ x: 9, z: 3 }), armed })
+    const died = soundsFor([{ kind: 'hit', hit: { tick: tickOf(10), cause: { kind: 'headline' }, takenBy: 'player', died: true }, by: actorId(2), at: { x: 5, z: 7 } }, { kind: 'actorDown', actor: actorId(2) }], hearing(false)).map((c) => c.sound)
+    expect(died).toEqual(['player.die'])
+    // A member who kills the leaper is heard doing it.
+    expect(soundsFor([{ kind: 'hit', hit: { tick: tickOf(10), cause: { kind: 'headline' }, takenBy: memberId(1), died: true }, by: actorId(2), at: { x: 5, z: 7 } }, { kind: 'actorDown', actor: actorId(2) }]).map((c) => c.sound)).toContain('animal.die')
+    expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: false }], hearing(false))).toEqual([])
+    expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: true }], hearing(true)).map((c) => c.sound)).toEqual(['rifle.reload'])
+    expect(soundsFor([{ kind: 'leap', actor: actorId(2) }], hearing(false))[0]).toMatchObject({ sound: 'pack.chitter', at: { x: 5, y: 0, z: 7 } })
+    expect(soundsFor([{ kind: 'packAlerted', pack: packId(0) }], hearing(false))[0]).toMatchObject({ sound: 'pack.chitter', at: { x: 9, y: 0, z: 3 } })
+    expect(soundsFor([{ kind: 'scatter', actor: actorId(2), at: { x: 1, z: 1 }, from: { x: 0, z: 0 }, noise: 'shot' }]).map((c) => c.sound)).not.toContain('pack.chitter')
   })
 
   test('a shot is placed where it was fired, on the ground', () => {

@@ -99,6 +99,8 @@ export interface MapMarker {
   readonly progress?: number
   /** A station that still holds its one flare (R18). */
   readonly flare?: boolean
+  /** R79: a station with a member at its door (a dark one has none, R60): ringed in the man's blue ink at pickup. */
+  readonly staffed?: boolean
 }
 
 /** What a site cell is on the breach map, under the markers. */
@@ -253,6 +255,11 @@ export interface GhostView {
    * and, for a pen nobody would see yet, what it adds once seen. Null when refused or in the seed round.
    */
   readonly value?: ValueChange | null
+  /**
+   * R75: a viewing point off a finished walk brings its own spur, out and back: the walk cells the game
+   * would lay for it, from the walk outward, to draw as part of the ghost. Absent or empty otherwise.
+   */
+  readonly spur?: readonly SiteCell[]
 }
 
 export interface PaletteEntry {
@@ -302,6 +309,8 @@ export interface PenPlan {
   readonly watched: boolean
   /** R39: watched, and the seat found the defect it hid (r17) and had it fixed. */
   readonly defectFound: boolean
+  /** R78: no moment on the walk sees it yet: the map names it as unseen. */
+  readonly unseen: boolean
   /** The key of the pen's animal among the entities. */
   readonly animal: string
   /** R50: the middle of the feeding deck where guests feed this animal by hand, in world metres; null when none. */
@@ -340,7 +349,10 @@ export interface ConsoleLogLine {
 
 export interface BuilderView {
   readonly act: ActName
+  /** The round, as the screen's round table names it; Series B (R75) shows as a build round, 'seriesA', with its own `roundName`. */
   readonly round: 'seed' | 'seriesA' | 'bridge' | 'betweenDays'
+  /** R75: the round's name for the top bar ('Series B' in the round after day three). */
+  readonly roundName: string
   readonly site: { readonly width: number; readonly height: number; readonly terrain: readonly Terrain[]; readonly cellWorldMetres: number }
   /** Everything placed, as 3D entities for the top-down rig. */
   readonly entities: readonly EntityView[]

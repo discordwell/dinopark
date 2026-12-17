@@ -13,7 +13,7 @@ import { PLACEMENT, REGULATION } from '../data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { walkCheck } from '../park/facts.ts'
 import { aimM, bestMove, moveSpecies, nextAnimal, plannedValueM, type Move } from '../ratings/advice.ts'
-import { ipoValueM } from '../ratings/funding.ts'
+import { ipoValueM, seriesBToSpend } from '../ratings/funding.ts'
 
 const line = (key: string, text: string): AdvisorLine => ({ key, text })
 
@@ -68,8 +68,11 @@ const lowerName = (species: SpeciesId): string => SPECIES[species].name.toLowerC
 function moveLine(park: ParkState, move: Move): AdvisorLine {
   const species = moveSpecies(park, move)
   if (move.kind === 'animal') return line(`animal:${move.species}`, ASK_ANIMAL_LINES[move.species])
-  const text = STEP_LINES[move.kind].replace('{species}', species ? lowerName(species) : 'animals’')
-  return line(`${move.kind}:${move.pen}`, text)
+  // A lighter fence is asked for by the fence it goes to, so two steps down one pen read differently.
+  const tier = park.pens.find((p) => p.id === move.pen)?.tier ?? 3
+  const said = move.kind === 'lighter' && tier <= 2 ? STEP_LINES.lighterWire : STEP_LINES[move.kind]
+  const text = said.replace('{species}', species ? lowerName(species) : 'animals’')
+  return line(`${move.kind}:${move.pen}${move.kind === 'lighter' ? `:${tier}` : ''}`, text)
 }
 
 /**
@@ -79,18 +82,21 @@ function moveLine(park: ParkState, move: Move): AdvisorLine {
  * park is there.
  */
 export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusals: readonly Refusal[], demo: { thrill: number; needed: number } | null): AdvisorLine {
-  if (state.act === 'operations') return line('rebuild', STEP_LINES.rebuild)
+  // R75: Series B is the player's to spend.
+  if (state.act === 'operations') return seriesBToSpend(state) ? line('yours', STEP_LINES.yours) : line('rebuild', STEP_LINES.rebuild)
   const { park, risk } = state
   const round = state.act === 'seed' ? 'seed' : state.round
   const first = [...refusals].sort((a, b) => askRank(a) - askRank(b))[0]
   if (first) {
-    if (round !== 'seed' && park.walk.length === 0 && askRank(first) >= ASK_ORDER.indexOf('bunker') && plannedValueM(park, risk) < aimM()) {
+    if (round !== 'seed' && park.walk.length === 0 && askRank(first) >= ASK_ORDER.indexOf('bunker') && plannedValueM(park, risk) < aimM(round)) {
       const animal = nextAnimal(park, risk, round)
       if (animal) return moveLine(park, animal.move)
     }
     // The walk is whole: the pens it does not pass yet come before the strongpoint and the stations.
     const unseen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id))
     if (unseen && askRank(first) >= ASK_ORDER.indexOf('strongpoint') && walkCheck(park).ok) return stepFor({ code: 'missing', what: 'view' }, park)
+    // R78: the walk lays itself: with no walk yet, the view at a pen's fence brings it.
+    if (round !== 'seed' && first.code === 'missing' && first.what === 'walk' && park.pens.length > 0) return stepFor({ code: 'missing', what: 'view' }, park)
     return stepFor(first, park)
   }
   if (demo) return demo.thrill < demo.needed ? line('demoLow', STEP_LINES.demoLow) : line('demoReady', STEP_LINES.demoReady)
@@ -98,7 +104,7 @@ export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusal
   const unseen = park.pens.find((p) => !park.views.some((v) => v.pen === p.id))
   if (unseen) return stepFor({ code: 'missing', what: 'view' }, park)
   // The bridge round keeps the week's incidents, kills and drill: the IPO number is what the bell would say, not the rating.
-  if (ipoValueM(park, risk) >= aimM()) return line('open', STEP_LINES.open)
+  if (ipoValueM(park, risk) >= aimM(round)) return line('open', STEP_LINES.open)
   const move = bestMove(park, risk, round)
   if (move) return moveLine(park, move.move)
   const wish = nextAnimal(park, risk, round, 0, false)
@@ -121,6 +127,10 @@ export function consoleAdvice(act: OperationsAct): AdvisorLine {
   if (ops.alarms.some((a) => a.state.phase === 'responding')) return line('responding', CONSOLE_LINES.responding)
   if (ops.phase.phase === 'day') return line('running', CONSOLE_LINES.running)
   if (ops.day >= ops.lastDay) return line('lastDay', CONSOLE_LINES.lastDay)
+  if (seriesBToSpend(act)) {
+    const paid = park.rounds.find((r) => r.kind === 'seriesB')?.amountM ?? 0
+    return line('seriesB', CONSOLE_LINES.seriesB.replace('{day}', String(ops.day)).replace('{amount}', `$${Math.round(paid)}M`))
+  }
   return ops.day === 0 ? line('firstDay', CONSOLE_LINES.firstDay) : line(`nextDay:${ops.day}`, CONSOLE_LINES.nextDay.replace('{day}', String(ops.day)))
 }
 

@@ -11,7 +11,7 @@ import { applyCommand, asOpenPark, checkCommand } from '../park/commands.ts'
 import { buildingCells, neighbours } from '../park/footprint.ts'
 import { startOperations } from './operations.ts'
 
-export function startBuildAct(seed: Seed, park: ParkState, risk: RiskRecord, round: 'seriesA' | 'bridge'): BuildAct {
+export function startBuildAct(seed: Seed, park: ParkState, risk: RiskRecord, round: BuildAct['round']): BuildAct {
   return { version: 1, act: 'build', seed, park, risk, round }
 }
 

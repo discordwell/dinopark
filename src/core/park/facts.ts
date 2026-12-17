@@ -121,7 +121,7 @@ function gateOf(park: ParkState, cells: readonly SiteCell[]): SiteCell {
 export const allPenFacts = (park: ParkState, risk: RiskRecord): Map<PenId, PenFacts> =>
   new Map(park.pens.map((pen) => [pen.id, penFacts(park, risk, pen)]))
 
-const visitorCenterCells = (park: ParkState): SiteCell[] => buildingCells('visitorCenter', park.visitorCenter)
+export const visitorCenterCells = (park: ParkState): SiteCell[] => buildingCells('visitorCenter', park.visitorCenter)
 
 const touches = (cell: SiteCell, cells: readonly SiteCell[]): boolean => neighbours(cell).some((n) => cells.includes(n))
 

@@ -46,6 +46,15 @@ function* thrillSeekerStates(): Generator<{ readonly state: GameState; readonly 
 }
 
 describe('a save', () => {
+  // Found by play (R75's larger parks): a level's spawn yaw facing straight down an axis is -0, which JSON wrote as 0.
+  it('keeps -0 as -0', () => {
+    const game = newGame(SEED)
+    if (game.act !== 'seed') throw new Error('a new game starts in the seed act')
+    const state: LiveGame = { ...game, park: { ...game.park, spentM: -0 } }
+    const loaded = decodeSave(encodeSave(state, 0))
+    expect(loaded.ok && Object.is(loaded.game.act === 'seed' ? loaded.game.park.spentM : NaN, -0)).toBe(true)
+  })
+
   it('is the state that was saved, and plays on to the same ending, from every save point of whole runs of all three personas', () => {
     for (const persona of PERSONAS) {
       // The persona chose each input from the state it saw; with every load strictly equal to what
