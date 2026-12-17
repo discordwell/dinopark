@@ -7,7 +7,7 @@
  */
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { Actor, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { Actor, ActorMode, AttentionState, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
@@ -49,6 +49,8 @@ export const LOOK = {
   alphaScale: 1.4,
   /** Metres between members waiting side by side at a station. */
   memberSpacing: 1.2,
+  /** A member with you stands still once this close to the trail point they walk to (R55). */
+  partyStillMetres: 0.3,
   /** Metres from the spawn to the bunker's console, behind the player. */
   consoleBehind: 3,
   /** Metres from the door to the radio that gives the roll call, and its height. */
@@ -251,11 +253,14 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   const lampTop = assetSpec('prop.lamp').size[1]
   const layout = pavedLayout(level, park)
   const lamps: WalkLamp[] = []
+  // R57: the rules say which relay powers each cell's lamp (`relays[i].lamps`).
+  const poweredBy = new Map<SiteCell, RelayId>(level.relays.flatMap((r) => r.lamps.map((c) => [c, r.id] as const)))
   for (const [cell, kind] of layout.kind) {
     // A lamp beside every walk cell; a service road's every other.
     if (kind === 'square' || (kind === 'road' && (cellX(cell) + cellY(cell)) % LOOK.lampEvery !== 0)) continue
-    let relay: RelayId | null = null
-    let best = Infinity
+    // A cell the rules list under no relay (a hand-built level's dressing) goes with the nearest one.
+    let relay: RelayId | null = poweredBy.get(cell) ?? null
+    let best = relay === null ? Infinity : 0
     for (const r of level.relays) {
       const d = chebyshev(cell, r.cell)
       if (d < best) [relay, best] = [r.id, d]
@@ -363,12 +368,14 @@ const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge'
 
 const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset)
 
-function actorEntity(a: Actor, seconds: number): EntityView {
+function actorEntity(a: Actor, seconds: number, attention: AttentionState, player: Vec2): EntityView {
   const asset = actorAsset(a)
   const clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
   const clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
-  return entity(`actor:${a.id}`, asset, on(a.at), { facing: facingOfYaw(a.facing), clip, clipTime })
+  // R54, R59: an animal that has noticed you (warning) keeps its eyes on you as it shadows you; no meter says so.
+  const facing = attention === 'warning' && a.mode !== 'dead' ? facingToward({ x: player.x - a.at.x, z: player.z - a.at.z }) : facingOfYaw(a.facing)
+  return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
 const lastHit = (b: BreachState): Hit | null => b.hits.reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
@@ -541,7 +548,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
 
-  for (const a of b.actors) entities.push(actorEntity(a, seconds))
+  for (const a of b.actors) entities.push(actorEntity(a, seconds, b.attention[a.id]?.state ?? 'ignoring', b.player.at))
 
   const hl = b.headline
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker') {
@@ -550,7 +557,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('headline', asset, on(hl.at), { facing: facingOfYaw(hl.facing), clip, clipTime: seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 }))
   }
 
-  // Members waiting at stations stand by the door; members with you are names on the HUD (section 5).
+  // Members waiting at stations stand by the door.
   for (const w of b.waiting) {
     const c = centreOf(w.station, m)
     w.members.forEach((id, i) => {
@@ -561,6 +568,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // r84: the member who took the last hit appears in front of you, stops it, and may fall.
   const hit = lastHit(b)
   const ago = hitSecondsAgo(b)
+  const stepping = hit && ago !== null && hit.takenBy !== 'player' ? hit.takenBy : null
+  // R55: the members with you walk your trail behind you by themselves, walking while their next trail point is ahead of them.
+  for (const p of b.party) {
+    if (p.member === stepping) continue
+    const next = b.trail.find((t) => t.seq === p.next)
+    const walking = next !== undefined && Math.hypot(next.at.x - p.at.x, next.at.z - p.at.z) > LOOK.partyStillMetres
+    entities.push(entity(`member:${p.member}`, 'person.detail', on(p.at), { facing: facingOfYaw(p.facing), clip: walking ? 'walk' : 'idle', clipTime: seconds + p.member * 0.41, variant: p.member }))
+  }
   if (hit && ago !== null && hit.takenBy !== 'player' && !entities.some((e) => e.key === `member:${hit.takenBy}`)) {
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'
     entities.push(entity(`member:${hit.takenBy}`, 'person.detail', ahead(LOOK.memberAhead, 0), {
@@ -628,7 +643,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // The newest flare's burn time is the time since it was thrown; the throw shows for the hands' clip length.
   const newest = b.activeFlares.reduce((least, f) => Math.min(least, FLARE.burnSeconds - f.secondsLeft), Infinity)
   const thrownAgo = newest < LOOK.throwSeconds ? newest : null
-  entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, true, { carried: b.flares > 0, thrownAgo }))
+  entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }))
 
   // The ammunition locker beside each station stands open while you are in its reach.
   for (const st of level.stations) {
@@ -647,8 +662,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const atDoor = b.phase === 'crossing' && Math.hypot(doorCentre.x - b.player.at.x, doorCentre.z - b.player.at.z) <= m
   const rollCallEvent = happened.find((e) => e.kind === 'rollCall')
   const hud: HudView = {
-    rounds: b.rounds,
-    roundsMax: AMMO.stationRounds,
+    // R53: no rifle and no count of rounds until the first station gives it.
+    rounds: b.armed ? b.rounds : 0,
+    roundsMax: b.armed ? AMMO.stationRounds : 0,
     flares: b.flares,
     detail: detailRows(act),
     relaysOn,
@@ -657,7 +673,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     prompt: promptOf(act),
     hold: b.holding ? Math.min(1, b.holding.seconds / ('relay' in b.holding.target ? HOLDS.relaySeconds : HOLDS.containSeconds)) : null,
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
-    crosshair: b.phase !== 'ended',
+    crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
     rollCall: rollCallEvent?.kind === 'rollCall' ? rollCallEvent.lines : atDoor ? level.rollCall : null,
     caption: captionOf(act, happened),

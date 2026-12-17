@@ -150,7 +150,8 @@ describe('the breach world', () => {
     const v = breachView(withBreach({ tick, hits: [hit] }), [])
     expect(v.camera.hitSecondsAgo).toBeCloseTo(0.5)
     expect(keyed(v, 'member:0')).toMatchObject({ asset: 'person.detail', clip: 'death' })
-    const later = breachView(withBreach({ tick: tickOf(900), hits: [hit] }), [])
+    // The rules take a member who died out of the party (R55), so once the hit has shown, they are gone.
+    const later = breachView(withBreach({ tick: tickOf(900), hits: [hit], withYou: [], party: [], dead: [memberId(0)] }), [])
     expect(later.camera.hitSecondsAgo).toBeNull()
     expect(keyed(later, 'member:0')).toBeUndefined()
   })
@@ -215,5 +216,45 @@ describe('the breach world', () => {
     const assets = new Set(s.entities.map((e) => e.asset))
     // R51: the command center is the opening's set, the tunnel and the console (the dome is in each frame).
     for (const a of ['station.security', 'prop.sign.regulation', 'opening.tunnel', 'bunker.console', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------- the truce on screen (R53 to R57)
+
+describe('the truce on screen', () => {
+  test('R53: unarmed, no rifle in the hands, no rounds counted and no aiming dot; armed, all three', () => {
+    const bare = breachView(withBreach({ armed: false, rounds: 0 }), [])
+    expect(keyed(bare, 'held:rifle')).toBeUndefined()
+    expect(keyed(bare, 'held:hands')).toBeDefined()
+    expect(bare.hud).toMatchObject({ roundsMax: 0, crosshair: false })
+    const armed = breachView(withBreach({ armed: true }), [])
+    expect(keyed(armed, 'held:rifle')).toBeDefined()
+    expect(armed.hud).toMatchObject({ roundsMax: AMMO.stationRounds, crosshair: true })
+  })
+
+  test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {
+    const member = memberId(0)
+    const trail = [{ seq: 5, at: at(10, 10) }]
+    const walking = breachView(withBreach({ withYou: [member], party: [{ member, at: at(8, 10), facing: 0, next: 5 }], trail }), [])
+    expect(keyed(walking, `member:${member}`)).toMatchObject({ asset: 'person.detail', clip: 'walk', at: { x: at(8, 10).x, z: at(8, 10).z } })
+    const still = breachView(withBreach({ withYou: [member], party: [{ member, at: at(10, 10), facing: 0, next: 5 }], trail }), [])
+    expect(keyed(still, `member:${member}`)?.clip).toBe('idle')
+  })
+
+  test('R54, R59: an animal that has noticed you (warning) faces you; one that ignores you faces where the rules point it', () => {
+    const b = act.breach
+    const animal = { id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const toYou = Math.atan2(b.player.at.x - animal.at.x, b.player.at.z - animal.at.z)
+    const warned = breachView(withBreach({ actors: [animal], attention: [{ state: 'warning', seconds: 0, by: null }] }), [])
+    expect(keyed(warned, `actor:${animal.id}`)?.facing).toBeCloseTo(toYou)
+    const ignoring = breachView(withBreach({ actors: [animal], attention: [{ state: 'ignoring', seconds: 0, by: null }] }), [])
+    expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
+  })
+
+  test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
+    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:'))
+    expect(lit(false).length).toBeGreaterThan(0)
+    expect(lit(false).every((l) => !l.on)).toBe(true)
+    expect(lit(true).every((l) => l.on)).toBe(true)
   })
 })

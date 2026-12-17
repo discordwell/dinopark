@@ -128,7 +128,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       shown(el.members, now.members)
       set(el.members, hud.detail.map((d) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}"></i>`).join(''))
 
-      shown(el.ammo, now.ammo && hud.roundsMax > 0)
+      shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
       set(el.flares, '<i></i>'.repeat(hud.flares))
 
