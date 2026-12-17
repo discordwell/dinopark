@@ -702,7 +702,7 @@ export const mountBuilder: MountBuilder = (host) => {
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
-      const guests = looped ? walkers(route, M, time) : []
+      const guests = looped ? walkers(route, M, time, view.stops.map((s) => s.cell)) : []
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
       const arriving = view.round === 'betweenDays' || view.round === 'bridge'

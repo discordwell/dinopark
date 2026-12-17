@@ -308,6 +308,50 @@ function walkDressing(park: ParkState, masks: ReadonlyMap<SiteCell, number>, tin
 }
 
 /**
+ * The open meadow, dressed (drawn only, seeded by the map): now and then a clump of trees with flowers
+ * at their feet on a cell of open ground with nothing built on or beside it, so the lawn between
+ * things is a meadow and not an empty plane (round six: the far zoom was mostly bare lawn). Building
+ * on or beside a clump's cell clears it.
+ */
+function meadowDressing(park: ParkState, tint: EntityView['tint']): EntityView[] {
+  const { chance, trees, flowers, palmShare } = PLAN_LOOK.meadowDressing
+  const taken = new Set<SiteCell>([...park.walk, ...park.stations, ...park.pens.flatMap(penCells), ...park.views.flatMap((v) => v.cells), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))])
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const corner = park[kind]
+    if (corner !== null) for (const c of buildingCells(kind, corner)) taken.add(c)
+  }
+  for (const road of serviceRoads(park).values()) for (const c of road) taken.add(c)
+  const out: EntityView[] = []
+  park.terrain.forEach((t, i) => {
+    const cell = i as SiteCell
+    const x0 = cellX(cell)
+    const y0 = cellY(cell)
+    // Not on the site's edge, where the verge's hedge stands.
+    if (t !== 'open' || x0 === 0 || y0 === 0 || x0 === SITE.width - 1 || y0 === SITE.height - 1) return
+    const rng = createRng(park.mapSeed).fork(`meadow:${cell}`)
+    if (rng.next() > chance) return
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const n = cellAt(x0 + dx, y0 + dy)
+      if (n !== null && taken.has(n)) return
+    }
+    const c = cellCentreWorld(cell, M)
+    const count = trees[0] + Math.floor(rng.next() * (trees[1] - trees[0] + 1))
+    for (let k = 0; k < count; k++) {
+      const x = c.x + (rng.next() - 0.5) * M * 0.7
+      const z = c.z + (rng.next() - 0.5) * M * 0.7
+      const scale = treeSize(rng.next())
+      out.push(entity(`meadow:${cell}:tree:${k}`, rng.next() < palmShare ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: treeVariant(rng.next(), k) }))
+    }
+    for (let k = 0; k < flowers; k++) {
+      const x = c.x + (rng.next() - 0.5) * M * 0.8
+      const z = c.z + (rng.next() - 0.5) * M * 0.8
+      out.push(entity(`meadow:${cell}:flower:${k}`, k === 0 ? 'plant.heliconia' : 'plant.rosette', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, tint, variant: k === 0 ? 0 : Math.floor(rng.next() * 4) }))
+    }
+  })
+  return out
+}
+
+/**
  * Everything placed in the park, keyed stably: the ground, terrain, pens with fences by tier and
  * gates, the walk, viewing points and glass, stations, buildings, service roads and keeper tunnels.
  * Shared by the builder and the console's small map.
@@ -348,6 +392,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { tint, variant: masks.get(c) ?? 0 }))
   }
   out.push(...walkDressing(park, masks, tint))
+  out.push(...meadowDressing(park, tint))
 
   // A service road strip runs along its own z: turned to lie along the road through each cell.
   const roads = new Map<SiteCell, number>()

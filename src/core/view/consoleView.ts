@@ -185,7 +185,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     drill: made.drill,
     advice: consoleAdvice(act),
     dayReport: betweenDays ? (ops.report ?? null) : null,
-    guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ),
+    guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ, park.views.filter((v) => v.kind !== 'glass').flatMap((v) => v.cells.slice(0, 1))),
     sounds: soundsOf(events),
   }
 }

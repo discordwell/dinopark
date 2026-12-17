@@ -43,6 +43,10 @@ export const PLAN_LOOK = {
   /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large people and animals are drawn at the widest view. */
   guestsPerWalkCell: 2.6,
   guestSpeed: 9,
+  /** A guest stops this many seconds at the fence beside each viewing point, looking in (round six: guests that never stop read as a conveyor). */
+  guestStopSeconds: 2.5,
+  /** Of the guests stopped at a fence, one in this many waves at the animal. */
+  guestWaveEvery: 3,
   guestScale: 3.2,
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
@@ -82,6 +86,11 @@ export const PLAN_LOOK = {
    * open ground beside the walk, this many metres beyond the cell's edge.
    */
   walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4 },
+  /**
+   * The open meadow's clumps (round six): the chance a cell of open ground with nothing built on or
+   * beside it holds one, how many trees (from, to), how many flowers at their feet, and the share of palms.
+   */
+  meadowDressing: { chance: 0.14, trees: [2, 4], flowers: 3, palmShare: 0.35 },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
