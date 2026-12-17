@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-17T09:22Z by the coordinator.
+Updated 2026-12-17T10:25Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `365ed2f`**, published 2026-12-17T09:22Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `bda009f`**, published 2026-12-17T10:14Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
@@ -13,35 +13,43 @@ Updated 2026-12-17T09:22Z by the coordinator.
 - **The seed starts built.** The visitor center and the lab stand when the game opens; your first choice is the first animal.
 - **Far fewer words, one voice.** One advisor from the lab says the one instruction and reacts. Words on screen at 1440x900: the seed screen 252 to 21, Series A 280 to 29, the console 110 to 24, the demo card 37 to 12, the IPO card 101 to 24. Your "clone dinosaurs" line plays the first time you open the animals.
 - **The builder is a fixed isometric picture**: orthographic, 45 degrees round and 30 up, no perspective at any zoom, guests walking the walk on open days, cream panels in the look's colours. It plays on a phone held sideways.
+- **The park is laid as the look lays it.** Pens are paddocks with real fence bays, a gate and their number on the gate and the ground; the river is one river with banks and the ridges one bluff; lamps, flowers and trees fill in around what you build. The first frame is close enough to read the visitor center and the lab, and widens as the park grows.
+- **Your purple glow** breathes on the command center you occupy. (Choosing among several is being built now.)
+- **“Underwhelmed? That’s apex predators for you.”** When your first tyrannosaur arrives the view glides to it, it stands and turns, and the advisor says your line. Any click skips it; it happens once a run.
 - **The look is picked: C, "brochure"**, by a blind panel of five (all five first), and I agree. All three candidates, the pick's second pass and its small park are at **https://dinopark.discordwell.com/looks/** (the game does not link to it). Tell me if you would have picked another.
 - **The new art that is in:** every animal (tyrannosaur, velociraptor, dilophosaurus, compy, stegosaurus, triceratops, gallimimus, and a diplodocus that is drawn but not yet in the game's species list), the six of the security detail as six different people, keepers, guests, the visitor center, the lab, the command center (with a dome), the security station, the viewing platform, the feeding deck, the strongpoint and helicopter, all three fences with the gate and moat, the broken bay, the guest rail, the glass tunnel, the keeper hatch, the relay box, the signs, the lamp, ground, paths and trees. Each is one thing in two forms: bright by day, the same thing gone wrong at night. Proof pages with each in both forms: `/look-brochure.html?view=pair`, `/look-buildings.html?view=set-pair`, `/look-pens.html?view=set-pair`, `/look-pack.html?view=set-pair`, `/look-herd.html?view=set-pair`.
 - **The breach is drawn as the look's night**: 320x180 with hard pixels, dithered, black beyond the lamps, red the one colour left, a soft loss of focus with distance. It is also several times cheaper to draw (44 to 173 ms a frame against 269 to 816 ms, on this machine without a graphics card).
-- **The opening is drawn in the look now**: the dome's inside with its consoles, the claw, the tunnel, the door, your hands, and the map, all by Astra, lit by the dome's own screens until they die.
+- **The opening is drawn in the look now**: the dome's inside with its consoles, the claw, the tunnel, the door, your hands, the map and the console the man stands at, all by Astra, lit by the dome's own screens until they die.
 - **Finding your way at night (R57).** Every lit lamp, a building's own lights and each relay's lantern (red and blinking while dead, white once on) show as small hard points out to 120 m, long before what they light; a pale kerb parts the walk from the lawn near you. A walk from the door to the first relay with real keys and no map took 11 seconds.
+- **The sneaking part, first version.** After the opening you have no rifle, no rounds and no aiming dot until the first security station arms you, and you walk slower than every hunter. Animals leave a quiet player alone and turn on whoever is loud; one that has noticed you turns to face you. The members of the detail you find walk your trail. This is the first cut of the rules, and scripted players found it too quiet: the second cut (a hunter that sees you warns, then comes; the first rifle minutes away; the companion close enough to get you killed) is written and being drawn.
+- **The map is in your hands.** Hold M or Tab: the map comes up, and after three seconds a circle grows over where you are and shows your surroundings larger. What you have seen broken is marked in blue ink. The old overlay map and its labels are gone. Its picture is still a flat plan; your "zoomed out isometric view of your park" is being printed on it next.
+- **After the opening you stand outside the torn command center**, not in the old bunker room, and each pen's gate carries at night the number it had by day.
 - **The breach has almost no words.** No objective, no names: ammunition as marks that show when they change and fade, a hold bar, one short instruction only where you would be stuck.
 - **The effects and marks are in the look**: the muzzle flash, the tracer, the flare's smoke and sparks, the relay's spark, a hit, a charging animal's dust, and the relay's beacon as a caged lens on a mast: hard-edged, no glow.
 - **The river, ridge, forest floor, service road and props** (bench, crate, jeep, carcass, debris, radio, flare, ammo locker, keeper tunnel) are in the look.
 
 **What you will still see that is wrong, and what is being done:**
 
-- In the builder the river shows as a string of separate ponds and the ridge as separate mounds: the new tiles join their neighbours only when the game tells each cell which sides are river, and the builder does not yet. The pens are also still plain sand rectangles with a line for a fence, and the first frame is too far out. All three are in the builder lane's round, which is next to merge.
-- After the opening you still have a rifle from the start and animals hunt as before. The truce is written in the rules but not on the site: nothing drew it yet, so I held it back. The look lane is drawing it now (an animal that has noticed you turns, shadows and hisses; the companion; the map in your hand), and it goes live when a person can play it.
-- The map you pick up is still the old overlay with labels, not the picture of your park.
-- The advisor's face, the build palette's icons and the cards are still drawn in code, not by Astra. Astra is drawing them now, with the console in the opening's dome (the last model still in the retired art).
+- **A person who does what the advisor says cannot make the IPO.** I had an agent play the whole game from the screen only, as a stranger ([`docs/play/first-timer/`](docs/play/first-timer/README.md), 21 findings with frames). The cut surprised it completely. But before that it spent 17 minutes closing the guest walk because nothing says which building is the visitor center, built what the advisor asked for and ended with a park valued at $7.8M against the $355M the IPO needs (each security station the regulation requires took $35.5M of value), sat through days on which nothing happened, missed the bell twice and was sold at -$4M. My scripted players all pass, so my checks never showed it. This is now the first priority: a new lane owns the first half's rules and numbers (R66 to R70), the builder lane has the screen findings, and a scripted player that only follows the advisor joins the checks.
+- **The opening can trap a first-timer in the dome.** After a catch you restart facing the console; walking forward goes through the console to a wall that shows open park and looks like the way out. Being fixed (R71): the dome is a room, the tunnel's mouth is lit, and after a catch you restart already turned toward it.
+
+- In the builder: red lines cross the map from hungry animals and read as noise; trees are out of scale with the animals close in; animals walk through their ponds; placing a tyrannosaur shows a negative "Value" that makes it read as a loss. Builder lane, this round.
+- The sneaking is the first cut (above): after the map, little threatens a careful player. The second cut is on its way through the look lane.
+- The map's picture is a flat plan, not yet the isometric picture of your park.
+- The advisor's face, the build palette's icons and the cards are still the ones drawn in code. Astra's are finished and on trunk (a portrait in four expressions, 23 icons, seven card pictures, Pip as an emblem: see https://dinopark.discordwell.com/look-ui.html); the builder lane is putting them on the screens.
 - The tyrannosaur keeps its orange hide at night while everything else prints grey and red. Astra did that on purpose ("the rust in the hide holds"); it makes the one live colour in the dark the thing hunting you. Say if it should go grey.
 
 ## Your playtest: what is still to come
 
-What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R65). Each ruling says whether it is your words or my reading.
+What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`](docs/design/03-rulings-from-the-owner.md) (R31 to R71). Each ruling says whether it is your words or my reading.
 
 | What | Where it is |
 |---|---|
-| **The sneaking breach**: the truce, the companion who breaks it, unarmed and slow at first | First version of the rules written and measured (R53 to R55); it played too quiet, so I ruled again (R59 to R65, below) and the gameplay lane is on its fourth round. The look lane is drawing it |
-| **The map** as a picture of your park, the circle that closes in on you, blue ink | Planned with the look lane (R42, R56) |
-| **Command centers and the purple glow** | Builder lane, this round: the glow on the one you occupy. Choosing among several comes after |
-| **"Underwhelmed? That's apex predators for you."** | Builder lane, this round: the first large predator's arrival gets its beat and the line |
+| **The sneaking breach**: the truce, the companion who breaks it, unarmed and slow at first | First cut live. Second cut (R59 to R65, below): sight, the dark stations and the close companion are written and measured; the look lane is drawing them |
+| **The map** as a picture of your park, the circle that closes in on you, blue ink | Live in your hands with the circle and the blue ink; the isometric picture on its face is next |
+| **Command centers**: building several and choosing where you sit (R39) | The glow is live. Choosing among several, and what a near seat shows that a far one cannot: builder lane, this round |
 | **The diplodocus** your third line names | Drawn. The gameplay lane is adding it to the species table; the line switches on when it exists (R50) |
-| **The rest of the art** | Every model is Astra's now but one console. In hand: the interface's art (advisor, icons, cards), and one pass that makes the art one kit |
+| **The rest of the art** | Every model is Astra's. Astra's portraits of the six of the detail are drawn (for their stations, R37) and waiting for the builder lane; the pass that makes the art one kit is finished and being merged by the look lane |
 | The frame, the mechanics and the ledger brought into line with your notes | After the above; the first-half rules are already marked |
 
 ## My readings of your notes that you might want to change
@@ -61,13 +69,17 @@ What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`
 13. **The first rifle is not at the door (R60).** The stations nearest the door are dark and empty places to hide; the first staffed one is two to three minutes away for a first-time player.
 14. **The companion walks close (R62).** About 3 m behind you, closing to 2 m when you stand, so your "stay too close for too long" happens to a careless player about once a run. You can tell a member to wait at a station door.
 15. **The opening forgives about three seconds of hesitation (R64)**; walking instead of running never makes the door.
+16. **The valuation on screen while you build (R66).** From Series A the top bar shows the value against what the IPO needs, and the part in your hand shows what placing it there would do to the value before you click. No table.
+17. **Doing what the game asks never ruins the park (R67).** Following the advisor reaches the first bell at two thirds of the gate or more; the regulation's stations cost money, not most of the park's value.
+18. **Every operations day ends with something that happened (R68)**: one line and one number that moved, tied to a place on the map.
+19. **A second try at the opening is easier (R71).** The first try is your scene as written. After a catch you restart turned toward the tunnel, and each further catch gives the raptor's drop another second. Nobody should fail it more than a few times.
 
 Earlier decisions that still stand: the mechanics base and what I ruled into it (the detail as lives found at stations, contain or escape earned at the IPO, the bolt-hole and the underwriters' drill, the stunned animal that learned the way out, keeper tunnels, the animal that cannot be killed, no death ends the run); the pure simulation core that lets a script play the whole game; the IPO gate at $355M and the contain line at $900M; a relay held for 45 seconds, not 90 (R28). Retired by your notes: the "canopy" look and its 68 assets (they stay as stand-ins until replaced), the free 3D builder camera, every first-person moment in the first half, the breach as a shooter from its first second.
 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 687 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 744 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
