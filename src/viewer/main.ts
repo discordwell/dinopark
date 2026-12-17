@@ -209,6 +209,12 @@ function showAsset() {
       }
       camera.position.copy(target).addScaledVector(direction, fit * 1.09)
     }
+    if ((params.asset === 'tunnel.glass' || params.asset === 'tunnel.keeper') && turntable === STOPS[3]) {
+      camera.position.set(-3.85,1.7,.24)
+      target.set(3.75,1.42,-.16)
+      camera.fov=72
+      camera.updateProjectionMatrix()
+    }
     if (params.asset === 'bunker.interior') {
       const inside = query.has('inside') || (!top && !night)
       instance.root.getObjectByName('ceiling')!.visible = !top

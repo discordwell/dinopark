@@ -7,5 +7,6 @@ import { strongpoint } from './strongpoint.ts'
 import { helicopter } from './helicopter.ts'
 import { lab } from './lab.ts'
 import { visitorCenter } from './visitor-center.ts'
+import { keeperTunnel } from './tunnel-keeper.ts'
 /** The assets of this folder, registered by `src/assets/registry.ts`. Add each definition here. */
-export const assets: AssetDef[] = [bunker, interior, commandConsole, strongpoint, helicopter, lab, visitorCenter]
+export const assets: AssetDef[] = [bunker, interior, commandConsole, strongpoint, helicopter, lab, visitorCenter, keeperTunnel]
