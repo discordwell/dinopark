@@ -1,3 +1,4 @@
+import type { AssetDef } from '../../contract/assets.ts'
 import { person, type Wardrobe } from '../kit/people.ts'
 
 const crew = [
@@ -13,7 +14,8 @@ const members=crew.map(([skin,hair,crown,accent,width,stature])=>{
   const clothes: Wardrobe={role:'detail',skin,hair,crown,accent,width,stature,shirt:'#40817a',trousers:'#48616a'}
   return person('person.detail',clothes)
 })
-export const detail=members[0]!
+// The registered asset builds the member whose MemberId is `variant`.
+export const detail: AssetDef={...members[0]!,make:(variant=0)=>makeDetail(variant)}
 export function makeDetail(index: number) {
   const n=Number.isFinite(index)?Math.trunc(index):0
   return members[((n%members.length)+members.length)%members.length]!.make()

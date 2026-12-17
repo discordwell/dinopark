@@ -270,7 +270,8 @@ export const THRILL_SEEKER: ParkPlan = {
   ],
   testRideDay: 3,
   bridgeRounds: 0,
-  ipo: { valuationM: 900, reached: true, pastContainLine: true },
+  // Section 9: $819M at the bell, less 20% for the two incidents, plus 10% for the test ride.
+  ipo: { valuationM: 720, reached: true, pastContainLine: false },
 }
 
 // ---------------------------------------------------------------- section 8: the careful first-timer after the bridge round

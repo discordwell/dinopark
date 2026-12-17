@@ -19,5 +19,9 @@ export interface AssetDef {
   /** A name from the list in asset-names.ts; the compiler refuses any other. */
   name: AssetName
   size: Size
-  make(): AssetInstance
+  /**
+   * Builds one instance. `variant` chooses among an asset's looks (the six members of the detail by
+   * MemberId, the guests' three outfits); an asset with one look ignores it, and any integer is valid.
+   */
+  make(variant?: number): AssetInstance
 }
