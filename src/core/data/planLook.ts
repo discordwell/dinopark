@@ -55,6 +55,8 @@ export const PLAN_LOOK = {
   kitSun: [-0.49, 0.55, 0.71],
   /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump and their sizes (canopy trees only: undergrowth would not show from here). */
   surround: { depthCells: 4, chance: [0.7, 0.45, 0.25, 0.12], treesPerCell: 2, scale: [1.5, 2.3] },
+  /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
+  orangeTreeShare: 0.14,
   /** A forest cell's trees are drawn at these sizes: fewer, larger crowns read as woods from above. */
   forestTreeScale: [1.4, 2.2],
   /**

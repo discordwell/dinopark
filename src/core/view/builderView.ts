@@ -162,6 +162,9 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
 }
 
 const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
+/** A tree's colourway: green in turn, and now and then the look's orange crown (variant 2) as an accent. */
+const treeVariant = (roll: number, i: number): number => (roll < PLAN_LOOK.orangeTreeShare ? 2 : i % 2)
+
 /** The woods beyond the site: canopy only. */
 const CANOPY = ['plant.sea-almond', 'plant.sea-almond', 'plant.areca'] as const satisfies readonly AssetName[]
 
@@ -171,7 +174,7 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], cou
   return Array.from({ length: count }, (_, i) => {
     const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
     const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
-    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: PLAN_LOOK.forestTreeScale[0] + (PLAN_LOOK.forestTreeScale[1] - PLAN_LOOK.forestTreeScale[0]) * rng.next(), tint, variant: i % 3 })
+    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: PLAN_LOOK.forestTreeScale[0] + (PLAN_LOOK.forestTreeScale[1] - PLAN_LOOK.forestTreeScale[0]) * rng.next(), tint, variant: treeVariant(rng.next(), i) })
   })
 }
 
@@ -192,7 +195,7 @@ export function surroundTrees(seed: number, tint: EntityView['tint']): EntityVie
         const x = (i + 0.1 + 0.8 * rng.next()) * M
         const z = (j + 0.1 + 0.8 * rng.next()) * M
         const [lo, hi] = PLAN_LOOK.surround.scale
-        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: lo + (hi - lo) * rng.next(), tint, variant: Math.floor(rng.next() * 3) }))
+        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: lo + (hi - lo) * rng.next(), tint, variant: treeVariant(rng.next(), k) }))
       }
     }
   }
@@ -266,7 +269,7 @@ function walkDressing(park: ParkState, masks: ReadonlyMap<SiteCell, number>, tin
       const z = c.z + sz * out_ + (sx !== 0 ? across : 0)
       const palm = rng.next() < d.palmShare
       const scale = d.treeScale[0] + rng.next() * (d.treeScale[1] - d.treeScale[0])
-      out.push(entity(`walk:${cell}:tree:${side}`, palm ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: Math.floor(rng.next() * 3) }))
+      out.push(entity(`walk:${cell}:tree:${side}`, palm ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: treeVariant(rng.next(), cellX(cell)) }))
       out.push(entity(`walk:${cell}:tree:${side}:foot`, 'plant.rosette', v3(x + 0.87 * scale, 0, z + 0.46 * scale), { scale, tint, variant: Math.floor(rng.next() * 4) }))
     }
   }

@@ -123,6 +123,8 @@ export const PANEL_CSS = `
   .dp-top{max-width:calc(100% - 300px);padding:5px 8px;gap:3px}
   .dp-top .row{gap:3px 10px}
   .dp-top button.go{font-size:14px;padding:4px 10px}
+  /* What moved a number stays a colour on the number, not words: the bar keeps one line. */
+  .dp-top .fig small{display:none}
   .dp-top .round{font-size:18px}
   .dp-top .purpose,.dp-top .fig{white-space:nowrap}
   .dp-top .todo{display:none}
