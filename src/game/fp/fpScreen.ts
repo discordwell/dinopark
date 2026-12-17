@@ -60,7 +60,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
-  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {} })
+  // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
+  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:') })
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
   const mapFace = createMapFace()
   const held = createEntityLayer(eyeGroup, {
@@ -117,7 +118,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
-      moving.sync(inWorld)
+      moving.sync(inWorld, frameSeconds)
       held.sync(inEye)
 
       const far = DRAW_METRES[view.lighting]

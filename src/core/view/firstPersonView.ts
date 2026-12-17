@@ -55,11 +55,6 @@ export const LOOK = {
   mapLift: 0.1,
   /** A member with you stands still once this close to the trail point they walk to (R55). */
   partyStillMetres: 0.3,
-  /** Metres from the spawn to the bunker's console, behind the player. */
-  consoleBehind: 3,
-  /** Metres from the door to the radio that gives the roll call, and its height. */
-  radioBeside: 1.5,
-  radioHeight: 1,
   /** Height of a burning flare's light, metres. */
   flareLightHeight: 1,
   /** Seconds the hands show a flare's throw (fp.hands' throw clip). */
@@ -324,13 +319,7 @@ export function breachScenery(level: BreachLevel, park: ParkState): SceneryView 
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
-  building('building:bunker', 'building.bunker', [level.bunker], { clip: 'breached' })
-  out.push(entity('bunker:interior', 'bunker.interior', on(level.spawn.at), { clip: 'breached', facing: facingOfYaw(level.spawn.yaw) }))
-  const consoleAt = forward(level.spawn.yaw + Math.PI)
-  out.push(entity('bunker:console', 'bunker.console', on({ x: level.spawn.at.x + consoleAt.x * LOOK.consoleBehind, z: level.spawn.at.z + consoleAt.z * LOOK.consoleBehind }), { clip: 'dead', facing: facingOfYaw(level.spawn.yaw) }))
-  const doorAt = centreOf(level.door, m)
-  out.push(entity('door:debris', 'prop.debris', on(doorAt)))
-  out.push(entity('door:radio', 'prop.radio', v3(doorAt.x + LOOK.radioBeside, LOOK.radioHeight, doorAt.z)))
+  // The command center and its door are the opening's set (opening.ts), drawn in each frame.
 
   for (const s of level.stations) {
     const at = centreOf(s.cell, m)
