@@ -1,8 +1,99 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
 import type { GameEvent } from '../../contract/game.ts'
-import type { SoundCue } from '../../contract/view.ts'
-import { todo } from '../todo.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { cellCentreWorld } from '../ids.ts'
+
+const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
+const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
+const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
+
+/** The cues one event starts; most start one, some none. */
+function cuesOf(event: GameEvent): SoundCue[] {
+  switch (event.kind) {
+    // the builder
+    case 'placed':
+      return [cue('ui.cash')]
+    case 'removed':
+      return [cue('ui.click')]
+    case 'walkStarted':
+      return [cue('door.open')]
+    case 'walkFound':
+      return [cue('ui.click')]
+    case 'walkEnded':
+      return [cue('door.open')]
+    case 'riskTaken':
+      return [cue('ui.refuse', null, 0.6)]
+    // operations
+    case 'siren':
+      return [cue('park.siren')]
+    case 'dispatched':
+      return [cue('radio.chatter')]
+    case 'arrived':
+      return [cue('radio.chatter', null, 0.6)]
+    case 'guestsHurt':
+      return [cue('park.crowd'), cue('member.shout', null, 0.6)]
+    case 'resolved':
+      return [cue(event.rounds === 'lethal' ? 'rifle.shot' : 'radio.chatter', null, 0.6)]
+    case 'keepersCaught':
+      return []
+    case 'memberInjured':
+      return [cue('member.shout')]
+    case 'dayStarted':
+      return [cue('park.crowd', null, 0.5)]
+    case 'dayEnded':
+      return [cue('ui.card', null, 0.5)]
+    // the breach
+    case 'shot':
+      return [cue('rifle.shot', ground(event.from))]
+    case 'dryFire':
+      return [cue('rifle.dry')]
+    case 'actorDown':
+      return [cue('animal.die')]
+    case 'packAlerted':
+      return [cue('pack.chitter')]
+    case 'leap':
+      return [cue('pack.chitter', null, 0.8)]
+    case 'charge':
+      return [cue('animal.charge')]
+    case 'hit':
+      if (event.hit.takenBy === 'player') return [cue('player.die')]
+      return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]
+    case 'memberJoined':
+      return [cue('radio.chatter', atCell(event.station), 0.6)]
+    case 'reloaded':
+      return [cue('rifle.reload')]
+    case 'saved':
+      return [cue('station.save', atCell(event.at))]
+    case 'refilled':
+      return [cue('station.refill')]
+    case 'holdProgress':
+      return []
+    case 'relayOn':
+      return [cue('relay.on')]
+    case 'doorOpen':
+      return [cue('door.open')]
+    case 'rollCall':
+      return [cue('radio.rollCall')]
+    case 'headlineCall':
+      return [cue('animal.call', ground(event.from))]
+    case 'strikeStart':
+      return [cue('sting.strike'), cue('animal.roar', ground(event.from))]
+    case 'strikeEnd':
+      return []
+    case 'flareThrown':
+      return [cue('flare.throw'), cue('flare.burn', ground(event.at), 0.7)]
+    case 'footstep':
+      return event.stance === 'crouch' ? [] : [cue(event.stance === 'sprint' ? 'step.sprint' : 'step.walk', null, 0.4)]
+    case 'ended':
+      return [cue('sting.ending')]
+    case 'actChanged':
+      return [cue('ui.card')]
+  }
+}
 
 export function soundsFor(events: readonly GameEvent[]): SoundCue[] {
-  return todo('shell: soundsFor')
+  return events.flatMap(cuesOf)
 }

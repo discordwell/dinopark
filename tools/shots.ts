@@ -1,5 +1,5 @@
 // Usage: pnpm shots [asset ...]
-// Four studio angles, every clip midpoint, and plan and breach plates for animals.
+// Four studio angles, every clip midpoint, the builder plan and the storm approach.
 // Use --lineup for a common-scale profile of all seven species.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
@@ -49,12 +49,33 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
     }
     if (asset.startsWith('fp.')) await show({ asset, fp: '1', bg: 'studio', t: '0' })
     for (const clip of clips) {
-      await studio(asset.startsWith('animal.') || clip === 'walk' || clip === 'run' || clip === 'tackle' ? 1 : 0, clip, lengths[clip]! / 2)
+      const rearWall = asset === 'building.bunker' && clip === 'breached'
+      const side = asset.startsWith('animal.') || clip === 'walk' || clip === 'run' || clip === 'tackle'
+      await studio(rearWall ? 2 : side ? 1 : 0, clip, lengths[clip]! / 2)
       await shoot(join(dir, `${clip}.png`))
     }
     for (const angle of [4, 5]) {
-      await show({ asset, angle: String(angle), t: String(inspectionTime) })
+      await show({
+        asset,
+        angle: String(angle),
+        t: String(inspectionTime),
+        ...(angle === 5 && clips.includes('breached') ? { clip: 'breached' } : {}),
+      })
       await shoot(join(dir, `${angle}-${ANGLE_NAMES[angle]}.png`))
+    }
+    if (asset === 'bunker.interior') {
+      await show({ asset, angle: '5', inside: '1', clip: 'breached', t: '1' })
+      await shoot(join(dir, '6-inside-breach.png'))
+    }
+    if (asset === 'tunnel.keeper' || asset === 'tunnel.glass') {
+      await show({ asset, angle: '5', inside: '1', t: '1' })
+      await shoot(join(dir, '6-inside-breach.png'))
+    }
+    if (asset === 'relay.box') {
+      for (const clip of clips) {
+        await show({ asset, angle: '5', range: '30', clip, t: '1' })
+        await shoot(join(dir, `6-thirty-metres-${clip}.png`))
+      }
     }
     if (asset === 'animal.gallimimus') {
       await page.goto(url('viewer.html?flock=1&t=0'))

@@ -1,0 +1,275 @@
+/**
+ * Unit `breach-core`: the breach tick (`advanceBreach`) and the start (`startBreach`) on the
+ * corridor level, with breach-animals' `spawnActors` and `stepAnimals` stood in by a pass-through
+ * that lands only the hits a test queues. It tests breach-core's half of the seam alone; the
+ * architect's tests in breach.test.ts run the real animals once that unit lands.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { actorId, cellCentreWorld, memberId, penId, seedOf, tickOf } from '../ids.ts'
+import { distance } from '../geom/vec2.ts'
+import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
+import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+
+const animals = vi.hoisted(() => ({
+  queued: [] as AnimalTickResult['hits'][],
+  inputs: [] as AnimalTickInput[],
+}))
+
+vi.mock('./animals/spawn.ts', () => ({
+  spawnActors: (): Actor[] => [],
+  startHeadline: (level: BreachLevel) => ({ strikeIndex: 0, walkedCells: 0, phase: 'away', at: level.spawn.at, facing: 0, unseenFor: 0 }),
+}))
+vi.mock('./animals/step.ts', () => ({
+  stepAnimals: (_level: BreachLevel, input: AnimalTickInput): AnimalTickResult => {
+    animals.inputs.push(input)
+    return { actors: input.actors, headline: input.headline, activeFlares: input.activeFlares, hits: animals.queued.shift() ?? [], events: [] }
+  },
+}))
+
+const { advanceBreach } = await import('../acts/breach.ts')
+const { startBreach } = await import('./start.ts')
+
+const park = buildPark(PLANS.THRILL_SEEKER)
+const risk = riskOf(PLANS.THRILL_SEEKER)
+const level = corridorLevel()
+
+beforeEach(() => {
+  animals.queued = []
+  animals.inputs = []
+})
+
+function startAct(lvl: BreachLevel = level, over: Partial<BreachState> = {}): BreachAct {
+  return { version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level: lvl, breach: { ...startBreach(park, risk, lvl), ...over } }
+}
+
+interface Run {
+  readonly state: GameState
+  readonly events: GameEvent[]
+}
+
+function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, done: (a: BreachAct) => boolean, maxTicks: number): Run {
+  let state: GameState = act
+  const events: GameEvent[] = []
+  for (let i = 0; i < maxTicks && state.act === 'breach' && !done(state); i++) {
+    const next = advanceBreach(state, input(state))
+    if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
+    events.push(...next.events)
+    state = next.state
+  }
+  return { state, events }
+}
+
+/** One tick that must be accepted. */
+function step(act: BreachAct, input: FirstPersonInput): Run {
+  const next = advanceBreach(act, input)
+  if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
+  return { state: next.state, events: [...next.events] }
+}
+
+function breachOf(state: GameState): BreachAct {
+  if (state.act !== 'breach') throw new Error(`left the breach for ${state.act}`)
+  return state
+}
+
+/** Yaw 0 faces -z and a positive yaw turns left, so east is -PI/2. */
+const faceEast = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+const at = (x: number, y: number) => corridorPoint(x, y)
+const placed = (act: BreachAct, x: number, y: number): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: at(x, y), yaw: -Math.PI / 2 } } })
+
+describe('the bell (r62 to r67)', () => {
+  it('r62 to r67: 12 rounds, a flare, Okafor with you, Dana waiting, relays off, saved at the door', () => {
+    const b = startBreach(park, risk, level)
+    expect(b.rounds).toBe(AMMO.startRounds)
+    expect(b.flares).toBe(AMMO.startFlares)
+    expect(b.withYou).toEqual([memberId(0)])
+    expect(b.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
+    expect(b.relaysOn).toEqual([false])
+    expect(b.save.at).toBe('door')
+    expect(b.phase).toBe('bunker')
+    expect(JSON.parse(JSON.stringify(b))).toEqual(b)
+  })
+
+  it('r66, R12: the roll call plays as you leave the bunker, and the door save moves outside it', () => {
+    const { state, events } = play(startAct(), faceEast, (a) => a.breach.phase !== 'bunker', 30 * TICK_HZ)
+    const out = breachOf(state)
+    expect(events.filter((e) => e.kind === 'rollCall')).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
+    expect(out.breach.save.at).toBe('door')
+    expect(out.breach.save.snapshot.player.at).toEqual(out.breach.player.at)
+    expect(out.breach.save.snapshot.player.at.x).toBeGreaterThan(level.spawn.at.x)
+  })
+})
+
+describe('stations (r83)', () => {
+  it('r83: entering the station refills to 24 rounds and a flare, saves, and hands over Dana', () => {
+    const spent = startAct(level, { rounds: 3, flares: 0 })
+    const { state, events } = play(spent, faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
+    const b = breachOf(state).breach
+    expect(b.save.at).toBe(cell(10, 10))
+    expect(b.rounds).toBe(AMMO.stationRounds)
+    expect(b.flares).toBe(AMMO.stationFlares)
+    expect(b.withYou).toEqual([memberId(0), memberId(2)])
+    expect(b.waiting).toEqual([{ station: cell(10, 10), members: [] }])
+    expect(b.save.snapshot.withYou).toEqual(b.withYou)
+    expect(events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
+  })
+
+  it('r83: every time you enter, not only the first', () => {
+    const inStation = play(startAct(), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
+    const out = play(breachOf(inStation.state), faceEast, (a) => a.breach.player.inside === null, 30 * TICK_HZ)
+    const drained = breachOf(out.state)
+    const back = { ...drained, breach: { ...drained.breach, rounds: 1 } }
+    const west = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: Math.PI / 2 - a.breach.player.yaw })
+    const again = play(back, west, (a) => a.breach.player.inside !== null, 30 * TICK_HZ)
+    expect(breachOf(again.state).breach.rounds).toBe(AMMO.stationRounds)
+  })
+})
+
+describe('the detail as lives (r84 to r87, R12)', () => {
+  it('r86, R12: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
+    const outside = breachOf(play(startAct(), faceEast, (a) => a.breach.phase !== 'bunker', 30 * TICK_HZ).state)
+    const alone = { ...outside, breach: { ...outside.breach, withYou: [], save: { ...outside.breach.save, snapshot: { ...outside.breach.save.snapshot, withYou: [] } } } }
+    const walked = breachOf(play(alone, faceEast, () => false, 2 * TICK_HZ).state)
+    animals.queued = [[{ by: 'headline', cause: { kind: 'headline' }, large: true }]]
+    const hit = step(walked, IDLE_INPUT)
+    const b = breachOf(hit.state).breach
+    expect(hit.events).toContainEqual({ kind: 'reloaded', at: 'door' })
+    expect(b.reloads).toBe(1)
+    expect(b.player.at).toEqual(alone.breach.save.snapshot.player.at)
+    expect(b.hits).toEqual([expect.objectContaining({ takenBy: 'player', died: true, cause: { kind: 'headline' } })])
+    expect(b.tick).toBe(walked.breach.tick + 1)
+  })
+
+  it('r84, r87: a member with you takes the hit, and the hit keeps its cause', () => {
+    animals.queued = [[{ by: actorId(4), cause: { kind: 'fence', pen: penId(1) }, large: false }]]
+    const hit = step(startAct(), IDLE_INPUT)
+    const b = breachOf(hit.state).breach
+    expect(b.hits).toEqual([{ tick: tickOf(1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: false }])
+    expect(b.reloads).toBe(0)
+  })
+})
+
+describe('the rifle and flares (r81, r82)', () => {
+  const compy = (id: number, x: number): Actor => ({
+    id: actorId(id), kind: 'compy', at: { x, z: at(8, 10).z }, facing: 0, mode: 'feeding', timer: 0, rounds: 1, pack: null, pen: null, cause: { kind: 'scatter' },
+  })
+
+  it('r81: a shot hits the first standing actor along your line, within range, and spends a round', () => {
+    const from = placed(startAct(), 7, 10)
+    const x = from.breach.player.at.x
+    const actors = [compy(1, x + 20), compy(2, x + 10), { ...compy(3, x + 5), mode: 'dead' as const }, compy(4, x + AMMO.rangeCells * level.cellWorldMetres + 5)]
+    const shot = step({ ...from, breach: { ...from.breach, actors } }, { ...IDLE_INPUT, fire: true })
+    expect(shot.events).toContainEqual(expect.objectContaining({ kind: 'shot', hit: actorId(2) }))
+    expect(animals.inputs.at(-1)).toMatchObject({ shotHit: actorId(2), shotFrom: from.breach.player.at })
+    expect(breachOf(shot.state).breach.rounds).toBe(AMMO.startRounds - 1)
+  })
+
+  it('r81: past range the shot hits nothing; with no rounds the rifle clicks; it cannot fire every tick', () => {
+    const from = placed(startAct(), 7, 10)
+    const far = [compy(1, from.breach.player.at.x + AMMO.rangeCells * level.cellWorldMetres + 5)]
+    const miss = step({ ...from, breach: { ...from.breach, actors: far } }, { ...IDLE_INPUT, fire: true })
+    expect(miss.events).toContainEqual(expect.objectContaining({ kind: 'shot', hit: null }))
+    const again = step(breachOf(miss.state), { ...IDLE_INPUT, fire: true })
+    expect(again.events.some((e) => e.kind === 'shot')).toBe(false)
+    const empty = step({ ...from, breach: { ...from.breach, rounds: 0 } }, { ...IDLE_INPUT, fire: true })
+    expect(empty.events).toContainEqual({ kind: 'dryFire' })
+  })
+
+  it('r82: a thrown flare lands ahead of you and goes to the animals as thrown and burning', () => {
+    const from = placed(startAct(), 7, 10)
+    const thrown = step(from, { ...IDLE_INPUT, flare: true })
+    const input = animals.inputs.at(-1)
+    expect(input?.flareThrown).not.toBeNull()
+    expect(input?.activeFlares).toEqual([input?.flareThrown])
+    expect(distance(input!.flareThrown!.at, from.breach.player.at)).toBeCloseTo(AMMO.flareThrowMetres, 5)
+    expect(input!.flareThrown!.at.x).toBeGreaterThan(from.breach.player.at.x)
+    expect(breachOf(thrown.state).breach.flares).toBe(0)
+    const none = step(breachOf(thrown.state), { ...IDLE_INPUT, flare: true })
+    expect(none.events.some((e) => e.kind === 'flareThrown')).toBe(false)
+  })
+})
+
+describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => {
+  const relay = at(12, 10)
+  const toRelay = (act: BreachAct) => breachOf(play(act, faceEast, (a) => distance(a.breach.player.at, relay) < PLAYER.useRangeMetres / 2, 120 * TICK_HZ).state)
+  const hold = { ...IDLE_INPUT, use: true }
+
+  it('r77: holding use at a relay for 10 seconds turns it on, and the door opens when all are on (r75)', () => {
+    const there = toRelay(startAct())
+    const almost = play(there, () => hold, () => false, HOLDS.relaySeconds * TICK_HZ - 1)
+    expect(breachOf(almost.state).breach.relaysOn).toEqual([false])
+    const done = play(breachOf(almost.state), () => hold, () => false, 1)
+    expect(breachOf(done.state).breach.relaysOn).toEqual([true])
+    expect(done.events).toContainEqual({ kind: 'doorOpen' })
+  })
+
+  it('r77: letting go of use starts the hold again', () => {
+    const there = toRelay(startAct())
+    const half = breachOf(play(there, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ).state)
+    const let_go = breachOf(play(half, () => IDLE_INPUT, () => false, 1).state)
+    expect(let_go.breach.holding).toBeNull()
+    const rest = play(let_go, () => hold, () => false, (HOLDS.relaySeconds / 2) * TICK_HZ + 1)
+    expect(breachOf(rest.state).breach.relaysOn).toEqual([false])
+  })
+
+  it('r75: the strongpoint stays shut until every relay is on', () => {
+    const before = placed(startAct(level, { phase: 'crossing' }), 14, 10)
+    const shut = breachOf(play(before, faceEast, () => false, 10 * TICK_HZ).state)
+    expect(shut.breach.player.inside).toBeNull()
+    expect(shut.breach.phase).toBe('crossing')
+  })
+
+  it('r83, r92: the strongpoint is a station; a park past the contain line chooses, and escape ends it', () => {
+    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
+    expect(inside.breach.phase).toBe('atStrongpoint')
+    expect(inside.breach.save.at).toBe(level.strongpoint)
+    const waiting = step(inside, IDLE_INPUT)
+    expect(waiting.state.act).toBe('breach')
+    const out = step(inside, { ...IDLE_INPUT, choose: 'escape' })
+    if (out.state.act !== 'ending') throw new Error('did not end')
+    expect(out.state.card).toMatchObject({ ending: 'escape', sharePercent: FOUNDER_SHARE.escapePercent, valuationM: park.ipo.valuationM, sold: false })
+    expect(out.events).toContainEqual({ kind: 'ended', ending: 'escape' })
+    expect(out.events).toContainEqual({ kind: 'actChanged', from: 'breach', to: 'ending' })
+  })
+
+  it('r92: any other park escapes as it reaches the strongpoint', () => {
+    const noLine: BreachLevel = { ...level, ending: { ...level.ending, containOffered: false } }
+    const before = placed(startAct(noLine, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    const { state } = play(before, faceEast, () => false, 10 * TICK_HZ)
+    if (state.act !== 'ending') throw new Error('did not end')
+    expect(state.card.ending).toBe('escape')
+  })
+
+  it('r93: contain is a 10-second hold at the headline gate with a flare burning in its pen', () => {
+    const gate = cellCentreWorld(level.ending.headlineGate, level.cellWorldMetres)
+    const contain = startAct(level, { phase: 'contain', relaysOn: [true] })
+    const atGate: BreachAct = { ...contain, breach: { ...contain.breach, player: { ...contain.breach.player, at: gate } } }
+    const hold10 = HOLDS.containSeconds * TICK_HZ + 1
+    const noFlare = play(atGate, () => hold, () => false, hold10)
+    expect(noFlare.state.act).toBe('breach')
+    // The corridor level names park pen 0 as the headline's; in the thrill-seeker park it is at (10..13, 7..10).
+    const flare = { id: 0 as never, at: at(11, 8), secondsLeft: 999 }
+    const lured: BreachAct = { ...atGate, breach: { ...atGate.breach, activeFlares: [flare] } }
+    const { state } = play(lured, () => hold, () => false, hold10)
+    if (state.act !== 'ending') throw new Error('did not end')
+    expect(state.card.ending).toBe('contain')
+    expect(state.card.sharePercent).toBe(FOUNDER_SHARE.containPercent)
+  })
+
+  it('r94: the card counts every death against the share and names each member fate', () => {
+    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    animals.queued = [[{ by: 'headline', cause: { kind: 'headline' }, large: true }]]
+    const { state } = play(before, (a) => (a.breach.phase === 'atStrongpoint' ? { ...IDLE_INPUT, choose: 'escape' } : faceEast(a)), () => false, 10 * TICK_HZ)
+    if (state.act !== 'ending') throw new Error('did not end')
+    // Okafor takes the hit on roll 0.81 against 0.85 and dies.
+    expect(state.card.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true })])
+    expect(state.card.sharePercent).toBe(FOUNDER_SHARE.escapePercent - FOUNDER_SHARE.perDeathPercent)
+    expect(state.card.fates.map((f) => f.fate)).toEqual(['died', 'injured', 'survived', 'culled', 'culled', 'culled'])
+    expect(state.card.causedShare).toBe(1)
+  })
+})

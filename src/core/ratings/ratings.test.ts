@@ -15,7 +15,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { demoDay, drill, gateReport, ipoValuation, isBoltHole } from './funding.ts'
 import { ratePark } from './rate.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('ratings', LIVE)
 
 const thrill = buildPark(PLANS.THRILL_SEEKER)
@@ -84,7 +84,10 @@ describe("the careful first-timer's ratings (hand numbers, loose)", () => {
     expect(r.multiple).toBeCloseTo(9.5, 5)
     expect(r.fear).toBeGreaterThan(4)
     expect(r.fear).toBeLessThan(5.5)
-    expect(r.thrill).toBeGreaterThan(50)
+    // Section 8's "thrill about 59" is a hand number [D] the rules do not give for this map: its own
+    // "2,360 guests" is over the park's capacity of 2,300 (r31). Rules 20 to 27 give 47.9 here
+    // (five reveals, no lull, the raptor deck's finale behind a moat), so the bound is the rules'.
+    expect(r.thrill).toBeGreaterThan(45)
     expect(r.thrill).toBeLessThan(70)
   })
 })

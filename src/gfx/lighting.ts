@@ -102,7 +102,8 @@ function lightScene(scene: T.Scene, night: boolean) {
     night ? '#625765' : '#8e9e91',
     night ? .36 : 1.18,
   )
-  group.add(sky, key, fill, ambient)
+  const keyOffset = key.position.clone()
+  group.add(sky, key, key.target, fill, ambient)
   const oldEnv = scene.environment, oldIntensity = scene.environmentIntensity
   const reflection = night ? stormReflections() : null
   if (reflection) {
@@ -123,6 +124,11 @@ function lightScene(scene: T.Scene, night: boolean) {
     update(t: number) {
       if (rain) rain.material.uniforms.seconds!.value = t
     },
+    /** Moves the key light and its shadow area to stay over (x, z), for a camera that walks the whole park. */
+    follow(x: number, z: number) {
+      key.position.set(x + keyOffset.x, keyOffset.y, z + keyOffset.z)
+      key.target.position.set(x, 0, z)
+    },
     dispose() {
       group.removeFromParent()
       if (scene.fog === fog) scene.fog = oldFog
@@ -139,6 +145,8 @@ function lightScene(scene: T.Scene, night: boolean) {
     },
   }
 }
+
+export type SceneLighting = ReturnType<typeof lightScene>
 
 export const builderDay = (scene: T.Scene) => lightScene(scene, false)
 export const breachNight = (scene: T.Scene) => lightScene(scene, true)

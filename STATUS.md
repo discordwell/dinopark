@@ -1,25 +1,26 @@
 # Status
 
-Updated 2026-12-16T23:50Z by the coordinator.
+Updated 2026-12-17T00:59Z by the coordinator.
 
 ## Playable now
 
-No game yet. What runs on `main`:
+Not yet a whole game. `main` boots to the first screen of the seed round: the site from above, the build palette, the ratings panel. Every unit of the game is merged (the park builder, the ratings, operations, the level generator, the breach, the animals, both sets of screens), but nobody has played them joined together yet. Two integrators are doing that now, one in Node and one in the browser.
 
-- The toolchain, an empty game page, a headless boot check.
-- The asset viewer and the look page: the chosen art style as one fenced pen with the large predator, in four views. Final frames are in [`docs/art/look/`](docs/art/look/).
-- A tech demo (`tech.html?mode=walk` or `?mode=build`): first-person walking with collision, and top-down panning and cell picking, on a test yard of boxes.
+What you can open today:
+
+- `pnpm dev`, then `/` : the seed round's builder. Expect rough edges past the first few clicks.
+- `/look.html` and `/viewer.html?asset=animal.apex` (or any name in `src/contract/asset-names.ts`): the art style and each finished asset. Seven animals and the pen kit are done; photographs are in [`docs/art/`](docs/art/).
+- `/tech.html?mode=walk` or `?mode=build`: the movement and camera test yard.
 
 ## How to run
 
 ```
 pnpm install
 pnpm build          # typecheck and build to dist/ (works from any subpath)
-pnpm test           # vitest, 48 tests
-pnpm dev            # then open /look.html, /viewer.html?asset=animal.apex, /tech.html?mode=walk
-pnpm shots          # photographs every registered asset into shots/
-pnpm shots:look     # photographs the look page's four views
-pnpm play:headless  # boots the built game headless; will grow into a whole run
+pnpm test           # vitest: 348 pass, 3 wait for the scripted players
+pnpm dev
+pnpm shots <name>   # photographs an asset into shots/
+pnpm play:headless  # boots the built game headless; grows into a whole run this stage
 ```
 
 ## Where the work is
@@ -27,11 +28,18 @@ pnpm play:headless  # boots the built game headless; will grow into a whole run
 | Stage | State |
 |---|---|
 | 1. Five blind mechanics drafts, each with a simulation | Done. [`docs/design/drafts/`](docs/design/drafts/) |
-| 2. Judges, synthesis, referee | Judges done. The synthesis into `docs/design/01-mechanics.md` is being written; the referee and the merged simulation follow it. |
-| 3. The typed contract | Being written alongside the synthesis. |
-| 4. The headless game | Next. |
-| 5. A rough build playable from start to end | Next. The target was six hours from the start (02:30Z). The drafts took 2 h 40 min, so it will land late; the core and the browser screens are built in parallel to recover what can be recovered. |
-| Asset stream | The style is chosen and its kit is on `main` with 13 assets. Batches for the other species and buildings start when the contract names every asset. |
+| 2. Judges, synthesis, referee | Done. The rules are [`docs/design/01-mechanics.md`](docs/design/01-mechanics.md), 94 numbered rules. The referee checked them against your notes line by line: [`docs/design/owner-ledger.md`](docs/design/owner-ledger.md). The merged simulation that tunes the numbers is still running. |
+| 3. The typed contract | Done. [`docs/dev/architecture.md`](docs/dev/architecture.md) |
+| 4. The headless game | Nine units built in parallel and merged. An integrator is building the scripted players and getting one whole run from the seed to an ending in Node. |
+| 5. A rough build playable from start to end | In progress, late. The target was 02:30Z. A second integrator is playing the browser build act by act and fixing whatever stops a player. |
+| 6. Gameplay, graphics, proof lanes | After stage 5. |
+| Asset stream | 20 of 71 assets on `main`: the shared kit, the pen kit, seven animals. Astra is building the people and first-person items, and the buildings. Ground, fences, props and markers follow. |
+
+## Known open problems
+
+- A careful first-time player cannot reach the IPO gate with the numbers as written (about $400M against a $600M gate). The merged simulation's results decide which numbers move.
+- Your line that less than a third of the map is easy to cross at night is not met yet: the generator covers about 30% of public ground with slow ground against a target of 70%. My leaning is to light only the walk and the service roads, so everything else is slow in the dark. I will decide after walking it in the real game.
+- The animals' clip names differ in places from the contract's list. The people batch fixes that first.
 
 ## Decisions you might want to change
 

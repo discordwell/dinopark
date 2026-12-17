@@ -3,31 +3,156 @@
  * largest gaps, the drill, the IPO valuation.
  */
 import type { DemoDayResult } from '../../contract/game.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState, RiskRecord } from '../../contract/park.ts'
-import type { Gate, GateReport, IpoValuation } from '../../contract/ratings.ts'
-import { todo } from '../todo.ts'
+import type { BreakdownLine, Gate, GapToGate, GateReport, IpoValuation } from '../../contract/ratings.ts'
+import { BOARD, CITE, FUNDING, MONEY } from '../data/economy.ts'
+import { PARTS, VIEWS } from '../data/parts.ts'
+import { PLACEMENT } from '../data/regulation.ts'
+import { SPECIES } from '../data/species.ts'
+import { networkCells } from '../park/facts.ts'
+import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
+import { cellX, cellY } from '../ids.ts'
+import { demoMoment } from './moments.ts'
+import { headlinePen, ratePark, rateWith, type RateOptions } from './rate.ts'
+
+const seriesAFor = (thrill: number): number => MONEY.seriesABaseM + MONEY.seriesAPerThrillM * thrill
 
 /** r7: the demo moment's thrill against MONEY.demoGateThrill, and the Series A it pays. */
 export function demoDay(park: ParkState, risk: RiskRecord): DemoDayResult {
-  return todo('ratings: demoDay')
-}
-
-/** Where the valuation stands against a gate, and the two levers worth the most toward it, in dollars (r59). */
-export function gateReport(park: ParkState, risk: RiskRecord, gate: Gate): GateReport {
-  return todo('ratings: gateReport')
+  const demoThrill = demoMoment(park, risk)?.thrill ?? 0
+  const passed = demoThrill >= MONEY.demoGateThrill
+  return { demoThrill, gate: MONEY.demoGateThrill, passed, seriesAM: passed ? seriesAFor(demoThrill) : 0 }
 }
 
 /** r40: a bunker at least PLACEMENT.boltHoleCells in a straight line from every pen. */
 export function isBoltHole(park: OpenPark): boolean {
-  return todo('ratings: isBoltHole')
+  const bunker = buildingCells('bunker', park.bunker)
+  return park.pens.every((pen) => penCells(pen).every((p) => bunker.every((b) => straightCells(b, p) >= PLACEMENT.boltHoleCells)))
 }
 
-/** r57: the drill's path from the bunker to the headline's pen along walk and roads, and its loss. */
-export function drill(park: OpenPark, risk: RiskRecord): { readonly cells: number; readonly lossShare: number } {
-  return todo('ratings: drill')
+/**
+ * r57: the drill's path from the bunker to the headline's pen along walk and roads, and its loss.
+ * Stations do not stop it (roads run through them). The path ends at the first network cell that
+ * touches the pen or stands in it; a pen no network cell touches is reached across the ground from
+ * the network cell that leaves the fewest cells.
+ */
+export function drill(park: OpenPark, _risk: RiskRecord): { readonly cells: number; readonly lossShare: number } {
+  const head = headlinePen(park)
+  if (head === null) return { cells: 0, lossShare: 0 }
+  const from = buildingCells('bunker', park.bunker)
+  const net = networkCells(park)
+  for (const c of [...park.stations, ...from]) net.add(c)
+  const dist = new Map<SiteCell, number>(from.map((c) => [c, 0]))
+  const queue = [...from]
+  while (queue.length > 0) {
+    const cell = queue.shift() as SiteCell
+    for (const n of neighbours(cell)) {
+      if (!net.has(n) || dist.has(n)) continue
+      dist.set(n, (dist.get(cell) as number) + 1)
+      queue.push(n)
+    }
+  }
+  const pen = penCells(head)
+  const inPen = new Set(pen)
+  // Steps across the ground from a cell to one that touches the pen.
+  const offNetwork = (c: SiteCell): number =>
+    inPen.has(c) ? 0 : Math.min(...pen.map((p) => Math.abs(cellX(p) - cellX(c)) + Math.abs(cellY(p) - cellY(c)))) - 1
+  let cells = Infinity
+  for (const [c, d] of dist) cells = Math.min(cells, d + offNetwork(c))
+  if (!Number.isFinite(cells)) cells = 0
+  return { cells, lossShare: drillLoss(cells) }
+}
+
+const drillLoss = (cells: number): number => Math.min(FUNDING.drillMaxShare, FUNDING.drillPerCellShare * Math.max(0, cells - FUNDING.drillFreeCells))
+
+const line = (label: string, value: number, unit: BreakdownLine['unit'], factors: BreakdownLine['factors'] = []): BreakdownLine => ({ label, value, unit, factors })
+
+/**
+ * The IPO valuation, with what one more million is worth in it: of rating valuation
+ * (`perRatingM`), after operations (`perAfterOperationsM`) and of the drill's loss (`perDrillM`).
+ */
+function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perRatingM: number; readonly perAfterOperationsM: number; readonly perDrillM: number } {
+  const ratingM = ratePark(park, risk).valuationM
+  const events = park.operations?.events ?? []
+  const incidents = events.filter((e) => e.incident !== null).length
+  const incidentsM = 0 - FUNDING.incidentValuationShare * incidents * ratingM
+  const kills = events.filter((e) => e.rounds === 'lethal')
+  const pricesM = kills.reduce((sum, e) => {
+    const pen = park.pens.find((p) => p.id === e.pen)
+    return sum + (pen ? SPECIES[pen.species].builder.priceM * FUNDING.killAnimalPriceShare : 0)
+  }, 0)
+  const killsM = 0 - (FUNDING.killValuationShare * kills.length * ratingM + pricesM)
+  const afterOperationsM = ratingM + incidentsM + killsM
+  const d = drill(park, risk)
+  const drillLossM = afterOperationsM * d.lossShare
+  const rode = risk.acts.some((a) => a.kind === 'testRide')
+  const ride = rode ? FUNDING.testRideValuationShare : 0
+  const testRideM = (afterOperationsM - drillLossM) * ride
+  const totalM = afterOperationsM - drillLossM + testRideM
+  const perDrillM = 1 + ride
+  const perAfterOperationsM = (1 - d.lossShare) * perDrillM
+  const perRatingM = (1 - FUNDING.incidentValuationShare * incidents - FUNDING.killValuationShare * kills.length) * perAfterOperationsM
+  const lines: BreakdownLine[] = [
+    line('Valuation from the ratings', ratingM, 'millions'),
+    line(`${incidents} incidents`, incidentsM, 'millions', [{ label: 'each', op: 'times', value: -FUNDING.incidentValuationShare, rule: CITE.incident }]),
+    line(`${kills.length} kills`, killsM, 'millions', [
+      { label: 'share of valuation each', op: 'times', value: -FUNDING.killValuationShare, rule: CITE.kill },
+      { label: "half the animals' prices", op: 'plus', value: -pricesM, rule: CITE.kill },
+    ]),
+    line('After operations', afterOperationsM, 'millions'),
+    line(`Drill: ${d.cells} cells`, -drillLossM, 'millions', [{ label: 'share lost', op: 'times', value: -d.lossShare, rule: CITE.drill }]),
+    line(rode ? 'Test ride' : 'No test ride', testRideM, 'millions', [{ label: 'share added', op: 'times', value: ride, rule: CITE.testRide }]),
+    line('IPO valuation', totalM, 'millions'),
+  ]
+  return { ratingM, incidentsM, killsM, afterOperationsM, drillCells: d.cells, drillLossM, testRideM, totalM, lines, perRatingM, perAfterOperationsM, perDrillM }
 }
 
 /** r51, r52, r57, r58: the rating less incidents and kills, less the drill, plus the test ride. */
 export function ipoValuation(park: OpenPark, risk: RiskRecord): IpoValuation {
-  return todo('ratings: ipoValuation')
+  const { perRatingM: _r, perAfterOperationsM: _a, perDrillM: _d, ...valuation } = ipoOf(park, risk)
+  return valuation
 }
+
+const isOpen = (park: ParkState): park is OpenPark =>
+  park.visitorCenter !== null && park.lab !== null && park.bunker !== null && park.strongpoint !== null
+
+const NO_GAP: GapToGate = { lever: 'cash', worthM: 0, sentence: BOARD.cash }
+
+const twoLargest = (levers: readonly GapToGate[]): readonly [GapToGate, GapToGate] => {
+  const [a = NO_GAP, b = NO_GAP] = [...levers].sort((x, y) => y.worthM - x.worthM)
+  return [a, b]
+}
+
+/** Where the valuation stands against a gate, and the two levers worth the most toward it, in dollars (r59). */
+export function gateReport(park: ParkState, risk: RiskRecord, gate: Gate): GateReport {
+  if (gate === 'seriesA') {
+    // r7: the Series A gate is the demo thrill; in dollars, the least round that passes it.
+    const demo = demoDay(park, risk)
+    const atFence = demoMoment(park, risk, { outsideGap: 'fence' })?.thrill ?? 0
+    const proximity: GapToGate = { lever: 'proximity', worthM: Math.max(0, seriesAFor(atFence) - seriesAFor(demo.demoThrill)), sentence: BOARD.proximity }
+    return { gate, targetM: seriesAFor(MONEY.demoGateThrill), valuationM: seriesAFor(demo.demoThrill), reached: demo.passed, gaps: twoLargest([proximity]) }
+  }
+  const targetM = gate === 'ipo' ? FUNDING.ipoGateM : FUNDING.containLineM
+  const rating = ratePark(park, risk)
+  const ipo = isOpen(park) && park.operations !== null ? ipoOf(park, risk) : null
+  const valuationM = ipo?.totalM ?? rating.valuationM
+  const perRatingM = ipo?.perRatingM ?? 1
+  const worth = (options: RateOptions, costM = 0): number =>
+    Math.max(0, (rateWith(park, risk, options).valuationM - rating.valuationM - costM) * perRatingM)
+  const levers: GapToGate[] = [
+    { lever: 'fear', worthM: worth({ fearFit: 1 }), sentence: BOARD.fear[rating.fearBand] },
+    { lever: 'proximity', worthM: worth({ outsideGap: 'fence' }), sentence: BOARD.proximity },
+    { lever: 'finale', worthM: worth({ finale: 'best' }), sentence: BOARD.finale },
+    { lever: 'lull', worthM: worth({ noLulls: true }), sentence: BOARD.lull },
+    { lever: 'headline', worthM: worth({ headlineGap: 'fence' }), sentence: BOARD.headline },
+    { lever: 'capacity', worthM: worth({ extraCapacity: VIEWS.platform.capacity }, platformCostM()), sentence: BOARD.capacity },
+  ]
+  if (ipo !== null) {
+    levers.push({ lever: 'incidents', worthM: -ipo.incidentsM * ipo.perAfterOperationsM, sentence: BOARD.incidents })
+    levers.push({ lever: 'drill', worthM: ipo.drillLossM * ipo.perDrillM, sentence: BOARD.drill })
+  }
+  return { gate, targetM, valuationM, reached: valuationM >= targetM, gaps: twoLargest(levers) }
+}
+
+const platformCostM = (): number => (PARTS.platform.cost.per === 'each' ? PARTS.platform.cost.costM : 0)

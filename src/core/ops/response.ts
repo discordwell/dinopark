@@ -1,14 +1,84 @@
-/** Unit `ops`. Rules 49, 50 and 55: a team's route and the chance guests are hurt. */
-import type { PenId, SiteCell } from '../../contract/ids.ts'
-import type { OpenPark, Rounds } from '../../contract/park.ts'
-import { todo } from '../todo.ts'
+/** Unit `ops`. Rules 49, 50, 51 and 55: a team's route, the chance guests are hurt, where, and who goes along. */
+import type { MemberId, PenId, SiteCell, ViewId } from '../../contract/ids.ts'
+import type { OpenPark, ParkState, Rounds } from '../../contract/park.ts'
+import { HURT, STUN } from '../data/operations.ts'
+import { SPECIES } from '../data/species.ts'
+import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
+import { networkRoute, occupancy, penFacts, walkCheck } from '../park/facts.ts'
 
-/** The team's walk from a station to the pen's gate along the walk and service roads, or null. */
+const NO_RISK = { acts: [] } as const
+
+function penOf(park: ParkState, pen: PenId) {
+  const state = park.pens.find((p) => p.id === pen)
+  if (!state) throw new Error(`ops: no pen ${pen}`)
+  return state
+}
+
+/** r13: the cell outside the fence where a team arrives. */
+export const gateCell = (park: ParkState, pen: PenId): SiteCell => penFacts(park, NO_RISK, penOf(park, pen)).gate
+
+/**
+ * The team's walk from a station to the pen's gate along the walk and service roads, or null.
+ * A gate off the network (a pen far from the walk) is reached across dry open ground instead.
+ */
 export function teamRoute(park: OpenPark, station: SiteCell, pen: PenId): SiteCell[] | null {
-  return todo('ops: teamRoute')
+  const gate = gateCell(park, pen)
+  return networkRoute(park, [station], [gate]) ?? groundRoute(park, station, gate)
+}
+
+/** The shortest run over dry cells outside pens and buildings, both ends included, or null. */
+function groundRoute(park: ParkState, from: SiteCell, to: SiteCell): SiteCell[] | null {
+  const taken = occupancy(park)
+  const prev = new Map<SiteCell, SiteCell | null>([[from, null]])
+  const queue = [from]
+  while (queue.length > 0) {
+    const cell = queue.shift() as SiteCell
+    if (cell === to) {
+      const out: SiteCell[] = []
+      for (let c: SiteCell | null = cell; c !== null; c = prev.get(c) ?? null) out.push(c)
+      return out.reverse()
+    }
+    for (const n of neighbours(cell)) {
+      if (prev.has(n) || park.terrain[n] === 'water') continue
+      const what = taken.get(n)
+      if (n !== to && (what === 'pen' || what === 'building')) continue
+      prev.set(n, cell)
+      queue.push(n)
+    }
+  }
+  return null
+}
+
+/** Cells a team walks on a route (its steps): the station itself is not walked. */
+export const routeSteps = (route: readonly SiteCell[]): number => Math.max(0, route.length - 1)
+
+/** r41: the pen lies within HURT.strongpointCells of the strongpoint, cell to cell in a straight line. */
+export function nearStrongpoint(park: OpenPark, pen: PenId): boolean {
+  const strongpoint = buildingCells('strongpoint', park.strongpoint)
+  return penCells(penOf(park, pen)).some((c) => strongpoint.some((s) => straightCells(c, s) <= HURT.strongpointCells))
 }
 
 /** r50: 6% per cell beyond 3, x1.5 with stun, at most 70%, x0.5 within 10 cells of the strongpoint. As 0 to 1. */
 export function hurtChance(park: OpenPark, pen: PenId, pathCells: number, rounds: Rounds): number {
-  return todo('ops: hurtChance')
+  const base = HURT.perPathCellPercent * Math.max(0, pathCells - HURT.freePathCells)
+  const percent = Math.min(HURT.maxPercent, rounds === 'stun' ? base * HURT.stunMultiplier : base)
+  return (nearStrongpoint(park, pen) ? percent * HURT.strongpointMultiplier : percent) / 100
 }
+
+/** r51: the first viewing point on the walk that faces the pen, or null when none does. */
+export function incidentView(park: ParkState, pen: PenId): ViewId | null {
+  const check = walkCheck(park)
+  const byWalk = check.ok ? [...check.stops].sort((a, b) => a.at - b.at).map((s) => s.view) : park.stops
+  const facing = new Set(park.views.filter((v) => v.pen === pen).map((v) => v.id))
+  return byWalk.find((v) => facing.has(v)) ?? park.views.find((v) => v.pen === pen)?.id ?? null
+}
+
+/** r55: stunning a strength-3 animal takes the first uninjured member after the first in roster order. */
+export function stunMember(park: ParkState, pen: PenId, rounds: Rounds, injured: readonly MemberId[]): MemberId | null {
+  if (rounds !== 'stun' || SPECIES[penOf(park, pen).species].breach.strength < STUN.injuryStrength) return null
+  return park.detail.slice(1).find((m) => !injured.includes(m.id))?.id ?? null
+}
+
+/** Members injured in operations so far (r55). */
+export const injuredMembers = (park: ParkState): MemberId[] =>
+  (park.operations?.events ?? []).flatMap((e) => (e.injured === null ? [] : [e.injured]))

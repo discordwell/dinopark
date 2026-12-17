@@ -98,3 +98,55 @@ export const FUNDING = {
   drillFreeCells: 6,
   drillMaxShare: 0.3,
 } as const
+
+/** Dollars in a million: revenue is guests times ticket times days, in dollars (r32). */
+export const DOLLARS_PER_M = 1_000_000
+
+/**
+ * The rule each factor and breakdown line names (Factor.rule), so logic writes no rule number.
+ * Bonuses that another rule defines (hungry r15, habitat r14, sweet spot r42, deck r21) are applied
+ * in the moment by r23's "times its bonuses (table 3.2)", so they cite r23 and name their own rule
+ * in the label.
+ */
+export const CITE = {
+  proximity: 20,
+  bonus: 23,
+  awe: 23,
+  visibility: 23,
+  novelty: 24,
+  reveal: 25,
+  finale: 26,
+  lull: 27,
+  fear: 28,
+  fearFit: 29,
+  appeal: 30,
+  guests: 31,
+  ticket: 32,
+  revenue: 32,
+  operating: 33,
+  multiple: 34,
+  valuation: 35,
+  cash: 8,
+  demo: 7,
+  incident: 51,
+  kill: 52,
+  drill: 57,
+  testRide: 58,
+  ipoGate: 59,
+  containLine: 60,
+} as const
+
+/** r59: the board card's sentence for each lever it can name. */
+export const BOARD = {
+  fear: { tooTame: 'Guests want to be more scared: a scarier animal closer, or a lighter fence.', right: 'Guests are scared just right.', tooScary: 'Guests are too scared: a heavier fence or fewer predators up close.' },
+  proximity: 'Guests want to stand closer to a predator.',
+  novelty: 'Guests see the same animal too often: a new species is worth more than a second look.',
+  finale: 'End the walk on your best moment.',
+  lull: 'The walk drags: long stretches with nothing to see cost thrill.',
+  capacity: 'Guests are turned away at the gate: add viewing points.',
+  stations: 'Security costs too much a year for the park it covers.',
+  headline: 'Investors pay for seeing your most dangerous animal up close.',
+  incidents: 'Guests were hurt: answer breaches faster from a nearer station.',
+  drill: 'The underwriters timed the drill: your bunker is too far from the headline.',
+  cash: 'Unspent money counts at face value.',
+} as const

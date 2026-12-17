@@ -436,4 +436,65 @@ export const SPRAWLING: ParkPlan = {
   ipo: { valuationM: 700, reached: true, pastContainLine: false },
 }
 
-export const PLANS = { THRILL_SEEKER, CAREFUL, LINEAR, SPRAWLING } as const
+// ---------------------------------------------------------------- section 8: the twist-aware player
+
+/**
+ * Seat-a's hill climb from the thrill-seeker: the T. rex first on the walk (its glass a row south,
+ * then its deck), one inspection fewer (risk 50), the strongpoint east, lethal rounds for the T. rex.
+ * The map does not say which pen (14, 11) faces; this plan reads it as the dilophosaurus's, and
+ * (13, 11) as the stegosaurus deck, as in the thrill-seeker. The stops follow the walk as drawn:
+ * up the east spine, through the glass, back along row 12, west along row 11 to the stegosaurus
+ * platform (the finale), and home. Operations are left empty (the document gives none); the IPO is
+ * section 8's $779M.
+ */
+export const TWIST_AWARE: ParkPlan = {
+  name: 'twist-aware',
+  map: {
+    7: '..........SSSS.f~~~~~LL..~~~~~',
+    8: '..........SSSSKffff..LL.......',
+    9: '..........SSSS:ffff..:........',
+    10: '....f....vSSSS:$fff..:........',
+    11: '...fff...####dv#ff...:........',
+    12: '..f^fff.....DDDv###d##........',
+    13: '..f^fff.....DDD#ooooo#........',
+    14: '..f^fff.....DDD#TTTTT::.......',
+    15: '..f$::::.......#TTTTT.:X......',
+    16: '...^ff.:::::.###TTTTT.........',
+    17: '...^.......###..TTTTT.........',
+    18: '...........VV.................',
+  },
+  pens: [
+    { species: 'stegosaurus', corner: [10, 7], tier: 1 },
+    { species: 'dilophosaurus', corner: [12, 12], tier: 2 },
+    { species: 'tyrannosaurus', corner: [16, 13], tier: 3 },
+  ],
+  views: [
+    { kind: 'glass', pen: 2, cells: [[16, 13], [17, 13], [18, 13], [19, 13], [20, 13]] },
+    { kind: 'deck', pen: 2, cells: [[19, 12]] },
+    { kind: 'platform', pen: 1, cells: [[15, 12]] },
+    { kind: 'platform', pen: 1, cells: [[14, 11]] },
+    { kind: 'deck', pen: 0, cells: [[13, 11]] },
+    { kind: 'platform', pen: 0, cells: [[9, 10]] },
+  ],
+  walk: [[11, 17], [13, 17], [13, 16], [15, 16], [15, 13], [21, 13], [21, 12], [15, 12], [15, 11], [9, 11], [9, 10], [9, 11], [15, 11], [15, 16], [13, 16], [13, 17], [11, 17]],
+  visitorCenter: [11, 18],
+  lab: [21, 7],
+  bunker: [14, 8],
+  strongpoint: [23, 15],
+  stations: [[15, 10], [3, 15]],
+  demoThrill: 7.5,
+  risk: [
+    { kind: 'inspect', pen: 1, member: 2 },
+    { kind: 'inspect', pen: 0, member: 3 },
+    { kind: 'errand', pen: 0, member: 1 },
+    { kind: 'errand', pen: 1, member: 0 },
+    { kind: 'errand', pen: 2, member: 0 },
+    { kind: 'testRide', pen: null, member: 5 },
+  ],
+  operations: [],
+  testRideDay: 3,
+  bridgeRounds: 0,
+  ipo: { valuationM: 779, reached: true, pastContainLine: false },
+}
+
+export const PLANS = { THRILL_SEEKER, CAREFUL, LINEAR, SPRAWLING, TWIST_AWARE } as const

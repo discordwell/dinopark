@@ -1,4 +1,4 @@
-import { Mesh, MeshBasicMaterial, Plane, PlaneGeometry, Raycaster, Vector2, Vector3, type PerspectiveCamera, type Scene } from 'three'
+import { Mesh, MeshBasicMaterial, Plane, PlaneGeometry, Raycaster, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three'
 import { cellCenter, cellOf, type Cell, type SquareGrid } from '../../core/geom/grid.ts'
 import { sub, type Vec2 } from '../../core/geom/vec2.ts'
 import { applyTopDown, moveTarget, panView, rotateView, zoomView, type TopDownLimits, type TopDownView } from '../../gfx/rigs/topDown.ts'
@@ -31,12 +31,14 @@ export interface BuilderPointer {
   view(): TopDownView
   /** The ground point and cell under the pointer, if the pointer is over the park. */
   hover(): Hover | null
+  /** Removes the listeners and the highlight. */
+  dispose(): void
 }
 
 export interface BuilderPointerOptions {
   canvas: HTMLCanvasElement
   camera: PerspectiveCamera
-  scene: Scene
+  scene: Object3D
   grid: SquareGrid
   limits: TopDownLimits
   view: TopDownView
@@ -94,12 +96,12 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
     }
   }
 
-  canvas.addEventListener('pointerdown', (e) => {
+  const onDown = (e: PointerEvent) => {
     if (e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)
     press = { x: e.clientX, y: e.clientY, grab: groundAt({ x: e.clientX, y: e.clientY }), dragging: false }
-  })
-  canvas.addEventListener('pointermove', (e) => {
+  }
+  const onMove = (e: PointerEvent) => {
     pointer = { x: e.clientX, y: e.clientY }
     if (press && !press.dragging) press.dragging = Math.hypot(e.clientX - press.x, e.clientY - press.y) >= CLICK_SLOP
     if (press?.dragging && press.grab) {
@@ -108,41 +110,46 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
       if (under) show(moveTarget(view, limits, sub(press.grab, under)))
     }
     updateHover()
-  })
-  canvas.addEventListener('pointerup', (e) => {
+  }
+  const onUp = (e: PointerEvent) => {
     if (e.button !== 0 || !press) return
     const click = !press.dragging
     press = null
     updateHover()
     if (click && hovered) onPick?.(hovered)
-  })
-  canvas.addEventListener('pointerleave', () => {
+  }
+  const onLeave = () => {
     pointer = null
     updateHover()
-  })
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault()
-      const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY
-      const at = { x: e.clientX, y: e.clientY }
-      const before = groundAt(at)
-      show(zoomView(view, limits, Math.exp(pixels * 0.001)))
-      const after = groundAt(at)
-      // Zoom toward the pointer: the ground point under it stays there.
-      if (before && after) show(moveTarget(view, limits, sub(before, after)))
-      updateHover()
-    },
-    { passive: false },
-  )
-  window.addEventListener('keydown', (e) => {
+  }
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault()
+    const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY
+    const at = { x: e.clientX, y: e.clientY }
+    const before = groundAt(at)
+    show(zoomView(view, limits, Math.exp(pixels * 0.001)))
+    const after = groundAt(at)
+    // Zoom toward the pointer: the ground point under it stays there.
+    if (before && after) show(moveTarget(view, limits, sub(before, after)))
+    updateHover()
+  }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
     if (e.code in PAN_KEYS) held.add(e.code)
     if (e.repeat) return
     if (e.code === 'KeyQ') show(rotateView(view, 1))
     if (e.code === 'KeyE') show(rotateView(view, -1))
-  })
-  window.addEventListener('keyup', (e) => held.delete(e.code))
-  window.addEventListener('blur', () => held.clear())
+  }
+  const onKeyUp = (e: KeyboardEvent) => held.delete(e.code)
+  const onBlur = () => held.clear()
+  canvas.addEventListener('pointerdown', onDown)
+  canvas.addEventListener('pointermove', onMove)
+  canvas.addEventListener('pointerup', onUp)
+  canvas.addEventListener('pointerleave', onLeave)
+  canvas.addEventListener('wheel', onWheel, { passive: false })
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', onBlur)
 
   show(view)
   return {
@@ -164,5 +171,18 @@ export function createBuilderPointer({ canvas, camera, scene, grid, limits, view
     },
     view: () => view,
     hover: () => hovered,
+    dispose() {
+      canvas.removeEventListener('pointerdown', onDown)
+      canvas.removeEventListener('pointermove', onMove)
+      canvas.removeEventListener('pointerup', onUp)
+      canvas.removeEventListener('pointerleave', onLeave)
+      canvas.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+      highlight.removeFromParent()
+      highlight.geometry.dispose()
+      highlight.material.dispose()
+    },
   }
 }

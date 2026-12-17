@@ -17,8 +17,10 @@ import { startBreach } from '../breach/start.ts'
 import { playScript } from './playtest.ts'
 import { runToEnd } from './run.ts'
 
+// The paper playtest waits for playScript; the whole runs and the properties are live.
 const LIVE = false
 const test = pending('scripted', LIVE)
+const liveTest = pending('scripted', true)
 
 describe("section 9's paper playtest", () => {
   test('ten minutes of the thrill-seeker\'s breach play as written', () => {
@@ -69,7 +71,7 @@ describe("section 9's paper playtest", () => {
 })
 
 describe('a whole run in Node', () => {
-  test('each persona plays from the seed to the ending card within the tick budget', () => {
+  liveTest('each persona plays from the seed to the ending card within the tick budget', () => {
     for (const persona of ['careful', 'thrillSeeker', 'twistAware'] as const) {
       const run = runToEnd({ seed: seedOf(20261217), persona, maxInputs: 400_000 })
       expect(run.ended, `${persona}: ${run.log.slice(-5).join(' / ')}`).toBe(true)
@@ -102,11 +104,11 @@ describe('properties of any run', () => {
     return { states, inputs }
   }
 
-  test('every state survives a JSON round trip', () => {
+  liveTest('every state survives a JSON round trip', () => {
     for (let s = 0; s < 8; s++) for (const state of wander(s, 300).states) expect(JSON.parse(JSON.stringify(state))).toEqual(state)
   })
 
-  test('the same seed and inputs give the same states', () => {
+  liveTest('the same seed and inputs give the same states', () => {
     for (let s = 0; s < 8; s++) {
       const { states, inputs } = wander(s, 300)
       let replay = newGame(seedOf(s))
@@ -118,7 +120,7 @@ describe('properties of any run', () => {
     }
   })
 
-  test('no act lacks a legal input until the run ends', () => {
+  liveTest('no act lacks a legal input until the run ends', () => {
     for (let s = 0; s < 8; s++) {
       for (const state of wander(s, 300).states) {
         const legal = legalInputs(state)

@@ -134,3 +134,10 @@ export const VIEWS: Readonly<Record<ViewKind, ViewDef>> = {
   deck: { kind: 'deck', part: 'deck', capacity: 300 },
   glass: { kind: 'glass', part: 'glass', capacity: 500 },
 }
+
+/**
+ * Share of a part's price refunded when it is removed in the seed act. Nothing has opened yet, so
+ * a failed demo day (r7) can always be rebuilt from the $28M seed; later rounds refund
+ * MONEY.removeRefund. [J]
+ */
+export const SEED_REMOVE_REFUND = 1
