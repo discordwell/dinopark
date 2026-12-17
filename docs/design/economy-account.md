@@ -285,3 +285,98 @@ share of guests however many stood at one pen; and the **guest cap rises to 8,00
 one price it would be the ceiling of every large park's value and the most dangerous park would be
 worth the same as a first-timer's. The gate stays at $355M; the contain line moves to $1,000M,
 measured below.
+
+## Round three, round by round, against the owner's two sentences
+
+The owner's two sentences: "an IPO mechanic where you're incentivized to build the most dangerous
+park you can survive", and "then you get to decide contain vs escape; only if you did well at the
+first part". Measured on lane/economy e472023 with `pnpm play:node arc all 1 30 3` (30 seeds, the
+night on the skilled profile; before: 9f6c27d, the round's start, the same command with `noNight`).
+Gates are the first bell over the IPO gate ($355M); the contain offer is a first bell at or over the
+contain line ($1,000M); the largest move is the largest change one ordinary builder command made to
+the value shown, in gates (a walk finished while the gauge showed it pending is announced, not
+ordinary); minutes are builder clicks at 3 a minute, plus the console, plus the cards.
+
+| Player | First bell, gates (p10 to p90) | Outcomes | Contain offered | Largest move (max) | Minutes | Night endings |
+|---|---|---|---|---|---|---|
+| advisor's follower, before | 0.94 (0.88 to 0.94) | 29 bridge then public, 1 public | 0 of 30 | 0.55 (0.64) | 18.2 | |
+| advisor's follower, after | 0.88 (0.71 to 0.96) | 29 bridge then public, 1 public | 0 of 30 | 0.40 (0.70) | 16.8 | 22 escape, 8 never end |
+| first-timer, before | 5.55 (4.81 to 6.47) | 30 public | 30 of 30 | 0.74 (0.93) | 30.3 | |
+| first-timer linear, after | 2.34 (1.79 to 2.83) | 30 public | 3 of 30 | 0.39 (1.15, a removal) | 22.3 | 29 escape, 1 never ends |
+| first-timer sprawling, after | 2.36 (1.76 to 2.73) | 30 public | 1 of 30 | 0.40 (1.27, a removal) | 24.3 | 30 escape |
+| careful, before | 1.11 (1.04 to 1.18) | 28 public, 1 bridge then public, 1 sold | 0 of 30 | 0.65 (0.82) | 34.0 | |
+| careful, after | 0.99 (0.88 to 1.10) | 13 public, 9 bridge then public, 8 sold | 0 of 30 | 0.58 (0.72) | 37.2 | 30 escape |
+| twist-aware, before | 7.35 (6.74 to 8.31) | 30 public | 30 of 30 | 0.91 (1.08) | 41.7 | |
+| twist-aware, after | 3.32 (2.70 to 3.86) | 30 public | 24 of 30 | 0.37 (0.44) | 39.4 | 29 escape, 1 never ends |
+| thrill seeker, before | 9.36 (8.17 to 9.93) | 30 public | 30 of 30 | 0.94 (1.07) | 47.8 | |
+| thrill seeker, after | 4.05 (3.38 to 4.50) | 30 public | 28 of 30 | 0.40 (0.52) | 42.3 | 24 escape, 5 contain, 1 never ends |
+
+**The seed act and demo day.** Unchanged: the demo animal earns the Series A raise by its demo
+moment. Its viewing point is now worth seeing in the builder too: at Series A's start the nearest
+platform at the demo stegosaurus's fence shows +$9.8M "walk done" (the builder's frame showed
+-$6.2M on trunk; src/core/ratings/firstView.test.ts). A platform on the far side, whose path is long
+enough to drag (r27), still loses, and now says "long walk". A lone gallimimus demo still shows
+-$10.4M when first seen: a one-gallimimus park does not cover the $4M base running cost (r33), so
+seeing it is worth only its cash. Not changed this round (see below).
+
+**Series A.** The first sentence asks that danger pay. It does in the order the advisor gives:
+raptors, then a diplodocus, each raise the value in the hand, with or without a tyrannosaur (R84:
+raptors alone +$26M to +$36M, beside a tyrannosaur +$89M to +$100M, the diplodocus after them +$150M
+to +$174M; they were -$12M and -$74M to -$131M). Two causes, both fixed where they started: the hand
+for an unseen pen charged it with the running costs of the whole park while the demo pen waited for
+its walk, and the park's fear counted two looks at one animal as two of its three scariest moments
+(r28 now takes each species once). The advisor leads to two thirds of the gate and says "That'll
+open. The rest of the way to the IPO is yours." until the value shown reaches the gate, and only
+then "That's an IPO number" (the builder's 16:07Z report heard it at $313.8M).
+
+**The opening days and Series B.** One ticket price (R83, $88 now) took the square out of the value:
+appeal brings guests and no longer also raises every ticket, a third look at one animal adds nothing
+and a second a quarter, and the guest cap rose to 8,000 so the cap is not the ceiling of every large
+park. Series B (a year of profit, after day 3) now buys a park about a fifth larger, not one 2.75 times
+larger: the first-timer's first bell fell from 5.55 gates to 2.34, the thrill seeker's from 9.36 to
+4.05, and the order of players is the order of danger: thrill seeker 4.05, twist-aware 3.32,
+first-timer 2.34, careful 0.99, follower 0.88.
+
+**The week's sirens (R86).** Every siren now costs something whichever button is pressed: a far
+station costs guests hurt (an incident, -10% of the value), lethal costs the animal (2% of the value
+and half its price), and stun sends the station's member, injured 10%, 20% or 50% of the time by the
+animal's strength, which is an incident too and a member missing from the night. "Nobody's in reach
+yet" is gone. On the thrill park (`pnpm play:node sirens thrillSeeker 1 30 3`, at 1cc6409): about 3
+sirens a run; always pressing the first button (the nearest station, stun) costs $51.9M and 0.3
+members a siren; reading the buttons costs $37.7M and 0.1 members; the reader's bell is higher on 18
+seeds of 30, equal on 4 and lower on 8 (the injury roll), $63M higher on average, and it keeps 0.7
+more members for the night. The careful park, which stuns everything, pays for it: it lost about 11%
+at the bell, and the ticket rose from $80 to $88 to bring it back to about the gate.
+
+**Loops (R85).** Walking a cell again costs 0.15 thrill (r27b), so a spur's way back has a price, and
+cells laid between two parts of a finished walk join them: the walk goes round instead of back. The
+hand shows the join before the click ("no walking back", +$3M to +$10M for $0.6M of path), small
+beside an animal and never needed to open. The scripted sprawling first-timer joins whenever the hand
+shows a gain (one loop a run on all 30 seeds; 29 cells walked again at the bell against the linear
+one's 33) and the linear one never does. What the loop costs it later: on seeds where it joins first,
+the join can take the ground the next deck wanted, and its median first bell is the same as the
+linear player's ($836M against $832M), not higher.
+
+**The bell, and the first sentence.** Did the most dangerous park pay most? Yes, by a factor that a
+player can follow: each step up in danger is worth about another gate (0.99, 2.34, 3.32, 4.05), not
+the factor of 8 between the careful park and the thrill seeker before. No ordinary move changes the
+value shown by more than about a quarter of the gate at the median (0.37 to 0.58), the largest single
+moves being a whole pen taken back (up to 1.27 gates). A careful park can still miss: it misses the
+first bell on 17 seeds of 30 and is sold on 8.
+
+**The choice, and the second sentence.** The contain choice goes to those who did well at the first
+part: the thrill seeker 28 of 30, the twist-aware player 24 of 30, the first-timer 3 of 30 and 1 of
+30, the careful player and the follower never. The contain line is $1,000M (it was $930M when the
+first-timer reached $1,969M); it sits between the first-timer's best seeds and the thrill seeker's
+worst.
+
+**Not met.** (1) The first-timer's first bell is 2.34 gates, over the brief's one to two: the careful
+park and the first-timer move together (the first-timer spends Series B, the careful park banks it),
+and the careful park has to ring at about the gate. (2) The first-timer's first half is 22 to 24
+minutes on this clock, not 35 to 50; the proof lane's real stranger took 46 minutes to the cut on R78
+trunk, so the clock's 3 clicks a minute is fast, but I have not changed it to fit. (3) The follower
+misses the first bell (0.88) as R83 asks, and after the bridge 8 of its 30 nights never end: the night
+replays the same death after "reloaded at the door" (first bad at R83's commit, deterministic; asked
+of the gameplay lane with the repro). (4) The gallimimus demo above. A base running cost of $1M fixes
+it (+$5.2M on first sight) but moves the first-timer to 2.69 gates and the contain offer to 10 of 30;
+it wants its own calibration round.
