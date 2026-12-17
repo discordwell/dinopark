@@ -11,6 +11,7 @@ import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { splitStill } from './still.ts'
+import { hallOf, wayIn } from './wayIn.ts'
 
 export interface ParkPicture {
   /** The picture's pixels as the builder's canvas shows them (sRGB). */
@@ -49,6 +50,8 @@ export function parkPicture(
   scene.add(root)
   // Everything still, as the builder lays it; animals stand where the view puts them.
   const { still, moving } = splitStill(park.entities.filter((e) => !e.key.startsWith('surround:')))
+  // The verge and the way in, the same still pieces the builder draws round the site.
+  still.push(...wayIn(park.site, hallOf(park.entities)))
   const stillLayer = createEntityLayer(root, { shareStill: true, instanced: INSTANCED })
   const movers = createEntityLayer(root)
   stillLayer.sync(still)

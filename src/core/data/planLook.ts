@@ -119,6 +119,13 @@ export const PLAN_LOOK = {
    * the way in (round four: "a blank sand pad").
    */
   verge: { approachWidth: 22, hallDepthPerScale: 15, approachY: 0.025 },
+  /**
+   * The untouched seed's first frame (brochure.md "The way in", art/arrival's first.png): the gate, the
+   * forecourt, the visitor center and the lab together, the view's middle `right` metres east of the
+   * hall on the site's south edge, at zoom `step`; a window too narrow to show `halfWide` metres
+   * either side of that middle widens until it does. The usual fit comes back with the first pen.
+   */
+  firstFrame: { right: 9, step: 3, halfWide: 60 },
   /** A refused footprint is drawn this opaque, a placeable one `ghostOkOpacity`, so a refusal reads before the click. */
   ghostBadOpacity: 0.9,
   ghostOkOpacity: 0.6,
