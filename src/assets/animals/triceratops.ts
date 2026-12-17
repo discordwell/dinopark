@@ -240,6 +240,7 @@ export const triceratops = specimen(
       hoofLeg(rig, hip, torso, s, false, -0.12, 2.7, 0.69, 0.46, pigment, '#789775'),
       hoofLeg(rig, hip, torso, s, true, 1.58, 2.6, 0.71, 0.425, pigment, '#789775'),
     ])
+    const bindNeck = rig.bones[neck]!.position.clone()
     torso.build()
     const materials = hideFinishes(.016)
     coatPattern(materials[0]!, 2.8, 'shield', '#507c78', '#dbe6b9')
@@ -268,26 +269,29 @@ export const triceratops = specimen(
           0.67 * dazed -
           0.08 * graze -
           0.24 * jab,
-        0.52 * jab - 0.2 * load,
+        0.73 * jab - 0.2 * load,
       )
       bones[hip]!.rotation.set(
-        0.055 * gait + 0.085 * Number(run) + 0.07 * graze + .16 * jab,
+        0.055 * gait + 0.085 * Number(run) + 0.07 * graze + .11 * jab,
         0.025 * pulse,
         0.026 * Math.cos(a) * (1 - dead) + -.78 * dead + 0.33 * dazed,
       )
-      bones[chest]!.rotation.x = 0.014 * pulse + 0.1 * graze + 0.1 * Number(run) + .11 * jab
+      bones[chest]!.rotation.x = 0.014 * pulse + 0.1 * graze + 0.1 * Number(run) + .08 * jab
+      bones[neck]!.position.copy(bindNeck)
+      bones[neck]!.position.x += .25*dead
+      bones[neck]!.position.y -= .25*dead
       bones[neck]!.rotation.set(
-        0.032 * pulse + 0.59 * graze + 0.25 * Number(run) + 0.39 * load + .30 * jab + 0.12 * dazed,
+        0.032 * pulse + 0.59 * graze + 0.25 * Number(run) + 0.39 * load + .14 * jab + 0.12 * dazed - .07*dead,
         0.1 * pulse + .5 * dazed - 0.01 * dead + 0.25 * jab,
         -0.11 * jab,
       )
       bones[head]!.rotation.set(
-        0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .19 * jab - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
+        0.024 * pulse + 0.39 * graze + 0.13 * Number(run) + .05 * jab - .48 * hit * Math.sin(Math.PI*smooth((u-.56)/.44)) + 0.19 * dazed + .27*dead,
         0.045 * Math.cos(a) * (1 - dead),
-        -.49 * dazed,
+        -.49 * dazed + .15*dead,
       )
       bones[jaw]!.rotation.x = 0.025 + graze * (0.07 + 0.063 * Math.cos(3 * a)) + 0.09 * dead
-      bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - 0.24 * dead, 0.14 * pulse + 0.28 * jab, 0)
+      bones[tail]!.rotation.set(-0.06 - 0.05 * pulse - .386 * dead, 0.14 * pulse + 0.28 * jab, 0)
       bones[tip]!.rotation.set(-0.04 * pulse - .10*dead, 0.17 * Math.sin(a - 0.75) * (1 - dead) + 0.23 * dead - .44*dazed, 0)
       stance(
         bones,
@@ -297,7 +301,7 @@ export const triceratops = specimen(
         run ? 2.15 : walk ? 1.6 : 0,
         run ? 0.59 : walk ? 0.33 : 0,
         fallen,
-        0.36 * jab + 0.37 * dazed + 0.19 * graze,
+        0.54 * jab + 0.37 * dazed + 0.19 * graze,
         run, dazed,
       )
     } }

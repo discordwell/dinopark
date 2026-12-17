@@ -36,9 +36,9 @@ export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
       [1.23, 1.298, .065, .037], [1.32, 1.306, .051, .028], [1.351, 1.312, .004, .009],
     ]
     const gum = (_z: number, upper: boolean) => upper ? 1.326 : 1.315
-    const mesh = { scale: .24, sections: 14, sides: 12 }
+    const mesh = { scale: .24, sections: 12, sides: 12 }
     muzzle(rig, nose, true, head, gum, { hide: '#378a89', lip: '#828d77', flesh: '#b65263' }, mesh)
-    muzzle(rig, chin, false, jaw, gum, { hide: oyster, lip: '#ccad88', flesh: '#d87077' }, mesh)
+    muzzle(rig, chin, false, jaw, gum, { hide: oyster, lip: '#ccad88', flesh: '#d87077' }, { ...mesh, sections: 10 })
     const arms: { s: number; arm: number; wrist: number }[] = []
     for (const s of [-1, 1]) {
       oval([s * .113, 1.409, 1.013], [.028, .046, .067], '#244957', head, [-.14, 0, 0], 0, 8)
@@ -124,7 +124,7 @@ export const velociraptor = specimen('animal.velociraptor', [.78, 1.52, 3.05],
         placeFoot(b, hip, leg, s * (.174 + .11 * jump) * (1 - roll) + (.48 + s * .16) * dead + s * .205 * stunned,
           .045 + lift + (.91 + s * .08) * jump + .002 * dead + .034 * Math.max(0, twitch * s),
           (gait ? step.z : s * .088) + (1.08 + s * .12) * jump + s * .47 * dead - (.18 + .07*s) * stunned,
-          .45 * lift - .69 * jump, -1.19 * lift - 1.15 * jump - .66 * dead - .93 * stunned)
+          .45 * lift - .69 * jump, .96 * lift - 1.15 * jump - .66 * dead - .93 * stunned)
       }
     } }
   })

@@ -115,7 +115,7 @@ export const compsognathus = specimen('animal.compsognathus', [.20, .49, 1.02],
           .014 + (run+walk) * step.lift + (.235 + s * .025) * hop ,
           s * .029 * (1-run-walk) + (run+walk) * step.z - .054*dazed + (.078 + s * .075) * hop + s * .046 * feed + s * .085 * dead,
           .72 * run * step.lift + .48 * hop - .08 * dead,
-          -3.7 * (run+walk) * step.lift - .73*dazed + .76 * hop - .69 * dead)
+          3.0 * (run+walk) * step.lift - .73*dazed + .76 * hop - .69 * dead)
       }
     } }
   })

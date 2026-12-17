@@ -92,11 +92,13 @@ export function lineup(scene: T.Scene, renderer: T.WebGLRenderer) {
 /** Flock study on the same paddock grass as the individual plan views. */
 export function flock(scene: T.Scene, renderer: T.WebGLRenderer) {
   const animal = listAssets().find((d) => d.name === 'animal.gallimimus')!
-  scene.add(
-    listAssets()
-      .find((d) => d.name === 'ground.pen')!
-      .make().root,
-  )
+  for (const ground of ['ground.park', 'ground.pen']) {
+    scene.add(
+      listAssets()
+        .find((d) => d.name === ground)!
+        .make().root,
+    )
+  }
   const lighting = builderDay(scene)
   lighting.update(0.6)
   const stations = [

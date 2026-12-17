@@ -268,8 +268,8 @@ function showAsset() {
         h = Math.round(w / 1.18)
       const r = stage.renderer
       figure.visible = true
-      r.setViewport(innerWidth - w - 12, innerHeight - h - 12, w, h)
-      r.setScissor(innerWidth - w - 12, innerHeight - h - 12, w, h)
+      r.setViewport(innerWidth - w - 12, 34, w, h)
+      r.setScissor(innerWidth - w - 12, 34, w, h)
       r.setScissorTest(true)
       r.render(scene, scaleCamera)
       r.setScissorTest(false)

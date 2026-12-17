@@ -15,13 +15,14 @@ export interface HindLegProfile {
   flank: string | ((p: T.Vector3) => T.Color)
   footColor: string
   footScale: number
-  /** Omit individual toe scutes and use fewer radial sections on flock animals. */
+  /** Attach the upper muscle rings to the open skin of the trunk. */
   socket?: { trunk: Trunk; span: [number, number] }
+  /** Omit individual toe scutes on flock animals. */
   lowDetail?: boolean
 }
 
 /** The pelvis, femur, tibia and hock share a continuous muscle envelope down to the toe pivot. */
-export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile) {
+export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile, roundHinges = false) {
   const { joint, bones, loft } = rig
   const [thighAt, kneeAt, hockAt, toeAt] = profile.joints
   const x = s * profile.hipWidth
@@ -63,6 +64,30 @@ export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLe
           length * (1.12 + 0.51 * thigh + 0.48 * calf + 0.18 * foot),
         ]
       })
+    // A flexed runner shows both sides of the knee and heel. Put an extra
+    // section either side of each pivot, where the bone weights change fastest.
+    if (roundHinges) {
+      const path = (offset: 0 | 2) =>
+        new T.CatmullRomCurve3(
+          rings.map((r) => new T.Vector3(r[offset], r[offset + 1], 0)),
+          false,
+          'catmullrom',
+          0.38,
+        )
+      const centers = path(0),
+        radii = path(2),
+        intervals = rings.length - 1
+      const hinges = [knee, hock].map((y) =>
+        rings.reduce((best, r, i) => (Math.abs(r[0] - y) < Math.abs(rings[best]![0] - y) ? i : best), 0),
+      )
+      for (let i = intervals - 1; i >= 0; i--) {
+        if (!hinges.includes(i) && !hinges.includes(i + 1)) continue
+        const t = (i + 0.5) / intervals,
+          c = centers.getPoint(t),
+          r = radii.getPoint(t)
+        rings.splice(i + 1, 0, [c.x, c.y, r.x, r.y])
+      }
+    }
     profile.socket.trunk.socket({
       side: s,
       span: profile.socket.span,
@@ -79,7 +104,7 @@ export function hindLimb(rig: AnimalRig, hip: number, s: number, profile: HindLe
 
 export function hindLeg(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile) {
   const { sweep, oval } = rig
-  const leg = hindLimb(rig, hip, s, profile)
+  const leg = hindLimb(rig, hip, s, profile, Boolean(profile.socket))
   const { toe, ankle } = leg
   const x = s * profile.hipWidth,
     toeAt = profile.joints[3]

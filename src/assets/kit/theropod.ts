@@ -68,7 +68,7 @@ type Leg = ReturnType<typeof hindLimb>
 /** Light three-toed runner foot. Digit II can lift and carry a recurved ungual. */
 export function runnerLeg(rig: AnimalRig, hip: number, s: number, profile: HindLegProfile,
   sickle = false, tiny = false) {
-  const leg = hindLimb(rig, hip, s, profile)
+  const leg = hindLimb(rig, hip, s, profile, !tiny)
   const [y, z] = profile.joints[3], x = profile.hipWidth * s, scale = profile.footScale
   for (const digit of [-1, 0, 1]) {
     const curled = sickle && digit === -1

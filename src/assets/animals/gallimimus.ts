@@ -207,7 +207,7 @@ export const gallimimus = specimen(
           0.095 + lift,
           (gait ? step.z : leg.s * 0.233) + leg.s * .82 * dead - .33*dazed,
         )
-        plantLeg({ bones }, hip, leg, target, .3 * lift, -.62 * lift - .55 * dead - .47*dazed)
+        plantLeg({ bones }, hip, leg, target, .3 * lift, .60 * lift - .55 * dead - .47*dazed)
       }
     } }
   },

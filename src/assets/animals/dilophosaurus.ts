@@ -147,7 +147,7 @@ export const dilophosaurus = specimen('animal.dilophosaurus', [1.22, 2.92, 6.04]
       placeFoot(b, hip, leg, s * .32 * (1 - drop) + (.9 + s * .27) * fallen + s*.41*dizzy,
         .079 + lift + .001 * fallen + .067 * Math.max(0, kick * s),
         (gait ? step.z : s * .21) + (.39 + s * .55) * strike + s*.83*fallen - (.31 + s*.13)*dizzy,
-        .38 * lift, -.80 * lift - .76 * fallen - .91 * dizzy + .20 * strike)
+        .38 * lift, .76 * lift - .76 * fallen - .91 * dizzy + .20 * strike)
     }
   } }
 })
