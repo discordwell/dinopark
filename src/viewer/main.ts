@@ -209,9 +209,10 @@ function showAsset() {
       }
       camera.position.copy(target).addScaledVector(direction, fit * 1.09)
     }
-    if ((params.asset === 'tunnel.glass' || params.asset === 'tunnel.keeper') && turntable === STOPS[3]) {
+    if ((params.asset === 'tunnel.glass' || params.asset === 'tunnel.keeper') && (turntable === STOPS[3] || query.has('inside'))) {
       camera.position.set(-3.85,1.7,.24)
       target.set(3.75,1.42,-.16)
+      if (night && params.asset === 'tunnel.glass') target.set(1.1,1.99,-3.8)
       camera.fov=72
       camera.updateProjectionMatrix()
     }
@@ -266,6 +267,22 @@ function showAsset() {
         const tree=getAsset('plant.areca',[7.2,8.5,7.2])
         tree.root.position.set(x!,0,z!)
         scene.add(tree.root)
+      }
+    }
+    if (query.has('inside') && (params.asset === 'tunnel.keeper' || params.asset === 'tunnel.glass')) {
+      for (const x of [-8,8,16]) {
+        const bay=getAsset(params.asset,size)
+        bay.root.position.x=x
+        scene.add(bay.root)
+      }
+      if (params.asset === 'tunnel.keeper') {
+        if (lighting.rain) lighting.rain.visible=false
+      } else {
+        const animal=getAsset('animal.triceratops',[2.45,3.85,8.05])
+        animal.setPose('walk',.62)
+        animal.root.rotation.y=-1.80
+        animal.root.position.set(3.8,0,-5.8)
+        scene.add(animal.root)
       }
     }
     if (night) {

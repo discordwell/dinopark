@@ -60,6 +60,10 @@ await driveBuild(process.argv.length > 2 ? 180 : 900, async (page, url) => {
       await show({ asset, angle: '5', inside: '1', clip: 'breached', t: '1' })
       await shoot(join(dir, '6-inside-breach.png'))
     }
+    if (asset === 'tunnel.keeper' || asset === 'tunnel.glass') {
+      await show({ asset, angle: '5', inside: '1', t: '1' })
+      await shoot(join(dir, '6-inside-breach.png'))
+    }
     if (asset === 'animal.gallimimus') {
       await page.goto(url('viewer.html?flock=1&t=0'))
       await page.waitForFunction(() => window.__viewerReady)
