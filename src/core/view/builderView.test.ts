@@ -345,6 +345,15 @@ describe('the builder view', () => {
     expect(look.hoverName).toBe(PARTS.bunker.name)
   })
 
+  test('found by the second first-timer: a glass tunnel click on a pen in line with the walk lays the glass right across it', () => {
+    const thrill = buildPark(PLANS.THRILL_SEEKER)
+    // The thrill-seeker's walk led to (11, 13), at the dilophosaurus pen's west fence (as in commands.test.ts).
+    const lead: ParkState = { ...thrill, rounds: [...thrill.rounds, { kind: 'bridge', amountM: 100, demoThrill: null }], walk: [...thrill.walk, cell(10, 16), cell(10, 15), cell(10, 14), cell(10, 13), cell(11, 13)] }
+    const at = commandAt(lead, { ...IDLE_UI.cursor, tool: { tool: 'glass' }, hover: cell(13, 13) })
+    expect(at?.cells).toEqual([cell(12, 13), cell(13, 13), cell(14, 13)])
+    expect(checkCommand(lead, riskOf(PLANS.THRILL_SEEKER), at!.command, 'seriesA')).toMatchObject({ ok: true })
+  })
+
   test('found by a first-timer: the walk tool on the walk takes it back to there, so a loop can turn to a new pen', () => {
     const walk = build.park.walk
     const at = 3

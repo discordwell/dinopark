@@ -17,7 +17,7 @@ import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
 import { describeRefusal } from '../../core/park/commands.ts'
 import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
-import { ghostCommand } from '../../core/view/builderView.ts'
+import { ghostCommand, penLabel } from '../../core/view/builderView.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
 import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
@@ -194,6 +194,42 @@ interface Figure {
   until: number
 }
 
+/** The pen whose ground holds `cell`, as the plan draws it. */
+function penOn(v: BuilderView, cell: SiteCell): PenPlan | undefined {
+  const c = centre(cell, v.site.cellWorldMetres)
+  return v.pens.find((p) => c.x > p.x && c.x < p.x + p.span && c.z > p.z && c.z < p.z + p.span)
+}
+
+/** The plant-eater nearest a hungry predator's pen: what it smells. */
+function preyOf(v: BuilderView, pen: PenPlan): string | null {
+  const mid = (p: PenPlan) => ({ x: p.x + p.span / 2, z: p.z + p.span / 2 })
+  const at = mid(pen)
+  const near = v.pens
+    .filter((p) => p.pen !== pen.pen && SPECIES[p.species].builder.diet === 'herb')
+    .map((p) => ({ p, d: Math.hypot(mid(p).x - at.x, mid(p).z - at.z) }))
+    .sort((a, b) => a.d - b.d)[0]
+  return near ? SPECIES[near.p.species].name.toLowerCase() : null
+}
+
+/** A pen's hunger with what feeds it, or nothing. */
+function hungerLine(v: BuilderView, pen: PenPlan): string {
+  const prey = pen.hungry ? preyOf(v, pen) : null
+  return prey ? `<span class="warn">Hungry: smells the ${esc(prey)}</span>` : ''
+}
+
+/** A pen in a line: its animal and number, and its hunger with what feeds it. */
+function penLine(v: BuilderView, pen: PenPlan): string {
+  const hunger = hungerLine(v, pen)
+  return `<b>${esc(SPECIES[pen.species].name)}</b> ${penLabel(pen.pen)}${hunger ? `<br>${hunger}` : ''}`
+}
+
+/** A pen's card: its animal's picture, name and number, wonder and fear, and its hunger. */
+function penCard(v: BuilderView, pen: PenPlan): string {
+  const s = SPECIES[pen.species]
+  const pip = (cls: string, of: number) => `<i class="${cls}"><b style="width:${(Math.min(10, of) * 10).toFixed(0)}%"></b></i>`
+  return `<div class="dp-pen" style="border-color:${SPECIES_COLOUR[pen.species]}">${glyph({ tool: 'pen', species: pen.species })}<div><div><b>${esc(s.name)}</b> ${penLabel(pen.pen)}</div><span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span>${hungerLine(v, pen)}</div></div>`
+}
+
 /** Lines said once in a session, so a remount (a new act) does not repeat them. */
 const said = new Set<string>()
 
@@ -216,10 +252,10 @@ export const mountBuilder: MountBuilder = (host) => {
     cursor = next
     host.setUi({ cursor })
   }
-  /** R37: the station whose card is open (a click on a station with nothing in hand), or null. */
-  let staffAt: SiteCell | null = null
+  /** The cell whose card is open: a station's (R37) or a pen's, by a click with nothing in hand; or null. */
+  let pinned: SiteCell | null = null
   const pickTool = (tool: BuilderTool) => {
-    staffAt = null
+    pinned = null
     setCursor({ ...cursor, tool, drag: [] })
   }
 
@@ -259,13 +295,14 @@ export const mountBuilder: MountBuilder = (host) => {
   tip.className = 'dp-tip'
   tip.hidden = true
   host.overlay.append(tip)
-  // R37: the station's card, docked beside the station; a click on it closes it.
-  const staffBox = document.createElement('div')
-  staffBox.hidden = true
-  staffBox.addEventListener('click', () => {
-    staffAt = null
+  // The card a click opens, docked beside what was clicked: a station's (R37) or a pen's; a click on it closes it.
+  const card = document.createElement('div')
+  card.style.cssText = 'position:absolute;left:0;top:0'
+  card.hidden = true
+  card.addEventListener('click', () => {
+    pinned = null
   })
-  host.overlay.append(staffBox)
+  host.overlay.append(card)
 
   const onAction = (action: string, data: DOMStringMap) => {
     const view = last
@@ -338,7 +375,8 @@ export const mountBuilder: MountBuilder = (host) => {
   }
 
   const figureHtml = (figure: Figure | null, text: string, delta: (d: number) => string) => {
-    if (!figure?.shown) return ''
+    // A number not shown yet keeps its place, so the bar's button never moves under the pointer (second first-timer, 2026-12-17).
+    if (!figure?.shown) return `<span class="fig" style="visibility:hidden" aria-hidden="true">${text}</span>`
     const note = time < figure.until && (figure.delta !== 0 || figure.cause) ? ` <small class="${figure.delta < 0 ? 'down' : 'up'}">${figure.delta !== 0 ? delta(figure.delta) : ''} ${esc(figure.cause)}</small>` : ''
     return `<span class="fig">${text}${note}</span>`
   }
@@ -347,10 +385,10 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const topHtml = (v: BuilderView) => {
     const blocked = v.advance.refusals.length > 0
-    const cash = figureHtml(figures.cash, `<b>${money(v.cashM)}</b>`, moneyDelta)
+    const cash = figureHtml(figures.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
       ? figureHtml(figures.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, `Value <b>${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
+      : figureHtml(figures.score, `Value <b class="m">${money(v.gauge.valueM)}</b><span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
     return [
       '<div class="row">',
       // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
@@ -455,8 +493,14 @@ export const mountBuilder: MountBuilder = (host) => {
   const tipHtml = (v: BuilderView): { html: string; ok: boolean } | null => {
     const g = v.ghost
     // R37: a station says a click shows who works there.
-    const staffed = v.staff.some((s) => s.station === cursor.hover && s.station !== staffAt)
-    if (!g) return v.hoverName ? { html: esc(v.hoverName) + (staffed ? ' <span class="dim">click to see who works here</span>' : ''), ok: true } : null
+    const staffed = v.staff.some((s) => s.station === cursor.hover && s.station !== pinned)
+    if (!g) {
+      // A part in hand with nothing to act on here says how it is placed (second first-timer: the glass tunnel's silent click).
+      if (cursor.tool.tool !== 'inspect') return cursor.hover !== null && HOW[cursor.tool.tool] ? { html: `<span class="bad">${esc(HOW[cursor.tool.tool])}</span>`, ok: false } : null
+      const pen = cursor.hover === null ? undefined : penOn(v, cursor.hover)
+      if (pen && cursor.hover !== pinned) return { html: penLine(v, pen), ok: true }
+      return v.hoverName && cursor.hover !== pinned ? { html: esc(v.hoverName) + (staffed ? ' <span class="dim">click to see who works here</span>' : ''), ok: true } : null
+    }
     if (!g.ok) return { html: `<span class="bad">${esc(g.refusals[0] ? shortWhy(g.refusals[0], v.walkState) : 'Not here')}</span>`, ok: false }
     // R39: the look tool over another command center moves in.
     const lines = [ghostCommand(g)?.kind === 'occupy' ? 'Move in' : g.costM > 0 ? money(g.costM) : 'Free']
@@ -490,17 +534,22 @@ export const mountBuilder: MountBuilder = (host) => {
     tip.style.transform = `translate(${x}px, ${y}px)`
   }
 
-  const drawStaff = (v: BuilderView) => {
-    const open = v.staff.find((s) => s.station === staffAt)
-    const at = open && scene ? scene.toScreen(centre(open.station, v.site.cellWorldMetres).x, centre(open.station, v.site.cellWorldMetres).z) : null
-    staffBox.hidden = !open || !at
-    if (!open || !at) return
-    const html = staffCard(open.staff)
-    if (staffBox.innerHTML !== html) staffBox.innerHTML = html
-    // The card's pointer at the station's roof, the card kept inside the window.
-    const x = Math.min(at.x + 30, window.innerWidth - 272)
-    const y = Math.min(Math.max(8, at.y - 82), window.innerHeight - 196)
-    staffBox.style.transform = `translate(${x}px, ${y}px)`
+  /** The open card: a station's member (R37), or a pen's animal and number; beside what was clicked. */
+  const drawCard = (v: BuilderView) => {
+    const station = v.staff.find((s) => s.station === pinned)
+    const pen = station || pinned === null ? undefined : penOn(v, pinned)
+    const M = v.site.cellWorldMetres
+    const point = station ? centre(station.station, M) : pen && scene ? scene.animalAt(pen) : null
+    const at = point && scene ? scene.toScreen(point.x, point.z) : null
+    card.hidden = !at
+    if (!at) return
+    const html = station ? staffCard(station.staff) : pen ? penCard(v, pen) : ''
+    if (card.innerHTML !== html) card.innerHTML = html
+    // The card's pointer at what was clicked, the card kept inside the window.
+    const box = card.firstElementChild as HTMLElement | null
+    const x = Math.min(at.x + 30, window.innerWidth - (box?.offsetWidth ?? 264) - 8)
+    const y = Math.min(Math.max(8, at.y - 82), window.innerHeight - (box?.offsetHeight ?? 116) - 80)
+    card.style.transform = `translate(${x}px, ${y}px)`
   }
 
   const marksOf = (v: BuilderView): CellMark[] => {
@@ -600,8 +649,10 @@ export const mountBuilder: MountBuilder = (host) => {
       if (taken !== null) {
         const command = ghostCommand(view.ghost)
         if (command) send(view, command)
-        // R37: with nothing in hand, a click on a station opens its card, and a click elsewhere closes it.
-        else if (cursor.tool.tool === 'inspect') staffAt = taken !== staffAt && view.staff.some((s) => s.station === taken) ? taken : null
+        // With nothing in hand, a click on a station (R37) or a pen opens its card, and a click elsewhere closes it.
+        else if (cursor.tool.tool === 'inspect') pinned = taken !== pinned && (view.staff.some((s) => s.station === taken) || penOn(view, taken) !== undefined) ? taken : null
+        // A part in hand that has nothing to act on here says how it is placed, so no click goes unanswered.
+        else advisor.react(HOW[cursor.tool.tool], ADVISOR_TIMING.refusalSeconds)
       }
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
@@ -610,7 +661,8 @@ export const mountBuilder: MountBuilder = (host) => {
       if (cursor.tool.tool !== 'inspect' && !view.palette.some((e) => e.shown && sameEntry(e.tool, cursor.tool))) pickTool({ tool: 'inspect' })
       // The round's name heads the bar, so the money it brought needs no second label.
       figures.cash = track(figures.cash, view.cashM, view.round !== 'seed', '')
-      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, false, '')
+      // R66: the round's goal is on the bar from the first frame, so the bar keeps its width when it would first move.
+      figures.score = track(figures.score, view.demo ? view.demo.thrill : view.gauge.valueM, true, '')
       react(view)
       if (beat) {
         beat.t += frameSeconds
@@ -620,9 +672,8 @@ export const mountBuilder: MountBuilder = (host) => {
       advisor.frame(frameSeconds)
       const M = view.site.cellWorldMetres
       const labels = [
-        // A pen's name rides with its animal; a hungry predator says so on its own pen, at every zoom (r15).
+        // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
         ...view.pens.map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
-        ...view.pens.filter((p) => p.hungry).map((p) => ({ ...scene!.animalAt(p), text: 'Hungry', kind: 'need', lift: PLAN_LOOK.labelLift })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // The two buildings the walk starts and ends at, named on the map (first-timer, 2026-12-17: 17 minutes closing the loop at the lab).
         ...view.entities.filter((e) => e.key === 'building:visitorCenter' || e.key === 'building:lab').map((e) => ({ x: e.at.x, z: e.at.z, text: PARTS[e.key === 'building:lab' ? 'lab' : 'visitorCenter'].name, kind: 'place', lift: PLAN_LOOK.labelLift })),
@@ -634,7 +685,7 @@ export const mountBuilder: MountBuilder = (host) => {
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
-      drawStaff(view)
+      drawCard(view)
     },
     dispose() {
       window.removeEventListener('pointerdown', skipBeat, true)
@@ -644,7 +695,7 @@ export const mountBuilder: MountBuilder = (host) => {
       scene?.dispose()
       for (const p of [top, left, right]) p.dispose()
       tip.remove()
-      staffBox.remove()
+      card.remove()
       advisor.dispose()
       style.remove()
       unmountOverlay()

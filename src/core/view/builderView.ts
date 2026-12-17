@@ -69,6 +69,8 @@ const BUILDING_CLIP = { visitorCenter: null, lab: null, bunker: 'closed', strong
 
 /** The pen's number as its gate and ground print it, 1 to 99: its id counted from one (the breach's gate shows the same). */
 export const penNumber = (pen: PenId): number => (pen % 99) + 1
+/** The pen's number as the map prints it, two digits: 03. */
+export const penLabel = (pen: PenId): string => String(penNumber(pen)).padStart(2, '0')
 
 /** The side of a pen its gate stands on, and which cell along that side (counted from the low corner) the gate cell faces. */
 export interface GateSide {
@@ -540,6 +542,29 @@ export function runTo(walk: readonly SiteCell[], to: SiteCell): SiteCell[] {
   return out
 }
 
+/**
+ * The glass tunnel a click on `cell` of `pen` lays: right across the pen through that cell, from the
+ * side nearest the walk's end (or the visitor center) to the far side (second first-timer, 2026-12-17:
+ * a click on the pen "in line with the walk" was refused as not crossing a pen).
+ */
+export function glassAcross(park: ParkState, pen: ParkState['pens'][number], cell: SiteCell): SiteCell[] {
+  const inside = penCells(pen)
+  const xs = inside.map(cellX)
+  const ys = inside.map(cellY)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const from = park.walk[park.walk.length - 1] ?? buildingCells('visitorCenter', park.visitorCenter)[0]
+  const fx = from === undefined ? x0 : cellX(from)
+  const fy = from === undefined ? y0 : cellY(from)
+  // Across the axis on which the walk lies outside the pen; along a row when it is off to a side.
+  const outX = fx < x0 ? x0 - fx : fx > x1 ? fx - x1 : 0
+  const outY = fy < y0 ? y0 - fy : fy > y1 ? fy - y1 : 0
+  const row = outX >= outY
+  const line = row ? xs.filter((_, i) => ys[i] === cellY(cell)).map((x) => cellAt(x, cellY(cell))) : ys.filter((_, i) => xs[i] === cellX(cell)).map((y) => cellAt(cellX(cell), y))
+  const cells = line.filter((c): c is SiteCell => c !== null).sort((a, b) => (row ? cellX(a) - cellX(b) : cellY(a) - cellY(b)))
+  const nearLow = row ? fx <= (x0 + x1) / 2 : fy <= (y0 + y1) / 2
+  return nearLow ? cells : cells.reverse()
+}
+
 function placedAt(park: ParkState, cell: SiteCell): PlacedRef | null {
   const view = park.views.find((v) => v.cells.includes(cell))
   if (view) return { kind: 'view', view: view.id }
@@ -562,7 +587,7 @@ const spareCenterAt = (park: ParkState, cell: SiteCell): SiteCell | null => park
 const TERRAIN_NAME = { forest: 'Forest', ridge: 'Ridge', water: 'River' } as const
 
 /** What stands on `cell`, in a word or two, for the pointer's tip when no part is in hand. */
-export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): string | null {
+export function nameAt(park: ParkState, cell: SiteCell): string | null {
   const view = park.views.find((v) => v.cells.includes(cell))
   if (view) return view.kind === 'deck' ? PARTS.deck.name : view.kind === 'glass' ? PARTS.glass.name : PARTS.platform.name
   if (park.stations.includes(cell)) return PARTS.station.name
@@ -572,8 +597,8 @@ export function nameAt(park: ParkState, risk: RiskRecord, cell: SiteCell): strin
     if (corner !== null && buildingCells(building, corner).includes(cell)) return PARTS[BUILDING_PART[building]].name
   }
   const pen = penAt(park, cell)
-  // A pen is named on the map already: the tip speaks only when its predator is hungry.
-  if (pen) return allPenFacts(park, risk).get(pen.id)?.hungry ? `${SPECIES[pen.species].name}, hungry` : null
+  // A pen says its animal and its number (second first-timer, 2026-12-17: two orange theropods, and no name on hover).
+  if (pen) return `${SPECIES[pen.species].name} ${penLabel(pen.id)}`
   if (park.walk.includes(cell)) return PARTS.path.name
   const terrain = park.terrain[cell]
   return terrain === undefined || terrain === 'open' ? null : TERRAIN_NAME[terrain]
@@ -613,7 +638,7 @@ export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly co
     case 'glass': {
       const pen = penAt(park, cell)
       if (!pen) return null
-      const cells = cursor.drag.length > 0 ? cursor.drag : runTo(park.walk, cell)
+      const cells = cursor.drag.length > 0 ? cursor.drag : glassAcross(park, pen, cell)
       return { command: { kind: 'placeGlass', pen: pen.id, cells }, cells }
     }
     case 'station':
@@ -779,7 +804,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     demo,
     advance: { label: advance.label, refusals: advance.refusals.map(describeRefusal) },
     advice: builderAdvice(state, advance.refusals, demo),
-    hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, risk, cursor.hover) : null,
+    hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),
     lighting: 'builderDay',
     sounds: soundsOf(events),

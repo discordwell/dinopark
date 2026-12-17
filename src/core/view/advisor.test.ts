@@ -8,7 +8,7 @@ import { scriptedInput } from '../scripted/run.ts'
 import { seedOf } from '../ids.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { expectLineOn, pensOnWalk } from './advisor.ts'
-import { builderView, nameAt } from './builderView.ts'
+import { builderView, nameAt, penNumber } from './builderView.ts'
 import { SPECIES } from '../data/species.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -57,10 +57,10 @@ describe('the advisor', () => {
   it('names what stands under the pointer in a word or two (round one: unlabelled buildings, forests and hungry pens)', () => {
     const park = buildPark(PLANS.THRILL_SEEKER)
     const risk = riskOf(PLANS.THRILL_SEEKER)
-    // A pen is labelled on the map: the tip names it only when it is hungry.
-    for (const pen of park.pens.filter((p) => !park.views.some((v) => v.cells.includes(p.corner)))) expect([null, `${SPECIES[pen.species].name}, hungry`]).toContain(nameAt(park, risk, pen.corner))
-    expect(nameAt(park, risk, park.visitorCenter!)).toBe('Visitor center')
-    const forest = park.terrain.findIndex((t, i) => t === 'forest' && !park.walk.includes(i as never) && nameAt(park, risk, i as never) === 'Forest')
+    // Second first-timer: a pen showed no name on hover. It says its animal and the number on its gate.
+    for (const pen of park.pens.filter((p) => !park.views.some((v) => v.cells.includes(p.corner)))) expect(nameAt(park, pen.corner)).toBe(`${SPECIES[pen.species].name} ${String(penNumber(pen.id)).padStart(2, '0')}`)
+    expect(nameAt(park, park.visitorCenter!)).toBe('Visitor center')
+    const forest = park.terrain.findIndex((t, i) => t === 'forest' && !park.walk.includes(i as never) && nameAt(park, i as never) === 'Forest')
     expect(forest).toBeGreaterThanOrEqual(0)
   })
 
