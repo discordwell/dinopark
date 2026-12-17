@@ -101,10 +101,10 @@ describe('the detail as lives (r84 to r87)', () => {
   const withOkafor = (): BreachState => corridorBreachState(level)
 
   test('r84: Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
-    const first = resolveHits(withOkafor(), level, [{ by: 'headline', cause: { kind: 'scatter' }, large: false }])
+    const first = resolveHits(withOkafor(), level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
     expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: false, cause: { kind: 'scatter' } })])
     expect(first.state.withYou).toEqual([memberId(0)])
-    const second = resolveHits(first.state, level, [{ by: 'headline', cause: { kind: 'fence', pen: penId(0) }, large: true }])
+    const second = resolveHits(first.state, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
     expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(0), died: true })
     expect(second.state.withYou).toEqual([])
     expect(second.state.dead).toEqual([memberId(0)])
@@ -112,7 +112,7 @@ describe('the detail as lives (r84 to r87)', () => {
 
   test('r86, R12: alone, a hit kills you and you reload at your save with what you had there', () => {
     const alone: BreachState = { ...withOkafor(), withYou: [] }
-    const hit = resolveHits(alone, level, [{ by: 'headline', cause: { kind: 'headline' }, large: true }])
+    const hit = resolveHits(alone, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }])
     expect(hit.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
     const back = reload(hit.state, level)
     expect(back.reloads).toBe(1)

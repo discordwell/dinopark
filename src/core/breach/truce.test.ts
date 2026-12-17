@@ -9,6 +9,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { HOLDS } from '../data/breach.ts'
 import { packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
@@ -106,7 +107,7 @@ describe('R54: loud acts', () => {
     expect(statesOf(walked.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
-  test('the tick makes the noises: a shot, a sprint, a flare, a relay; R63: a station door is quiet', () => {
+  test('the tick makes the noises: a shot, a sprint, a flare, a relay coming on (R87: holding it is quiet); R63: a station door is quiet', () => {
     const b: BreachState = { ...corridorBreachState(level), player: at(9, 10, { yaw: -Math.PI / 2 }) }
     const act = (over: Partial<BreachState>): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: { ...b, ...over } })
     const kinds = (a: BreachAct, input = IDLE_INPUT): string[] => {
@@ -119,7 +120,8 @@ describe('R54: loud acts', () => {
     expect(kinds(act({}), { ...IDLE_INPUT, fire: true })).toEqual(['shot'])
     expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1, sprint: true })).toEqual(['sprint'])
     expect(kinds(act({}), { ...IDLE_INPUT, flare: true })).toEqual(['flare'])
-    expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual(['relay'])
+    expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual([])
+    expect(kinds(act({ player: at(12, 10), relayProgress: [HOLDS.relaySeconds - 1 / TICK_HZ] }), { ...IDLE_INPUT, use: true })).toEqual(['relay'])
     // R63: walking east from the station's doorstep into it makes no noise (a station door once woke packs 34 m off).
     const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
     const going = act({ player: { ...player, at: doorstep, yaw: -Math.PI / 2 } })
@@ -161,11 +163,15 @@ describe('R73: one act wakes one thing', () => {
     expect(byPack(next, 0)).toEqual(['warning', 'warning', 'warning'])
   })
 
-  test('the pack you hit comes at once, and no other wakes', () => {
+  test('the pack you hit wakes at once, and no other wakes; R81: it warns before it turns', () => {
     const target = spawnActors(both).find((a) => a.pack === packId(0))
-    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), shotHit: target?.id ?? null, noises: [noise('shot', 14, 10)] }, 1)
-    expect(byPack(r, 0)).toEqual(['hostile', 'hostile', 'hostile'])
+    const shot = { player: at(14, 10, { inside: cell(10, 10) }), shotHit: target?.id ?? null, noises: [noise('shot', 14, 10)] }
+    const r = run(both, shot, 1)
+    expect(byPack(r, 0)).toEqual(['warning', 'warning', 'warning'])
+    expect(r.attention[target?.id ?? 0]?.by).toBe('shot')
     expect(byPack(r, 1)).toEqual(['ignoring', 'ignoring', 'ignoring'])
+    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) - 2), 0)).toEqual(['warning', 'warning', 'warning'])
+    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2), 0)).toEqual(['hostile', 'hostile', 'hostile'])
   })
 })
 
@@ -206,10 +212,12 @@ describe('R72: the small ones never hunt you for noise', () => {
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
-  test('the companion still turns them on you', () => {
+  test('the companion still turns them on you (R81: those that had not seen its warning warn first)', () => {
     const r = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, 1)
-    expect(statesOf(r.attention).every((s) => s === 'hostile')).toBe(true)
+    expect(statesOf(r.attention).every((s) => s === 'warning')).toBe(true)
     expect(r.attention[0]?.by).toBe('companion')
+    const later = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2, (t) => (t === 0 ? {} : { companion: null }))
+    expect(statesOf(later.attention).every((s) => s === 'hostile')).toBe(true)
   })
 })
 

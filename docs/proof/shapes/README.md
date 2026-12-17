@@ -2,31 +2,31 @@
 
 Made by `pnpm proof:shapes 1` (tools/proof-shapes.ts). Both parks are built on seed 1 by the scripted builder from tools/shapes/plans.ts, then played with scripted inputs from the seed act through demo day, Series A, six days of operations and the IPO into the breach and on to the ending (the careful first-timer's standing orders and the breach bot of src/core/scripted). Each frame below is the built game (`dist/`, software WebGL in headless Chromium) opened at the saved state of that moment with `?state=`.
 
-Both parks hold the same animals behind the same fences (a stegosaurus behind wire, a dilophosaurus behind the electric fence, a triceratops behind wire), five viewing platforms (two, two and one), the same errand and the same seed act, so both raised the same money: $28M seed, $102.5M seriesA, $20M bridge (linear) and $28M seed, $102.5M seriesA, $20M bridge (sprawling). The linear park is section 4's linear park from docs/design/01-mechanics.md: one walk up from the gate and back with every exhibit beside it. The sprawling park spreads the same three pens to the north, the far south-west and the far east, joined by one loop round the map with a spoke to each platform and three stations.
+Both parks hold the same animals behind the same fences (a stegosaurus behind wire, a dilophosaurus behind the electric fence, a triceratops behind wire), five viewing platforms (two, two and one), the same errand and the same seed act, so both raised the same money: $28M seed, $102.5M seriesA, $19.577555950849998M seriesB, $20M bridge (linear) and $28M seed, $102.5M seriesA, $24.883972281250003M seriesB, $20M bridge (sprawling). The linear park is section 4's linear park from docs/design/01-mechanics.md: one walk up from the gate and back with every exhibit beside it. The sprawling park spreads the same three pens to the north, the far south-west and the far east, joined by one loop round the map with a spoke to each platform and three stations.
 
 ## What differs, read from the generated level
 
 | | Linear | Sprawling |
 |---|---|---|
-| Tour, walking distance in cells (section 4, step 9) | 34 | 63 |
-| Tour, cells stepped through | 34 | 63 |
-| Turns along the tour | 10 | 20 |
+| Tour, walking distance in cells (section 4, step 9) | 34 | 69 |
+| Tour, cells stepped through | 34 | 69 |
+| Turns along the tour | 10 | 22 |
 | Relays | 5 | 5 |
 | Stations | 2 | 3 |
 | Fodder packs | 4 | 4 |
-| Distinct cells the tour crosses | 32 | 62 |
+| Distinct cells the tour crosses | 32 | 52 |
 | Tour bounding box, cells | 15 x 9 | 25 x 9 |
 | Share of the site inside that box | 23% | 38% |
-| Share of the site on the tour or beside it | 15% | 28% |
+| Share of the site on the tour or beside it | 15% | 21% |
 | Farthest relay from the bunker door, cells | 11.4 | 15.3 |
 | Public cells (walk, viewing points) | 27 | 56 |
 | Public cells on the tour or beside it (R20) | 23 (85%) | 38 (68%) |
-| Generator estimate, minutes | 28.6 | 42 |
-| The scripted breach, game clock | 21.4 min, escape | 23.0 min, escape |
-| Beat `door` reached at | 22 s | 24 s |
-| Beat `firstRelay` reached at | 231 s | 209 s |
-| Beat `midRoute` reached at | 1068 s | 476 s |
-| Beat `strongpoint` reached at | 1265 s | 1354 s |
+| Generator estimate, minutes | 28.6 | 44.7 |
+| The scripted breach, game clock | 23.1 min, escape | 22.9 min, escape |
+| Beat `door` reached at | 21 s | 24 s |
+| Beat `firstRelay` reached at | 278 s | 223 s |
+| Beat `midRoute` reached at | 1163 s | 583 s |
+| Beat `strongpoint` reached at | 1348 s | 1357 s |
 
 The numbers come from `levelNumbers` in tools/shapes/numbers.ts; tools/shapes/shapes.test.ts fails if the two levels stop differing in them.
 
@@ -90,14 +90,14 @@ Sprawling:
   6 ..............................
   7 ..........ssss................
   8 ...fff....ssss........^^^^^...
-  9 ..fffff..+ssss1+++K......cccc.
- 10 ..fffff++2ssss#..::.$+++5cccc.
+  9 ..fffff..+ssss1++.K......cccc.
+ 10 ..fffff++2ssss#++::+$+++5cccc.
  11 ..fff####################cccc.
  12 ...ff#......fffff...+...#cccc.
  13 ...3##+.....ffffff..+...#f....
  14 ..ddd#$.......fff...+...#ff...
- 15 ..ddd4+++++++++f....+..f#fff..
- 16 ..ddd#..^^^^^^++++++$...#ff...
+ 15 ..ddd4.........f....+..f#fff..
+ 16 ..ddd#..^^^^^^^.....$+++#ff...
  17 .....####################::X..
  18 ..........VVLL................
  19 ..........VVLL................

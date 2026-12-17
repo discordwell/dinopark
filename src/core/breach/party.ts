@@ -15,6 +15,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { heldAt, sightMetres } from './sight.ts'
+import { refugeDark } from './power.ts'
 
 export const QUIET: CompanionClock = { seconds: 0, stage: 'quiet', breaks: 0 }
 
@@ -96,16 +97,31 @@ export function seenTogether(level: BreachLevel, actors: readonly Actor[], playe
 /**
  * R44, R55, R62: the clock one tick on. It runs while a member stands within `closeMetres` of you
  * above ground and a watcher sees the two of you, and runs back otherwise. Reaching `breakSeconds`
- * signals a break and starts it again from nothing.
+ * signals a break and starts it again from nothing. Round five, step 4 (a reading of the owner's
+ * "starts shadowing you and hissing a warning. Then you fucking die"): once it warns, it runs back
+ * only while no animal it warned sees you. The warned shadow you, so walking off the members is not
+ * enough: get out of their sight (a station, a tunnel, a wall, or crouched in the dark, where they see
+ * 9 m and shadow at 10) or the next time you stand with your detail it breaks.
  */
 export function tickClock(level: BreachLevel, b: BreachState, player: PlayerState, party: readonly PartyMember[], lit: boolean): { clock: CompanionClock; signal: CompanionSignal | null } {
   const above = player.inside === null && player.underground === null
   const running = above && party.some((p) => distance(p.at, player.at) <= COMPANION.closeMetres && seenTogether(level, b.actors, player, p.at, lit))
   const was = b.companion
-  const seconds = running ? was.seconds + TICK_SECONDS : Math.max(0, was.seconds - COMPANION.backRate * TICK_SECONDS)
+  const watched = above && !running && was.stage === 'warning' && warnedSees(level, b, player, lit)
+  const seconds = running ? was.seconds + TICK_SECONDS : watched ? was.seconds : Math.max(0, was.seconds - COMPANION.backRate * TICK_SECONDS)
   if (seconds >= COMPANION.breakSeconds - 1e-9) return { clock: { ...was, seconds: 0, stage: 'quiet', breaks: was.breaks + 1 }, signal: { stage: 'break', at: player.at } }
   const warning = seconds >= COMPANION.warnSeconds - 1e-9
   return { clock: { ...was, seconds, stage: warning ? 'warning' : 'quiet' }, signal: warning ? { stage: 'warning', at: player.at } : null }
+}
+
+/** Step 4: an animal the companion's warning turned sees you. */
+function warnedSees(level: BreachLevel, b: BreachState, player: PlayerState, lit: boolean): boolean {
+  const reach = sightMetres(player, lit)
+  const colliders = levelColliders(level)
+  return b.actors.some((a) => {
+    const att = b.attention[a.id]
+    return a.mode !== 'dead' && att?.state === 'warning' && att.by === 'companion' && distance(a.at, player.at) <= reach && lineOfSight(colliders, a.at, player.at)
+  })
 }
 
 /** The nearest point of a station's cell to `at`: where you stand at its door. */
@@ -132,7 +148,8 @@ export function waitOrCome(level: BreachLevel, b: BreachState, events: GameEvent
     const waiting = there ? b.waiting.map((w) => (w === there ? { ...w, members: [...w.members, ...b.withYou] } : w)) : [...b.waiting, { station, members: [...b.withYou] }]
     return { ...b, withYou: [], party: [], waiting }
   }
-  if (b.withYou.length > 0 || there === undefined || there.members.length === 0) return b
+  // R74: the detail waiting in a station with no power yet stays in it.
+  if (b.withYou.length > 0 || there === undefined || there.members.length === 0 || refugeDark(level, b.relaysOn, station)) return b
   const door = doorOf(level, station, player.at)
   const next = (b.trail.at(-1)?.seq ?? 0) + 1
   for (const member of there.members) events.push({ kind: 'memberJoined', member, station })

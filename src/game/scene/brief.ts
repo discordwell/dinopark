@@ -8,8 +8,8 @@
  */
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
-import { FAR_LIGHTS, NIGHT_LIGHTS } from '../../core/data/look.ts'
-import { blinkOn } from './points.ts'
+import { NIGHT_LIGHTS } from '../../core/data/look.ts'
+import { entityLights } from './night.ts'
 
 /** The broken bay's alarm lamp in the asset's own frame (src/assets/grounds/broken.ts), metres. */
 const ALARM_LAMP = new T.Vector3(3.72, 4.51, -0.25)
@@ -59,12 +59,12 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
           const r = NIGHT_LIGHTS.relayOn
           if (since < r.seconds) out.push({ what: 'relayOn', at: new T.Vector3(e.at.x, e.at.y + 2.5, e.at.z), power: r.power * (1 - since / r.seconds) ** 2 })
         }
-        // A dead relay's lantern lights its beacon's top, on when its far point is on.
-        if (e.asset === 'marker.relay' && e.clip === 'dead' && blinkOn('relayDead', time)) {
-          const l = NIGHT_LIGHTS.relayLantern
-          const [x, y, z] = FAR_LIGHTS.carried['marker.relay'].dead[0]
-          const at = new T.Vector3(e.at.x + x, e.at.y + y, e.at.z + z)
-          if (at.distanceTo(eye) < l.within) out.push({ what: 'relayLantern', at, power: l.power })
+        // A dead relay's lantern lights its beacon's top, on with the upper lens of its mark; the lens is where the posed beacon carries it.
+        const l = NIGHT_LIGHTS.relayLantern
+        if (e.asset === 'marker.relay' && e.clip === 'dead' && time % l.blinkSeconds < l.onShare * l.blinkSeconds) {
+          const [lens] = entityLights(e)
+          const at = lens ? new T.Vector3(lens[0], lens[1], lens[2]) : null
+          if (at && at.distanceTo(eye) < l.within) out.push({ what: 'relayLantern', at, power: l.power })
         }
       }
       first = false

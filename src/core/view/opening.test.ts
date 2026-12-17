@@ -12,7 +12,7 @@ import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
-import { OPENING_PLAN } from '../data/opening.ts'
+import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
@@ -71,7 +71,7 @@ describe('R41 the opening, beat by beat on screen', () => {
     // In sight: within the staged angle of straight ahead.
     const p = planPoint(level, { x: member!.at.x, z: member!.at.z })
     expect(Math.abs(Math.atan2(p.u, p.v - OPENING_PLAN.spawn.v))).toBeLessThanOrEqual(SET.inViewRadians + 1e-9)
-    expect(view.hud).toMatchObject({ detail: [], objective: '', prompt: null, crosshair: false, caption: null })
+    expect(view.hud).toMatchObject({ objective: '', prompt: null, crosshair: false, caption: null })
     expect(view.entities.filter((e) => e.key.startsWith('held:')).map((e) => e.asset)).toEqual(['fp.hands'])
     expect(view.rain).toBe(false)
     expect(line).toBe('')
@@ -153,10 +153,13 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(dot(facingDir, normalize(sub(bite, flat(largeAt))))).toBeGreaterThan(0.9)
   })
 
-  test('7, the map: it lies at the door; one instruction; picked up, it is held up to the eye', () => {
+  // Regression (2026-12-17, the first stranger's night, F5): the words showed while the map lay out of reach and the first E did nothing.
+  test('7, the map: it lies at the door; one instruction, once it is in reach; picked up, it is held up to the eye', () => {
     const lying = at((s) => s.act.breach.opening?.beat === 'map')
     expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
-    expect(lying.line).toBe('Press E to pick up the map.')
+    const reach = (s: (typeof run)[number]) => distance(s.act.breach.player.at, openingPoint(s.act.level, OPENING_PLAN.map)) <= OPENING.mapReachMetres
+    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(reach(s) ? 'Press E to pick up the map.' : '')
+    expect(run.some((x) => x.act.breach.opening?.beat === 'map' && x.line === 'Press E to pick up the map.')).toBe(true)
     const held = at((s) => s.act.breach.opening === null)
     expect(held.view.opening).toMatchObject({ beat: 'inHand', mapRaised: true })
     expect(keyed(held.view, 'held:map')?.asset).toBe('fp.map')

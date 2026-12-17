@@ -1,0 +1,231 @@
+/**
+ * R57, R79: every light of the night drawn by its kind, so a person can name it from one frame
+ * (docs/art/looks/brochure.md, "Finding the way at night"): a walk lamp one white point, the fence
+ * breathing red dashes, a dead relay two red lights stacked with the upper blinking, a live relay a
+ * white crossbar, a staffed station a pair of white panes, an empty one a short dim bar over its door
+ * from near only, the torn dome a split red arch, the visitor center white wings round a red centre,
+ * the strongpoint a white sweep seen from anywhere. The kit's `signalPrint` says each mark's
+ * rectangles; this draws them over the printed frame (print.ts `over`) at whole frame pixels, after
+ * the sight's blur, each mark whole or not at all by the scene's depth at its lens (the 1.6 m pull),
+ * the strongpoint's beam by each pixel so it shows above a roof. The reference is Astra's proof
+ * renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark.
+ */
+import * as T from 'three'
+import type { Light } from '../../assets/looks/brochure/index.ts'
+import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
+import { FAR_LIGHTS, HAND_LAMP, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import type { NightPrint } from './print.ts'
+
+/** A light that carries its kind. */
+export type Tagged = readonly [number, number, number, number, Signal]
+export const tagged = (l: Light): l is Light & Tagged => l[4] !== undefined
+
+/** R88: a hand-lamp behind a station's shutters (LampView `handlamp:`), at the shutters' centre; `phase` keeps two from walking in step. */
+export interface HandLamp {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly phase: number
+}
+
+/** R57: a cat's eye at the paving's edge (kerb.ts reflectorPoints). */
+export interface Reflector {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}
+
+/** R87: a relay held part way (FirstPersonView.holds), at the top of its box. */
+export interface Hold {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly share: number
+}
+
+export interface Marks {
+  /** Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and the hand-lamps behind shutters. */
+  set(lights: readonly Tagged[], camera: T.Camera, seconds: number, more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[] }): void
+  dispose(): void
+}
+
+export function createMarks(print: NightPrint): Marks {
+  const geometry = new T.BufferGeometry()
+  let capacity = 0
+  let position = new Float32Array(0)
+  let anchor = new Float32Array(0)
+  let tint = new Float32Array(0)
+  const grow = (vertices: number) => {
+    if (vertices <= capacity) return
+    capacity = Math.max(1024, vertices * 2)
+    // Kept: a frame may grow the buffers part way through.
+    const more = (old: Float32Array, size: number) => {
+      const next = new Float32Array(capacity * size)
+      next.set(old)
+      return next
+    }
+    position = more(position, 3)
+    anchor = more(anchor, 4)
+    tint = more(tint, 3)
+    geometry.setAttribute('position', new T.BufferAttribute(position, 3).setUsage(T.DynamicDrawUsage))
+    geometry.setAttribute('anchor', new T.BufferAttribute(anchor, 4).setUsage(T.DynamicDrawUsage))
+    geometry.setAttribute('tint', new T.BufferAttribute(tint, 3).setUsage(T.DynamicDrawUsage))
+  }
+  grow(1024)
+  const P = NIGHT_PRINT
+  const material = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    uniforms: { depth: { value: print.depth }, size: { value: print.viewport } },
+    vertexShader: `
+      attribute vec4 anchor;
+      attribute vec3 tint;
+      varying vec4 at;
+      varying vec3 light;
+      void main() {
+        at = anchor;
+        light = tint;
+        gl_Position = vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D depth;
+      uniform vec2 size;
+      varying vec4 at;
+      varying vec3 light;
+      void main() {
+        vec2 uv = at.w > .5 ? gl_FragCoord.xy / size : at.xy;
+        float d = texture2D(depth, uv).r;
+        float scene = ${(P.near * P.far).toFixed(4)} / (${P.far.toFixed(4)} - d * ${(P.far - P.near).toFixed(4)});
+        if (d < 1. && scene < at.z) discard;
+        const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 p = ivec2(gl_FragCoord.xy) % 4;
+        float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
+        gl_FragColor = vec4(floor(clamp(light, 0., 1.) * ${P.levels.toFixed(1)} + threshold) / ${P.levels.toFixed(1)}, 1.);
+      }`,
+  })
+  const mesh = new T.Mesh(geometry, material)
+  mesh.frustumCulled = false
+  mesh.name = 'light marks'
+  print.over.add(mesh)
+
+  const view = new T.Vector3()
+  const projected = new T.Vector3()
+  const white = FAR_LIGHTS.white
+  const red = P.signal
+  const warm = HAND_LAMP.tint
+  return {
+    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [] } = {}) {
+      camera.updateMatrixWorld()
+      const { x: w, y: h } = print.viewport
+      let n = 0
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | typeof REFLECTOR])[] = [
+        ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
+        ...handLamps.map((l) => [l.x + handLampOffset(seconds, l.phase), l.y, l.z, l] as const),
+        ...holds.map((h) => [h.x, h.y, h.z, h] as const),
+        // Only the cat's eyes within the eye light's return; the rest are not looked at.
+        ...reflectors.filter((r) => Math.abs(r.x - camera.position.x) < REFLECTORS.reach && Math.abs(r.z - camera.position.z) < REFLECTORS.reach).map((r) => [r.x, r.y, r.z, REFLECTOR] as const),
+      ]
+      for (const [x, y, z, kind] of all) {
+        view.set(x, y, z).applyMatrix4(camera.matrixWorldInverse)
+        if (view.z >= 0) continue
+        projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+        // Off the frame by more than the widest mark: nothing of it shows.
+        if (Math.abs(projected.x) > 1.3 || (kind !== 'rescue' && Math.abs(projected.y) > 1.3)) continue
+        const u = (projected.x + 1) / 2
+        const v = (projected.y + 1) / 2
+        const range = Math.hypot(x - camera.position.x, z - camera.position.z)
+        const sky = kind === 'rescue' ? 1 : 0
+        const draw =
+          typeof kind === 'string'
+            ? (strike: Strike) => signalPrint(kind, range, seconds, strike)
+            : 'reflector' in kind
+              ? (strike: Strike) => reflectorPrint(range, strike)
+              : 'share' in kind
+                ? (strike: Strike) => holdPrint(range, seconds, kind.share, strike)
+                : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
+        draw((dx, dy, width, height, value, isRed) => {
+          if (value <= 0) return
+          grow(n + 6)
+          const left = Math.floor(u * w + dx - (width - 1) / 2)
+          const bottom = Math.floor(v * h + dy - (height - 1) / 2)
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
+          for (const i of [0, 1, 3, 0, 3, 2]) {
+            position[n * 3] = (2 * (left + (i % 2) * width)) / w - 1
+            position[n * 3 + 1] = (2 * (bottom + (i >> 1) * height)) / h - 1
+            position[n * 3 + 2] = 0
+            anchor[n * 4] = u
+            anchor[n * 4 + 1] = v
+            anchor[n * 4 + 2] = -view.z - FAR_LIGHTS.pull
+            anchor[n * 4 + 3] = sky
+            tint[n * 3] = value * c[0]
+            tint[n * 3 + 1] = value * c[1]
+            tint[n * 3 + 2] = value * c[2]
+            n++
+          }
+        })
+      }
+      for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
+      geometry.setDrawRange(0, n)
+    },
+    dispose() {
+      mesh.removeFromParent()
+      geometry.dispose()
+      material.dispose()
+    },
+  }
+}
+
+type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
+
+/** Metres along the shutters, from their centre, that the hand-lamp has walked by `seconds`: across and back, never in step with another. */
+export function handLampOffset(seconds: number, phase: number): number {
+  const L = HAND_LAMP
+  const t = (2 * Math.PI * seconds) / L.sweepSeconds
+  return L.halfWidth * ((1 - L.wander) * Math.sin(t + phase) + L.wander * Math.sin(t * L.wanderRate + 2 * phase))
+}
+
+/**
+ * R88: the hand-lamp's light through the shutters' gaps, as the kit draws a mark: short warm dashes one
+ * above the other, more of them near, fading out at HAND_LAMP.reach, each flickering as the lamp swings.
+ */
+export function handLampPrint(metres: number, seconds: number, phase: number, strike: Strike): void {
+  const L = HAND_LAMP
+  if (metres > L.reach) return
+  const near = metres <= FAR_LIGHTS.sizes[0][0]
+  const fade = Math.min(1, (L.reach - metres) / (L.reach - L.full))
+  const gaps = near ? L.gapsNear : L.gapsFar
+  for (let k = 0; k < gaps; k++) {
+    const flicker = 1 - L.flicker * (0.5 + 0.5 * Math.sin(seconds * L.flickerHz + k * 2.1 + phase))
+    strike(0, (k - (gaps - 1) / 2) * 2, near ? 2 : 1, 1, L.value * fade * flicker, false)
+  }
+}
+
+/**
+ * R87: a relay's hold as a stack of pips over its box, lit from the bottom as the share fills, the one
+ * filling blinking, the rest dim so the stack's height says how far there is to go; read from a step back.
+ */
+export function holdPrint(metres: number, seconds: number, share: number, strike: Strike): void {
+  const R = RELAY_LOOK
+  if (metres > R.pipsReach) return
+  const near = metres <= FAR_LIGHTS.sizes[0][0]
+  const size = near ? 2 : 1
+  const gap = near ? R.pipGapNear : R.pipGapFar
+  const filled = share * R.pips
+  const blink = Math.floor(seconds * R.blinkHz * 2) % 2 === 0
+  for (let k = 0; k < R.pips; k++) {
+    const value = k + 1 <= filled ? 1 : k < filled && blink ? 1 : R.pipUnlit
+    strike(0, k * gap, size, size, value, false)
+  }
+}
+
+const REFLECTOR = { reflector: true } as const
+
+/** R57: a cat's eye returning the eye's light: one frame pixel (two across within `full`), full to REFLECTORS.full metres, gone by its reach. */
+export function reflectorPrint(metres: number, strike: Strike): void {
+  const R = REFLECTORS
+  if (metres >= R.reach) return
+  const t = Math.min(1, Math.max(0, (R.reach - metres) / (R.reach - R.full)))
+  strike(0, 0, metres <= R.full ? 2 : 1, 1, R.value * t * t * (3 - 2 * t), false)
+}

@@ -19,6 +19,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { feedingSpot, spawnActors } from './animals/spawn.ts'
 import { IGNORING, shadowSpot } from './animals/step.ts'
 import { tickClock } from './party.ts'
+import { HUNTER_SIGHT } from '../data/animals.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -114,11 +115,12 @@ describe('R44, R55: the companion clock', () => {
     for (const { x } of compies(later.act)) expect(Math.abs(distance(x.at, later.act.breach.player.at) - COMPANION.shadowMetres)).toBeLessThan(1)
   })
 
-  test('moving away from the member runs the clock back, and the pack goes back to its food', () => {
+  test('moving away from the member out of the warned pack\'s sight runs the clock back, and the pack goes back to its food', () => {
     const warned = play(closeAct(), COMPANION.warnSeconds + 1).act
     expect(warned.breach.companion.stage).toBe('warning')
-    // Walk west, away from Okafor? He follows, but stays followMetres back: the clock runs back.
-    const west: FirstPersonInput = { ...IDLE_INPUT, moveZ: -1 }
+    // Crouch west in the dark, away from Okafor: he follows, but stays followMetres back, and the pack,
+    // shadowing at 10 m, no longer sees you (step 4): the clock runs back.
+    const west: FirstPersonInput = { ...IDLE_INPUT, moveZ: -1, crouch: true }
     const apart = play(warned, 4, () => west).act
     expect(apart.breach.companion.stage).toBe('quiet')
     expect(apart.breach.companion.seconds).toBeLessThan(COMPANION.warnSeconds)
@@ -149,6 +151,35 @@ describe('R44, R55: the companion clock', () => {
   })
 })
 
+describe('round five, step 4: once it warns, only getting out of their sight runs the clock back', () => {
+  const warned = () => play(closeAct(), COMPANION.warnSeconds + 0.5).act
+
+  test('walking off the members is not enough while the warned shadow you: the clock holds', () => {
+    const w = warned()
+    expect(w.breach.companion.stage).toBe('warning')
+    const walked = play(w, 3, () => east).act
+    expect(walked.breach.companion.seconds).toBeGreaterThanOrEqual(w.breach.companion.seconds - 1e-9)
+    expect(walked.breach.companion.stage).toBe('warning')
+  })
+
+  test('so the next time you stand with your detail it breaks', () => {
+    const walked = play(warned(), 3, () => east).act
+    const stood = play(walked, COMPANION.breakSeconds - COMPANION.warnSeconds)
+    expect(stood.act.breach.companion.breaks).toBe(1)
+  })
+
+  test('out of the warned animals\' sight it runs back as before', () => {
+    const w = warned()
+    const gone = { ...w, breach: { ...w.breach, actors: w.breach.actors.map((a) => ({ ...a, at: { x: a.at.x + 200, z: a.at.z } })) } }
+    const walked = play(gone, 1, () => east).act
+    expect(walked.breach.companion.seconds).toBeLessThan(w.breach.companion.seconds - 0.5)
+  })
+
+  test('crouched in the dark you are out of their sight at the distance they shadow you', () => {
+    expect(HUNTER_SIGHT.darkMetres * HUNTER_SIGHT.crouchShare).toBeLessThan(COMPANION.shadowMetres)
+  })
+})
+
 describe('R77: the first break is lived through', () => {
   const twoWithYou = () => {
     const act = closeAct()
@@ -173,7 +204,18 @@ describe('R77: the first break is lived through', () => {
     // The compies still alive are on the body, not on you.
     const fall = after.act.breach.companion.fallOn
     expect(fall?.at).toBeDefined()
+    // Asked by look: the fall-on names who lies there, and the animals eating raise no alarm (R81:
+    // the packs' chitter belongs to a pack that has turned).
+    expect(fall?.member).toBe(memberId(0))
     for (const { x } of compies(after.act)) if (x.mode !== 'dead' && fall) expect(distance(x.at, fall.at)).toBeLessThan(3)
+  })
+
+  test('the animals on the body raise no alarm while they eat (asked by look; R81: the chitter is a turning pack\'s)', () => {
+    let a = play(twoWithYou(), COMPANION.breakSeconds + 0.1).act
+    for (let i = 0; i < 10 * TICK_HZ && !(a.breach.companion.fallOn ?? null); i++) a = play(a, 1 / TICK_HZ).act
+    expect(a.breach.companion.fallOn?.actors.length).toBeGreaterThan(0)
+    const eating = play(a, COMPANION.fallOnSeconds - 0.2)
+    expect(eating.events.filter((e) => e.kind === 'packAlerted')).toEqual([])
   })
 
   test('when the moment is over they come for you, and nobody steps in again', () => {

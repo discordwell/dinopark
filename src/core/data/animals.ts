@@ -99,6 +99,34 @@ export const TRUCE = {
   wakeWarnSeconds: 4,
   /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
   blunderMetres: 6,
+  /**
+   * R81 (2026-12-17): nothing kills you without having warned you. Every animal shows its warning (the
+   * pose, the hiss, the eyes) for at least this many seconds before it turns hostile, whatever turned
+   * it: its sight, a loud act, a shot, the companion's break, or you on its ground. Only the dome-breaker
+   * (the headline's strike, heard coming by its call) is exempt.
+   */
+  warnBeforeAttackSeconds: 3,
+  /**
+   * R81: a large animal you blunder up to (within `blunderMetres` on its ground, or into a held one's
+   * pen) warns first; still there when the warning is done, it is hostile this long and attacks.
+   */
+  groundHostileSeconds: 10,
+} as const
+
+/**
+ * R87 (2026-12-17): a relay is loud when it comes on, not while you hold it. The packs that hear it (of
+ * the hunters within `TRUCE.noise.relay.cells`: every pack feeding at the relay, and the nearest other
+ * group, R73) go to `warning` and come to the relay, to the noise and not to you (mode `search`): they
+ * walk there and search round it `circleMetres` out for "about twenty seconds" (`seconds`; the timer
+ * also gives the walk there `travelSlack` times its straight line), then go back to their food. One
+ * that sees you finds you by its own sight clock (R59), its warning first (R81).
+ */
+export const RELAY_SEARCH = {
+  seconds: 20,
+  circleMetres: 4,
+  travelSlack: 1.5,
+  /** How fast a searching pack goes round the relay, degrees a second. */
+  turnDegreesPerSecond: 24,
 } as const
 
 /**

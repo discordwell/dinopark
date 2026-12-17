@@ -5,6 +5,7 @@
 import type { GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { TRUCE } from '../data/animals.ts'
 import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { ordersToCommand } from '../ops/orders.ts'
@@ -262,6 +263,12 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
           const who = event.hit.takenBy === 'player' ? 'player' : 'member'
           const by = event.by === 'headline' ? 'headline' : `${state.breach.actors[event.by]?.kind ?? '?'}:${state.breach.attention[event.by]?.by ?? 'none'}`
           tally(`death:${who}:${by}`)
+          // R81: did the animal that killed you show its warning for the time first? (The headline is
+          // the exception: its call is heard before its strike.)
+          if (who === 'player') {
+            const warned = event.by === 'headline' ? null : (state.breach.attention[event.by]?.warned ?? 0)
+            tally(warned === null ? 'deathWarned:headline' : warned >= TRUCE.warnBeforeAttackSeconds - 1 / TICK_HZ ? 'deathWarned:yes' : 'deathWarned:no')
+          }
         }
         if (event.kind !== 'hit' || event.by === 'headline' || state.breach.attention[event.by]?.by !== 'companion') continue
         tally(event.hit.takenBy === 'player' ? 'companionPlayerDeath' : event.hit.died ? 'companionMemberDeath' : 'companionMemberHit')
