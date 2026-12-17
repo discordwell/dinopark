@@ -122,7 +122,7 @@ export async function playByHand(page: Page, log: HandLog, shot: (what: string) 
     if (v.screen !== 'console') throw new Error(`the console is not up: ${v.screen}`)
     if (s.ops.alarms.some((a) => a.state.phase === 'loose')) {
       // A console button queues its command for the next tick (one per tick), as the loop would run it.
-      await button(page, 'Dispatch from')
+      await button(page, 'Send team')
       await step(page, 1 / TICK_HZ)
       if (dispatched++ === 0) await shot('hand-dispatch')
       continue

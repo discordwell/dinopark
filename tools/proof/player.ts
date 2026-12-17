@@ -18,6 +18,7 @@ import type { StandingOrders } from '../../src/contract/operations.ts'
 import { cellCentreWorld, memberId } from '../../src/core/ids.ts'
 import { findPath, type NavGrid } from '../../src/core/geom/nav.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { SPECIES } from '../../src/core/data/species.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
 import { describeRefusal } from '../../src/core/park/commands.ts'
 import { levelNav } from '../../src/level/geometry.ts'
@@ -40,6 +41,14 @@ export const DAY_STEP = 1
 export const BREACH_STEP = 0.5
 /** The proof's breach player fires at fodder this close, and walks on past fodder farther off. */
 const ENGAGE_METRES = 20
+/** How near a loose large animal may come, in cells, before the player backs away from it with no flare. */
+const LARGE_BACK_OFF_CELLS = 2.5
+
+/** A large animal (not fodder) out of its pen and not drawn off by a flare. */
+const isLooseLarge = (level: BreachAct['level'], a: BreachAct['breach']['actors'][number]): boolean =>
+  a.pack === null && a.mode !== 'dead' && a.mode !== 'lured' && a.kind in SPECIES &&
+  SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large' &&
+  level.animals.some((x) => x.pen === a.pen && x.state === 'loose')
 
 const wrap = (state: GameState, command: BuilderCommand): GameInput => {
   if (state.act === 'seed') return { act: 'seed', input: { kind: 'command', command } }
@@ -197,6 +206,14 @@ function breachBot(start: BreachAct): BreachBot {
       // stegosaurus beside the path swings on every pass, and every reload walks into it again.
       const attacking = b.actors.some((a) => (a.mode === 'swing' || a.mode === 'charge') && distance(me, a.at) < 1.5 * level.cellWorldMetres)
       if (attacking && b.flares > 0) return hold({ ...IDLE_INPUT, flare: true }, TICK, 'flare')
+      // With no flare left, a loose large animal close by is backed away from until it wanders off
+      // (found in play: after the one flare, every reload walked into the same stegosaurus's swing).
+      const large = b.flares === 0 ? b.actors.find((a) => isLooseLarge(level, a) && distance(me, a.at) < LARGE_BACK_OFF_CELLS * level.cellWorldMetres) : undefined
+      if (large && b.player.inside === null) {
+        const away = wrapAngle(yawTo(me, large.at) + Math.PI - yaw)
+        pathFor = -1
+        return hold({ ...IDLE_INPUT, yawDelta: away, moveZ: 1 }, BREACH_STEP, 'back off')
+      }
       // Fodder coming for us: run for a station close by, or face the nearest and fire.
       const threats = b.actors
         .filter((a) => a.rounds > 0 && ['alert', 'stalk', 'crouch', 'leap'].includes(a.mode))
