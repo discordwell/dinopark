@@ -1,3 +1,4 @@
+import { highVoltage, pilot } from '../power.ts'
 import { define, Cut, gold, ink, switchPose, paper, red, sea, tile, stripe } from '../kit.ts'
 
 export default define('relay.box', (press) => {
@@ -79,10 +80,7 @@ function breaker(m: Cut) {
   }
   for (const z of [.125, -.437]) {
     m.at([z > 0 ? -.412 : 0, 1.32, z], 0, () => {
-      m.tri(black, [-.22, -.16, 0], [.22, -.16, 0], [0, .27, 0])
-      m.tri(red, [-.175, -.135, .002], [.175, -.135, .002], [0, .2, .002])
-      m.quad(paper, [-.059, -.02, .004], [.016, -.02, .004], [.046, .091, .004], [-.025, .091, .004])
-      m.tri(paper, [-.025, -.128, .004], [.069, .013, .004], [-.028, .013, .004])
+      highVoltage(m)
     }, z > 0 ? 1 : [-2, 2, -1])
   }
   // Horn and spreading sound under the lightning warning. No lettering.
@@ -110,9 +108,7 @@ function breaker(m: Cut) {
     a.surface = tile.enamelRed
     a.box(red, .164, y, .354, .84, .182, .185)
     for (const x of [-.193, -.14, .467, .52]) a.panel(ink, x, y, .448, .028, .181)
-    if (on) a.surface = tile.lit
-    else a.surface = tile.enamel
-    a.post(on ? paper : black, 0, 2.078, -.075, .248, .244, .21, 6)
+    a.at([0, 2.078, -.075], 0, () => pilot(a, on))
     return a
   }, { root, cast: false })
 }
