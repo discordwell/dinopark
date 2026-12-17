@@ -329,6 +329,18 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
 }
 
 /**
+ * The cell a building's doorway opens onto: the one side of its door cell the rules' geometry leaves
+ * unwalled (src/level/geometry.ts walls every other side as `${kind}:wall:${neighbour}`).
+ */
+function doorwayOf(level: BreachLevel, kind: string, door: SiteCell): SiteCell {
+  const walled = new Set(level.geometry.colliders.filter((c) => c.id.startsWith(`${kind}:wall:`)).map((c) => c.id.slice(`${kind}:wall:`.length)))
+  const x = cellX(door)
+  const y = cellY(door)
+  const sides = ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const).map(([dx, dy]) => cellAt(x + dx, y + dy))
+  return sides.find((n): n is SiteCell => n !== null && !walled.has(String(n))) ?? door
+}
+
+/**
  * Ground tiles by cell kind and terrain, fences of held pens with their gates, broken fences of
  * loose pens, buildings, stations with the regulation sign, glass tunnels, keeper hatches, trees in
  * forest cells, walk lamps, viewing points with exhibit signs. Things that change in the breach
@@ -371,7 +383,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R39: the command centers you did not sit in stand closed and dark, their front toward their door (a refuge that saves).
   for (const c of level.closedCenters ?? []) {
     const centre = cellsCentre(buildingCells('bunker', c.corner), m)
-    const door = centreOf(c.door, m)
+    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
     building(`building:closed:${c.corner}`, 'building.bunker', buildingCells('bunker', c.corner), { clip: 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) })
   }
 
