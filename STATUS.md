@@ -1,28 +1,30 @@
 # Status
 
-Updated 2026-12-17T07:45Z by the coordinator.
+Updated 2026-12-17T08:28Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `7cd731b`**, published 2026-12-17T07:43Z. `/version.txt` there shows what is live.
+**https://dinopark.discordwell.com serves `main` at `dc4dd1f`**, published 2026-12-17T08:26Z. `/version.txt` there shows what is live.
 
 **What is in the game on the site now, from your notes:**
 
+- **Your opening scene.** When the IPO card's button is clicked the game cuts to first person inside the command center's dome, with the mouse already held and no "click to start". A second later the claw tears through the dome and lifts the man at the console. The tunnel is behind you; a raptor drops in and chases; standing still gets you caught, and that only restarts at the grab. You shut the door on it (hold E), you are outside at the command center's place in your park, your view is turned to a large animal taking a small one, and you pick up the map. About 14 seconds. **It is rough**: the dome's inside, the claw, the tunnel, the door and the map are plain stand-ins until Astra's set for them lands (being drawn now), and the map is still the old diagram. `pnpm check:opening` plays it with real keys on the built page.
 - **No body and no hint before the break.** The demo walk, the pen walks and the test-ride walk are gone. Inspecting a pen and booking the test ride are buttons that answer with one line. No text before the break gives the second half away or names a member of the detail; `pnpm check:first-half` reads every visible line on the built page and fails if one does.
 - **The seed starts built.** The visitor center and the lab stand when the game opens; your first choice is the first animal.
 - **Far fewer words, one voice.** One advisor from the lab says the one instruction and reacts. Words on screen at 1440x900: the seed screen 252 to 21, Series A 280 to 29, the console 110 to 24, the demo card 37 to 12, the IPO card 101 to 24. Your "clone dinosaurs" line plays the first time you open the animals.
 - **The builder is a fixed isometric picture**: orthographic, 45 degrees round and 30 up, no perspective at any zoom, guests walking the walk on open days, cream panels in the look's colours. It plays on a phone held sideways.
 - **The look is picked: C, "brochure"**, by a blind panel of five (all five first), and I agree. All three candidates, the pick's second pass and its small park are at **https://dinopark.discordwell.com/looks/** (the game does not link to it). Tell me if you would have picked another.
-- **The new art that is in:** the visitor center, the lab, the command center (with a dome), the security station, the viewing platform, the feeding deck, the strongpoint and helicopter, all three fences with the gate and moat, the broken bay, the guest rail, the glass tunnel, the keeper hatch, the relay box, the signs, the lamp, guests, the tyrannosaur, ground, paths and trees. Each is one thing in two forms: bright by day, the same thing gone wrong at night. Proof pages with every one in both forms: `/look-brochure.html?view=pair`, `/look-buildings.html?view=set-pair`, `/look-pens.html?view=set-pair`.
+- **The new art that is in:** every animal (tyrannosaur, velociraptor, dilophosaurus, compy, stegosaurus, triceratops, gallimimus, and a diplodocus that is drawn but not yet in the game's species list), the six of the security detail as six different people, keepers, guests, the visitor center, the lab, the command center (with a dome), the security station, the viewing platform, the feeding deck, the strongpoint and helicopter, all three fences with the gate and moat, the broken bay, the guest rail, the glass tunnel, the keeper hatch, the relay box, the signs, the lamp, ground, paths and trees. Each is one thing in two forms: bright by day, the same thing gone wrong at night. Proof pages with each in both forms: `/look-brochure.html?view=pair`, `/look-buildings.html?view=set-pair`, `/look-pens.html?view=set-pair`, `/look-pack.html?view=set-pair`, `/look-herd.html?view=set-pair`.
 - **The breach is drawn as the look's night**: 320x180 with hard pixels, dithered, black beyond the lamps, red the one colour left, a soft loss of focus with distance. It is also several times cheaper to draw (44 to 173 ms a frame against 269 to 816 ms, on this machine without a graphics card).
 
 **What you will still see that is wrong, and what is being done:**
 
-- The other six animals, the security detail, the river, ridges, the service road and small props are still the retired art. Astra is making the animals and the detail now.
+- The river, ridges, forest floor, the service road, small props and the first-person hands and rifle are still the retired art. Astra is on them.
+- In the builder the pens are still drawn as plain sand rectangles with a line for a fence, not the look's fence bays and paddock, and the animals are small at the default zoom. Builder lane, this round.
 - The builder's first frame is too far out: the visitor center and lab are small at the left edge. Being fixed first by the builder lane.
 - The night is too dark to find your way by eye away from lamps (hold M for the map). Being fixed: lights will show as points at a distance, and the walk's edge will read near you (R57, my ruling).
 - The breach still has its old panels and a long help sentence. Being cut to almost nothing.
-- The breach still opens in the old bunker with the detail beside you and a rifle. Your opening scene exists in the rules and is being drawn (below); the truce and the sneaking are being written.
+- After the opening you still have a rifle from the start and animals hunt as before. The truce and the sneaking are being written.
 
 ## Your playtest: what is still to come
 
@@ -30,13 +32,13 @@ What I decided from your notes is in [`docs/design/03-rulings-from-the-owner.md`
 
 | What | Where it is |
 |---|---|
-| **The opening scene**, your seven beats (the claw through the dome, the tunnel, the raptor, the door, the turned view, the map) | In the rules: about 13 seconds from the cut to the map, a death restarts at the grab. An agent is drawing it and proving it with real keys on the built page; it reaches the site with its screens |
+| **The opening scene's own set** (the dome's inside, the claw, the tunnel, the door, the map, your hands) | Astra is drawing it; then the look lane lights the scene |
 | **The sneaking breach**: the truce, the companion who breaks it, unarmed and slow at first | Rules being written by the gameplay lane (R53 to R55) |
 | **The map** as a picture of your park, the circle that closes in on you, blue ink | Planned with the look lane (R42, R56) |
 | **Command centers and the purple glow** | Builder lane, this round: the glow on the one you occupy. Choosing among several comes after |
 | **"Underwhelmed? That's apex predators for you."** | Builder lane, this round: the first large predator's arrival gets its beat and the line |
-| **The diplodocus** your third line names | Astra is drawing it; it then needs its place in the species table before the line switches on (R50) |
-| **The rest of the art** | Animals and the detail now; then river, ridges, roads and props; then the opening's own set (the dome's inside, the tunnel, the door, the claw, the map) |
+| **The diplodocus** your third line names | Drawn. The gameplay lane is adding it to the species table; the line switches on when it exists (R50) |
+| **The rest of the art** | River, ridges, roads and props now; then effects and map markers |
 | The frame, the mechanics and the ledger brought into line with your notes | After the above; the first-half rules are already marked |
 
 ## My readings of your notes that you might want to change
@@ -58,7 +60,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 526 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 598 tests pass. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.
@@ -68,7 +70,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ```
 pnpm install
 pnpm build              # typecheck and build to dist/ (works from any subpath)
-pnpm test               # vitest: 526 pass
+pnpm test               # vitest: 598 pass
 pnpm dev                # the game at /
 pnpm play:node [persona] [seed]   # a whole run in Node, printed as a log
 pnpm play:headless      # a whole run in a headless browser, shots in shots/play/ (half an hour without a GPU)
