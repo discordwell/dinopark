@@ -90,6 +90,8 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     // R55: the party is with you where you come back; the clock starts again (its breaks stand).
     ...gather(snapshot.withYou.filter(alive), snapshot.player, state.trail),
     companion: { ...state.companion, seconds: 0, stage: 'quiet' },
+    // R56: the notes are what you know; the map comes back down.
+    map: state.map === null ? null : { ...state.map, raisedSeconds: 0, circle: null },
     // R30: a restart at the door gives you the door's grace again.
     doorSince: station === 'door' ? state.tick : null,
   }

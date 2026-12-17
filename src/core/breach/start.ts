@@ -38,5 +38,5 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
     attention: spawnActors(level).map(() => IGNORING),
     activeFlares: [],
   }
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET }
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET, map: null }
 }

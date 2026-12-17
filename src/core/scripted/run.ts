@@ -247,6 +247,14 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
         tally(event.hit.takenBy === 'player' ? 'companionPlayerDeath' : event.hit.died ? 'companionMemberDeath' : 'companionMemberHit')
       }
     }
+    // R42, R56: time with the map up, the circle shown, and the notes in blue ink.
+    if (state.act === 'breach' && next.state.act === 'breach') {
+      const was = state.breach.map
+      const now = next.state.breach.map
+      if (now !== null && now.raisedSeconds > 0) tally('mapUpTick')
+      if (now?.circle && !was?.circle) tally('mapCircle')
+      for (const note of (now?.notes ?? []).slice(was?.notes.length ?? 0)) tally(`mapNote:${note.kind}`)
+    }
     // R53: time in the breach proper before the first station's rifle.
     if (state.act === 'breach' && state.breach.opening === null && !state.breach.armed) tally('unarmedTick')
     if (state.act === 'breach' && next.state.act === 'breach') {

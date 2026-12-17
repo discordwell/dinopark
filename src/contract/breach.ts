@@ -31,6 +31,8 @@ export interface FirstPersonInput {
   readonly flare: boolean
   /** At the strongpoint, when offered (r92). */
   readonly choose: 'contain' | 'escape' | null
+  /** Held: the map up in your hand (R42, R56). Absent is down. */
+  readonly map?: boolean
 }
 
 export const IDLE_INPUT: FirstPersonInput = {
@@ -245,6 +247,36 @@ export interface BreachState extends BreachSnapshot {
   readonly trail: readonly TrailPoint[]
   /** R44, R55: the companion clock. */
   readonly companion: CompanionClock
+  /** R42, R56: the map, from the moment you pick it up; null before. */
+  readonly map: MapState | null
+}
+
+/**
+ * R42, R56: the map in your hand, a picture of the builder's view of your park. Held up without a
+ * break for `MAP.circleAfterSeconds`, a circle appears and closes in on where you are. What differs
+ * from the park as built is written on it in blue ink as you first come within sight of it.
+ */
+export interface MapState {
+  /** Seconds held up without a break; 0 while it is down. */
+  readonly raisedSeconds: number
+  /** The circle on the map, world metres, once it shows: centred where you stand, closing from `MAP.circleStartMetres` to `MAP.circleEndMetres`. */
+  readonly circle: { readonly at: Vec2; readonly radiusMetres: number } | null
+  /** The blue ink, oldest first. */
+  readonly notes: readonly MapNote[]
+}
+
+/**
+ * R56: what a note says. `fenceDown`: a loose animal's pen; `relayDead`: a relay still off;
+ * `relayRestored`: a relay you turned on; `body`: where a member died; `brokenIn`: the command
+ * center and, when its hatchery's packs are out, the lab; `wreck`: the viewing point of an
+ * operations incident.
+ */
+export type MapNoteKind = 'fenceDown' | 'relayDead' | 'relayRestored' | 'body' | 'brokenIn' | 'wreck'
+
+export interface MapNote {
+  readonly kind: MapNoteKind
+  readonly at: SiteCell
+  readonly tick: Tick
 }
 
 /** R55: a member of the detail with you, where they stand and which trail point they walk to next. */

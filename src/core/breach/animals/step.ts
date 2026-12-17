@@ -100,17 +100,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       attention[a.id] = was.state === 'hostile' ? { ...was, seconds: Math.max(was.seconds, seconds) } : { state: 'hostile', seconds, by }
     }
   }
-  for (const noise of input.noises) {
-    provoke(noise.at, noise.cells, TRUCE.noise[noise.kind].seconds, noise.kind)
-    // R19: a relay's hold also brings every hunting pack within 6 cells.
-    if (noise.kind === 'relay') {
-      for (const pack of level.packs) {
-        if (pack.behaviour !== 'hunting') continue
-        const near = input.actors.find((a) => a.pack === pack.id && a.mode !== 'dead' && distance(a.at, noise.at) / m <= TRUCE.relayHuntingCells + EPSILON)
-        if (near) provoke(near.at, 0, TRUCE.noise.relay.seconds, 'relay')
-      }
-    }
-  }
+  for (const noise of input.noises) provoke(noise.at, noise.cells, TRUCE.noise[noise.kind].seconds, noise.kind)
   const signal = input.companion
   if (signal?.stage === 'break') provoke(signal.at, COMPANION.breakCells, COMPANION.hostileSeconds, 'companion')
   if (signal?.stage === 'warning') {

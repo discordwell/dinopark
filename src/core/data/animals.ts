@@ -73,20 +73,21 @@ export const HEADLINE = {
 /**
  * R43, R54: the truce. A loud act makes every animal within `cells` of it (straight line, cell
  * centres, through walls: it is heard) hostile for `seconds`; a pack goes as one. With no new cause
- * in that time it goes back to ignoring you. A relay's hold wakes what R19 woke: the packs waiting at
- * that relay (within half a cell of it) and every hunting pack within `relayHuntingCells`. (A first
- * reading carried it 6 cells to everything, which woke the packs of every relay near by and left a
- * first-timer out of rounds among them on every reload: twist-aware seed 58 never ended.)
+ * in that time it goes back to ignoring you. A relay's hold carries 6 cells, as far as R19's wake
+ * of hunting packs, so it wakes the packs of the relays near by too. (Tried: only its own packs and
+ * hunting packs within 6 cells, as R19 read. The packs then sleep until you are among them, and the
+ * careful persona, opening fire on them from range with its poor aim, ran dry and never finished
+ * 3 to 5 of 116 breaches; with 6 cells they come to you at the relay a pack at a time.) A shot
+ * carries 3 cells, as far as fodder noticed a shot before the truce (table 3.7).
  */
 export const TRUCE = {
   noise: {
-    shot: { cells: 4, seconds: 30 },
+    shot: { cells: 3, seconds: 30 },
     sprint: { cells: 1.5, seconds: 20 },
     flare: { cells: 3, seconds: 30 },
-    relay: { cells: 0.5, seconds: 45 },
+    relay: { cells: 6, seconds: 45 },
     door: { cells: 1.5, seconds: 20 },
   },
-  relayHuntingCells: 6,
   /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
   blunderMetres: 6,
 } as const

@@ -77,6 +77,22 @@ export const COMPANION = {
   trailPoints: 96,
 } as const
 
+/**
+ * R42, R56: the map. Held up without a break for `circleAfterSeconds`, a circle `circleStartMetres`
+ * across shows round you and closes to `circleEndMetres` over `circleCloseSeconds`. A note is made
+ * the first time a changed place is within sight: within `noteCells` of its cell centre with nothing
+ * that blocks sight between, or within `besideCells` of it whatever stands between (you see a
+ * building you stand beside, though its own walls hide its centre).
+ */
+export const MAP = {
+  circleAfterSeconds: 3,
+  circleCloseSeconds: 2,
+  circleStartMetres: 120,
+  circleEndMetres: 24,
+  noteCells: 2,
+  besideCells: 1,
+} as const
+
 /** r80, R53: you walk slower than every animal that hunts (the slowest, the T. rex, runs 5 m/s). */
 export const PLAYER = {
   walk: 3,

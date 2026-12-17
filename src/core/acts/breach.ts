@@ -15,6 +15,7 @@ import { playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock } from '../breach/party.ts'
+import { pickUpMap, stepMap } from '../breach/map.ts'
 import { AMMO, DOOR, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
 import { FLARE, TRUCE } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -140,6 +141,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push({ kind: 'reloaded', at: back.save.at })
     return { ok: true, state: { ...act, breach: back }, events }
   }
+  const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   b = hit.state
 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
@@ -147,7 +149,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (entered !== null) b = enterStation(level, b, entered, events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
+  const onBefore = b.relaysOn
   b = holdRelay(b, relay, events)
+
+  // ---- R42, R56: the map up or down, and the blue ink
+  const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
+  b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies) }
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -197,7 +204,7 @@ const allOn = (relaysOn: readonly boolean[]): boolean => relaysOn.every(Boolean)
 function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   events.push({ kind: 'rollCall', lines: level.rollCall })
   const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, sprintLeft: b.player.sprintLeft }
-  const sneak: BreachState = { ...b, player, phase: 'crossing', opening: null, doorSince: b.tick }
+  const sneak: BreachState = { ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick) }
   return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) } }
 }
 

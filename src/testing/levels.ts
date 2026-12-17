@@ -137,5 +137,5 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
   const behind = { x: snapshot.player.at.x + Math.sin(snapshot.player.yaw) * COMPANION.followMetres, z: snapshot.player.at.z + Math.cos(snapshot.player.yaw) * COMPANION.followMetres }
   const trail = [{ seq: 1, at: behind }, { seq: 2, at: snapshot.player.at }]
   const party = [{ member: memberId(0), at: behind, facing: snapshot.player.yaw, next: 2 }]
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party, trail, companion: QUIET }
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party, trail, companion: QUIET, map: { raisedSeconds: 0, circle: null, notes: [] } }
 }

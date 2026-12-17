@@ -9,7 +9,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { REACH } from '../data/animals.ts'
+import { REACH, TRUCE } from '../data/animals.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, type BreachProfile } from '../data/bot.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
@@ -412,9 +412,17 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
 
 const packCell = (level: BreachLevel, actor: Actor): SiteCell | null => (actor.pack === null ? null : (level.packs.find((p) => p.id === actor.pack)?.cell ?? null))
 
-/** Rounds still needed to clear the packs feeding at a cell (r81). */
+/**
+ * Rounds still needed to clear the packs feeding at a cell (r81), and (R54) every other pack a shot
+ * there would wake: opening a relay's packs from range is loud, and the packs of a relay beside it
+ * come too.
+ */
 function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
-  return b.actors.filter((a) => a.mode !== 'dead' && a.rounds > 0 && packCell(level, a) === cell).reduce((sum, a) => sum + a.rounds, 0)
+  const at = cellCentreWorld(cell, level.cellWorldMetres)
+  const heard = (TRUCE.noise.shot.cells + BOT.openFireCells) * level.cellWorldMetres
+  return b.actors
+    .filter((a) => a.mode !== 'dead' && a.rounds > 0 && a.pack !== null && (packCell(level, a) === cell || distance(a.at, at) <= heard))
+    .reduce((sum, a) => sum + a.rounds, 0)
 }
 
 /** The tour's next goal: the first relay still off or station with members waiting, in tour order; then the strongpoint. */
@@ -683,8 +691,9 @@ export function nextBreachStep(
   const crowding = b.companion.seconds >= COMPANION.warnSeconds * BOT.companionShare ? nearestMember(b) : null
   if (crowding) return out({ ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(crowding, b.player.at)) })
 
-  // R27: a first-timer stops to read the map at every waypoint and after every fight.
-  if (tick < pauseUntil && !threat) return out(IDLE_INPUT)
+  // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
+  // map up to do it (R42), and the circle finds it after a few seconds.
+  if (tick < pauseUntil && !threat) return out({ ...IDLE_INPUT, map: true })
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0

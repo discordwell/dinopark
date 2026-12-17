@@ -195,8 +195,7 @@ describe('R19: a relay is a stand, not a switch', () => {
     const far = withHunting(19)
     expect(stepAnimals(far, input({ actors: spawnActors(far), player: p })).events.some((e) => e.kind === 'packAlerted')).toBe(false)
     // Starting relay 0, beyond notice range and out of sight: its pack wakes; a hunting pack 7 cells from the relay does not.
-    // R54: under the truce, as the breach is played: the relay's hold is a loud act heard at the relay
-    // and by hunting packs within 6 cells.
+    // R54: under the truce, as the breach is played: the relay's hold is a loud act that carries 6 cells.
     const relayNoise = [{ kind: 'relay' as const, at: corridorPoint(12, 10), cells: TRUCE.noise.relay.cells }]
     const calm = (l: BreachLevel) => spawnActors(l).map(() => IGNORING)
     const woken = stepAnimals(far, input({ actors: spawnActors(far), attention: calm(far), player: p, noises: relayNoise }))
