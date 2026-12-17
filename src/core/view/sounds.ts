@@ -123,6 +123,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'doorBarred':
       // R90 (gameplay): a locked door; no cue for it yet (asked of look).
       return []
+    case 'pairLooks':
+      // R89 (gameplay): the large one looks at you; no cue for it yet (asked of sound).
+      return []
     case 'fed':
       // R91 (gameplay): what killed you twice lets you be; no cue for it yet (asked of sound).
       return []

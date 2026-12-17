@@ -164,6 +164,8 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   const unarmed = breached.map((r) => (r.counts.unarmedTick ?? 0) / Math.max(1, r.breachMinutes * 60 * TICK_HZ - (r.counts.openingTick ?? 0)))
   const unarmedSeconds = breached.map((r) => (r.counts.unarmedTick ?? 0) / TICK_HZ)
   console.log(`unarmed (R53, R60): share of the breach proper before the first station's rifle: median ${pct(median(unarmed), 1)}, p90 ${pct(quantile(unarmed, 0.9), 1)}; seconds: median ${f1(median(unarmedSeconds))}, p10 ${f1(quantile(unarmedSeconds, 0.1))}, p90 ${f1(quantile(unarmedSeconds, 0.9))}, max ${f1(Math.max(...unarmedSeconds))}`)
+  const empty = breached.map((r) => (r.counts.emptyLongestTick ?? 0) / TICK_HZ)
+  console.log(`alive on the route (R89): longest walk with nothing seen or heard, seconds: median ${f1(median(empty))}, p90 ${f1(quantile(empty, 0.9))}, max ${f1(Math.max(...empty))}; walks of a minute or more ${counts('emptyMinute')} (${f1(counts('emptyMinute') / Math.max(1, breached.length))} a run)`)
   console.log(`sight (R59): hunters or packs that noticed you (warning) ${counts('sightWarning')} (${f1(counts('sightWarning') / Math.max(1, breached.length))} a run), that turned on you by sight ${counts('truceBreak:sight')} (${f1(counts('truceBreak:sight') / Math.max(1, breached.length))} a run)`)
   const deathKeys = [...new Set(breached.flatMap((r) => Object.keys(r.counts).filter((k) => k.startsWith('death:'))))].sort()
   console.log(`deaths by what struck and what turned it: ${JSON.stringify(Object.fromEntries(deathKeys.map((k) => [k.slice('death:'.length), counts(k)])))}`)

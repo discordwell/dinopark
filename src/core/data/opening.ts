@@ -89,4 +89,11 @@ export const CHOMP = {
   /** When the large one starts its lunge, and when the bite lands. */
   lungeSeconds: 2.3,
   biteSeconds: 3.1,
+  /**
+   * R89 (2026-12-17, the owner's ruling): "That animal lifts its head, looks straight at the player for
+   * a long second, and goes back to eating." It lifts its head this long after the bite, while the game
+   * still holds your view on it, looks at you for `lookSeconds`, then eats.
+   */
+  lookAfterSeconds: 0.5,
+  lookSeconds: 1.6,
 } as const

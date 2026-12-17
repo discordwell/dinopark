@@ -409,6 +409,8 @@ export type BreachEvent =
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
+  /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
+  | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R91: the second death the same way: what did it is fed and lets you be for `seconds`. */
   | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
   | { readonly kind: 'saved'; readonly at: SiteCell }
