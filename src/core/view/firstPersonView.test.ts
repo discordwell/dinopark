@@ -473,4 +473,18 @@ describe('dark stations', () => {
     expect(keyed(left, `station:${st.cell}`)?.clip).toBe('empty')
     expect(left.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
   })
+
+  // Regression (2026-12-17, replaying the careful park): the man's plan ringed a station waiting for a dead
+  // relay's power, so the map sent you to a dark, empty kiosk. The ring and the lit panes are one fact.
+  test('R79, R74: the map rings a station only while it is staffed: not while the relay that powers it is off', () => {
+    const st = level.stations.find((s) => act.breach.waiting.some((w) => w.station === s.cell && w.members.length > 0))!
+    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: level.relays[0]!.id } : s)) }
+    const ring = (relayOn: boolean) => {
+      const v = breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => relayOn) }, powered), [])
+      const marker = v.hud.map?.markers.find((m) => m.kind === 'station' && m.label !== '')
+      return { ring: marker?.staffed, clip: keyed(v, `station:${st.cell}`)?.clip }
+    }
+    expect(ring(false)).toEqual({ ring: false, clip: 'empty' })
+    expect(ring(true)).toEqual({ ring: true, clip: 'staffed' })
+  })
 })
