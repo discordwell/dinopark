@@ -16,7 +16,8 @@ import {
   tile,
   type Press,
   type V,
-} from './ink.ts'
+} from '../ink.ts'
+import { define } from '../definition.ts'
 
 type Ring = [number, number, number, number, number?] // z, y, breadth, height, lateral offset
 const flank = '#f27526',
@@ -50,14 +51,16 @@ function body(m: Cut, rings: Ring[], colors: (strip: number, sector: number) => 
   }
 }
 function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, col = paper) {
+  m.surface = col === ink ? tile.hide : tile.tooth
   m.lathe(
     col,
     [
       [y, r, r, x, z],
       [y + h, 0.008, 0.009, x, z - 0.048],
     ],
-    5,
+    4, false,
   )
+  m.surface = tile.hide
 }
 function skull(m: Cut) {
   body(
@@ -99,10 +102,10 @@ function skull(m: Cut) {
         [-0.076, 0.04, 0.158],
         0,
         () => {
-          m.surface = m.night ? tile.lit : tile.hide
-          m.post(m.night ? paper : lemon, 0, 0, 0, m.night ? 0.064 : 0.175, 0.06, m.night ? 0.063 : 0.16, 10)
+          m.surface = m.night ? tile.pin : tile.hide
+          m.post(m.night ? paper : lemon, 0, 0, 0, m.night ? 0.047 : 0.175, 0.06, m.night ? 0.044 : 0.16, 10)
           m.surface = tile.hide
-          m.post(ink, 0, 0.036, 0, m.night ? 0.017 : 0.109, 0.053, m.night ? 0.021 : 0.11, 7)
+          if (!m.night) m.post(ink, 0, 0.036, 0, m.night ? 0.017 : 0.109, 0.053, m.night ? 0.021 : 0.11, 7)
         },
         1,
         0,
@@ -111,14 +114,14 @@ function skull(m: Cut) {
       m.beam(m.night ? umber : gold, [-0.41, 0.11, 0.19], [0.33, 0.48, 0.15], 0.175)
     })
     m.beam(mask, [s * 0.616, 0.21, 1.88], [s * 0.646, 0.28, 1.71], 0.115)
-    for (let i = 0; i < 4; i++) {
-      const z = 0.64 - i * 0.35
+    for (let i = 0; i < 2; i++) {
+      const z = 0.54 - i * 0.59
       m.lathe(
-        i % 2 ? brick : red,
+        i ? umber : red,
         [
           [0.52 - i * 0.069, 0.23, 0.31, s * 0.42, z],
           [1.08 - i * 0.083, 0.15, 0.23, s * 0.53, z - 0.23],
-          [1.32 - i * 0.106, 0.033, 0.024, s * 0.62, z - 0.58],
+          [1.19 - i * 0.18, 0.033, 0.024, s * 0.62, z - 0.58],
         ],
         6,
       )
@@ -158,9 +161,7 @@ function mandible(m: Cut) {
       tooth(m, s * (0.55 - i * 0.024), -0.057, 0.48 + i * 0.207, i % 3 ? 0.216 : 0.28, 0.082, cream)
 }
 
-export const paceRadius = 5.53,
-  lapSeconds = 18
-export function tyrant(press: Press) {
+function tyrant(press: Press) {
   const root = new T.Group(),
     m = hide(press)
   body(
@@ -182,16 +183,16 @@ export function tyrant(press: Press) {
       [3.16, 4.5, 0.45, 0.44],
     ],
     (j, i) =>
-      i >= 4 && i <= 7 ? throat : j % 2 === 1 && (i < 2 || i > 9) ? mask : i === 0 || i === 11 ? gold : flank,
+      i >= 4 && i <= 7 ? throat : j % 2 === 1 && (i < 3 || i > 8) ? mask : i === 0 || i === 11 ? gold : i===3 || i===8 ? '#cc5323' : flank,
   )
-  for (let i = 0; i < 9; i++) {
-    const z = 2.63 - i * 0.45,
+  for (let i = 0; i < 4; i++) {
+    const z = 2.49 - i * 0.74,
       y = 4.64 - Math.abs(0.6 - z) * 0.3 + Math.max(0, z - 1) * 0.72
     m.lathe(
       red,
       [
         [y - 0.32, 0.13, 0.26, 0, z],
-        [y + 0.3, 0.05, 0.08, 0, z - 0.34],
+        [y + 0.16, 0.085, 0.08, 0, z - 0.34],
       ],
       5,
     )
@@ -235,7 +236,8 @@ export function tyrant(press: Press) {
   head.position.set(0, 4.53, 2.78)
   head.scale.setScalar(1.066)
   jaw.position.set(0, -0.43, 0.24)
-  const legs = [-1, 1].map((s) => {
+  // Both sides have the same geometry. Three two-copy meshes share the leg draw.
+  function legParts() {
     const thigh = hide(press),
       calf = hide(press),
       foot = hide(press)
@@ -285,10 +287,15 @@ export function tyrant(press: Press) {
         6,
       )
     }
-    const hip = thigh.finish(),
-      knee = calf.finish(),
-      ankle = foot.finish()
-    root.add(hip)
+    return [thigh, calf, foot].map(part=>{
+      const mesh = new T.InstancedMesh(part.finish().geometry, press.stock, 2)
+      root.add(mesh)
+      return mesh
+    })
+  }
+  const parts = legParts()
+  const legs = [-1,1].map(s=>{
+    const hip = new T.Group(), knee = new T.Group(), ankle = new T.Group()
     hip.add(knee)
     knee.add(ankle)
     hip.position.set(s * 0.87, 3.26, 0)
@@ -296,24 +303,25 @@ export function tyrant(press: Press) {
     ankle.position.set(0, -1.05, -0.78)
     return { s, hip, knee, ankle }
   })
-  const lengths: Record<string, number> = { idle: 4, walk: 1.72 }
-  if (press.night) lengths.roar = 3
-  return instance(root, lengths, (clip, t) => {
+  const lengths: Record<string, number> = { idle:4, walk:1.72, run:1.07, attack:1.42, roar:3, death:2 }
+  const model = instance(root, lengths, (clip, t) => {
     const phase = (t * tau) / (lengths[clip] ?? 4),
-      walk = clip === 'walk',
-      roar = clip === 'roar' ? Math.sin(0.5 * phase) ** 4 : 0
+      walk = clip === 'walk' || clip === 'run',
+      strike = clip === 'attack' ? Math.sin(.5*phase)**6 : 0,
+      roar = clip === 'roar' ? Math.sin(0.5 * phase) ** 4 : strike
     trunk.position.y = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
-    head.rotation.x = (press.night ? 0.335 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18
+    head.rotation.x = (press.night ? 0.335 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * .55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
-    for (const { s, hip, knee, ankle } of legs) {
-      // Solve the two bones from a planted ankle. The outside foot covers more ground.
-      const stride = (t / lengths.walk! + (s > 0 ? 0.34 : 0.84)) % 1
+    head.position.z = 2.78 + strike*.48
+    legs.forEach(({s,hip,knee,ankle}, side) => {
+      // Solve both links from a planted ankle.
+      const stride = (phase / tau + (s > 0 ? 0.34 : 0.84)) % 1
       const swing = Math.max(0, 2 * stride - 1)
-      const halfReach = ((((paceRadius + s * 0.87) * tau) / lapSeconds) * lengths.walk!) / 4
+      const halfReach = clip==='run' ? 1.14 : .84
       const reach = walk ? halfReach * (stride < 0.5 ? 1 - 4 * stride : -Math.cos(PI * swing)) : s * 0.44
       const height = walk ? 0.37 * Math.sin(PI * swing) ** 2 : 0
       hip.position.y = 3.26 + trunk.position.y
@@ -329,7 +337,18 @@ export function tyrant(press: Press) {
         angle +
         Math.acos((lower ** 2 + d ** 2 - upper ** 2) / (2 * lower * d)) -
         hip.rotation.x
-      ankle.rotation.x = -hip.rotation.x - knee.rotation.x + 0.14 * Math.sin(PI * swing) ** 2
+      ankle.rotation.x = -hip.rotation.x - knee.rotation.x + (walk ? .14 * Math.sin(PI*swing)**2 : 0)
+      hip.updateMatrixWorld(true)
+      const chain = [hip,knee,ankle]
+      parts.forEach((mesh,i)=>mesh.setMatrixAt(side,chain[i]!.matrixWorld))
+    })
+    for (const mesh of parts) {
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.computeBoundingSphere()
     }
   })
+  model.setPose('idle',0)
+  return model
 }
+
+export default define('animal.apex', tyrant)

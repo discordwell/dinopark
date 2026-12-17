@@ -69,6 +69,9 @@ function printShop(night: boolean) {
         world=(transform*vec4(position,1.)).xyz;
         norm=normalize(mat3(transform)*normal);
         ink=paint;
+        #ifdef USE_INSTANCING_COLOR
+          if(paint.w==13.) ink.rgb=instanceColor;
+        #endif
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         st=uv;printUV=uv;

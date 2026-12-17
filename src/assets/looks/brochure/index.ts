@@ -7,3 +7,4 @@ export const brochure = Object.values(import.meta.glob<AssetDef>('./assets/*.ts'
 }))
 export { lookStock, type Light } from './press.ts'
 export { shadowPass } from './shadows.ts'
+export { batchCopies } from './batches.ts'

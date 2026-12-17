@@ -14,25 +14,20 @@ import {
   sea,
   tile,
   type Press,
-} from './ink.ts'
-import { badge, banner, cracks, reserve, title, welcome } from './plates.ts'
-
-export const hallX = -33.4,
-  hallZ = 18.6,
-  yaw = PI / 4
-export const hallPoint = (x: number, z: number) =>
-  [hallX + (x + z) * Math.SQRT1_2, hallZ + (z - x) * Math.SQRT1_2] as const
+} from '../ink.ts'
+import { define } from '../definition.ts'
+import { badge, footprint, banner, cracks, reserve, title, welcome } from '../plates.ts'
 
 function wing(m: Cut, side: number) {
   const width = 9
-  m.at([side * 6.5, 0, -2.45], (side * PI) / 4, () => {
+  m.at([side * 8.25, 0, -0.6], (side * PI) / 5, () => {
     // A straight ticket counter finished by a semicircular return.
     m.box(cream, 0, 2, 0, width, 4, 7)
     m.box(glass, 0, 2.1, 0, width, 2.2, 7.1)
     for (const z of [1, -1])
       for (let i = -3; i <= 3; i++) {
-        m.box(ink, i * 1.27, 2.1, z * 3.57, 1.16, 1.98, 0.07)
-        m.box(blue, i * 1.27, 2.67, z * 3.62, 1.13, 0.4, 0.04)
+        m.panel(ink, i * 1.27, 2.1, z * 3.61, 1.16, 1.98)
+        m.panel(blue, i * 1.27, 2.67, z * 3.62, 1.13, 0.4)
         m.box(paper, i * 1.27 + 0.62, 2.12, z * 3.64, 0.13, 2.19, 0.12)
       }
     for (const [y, h, w, col] of [
@@ -52,17 +47,20 @@ function wing(m: Cut, side: number) {
       m.post(glass, 0, 2.2, 0, 3.56, 2.1, 3.56, 16)
       for (let i = -3; i <= 3; i++)
         m.at([0, 0, 0], (i * PI) / 8, () => {
-          m.box(ink, 0, 2.04, 3.55, 1.28, 1.78, 0.12)
-          m.box(blue, 0, 2.81, 3.63, 1.24, 0.32, 0.05)
+          m.panel(ink, 0, 2.04, 3.61, 1.28, 1.78)
+          m.panel(blue, 0, 2.81, 3.63, 1.24, 0.32)
           m.box(paper, 0.68, 2.14, 3.57, 0.12, 2.24, 0.13)
         })
       m.box(red, 0, 2.15, 3.68, 1.67, 2.63, 0.14)
       m.label(banner, 0, 2.15, 3.76, 1.59, 2.54)
+      m.surface = tile.enamelRed
       m.post(red, 0, 5.13, 0, 3.79, 1.02, 2.05, 16)
       m.post(orange, 0, 5.72, 0, 2.07, 0.16, 2.07, 16)
+      m.surface = tile.cap
       m.post(paper, 0, 5.85, 0, 1.92, 0.11, 1.86, 16)
       m.post(sea, 0, 6.01, 0, 1.53, 0.22, 1.35, 16)
-      m.post(blue, 0, 6.23, 0, 1.36, 0.22, 1.14, 16)
+      m.post(blue, 0, 6.51, 0, 1.42, 0.78, 1.11, 16)
+      m.surface = tile.enamel
       m.post(gold, 0, 7.81, 0, 0.065, 3.1)
       m.post(lemon, 0, 9.42, 0, 0.14, 0.2)
       // swallowtails in the onshore breeze
@@ -74,8 +72,10 @@ function wing(m: Cut, side: number) {
       })
     })
     for (let s = -1; s < 2; s += 2) {
+      m.surface = tile.enamelRed
       m.quad(red, [-4.5, 4.63, s * 3.79], [4.5, 4.63, s * 3.79], [4.5, 5.69, s * 1.99], [-4.5, 5.69, s * 1.99])
-      for (let x = -4; x <= 4; x++) m.beam(orange, [x, 4.66, s * 3.79], [x, 5.71, s * 2], 0.085)
+      m.surface = tile.enamel
+      for (let x = -4; x <= 4; x+=2) m.beam(orange, [x, 4.66, s * 3.79], [x, 5.71, s * 2], 0.085)
     }
     m.box(orange, 0, 5.68, 0, 9, 0.2, 4.1)
     m.box(red, 0, 5.8, 0, 9, 0.17, 3.77)
@@ -83,16 +83,17 @@ function wing(m: Cut, side: number) {
       const x = (j - 6.5) * 0.64,
         col = j % 2 ? paper : gold
       m.quad(col, [x - 0.32, 2.99, 4.81], [x + 0.32, 2.99, 4.81], [x + 0.32, 3.68, 3.54], [x - 0.32, 3.68, 3.54])
-      m.box(col, x, 2.89, 4.8, 0.64, 0.22, 0.055)
+      m.panel(col, x, 2.89, 4.81, 0.64, 0.22)
       m.tri(col, [x - 0.32, 2.8, 4.83], [x, 2.62, 4.83], [x + 0.32, 2.8, 4.83])
     }
     for (const x of [-3.84, 3.84]) m.post(sea, x, 1.45, 4.63, 0.078, 2.9)
   })
 }
 
-export function hall(press: Press) {
+function hall(press: Press) {
   const m = new Cut(press),
-    n = 32
+    n = 20
+  m.at([0, 0, -0.3], 0, () => {
   for (const s of [-1, 1]) wing(m, s)
   // Drum, clerestory and fluted crown
   m.post(paper, 0, 3.4, 0, 5.45, 6.8, 5.45, n)
@@ -114,7 +115,7 @@ export function hall(press: Press) {
     m.at([0, 0, 0], (i * 2 * PI) / n, () => {
       if (i % 2) m.box(orange, 0, 8.72, 2.64, 0.09, 0.034, 2.92)
       m.box(paper, 0, 6.5, 5.62, 0.14, 1.72, 0.21)
-      if (i > 4 && i < n - 4) m.box(sea, 0, 2.12, 5.41, 0.91, 2.98, 0.24)
+      if (i > 2 && i < n - 2) m.panel(sea, 0, 2.12, 5.46, 1.32, 2.98)
     })
   // Faceted glass vestibule. A gap, hinges and one cracked pane on the night shift.
   m.box(m.night ? '#02080b' : ink, 0, 1.97, 5.1, 8.6, 3.77, 1.26)
@@ -156,8 +157,8 @@ export function hall(press: Press) {
   m.box(red, 0, 4.26, 5.86, 11.3, 0.32, 4.04)
   m.box(ink, 0, 4.16, 7.94, 11.45, 0.99, 0.32)
   for (let i = -8; i <= 8; i++) {
-    m.box(i % 2 ? gold : orange, i * 0.65, 4.57, 6.97, 0.62, 0.06, 1.94)
-    m.box(paper, i * 0.65, 4.61, 6.97, 0.054, 0.06, 1.94)
+    const x = i * .65
+    m.quad(i % 2 ? gold : orange, [x-.31,4.6,7.94], [x+.31,4.6,7.94], [x+.31,4.6,6], [x-.31,4.6,6])
   }
   for (const side of [-1, 1]) {
     for (let i = -1; i <= 1; i++) m.box(i ? orange : lemon, side * 4.86, 4.16 + i * 0.24, 8.11, 1.49, 0.103, 0.07)
@@ -166,9 +167,9 @@ export function hall(press: Press) {
     m.box(red, side * 5.32, 6.77, 5.89, 0.29, 2.52, 0.18)
   }
   m.box(cream, 0, 4.48, 5.86, 11.46, 0.15, 4.16)
-  for (let i = -13; i <= 13; i++) {
+  for (let i = -12; i <= 12; i+=2) {
     m.surface = tile.lit
-    m.post(paper, i * 0.41, 3.77, 7.77, 0.083, 0.14, 0.11, 6)
+    m.panel(paper, i * 0.41, 3.77, 8.12, 0.18, 0.11)
     m.surface = tile.enamel
   }
   m.label(welcome, 0, 3.22, 5.96, 3.36, 0.52, true)
@@ -179,5 +180,27 @@ export function hall(press: Press) {
   m.label(badge, 0, 10.47, 5.52, 6.36, 6.08, true)
   for (let i = 0; i < 3; i++)
     m.box(i === 1 ? cream : paper, 0, 0.056 + i * 0.091, 6.6, 10.18 - i * 0.56, 0.11, 5.62 - i * 0.88)
+  if (m.night) {
+    m.surface = tile.pin
+    m.panel(paper, -.36, 11.23, 5.56, .17, .17)
+    m.surface = tile.enamel
+  }
+  }, [1, .886, 1])
+  // Flush terrazzo forecourt. Keep the inlays out of the stencil silhouette.
+  m.endShadow()
+  for (const [r, y, col] of [
+    [11.92, .034, '#c07151'], [11.7, .037, '#fff2c0'], [11.36, .04, '#f4ba7d'], [11.1, .043, paper],
+  ] as const) {
+    if (col === paper) m.surface = tile.walk
+    m.disc(col, 0, y, 3, r, r, 36)
+  }
+  m.surface = tile.enamel
+  for (const [r, y, col] of [
+    [2.88, .046, '#fff1c6'], [2.67, .049, orange], [2.49, .052, gold], [1.93, .055, '#ffe792'],
+  ] as const) m.disc(col, 0, y, 11.85, r, r, 24)
+  m.surface = tile.print
+  m.quad(paper, [-1.34,.058,13.19], [1.34,.058,13.19], [1.34,.058,10.51], [-1.34,.058,10.51], footprint)
   return instance(m.finish())
 }
+
+export default define('building.visitor-center', hall)

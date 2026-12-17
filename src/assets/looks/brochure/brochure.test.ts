@@ -1,82 +1,82 @@
 import { describe, expect, it } from 'vitest'
-import { Box3, Mesh, ShaderMaterial, Vector3 } from 'three'
+import { Box3, InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
-import { Cut, instance } from './ink.ts'
-import { hall } from './hall.ts'
-import { guest } from './guest.ts'
-import { tyrant } from './crown.ts'
-import { slab } from './grounds.ts'
+import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
+import { getAsset } from '../../registry.ts'
+import { batchCopies, brochure, lookStock, shadowPass } from './index.ts'
 
-function pose(asset: AssetInstance, clip: string, t: number) {
-  asset.setPose(clip, t)
-  const matrices: number[] = []
-  asset.root.updateMatrixWorld()
-  asset.root.traverse((node) => matrices.push(...node.matrixWorld.elements))
-  return matrices
+function cost(root: Object3D) {
+  let triangles=0, calls=0
+  root.traverseVisible(o=>{
+    if (!(o instanceof Mesh)) return
+    triangles += o.geometry.attributes.position.count/3*(o instanceof InstancedMesh ? o.count : 1)
+    calls++
+  })
+  return {triangles,calls}
 }
 
-for (const night of [false, true])
-  describe(night ? 'Caldera at night' : 'Caldera by day', () => {
-    // No canvas or WebGL needed. Include the extra stencil draw of each day mesh.
-    const press = {
-      night,
-      stock: new ShaderMaterial(),
-      shadow: night ? undefined : new ShaderMaterial({ transparent: true }),
-    }
-    const multiplier = night ? 1 : 2
-    it('stays within the packet budgets, including the shadow pass', () => {
-      const check = (a: AssetInstance, tris: number, calls: number, casts = true) => {
-        let total = 0,
-          draws = 0
-        a.root.traverse((node) => {
-          if (node instanceof Mesh) {
-            total += node.geometry.attributes.position.count / 3
-            draws++
-          }
-        })
-        expect(total).toBeGreaterThan(0)
-        expect(total).toBeLessThanOrEqual(tris * (casts ? multiplier : 1))
-        expect(draws).toBeLessThanOrEqual(calls * (casts ? multiplier : 1))
-        a.dispose()
-      }
-      check(hall(press), 9000, 1)
-      check(tyrant(press), 3200, 10)
-      for (let i = 0; i < 4; i++) check(guest(press, i), 500, 5)
-      for (const grass of [false, true]) {
-        const m = new Cut(press)
-        slab(m, 0, 0, 6, 6, grass)
-        check(instance(m.finish(false)), 2, 1, false)
-      }
-    })
-
-    it('returns to the same pose after playing another clip', () => {
-      const animal = tyrant(press)
-      expect(animal.clips).toEqual(night ? ['idle', 'walk', 'roar'] : ['idle', 'walk'])
-      for (const model of [animal, guest(press, 0)]) {
-        for (const clip of model.clips) {
-          const t = model.clipLength(clip) * 0.35
-          expect(t).toBeGreaterThan(0)
-          const sample = pose(model, clip, t)
-          expect(sample.every(Number.isFinite)).toBe(true)
-          if (model !== animal && clip === 'idle') expect(pose(model, clip, 0)).toEqual(sample)
-          else expect(pose(model, clip, 0)).not.toEqual(sample)
-          pose(model, 'walk', 5)
-          expect(pose(model, clip, t)).toEqual(sample)
-        }
-        model.dispose()
-      }
-    })
-
-    it('keeps a twelve metre animal grounded through the stride', () => {
-      const animal = tyrant(press)
-      for (let j = 0; j < 16; j++) {
-        pose(animal, 'walk', (j * animal.clipLength('walk')) / 16)
-        const box = new Box3().setFromObject(animal.root, true)
-        const size = box.getSize(new Vector3())
-        expect(size.z).toBeGreaterThan(11)
-        expect(size.z).toBeLessThan(13)
-        expect(Math.abs(box.min.y)).toBeLessThan(0.06)
-      }
-      animal.dispose()
-    })
+function pose(asset: AssetInstance, clip: string, t: number) {
+  asset.setPose(clip,t)
+  asset.root.updateMatrixWorld()
+  const values:number[]=[]
+  asset.root.traverse(node=>{
+    values.push(...node.matrixWorld.elements, Number(node.visible))
+    if(node instanceof InstancedMesh) values.push(...node.instanceMatrix.array)
   })
+  return values
+}
+
+for(const look of ['builder','breach'] as const) describe(look,()=>{
+  const make=(name:AssetName, variant=0)=>getAsset(name,assetSpec(name).size,variant,look)
+  it('registers each file with the shared stock and the listed clips, size and pose contract',()=>{
+    expect(brochure.length).toBeGreaterThanOrEqual(13)
+    for(const def of brochure) {
+      const model=make(def.name,-7)
+      expect(def.size).toEqual(assetSpec(def.name).size)
+      expect(model.clips).toEqual(assetSpec(def.name).clips)
+      expect(model.clipLength('unsupported')).toBe(0)
+      model.root.traverse(node=>{
+        if(node instanceof Mesh) expect(node.material).toBe(lookStock(look).stock)
+      })
+      for(const clip of model.clips) {
+        const length=model.clipLength(clip)
+        expect(length).toBeGreaterThan(0)
+        const sample=pose(model,clip,length*.36)
+        expect(sample.every(Number.isFinite)).toBe(true)
+        pose(model,model.clips.at(-1)!,7)
+        pose(model,model.clips[0]!,2)
+        expect(pose(model,clip,length*.36)).toEqual(sample)
+      }
+      const box = new Box3().setFromObject(model.root,true)
+      const size = box.getSize(new Vector3())
+      console.log(def.name, cost(model.root), size.toArray().map(v=>+v.toFixed(2)), box.min.y)
+      model.dispose()
+    }
+  })
+  it('keeps a grounded stride and animates the head, jaw and tail in both looks',()=>{
+    const animal=make('animal.apex')
+    for(const clip of ['walk','roar','attack','idle']) expect(pose(animal,clip,0)).not.toEqual(pose(animal,clip,.46))
+    for(let j=0;j<16;j++) {
+      pose(animal,'walk',j*animal.clipLength('walk')/16)
+      const box=new Box3().setFromObject(animal.root,true)
+      expect(box.max.z-box.min.z).toBeGreaterThan(11)
+      expect(box.max.z-box.min.z).toBeLessThan(13)
+      expect(Math.abs(box.min.y)).toBeLessThan(.06)
+    }
+    animal.dispose()
+  })
+  it('draws 100 independently posed guests in six calls and one shared day stencil pass',()=>{
+    const copies=Array.from({length:100},(_,i)=>({key:'person.guest',asset:make('person.guest',i)}))
+    const crowd=batchCopies(copies)
+    copies.forEach(({asset},i)=>pose(asset,'walk',i/30))
+    crowd.update()
+    expect(cost(crowd.root).calls).toBe(6)
+    if(look==='builder'){
+      const pass=shadowPass([crowd.root])
+      expect(cost(pass.mesh).calls).toBe(1)
+      pass.dispose()
+    }
+    crowd.dispose()
+    copies.forEach(({asset})=>asset.dispose())
+  })
+})

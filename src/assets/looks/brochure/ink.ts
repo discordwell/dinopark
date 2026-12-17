@@ -92,6 +92,9 @@ export class Cut {
     )
     this.surface = prev
   }
+  panel(color: string, x: number, y: number, z: number, w: number, h: number) {
+    this.quad(color, [x-w/2,y-h/2,z], [x+w/2,y-h/2,z], [x+w/2,y+h/2,z], [x-w/2,y+h/2,z])
+  }
   box(color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
     const a = x - w / 2,
       b = x + w / 2,
@@ -162,6 +165,10 @@ export class Cut {
     })
     for (let i = 0; i < n; i++) this.tri(col, [x, y, z], points[i]!, points[(i + 1) % n]!)
   }
+  private shadowVertices?: number
+  endShadow() {
+    this.shadowVertices = this.p.length / 3
+  }
   finish(cast = true) {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(this.p, 3))
@@ -169,7 +176,7 @@ export class Cut {
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     geo.computeVertexNormals()
     const mesh = new T.Mesh(geo, this.press.stock)
-    geo.userData.casts = cast
+    geo.userData.casts = cast ? this.shadowVertices ?? this.p.length / 3 : 0
     return mesh
   }
 }

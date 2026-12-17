@@ -13,7 +13,7 @@ export function shadowPass(roots: readonly T.Object3D[]) {
     root.traverseVisible((o) => {
       if (!(o instanceof T.Mesh) || !o.geometry.userData.casts) return
       casters.push(o)
-      count += (o instanceof T.InstancedMesh ? o.count : 1) * o.geometry.getAttribute('position').count
+      count += (o instanceof T.InstancedMesh ? o.count : 1) * o.geometry.userData.casts
     })
   }
   const geometry = new T.BufferGeometry()
@@ -33,7 +33,7 @@ export function shadowPass(roots: readonly T.Object3D[]) {
           source.getMatrixAt(i, matrix)
           matrix.premultiply(source.matrixWorld)
         } else matrix.copy(source.matrixWorld)
-        for (let j = 0; j < attr.count; j++) {
+        for (let j = 0; j < source.geometry.userData.casts; j++) {
           p.fromBufferAttribute(attr, j).applyMatrix4(matrix)
           position.setXYZ(next++, p.x, p.y, p.z)
         }
