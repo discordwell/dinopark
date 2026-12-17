@@ -86,6 +86,14 @@ canvas.addEventListener('webglcontextrestored', () => say(null))
 try {
   const app = createApp(stage, seed, { headless, start: (await saved(params.get('state'))) ?? (await fixture(params.get('fixture'))) })
   window.__dino = app.hooks
+  // Nothing saves a run yet: a reload, a closed tab or the mouse's back button would end it, so the
+  // browser asks first once the park has a building, until the ending card.
+  if (!headless) {
+    window.addEventListener('beforeunload', (e) => {
+      const { game } = app.hooks.state()
+      if (game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)) e.preventDefault()
+    })
+  }
   say(null)
   app.hooks.step(0)
   app.hooks.ready = true
