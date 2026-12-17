@@ -15,7 +15,10 @@ import { penCells } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { penNumber } from './builderView.ts'
 import { breachScenery, breachView } from './firstPersonView.ts'
+import { helpLine } from './help.ts'
+import { IDLE_UI } from './screen.ts'
 
 const LIVE = true
 const test = pending('fp-view', LIVE)
@@ -80,6 +83,18 @@ describe('the breach HUD', () => {
     expect(breachView(holding, []).hud.prompt?.text).toBe(`Restoring the relay: 4 of ${HOLDS.relaySeconds} s`)
   })
 
+  test('R35: the hold at a relay is a share that fills, for the HUD to draw as a bar, and the one instruction is two words until the hold starts', () => {
+    const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
+    expect(breachView(near, []).hud.hold).toBeNull()
+    expect(helpLine(near, IDLE_UI)).toBe('Hold E')
+    expect(helpLine(near, IDLE_UI, 'touch')).toBe('Hold Use')
+    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: HOLDS.relaySeconds / 4 } })
+    expect(breachView(holding, []).hud.hold).toBeCloseTo(0.25)
+    expect(helpLine(holding, IDLE_UI)).toBe('')
+    const away = withBreach({ ...near.breach, player: { ...near.breach.player, at: at(3, 10) } })
+    expect(helpLine(away, IDLE_UI)).toBe('')
+  })
+
   test('r92: at the strongpoint the choice offers contain only past the contain line', () => {
     const offered = breachView(withBreach({ phase: 'atStrongpoint' }), []).hud.prompt
     expect(offered).toMatchObject({ key: 'choose', options: ['contain', 'escape'] })
@@ -136,7 +151,8 @@ describe('the breach world', () => {
     const v = breachView(withBreach({ tick, hits: [hit] }), [])
     expect(v.camera.hitSecondsAgo).toBeCloseTo(0.5)
     expect(keyed(v, 'member:0')).toMatchObject({ asset: 'person.detail', clip: 'death' })
-    const later = breachView(withBreach({ tick: tickOf(900), hits: [hit] }), [])
+    // The rules take a member who died out of the party (R55), so once the hit has shown, they are gone.
+    const later = breachView(withBreach({ tick: tickOf(900), hits: [hit], withYou: [], party: [], dead: [memberId(0)] }), [])
     expect(later.camera.hitSecondsAgo).toBeNull()
     expect(keyed(later, 'member:0')).toBeUndefined()
   })
@@ -201,5 +217,64 @@ describe('the breach world', () => {
     const assets = new Set(s.entities.map((e) => e.asset))
     // R51: the command center is the opening's set, the tunnel and the console (the dome is in each frame).
     for (const a of ['station.security', 'prop.sign.regulation', 'opening.tunnel', 'bunker.console', 'ground.path'] as const) expect(assets.has(a), a).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------- the truce on screen (R53 to R57)
+
+describe('the truce on screen', () => {
+  test('R53: unarmed, no rifle in the hands, no rounds counted and no aiming dot; armed, all three', () => {
+    const bare = breachView(withBreach({ armed: false, rounds: 0 }), [])
+    expect(keyed(bare, 'held:rifle')).toBeUndefined()
+    expect(keyed(bare, 'held:hands')).toBeDefined()
+    expect(bare.hud).toMatchObject({ roundsMax: 0, crosshair: false })
+    const armed = breachView(withBreach({ armed: true }), [])
+    expect(keyed(armed, 'held:rifle')).toBeDefined()
+    expect(armed.hud).toMatchObject({ roundsMax: AMMO.stationRounds, crosshair: true })
+  })
+
+  test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {
+    const member = memberId(0)
+    const trail = [{ seq: 5, at: at(10, 10) }]
+    const walking = breachView(withBreach({ withYou: [member], party: [{ member, at: at(8, 10), facing: 0, next: 5 }], trail }), [])
+    expect(keyed(walking, `member:${member}`)).toMatchObject({ asset: 'person.detail', clip: 'walk', at: { x: at(8, 10).x, z: at(8, 10).z } })
+    const still = breachView(withBreach({ withYou: [member], party: [{ member, at: at(10, 10), facing: 0, next: 5 }], trail }), [])
+    expect(keyed(still, `member:${member}`)?.clip).toBe('idle')
+  })
+
+  test('R54, R59: an animal that has noticed you (warning) faces you; one that ignores you faces where the rules point it', () => {
+    const b = act.breach
+    const animal = { id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const toYou = Math.atan2(b.player.at.x - animal.at.x, b.player.at.z - animal.at.z)
+    const warned = breachView(withBreach({ actors: [animal], attention: [{ state: 'warning', seconds: 0, by: null }] }), [])
+    expect(keyed(warned, `actor:${animal.id}`)?.facing).toBeCloseTo(toYou)
+    const ignoring = breachView(withBreach({ actors: [animal], attention: [{ state: 'ignoring', seconds: 0, by: null }] }), [])
+    expect(keyed(ignoring, `actor:${animal.id}`)?.facing).not.toBeCloseTo(toYou)
+  })
+
+  test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
+    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:'))
+    expect(lit(false).length).toBeGreaterThan(0)
+    expect(lit(false).every((l) => !l.on)).toBe(true)
+    expect(lit(true).every((l) => l.on)).toBe(true)
+  })
+})
+
+describe('the command center after the opening', () => {
+  test('from outside it is the torn command center with its door, and none of the old bunker room stands in the park', () => {
+    const v = breachView(act, [])
+    expect(keyed(v, 'opening:dome')).toMatchObject({ asset: 'building.bunker', clip: 'breached' })
+    expect(keyed(v, 'opening:door')?.asset).toBe('opening.door')
+    const assets = new Set(breachScenery(level, park).entities.map((e) => e.asset))
+    expect(assets.has('bunker.interior')).toBe(false)
+  })
+})
+
+describe("the pen's number", () => {
+  test("the number the builder painted on a pen by day is its gate's and its ground's at night", () => {
+    const s = breachScenery(level, park)
+    for (const pen of park.pens) {
+      expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
+    }
   })
 })

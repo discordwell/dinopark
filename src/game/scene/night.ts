@@ -18,8 +18,9 @@
  */
 import * as T from 'three'
 import { lookStock, type Light } from '../../assets/looks/brochure/index.ts'
+import { buildingLights } from '../../assets/looks/brochure/buildings-stock.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { ASSET_LIGHTS, NIGHT_PRINT, WET_GROUND } from '../../core/data/look.ts'
+import { ASSET_LIGHTS, CLIP_LIGHTS, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 
@@ -31,8 +32,10 @@ const v3 = (v: readonly number[]) => `vec3(${v.map(f).join(',')})`
 export interface NightLight {
   /** Lights and inks every stand-in material under `root`, which draws `asset`, by the look's model; hides any three.js light in it. */
   apply(root: T.Object3D, asset: string): void
-  /** This frame's lamps (the brief lights first, then the lit lamps and the lights the scenery carries nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
-  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number): void
+  /** This frame's lamps (the brief lights first, then the lit lamps, the lights the moving things carry and the scenery's nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
+  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number, moving?: readonly Light[]): void
+  /** The lights the scenery carries (entityLights), in the world. */
+  readonly carried: readonly Light[]
   dispose(): void
 }
 
@@ -46,12 +49,7 @@ interface Uniforms {
 
 export function createNightLight(viewport: T.Vector2, scenery: readonly EntityView[]): NightLight {
   const shop = lookStock('breach')
-  const carried = scenery.flatMap((e) =>
-    (ASSET_LIGHTS[e.asset] ?? []).map(([x, y, z, power]): Light => {
-      const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
-      return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
-    }),
-  )
+  const carried = scenery.flatMap(entityLights)
   const patina = shop.maps.patina
   if (!patina) throw new Error("the look's breach stock has no wall wear")
   const uniforms: Uniforms = {
@@ -63,18 +61,30 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   const patched = new Map<string, T.Material>()
   const clones = new Set<T.Material>()
 
+  const hidden = new T.MeshBasicMaterial({ visible: false })
+  clones.add(hidden)
+  const ownStock = new Set<T.Material | undefined>([shop.stock, shop.shadow])
+
   const patch = (material: T.Material, asset: string): T.Material => {
+    if (ownStock.has(material)) return material
+    // A stand-in's glow in the air or pool on the ground, drawn by adding light: the look's lamp model
+    // lights the surfaces and the far lights (points.ts) show the lamp, so it goes (R57: no glow halo).
+    // A brief effect keeps its own, printed below.
+    const added = material.blending === T.AdditiveBlending
+    if (added && !asset.startsWith('fx.')) return hidden
+    if (material instanceof T.ShaderMaterial) return inkCopy(material)
     const lit = material instanceof T.MeshStandardMaterial || material instanceof T.MeshLambertMaterial || material instanceof T.MeshPhongMaterial || material instanceof T.MeshToonMaterial
     const basic = material instanceof T.MeshBasicMaterial || material instanceof T.LineBasicMaterial
     if (!lit && !basic) return material
     const kind: Kind = {
       lit,
       wet: lit && asset in WET_GROUND ? WET_GROUND[asset as keyof typeof WET_GROUND] : 0,
-      added: material.blending === T.AdditiveBlending,
+      reflect: lit && asset in REFLECTIVE ? REFLECTIVE[asset as keyof typeof REFLECTIVE] : 0,
+      added,
       // Ground lies flat under the eye: snapping it would open cracks between tiles.
       snap: !asset.startsWith('ground.'),
     }
-    const key = `${material.uuid}:${kind.wet}:${kind.snap}`
+    const key = `${material.uuid}:${kind.wet}:${kind.reflect}:${kind.snap}`
     const done = patched.get(key)
     if (done) return done
     const copy = material.clone()
@@ -86,8 +96,28 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     return copy
   }
 
+  /**
+   * An effect's own shader, its output printed in the look's ink and faded into the dark by its
+   * depth. Changed in place, since the effect animates its own uniforms; effects draw only in the breach.
+   */
+  const inkCopy = (material: T.ShaderMaterial): T.Material => {
+    if (inked.has(material)) return material
+    inked.add(material)
+    const own = material.onBeforeCompile
+    const ownKey = material.customProgramCacheKey()
+    material.customProgramCacheKey = () => `${ownKey}|night:ink`
+    material.onBeforeCompile = (shader, renderer) => {
+      own.call(material, shader, renderer)
+      const end = shader.fragmentShader.lastIndexOf('}')
+      shader.fragmentShader = `${shader.fragmentShader.slice(0, end)}${SHADER_INK}\n}`
+    }
+    material.needsUpdate = true
+    return material
+  }
+
   const lights: Light[] = []
   return {
+    carried,
     apply(root, asset) {
       root.traverse((node) => {
         if ((node as T.Light).isLight) node.visible = false
@@ -95,12 +125,12 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time) {
+    frame(lamps, brief, eye, time, moving = []) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
         .map((l): Light => [l.at.x, P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : P.power.walkLamp])
-        .concat(carried)
+        .concat(carried, moving)
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
@@ -118,11 +148,51 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   }
 }
 
+const posed = new T.Object3D()
+/** Effect shaders already given the look's ink (inkCopy), for the life of the page. */
+const inked = new WeakSet<T.Material>()
+
+/**
+ * The lights an asset carries in its breach form where it stands, in the world: the look's own
+ * buildings by their `buildingLights` (src/assets/looks/brochure/buildings-stock.ts), the rest by
+ * ASSET_LIGHTS until they carry their own.
+ */
+export function entityLights(e: EntityView): Light[] {
+  posed.position.set(e.at.x, e.at.y, e.at.z)
+  posed.rotation.set(0, e.facing, 0)
+  posed.scale.setScalar(e.scale)
+  posed.updateMatrixWorld(true)
+  const own = buildingLights(e.asset, posed, e.clip)
+  const inClip = e.clip === null ? [] : (CLIP_LIGHTS[e.asset]?.[e.clip] ?? [])
+  const copied = [...(ASSET_LIGHTS[e.asset] ?? []), ...inClip].map(([x, y, z, power]): Light => {
+    const at = new T.Vector3(x, y, z).multiplyScalar(e.scale).applyAxisAngle(UP, e.facing)
+    return [e.at.x + at.x, e.at.y + at.y, e.at.z + at.z, power]
+  })
+  return [...own, ...copied]
+}
+
+/** The lights of the moving things that carry them (the strongpoint by its door, the bunker, the helicopter), remembered per key and clip. */
+export function createMovingLights(): (entities: readonly EntityView[]) => Light[] {
+  const memo = new Map<string, Light[]>()
+  return (entities) =>
+    entities.flatMap((e) => {
+      if (!MOVING_LIGHTS.has(e.asset)) return []
+      const key = `${e.key}|${e.clip}|${e.at.x}|${e.at.z}|${e.facing}`
+      let lights = memo.get(key)
+      if (!lights) memo.set(key, (lights = entityLights(e)))
+      return lights
+    })
+}
+
+const MOVING_LIGHTS = new Set<string>(['building.strongpoint', 'building.bunker', 'vehicle.helicopter'])
+
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */
   readonly lit: boolean
   /** How wet a ground is, 0 for dry. */
   readonly wet: number
+  /** How much of the eye's light a surface sends straight back whichever way it faces (reflective paint), 0 for none. */
+  readonly reflect: number
   /** Drawn by adding light: the fog takes it away instead of turning it to mist. */
   readonly added: boolean
   readonly snap: boolean
@@ -132,16 +202,17 @@ interface Kind {
 function print(material: T.Material, kind: Kind, uniforms: Uniforms): void {
   const own = material.onBeforeCompile
   const ownKey = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => `${ownKey}|night:${kind.lit ? 'lit' : 'basic'}:${kind.wet > 0}:${kind.added}:${kind.snap}`
+  material.customProgramCacheKey = () => `${ownKey}|night:${kind.lit ? 'lit' : 'basic'}:${kind.wet > 0}:${kind.reflect > 0}:${kind.added}:${kind.snap}`
   ;(material as T.Material & { fog: boolean }).fog = false
   material.onBeforeCompile = (shader, renderer) => {
     own.call(material, shader, renderer)
-    Object.assign(shader.uniforms, uniforms, { lookWet: { value: kind.wet } })
+    Object.assign(shader.uniforms, uniforms, { lookWet: { value: kind.wet }, lookReflect: { value: kind.reflect } })
     shader.defines = {
       ...shader.defines,
       LOOK_LAMPS: P.lamp.slots,
       ...(kind.lit ? { LOOK_LIT: 1 } : {}),
       ...(kind.wet > 0 ? { LOOK_WET: 1 } : {}),
+      ...(kind.reflect > 0 ? { LOOK_REFLECT: 1 } : {}),
       ...(kind.added ? { LOOK_ADDED: 1 } : {}),
       ...(kind.snap ? { LOOK_SNAP: 1 } : {}),
     }
@@ -166,7 +237,7 @@ const SNAP = `
 const HEAD = `
 uniform vec4 lookLamps[LOOK_LAMPS];
 uniform vec2 lookViewport;
-uniform float lookTime, lookWet;
+uniform float lookTime, lookWet, lookReflect;
 uniform sampler2D lookPatina;
 varying vec3 lookView;
 vec3 lookGlow = vec3(0.);
@@ -219,7 +290,11 @@ const LIGHT = `{
       lookGlow += colour * ${f(P.glow.strength)} * abs(power) * exp(-off * (power < 0. ? ${f(P.glow.red)} : ${f(P.glow.white)})) * (1. - smoothstep(${f(P.glow.from)}, ${f(P.glow.by)}, along));
   }
   vec2 lookSpot = (gl_FragCoord.xy - .5 * lookViewport) / lookViewport.y;
-  lookLight += ${f(P.eye.power)} * exp(-dot(lookSpot, lookSpot) * ${f(P.eye.spread)}) * max(0., dot(-lookEye, lookN)) * (1. - smoothstep(${f(P.eye.from)}, ${f(P.eye.by)}, lookDistance));
+  float lookEyeLight = ${f(P.eye.power)} * exp(-dot(lookSpot, lookSpot) * ${f(P.eye.spread)}) * (1. - smoothstep(${f(P.eye.from)}, ${f(P.eye.by)}, lookDistance));
+  lookLight += lookEyeLight * max(0., dot(-lookEye, lookN));
+  #ifdef LOOK_REFLECT
+    lookLight += lookEyeLight * lookReflect;
+  #endif
   vec3 lookOut = lookBase * lookLight + lookGrey * lookRed + lookShine;
   reflectedLight.directDiffuse = sRGBTransferEOTF(vec4(lookOut, 1.)).rgb;
   reflectedLight.indirectDiffuse = vec3(0.);
@@ -250,6 +325,16 @@ const INK = `{
   ivec2 p = ivec2(gl_FragCoord.xy) % 4;
   float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
   gl_FragColor = vec4(floor(clamp(inked, 0., 1.) * ${f(P.levels)} + threshold) / ${f(P.levels)}, diffuseColor.a);
+}`
+
+/** The look's ink at the end of an effect's own shader: grey paper with signal red kept, faded into the dark by its depth. */
+const SHADER_INK = `{
+  vec3 lookC = sRGBTransferOETF(vec4(clamp(gl_FragColor.rgb, 0., 1.), 1.)).rgb;
+  float lookV = dot(lookC, ${v3(P.luma)});
+  vec3 lookPaper = ${v3(P.paper[0])} * lookV + ${v3(P.paper[1])} * lookV * lookV;
+  lookC = mix(lookPaper, ${v3(P.signal)} * lookC.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (lookC.r - max(lookC.g, lookC.b)) / max(lookC.r, 1e-4)));
+  float lookZ = ${f(P.near * P.far)} / (${f(P.far)} - gl_FragCoord.z * ${f(P.far - P.near)});
+  gl_FragColor.rgb = lookC * (1. - smoothstep(${f(P.fog.near)}, ${f(P.fog.far)}, lookZ));
 }`
 
 export interface NightAir {

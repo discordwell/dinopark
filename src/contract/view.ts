@@ -13,7 +13,7 @@ import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
-import type { OpeningBeat } from './breach.ts'
+import type { MapNoteKind, OpeningBeat } from './breach.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -111,6 +111,12 @@ export interface MapView {
   readonly markers: readonly MapMarker[]
   /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
   readonly facing: number
+  /** R56: seconds the map has been held up without a break; 0 while it is down. */
+  readonly raisedSeconds: number
+  /** R56: the circle that closes on where you are, in site cells (centre and radius), once it shows. */
+  readonly circle: { readonly x: number; readonly y: number; readonly radius: number } | null
+  /** R56: the blue ink, oldest first, at site cell centres. */
+  readonly notes: readonly { readonly kind: MapNoteKind; readonly x: number; readonly y: number }[]
 }
 
 export interface HudView {
@@ -122,10 +128,12 @@ export interface HudView {
   readonly relaysTotal: number
   readonly objective: string
   readonly prompt: Prompt | null
+  /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
+  readonly hold: number | null
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
-  /** The breach map, drawn while the player holds the map key. */
+  /** The breach map from the moment it is picked up (R42, R56), drawn on the held map's face; null before. */
   readonly map: MapView | null
   /** Lines of the radio roll call while it is on screen (R5). */
   readonly rollCall: readonly string[] | null
@@ -286,6 +294,12 @@ export interface BuilderView {
   readonly entities: readonly EntityView[]
   /** Every pen's square, tier and animal, for the plan's floors, fence lines and labels. */
   readonly pens: readonly PenPlan[]
+  /** The ground the view opens on, in world metres: what stands and the open ground beside it. */
+  readonly opening: GroundBox
+  /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
+  readonly plaza: readonly SiteCell[]
+  /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
+  readonly commandCenters: readonly CommandCenterView[]
   readonly cashM: number
   readonly palette: readonly PaletteEntry[]
   readonly ghost: GhostView | null
@@ -331,6 +345,20 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
 }
 
+/** R39: a command center on the plan: its footprint's middle and side in world metres, and whether the player sits in it. */
+export interface CommandCenterView {
+  readonly x: number
+  readonly z: number
+  readonly span: number
+  readonly occupied: boolean
+}
+
+/** A box of ground in world metres. */
+export interface GroundBox {
+  readonly min: { readonly x: number; readonly z: number }
+  readonly max: { readonly x: number; readonly z: number }
+}
+
 /** A small person on the guest walk, drawn from above (R38). */
 export interface GuestView {
   readonly x: number
@@ -346,6 +374,10 @@ export interface ConsoleView {
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
+  /** The ground the view opens on: the park and the ground round it. */
+  readonly opening: GroundBox
+  /** R39: each command center, and whether the player occupies it. */
+  readonly commandCenters: readonly CommandCenterView[]
   readonly day: number
   readonly lastDay: number
   /** 0 to 1 through the day; null between days. */

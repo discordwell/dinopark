@@ -85,7 +85,7 @@ export const PARTS: Readonly<Record<PartKind, PartDef>> = {
     rules: [16, 73],
   },
   bunker: {
-    kind: 'bunker', name: 'Command bunker', cost: { per: 'each', costM: 4 }, upkeepPerYearM: 0, footprint: { w: 1, h: 1 },
+    kind: 'bunker', name: 'Command center', cost: { per: 'each', costM: 4 }, upkeepPerYearM: 0, footprint: { w: 1, h: 1 },
     assets: ['building.bunker', 'bunker.interior', 'bunker.console'],
     builderMeaning: 'Where the console is; far away is a bolt hole that the IPO drill prices.',
     breachMeaning: 'Where the breach and the cull start; a bolt hole saves one member.',

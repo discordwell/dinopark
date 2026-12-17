@@ -19,8 +19,18 @@ export const PLAN_LOOK = {
    * 158 m wide; the site is 720 m across, so the steps run from that near view out to the whole site.
    */
   zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
-  /** The step the builder opens at: most of the site, close enough that guests read as people. */
+  /** Pens are named on the map only while the view is at most this many metres half-height. */
+  penNamesWithin: 70,
+  /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
+  /**
+   * The builder opens on what stands and this many cells of open ground on every side of it: room
+   * for the first pen before there is one, a margin after. It widens as the park grows while the
+   * player has not moved the view.
+   */
+  openingRoomCells: { beforePens: 3, withPens: 1 },
+  /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
+  openingRoom: { top: 0.09, bottom: 0.15 },
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
   edgePanPixels: 12,
   edgePanRate: 0.9,
@@ -33,7 +43,9 @@ export const PLAN_LOOK = {
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
-  maxGuests: 400,
+  maxGuests: 200,
+  /** The lab's keepers round the visitor center and the lab, drawn only: how many, how fast, how far out from the buildings' cells. */
+  keepers: { count: 5, speed: 1.6, beyondMetres: 2 },
   /**
    * The picked look's day shading (brochure.md, "Printing and projection") made of two lights: tops
    * print at full ink (ambient plus the sun's share on a flat top comes to one), a side facing the sun
@@ -43,10 +55,47 @@ export const PLAN_LOOK = {
   light: { sky: '#ffffff', ground: '#c4d6e3', skyIntensity: 0.82 * Math.PI, sun: '#ffffff', sunIntensity: 0.33 * Math.PI, sunFrom: [-0.49, 0.55, 0.71] },
   /** The kit's own day ink takes the sun as a direction toward the light (brochure.md, "Builder"). */
   kitSun: [-0.49, 0.55, 0.71],
-  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump. */
-  surround: { depthCells: 5, chance: [0.75, 0.55, 0.35, 0.2, 0.1], treesPerCell: 3 },
+  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump and their sizes (canopy trees only: undergrowth would not show from here). */
+  surround: { depthCells: 3, chance: [0.5, 0.28, 0.12], treesPerCell: 2, scale: [1.6, 2.5] },
+  /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
+  orangeTreeShare: 0.14,
+  /** A forest cell's trees are drawn at these sizes: fewer, larger crowns read as woods from above. */
+  forestTreeScale: [1.6, 2.5],
+  /**
+   * What the look plants along a walk (brochure.md's park): a lamp this far from a straight run's
+   * middle line, flowers along both paving edges, and by chance a tree (palm or sea almond) on the
+   * open ground beside the walk, this many metres beyond the cell's edge, at these sizes.
+   */
+  walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4, treeScale: [1.3, 1.85] },
+  /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
+  treesPerPenForestCell: 1,
+  /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
+  patchMetres: 240,
+  /** The far woods round the site are one patch: wider than the world, so one draw a part for all of them. */
+  farWoodsPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
+  /**
+   * R39: the purple glow under the command center the player occupies: its radius in footprint
+   * sides, never under `minPixels` across on screen, breathing by `breathe` over `periodSeconds`,
+   * drawn this high over the ground (above the look's shadows at 0.074).
+   */
+  glow: { spans: 1.05, minPixels: 34, breathe: 0.07, periodSeconds: 2.4, y: 0.2 },
+  /**
+   * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
+   * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
+   * looks about at the camera (whose facing is pi/4), while the beat lasts (ADVISOR_TIMING.beatSeconds
+   * after the glide). `facing` is the middle of the turn. While it is held, a tree taller than
+   * `clear.tallerThan` metres that would hide it from the camera (its crown within `clear.across` metres
+   * of it, across the screen) is left out of the picture.
+   */
+  arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1, clear: { across: 3, tallerThan: 3 } },
+  /**
+   * An animal in its pen is drawn life size close in and grown as the view widens, so that it is never
+   * shorter than `animalMinPixels` on screen, nor longer than `animalMaxPenShare` of its pen's side.
+   */
+  animalMinPixels: 64,
+  animalMaxPenShare: 0.5,
   /** Animals amble round their pens at this many metres a second (life size). */
   roamSpeed: 2.2,
   /** Seconds an animal stands still between ambles. */
@@ -86,6 +135,8 @@ export const PLAN_COLOUR = {
   covered: '#148363',
   uncovered: '#ed4034',
   stop: '#ffb928',
+  /** R39: the occupied command center's glow, a purple no ink of the park uses: its bright ring and its pool. */
+  glow: { inner: '#e2c4ff', outer: '#8b3dff' },
   hungry: '#ed4034',
   alarm: '#ed4034',
 } as const

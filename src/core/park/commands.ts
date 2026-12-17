@@ -533,7 +533,7 @@ export function asOpenPark(park: ParkState): OpenPark | null {
 // ---------------------------------------------------------------- sentences
 
 const BUILDING_NAME: Readonly<Record<PlacedBuilding, string>> = {
-  bunker: 'command bunker',
+  bunker: 'command center',
   strongpoint: 'strongpoint',
 }
 
@@ -608,7 +608,7 @@ export function describeRefusal(refusal: Refusal): string {
     case 'notSouthEdge':
       return 'The visitor center must stand on the south edge of the site.'
     case 'strongpointTooCloseToBunker':
-      return `The strongpoint must stand at least ${refusal.min} cells from the bunker; it is ${oneDecimal(refusal.cells)}.`
+      return `The strongpoint must stand at least ${refusal.min} cells from the command center; it is ${oneDecimal(refusal.cells)}.`
     case 'strongpointTooFarFromWalk':
       return `The strongpoint must stand within ${refusal.max} cells of the guest walk; it is ${oneDecimal(refusal.cells)}.`
     case 'unknownPen':

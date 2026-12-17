@@ -10,12 +10,16 @@ import type { EntityView, LightingPreset } from '../../contract/view.ts'
 import { MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
+import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
-import { createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
+import { createMovingLights, createNightAir, createNightLight, type NightAir } from '../scene/night.ts'
+import { createKerb } from '../scene/kerb.ts'
+import { createFarPoints, farLights } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createHud } from './hud.ts'
+import { createMapFace } from './mapFace.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
@@ -42,13 +46,31 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const breach = scenery.key.startsWith('breach:')
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, scenery.entities) : null
+  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const movingLights = createMovingLights()
+  if (points && printer) printer.over.add(points.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
   still.sync(scenery.entities)
+  const kerb = night ? createKerb(scenery.entities) : null
+  if (kerb && night) {
+    night.apply(kerb, 'kerb')
+    sceneryGroup.add(kerb)
+  }
   const reach = cullSpheres(sceneryGroup)
-  const moving = createEntityLayer(movingGroup, { prepare, look })
-  const held = createEntityLayer(eyeGroup, { prepare, look })
+  // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
+  // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
+  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:') })
+  // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
+  const mapFace = createMapFace()
+  const held = createEntityLayer(eyeGroup, {
+    prepare: (root, asset) => {
+      prepare?.(root, asset)
+      if (asset === 'fp.map') mapFace.attach(root)
+    },
+    look,
+  })
 
   // The stage's own daylight would wash out the night; the preset brings its own light.
   const stageLights = scene.children.filter((c): c is T.Light => (c as T.Light).isLight === true && c.visible)
@@ -96,7 +118,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
-      moving.sync(inWorld)
+      moving.sync(inWorld, frameSeconds)
       held.sync(inEye)
 
       const far = DRAW_METRES[view.lighting]
@@ -104,19 +126,32 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) hideFarMoving(movingGroup, camera.position)
 
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:'))
-      night?.frame(lamps, brief.frame(view, camera.position, time), camera.position, time)
+      if (night) {
+        const carriedNow = movingLights(view.entities)
+        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
+        points?.set(farLights([...night.carried, ...carriedNow], view.lamps, view.entities), time)
+      }
+      if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds)
     },
     dispose() {
       hud.dispose()
       lighting?.scene.dispose()
       still.dispose()
+      if (kerb) {
+        kerb.removeFromParent()
+        kerb.geometry.dispose()
+        ;(kerb.material as T.Material).dispose()
+      }
       moving.dispose()
       held.dispose()
+      mapFace.dispose()
       eyeGroup.removeFromParent()
       if (cameraWasLoose) camera.removeFromParent()
       root.removeFromParent()
       night?.dispose()
+      points?.object.removeFromParent()
+      points?.dispose()
       if (printer) {
         stage.setPrint(null)
         printer.dispose()
