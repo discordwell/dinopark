@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { AssetInstance } from '../../contract/assets.ts'
+import type { AssetInstance } from '../../../contract/assets.ts'
 import { Cut, arc, cream, gold, ink, instance, paper, PI, tau, tile, type Press, type V } from './ink.ts'
 
 export const sides = [-1, 1]

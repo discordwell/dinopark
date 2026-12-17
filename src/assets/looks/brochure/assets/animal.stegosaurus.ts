@@ -72,11 +72,11 @@ export default define('animal.stegosaurus',press=>{
       trunk.rotation.y += 0.22*brace
       trunk.rotation.x += 0.071*eat + 0.074*brace
       trunk.position.y -= 0.13*brace
-      neck.rotation.set(0.046+0.094*wave-0.39*alert+0.29*eat+0.145*dazed-0.17*run-0.23*brace,
+      neck.rotation.set(0.046+0.094*wave-0.39*alert+0.29*eat+0.145*dazed-0.17*Number(run)-0.23*brace,
         0.23*wave*(1-alert)-0.32*hit,0)
       head.rotation.set(0.042*pulse+0.24*alert+0.21*eat+0.24*fall+0.086*Math.cos(4*phase)*eat,
         0.23*wave-0.27*hit,0.11*wave+dazed*0.24)
-      tail.rotation.set(0.044*pulse+0.19*alert+0.127*hit+0.17*brace+0.085*run,
+      tail.rotation.set(0.044*pulse+0.19*alert+0.127*hit+0.17*brace+0.085*Number(run),
         0.285*wave + 1.56*hit*hit - 0.3*brace, 0.12*wave-0.31*hit)
     },
   })
