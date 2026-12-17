@@ -15,7 +15,7 @@ import type { EntityView } from '../../contract/view.ts'
 /** Assets drawn instanced when still (no clip). */
 export const INSTANCED: ReadonlySet<AssetName> = new Set<AssetName>([
   'plant.sea-almond', 'plant.areca', 'plant.heliconia', 'plant.rosette',
-  'fence.light', 'prop.bench', 'prop.crate', 'prop.debris', 'prop.carcass',
+  'fence.light', 'prop.bench', 'prop.crate', 'prop.debris', 'prop.carcass', 'prop.left',
 ])
 
 /** Metres on a side of one patch of instances, unless the caller asks for another size. */

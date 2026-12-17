@@ -23,6 +23,7 @@ import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
+import { leftScenery } from '../scene/left.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
@@ -53,7 +54,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
   // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
-  const stillViews = breach ? [...scenery.entities, ...arrivalScenery(scenery.entities)] : scenery.entities
+  // art/left: the day's belongings lie along the walk, clear of what stands there.
+  const stillViews = breach
+    ? [...scenery.entities, ...arrivalScenery(scenery.entities), ...leftScenery(scenery.walk ?? [], scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES, scenery.entities)]
+    : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts), the eyes on you points of their own.
@@ -91,7 +95,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
   const plan = scenery.plan
-  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   const overWorld = createHeldOverWorld()
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
