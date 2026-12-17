@@ -179,6 +179,21 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
 
+  // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
+  // leaving the window) gives the mouse back, the first-person half also waits for that click.
+  const sign = document.createElement('div')
+  sign.className = 'lock'
+  sign.hidden = true
+  document.body.append(sign)
+  let away = false
+  if (!options.headless) {
+    document.addEventListener('pointerlockchange', () => {
+      away = document.pointerLockElement !== canvas && firstPerson()
+    })
+    canvas.addEventListener('mousedown', () => {
+      away = false
+    })
+  }
   /** The player before the last tick, for drawing the eye between ticks. */
   let previous: PlayerState | null = null
 
@@ -203,12 +218,16 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
       mounted?.dispose()
       overlay.replaceChildren()
       session.input.releaseAll()
+      away = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
       const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
     }
     // Headless draws each tick exactly as it is.
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
+    sign.hidden = options.headless || !firstPerson() || document.pointerLockElement === canvas
+    const say = away ? 'Paused. Click the view to go on.' : 'Click the view to look around.'
+    if (sign.textContent !== say) sign.textContent = say
     const line = helpLine(game, ui)
     if (help.textContent !== line) help.textContent = line
     sound?.play(soundsOf(view, events), listenerOf(view))
@@ -219,7 +238,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     {
       step() {
         previous = playerOf(session.game)
-        session.tick()
+        if (!away) session.tick()
       },
       render(alpha, frameSeconds) {
         time += frameSeconds

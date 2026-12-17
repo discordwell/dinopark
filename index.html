@@ -33,6 +33,11 @@
         background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 14px system-ui, sans-serif; padding: 5px 12px; border-radius: 6px; text-align: center; }
       .help:empty { display: none; }
 
+      /* First person without the mouse held (src/game/app/hooks.ts): click the view. Clicks pass through to it. */
+      .lock { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+        background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
+      .lock[hidden] { display: none; }
+
       .placeholder { position: absolute; top: 16px; left: 16px; max-width: 420px; }
     </style>
   </head>
