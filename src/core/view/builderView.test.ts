@@ -363,6 +363,18 @@ describe('the builder view', () => {
     expect(checkCommand(lead, riskOf(PLANS.THRILL_SEEKER), at!.command, 'seriesA')).toMatchObject({ ok: true })
   })
 
+  test('found by play: a strongpoint in hand shows every corner it would go, and a station in hand shows the coverage', () => {
+    const held = { ...IDLE_UI.cursor, tool: { tool: 'building', building: 'strongpoint' } } as const
+    const unbuilt: BuildAct = { ...build, park: { ...build.park, strongpoint: null } }
+    const fits = builderView(unbuilt, held, []).fits
+    expect(fits.length).toBeGreaterThan(0)
+    for (const corner of fits) expect(checkCommand(unbuilt.park, build.risk, { kind: 'placeBuilding', building: 'strongpoint', corner }, 'seriesA')).toMatchObject({ ok: true })
+    expect(builderView(build, held, []).fits).toEqual([])
+    expect(builderView(build, IDLE_UI.cursor, []).fits).toEqual([])
+    expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' } }, []).regulation).not.toBeNull()
+    expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' }, showRegulation: true }, []).regulation).toBeNull()
+  })
+
   test('found by play: a viewing point as near two pens faces the one nobody sees yet', () => {
     const thrill = buildPark(PLANS.THRILL_SEEKER)
     const [seen, unseen] = thrill.pens

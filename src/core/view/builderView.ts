@@ -20,7 +20,7 @@ import { DEFECTS, SEAT } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
-import { applyCommand, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
+import { applyCommand, buildingRefusals, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
 import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
@@ -518,6 +518,26 @@ function palette(park: ParkState, round: BuildRound): PaletteEntry[] {
   return out
 }
 
+/** Round five play: the corners where a held strongpoint or command center would go, since each must keep its distance from the other and the strongpoint stay near the walk. */
+function fitsFor(park: ParkState, risk: RiskRecord, round: BuildRound, tool: BuilderTool): readonly SiteCell[] {
+  if (tool.tool !== 'building' || (tool.building !== 'strongpoint' && tool.building !== 'bunker')) return []
+  // A sweep of the site costs about 100 ms, so it is made once per park, round and part, not per pointer move.
+  const key = `${round} ${tool.building}`
+  const known = fitsMemo.get(park)?.get(key)
+  if (known) return known
+  const out: SiteCell[] = []
+  for (let y = 0; y < SITE.height; y++) for (let x = 0; x < SITE.width; x++) {
+    const corner = cellAt(x, y)
+    if (corner === null || buildingRefusals(park, tool.building, corner).length > 0) continue
+    // The money is the tip's to say; the map shows where the part would stand.
+    const check = checkCommand(park, risk, { kind: 'placeBuilding', building: tool.building, corner }, round)
+    if (check.ok || check.refusals.every((r) => r.code === 'cannotAfford')) out.push(corner)
+  }
+  fitsMemo.set(park, (fitsMemo.get(park) ?? new Map()).set(key, out))
+  return out
+}
+const fitsMemo = new WeakMap<ParkState, Map<string, readonly SiteCell[]>>()
+
 const penAt = (park: ParkState, cell: SiteCell) => park.pens.find((p) => penCells(p).includes(cell))
 
 /**
@@ -850,7 +870,9 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     route: park.walk,
     walkState: walkStateOf(park),
     stops: stopMarkers(park, risk, ratings),
-    regulation: cursor.showRegulation ? regulationOverlay(park) : null,
+    // A station in hand shows the coverage it is for (round five play: a stranger never pressed R); R hides it again.
+    regulation: cursor.showRegulation !== (cursor.tool.tool === 'station') ? regulationOverlay(park) : null,
+    fits: fitsFor(park, risk, round, cursor.tool),
     ratings,
     gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,

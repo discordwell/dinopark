@@ -375,6 +375,8 @@ export interface BuilderView {
   readonly walkState: 'none' | 'open' | 'closed'
   readonly stops: readonly WalkMarker[]
   readonly regulation: RegulationOverlay | null
+  /** The corners where the strongpoint or command center in hand would go (each stands a distance from the other and from the walk); empty otherwise. */
+  readonly fits: readonly SiteCell[]
   readonly ratings: RatingsPanel
   /** R66: the value against what the next round needs, as one figure for the top bar. */
   readonly gauge: ValueGauge

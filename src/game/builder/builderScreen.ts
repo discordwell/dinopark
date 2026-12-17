@@ -380,7 +380,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const entry = v.palette.find((e) => sameEntry(e.tool, tool))
     if (!entry || tool.tool === 'inspect') return ''
     const parts = [`<div class="dp-tool"><p>${esc(HOW[tool.tool])}</p>`]
-    if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? 'on' : ''}">Show coverage (R)</button>`)
+    if (tool.tool === 'station') parts.push(`<button data-action="regulation" class="${cursor.showRegulation ? '' : 'on'}">${cursor.showRegulation ? 'Show' : 'Hide'} coverage (R)</button>`)
     parts.push('<button data-action="putDown" class="ghost">Put down (Esc)</button></div>')
     return parts.join('')
   }
@@ -529,6 +529,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const marks: CellMark[] = []
     if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
     // R78: the path a viewing point brings, cell by cell, under its ghost.
+    for (const cell of v.fits) marks.push({ cell, colour: PLAN_COLOUR.ghostOk, opacity: PLAN_LOOK.fitsOpacity })
     if (v.ghost?.ok) for (const cell of v.ghost.spur ?? []) marks.push({ cell, colour: PLAN_COLOUR.ghostPath, opacity: PLAN_LOOK.ghostPathOpacity })
     if (v.ghost) for (const cell of v.ghost.cells) marks.push({ cell, colour: v.ghost.ok ? PLAN_COLOUR.ghostOk : PLAN_COLOUR.ghostBad, opacity: v.ghost.ok ? PLAN_LOOK.ghostOkOpacity : PLAN_LOOK.ghostBadOpacity })
     return marks

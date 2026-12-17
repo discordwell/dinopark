@@ -38,6 +38,8 @@ export function shortWhy(r: Refusal, walk: BuilderView['walkState'] = 'open', to
       // Found by play: "Something's there" over open meadow, when a pen's far corner reached another pen.
       return `${OCCUPIED_BY[r.by]} in the way`
     case 'penTouches':
+      // Round five play: a held strongpoint beside a pen read "Touches a building"; 'building' is the held part's side.
+      if (tool?.tool === 'building') return r.what === 'water' ? 'Touches water' : 'Touches a pen'
       return r.what === 'water' ? 'Touches water' : r.what === 'pen' ? 'Touches a pen' : 'Touches a building'
     case 'cannotAfford':
       return `Costs $${r.costM.toFixed(1)}M`
@@ -60,7 +62,8 @@ export function shortWhy(r: Refusal, walk: BuilderView['walkState'] = 'open', to
       // Found by play: a command center held by the strongpoint read "9.055385138137417 cells from the command center".
       return tool?.tool === 'building' && tool.building === 'bunker' ? 'Too close to the strongpoint' : 'Too close to the command center'
     case 'strongpointTooFarFromWalk':
-      return `Within ${r.max} cells of the walk`
+      // Round five play: "Within 10 cells of the walk" read as a place, not a rule.
+      return `Too far from the walk (${r.max} cells)`
     case 'alreadyPlaced':
       return 'Already placed'
     case 'notStarter':

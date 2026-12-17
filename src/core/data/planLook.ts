@@ -125,6 +125,8 @@ export const PLAN_LOOK = {
   ghostOkOpacity: 0.6,
   /** R78: the cells of the path a viewing point brings, in the ghost. */
   ghostPathOpacity: 0.95,
+  /** Where a held strongpoint or command center would go, faintly (round five: the strongpoint's band took six tries to find). */
+  fitsOpacity: 0.28,
   /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
