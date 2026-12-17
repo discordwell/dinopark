@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
@@ -5,7 +6,8 @@ export default defineConfig({
   base: './',
   build: {
     rolldownOptions: {
-      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', brochure: 'look-brochure.html', pens: 'look-pens.html' },
+      // Every look-<batch>.html proof page is an input, so an art batch adds a page without editing this file.
+      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', ...Object.fromEntries(readdirSync(import.meta.dirname).filter((f) => /^look-[a-z0-9-]+\.html$/.test(f)).map((f) => [f.slice(5, -5), f])) },
     },
   },
   test: {
