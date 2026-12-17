@@ -133,6 +133,9 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   for (const { edge, from, fixed, alongX } of edges) {
     const facing = EDGE_FACING[edge]
     if (state === 'loose') {
+      if (edge === gateEdge) {
+        out.push(entity(`pen:${pen.id}:debris`, 'prop.debris', point(alongX, gateAlong + gateWidth / 2, fixed), { facing }))
+      }
       // Every other cell of the edge keeps a displaced bay; the rest is gone.
       for (let i = 0; i < side; i += 2) {
         out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))

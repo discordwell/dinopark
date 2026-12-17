@@ -110,7 +110,7 @@ export const ASSETS = [
   { name: 'prop.bench', size: [2, 0.9, 0.6], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
-  { name: 'prop.debris', size: [3, 1, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
+  { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   { name: 'prop.flare', size: [0.05, 0.05, 0.3], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
   { name: 'prop.jeep', size: [2, 2, 4.5], pivot: 'base', clips: [], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
