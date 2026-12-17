@@ -186,6 +186,36 @@ describe('the builder view', () => {
     expect(masks.get(build.park.walk[0]!)).not.toBe(0)
   })
 
+  test('a run of water or ridge cells reads as one river or one bluff: each tile joins its own kind (the look\'s masks)', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const terrain = build.park.terrain
+    let joined = 0
+    terrain.forEach((t, i) => {
+      if (t !== 'water' && t !== 'ridge') return
+      const tile = v.entities.find((e) => e.key === `terrain:${i}`)!
+      expect(tile.asset).toBe(t === 'water' ? 'ground.water' : 'ground.ridge')
+      const x = i % SITE.width
+      const y = Math.floor(i / SITE.width)
+      const same = (a: number, b: number) => a >= 0 && b >= 0 && a < SITE.width && b < SITE.height && terrain[b * SITE.width + a] === t
+      const want = (same(x, y - 1) ? 1 : 0) | (same(x + 1, y) ? 2 : 0) | (same(x, y + 1) ? 4 : 0) | (same(x - 1, y) ? 8 : 0)
+      expect(tile.variant).toBe(want)
+      if (want !== 0) joined++
+    })
+    expect(joined).toBeGreaterThan(0)
+  })
+
+  test('a forest outside the pens stands on its floor', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    const penned = new Set(build.park.pens.flatMap(penCells))
+    const forests = build.park.terrain.flatMap((t, i) => (t === 'forest' ? [i] : []))
+    expect(forests.length).toBeGreaterThan(0)
+    for (const c of forests) {
+      const floor = v.entities.find((e) => e.key === `terrain:${c}`)
+      if (penned.has(c as never)) expect(floor).toBeUndefined()
+      else expect(floor?.asset).toBe('ground.forest')
+    }
+  })
+
   test('the look\'s dressing never stands on a cell anything is built on, and building on a cell clears it', () => {
     const v = builderView(build, IDLE_UI.cursor, [])
     const trees = v.entities.filter((e) => /^walk:\d+:tree:[a-z]+$/.test(e.key))

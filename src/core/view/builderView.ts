@@ -211,18 +211,29 @@ const STEP_OF: Readonly<Record<keyof typeof MASK, readonly [number, number]>> = 
  * walk starts and ends), a viewing point or a station. A cell that joins nothing is a whole paved square (0).
  */
 export function walkMasks(park: ParkState): Map<SiteCell, number> {
-  const walk = new Set(park.walk)
-  const joins = new Set<SiteCell>([...walk, ...buildingCells('visitorCenter', park.visitorCenter), ...park.stations])
+  const joins = new Set<SiteCell>([...park.walk, ...buildingCells('visitorCenter', park.visitorCenter), ...park.stations])
   for (const v of park.views) if (v.kind !== 'glass') for (const c of v.cells) joins.add(c)
-  const out = new Map<SiteCell, number>()
-  for (const c of walk) {
-    let mask = 0
-    for (const side of ['north', 'east', 'south', 'west'] as const) {
-      const n = cellAt(cellX(c) + STEP_OF[side][0], cellY(c) + STEP_OF[side][1])
-      if (n !== null && joins.has(n)) mask |= MASK[side]
-    }
-    out.set(c, mask)
+  return new Map(park.walk.map((c) => [c, joinMask(c, joins)]))
+}
+
+/** The sides on which `c` meets a cell of `joins`, as the look's tiles take them (north 1, east 2, south 4, west 8). */
+function joinMask(c: SiteCell, joins: ReadonlySet<SiteCell>): number {
+  let mask = 0
+  for (const side of ['north', 'east', 'south', 'west'] as const) {
+    const n = cellAt(cellX(c) + STEP_OF[side][0], cellY(c) + STEP_OF[side][1])
+    if (n !== null && joins.has(n)) mask |= MASK[side]
   }
+  return mask
+}
+
+/** Each water and ridge cell's tile mask: the sides on which it meets more of the same, so a run reads as one river or one bluff. */
+export function terrainMasks(park: ParkState): Map<SiteCell, number> {
+  const of = { water: new Set<SiteCell>(), ridge: new Set<SiteCell>() }
+  park.terrain.forEach((t, i) => {
+    if (t === 'water' || t === 'ridge') of[t].add(i as SiteCell)
+  })
+  const out = new Map<SiteCell, number>()
+  for (const cells of Object.values(of)) for (const c of cells) out.set(c, joinMask(c, cells))
   return out
 }
 
@@ -289,13 +300,18 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2], tint }))
   out.push(...surroundTrees(park.mapSeed, tint))
   const penned = new Set(park.pens.flatMap(penCells))
+  const terrainMask = terrainMasks(park)
   park.terrain.forEach((t, i) => {
     if (t === 'open') return
     const c = i as SiteCell
     const w = cellCentreWorld(c, M)
-    // A forest is its trees on the lawn, as the picked look draws woods; the dark forest-floor tile is for eye level.
-    if (t === 'forest') out.push(...forestTrees(park.mapSeed, c, tint, penned.has(c) ? PLAN_LOOK.treesPerPenForestCell : TOP_DOWN.treesPerForestCell))
-    else out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint }))
+    if (t !== 'forest') {
+      out.push(entity(`terrain:${c}`, TERRAIN_TILE[t], v3(w.x, LAYER.terrain, w.z), { tint, variant: terrainMask.get(c) ?? 0 }))
+      return
+    }
+    // A forest is its floor (shade, as the look draws it) and its trees; inside a pen the paddock's ground and one tree.
+    if (!penned.has(c)) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z), { tint }))
+    out.push(...forestTrees(park.mapSeed, c, tint, penned.has(c) ? PLAN_LOOK.treesPerPenForestCell : TOP_DOWN.treesPerForestCell))
   })
 
   const facts = allPenFacts(park, risk)
@@ -309,11 +325,17 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
   }
   out.push(...walkDressing(park, masks, tint))
 
-  const roads = new Set<SiteCell>()
-  for (const road of serviceRoads(park).values()) for (const c of road) if (!walk.has(c)) roads.add(c)
-  for (const c of roads) {
+  // A service road strip runs along its own z: turned to lie along the road through each cell.
+  const roads = new Map<SiteCell, number>()
+  for (const road of serviceRoads(park).values()) {
+    road.forEach((c, i) => {
+      const next = road[i + 1] ?? road[i - 1] ?? c
+      if (!walk.has(c) && !roads.has(c)) roads.set(c, cellX(next) !== cellX(c) ? Math.PI / 2 : 0)
+    })
+  }
+  for (const [c, facing] of roads) {
     const w = cellCentreWorld(c, M)
-    out.push(entity(`road:${c}`, 'ground.service-road', v3(w.x, LAYER.road, w.z), { tint }))
+    out.push(entity(`road:${c}`, 'ground.service-road', v3(w.x, LAYER.road, w.z), { tint, facing }))
   }
 
   for (const view of park.views) {
