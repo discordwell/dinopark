@@ -159,14 +159,16 @@ describe('R19: a relay is a stand, not a switch', () => {
     return state
   }
 
-  it('turning a relay on takes 30 seconds of holding use, and progress is kept when you let go', () => {
-    expect(HOLDS.relaySeconds).toBe(30)
-    const half = hold(atRelay(), true, 15)
+  // R19 said 30 seconds; R27's tuning on the scripted profiles set 90.
+  it('turning a relay on takes 90 seconds of holding use, and progress is kept when you let go', () => {
+    const seconds = HOLDS.relaySeconds
+    expect(seconds).toBe(90)
+    const half = hold(atRelay(), true, seconds / 2)
     expect(half.breach.relaysOn[0]).toBe(false)
     const away = hold(half, false, 5)
     expect(away.breach.holding).toBeNull()
-    expect(away.breach.relayProgress[0]).toBeCloseTo(15, 5)
-    const nearly = hold(away, true, 14.9)
+    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2, 5)
+    const nearly = hold(away, true, seconds / 2 - 0.1)
     expect(nearly.breach.relaysOn[0]).toBe(false)
     const done = hold(nearly, true, 0.2)
     expect(done.breach.relaysOn[0]).toBe(true)

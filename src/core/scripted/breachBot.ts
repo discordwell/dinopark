@@ -548,12 +548,6 @@ export function nextBreachInput(
     if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
   }
 
-  // r90: the call says the strike is 3 cells off. With no flare and no one to stop it, be in a refuge by then.
-  if (b.headline.phase === 'called' && b.flares === 0 && b.withYou.length === 0 && b.reloads >= p.retreatAfterDeaths && b.player.inside === null) {
-    const refuge = nearestRefuge(level, b, stations, p, true)
-    if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
-  }
-
   // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
   const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding) : null
   if (prey && (reacting || !FODDER_HOSTILE.has(prey.mode))) return out(shoot(act, prey, skill, p))

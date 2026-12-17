@@ -78,8 +78,11 @@ export const RELOAD = {
 
 /** r77, r93, R19 */
 export const HOLDS = {
-  /** R19: a relay is a stand: 30 seconds of holding use, progress kept when you let go. */
-  relaySeconds: 30,
+  /**
+   * R19: a relay is a stand, progress kept when you let go. R19 said 30 seconds; R27's tuning set 90,
+   * which puts the skilled scripted profile's median breach at 15.2 minutes on all three parks.
+   */
+  relaySeconds: 90,
   /** R19: starting a relay wakes its packs and brings any hunting pack within this many cells of it. */
   relayWakeHuntingCells: 6,
   containSeconds: 10,
