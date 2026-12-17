@@ -26,6 +26,10 @@ export interface EntityLayerOptions {
   prepare?: (root: Object3D, asset: string) => void
   /** Which of the game's two pictures the assets are asked for in (R40); the builder's by default. */
   look?: Look
+  /** With `shareStill`, the still assets drawn instanced (instanced.ts); INSTANCED by default. */
+  instanced?: ReadonlySet<string>
+  /** The side of one patch of instances in metres (instanced.ts's own size by default): the view culls whole patches. */
+  patchMetres?: number
 }
 
 interface Entry {
@@ -37,7 +41,7 @@ interface Entry {
   readonly laid: boolean
 }
 
-export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder' }: EntityLayerOptions = {}): EntityLayer {
+export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', instanced: drawnInstanced = INSTANCED, patchMetres }: EntityLayerOptions = {}): EntityLayer {
   const live = new Map<string, Entry>()
   const templates = new Map<string, AssetInstance>()
   let instanced: { readonly keys: string; readonly scenery: InstancedScenery } | null = null
@@ -86,12 +90,12 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
   return {
     sync(all) {
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
-      const repeated = shareStill ? all.filter((e) => e.clip === null && INSTANCED.has(e.asset)) : []
-      const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !INSTANCED.has(e.asset)) : all
+      const repeated = shareStill ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
+      const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !drawnInstanced.has(e.asset)) : all
       const keys = repeated.map((e) => e.key).join('|')
       if (instanced?.keys !== keys) {
         instanced?.scenery.dispose()
-        instanced = repeated.length > 0 ? { keys, scenery: createInstancedScenery(parent, repeated, templateOf) } : null
+        instanced = repeated.length > 0 ? { keys, scenery: createInstancedScenery(parent, repeated, templateOf, patchMetres) } : null
       }
       const seen = new Set<string>()
       for (const e of entities) {

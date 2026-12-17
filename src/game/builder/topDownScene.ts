@@ -14,10 +14,12 @@ import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { createIsoCamera, fitIso, halfHeight, isoScreenAt, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd } from './crowd.ts'
 import { roam } from './roam.ts'
+import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 
 export interface CellMark {
@@ -76,6 +78,9 @@ export interface TopDownScene {
 }
 
 const LIGHT = PLAN_LOOK.light
+
+/** The plan draws its fences and lamps instanced too: a park lays hundreds of the same bay and post. */
+const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
 
 export function createTopDownScene(host: ScreenHost, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void): TopDownScene {
@@ -89,7 +94,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const stillRoot = new Group()
   const movingRoot = new Group()
   root.add(stillRoot, movingRoot)
-  const layer = createEntityLayer(stillRoot, { shareStill: true })
+  const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
   const movers = createEntityLayer(movingRoot)
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
@@ -233,13 +238,15 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
-  const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, Math.ceil(MAX_GUESTS / 4))
-  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, Math.ceil(PLAN_LOOK.keepers.count / 2))
-  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[]) => {
+  const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, MAX_GUESTS)
+  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count)
+  /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
+  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[]): boolean => {
     // Life size close in; drawn larger as the view widens, so a crowd still reads as people from afar.
     const k = Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
-    guestCrowd.draw(guests, time, k)
-    keeperCrowd.draw(keepers, time, k)
+    const a = guestCrowd.draw(guests, time, k)
+    const b = keeperCrowd.draw(keepers, time, k)
+    return a || b
   }
 
   // R39, the owner: "a purple glow to show which command center you're occupying". A mark from the game
@@ -312,7 +319,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return pass
   }
 
-  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number } | null = null
+  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number; shown: IsoView | null } | null = null
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
   let framed: { key: string; view: IsoView } | null = null
@@ -337,6 +344,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     frame(seconds, { entities, pens, marks, lines = [], labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening }) {
       time += seconds
       if (opening) frameOn(opening)
+      // The player's own pan or zoom takes the view back from a glide.
+      const now = pointer.view()
+      if (gliding?.shown && (now.step !== gliding.shown.step || now.target.x !== gliding.shown.target.x || now.target.z !== gliding.shown.target.z)) gliding = null
       if (gliding) {
         gliding.t = Math.min(gliding.seconds, gliding.t + seconds)
         const k = gliding.seconds === 0 ? 1 : gliding.t / gliding.seconds
@@ -344,22 +354,22 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         const { from, to } = gliding
         // Out to the closer of the two steps at once; the ground slides under an eased glide.
         pointer.show({ target: { x: from.target.x + (to.target.x - from.target.x) * ease, z: from.target.z + (to.target.z - from.target.z) * ease }, step: k < 0.5 ? from.step : to.step })
+        gliding.shown = pointer.view()
         if (gliding.t >= gliding.seconds) gliding = null
       }
       pointer.frame(seconds)
       const shown = amble(entities, pens, posed, seconds)
-      const still = shown.filter((e) => e.clip === undefined)
-      const moving = shown.filter((e) => e.clip !== undefined)
+      const { still, moving } = splitStill(shown)
       layer.sync(still)
       movers.sync(moving)
-      drawPeople(guests, keepers)
+      const crowdChanged = drawPeople(guests, keepers)
       const stillKey = still.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
       }
       const movingKey = moving.map((e) => e.key).join('|')
-      if (movingKey !== passes.movingKey) {
+      if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
@@ -377,7 +387,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     },
     glide(x, z, step, seconds) {
       const from = pointer.view()
-      gliding = { from, to: { target: { x, z }, step: Math.min(from.step, step) }, t: 0, seconds }
+      gliding = { from, to: { target: { x, z }, step: Math.min(from.step, step) }, t: 0, seconds, shown: null }
     },
     dispose() {
       // The card between acts shows the park as it was left.

@@ -1,8 +1,8 @@
 /**
  * Unit `park-screens`. Small people drawn as the picked look draws a crowd (brochure.md,
- * "Batching"): a fixed pool of posed copies of one asset in the kit's `batchCopies`, so the draws
- * do not grow with the crowd and the shadow pass over them never needs rebuilding. Copies not in
- * use shrink to nothing.
+ * "Batching"): posed copies of one asset in the kit's `batchCopies`, one copy for each person shown.
+ * The batch is rebuilt only when how many people of each outfit changes (the walk changed), so a
+ * frame poses and moves them and nothing else; with nobody to show it costs nothing.
  */
 import type { Object3D } from 'three'
 import { batchCopies } from '../../assets/looks/brochure/index.ts'
@@ -12,45 +12,61 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuestView } from '../../contract/view.ts'
 
 export interface Crowd {
-  /** Shows `people` (as many of each outfit as the pool holds), walking, drawn `size` times life size. */
-  draw(people: readonly GuestView[], seconds: number, size: number): void
+  /** Shows `people` (at most `most` of them), walking, drawn `size` times life size. True when the batch was rebuilt. */
+  draw(people: readonly GuestView[], seconds: number, size: number): boolean
   dispose(): void
 }
 
-export function createCrowd(parent: Object3D, asset: AssetName, outfits: number, perOutfit: number): Crowd {
+export function createCrowd(parent: Object3D, asset: AssetName, outfits: number, most: number): Crowd {
   const spec = assetSpec(asset)
-  const pool: { variant: number; copy: AssetInstance; phase: number }[] = []
-  for (let variant = 0; variant < outfits; variant++) {
-    for (let i = 0; i < perOutfit; i++) pool.push({ variant, copy: getAsset(asset, spec.size, variant), phase: (i * 0.37 + variant * 0.21) % 1 })
-  }
-  // The guest's parts batch by name across outfits (batches.ts); any other asset batches per outfit.
-  const batch = batchCopies(pool.map(({ variant, copy }) => ({ key: asset === 'person.guest' ? asset : `${asset}#${variant}`, asset: copy })))
-  parent.add(batch.root)
   const walks = spec.clips.includes('walk')
-  const bySlot = Array.from({ length: outfits }, (_, v) => pool.filter((p) => p.variant === v))
+  /** Copies kept by outfit, so a rebuild reuses what it can. */
+  const spare = Array.from({ length: outfits }, () => [] as AssetInstance[])
+  let batch: ReturnType<typeof batchCopies> | null = null
+  let copies: { copy: AssetInstance; phase: number }[] = []
+  let shape = ''
+  const release = () => {
+    batch?.root.removeFromParent()
+    batch?.dispose()
+    batch = null
+  }
   return {
     draw(people, seconds, size) {
-      const used = new Array<number>(outfits).fill(0)
-      for (const person of people) {
-        const v = ((person.variant % outfits) + outfits) % outfits
-        const slot = bySlot[v]![used[v]!]
-        if (!slot) continue
-        used[v]!++
-        const { root } = slot.copy
-        root.position.set(person.x, 0, person.z)
-        root.rotation.set(0, person.facing, 0)
-        root.scale.setScalar(size)
-        if (walks) slot.copy.setPose('walk', seconds + slot.phase)
+      const shown = people.slice(0, most)
+      const outfit = (p: GuestView) => ((p.variant % outfits) + outfits) % outfits
+      const next = shown.map(outfit).join(',')
+      let rebuilt = false
+      if (next !== shape) {
+        shape = next
+        release()
+        for (const { copy } of copies) spare[Number(copy.root.userData.outfit)]!.push(copy)
+        copies = shown.map((p, i) => {
+          const v = outfit(p)
+          const copy = spare[v]!.pop() ?? getAsset(asset, spec.size, v)
+          copy.root.userData.outfit = v
+          return { copy, phase: (i * 0.37) % 1 }
+        })
+        if (copies.length > 0) {
+          // The guest's parts batch by name across outfits (batches.ts); any other asset batches per outfit.
+          batch = batchCopies(copies.map(({ copy }) => ({ key: asset === 'person.guest' ? asset : `${asset}#${copy.root.userData.outfit}`, asset: copy })))
+          parent.add(batch.root)
+        }
+        rebuilt = true
       }
-      bySlot.forEach((slots, v) => {
-        for (let i = used[v]!; i < slots.length; i++) slots[i]!.copy.root.scale.setScalar(0)
+      shown.forEach((person, i) => {
+        const { copy, phase } = copies[i]!
+        copy.root.position.set(person.x, 0, person.z)
+        copy.root.rotation.set(0, person.facing, 0)
+        copy.root.scale.setScalar(size)
+        if (walks) copy.setPose('walk', seconds + phase)
       })
-      batch.update()
+      batch?.update()
+      return rebuilt
     },
     dispose() {
-      batch.root.removeFromParent()
-      batch.dispose()
-      for (const { copy } of pool) copy.dispose()
+      release()
+      for (const { copy } of copies) copy.dispose()
+      for (const list of spare) for (const copy of list) copy.dispose()
     },
   }
 }

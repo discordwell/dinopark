@@ -162,6 +162,8 @@ export function penPlans(park: ParkState, risk: RiskRecord): PenPlan[] {
 }
 
 const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
+/** The woods beyond the site: canopy only. */
+const CANOPY = ['plant.sea-almond', 'plant.sea-almond', 'plant.areca'] as const satisfies readonly AssetName[]
 
 /** Trees on a forest cell, placed by a stream named by the cell, so the same seed grows the same forest. */
 function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], count: number): EntityView[] {
@@ -169,7 +171,7 @@ function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], cou
   return Array.from({ length: count }, (_, i) => {
     const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
     const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
-    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.5 * rng.next(), tint })
+    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: PLAN_LOOK.forestTreeScale[0] + (PLAN_LOOK.forestTreeScale[1] - PLAN_LOOK.forestTreeScale[0]) * rng.next(), tint, variant: i % 3 })
   })
 }
 
@@ -189,7 +191,8 @@ export function surroundTrees(seed: number, tint: EntityView['tint']): EntityVie
       for (let k = 0; k < treesPerCell; k++) {
         const x = (i + 0.1 + 0.8 * rng.next()) * M
         const z = (j + 0.1 + 0.8 * rng.next()) * M
-        out.push(entity(`surround:${i}:${j}:${k}`, FOREST_TREES[(i + j + k) & 3]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: 1 + 0.6 * rng.next(), tint }))
+        const [lo, hi] = PLAN_LOOK.surround.scale
+        out.push(entity(`surround:${i}:${j}:${k}`, CANOPY[(((i + j + k) % CANOPY.length) + CANOPY.length) % CANOPY.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: lo + (hi - lo) * rng.next(), tint, variant: Math.floor(rng.next() * 3) }))
       }
     }
   }

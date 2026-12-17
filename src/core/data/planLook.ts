@@ -53,8 +53,10 @@ export const PLAN_LOOK = {
   light: { sky: '#ffffff', ground: '#c4d6e3', skyIntensity: 0.82 * Math.PI, sun: '#ffffff', sunIntensity: 0.33 * Math.PI, sunFrom: [-0.49, 0.55, 0.71] },
   /** The kit's own day ink takes the sun as a direction toward the light (brochure.md, "Builder"). */
   kitSun: [-0.49, 0.55, 0.71],
-  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump. */
-  surround: { depthCells: 5, chance: [0.75, 0.55, 0.35, 0.2, 0.1], treesPerCell: 3 },
+  /** The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, trees in a clump and their sizes (canopy trees only: undergrowth would not show from here). */
+  surround: { depthCells: 4, chance: [0.7, 0.45, 0.25, 0.12], treesPerCell: 2, scale: [1.5, 2.3] },
+  /** A forest cell's trees are drawn at these sizes: fewer, larger crowns read as woods from above. */
+  forestTreeScale: [1.4, 2.2],
   /**
    * What the look plants along a walk (brochure.md's park): a lamp this far from a straight run's
    * middle line, flowers along both paving edges, and by chance a tree (palm or sea almond) on the
@@ -63,6 +65,8 @@ export const PLAN_LOOK = {
   walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4, treeScale: [1.3, 1.85] },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
+  /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
+  patchMetres: 240,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
   /**
