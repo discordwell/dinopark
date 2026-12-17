@@ -5,7 +5,7 @@
  * A headless page never opens this, so a scripted run neither reads nor writes storage.
  */
 import type { GameState } from '../../contract/game.ts'
-import { decodeSave, encodeSave, type DecodedSave } from '../../core/save.ts'
+import { decodeSave, encodeSave, worthKeeping, type DecodedSave } from '../../core/save.ts'
 
 const RUN_KEY = 'dinopark.run'
 const PROBE_KEY = 'dinopark.probe'
@@ -26,7 +26,7 @@ export interface Saving {
   readonly found: DecodedSave | null
   /** False when storage is blocked or has refused a write: the run then lives only in this page. */
   readonly works: boolean
-  /** Saves the run, or removes the save once the run has ended. */
+  /** Saves the run, or removes the save when the run is not worth keeping: not yet begun, or ended. */
   save(game: GameState): void
   clear(): void
 }
@@ -55,7 +55,7 @@ export function openSaving(onFail: () => void): Saving {
     },
     save(game) {
       if (!store || !works) return
-      if (game.act === 'ending') return clear()
+      if (!worthKeeping(game)) return clear()
       try {
         store.setItem(RUN_KEY, encodeSave(game, Date.now()))
       } catch {

@@ -6,6 +6,7 @@
 // A plain page (none of these) saves the run in localStorage and offers to continue it (app/saving.ts).
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
+import { worthKeeping } from '../core/save.ts'
 import { isNotImplemented } from '../core/todo.ts'
 import { createStage, type Stage } from '../gfx/stage.ts'
 import { firstScreen } from './app/continue.ts'
@@ -119,8 +120,7 @@ try {
     window.addEventListener('beforeunload', (e) => {
       const { game } = app.hooks.state()
       saving?.save(game)
-      if (saving?.works) return
-      if (game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)) e.preventDefault()
+      if (!saving?.works && worthKeeping(game)) e.preventDefault()
     })
   }
   say(null)

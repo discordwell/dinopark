@@ -37,6 +37,9 @@ export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged'
 /** A run that can still be played: every act but the ending, which nothing saves. */
 export type LiveGame = Exclude<GameState, EndingAct>
 
+/** A run worth keeping: one that has not ended and has at least its first building. */
+export const worthKeeping = (game: GameState): game is LiveGame => game.act !== 'ending' && (game.act !== 'seed' || game.park.visitorCenter !== null)
+
 const LIVE_ACTS: readonly string[] = ['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach'] satisfies readonly LiveGame['act'][]
 
 /**
