@@ -31,5 +31,26 @@ export function viewOf(state: GameState, ui: ScreenUi, events: readonly GameEven
   }
 }
 
+/**
+ * Which screen `viewOf` picks, without building its view, so the shell can name the screen and
+ * choose what to mount even while a view function is unfinished.
+ */
+export function screenOf(state: GameState, ui: ScreenUi): ScreenView['screen'] {
+  switch (state.act) {
+    case 'seed':
+    case 'build':
+      return state.walk ? 'firstPerson' : 'builder'
+    case 'operations':
+      if (state.walk) return 'firstPerson'
+      return state.ops.phase.phase === 'betweenDays' && ui.rebuilding ? 'builder' : 'console'
+    case 'breach':
+      return 'firstPerson'
+    case 'demoDay':
+    case 'ipo':
+    case 'ending':
+      return 'card'
+  }
+}
+
 /** The UI state the shell starts with. */
 export const IDLE_UI: ScreenUi = { cursor: { tool: { tool: 'inspect' }, hover: null, drag: [], showRegulation: false, selected: null }, rebuilding: false }

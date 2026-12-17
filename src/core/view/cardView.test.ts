@@ -3,15 +3,17 @@
  * Node. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import type { EndingAct } from '../../contract/game.ts'
-import { memberId, relayId, seedOf } from '../ids.ts'
+import type { DemoDayAct, EndingAct, IpoAct } from '../../contract/game.ts'
+import type { GapToGate } from '../../contract/ratings.ts'
+import { FUNDING } from '../data/economy.ts'
+import { memberId, penId, relayId, seedOf, tickOf } from '../ids.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { cardView } from './cardView.ts'
-import { IDLE_UI, viewOf } from './screen.ts'
+import { IDLE_UI, screenOf, viewOf } from './screen.ts'
 import { soundsFor } from './sounds.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('shell', LIVE)
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -52,5 +54,112 @@ describe('cards', () => {
       { kind: 'saved', at: cell(10, 10) },
     ])
     expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'station.save']))
+  })
+})
+
+const demoDay = (passed: boolean): DemoDayAct => ({
+  version: 1,
+  seed: seedOf(1),
+  act: 'demoDay',
+  park,
+  risk: riskOf(PLANS.THRILL_SEEKER),
+  result: { demoThrill: passed ? 6.5 : 2.4, gate: 3, passed, seriesAM: passed ? 99.5 : 0 },
+})
+
+const gap = (worthM: number, sentence: string): GapToGate => ({ lever: 'proximity', worthM, sentence })
+const ipo = (outcome: IpoAct['outcome']): IpoAct => ({
+  version: 1,
+  seed: seedOf(1),
+  act: 'ipo',
+  park,
+  risk: riskOf(PLANS.THRILL_SEEKER),
+  valuation: { ratingM: 520, incidentsM: -40, killsM: 0, afterOperationsM: 480, drillCells: 8, drillLossM: -19, testRideM: 0, totalM: 461, lines: [] },
+  report: {
+    gate: 'ipo',
+    targetM: FUNDING.ipoGateM,
+    valuationM: 461,
+    reached: outcome === 'public',
+    gaps: [gap(90, 'guests want to stand closer to a predator'), gap(40, 'the drill took too long')],
+  },
+  outcome,
+})
+
+describe('the demo day card (r7)', () => {
+  test('r7: a demo at or past the gate shows the thrill, the gate and the Series A paid', () => {
+    const v = cardView(demoDay(true))
+    if (v.card !== 'demoDay') throw new Error(`got the ${v.card} card`)
+    expect(v.passed).toBe(true)
+    expect(v.lines.join(' ')).toContain('6.5')
+    expect(v.lines.join(' ')).toContain('$100M')
+  })
+
+  test('r7: a demo below the gate asks for a rebuild', () => {
+    const v = cardView(demoDay(false))
+    if (v.card !== 'demoDay') throw new Error(`got the ${v.card} card`)
+    expect(v.passed).toBe(false)
+    expect(v.button.toLowerCase()).toContain('rebuild')
+  })
+})
+
+describe('the IPO card (r58, r59)', () => {
+  test('r59: a miss names the two largest gaps in dollars and the bridge round', () => {
+    const v = cardView(ipo('bridge'))
+    if (v.card !== 'ipo') throw new Error(`got the ${v.card} card`)
+    expect(v.outcome).toBe('bridge')
+    expect(v.gaps).toHaveLength(2)
+    expect(v.gaps[0]).toContain('closer to a predator')
+    expect(v.gaps[0]).toContain('$90M')
+    expect(v.lines.join(' ')).toContain(`$${FUNDING.bridgeRoundM}M`)
+  })
+
+  test('r58: a park past the gate goes public with no gaps', () => {
+    const v = cardView(ipo('public'))
+    if (v.card !== 'ipo') throw new Error(`got the ${v.card} card`)
+    expect(v.outcome).toBe('public')
+    expect(v.gaps).toEqual([])
+    expect(screenOf(ipo('public'), IDLE_UI)).toBe('card')
+  })
+})
+
+describe('the ending card (r94, r87)', () => {
+  test('r94, r87: each death names its cause, a cull death says so, and a sold park keeps its share line', () => {
+    const v = cardView({
+      ...ending,
+      card: {
+        ...ending.card,
+        sold: true,
+        sharePercent: 0,
+        fates: [
+          { member: memberId(0), name: 'Okafor', fate: 'died' },
+          { member: memberId(1), name: 'Reyes', fate: 'culled' },
+          { member: memberId(2), name: 'Dana', fate: 'survived' },
+        ],
+        hits: [
+          { tick: tickOf(10), cause: { kind: 'fence', pen: penId(0) }, takenBy: 'player', died: true },
+          { tick: tickOf(90), cause: { kind: 'headline' }, takenBy: memberId(0), died: true },
+        ],
+      },
+    })
+    if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
+    expect(v.deaths).toEqual(['Okafor died: the headline.', 'Reyes died in the cull.'])
+    expect(v.score).toContain('0%')
+    expect(v.lines.join(' ')).toContain('Dana: survived')
+  })
+
+  test('r94: an escape shows the IPO valuation', () => {
+    const v = cardView(ending)
+    expect(v.lines.join(' ')).toContain('$900M')
+  })
+})
+
+describe('sounds (r80)', () => {
+  test('r80: a crouched footstep is silent, a walking one is heard', () => {
+    expect(soundsFor([{ kind: 'footstep', stance: 'crouch' }])).toEqual([])
+    expect(soundsFor([{ kind: 'footstep', stance: 'walk' }]).map((c) => c.sound)).toEqual(['step.walk'])
+  })
+
+  test('a shot is placed where it was fired, on the ground', () => {
+    const [shot] = soundsFor([{ kind: 'shot', from: { x: 12, z: 30 }, to: { x: 20, z: 30 }, hit: null }])
+    expect(shot?.at).toEqual({ x: 12, y: 0, z: 30 })
   })
 })
