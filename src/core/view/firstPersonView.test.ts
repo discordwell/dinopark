@@ -8,7 +8,7 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { EYES, FOOTFALLS, STAMP, WARNING } from '../data/look.ts'
+import { EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -373,6 +373,19 @@ describe('the truce on screen', () => {
     expect(keyed(during, 'actor:0')?.clip).toBe('eat')
     expect(during.glints).toEqual([])
     expect(keyed(at(9000, 0), 'member:0')).toMatchObject({ at: { x: body.x, z: body.z }, clip: 'death' })
+  })
+
+  // Found by the proof lane's stranger (docs/play/first-night, 2026-12-17): reading the map, a warning went unseen.
+  test('R81: an animal warning you within reach lowers the map; one farther off does not', () => {
+    const b = act.breach
+    const compy = (metres: number) => ({ id: actorId(0), kind: 'compy' as const, at: { x: b.player.at.x + metres, z: b.player.at.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null })
+    const up = (metres: number, state: 'warning' | 'ignoring') =>
+      breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, actors: [compy(metres)], attention: [{ state, seconds: 0, by: 'companion', noticed: 0 }] }), [])
+    expect(keyed(up(MAP_FACE.lowerMetres - 2, 'ignoring'), 'held:map')).toBeDefined()
+    expect(keyed(up(MAP_FACE.lowerMetres + 5, 'warning'), 'held:map')).toBeDefined()
+    const lowered = up(MAP_FACE.lowerMetres - 2, 'warning')
+    expect(keyed(lowered, 'held:map')).toBeUndefined()
+    expect(keyed(lowered, 'held:hands')).toBeDefined()
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {

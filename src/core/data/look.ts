@@ -88,13 +88,16 @@ export const FAR_LIGHTS = {
    * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
    */
   kinds: {
-    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false },
-    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false },
-    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false },
-    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false },
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, anywhere: false },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false, anywhere: false },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false, anywhere: false },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false, anywhere: false },
     // R54, R59: an animal's eyes on you (FirstPersonView.glints): one frame pixel each at any distance, and they do not fade near the eye as a lamp's point gives way to its lamp.
-    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true },
-    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true },
+    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, anywhere: false },
+    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true, anywhere: false },
+    // R79: the strongpoint's light, unlike every other and seen from anywhere in the park: high over it,
+    // white, bigger than a lamp, slowly on and off; turn a full circle and you know where you are going.
+    goal: { red: false, pulse: false, blinkHz: 0.4, bigger: 2, eye: false, anywhere: true },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
@@ -102,6 +105,8 @@ export const FAR_LIGHTS = {
   carried: {
     // The beacon's lantern (marker.relay): blinking red while its relay is dead, the thing to find; white once on.
     'marker.relay': { dead: [[...relayLens, 'relayDead']], on: [[...relayLens, 'relayOn']] },
+    // R79: over the strongpoint (20 m across, 16 high), above the trees of the park.
+    'building.strongpoint': { closed: [[0, 30, 0, 'goal']], open: [[0, 30, 0, 'goal']] },
   },
 } as const
 
@@ -208,6 +213,8 @@ export const TOP_DOWN = {
  * `circleGrowSeconds` from when the rules first show it.
  */
 export const MAP_FACE = {
+  /** R81: an animal warning you or coming for you within this many metres lowers the map, so you see it. */
+  lowerMetres: 12,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
@@ -223,6 +230,10 @@ export const MAP_FACE = {
   noteCells: 1.1,
   noteMin: 8,
   noteLine: 6,
+  /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
+  stationRing: 1.2,
+  goalRing: 1.5,
+  ringGap: 0.45,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   paper: '#f4e9c8',
