@@ -159,7 +159,7 @@ export const DRESSING = {
 
 /** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */
 export const TOP_DOWN = {
-  /** How far an animal's amble carries it in its pen, as if it were this much larger than life (roam.ts). */
+  /** How much larger than life the looks page's herd draws a live animal (src/lookspage/herd). The builder draws its animals life size and grows them with the view (PLAN_LOOK.animalMinPixels). */
   animalScale: 3.4,
   /** Trees on each forest cell: a forest is its trees on the lawn (no dark floor), so it needs enough of them to read as woods. */
   treesPerForestCell: 3,
