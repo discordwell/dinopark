@@ -99,10 +99,18 @@ export const ASSET_LIGHTS: Readonly<Partial<Record<string, readonly (readonly [n
 /**
  * Lights an asset carries only in one clip, in the same frame and power as ASSET_LIGHTS. The
  * console's three screens light the dome in the opening (R41: the dome lit by its console), half a
- * metre in front of them at their height; dead, they are dark.
+ * metre in front of them at their height; dead, they are dark. The wrecked jeep keeps a headlamp and
+ * its red roof flasher.
  */
 export const CLIP_LIGHTS: Readonly<Partial<Record<string, Readonly<Record<string, readonly (readonly [number, number, number, number])[]>>>>> = {
   'bunker.console': { idle: [[0, 1.3, 0.5, 2]] },
+  // The wrecked jeep's surviving headlamp and its red roof flasher (src/lookspage/world/README.md, "Scene handoff").
+  'prop.jeep': {
+    wreck: [
+      [-0.674, 0.971, 2.22, 1.05],
+      [0.495, 2.111, 0.051, -2.66],
+    ],
+  },
 }
 
 /**
