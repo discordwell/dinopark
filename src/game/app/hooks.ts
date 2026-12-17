@@ -206,7 +206,14 @@ const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
 }
 
 /** Stands in for a screen whose unit has not landed: it names the act, the screen and what is missing. */
-function placeholder(host: ScreenHost, game: () => GameState, screen: string, missing: readonly string[]): Omit<Mounted, 'key'> {
+const SCREEN_NAMES: Readonly<Record<ScreenView['screen'], string>> = {
+  builder: 'builder',
+  console: 'console',
+  firstPerson: 'first-person view',
+  card: 'card',
+}
+
+function placeholder(host: ScreenHost, game: () => GameState, screen: ScreenView['screen'], missing: readonly string[]): Omit<Mounted, 'key'> {
   const panel = document.createElement('section')
   panel.className = 'panel placeholder'
   const title = document.createElement('h2')
@@ -220,7 +227,7 @@ function placeholder(host: ScreenHost, game: () => GameState, screen: string, mi
     draw() {
       const state = game()
       title.textContent = ACT_TITLES[state.act]
-      body.textContent = `The ${screen} screen goes here.`
+      body.textContent = `The ${SCREEN_NAMES[screen]} goes here.`
     },
     dispose: () => panel.remove(),
   }
