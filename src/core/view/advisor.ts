@@ -19,10 +19,6 @@ function stepFor(refusal: Refusal): AdvisorLine {
   switch (refusal.code) {
     case 'missing':
       switch (refusal.what) {
-        case 'visitorCenter':
-          return line('visitorCenter', STEP_LINES.visitorCenter)
-        case 'lab':
-          return line('lab', STEP_LINES.lab)
         case 'demoPen':
           return line('demoPen', STEP_LINES.demoPen)
         case 'demoMoment':

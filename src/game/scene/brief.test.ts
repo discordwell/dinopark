@@ -8,7 +8,6 @@ import { createBriefLights } from './brief.ts'
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'] = null): EntityView =>
   ({ key, asset, at: { x: 10, y: 0, z: 10 }, facing: 0, clip, clipTime: 0, scale: 1, length: null, tint: 'none' })
 const frame = (entities: EntityView[], flares: number): FirstPersonView => ({
-  mode: 'breach',
   entities,
   lamps: Array.from({ length: flares }, (_, i) => ({ key: `flare:${i}`, at: { x: 50, y: 1, z: 50 }, colour: 0, on: true })),
 } as unknown as FirstPersonView)

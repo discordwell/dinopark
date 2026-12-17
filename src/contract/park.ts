@@ -112,10 +112,10 @@ export interface ParkState {
   readonly spentM: number
   /** Six, in roster order (r3). */
   readonly detail: readonly Member[]
-  /** Top-left cell of each 2x2 building; null until the seed act places it. */
-  readonly visitorCenter: SiteCell | null
-  readonly lab: SiteCell | null
-  /** Required before opening. */
+  /** Top-left cell of each 2x2 building. The game places these two before the seed act (R34). */
+  readonly visitorCenter: SiteCell
+  readonly lab: SiteCell
+  /** Required before opening; null until placed. */
   readonly bunker: SiteCell | null
   readonly strongpoint: SiteCell | null
   readonly stations: readonly SiteCell[]
@@ -138,8 +138,6 @@ export interface ParkState {
 
 /** A park with every building, as operations, the IPO and the generator need it. */
 export type OpenPark = ParkState & {
-  readonly visitorCenter: SiteCell
-  readonly lab: SiteCell
   readonly bunker: SiteCell
   readonly strongpoint: SiteCell
 }

@@ -63,7 +63,7 @@ function ipoCard({ valuation, report, outcome }: IpoAct): CardView {
       return {
         card: 'ipo',
         title: 'The IPO: the park is sold',
-        lines: [...lines, 'A second miss. The buyer takes the park and you keep no stake. Opening day is still yours to attend.'],
+        lines: [...lines, 'A second miss. The buyer takes the park and you keep no stake.'],
         gaps,
         outcome,
         button: 'Go to opening day',

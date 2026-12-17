@@ -92,9 +92,7 @@ function gateOf(park: ParkState, cells: readonly SiteCell[]): SiteCell {
 export const allPenFacts = (park: ParkState, risk: RiskRecord): Map<PenId, PenFacts> =>
   new Map(park.pens.map((pen) => [pen.id, penFacts(park, risk, pen)]))
 
-/** Cells of the visitor center's footprint, or none before it is placed. */
-const visitorCenterCells = (park: ParkState): SiteCell[] =>
-  park.visitorCenter === null ? [] : buildingCells('visitorCenter', park.visitorCenter)
+const visitorCenterCells = (park: ParkState): SiteCell[] => buildingCells('visitorCenter', park.visitorCenter)
 
 const touches = (cell: SiteCell, cells: readonly SiteCell[]): boolean => neighbours(cell).some((n) => cells.includes(n))
 
@@ -106,7 +104,6 @@ export function walkCheck(park: ParkState): WalkCheck {
   const refusals: Refusal[] = []
   const vc = visitorCenterCells(park)
   const walk = park.walk
-  if (park.visitorCenter === null) refusals.push({ code: 'missing', what: 'visitorCenter' })
   if (walk.length === 0) refusals.push({ code: 'missing', what: 'walk' })
   walk.forEach((cell, i) => {
     const before = walk[i - 1]

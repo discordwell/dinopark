@@ -103,7 +103,9 @@ describe('R27: the breach profiles', () => {
   }, 60_000)
 
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player uses it', () => {
-    const run = runToEnd({ seed: seedOf(4), persona: 'twistAware', maxInputs: 400_000 })
+    // R34: the game places the lab beside the visitor center, so the tunnel starts at the south edge
+    // and saves the player a walk on fewer sites; seed 4's no longer does, seed 47's does.
+    const run = runToEnd({ seed: seedOf(47), persona: 'twistAware', maxInputs: 400_000 })
     expect(run.ended).toBe(true)
     expect(run.final.park.keeperTunnels.length).toBe(1)
     expect(run.counts.underground ?? 0).toBeGreaterThan(0)

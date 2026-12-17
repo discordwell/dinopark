@@ -7,7 +7,6 @@
  * and the day ends only once every breach on it is resolved. `ops.schedule` holds the breaches of
  * the day that have not yet sounded.
  */
-import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { Advance, GameEvent, GameInput, GameRefusal, OperationsAct, OperationsInput } from '../../contract/game.ts'
 import type { MemberId, Seed, SiteCell, ViewId } from '../../contract/ids.ts'
@@ -19,7 +18,6 @@ import { RISK } from '../data/risk.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { alarmId, tickOf } from '../ids.ts'
 import { applyCommand, checkCommand } from '../park/commands.ts'
-import { startTestRide, stepPenWalk } from '../park/penWalk.ts'
 import { createRng } from '../rng.ts'
 import { gateCell, hurtChance, incidentView, injuredMembers, routeSteps, stunMember, teamRoute } from '../ops/response.ts'
 import { rollDay, TICKS_PER_DAY } from '../ops/schedule.ts'
@@ -41,7 +39,6 @@ export function startOperations(seed: Seed, park: OpenPark, risk: RiskRecord, fi
     seed,
     park: { ...park, operations: record },
     risk,
-    walk: null,
     ops: {
       day: firstDay - 1,
       // r46, r59: six days, and three more after each bridge round.
@@ -61,19 +58,14 @@ export function startOperations(seed: Seed, park: OpenPark, risk: RiskRecord, fi
 type Step = { readonly ok: true; readonly act: OperationsAct } | { readonly ok: false; readonly refusal: GameRefusal }
 
 /**
- * One tick or one walk tick. A day runs OPERATIONS.secondsPerDay seconds at speed 1; its breaches
+ * One tick. A day runs OPERATIONS.secondsPerDay seconds at speed 1; its breaches
  * are rolled at its start (r47, r48). A resolved alarm appends an OperationsEvent to park.operations.
  * `ringBell` after the last day calls `ringBell` from unit `ratings`.
  */
 export function advanceOperations(act: OperationsAct, input: OperationsInput): Advance {
   const events: GameEvent[] = []
   let current = act
-  if (input.kind === 'walk') {
-    if (current.walk === null) return { ok: false, state: act, refusal: { code: 'noWalk' } }
-    const stepped = stepPenWalk(current.walk, current.park, input.input)
-    events.push(...stepped.events)
-    current = { ...current, walk: stepped.walk }
-  } else if (input.input.command !== null) {
+  if (input.input.command !== null) {
     const command = input.input.command
     if (command.kind === 'ringBell') {
       const refusal = bellRefusal(current)
@@ -145,19 +137,17 @@ function startDay(act: OperationsAct, events: GameEvent[]): Step {
   if (ride !== null && ride.day === day) {
     // A rebuild may have taken the deck away since the ride was chosen; then the ride is off.
     const deckStands = act.park.views.some((v) => v.id === ride.deck && v.kind === 'deck')
-    next = deckStands ? beginTestRide(next, ride.deck, ride.spotter, day, events) : withOps(next, { testRide: null })
+    next = deckStands ? beginTestRide(next, ride.spotter, day, events) : withOps(next, { testRide: null })
   }
   return { ok: true, act: next }
 }
 
-/** r43, r44, r45: the ride is a risky act, recorded as it begins, naming its spotter. */
-function beginTestRide(act: OperationsAct, deck: ViewId, spotter: MemberId, day: number, events: GameEvent[]): OperationsAct {
-  const walk = startTestRide(act.park, deck, act.seed)
+/** r43, r44, r45, R33: the ride is a risky act with its spotter, recorded as its day begins, after the day's roll. */
+function beginTestRide(act: OperationsAct, spotter: MemberId, day: number, events: GameEvent[]): OperationsAct {
   const points = RISK.testRide.points
-  events.push({ kind: 'riskTaken', points, member: spotter }, { kind: 'walkStarted', pen: walk.pen, purpose: 'testRide' })
+  events.push({ kind: 'riskTaken', risk: 'testRide', points, member: spotter })
   return {
     ...act,
-    walk,
     risk: { acts: [...act.risk.acts, { kind: 'testRide', pen: null, member: spotter, points }] },
     park: { ...act.park, operations: { ...operationsRecord(act.park), testRideDay: day } },
   }
@@ -190,13 +180,11 @@ function rebuild(act: OperationsAct, command: BuilderCommand, events: GameEvent[
 }
 
 /** The park still has every building, or the first one it lost. */
-function asOpen(park: ParkState): OpenPark | 'visitorCenter' | 'lab' | 'bunker' | 'strongpoint' {
-  const { visitorCenter, lab, bunker, strongpoint } = park
-  if (visitorCenter === null) return 'visitorCenter'
-  if (lab === null) return 'lab'
+function asOpen(park: ParkState): OpenPark | 'bunker' | 'strongpoint' {
+  const { bunker, strongpoint } = park
   if (bunker === null) return 'bunker'
   if (strongpoint === null) return 'strongpoint'
-  return { ...park, visitorCenter, lab, bunker, strongpoint }
+  return { ...park, bunker, strongpoint }
 }
 
 // ---------------------------------------------------------------- the clock
@@ -289,14 +277,12 @@ function resolve(act: OperationsAct, alarm: Alarm, team: Team, events: GameEvent
 
 function endDay(act: OperationsAct, events: GameEvent[]): OperationsAct {
   events.push({ kind: 'dayEnded', day: act.ops.day })
-  if (act.walk !== null) events.push({ kind: 'walkEnded', pen: act.walk.pen })
-  return { ...withOps(act, { phase: { phase: 'betweenDays' }, schedule: [] }), walk: null }
+  return withOps(act, { phase: { phase: 'betweenDays' }, schedule: [] })
 }
 
 // ---------------------------------------------------------------- legal inputs
 
 const tick = (command: ConsoleCommand | null): GameInput => ({ act: 'operations', input: { kind: 'tick', input: { command } } })
-const walkTick = (input: FirstPersonInput): GameInput => ({ act: 'operations', input: { kind: 'walk', input } })
 
 /** An idle tick is always legal during a day; between days `startDay` or `ringBell` is. */
 export function legalOperationsInputs(act: OperationsAct): GameInput[] {
@@ -312,6 +298,5 @@ export function legalOperationsInputs(act: OperationsAct): GameInput[] {
     if (station !== undefined) for (const rounds of ['stun', 'lethal'] as const) out.push(tick({ kind: 'dispatch', alarm: alarm.id, station, rounds }))
   }
   out.push(tick(null))
-  if (act.walk !== null) out.push(walkTick(IDLE_INPUT))
   return out
 }

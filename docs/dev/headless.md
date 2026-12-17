@@ -24,7 +24,7 @@ The tech demo keeps its own handle at `window.__tech` (`src/techdemo/main.ts`, `
 
 - `pnpm play:node [persona] [seed]` plays the whole run in Node through `advanceGame` with the scripted player (`src/core/scripted`), with no browser. It is the fast check that the rules reach an ending.
 - `pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware]` builds the game, opens it with `?headless=1&seed=N` and plays the whole run through `window.__dino`. The default seed is 1 and the default player is the proof's own (`tools/proof/player.ts`: section 9's thrill-seeker park as builder commands, the standing orders in operations, and a breach bot that follows the level's tour on the nav grid, holds use at each relay, shoots fodder within 20 m and escapes at the strongpoint). A persona name uses the scripted player's `scriptedInput` instead.
-- `pnpm play:headless [seed] --input` plays the paths a person takes first with real mouse and keyboard events (`tools/proof/byHand.ts`): the palette and map clicks for the seed buildings, pens, the walk, views and stations; W, E and the mouse in the pen walks; the console's buttons; Enter on the cards; and W, Shift, E, the mouse and clicks in the breach. `window.__dino` only moves the clock and reads the state to aim the next click. Commands that have no click path yet (`setTier`, `orderStops`, `placeGlass`, `inspect`) go through `act`, and the log says so.
+- `pnpm play:headless [seed] --input` plays the paths a person takes first with real mouse and keyboard events (`tools/proof/byHand.ts`): the palette and map clicks for the seed's pen and platform, pens, the walk, views, stations, buildings and inspections; the console's buttons; Enter on the cards; and W, Shift, E, the mouse and clicks in the breach. `window.__dino` only moves the clock and reads the state to aim the next click. Commands that have no click path yet (`setTier`, `orderStops`, `placeGlass`) go through `act`, and the log says so.
 
 ## How `play:headless` plays
 
@@ -32,7 +32,7 @@ The player runs in Node and sees the page's state: each move reads `state().game
 
 | Act | Calls |
 | --- | --- |
-| Seed, Series A | `act` with a builder command; a pen walk is `act({ hold })` and `step(1)`. |
+| Seed, Series A | `act` with a builder command. |
 | Demo day, IPO | `act` with `continue`. |
 | Operations | `act` with a console tick input (one command, then `step(1/30)`); otherwise `step(1)`. |
 | Breach | `act({ hold })`, then `step(0.5)`; a shot, a flare or a choice takes `step(1/30)`. |

@@ -4,12 +4,12 @@ import type { GameInput, GameState } from '../contract/game.ts'
 import * as RULES from './data/rules.ts'
 import { advanceGame, newGame } from './game.ts'
 import { seedOf } from './ids.ts'
-import { decodeSave, encodeSave, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULES, whereSaved, type LiveGame } from './save.ts'
+import { decodeSave, encodeSave, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULES, whereSaved, worthKeeping, type LiveGame } from './save.ts'
 import { PERSONAS } from './scripted/personas.ts'
 import { personaInput, runToEnd } from './scripted/run.ts'
 
 const SEED = seedOf(20261217)
-/** The browser saves after a discrete input and at SAVE_EVENTS; the test also saves every 499th input, mid-day and mid-walk. */
+/** The browser saves after a discrete input and at SAVE_EVENTS; the test also saves every 499th input, mid-day and mid-breach. */
 const discrete = (input: GameInput): boolean => input.act === 'demoDay' || input.act === 'ipo' || ((input.act === 'seed' || input.act === 'build') && input.input.kind === 'command')
 
 describe('a save', () => {
@@ -32,11 +32,11 @@ describe('a save', () => {
         // Strict: -0, NaN, undefined against missing, a Map or a typed array would each differ here.
         expect(loaded.game).toStrictEqual(state)
         expect(loaded.savedAt).toBe(i)
-        savedIn.add(state.act === 'breach' ? `breach:${state.breach.phase}` : 'walk' in state && state.walk ? `${state.act}:walk` : state.act)
+        savedIn.add(state.act === 'breach' ? `breach:${state.breach.phase}` : state.act)
         state = loaded.game
       }
       expect(JSON.stringify(state), persona).toBe(JSON.stringify(unbroken.final))
-      expect([...savedIn].sort(), persona).toEqual(expect.arrayContaining(['build', 'demoDay', 'ipo', 'operations', 'seed', 'seed:walk', 'breach:crossing']))
+      expect([...savedIn].sort(), persona).toEqual(expect.arrayContaining(['build', 'demoDay', 'ipo', 'operations', 'seed', 'breach:crossing']))
     }
   }, 120_000)
 
@@ -82,6 +82,16 @@ describe('decodeSave refuses, and never throws', () => {
   it('stamps the rules with every number in their tables, so one changed number refuses an older save', () => {
     expect(rulesStamp({ ...RULES })).toBe(SAVE_RULES)
     expect(rulesStamp({ ...RULES, AMMO: { ...RULES.AMMO, startRounds: RULES.AMMO.startRounds + 1 } })).not.toBe(SAVE_RULES)
+  })
+})
+
+describe('worthKeeping', () => {
+  it('R34: a new run is not kept until its first pen, though the game has built the visitor center and the lab', () => {
+    const fresh = newGame(SEED)
+    expect(worthKeeping(fresh)).toBe(false)
+    let state: GameState = fresh
+    while (state.act === 'seed' && state.park.pens.length === 0) state = advanceGame(state, personaInput(state, 'careful')!).state
+    expect(worthKeeping(state)).toBe(true)
   })
 })
 

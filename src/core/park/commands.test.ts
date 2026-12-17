@@ -13,7 +13,7 @@ import { RISK } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
 import { memberId, penId, viewId } from '../ids.ts'
 import { buildPark, cell, PLANS, riskOf, type ParkPlan } from '../../testing/parks.ts'
-import { applyCommand, asOpenPark, checkCommand, describeRefusal } from './commands.ts'
+import { applyCommand, asOpenPark, buildingRefusals, checkCommand, describeRefusal } from './commands.ts'
 import { cashOf } from './footprint.ts'
 import { newPark } from './newPark.ts'
 
@@ -36,16 +36,21 @@ const costOf = (park: ParkState, command: BuilderCommand, round: BuildRound = 's
   return check.costM
 }
 
-/** The plan's park rebuilt by commands: the seed buildings in round seed, everything else in Series A. */
+/** The plan's park rebuilt by commands in Series A, from a new park whose two buildings the game stood where the plan has them (R34). */
 function rebuild(plan: ParkPlan): { park: ParkState; risk: RiskRecord; fixture: ParkState } {
   const fixture = buildPark(plan)
   const planRisk = riskOf(plan)
-  let s: { park: ParkState; risk: RiskRecord } = { park: { ...newPark(1), terrain: fixture.terrain, rounds: [...fixture.rounds, { kind: 'bridge' as const, amountM: 1000, demoThrill: null }] }, risk: empty }
+  const start: ParkState = {
+    ...newPark(1),
+    terrain: fixture.terrain,
+    visitorCenter: fixture.visitorCenter,
+    lab: fixture.lab,
+    rounds: [...fixture.rounds, { kind: 'bridge' as const, amountM: 1000, demoThrill: null }],
+  }
+  let s: { park: ParkState; risk: RiskRecord } = { park: start, risk: empty }
   const step = (command: BuilderCommand, round: BuildRound = 'seriesA'): void => {
     s = apply(s.park, s.risk, command, round)
   }
-  step({ kind: 'placeBuilding', building: 'visitorCenter', corner: fixture.visitorCenter as SiteCell }, 'seed')
-  step({ kind: 'placeBuilding', building: 'lab', corner: fixture.lab as SiteCell }, 'seed')
   for (const pen of fixture.pens) {
     const errand = planRisk.acts.find((a) => a.kind === 'errand' && a.pen === pen.id)
     step({ kind: 'placePen', species: pen.species, corner: pen.corner, errand: errand ? errand.member : null })
@@ -94,11 +99,14 @@ describe('commands rule by rule', () => {
   const rich: ParkState = { ...thrill, rounds: [...thrill.rounds, { kind: 'bridge', amountM: 100, demoThrill: null }] }
   const fresh: ParkState = { ...newPark(1), terrain: thrill.terrain }
 
-  it('r4: the visitor center stands on the south edge, and only in the seed round', () => {
-    expect(codes(fresh, { kind: 'placeBuilding', building: 'visitorCenter', corner: cell(10, 16) }, 'seed')).toEqual(['notSouthEdge'])
-    expect(codes(fresh, { kind: 'placeBuilding', building: 'visitorCenter', corner: cell(10, 18) }, 'seed')).toEqual([])
-    expect(codes(fresh, { kind: 'placeBuilding', building: 'visitorCenter', corner: cell(10, 18) }, 'seriesA')).toEqual(['notNow'])
-    expect(codes(fresh, { kind: 'placeBuilding', building: 'visitorCenter', corner: cell(29, 18) }, 'seed')).toContain('outsideSite')
+  it('r4, R34: the visitor center stands on the south edge, and the seed round places no building', () => {
+    const refusals = (corner: SiteCell) => buildingRefusals(fresh, 'visitorCenter', corner).map((r) => r.code)
+    expect(refusals(cell(3, 16))).toEqual(['notSouthEdge'])
+    expect(refusals(cell(3, 18))).toEqual([])
+    expect(refusals(fresh.visitorCenter)).toEqual([])
+    expect(refusals(cell(29, 18))).toContain('outsideSite')
+    expect(refusals(fresh.lab)).toEqual(['occupied'])
+    expect(codes(fresh, { kind: 'placeBuilding', building: 'bunker', corner: cell(3, 12) }, 'seed')).toEqual(['notNow'])
   })
 
   it('r4: the seed round takes one starter pen', () => {

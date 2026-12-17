@@ -29,6 +29,7 @@
 </main>
 <script>
 const CANDIDATES = [
+  { id: 'brochure-2', name: 'C. Brochure, revised from the panel (what the game is being built in)', note: 'The same look after its second pass, now drawn only from named assets the game can place: darker night at 320x180, the animal half seen, the pen number kept, bigger crowds, more kinds of tree, a calmer mascot. The eighth frame is a small park of three pens.', extra: [['builder-park', 'Builder: a park of three pens']] },
   { id: 'brochure', name: 'C. Brochure (the pick)', note: 'A holiday brochure with striped awnings and a mascot; the breach is the same resort in green-grey dark, its red signs still lit.' },
   { id: 'gouache', name: 'A. Gouache', note: 'A painted atlas illustration; the breach is the same forms under small painted textures gone sickly.' },
   { id: 'enamel', name: 'B. Enamel', note: 'A tin toy of a theme park; the breach is the enamel chipped, crushed colour, red lamps.' },
@@ -43,7 +44,7 @@ for (const c of CANDIDATES) {
   const h = document.createElement('h2'); h.textContent = c.name
   const p = document.createElement('p'); p.textContent = c.note
   const grid = document.createElement('div'); grid.className = 'grid'
-  for (const [view, label] of VIEWS) {
+  for (const [view, label] of [...VIEWS, ...(c.extra ?? [])]) {
     const f = document.createElement('figure')
     const img = document.createElement('img'); img.src = `./${c.id}/${view}.png`; img.alt = `${c.name}: ${label}`; img.loading = 'lazy'
     const cap = document.createElement('figcaption'); cap.textContent = label
