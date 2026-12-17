@@ -1,5 +1,5 @@
 /**
- * Unit `shell`. The one sound control: a small speaker in a corner, in the look's dark ink and cream,
+ * Unit `shell`. The one sound control: a small speaker in a corner, in the look's panel style (cream stock, ink rule, the panels' hard shadow),
  * that mutes and unmutes the game and is remembered in this browser. No words ("There's way too much
  * text."), no settings screen.
  */
@@ -31,11 +31,13 @@ export function mountMute(player: SoundPlayer): HTMLButtonElement {
     zIndex: '6',
     width: '30px',
     height: '30px',
-    padding: '6px',
-    border: '0',
-    borderRadius: '6px',
-    background: 'rgb(20 32 28 / 0.88)',
-    color: '#fff6c8',
+    padding: '4px',
+    border: '2px solid #123849',
+    borderRadius: '8px',
+    boxSizing: 'border-box',
+    background: '#fff5d5',
+    color: '#123849',
+    boxShadow: '2px 3px 0 rgba(6, 60, 68, 0.34)',
     cursor: 'pointer',
     lineHeight: '0',
   })

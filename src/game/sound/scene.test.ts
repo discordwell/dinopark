@@ -6,7 +6,7 @@ import { advanceGame, newGame } from '../../core/game.ts'
 import { seedOf } from '../../core/ids.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
-import { repeatKey } from './engine.ts'
+import { admitHiss, repeatKey } from './engine.ts'
 import { growthOf, kindAt, sceneOf } from './scene.ts'
 
 /** A real run's first moment of the breach: the careful player's park, seed 1. */
@@ -69,5 +69,17 @@ describe('the same sound started again', () => {
     expect(repeatKey(hiss(3))).not.toBe(repeatKey(hiss(7)))
     expect(repeatKey(hiss(3))).toBe(repeatKey(hiss(3.2)))
     expect(repeatKey({ sound: 'step.walk', at: null, volume: 0.4 })).toBe('step.walk')
+  })
+
+  // Found rendering a real death (careful seed 1, first-timer): the pack re-hissed about four times a
+  // second for thirteen seconds and every hiss started, a wall of noise louder than the death itself.
+  it('lets two hisses sound at once, and a third only when it is clearly nearer', () => {
+    const now = 10
+    const two = [{ metres: 8, until: 10.5 }, { metres: 12, until: 10.7 }]
+    expect(admitHiss([], 30, now)).toBe(true)
+    expect(admitHiss(two.slice(0, 1), 30, now)).toBe(true)
+    expect(admitHiss(two, 7, now)).toBe(false)
+    expect(admitHiss(two, 5, now)).toBe(true)
+    expect(admitHiss(two, 30, 10.6)).toBe(true)
   })
 })

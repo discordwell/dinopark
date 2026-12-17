@@ -20,6 +20,13 @@ export const MIX = {
   buses: { cues: 1, tune: 0.065, day: 0.42, night: 0.7, room: 0.55 },
   /** Every hiss passes one compressor: a single hiss near you goes through whole, a pack's at once is held to a little more than one. */
   pack: { thresholdDb: -22, kneeDb: 6, ratio: 4, attack: 0.008, release: 0.35, makeup: 1 },
+  /**
+   * A pack's hisses heard at once: at most `voices` hold the air together, each for its sound and
+   * `restSeconds` after; one more starts over them only when it is nearer than every one holding by
+   * `nearer` (the warning grows as it nears). A pack that re-hisses every quarter second for thirteen
+   * seconds was a wall of noise louder than the death; with a rest it is a pulse you can count.
+   */
+  hissVoices: { voices: 2, nearer: 0.75, restSeconds: 0.6 },
   /** R80: your death ducks the rest of the world to `to` for `holdSeconds`, so it is the one thing heard, then lets it back. */
   deathDuck: { to: 0.18, downSeconds: 0.03, holdSeconds: 1.3, backSeconds: 1.8 },
   /** The beds and the tune are scheduled this far ahead of the clock, and looked at this often (live). */

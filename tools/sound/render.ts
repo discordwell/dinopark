@@ -2,11 +2,12 @@
 // browser, with the game's own engine, to WAV files, and prints what a meter would show.
 //
 //   node tools/sound/render.ts samples [match]        every single sound (or those whose name has `match`)
-//   node tools/sound/render.ts scene <name>...        scripted scenes: day-seed day-open cut night death
+//   node tools/sound/render.ts scene <name>...        scripted scenes: day-seed day-open cut night sprint death
 //   node tools/sound/render.ts timeline <file.json>   a recording of real play (tools/sound/record.ts)
 //   options: --out <dir> (default .audit/sound)  --rate <Hz> (44100)  --seed <n> (1)  --step <s> (loudness every, 1)
+//            --cues (each cue of a timeline: its loudest moment against the second before it, and its side)
 //
-// Each sound gets <out>/<name>.wav and <out>/<name>.json (the meter, with loudness over time).
+// Each sound gets <out>/<name>.wav and <out>/<name>.meter.json (the meter, with loudness over time).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { chromium } from 'playwright'

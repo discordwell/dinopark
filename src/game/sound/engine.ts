@@ -50,6 +50,19 @@ export function placeCue(cue: SoundCue, listener: Listener | null): { readonly g
 }
 
 /** Which cues count as the same sound started again: by name, and for a placed one the metre it comes from. */
+/** A hiss still holding the air (its sound and the rest after it): where it was heard from, and until when. */
+export interface Sounding {
+  readonly metres: number
+  readonly until: number
+}
+
+/** Whether a hiss heard from `metres` at `now` starts, given the hisses still sounding (see MIX.hissVoices). */
+export function admitHiss(sounding: readonly Sounding[], metres: number, now: number): boolean {
+  const live = sounding.filter((h) => h.until > now)
+  if (live.length < MIX.hissVoices.voices) return true
+  return live.every((h) => metres < h.metres * MIX.hissVoices.nearer)
+}
+
 export const repeatKey = (cue: SoundCue): string => (cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound)
 
 export interface Engine {
@@ -174,6 +187,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let room: Bed | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
+  let hissing: Sounding[] = []
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity
   let lastSprint = -Infinity
@@ -280,6 +294,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // tick); four animals hissing at once from four places are four hisses.
       const key = repeatKey(cue)
       if (now - (lastStarted.get(key) ?? -Infinity) < MIX.repeatSeconds) return null
+      if (cue.sound === 'animal.hiss') {
+        const metres = hearCue(cue, heardBy ?? listener).metres
+        if (!admitHiss(hissing, metres, now)) return null
+        hissing = [...hissing.filter((h) => h.until > now), { metres, until: now + VOICES.hiss.seconds + MIX.hissVoices.restSeconds }]
+      }
       lastStarted.set(key, now)
       const { node, heard } = place(cue, intoOf(cue.sound))
       if (cue.sound === 'player.die') {
