@@ -237,6 +237,11 @@ export interface GhostView {
    * and, for a pen nobody would see yet, what it adds once seen. Null when refused or in the seed round.
    */
   readonly value?: ValueChange | null
+  /**
+   * R75: a viewing point off a finished walk brings its own spur, out and back: the walk cells the game
+   * would lay for it, from the walk outward, to draw as part of the ghost. Absent or empty otherwise.
+   */
+  readonly spur?: readonly SiteCell[]
 }
 
 export interface PaletteEntry {

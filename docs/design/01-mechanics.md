@@ -236,6 +236,12 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 116. The siren says who is at risk: guests at the viewing point that faces the pen (rule 51) when even the nearest station's team arrives too late for them (rule 50), and a keeper when stunning takes one (rule 55), unnamed before the break (R37) (R70; `LOOSE_RISK`).
 117. An IPO that misses says why in the park's terms, the first that fits: it loses money; incidents, kills and the drill took it under a gate its rating cleared; otherwise what it clears a year from how many guests, the multiple investors pay and how far short it is (R69; `MISS_WHY`).
 
+### 2.20 A walk that forks, and the value while you build (R75, R76)
+
+118. A viewing point placed off a finished walk brings its own spur: the game lays the shortest way out to it over free ground from the walk cell nearest it (the earliest in the walk on a tie), out and back, at most 6 new cells counting the view's own (`WALK_SPUR`, src/core/data/parts.ts), each paid as path (rule 19), and inserts it where the walk first passes that cell; the stops take the view where the walk first reaches it (rule 113). Off an unfinished walk, or farther than a spur reaches, the viewing point must stand on the walk as before. Adding an animal to a finished park is two clicks: its pen and its platform (R75; the first-timer's finding 15).
+119. The value the builder shows is the valuation of rule 35 (the IPO valuation of rule 58 once a week is played) with two things held still (R76; src/core/ratings/shown.ts). While the walk is open or being re-routed, the park is valued with its walk and stops as they last stood finished, and the screen also shows, as pending, what finishing the walk the shortest way home would make it; a walk never yet finished is valued as it stands, with the same pending figure. A pen no moment sees is an investment out of sight, counted at what was paid for it (pen, fence, animal, delivery and its viewing points), not at the loss its price and upkeep make in the rating. The bell pays the rule-35 valuation, not this one.
+120. What a part in the hand shows (R66) is the change in that shown value; for a new pen nobody would see, it also shows what the pen adds once seen from a platform at its fence and the price of that platform with its spur.
+
 ## 3. The numbers
 
 Every constant lives in one table in the simulation core (`rules.ts`), and the game,

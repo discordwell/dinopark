@@ -21,7 +21,7 @@ import { RISK } from '../data/risk.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
-import { applyCommand, checkCommand, describeRefusal } from '../park/commands.ts'
+import { applyCommand, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
 import { allPenFacts, gapBetween, riskScore, serviceRoads, walkCheck } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
@@ -649,7 +649,8 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   const at = commandAt(park, cursor)
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round) }
+  const spur = at.command.kind === 'placeView' && round !== 'seed' ? (spurTo(park, at.command.cell)?.cells ?? []) : []
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), spur }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,

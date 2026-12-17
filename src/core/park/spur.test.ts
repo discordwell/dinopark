@@ -15,6 +15,7 @@ import { ratePark } from '../ratings/rate.ts'
 import { advisorLine, penCorner } from '../scripted/followerBot.ts'
 import { personaInput } from '../scripted/run.ts'
 import { applyCommand, checkCommand, eachCost, spurTo } from './commands.ts'
+import { builderView } from '../view/builderView.ts'
 import { walkCheck } from './facts.ts'
 import { neighbours, penCells } from './footprint.ts'
 
@@ -61,6 +62,10 @@ describe('R75: a viewing point off a finished walk brings its own spur', () => {
     expect(ratePark(seen.park, seen.risk).moments.some((m) => m.pen === pen.id)).toBe(true)
     // Out and back: every cell of the spur is walked twice but the view's own once, and paid once.
     expect(seen.park.walk.length).toBe(park.walk.length + 2 * spur.cells.length)
+    // The builder's ghost carries the spur it would lay, so the screen draws it before the click.
+    const view = builderView({ ...act, park, risk: placed.risk }, { tool: { tool: 'view', kind: 'platform' }, hover: cell as SiteCell, drag: [], showRegulation: false, selected: null }, [])
+    expect(view.ghost?.ok).toBe(true)
+    expect(view.ghost?.spur).toEqual(spur.cells)
   })
 
   it('a cell farther from the walk than a spur reaches, or a walk not yet finished, still says the walk must reach it', () => {
