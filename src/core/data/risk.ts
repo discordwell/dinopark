@@ -31,4 +31,8 @@ export const PEN_WALK = {
   findRadius: 2,
   /** Seconds of holding use at the gate that end the walk. */
   leaveHoldSeconds: 1,
+  /** Radians the view may look up or down. */
+  maxPitch: 1.4,
+  /** Metres the sweet spot and the defect keep from the fence when drawn. */
+  markerInsetMetres: 3,
 } as const

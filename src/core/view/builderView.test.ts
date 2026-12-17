@@ -1,24 +1,74 @@
 /**
  * Unit `park-screens`: the builder's and the console's view models, pure and in Node. The screens
- * in src/game draw only what these return. Pending until the unit lands: flip LIVE.
+ * in src/game draw only what these return.
+ *
+ * Other units' functions run for real once they land; while one is still a stub it falls back to a
+ * small stand-in (viewFallbacks.ts), so these tests check this unit's own work.
  */
-import { describe, expect } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 import type { BuildAct, OperationsAct } from '../../contract/game.ts'
+import type { ParkState } from '../../contract/park.ts'
 import { isAssetName } from '../../contract/asset-names.ts'
-import { penId, seedOf, tickOf } from '../ids.ts'
-import { cashOf } from '../park/footprint.ts'
+import { MONEY } from '../data/economy.ts'
+import { FENCES } from '../data/parts.ts'
+import { ROSTER } from '../data/risk.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { OPERATIONS } from '../data/operations.ts'
+import { alarmId, memberId, penId, seedOf, tickOf } from '../ids.ts'
+import { cashOf, penSide } from '../park/footprint.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { builderView } from './builderView.ts'
+import { builderView, penPrice, runTo } from './builderView.ts'
 import { consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
 
-const LIVE = false
+vi.mock('../park/commands.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../park/commands.ts')>()
+  const f = await import('./viewFallbacks.ts')
+  return { ...real, checkCommand: f.orFallback(real.checkCommand, f.checkCommand), describeRefusal: f.orFallback(real.describeRefusal, f.describeRefusal) }
+})
+vi.mock('../park/regulation.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../park/regulation.ts')>()
+  const f = await import('./viewFallbacks.ts')
+  return { ...real, regulationOverlay: f.orFallback(real.regulationOverlay, f.regulationOverlay) }
+})
+vi.mock('../ratings/rate.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../ratings/rate.ts')>()
+  const f = await import('./viewFallbacks.ts')
+  return { ...real, ratePark: f.orFallback(real.ratePark, f.ratePark) }
+})
+vi.mock('../ratings/funding.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../ratings/funding.ts')>()
+  const f = await import('./viewFallbacks.ts')
+  return { ...real, gateReport: f.orFallback(real.gateReport, f.gateReport), drill: f.orFallback(real.drill, f.drill), isBoltHole: f.orFallback(real.isBoltHole, f.isBoltHole) }
+})
+vi.mock('../ops/response.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../ops/response.ts')>()
+  const f = await import('./viewFallbacks.ts')
+  return { ...real, teamRoute: f.orFallback(real.teamRoute, f.teamRoute), hurtChance: f.orFallback(real.hurtChance, f.hurtChance) }
+})
+vi.mock('./sounds.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./sounds.ts')>()
+  const f = await import('./viewFallbacks.ts')
+  return { ...real, soundsFor: f.orFallback(real.soundsFor, f.soundsFor) }
+})
+
+const LIVE = true
 const test = pending('park-screens', LIVE)
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const build: BuildAct = { version: 1, seed: seedOf(1), act: 'build', park: { ...park, operations: null, ipo: null }, risk, round: 'seriesA', walk: null }
+
+const opsAct = (ops: Partial<OperationsAct['ops']> = {}, p: OperationsAct['park'] = build.park as OperationsAct['park']): OperationsAct => ({
+  version: 1,
+  seed: seedOf(1),
+  act: 'operations',
+  park: p,
+  risk,
+  ops: { day: 2, lastDay: 6, phase: { phase: 'day', tickInDay: tickOf(100) }, speed: 1, alarms: [], schedule: [{ tick: tickOf(300), pen: penId(0) }], consoleBreaches: 1, replacing: [], testRide: null, ...ops },
+  walk: null,
+})
 
 describe('the builder view', () => {
   test('every placed thing is an entity with a unique key and a listed asset; cash is the park\'s', () => {
@@ -36,11 +86,96 @@ describe('the builder view', () => {
     expect(v.regulation?.sentence).toBe('Regulations require a security station located within 500m of all public areas.')
   })
 
+  test('r36: the regulation overlay is hidden until the player asks for it', () => {
+    expect(builderView(build, IDLE_UI.cursor, []).regulation).toBeNull()
+  })
+
   test('a pen ghost over a touching cell is refused with sentences', () => {
     const cursor = { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'gallimimus', errand: null } as const, hover: cell(11, 4) }
     const ghost = builderView(build, cursor, []).ghost
     expect(ghost?.ok).toBe(false)
     expect(ghost?.refusals.length).toBeGreaterThan(0)
+    expect(ghost?.why).toHaveLength(ghost?.refusals.length ?? -1)
+    expect(ghost?.why.every((s) => s.length > 0)).toBe(true)
+  })
+
+  test('no ghost with the inspect tool or off the site', () => {
+    expect(builderView(build, { ...IDLE_UI.cursor, hover: cell(3, 3) }, []).ghost).toBeNull()
+    expect(builderView(build, { ...IDLE_UI.cursor, tool: { tool: 'station' }, hover: null }, []).ghost).toBeNull()
+  })
+
+  test('r12: each pen has four fence spans of its tier\'s asset, each the side\'s length, and r13 a gate', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    for (const pen of park.pens) {
+      const fences = v.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:fence:`))
+      expect(fences).toHaveLength(4)
+      for (const f of fences) {
+        expect(f.asset).toBe(FENCES[pen.tier].asset)
+        expect(f.length).toBe(penSide(pen) * CELL_WORLD_METRES)
+      }
+      expect(v.entities.some((e) => e.key === `pen:${pen.id}:gate` && e.asset === 'gate.pen')).toBe(true)
+    }
+  })
+
+  test('r10, r11, r44: an errand waives the delivery and its warning names the escort', () => {
+    const errand = memberId(2)
+    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'pen', species: 'velociraptor', errand } as const }
+    const entry = builderView(build, cursor, []).palette.find((p) => p.tool.tool === 'pen' && p.tool.species === 'velociraptor')
+    expect(entry?.costM).toBe(penPrice('velociraptor', null) - MONEY.deliveryM)
+    expect(entry?.warning).toContain(ROSTER[2])
+    const plain = builderView(build, IDLE_UI.cursor, []).palette.find((p) => p.tool.tool === 'pen' && p.tool.species === 'velociraptor')
+    expect(plain?.warning).toBeNull()
+  })
+
+  test('r44, R2: the inspection warns it is dangerous and names its cover', () => {
+    const cursor = { ...IDLE_UI.cursor, tool: { tool: 'inspectPen', cover: memberId(4) } as const }
+    const entry = builderView(build, cursor, []).palette.find((p) => p.tool.tool === 'inspectPen')
+    expect(entry?.warning).toContain('dangerous')
+    expect(entry?.warning).toContain(ROSTER[4])
+    expect(entry?.warning?.toLowerCase()).not.toContain('safe')
+  })
+
+  test('r4: the seed round offers only starter pens and the seed buildings', () => {
+    const seed = builderView({ version: 1, seed: seedOf(1), act: 'seed', park: { ...build.park, pens: [], visitorCenter: null, lab: null, bunker: null, strongpoint: null }, risk: { acts: [] }, walk: null, demoWalked: false, demoAttempts: 0 }, IDLE_UI.cursor, [])
+    expect(seed.round).toBe('seed')
+    const allowed = seed.palette.filter((p) => p.allowed)
+    expect(allowed.some((p) => p.tool.tool === 'pen' && p.tool.species === 'tyrannosaurus')).toBe(false)
+    expect(allowed.some((p) => p.tool.tool === 'pen' && p.tool.species === 'gallimimus')).toBe(true)
+    expect(allowed.some((p) => p.tool.tool === 'building' && p.tool.building === 'bunker')).toBe(false)
+    expect(allowed.some((p) => p.tool.tool === 'building' && p.tool.building === 'visitorCenter')).toBe(true)
+    expect(seed.advance.label).toBe('Present the demo')
+  })
+
+  test('r15: a hungry predator is linked to the herbivore pens in range', () => {
+    const near: ParkState = { ...build.park, pens: [{ id: penId(0), species: 'velociraptor', corner: cell(2, 2), tier: 1, dve: 0 }, { id: penId(1), species: 'gallimimus', corner: cell(7, 2), tier: 1, dve: 0 }], views: [], stops: [], keeperTunnels: [] }
+    expect(builderView({ ...build, park: near, risk: { acts: [] } }, IDLE_UI.cursor, []).hungryLinks).toEqual([{ from: penId(0), to: penId(1) }])
+    const far: ParkState = { ...near, pens: near.pens.map((p) => (p.id === penId(1) ? { ...p, corner: cell(20, 2) } : p)) }
+    expect(builderView({ ...build, park: far, risk: { acts: [] } }, IDLE_UI.cursor, []).hungryLinks).toEqual([])
+  })
+
+  test('r18: the walk tool extends along a straight run from the walk\'s end', () => {
+    const end = park.walk[park.walk.length - 1]
+    expect(end).toBeDefined()
+    expect(runTo([cell(3, 3)], cell(3, 6))).toEqual([cell(3, 4), cell(3, 5), cell(3, 6)])
+    expect(runTo([cell(3, 3)], cell(5, 6))).toEqual([cell(5, 6)])
+    expect(runTo([], cell(5, 6))).toEqual([cell(5, 6)])
+  })
+
+  test('stops follow the order the player set, with each moment\'s thrill', () => {
+    const v = builderView(build, IDLE_UI.cursor, [])
+    expect(v.stops.map((s) => s.view)).toEqual(park.stops)
+    expect(v.stops.map((s) => s.order)).toEqual(park.stops.map((_, i) => i))
+    for (const s of v.stops) {
+      expect(park.walk).toContain(s.cell)
+      const m = v.ratings.moments.find((x) => x.view === s.view)
+      expect(s.thrill).toBe(m?.thrill ?? 0)
+    }
+  })
+
+  test('r56: between operations days the builder runs the rebuild round', () => {
+    const v = builderView(opsAct({ phase: { phase: 'betweenDays' } }), IDLE_UI.cursor, [])
+    expect(v.round).toBe('betweenDays')
+    expect(v.advance.refusals).toEqual([])
   })
 })
 
@@ -61,5 +196,44 @@ describe('the console view', () => {
     expect(v.alarms).toEqual([])
     expect(v.gate.gate).toBe('ipo')
     expect(v.canRingBell).toBe(false)
+  })
+
+  test('r49, R9: a loose alarm lists the stations that can go, nearest first, at one cell a second', () => {
+    const v = consoleView(opsAct({ alarms: [{ id: alarmId(0), pen: penId(2), day: 2, startedTick: tickOf(40), state: { phase: 'loose' } }] }), [])
+    const alarm = v.alarms[0]
+    expect(alarm?.phase).toBe('loose')
+    expect(alarm?.secondsLoose).toBeCloseTo(2, 5)
+    expect(alarm?.options.length).toBeGreaterThan(0)
+    const lengths = alarm?.options.map((o) => o.pathCells) ?? []
+    expect([...lengths].sort((a, b) => a - b)).toEqual(lengths)
+    for (const o of alarm?.options ?? []) expect(o.seconds).toBeCloseTo(o.pathCells / OPERATIONS.teamCellsPerSecond, 9)
+    expect(v.entities.some((e) => e.key === 'alarm:0' && e.asset === 'marker.incident')).toBe(true)
+  })
+
+  test('R9: a responding team is drawn on its route', () => {
+    const station = park.stations[0]
+    if (station === undefined) throw new Error('the fixture has a station')
+    const team = { station, rounds: 'stun' as const, member: null, route: [cell(9, 8), cell(9, 9), cell(9, 10)], progressCells: 1.5 }
+    const v = consoleView(opsAct({ alarms: [{ id: alarmId(3), pen: penId(0), day: 2, startedTick: tickOf(10), state: { phase: 'responding', team } }] }), [])
+    expect(v.teams).toEqual([{ key: 'team:3', x: 9.5, y: 10, rounds: 'stun' }])
+    expect(v.alarms[0]?.options).toEqual([])
+  })
+
+  test('between days: start the next day, or ring the bell after the last (r46, r56)', () => {
+    const mid = consoleView(opsAct({ phase: { phase: 'betweenDays' }, day: 3 }), [])
+    expect([mid.canRebuild, mid.canStartDay, mid.canRingBell, mid.dayProgress]).toEqual([true, true, false, null])
+    const last = consoleView(opsAct({ phase: { phase: 'betweenDays' }, day: 6 }), [])
+    expect([last.canStartDay, last.canRingBell]).toEqual([false, true])
+    const running = consoleView(opsAct(), [])
+    expect([running.canRebuild, running.canStartDay]).toEqual([false, false])
+    expect(running.dayProgress).toBeGreaterThan(0)
+  })
+
+  test('r43, r44: the test ride offers the decks and its warning names the spotter', () => {
+    const v = consoleView(opsAct({ phase: { phase: 'betweenDays' } }, { ...(build.park as OperationsAct['park']), operations: null }), [])
+    expect(v.testRide.decks.length).toBeGreaterThan(0)
+    expect(v.testRide.warning).toContain('dangerous')
+    expect(ROSTER.some((name) => v.testRide.warning.includes(name))).toBe(true)
+    expect(v.testRide.taken).toBe(risk.acts.some((a) => a.kind === 'testRide'))
   })
 })

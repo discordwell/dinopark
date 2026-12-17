@@ -2,8 +2,8 @@
  * Draws EntityViews through the asset registry, keyed so an instance lives across frames. Shared
  * by every screen. Written with the contract; owned by unit `fp-view` from here on.
  */
-import type { Object3D } from 'three'
-import { getAsset } from '../../assets/registry.ts'
+import { Group, Mesh, type Material, type Object3D } from 'three'
+import { getAsset, isPlaceholder } from '../../assets/registry.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -14,8 +14,48 @@ export interface EntityLayer {
   dispose(): void
 }
 
-export function createEntityLayer(parent: Object3D): EntityLayer {
-  const live = new Map<string, { asset: string; instance: AssetInstance }>()
+export interface EntityLayerOptions {
+  /**
+   * Entities without a clip share one instance per asset and draw clones of it, which share its
+   * geometry and materials; a `span` with a `length` lays whole bays end to end instead of
+   * stretching one. For still scenery, where hundreds of tiles, trees and bays repeat a few assets.
+   */
+  shareStill?: boolean
+}
+
+interface Entry {
+  readonly asset: string
+  readonly length: number | null
+  readonly instance: AssetInstance
+  /** True when the root already covers `length` with bays, so only y and z scale. */
+  readonly laid: boolean
+}
+
+export function createEntityLayer(parent: Object3D, { shareStill = false }: EntityLayerOptions = {}): EntityLayer {
+  const live = new Map<string, Entry>()
+  const templates = new Map<string, AssetInstance>()
+
+  const make = (e: EntityView): Entry => {
+    const spec = assetSpec(e.asset)
+    if (!shareStill || e.clip !== null) return { asset: e.asset, length: e.length, instance: seeThrough(e, getAsset(e.asset, spec.size)), laid: false }
+    let template = templates.get(e.asset)
+    if (!template) {
+      template = getAsset(e.asset, spec.size)
+      templates.set(e.asset, template)
+    }
+    const still = (root: Object3D): AssetInstance => ({ root, clips: [], setPose() {}, clipLength: () => 0, dispose() {} })
+    if (spec.pivot !== 'span' || e.length === null) return { asset: e.asset, length: e.length, instance: still(template.root.clone()), laid: false }
+    const bays = Math.max(1, Math.round(e.length / spec.size[0]))
+    const bay = e.length / bays
+    const row = new Group()
+    for (let i = 0; i < bays; i++) {
+      const piece = template.root.clone()
+      piece.position.x = (i - (bays - 1) / 2) * bay
+      piece.scale.x = bay / spec.size[0]
+      row.add(piece)
+    }
+    return { asset: e.asset, length: e.length, instance: still(row), laid: true }
+  }
   const remove = (key: string): void => {
     const entry = live.get(key)
     if (!entry) return
@@ -29,19 +69,19 @@ export function createEntityLayer(parent: Object3D): EntityLayer {
       for (const e of entities) {
         seen.add(e.key)
         let entry = live.get(e.key)
-        if (entry && entry.asset !== e.asset) {
+        if (entry && (entry.asset !== e.asset || (entry.laid && entry.length !== e.length))) {
           remove(e.key)
           entry = undefined
         }
         if (!entry) {
-          entry = { asset: e.asset, instance: getAsset(e.asset, assetSpec(e.asset).size) }
+          entry = make(e)
           live.set(e.key, entry)
           parent.add(entry.instance.root)
         }
         const { root } = entry.instance
         root.position.set(e.at.x, e.at.y, e.at.z)
         root.rotation.set(0, e.facing, 0)
-        const along = e.length === null ? e.scale : e.length / assetSpec(e.asset).size[0]
+        const along = entry.laid ? e.scale : e.length === null ? e.scale : e.length / assetSpec(e.asset).size[0]
         root.scale.set(along, e.scale, e.scale)
         if (e.clip) entry.instance.setPose(e.clip, e.clipTime)
       }
@@ -49,6 +89,22 @@ export function createEntityLayer(parent: Object3D): EntityLayer {
     },
     dispose() {
       for (const key of [...live.keys()]) remove(key)
+      for (const template of templates.values()) template.dispose()
+      templates.clear()
     },
   }
+}
+
+/** A placeholder box for an effect (a flare's glow, dust) would hide the scene; draw it faint until the effect exists. */
+function seeThrough(e: EntityView, instance: AssetInstance): AssetInstance {
+  if (assetSpec(e.asset).pivot !== 'centre' || !isPlaceholder(instance)) return instance
+  instance.root.traverse((node) => {
+    if (!(node instanceof Mesh)) return
+    for (const material of [node.material].flat() as Material[]) {
+      material.transparent = true
+      material.opacity = 0.2
+      material.depthWrite = false
+    }
+  })
+  return instance
 }

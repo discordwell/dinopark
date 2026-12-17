@@ -3,11 +3,227 @@
  * the rifle and flares, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
-import type { FirstPersonInput } from '../../contract/breach.ts'
-import type { Advance, BreachAct } from '../../contract/game.ts'
-import { todo } from '../todo.ts'
+import type { ActorId, SiteCell } from '../../contract/ids.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Actor, BreachSnapshot, BreachState, FirstPersonInput, Flare, PlayerState } from '../../contract/breach.ts'
+import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
+import type { PublicPark } from '../../contract/park.ts'
+import { levelColliders } from '../../level/geometry.ts'
+import { stepAnimals } from '../breach/animals/step.ts'
+import { endingCard } from '../breach/ending.ts'
+import { playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { movePlayer } from '../breach/player.ts'
+import { AMMO, HOLDS, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { FLARE } from '../data/animals.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
+import { penCells } from '../park/footprint.ts'
+import { raycast } from '../geom/ray.ts'
+import { rayHit } from '../geom/shapes.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+
+/** A hold that has run this long has run its full time; sums of tick lengths fall a hair short. */
+const HOLD_EPSILON = 1e-9
 
 /** One tick. When the breach ends it moves to the ending act with `endingCard`. */
 export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance {
-  return todo('breach-core: advanceBreach')
+  const { level } = act
+  if (act.breach.phase === 'ended') return toEnding(act, [])
+  const events: GameEvent[] = []
+  let b: BreachState = { ...act.breach, tick: tickOf(act.breach.tick + 1) }
+
+  // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75)
+  const before = b.player
+  const moved = movePlayer(level, before, input, TICK_SECONDS)
+  let player = moved.player
+  let walkedCells = moved.walkedCells
+  if (player.inside === level.strongpoint && before.inside !== level.strongpoint && !allOn(b.relaysOn)) {
+    player = { ...player, at: before.at, inside: before.inside, underground: before.underground, walkedMetres: before.walkedMetres }
+    walkedCells = 0
+  }
+  if (player.stance !== 'crouch' && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
+    events.push({ kind: 'footstep', stance: player.stance })
+  }
+  player = { ...player, cooldown: Math.max(0, before.cooldown - 1) }
+
+  // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
+  let shotFrom: Vec2 | null = null
+  let shotHit: ActorId | null = null
+  let rounds = b.rounds
+  if (input.fire && player.cooldown === 0) {
+    if (rounds > 0) {
+      rounds -= 1
+      player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
+      const shot = fireRay(level, player, b.actors)
+      shotFrom = player.at
+      shotHit = shot.hit
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit })
+    } else {
+      events.push({ kind: 'dryFire' })
+    }
+  }
+
+  // ---- a flare (r82), thrown where you look, short of any wall
+  let flareThrown: Flare | null = null
+  let flares = b.flares
+  let nextId = b.nextId
+  if (input.flare && flares > 0) {
+    flares -= 1
+    flareThrown = { id: flareId(nextId), at: throwPoint(level, player), secondsLeft: FLARE.burnSeconds }
+    nextId += 1
+    events.push({ kind: 'flareThrown', flare: flareThrown.id, at: flareThrown.at })
+  }
+  b = { ...b, player, rounds, flares, nextId }
+
+  // ---- the animals and the headline (unit breach-animals)
+  const animals = stepAnimals(level, {
+    tick: b.tick,
+    player,
+    shotFrom,
+    shotHit,
+    flareThrown,
+    actors: b.actors,
+    headline: b.headline,
+    activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
+    walkedCells,
+  })
+  b = { ...b, actors: animals.actors, headline: animals.headline, activeFlares: animals.activeFlares }
+  events.push(...animals.events)
+
+  // ---- the detail as lives (r84 to r87); alone, a hit kills you and you reload (r86, R12)
+  const hit = resolveHits(b, level, animals.hits)
+  events.push(...hit.events)
+  if (playerDied(b, hit.state)) {
+    // The clock runs on through a reload so the card times the whole breach.
+    const restored = reload(hit.state)
+    // A save taken before the contain choice holds the headline as it was; the choice stands (r60).
+    const headline = restored.phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
+    const back = { ...restored, headline, tick: b.tick }
+    events.push({ kind: 'reloaded', at: back.save.at })
+    return { ok: true, state: { ...act, breach: back }, events }
+  }
+  b = hit.state
+
+  // ---- the bunker (r66): the roll call at the door, and the save moves outside it (R12)
+  if (b.phase === 'bunker' && !inBunker(level, b.player.at)) {
+    events.push({ kind: 'rollCall', lines: level.rollCall })
+    b = { ...b, phase: 'crossing' }
+    b = { ...b, save: { at: 'door', snapshot: snapshotOf(b) } }
+  }
+
+  // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
+  const entered = b.player.inside !== null && b.player.inside !== before.inside ? b.player.inside : null
+  if (entered !== null) b = enterStation(level, b, entered, events)
+
+  // ---- relays (r77) and the strongpoint door (r75)
+  b = holdRelay(level, b, input, events)
+
+  // ---- the strongpoint (r92) and contain (r93)
+  if (b.phase === 'atStrongpoint') {
+    if (!level.ending.containOffered || input.choose === 'escape') return end(act, b, 'escape', events)
+    if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' } }
+  } else if (b.phase === 'contain') {
+    const held = holdContain(act.park, level, b, input, events)
+    if (held === 'contained') return end(act, b, 'contain', events)
+    b = held
+  }
+
+  return { ok: true, state: { ...act, breach: b }, events }
+}
+
+/** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */
+export function snapshotOf(b: BreachState): BreachSnapshot {
+  const { tick, player, rounds, flares, withYou, waiting, dead, relaysOn, headline, actors, activeFlares } = b
+  return { tick, player, rounds, flares, withYou, waiting, dead, relaysOn, headline, actors, activeFlares }
+}
+
+const allOn = (relaysOn: readonly boolean[]): boolean => relaysOn.every(Boolean)
+
+function inBunker(level: BreachLevel, at: Vec2): boolean {
+  const cell = cellOfWorld(at, level.cellWorldMetres)
+  return cell !== null && level.grid[cell] === 'bunker'
+}
+
+function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[]): { to: Vec2; hit: ActorId | null } {
+  const dir = forward(player.yaw)
+  const range = AMMO.rangeCells * level.cellWorldMetres
+  const wall = raycast(levelColliders(level), player.at, dir, range, (c) => c.blocksSight)?.distance ?? range
+  let best: { id: ActorId; t: number } | null = null
+  for (const actor of actors) {
+    if (actor.mode === 'dead') continue
+    const t = rayHit({ kind: 'circle', center: actor.at, radius: SHOT_RADIUS[actor.kind] }, player.at, dir, best?.t ?? wall)
+    if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
+  }
+  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null }
+}
+
+function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
+  const dir = forward(player.yaw)
+  const wall = raycast(levelColliders(level), player.at, dir, AMMO.flareThrowMetres, (c) => c.blocksMove)
+  const reach = wall ? Math.max(0, wall.distance - PLAYER.radius) : AMMO.flareThrowMetres
+  return add(player.at, scale(dir, reach))
+}
+
+function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
+  const joining = b.waiting.find((w) => w.station === station)?.members ?? []
+  const next: BreachState = {
+    ...b,
+    rounds: AMMO.stationRounds,
+    flares: AMMO.stationFlares,
+    withYou: [...b.withYou, ...joining],
+    waiting: b.waiting.map((w) => (w.station === station ? { ...w, members: [] } : w)),
+    phase: station === level.strongpoint && b.phase === 'crossing' ? 'atStrongpoint' : b.phase,
+  }
+  events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
+  for (const member of joining) events.push({ kind: 'memberJoined', member, station })
+  events.push({ kind: 'saved', at: station })
+  return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
+}
+
+function holdRelay(level: BreachLevel, b: BreachState, input: FirstPersonInput, events: GameEvent[]): BreachState {
+  const relay = input.use
+    ? level.relays.find((r) => !b.relaysOn[r.id] && distance(b.player.at, cellCentreWorld(r.cell, level.cellWorldMetres)) <= PLAYER.useRangeMetres)
+    : undefined
+  const holdingRelay = b.holding !== null && 'relay' in b.holding.target
+  if (!relay) return holdingRelay ? { ...b, holding: null } : b
+  const already = b.holding !== null && 'relay' in b.holding.target && b.holding.target.relay === relay.id ? b.holding.seconds : 0
+  const seconds = already + TICK_SECONDS
+  if (seconds + HOLD_EPSILON < HOLDS.relaySeconds) {
+    events.push({ kind: 'holdProgress', share: seconds / HOLDS.relaySeconds })
+    return { ...b, holding: { target: { relay: relay.id }, seconds } }
+  }
+  const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)
+  events.push({ kind: 'relayOn', relay: relay.id })
+  if (allOn(relaysOn)) events.push({ kind: 'doorOpen' })
+  return { ...b, relaysOn, holding: null }
+}
+
+/** r93: hold use at the headline's gate for 10 seconds while a flare burns in its pen. */
+function holdContain(park: PublicPark, level: BreachLevel, b: BreachState, input: FirstPersonInput, events: GameEvent[]): BreachState | 'contained' {
+  const gate = level.ending.headlineGate
+  const pen = park.pens.find((p) => p.id === level.headline.pen)
+  const penSet = new Set(pen ? penCells(pen) : [])
+  const lured = b.activeFlares.some((f) => {
+    const cell = cellOfWorld(f.at, level.cellWorldMetres)
+    return cell !== null && penSet.has(cell)
+  })
+  const atGate = distance(b.player.at, cellCentreWorld(gate, level.cellWorldMetres)) <= PLAYER.useRangeMetres
+  if (!(input.use && atGate && lured)) return b.holding === null ? b : { ...b, holding: null }
+  const seconds = (b.holding !== null && 'gate' in b.holding.target ? b.holding.seconds : 0) + TICK_SECONDS
+  if (seconds + HOLD_EPSILON >= HOLDS.containSeconds) return 'contained'
+  events.push({ kind: 'holdProgress', share: seconds / HOLDS.containSeconds })
+  return { ...b, holding: { target: { gate }, seconds } }
+}
+
+function end(act: BreachAct, b: BreachState, kind: 'contain' | 'escape', events: GameEvent[]): Advance {
+  const ended: BreachAct = { ...act, breach: { ...b, phase: 'ended', holding: null, ending: { kind, sharePercent: 0 } } }
+  const card = endingCard(ended)
+  const final: BreachAct = { ...ended, breach: { ...ended.breach, ending: { kind, sharePercent: card.sharePercent } } }
+  events.push({ kind: 'ended', ending: kind })
+  return toEnding(final, events)
+}
+
+function toEnding(act: BreachAct, events: GameEvent[]): Advance {
+  const ending: EndingAct = { version: act.version, seed: act.seed, act: 'ending', park: act.park, risk: act.risk, card: endingCard(act) }
+  return { ok: true, state: ending, events: [...events, { kind: 'actChanged', from: 'breach', to: 'ending' }] }
 }

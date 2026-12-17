@@ -1,5 +1,7 @@
-/** The simulation steps at 30 Hz. */
-export const STEP_SECONDS = 1 / 30
+import { TICK_SECONDS } from '../../core/data/scale.ts'
+
+/** The simulation steps at TICK_HZ. */
+export const STEP_SECONDS = TICK_SECONDS
 /** A frame never simulates more than this, so a stalled tab does not wake to a burst of catch-up steps. */
 const MAX_FRAME_SECONDS = 0.25
 

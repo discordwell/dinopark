@@ -5,13 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dinopark</title>
     <style>
-      body { margin: 0; overflow: hidden; font: 16px system-ui, sans-serif; }
+      body { margin: 0; overflow: hidden; font: 16px system-ui, sans-serif; color: #1d1d1b; }
       canvas { display: block; }
       #status { position: fixed; top: 16px; left: 16px; margin: 0; color: white; text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
+
+      /* The screens' DOM layer over the canvas. Panels take clicks; the rest of it lets them through. */
+      .overlay { position: fixed; inset: 0; pointer-events: none; }
+      .overlay > * { pointer-events: auto; }
+      .panel { background: rgb(250 247 240 / 0.96); border: 1px solid #c9c2b2; border-radius: 6px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); padding: 20px 24px; }
+      .panel h1 { margin: 0 0 12px; font-size: 28px; }
+      .panel h2 { margin: 16px 0 6px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b6150; }
+      .panel ul { margin: 0; padding-left: 20px; line-height: 1.5; }
+      .panel .muted { color: #6b6150; font-size: 14px; }
+      .panel button.primary { margin-top: 20px; font: inherit; font-weight: 600; padding: 10px 20px; border: 0; border-radius: 4px; background: #2f5d3a; color: white; cursor: pointer; }
+      .panel button.primary:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
+
+      .card { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: 86vh; overflow: auto; }
+      .card[data-outcome='failed'] h1, .card[data-outcome='bridge'] h1, .card[data-outcome='sold'] h1 { color: #9b3a1e; }
+      .card .gaps li, .card .deaths li { color: #7a2e17; }
+      .card .score { margin: 16px 0 0; font-size: 22px; font-weight: 700; }
+
+      .placeholder { position: absolute; top: 16px; left: 16px; max-width: 420px; }
     </style>
   </head>
   <body>
-    <p id="status">Dinopark. Nothing to play yet.</p>
+    <p id="status">Dinopark is loading.</p>
     <script type="module" src="./src/game/main.ts"></script>
   </body>
 </html>

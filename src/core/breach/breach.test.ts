@@ -20,8 +20,15 @@ import { reload, resolveHits } from './hits.ts'
 import { movePlayer } from './player.ts'
 import { startBreach } from './start.ts'
 
-const LIVE = false
+const LIVE = true
 const test = pending('breach-core', LIVE)
+/**
+ * These tests run `startBreach` or `advanceBreach`, which call breach-animals' `spawnActors` and
+ * `stepAnimals`. They stay pending until that unit lands; flip ANIMALS_LIVE then.
+ * src/core/breach/breach.flow.test.ts runs the same paths with the animals stood in.
+ */
+const ANIMALS_LIVE = true
+const withAnimals = pending('breach-core', ANIMALS_LIVE)
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -43,11 +50,15 @@ function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, done: (
   return state
 }
 
-/** Walk straight east along row 10 (yaw is set so forward is +x in the spawn). */
+/**
+ * Walk straight east along row 10. Yaw 0 faces -z and a positive yaw turns left (vec2.forward), so
+ * east is yaw -PI/2; the corridor's spawn yaw (PI/2) faces west, so each tick turns to face east.
+ */
 const east: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
+const faceEast = (a: BreachAct): FirstPersonInput => ({ ...east, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
 
 describe('the bell (r62 to r67)', () => {
-  test('you start in the bunker with 12 rounds, a flare, Okafor, and Dana waiting at her station', () => {
+  withAnimals('r62 to r67: you start in the bunker with 12 rounds, a flare, Okafor, and Dana waiting at her station', () => {
     const b = startBreach(park, risk, level)
     expect(b.rounds).toBe(AMMO.startRounds)
     expect(b.flares).toBe(AMMO.startFlares)
@@ -61,7 +72,7 @@ describe('the bell (r62 to r67)', () => {
 })
 
 describe('walking (r80)', () => {
-  test('3 m/s walking, 6 m/s sprinting, 1.5 m/s crouched; cells walked are world metres over the cell size', () => {
+  test('r80: 3 m/s walking, 6 m/s sprinting, 1.5 m/s crouched; cells walked are world metres over the cell size', () => {
     const b = corridorBreachState(level)
     const speeds: [FirstPersonInput, number][] = [
       [east, PLAYER.walk],
@@ -75,7 +86,7 @@ describe('walking (r80)', () => {
     }
   })
 
-  test('sprint runs out after 6 seconds', () => {
+  test('r80: sprint runs out after 6 seconds', () => {
     let player = corridorBreachState(level).player
     for (let t = 0; t < PLAYER.sprintSeconds * TICK_HZ + 5; t++) player = movePlayer(level, player, { ...east, sprint: true }, DT).player
     const moved = movePlayer(level, player, { ...east, sprint: true }, 1)
@@ -86,7 +97,7 @@ describe('walking (r80)', () => {
 describe('the detail as lives (r84 to r87)', () => {
   const withOkafor = (): BreachState => corridorBreachState(level)
 
-  test('Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
+  test('r84: Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
     const first = resolveHits(withOkafor(), level, [{ by: 'headline', cause: { kind: 'scatter' }, large: false }])
     expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: false, cause: { kind: 'scatter' } })])
     expect(first.state.withYou).toEqual([memberId(0)])
@@ -96,7 +107,7 @@ describe('the detail as lives (r84 to r87)', () => {
     expect(second.state.dead).toEqual([memberId(0)])
   })
 
-  test('alone, a hit kills you and you reload at your save with what you had there', () => {
+  test('r86, R12: alone, a hit kills you and you reload at your save with what you had there', () => {
     const alone: BreachState = { ...withOkafor(), withYou: [] }
     const hit = resolveHits(alone, level, [{ by: 'headline', cause: { kind: 'headline' }, large: true }])
     expect(hit.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
@@ -109,18 +120,18 @@ describe('the detail as lives (r84 to r87)', () => {
 })
 
 describe('stations, relays and the ending', () => {
-  test('entering the station refills to 24 rounds and a flare, saves, and hands over Dana (r83)', () => {
-    const end = play(startAct(), () => east, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
+  withAnimals('entering the station refills to 24 rounds and a flare, saves, and hands over Dana (r83)', () => {
+    const end = play(startAct(), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
     if (end.act !== 'breach') throw new Error(`left the breach for ${end.act}`)
     expect(end.breach.save.at).toBe(cell(10, 10))
     expect(end.breach.rounds).toBe(AMMO.stationRounds)
     expect(end.breach.withYou).toContain(memberId(2))
   })
 
-  test('holding use at a relay for 10 seconds turns it on (r77)', () => {
+  withAnimals('holding use at a relay for 10 seconds turns it on (r77)', () => {
     const relay = corridorPoint(12, 10)
     const near = (a: BreachAct) => distance(a.breach.player.at, relay) < PLAYER.useRangeMetres / 2
-    const there = play(startAct(), () => east, near, 120 * TICK_HZ)
+    const there = play(startAct(), faceEast, near, 120 * TICK_HZ)
     if (there.act !== 'breach') throw new Error(`left the breach for ${there.act}`)
     const held = play(there, () => ({ ...IDLE_INPUT, use: true }), (a) => a.breach.relaysOn[0] === true, (HOLDS.relaySeconds + 1) * TICK_HZ)
     if (held.act !== 'breach') throw new Error(`left the breach for ${held.act}`)
