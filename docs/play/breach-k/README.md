@@ -191,3 +191,64 @@ Each is what I met, the frame, and the lane I asked. "Tool" findings are about t
 
 - Forbidden reads before step 3: 0.
 - Presses that did nothing: E at the sprawling door box (23 s), E on the wrong side of relays (about 35 s exposed, 30 s sprawling), R once, F once (no visible effect), a hold of Shift and W right after "CAUGHT".
+
+## Against stranger J and against 05 (written after the verdict)
+
+Read only after the verdict above was committed (`93e8a393`): `docs/play/breach-j/README.md` and `docs/design/05-night-core.md` sections 1 to 4 and 7. J played build `cf729681` on sprawling and compact; I played exposed and sprawling.
+
+### J's 27 findings on my nights
+
+| J | Finding, short | On my nights |
+|---|---|---|
+| 1 | A second death restarts the night with no words | **Opposite** for the words: "NOBODY LEFT. THE NIGHT BEGINS AGAIN" now says it, and I learned the rule from it. **Met** for the cost: every relay undone (my 15) |
+| 2 | Relay 2 sends a new pack on every hold | **Not met.** Exposed relay 6 drew one pack on two nights of three; sprawling relay 2 one pack |
+| 3 | `relay.on` at the first instant of a hold, the pack in 5 to 15 s | **Met.** Relay 6 hissed at once and called at about 12 s; sprawling relay 2 called within 5 s |
+| 4 | Holds are uneven and nothing says how long | **Met.** Relay 1 about 10 s, relay 6 about 45 s (my 5) |
+| 5 | Sprawling's first weapon at 16:30, a dead station | **Opposite.** Sprawling rifle at 143 s. A dead *box* by the door took its place (my 4) |
+| 6 | Rounds never ran short | **Opposite** on exposed (dry at 918 s); **met** on sprawling (lowest 22 of 30) |
+| 7 | A hold breaks when a guard is hit | **Met** (my 6) |
+| 8 | The guards never showed as people beside me | **Opposite.** Men stepped in front of me in view and died there (`x-056`, `s-319`); they still never walked with me between fights |
+| 9 | The chevron swings among obstacles | **Met.** The edge-arrow swung behind me and pointed through fences (my 11) |
+| 10 | The map arrow's head and tail look alike | **Not met.** The red arrowhead read the right way when it showed |
+| 11 | Pens look alike: FEED, number sign, red-lamp post | **Met.** FEED stalls, "03", "04", "18" signs and red-lit poles everywhere; I took a red-lit pole for a relay (`s-328` in the notes) |
+| 12 | Shots unreadable, flash right of the dot | **Not met** for the offset; my close shots landed. **Met** in kind: the dot is a speck (my 16) |
+| 13 | Teal and orange eyes, the best telling | **Partly met.** I saw purple, orange and green eyes and read the colours as kinds of animal, not as states; the purple pair acted as a screen marker (my 17) |
+| 14 | The H door lamps, the clearest goal | **Met**, the moment I saw them; I saw them only at minute 19 (my 2) |
+| 15 | Red barriers hid the way in | **Met.** The ringed red rail by the exposed kiosk, the rope at relay 1, the sprawling "18" barrier |
+| 16 | The raptor in the face is the scariest thing | **Met** (`x-053`, `s-279`, `s-316`) |
+| 17 | Raptors that stand and watch | **Met** once: three face-on by the "04" sign (`x-217`) |
+| 18 | Unexplained figures | **Not met** (beyond the purple eyes) |
+| 19 | Feeders at 40 m look like raptors | **Met** in kind: a palm frond (my 18) |
+| 20 | A hidden raptor's repeated tell lets you find it | **Opposite.** For me the tell came about 1 s before a death (my 28) |
+| 21 | `relay.on`, the loudest sound, every hold | **Met** at sprawling relay 2 |
+| 22 | `station.save` plays with nothing on screen | **Met.** I walked through the exposed station unawares and came out with a rifle and a save |
+| 23 | What a flare does is unclear | **Met** (my 8) |
+| 24 | The hiss ladder is the best sound | **Met** (my 27) |
+| 25 | The test page prints station positions | **Not met.** I saw no positions on the test page |
+| 26 | E at the door before the prompt did nothing; a late hold sent J back | **Met** in kind: the cut ends in CAUGHT if you wait (my 1); E at the map did nothing until I looked down at it |
+| 27 | Dead raptors from before the restart lay by relay 4 | **Not met** that I saw |
+
+### 05's twelve rules against my best and worst moments
+
+My worst: W8 (minute 19 before I knew what the relays open), W9 (deaths with nothing on screen), W10 (boxes that never answer). My best: B5 (the badge man guarding the hold), B6 (the big one over a body as I die), B7 (the fair pack fight).
+
+| Rule | Verdict |
+|---|---|
+| 1. The rifle at the door; the first job calls nothing | **Neither.** It would cut the 47 to 71 s walk to the first rifle and the B after every restart (my 10), but touches none of the three worst |
+| 2. One hit, one raptor; a window; the first stands in view before it leaps | **Mends W9.** A raptor in view before it leaps is the second on screen I never had |
+| 3. A man for a raptor, in view | **Neither**, and it keeps B5: a man stepping in, in view, is what I liked most |
+| 4. The truce: sight, crouch, hiss, settle | **Neither.** It is what I found by crouching past the green-eyed pair (my 13); it should be told, not found |
+| 5. Noise: a shot wakes the nearest pack | **Neither.** It could cost B7 a little, since the fight I liked came from shooting into a pack |
+| 6. Jobs: one act at a lever; red lamps for packs in earshot; the lead to a rack when low | **Neither** for W10 as written: "at a lever" does not say from where, and my boxes failed for that. The red lamps would have warned me off relay 6's pack, and the lead to a rack would have saved my empty rifle at 918 s |
+| 7. K of M sockets on a door drawn in a corner of the screen | **Mends W8.** The goal on screen from the first second is my change 1 |
+| 8. The big one: its call says how far; three hits turn it; a man feeds it | **Mends W9** for the big one's kills (deaths 1, 3 and sprawling 3), and **risks B6**: its dread came from not knowing where it was |
+| 9. Large animals hold their ground and warn | **Neither.** The horned animal I saw did nothing; this would give it a job |
+| 10. Stations: lit, safe inside, a rack gives once | **Neither** of the worst. "Lit" mends my 22 (the dark field's unlit station); "gives once" would have left me empty after my wakes on the exposed night |
+| 11. The siren | **Neither.** I never reached the last socket |
+| 12. The band: jobs nearest the door, then farthest apart; a 1,500 to 2,100 m walk | **Neither** of the three, and it pulls against my change 4: a long walk by design, after a wake or a restart, is my biggest B |
+
+### Three of my findings 05 does not touch
+
+- **3 and 4:** where a relay takes E. Rule 6 says "hold E at a lever" but not that any side within reach works, and a dead box wearing a relay's signs is not covered at all.
+- **11:** the lead pointing through fences and water. Rule 6 says where the lead points, not that it leads round what is in the way.
+- **16:** the aim dot is a speck. Section 3's "aimed against a window of seconds" needs a dot the player can see on a dark animal.
