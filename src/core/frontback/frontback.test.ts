@@ -232,6 +232,15 @@ describe('a day (04 3.10 and 5)', () => {
     expect(siren.answers[0]!.billM).toBeLessThanOrEqual(siren.answers[1]!.billM)
   })
 
+  it('sounds one siren on Series A\'s first day when no die did, at the pen most likely to break out (builder, 08:58Z)', () => {
+    let p = ok(park(1), { type: 'pen', species: 'gallimimus', corner: cellOf(4, 11), turn: 'west', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'stegosaurus', corner: cellOf(9, 4), turn: 'south', fence: 'wire' })
+    const sirens = sirensOf(p)
+    expect(sirens.length).toBeGreaterThanOrEqual(1)
+    // The stegosaurus is out of the lab's reach, so unkept, so the likelier to break out.
+    if (sirens.length === 1) expect(sirens[0]!.pen).toBe(p.pens[1]!.id)
+  })
+
   it('charges the answer the player gave', () => {
     const p = raptorDay()
     const dear = (_: FbPark, s: Siren) => s.answers[s.answers.length - 1]!

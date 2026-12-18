@@ -13,7 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -72,6 +72,11 @@ describe('the breach view', () => {
     const v = breachView(act, [])
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
     expect(v.hud).toMatchObject({ rounds: 12, flares: 1, relaysOn: 0, relaysTotal: 1, headlineNear: false })
+    // Round ten (gameplay's 09:10Z): the counts are the errands the way out needs (doorRelays), the lead not among them, as on the board.
+    const two = { ...level, relays: [level.relays[0]!, { ...level.relays[0]!, id: 1 as typeof level.relays[0]['id'] }], doorRelays: [1 as typeof level.relays[0]['id']] }
+    const counted = breachView(withBreach({ relaysOn: [true, false] }, two), []).hud
+    expect([counted.relaysOn, counted.relaysTotal]).toEqual([0, 1])
+    expect(counted.objective).toContain('0 of 1')
     expect(v.lighting).toBe('breachNight')
     for (const e of v.entities) expect(isAssetName(e.asset)).toBe(true)
   })
@@ -95,9 +100,14 @@ describe('the breach HUD', () => {
     expect([phase('away'), phase('called'), phase('striking'), phase('contain')]).toEqual([false, true, true, false])
   })
 
-  test('r62 to r65: the detail lists every member as with you, waiting, injured or culled, then dead', () => {
+  // R116: every living member is with you from the door; nobody is listed as waiting anywhere, even in a save from before.
+  test('r62 to r65, R116: the detail lists every member as with you, injured or culled, then dead', () => {
     const rows = (a: BreachAct) => breachView(a, []).hud.detail.map((d) => `${d.name}:${d.state}`)
-    expect(rows(act)).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:waiting', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
+    expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
+    expect(rows(act).every((r) => !r.endsWith(':waiting'))).toBe(true)
+    // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
+    // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
@@ -154,11 +164,11 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ phase: 'atStrongpoint' }, sold), []).hud.prompt?.options).toEqual(['escape'])
   })
 
-  test('the map marks relays by number, stations with who waits there and their flare, packs, the strongpoint and you', () => {
+  test('the map marks relays by number, stations (with no names, R116) and their flare, packs, the strongpoint and you', () => {
     const map = breachView(act, []).hud.map
     expect(map).not.toBeNull()
     const markers = map?.markers ?? []
-    expect(markers.find((m) => m.kind === 'station')).toMatchObject({ label: 'Dana', flare: true })
+    expect(markers.find((m) => m.kind === 'station')).toMatchObject({ label: '', flare: true })
     expect(markers.filter((m) => m.kind === 'relay').map((m) => m.label)).toEqual(['1'])
     expect(markers.some((m) => m.kind === 'pack') && markers.some((m) => m.kind === 'strongpoint') && markers.some((m) => m.kind === 'player')).toBe(true)
     const station = level.stations[0]!.cell
@@ -211,14 +221,42 @@ describe('the breach world', () => {
     expect(member.at.z - p.at.z).toBeCloseTo(ahead.z * COMPANION.stepInMetres)
     expect(Math.sin(member.facing) * ahead.x + Math.cos(member.facing) * ahead.z).toBeCloseTo(-1)
     // A save from before the hit kept its `by` names no leaper; the hit's `by` is the one staged with the guard.
-    expect(v.intercept).toEqual({ member: 'member:0', by: null })
-    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: actorId(0) }] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0' })
-    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: 'headline' as const }] }), []).intercept).toEqual({ member: 'member:0', by: 'headline' })
+    expect(v.intercept).toEqual({ member: 'member:0', by: null, seconds: 0.5 })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: actorId(0) }] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0', seconds: 0.5 })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: 'headline' as const }] }), []).intercept).toEqual({ member: 'member:0', by: 'headline', seconds: 0.5 })
     expect(breachView(withBreach({ tick, hits: [{ ...hit, died: false, by: actorId(0) }] }), []).intercept).toBeUndefined()
     // A save from before `Hit.fell`: once the hit has shown, he is gone.
     const later = breachView(withBreach({ tick: tickOf(900), hits: [hit], withYou: [], party: [], dead: [memberId(0)] }), [])
     expect(later.camera.hitSecondsAgo).toBeNull()
     expect(keyed(later, 'member:0')).toBeUndefined()
+  })
+
+  // Strangers C and D (2026-12-18 09:11Z): "six guard deaths came in bursts of 2 to 3 within one second ... the
+  // only sign was a one-frame face". The rules land hits 0.03 to 0.27 s apart (sprawling first-timer 223.4 s: a
+  // member lives, one dies 0.13 s later, another 0.27 s later), and each later hit restarted the eye's turn, or
+  // ended it when he lived: each man was on screen for a frame. R123: the first scene plays out whole.
+  test('R123: a later hit inside a life\'s scene never restarts or ends it; the next scene is the next lethal hit after it', () => {
+    const p = act.breach.player
+    const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })
+    const hits = [hit(10, 1, true), hit(10.1, 2, true), hit(10.3, 3, false)]
+    const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits, withYou: [], party: [], dead: [memberId(1), memberId(2)] }), []).intercept
+    for (const s of [10.1, 10.3, 11, 10 + WITNESS.holdUntilSeconds]) expect(at(s)).toMatchObject({ member: 'member:1', by: 'actor:1', seconds: expect.closeTo(s - 10, 5) })
+    // Member 1's scene ends with the eye's turn back; member 2's, whose hit came inside it, is not played late.
+    expect(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1)).toBeUndefined()
+  })
+
+  // Found on the built page (sprawling, screen player, 732 s): the headline's strike ends the tick a member
+  // stops it and the rules send it away where it stands, so the man fell to nothing. R123: what took him is seen.
+  test('R123: the headline a member stopped stands over him for his scene, where the rules left it', () => {
+    const p = act.breach.player
+    const hl = { ...act.breach.headline, phase: 'away' as const, at: { x: p.at.x, z: p.at.z + 2.5 } }
+    const hit = { tick: tickOf(300), cause: { kind: 'headline' as const }, takenBy: memberId(1), died: true, by: 'headline' as const, fell: { at: { x: p.at.x, z: p.at.z + 3.5 }, yaw: 0 } }
+    const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits: [hit], headline: hl, withYou: [], party: [], dead: [memberId(1)] }), [])
+    const drawn = keyed(at(11), 'headline')
+    expect(drawn).toMatchObject({ at: { x: expect.closeTo(p.at.x), z: expect.closeTo(p.at.z + 2.5) }, clip: 'attack' })
+    // Facing him (+Z from it).
+    expect(Math.cos(drawn!.facing)).toBeCloseTo(1)
+    expect(keyed(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1), 'headline')).toBeUndefined()
   })
 
   // lane/actors round one, found playing: the guard who died for you vanished 1.6 s after, at the end of the
@@ -245,17 +283,13 @@ describe('the breach world', () => {
     expect(keyed(both, 'member:1')?.at.x).toBeCloseTo(p.at.x - 5)
   })
 
-  test('r83, R5, R79: a member waiting at a lit station is its figure inside; at a dark one they stand at the door until collected', () => {
+  // R108, R116: nobody of the detail is drawn waiting at a station, lit or dark.
+  test('R116: no member stands at or in a station; a lit one shows its rifle on the rack and nobody on watch', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
-    const staffed = breachView(act, [])
-    expect(keyed(staffed, `station:${st}`)?.clip).toBe('staffed')
-    expect(keyed(staffed, 'member:2')).toBeUndefined()
+    const lit = breachView(act, [])
+    expect(keyed(lit, `station:${st}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
-    // Each member is drawn as their own person: the variant is the MemberId (docs/art/people/crew.png).
-    expect(keyed(breachView(withBreach({}, dark), []), 'member:2')).toMatchObject({ asset: 'person.detail', clip: 'wait', variant: 2 })
-    const collected = breachView(withBreach({ waiting: [] }), [])
-    expect(keyed(collected, 'member:2')).toBeUndefined()
-    expect(keyed(collected, `station:${st}`)?.clip).toBe('empty')
+    for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
   })
 
   test('r82: a burning flare draws with its glow and a red light', () => {
@@ -446,13 +480,33 @@ describe('the truce on screen', () => {
       for (const m of v.moments) if (!heard.has(m.key)) heard.set(m.key, tick)
     }
     const hisses = [...heard.keys()].filter((k) => k.startsWith('hiss:'))
-    // The pack about once each packHissEverySeconds, each of the three in turn, never two in the same tick.
-    expect(hisses.length).toBeGreaterThanOrEqual(Math.floor(span / WARNING.packHissEverySeconds) - 1)
-    expect(hisses.length).toBeLessThanOrEqual(Math.ceil(span / WARNING.packHissEverySeconds) + 1)
+    // The pack about once each packHissEverySeconds (its own share of it, WARNING.beatShare), each of the three in turn, never two in the same tick.
+    const [low, high] = WARNING.beatShare
+    expect(hisses.length).toBeGreaterThanOrEqual(Math.floor(span / (WARNING.packHissEverySeconds * high)) - 1)
+    expect(hisses.length).toBeLessThanOrEqual(Math.ceil(span / (WARNING.packHissEverySeconds * low)) + 1)
     expect(new Set(hisses.map((k) => k.split(':')[1])).size).toBe(3)
     expect(new Set([...heard.values()]).size).toBe(heard.size)
     const ignoring = breachView(withBreach({ actors: compys, attention: compys.map(() => ({ state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 })) }), [])
     expect(ignoring.moments).toEqual([])
+  })
+
+  // The sound lane, round ten: every pack hissed on the same clock.
+  test('two packs warning you at once hiss each on its own beat, and a hiss lands a little late, not on the clock', () => {
+    const b = act.breach
+    const pack = (p: number, first: number) => [0, 1].map((i) => ({ id: actorId(first + i), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z + first + i }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(p), pen: null, cause: null }))
+    const warned = { state: 'warning' as const, seconds: 0, by: 'companion' as const, noticed: 0 }
+    const times = new Map<string, number[]>()
+    for (let tick = 0; tick < 30 * 12; tick++) {
+      const v = breachView(withBreach({ tick: tickOf(1000 + tick), actors: [...pack(0, 0), ...pack(1, 2)], attention: [warned, warned, warned, warned] }), [])
+      for (const m of v.moments) if (m.key.startsWith('hiss:') && !times.has(m.key)) times.set(m.key, [tick, Number(m.key.split(':')[1]) < 2 ? 0 : 1])
+    }
+    const gaps = (p: number) => {
+      const at = [...times.values()].filter(([, q]) => q === p).map(([t]) => t!)
+      return at.slice(1).map((t, i) => t - at[i]!)
+    }
+    const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length
+    expect(Math.abs(mean(gaps(0)) - mean(gaps(1)))).toBeGreaterThan(2)
+    expect(new Set(gaps(0)).size).toBeGreaterThan(1)
   })
 
   test('R55: the companion breaking is heard as the nearest animals calling one after another, the first a roar', () => {
@@ -497,39 +551,6 @@ describe('the truce on screen', () => {
     }
     expect(steps(20)).toBeGreaterThanOrEqual(4)
     expect(steps(FOOTFALLS['animal.diplodocus'].metres + 10)).toBe(0)
-  })
-
-  test('R89: an animal eating near you is heard eating, every few seconds, and not from far off', () => {
-    const b = act.breach
-    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
-    const eater = (metres: number) => ({ id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + metres, z: b.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: null, pen: null, cause: null })
-    const heard = (metres: number) => {
-      const keys = new Set<string>()
-      for (let tick = 0; tick < 300; tick++) {
-        const v = breachView(withBreach({ tick: tickOf(3000 + tick), actors: [eater(metres)], attention: [ignoring] }), [])
-        for (const m of v.moments) if (m.cue.sound === 'animal.feed') keys.add(m.key)
-      }
-      return keys.size
-    }
-    expect(heard(10)).toBeGreaterThanOrEqual(3)
-    expect(heard(FEEDING.metres + 10)).toBe(0)
-  })
-
-  test('R89, found playing seed-2 thrill: a pack eating together is one voice, the nearest, not one chew per animal at once', () => {
-    const b = act.breach
-    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
-    const compy = (i: number) => ({ id: actorId(i), kind: 'compy' as const, at: { x: b.player.at.x + 6 + i * 0.5, z: b.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null })
-    const six = [0, 1, 2, 3, 4, 5].map(compy)
-    let most = 0
-    let from: Vec2 | null = null
-    for (let tick = 0; tick < 300; tick++) {
-      const v = breachView(withBreach({ tick: tickOf(3000 + tick), actors: six, attention: six.map(() => ignoring) }), [])
-      const feeds = v.moments.filter((m) => m.cue.sound === 'animal.feed')
-      most = Math.max(most, feeds.length)
-      if (feeds[0]) from = feeds[0].cue.at ?? null
-    }
-    expect(most).toBe(1)
-    expect(from).toMatchObject({ x: six[0]!.at.x })
   })
 
   test('R77: the member who stepped in lies where they fell, the animals on them, their eyes off you; the body stays', () => {
@@ -618,7 +639,7 @@ describe('the companion at a station (R62)', () => {
 
 describe('dark stations', () => {
   // Regression (2026-12-17, the first stranger's night, finding 12): a lit SECURITY kiosk with nobody in it and nothing to give.
-  test('R60, R79: a dark station is empty, with no lamp and no locker; a staffed one is lit, its post on and its locker open beside you', () => {
+  test('R60, R79: a dark station is empty, with no lamp and no locker; a lit one is lit, its post on and its locker open beside you', () => {
     const st = level.stations.find((s) => act.breach.waiting.some((w) => w.station === s.cell && w.members.length > 0))!
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     const beside = { ...act.breach.player, at: { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres } }
@@ -630,10 +651,12 @@ describe('dark stations', () => {
     expect(keyed(lit, `station:${st.cell}`)?.clip).toBe('staffed')
     expect(lit.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
     expect(keyed(lit, `station:${st.cell}:ammo`)?.clip).toBe('open')
-    // Lit but nobody left in it: empty, its post gone.
-    const left = breachView(withBreach({ player: beside, waiting: [] }), [])
-    expect(keyed(left, `station:${st.cell}`)?.clip).toBe('empty')
-    expect(left.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
+    // Regression (round ten, R116 on main): with nobody waiting anywhere after the door, every station drew shut and
+    // dark, its post and locker gone, while the rules still gave the rifle there. Power, not people, lights it.
+    const after = breachView(withBreach({ player: beside, waiting: [] }), [])
+    expect(keyed(after, `station:${st.cell}`)?.clip).toBe('staffed')
+    expect(after.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
+    expect(keyed(after, `station:${st.cell}:ammo`)?.clip).toBe('open')
   })
 
   // Regression (2026-12-17, replaying the careful park): the man's plan ringed a station waiting for a dead
@@ -650,16 +673,16 @@ describe('dark stations', () => {
     const line = (on: boolean) => view(on).hud.map?.route.map(({ done: _, ...stop }) => stop)
     expect(line(true)).toEqual(line(false))
     expect(view(false).hud.map?.route.map((s) => s.done)).toEqual([false, false, false])
-    expect(view(true).hud.map?.route.map((s) => s.done)).toEqual([true, true, false])
-    // art/doors: people in it and no power is its own shell, a face at the grille and a lamp moving behind it.
-    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('unpowered')
-    expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
-    expect(keyed(view(true), `station:${st.cell}`)?.variant).toBe(st.waiting[0])
-    // People in it and no power: a hand-lamp behind the shutters; lit once the relay is on; none in an empty one.
-    const handLamp = (v: ReturnType<typeof view>) => v.lamps.some((l) => l.key === `handlamp:${st.cell}`)
-    expect(handLamp(view(false))).toBe(true)
-    expect(handLamp(view(true))).toBe(false)
-    expect(level.stations.filter((s) => s.cell !== st.cell).some((s) => view(false).lamps.some((l) => l.key === `handlamp:${s.cell}`))).toBe(false)
+    expect(view(true).hud.map?.route.map((s) => s.done)).toEqual([true, false, false])
+    // Round ten (R80, R119): the station is ticked while it is where you will wake, and the map says where that is.
+    const saved = breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => true), save: { ...act.breach.save, at: st.cell } }, powered), []).hud.map
+    expect(saved?.route.map((s) => s.done)).toEqual([true, true, false])
+    expect(saved?.wake).toEqual(centre(st.cell))
+    expect(view(true).hud.map?.wake).toBeNull()
+    // R116: nobody waits in it, so before its power it is shut and dark with no hand-lamp; lit, stocked, once the relay is on.
+    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
+    expect(view(false).lamps.some((l) => l.key.startsWith('handlamp:'))).toBe(false)
+    expect(keyed(view(true), `station:${st.cell}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
     // art/doors: its feed runs on the ground from its slab to that relay.
     const cables = (lvl: typeof level) => breachScenery(lvl, act.park).cables ?? []
     expect(cables(powered).length).toBe(cables({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).length + 1)

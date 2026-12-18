@@ -1,0 +1,63 @@
+# Round ten: what the night asks, from the frame alone
+
+Frames from the built page at 960x540 (`tools/look/walk.ts`), main 7f5a4b98 on the left, this branch on the right.
+States: `tools/look/outside.ts` (each reference park just outside the door, map taken), then staged in `.audit/r10/bin`.
+
+## 1. The lives you have (R116)
+
+- `01-a-life-spent-main-left-after-right.jpg`, compact: a raptor 9 m off coming for you, the member's rolls set to die.
+  Rows: the step in (1.8 s), the eye turned back (2.8 s), the map up (7.3 s).
+  Main crosses Reyes the frame he steps in, and the row is gone when the map comes up.
+  Now his face stays alive and outlined while the eye is on him, his name under the row, and he is crossed as the eye turns back (WITNESS.holdUntilSeconds).
+  The count drops 5/6 to 4/6 with the cross. The row is also up whenever the map is up, so the lives can be looked at.
+- `02-stations-main-left-after-right.jpg`, compact from 18 m: station 340 (power from the start) on top, station 316 (waits for relay 0) below.
+  Main draws every station shut and dark after the door, because it lit a station only while someone waited in it, and R116 empties them all at the roll call.
+  Now a station is lit by its power: the SECURITY sign, the rifle on the rack, its post lamp. One still waiting for its relay stays dark.
+
+## 2. A death is seen, and the waking is placed (R80, R119)
+
+- `03-the-tunnel-catch-main-left-after-right.jpg`, compact from the cut, standing still in the dome (caught at 5.1 s).
+  Main cuts to red at the exit sign the frame you are caught, and you never see what caught you.
+  Now the room is held as the last sight with the raptor lunging at the eye (WAKE.holdSeconds), then the red beat with its line, CAUGHT. BACK AT THE EXIT SIGN.
+  The breach's own deaths already did this (death.ts); the catch now goes through the same beat.
+- `04-map-errands-and-wake-main-left-after-right.jpg`, the map held up at the door, each park with the first two errands thrown and a lit station entered (compact, exposed, sprawling).
+  The station where you would wake has its ring and a blue tick (`MapView.wake`); the route's station is ticked only while it is that station (it was ticked when its relay came on, the same tick for another meaning).
+  Stations carry no numbers.
+
+## 3. The numbers agree (R114)
+
+- `04-...`: every errand (`MapMarker.board`) has a blot smaller than the route's leading one and its number written beside it in the same blue ink; a thrown one is a hollow ring with a tick. Main draws only the man's one relay, unnumbered.
+  The numbers are the door's: `boardNumberOf` is the index in `doorRelaysOf`, which is the door lamp's bit (`strongpointDoor`), and the door's art writes `digit(i + 1)` under lamp i.
+- `05-board-at-a-relay-thrown-main-left-after-right.jpg`, compact errand 1 with a second of its hold left: at 0.3 s held, 1.2 s (relay on), 2.2 s.
+  Main shows nothing when the relay comes on. Now the board is up where the faces row is, its four lamps numbered 1 to 4 as on the door; lamp 1 turns white 0.7 s in, and the board goes after 3.5 s.
+  The HUD draws no objective count, so there is no third count to disagree.
+- Not yet right: on compact, station 340 stands beside errand 4, and on exposed station (9,13) beside errand 1, so the wake ring and the errand's number crowd each other at the whole map's size; they part inside the circle.
+
+## 5. My own list from round nine
+
+- `06-relay-mark-6-15-40m-main-left-after-right.jpg`, compact's lead relay from 6, 15 and 40 m, looking up 12 degrees.
+  Main's bolt is a 3-pixel-square grey block at 15 m and breaks into shards at 40 m (the lead's 1.7 scale put its squares 1.7 pixels apart at a width of 2).
+  Now the bolt is struck at the drawn size, whole at every distance, and never more than 2 pixels a square (MARK_GLYPHS.boltCellMax), so up close it no longer runs off the top.
+  A column of dim red points runs down the beacon's mast from the diamond to the box (MARK_MAST), so the diamond 11 m up reads as the box's, not as floating.
+  At 6 m the diamond itself is above the frame in both: that is the beacon's height, not the glyph.
+- `07-lead-behind-you-main-left-after-right.jpg`: the lead relay 40 m behind you. Main shows one chevron at the right edge; now it is doubled while the lead is behind you, so a player who walked past the first relay is told plainly to turn.
+- `08-exposed-first-leg-cable-collars-main-left-after-right.jpg`, exposed's first leg (route frames 3 and 6, the road's bend and the meadow).
+  The cable's pale collars now return the eye's light as the kerb's cat's eyes do, so the lead's run across the meadow shows as a dotted line ahead out to 32 m. Nothing new is lit: the collars were there.
+  The meadow away from a cable is still black.
+- Measured (`tools/look/door-minute.ts`, near-black share of the first minute's walk, main 7f5a4b98 / this branch before the collars): sprawling 75.9 / 75.9 %, exposed 74.3 / 74.1 %, compact 80.0 / 79.9 %. The marks are a handful of pixels and do not move this number; the frames are the proof.
+
+## The new strangers (C and D, build a44c42a8/0168bd22)
+
+- `09-board-at-the-maps-first-take.jpg`, compact at the door, 1 s after E on the map. Stranger D: "the four-lamp board that explains the goal sits on the strongpoint's wall where I met it by chance at 17:50". The board now also shows as it stands for 3.5 s the moment the map is first taken (and where you wake on a loaded night), under the lives row, so the count is told at the door. Before: the lives row alone.
+- Stranger C: the chevron at the edge "did not move when I turned 400 px, so for the next 8 min I took it for decoration". Behind you it was already doubled (07); now the inner one beats 1.5 times a second (LEAD_POINTER.behindHz) so the pair reads as live.
+- Stranger D's "YOUR DETAIL 3/6 ALIVE" paused on the cut, then 5/6: not on this branch's head. Exposed from the cut, standing still (.audit/r10/cutx): no row until the claw's grab at 4 s, then 5/6 with the claw's man crossed, then the rest of the cull told 1.5 s apart (4/6, 3/6).
+- Stranger C's and D's relay "box hidden, the mark disappears when you get close": on this head the mast's red points (06) run from the diamond to the box, and the box's own lamp shows red at 15 m.
+- The red corner-bracket (the bunker's `command` light) and the white funnel (the searchlight): art's marks; asked in asks/art.md whether the bracket may print white on the night, as red is the errands' colour.
+- The black meadow: the lawn is the brochure stock's material (press.ts), which the night's ink does not touch; a wet-lawn sheen of the mist bank is proposed to art in asks/art.md. Not fixed here.
+
+## 6. The core lane's parks under the new rules
+
+- `parks/<player>-r<round>-first-minute.jpg`: `playGame(1, player)` at the end of round 1 and of round 5, through `nightOf` and `atTheDoor`, the first minute's walk at 0, 20 and 40 s (`tools/look/door-minute.ts`). Each reads like the reference parks: the lamps, the relay's diamond and bolt, the board with as many lamps as the park's errands (2 to 5), the H.
+- `parks/careful-r5-route.jpg`: route frames 0, 8, 16, 24 and 32 (`tools/look/route-frames.ts --every 20`): 35 frames, none with under 200 lit pixels.
+- `parks/careful-r1-route-through-buildings.jpg`: on careful, optimiser round 1 and follower round 5 the walk out of the door runs into a drawn building and stops, and the route passes under a station's stairs. Told to core (nightOf stands a 2 by 2 building on one cell).
+- Not done: blue ink for what the night supplied (`level.supplied`) waits on gameplay round nine reaching main.

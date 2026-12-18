@@ -4,13 +4,16 @@
  * the halves. The live player (sound.ts) and the offline renderer (src/soundpage) drive the same engine.
  */
 import type { SoundCue } from '../../contract/view.ts'
-import { MIX, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { WAKE } from '../../core/data/breach.ts'
+import { MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
-import { kindAt, type SoundScene } from './scene.ts'
+import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
+import { createHold, type Hold } from './hold.ts'
+import { animalAt, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
-import { breathOf, stepOn, VOICE } from './voices.ts'
+import { alarmOf, breathOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -25,6 +28,8 @@ export interface Heard {
   readonly pan: number
   readonly ahead: number
   readonly metres: number
+  /** Round three: what the cue was played as, when a cue has more than one way of sounding (a pack's warning: `hiss`, `clack`...; `alarm` first). */
+  readonly as?: string
 }
 
 export function hearCue(cue: SoundCue, listener: Listener | null): Heard {
@@ -63,11 +68,20 @@ export function admitHiss(sounding: readonly Sounding[], metres: number, now: nu
   return live.every((h) => metres < h.metres * MIX.hissVoices.nearer)
 }
 
+/** Your death and what you wake to, heard over the world your death has ducked. */
+const OVER_THE_DUCK: ReadonlySet<SoundCue['sound']> = new Set(['player.die', 'player.wake', 'contain.failed'])
+
+/** Round three: the cues of the waking, heard at the red beat after a death (WAKE). */
+const AT_THE_BEAT: ReadonlySet<SoundCue['sound']> = new Set(['player.wake', 'rifle.reload', 'contain.failed'])
+
 export const repeatKey = (cue: SoundCue): string => (cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound)
 
 export interface Engine {
-  /** The scene now: starts, stops and feeds the beds and the tune. Call it often (every frame, or every slice offline). */
-  update(scene: SoundScene, listener: Listener | null, now: number): void
+  /**
+   * The scene now: starts, stops and feeds the beds, the tune and the held sounds (an animal eating).
+   * Call it often (every frame, or every slice offline). Returns the held sounds that started or stopped.
+   */
+  update(scene: SoundScene, listener: Listener | null, now: number): readonly HeldStart[]
   /** Starts a cue at `now`; returns how it was heard (null when it was dropped as a repeat). */
   cue(cue: SoundCue, scene: SoundScene, listener: Listener | null, now: number): Heard | null
   setMuted(muted: boolean, now: number): void
@@ -107,6 +121,14 @@ type Mode = 'none' | 'day' | 'room' | 'night' | 'quiet'
 
 export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number): Engine {
   const rng = seeded(seed)
+  /** Round three: each pack's own dice (by its voice and the night's seed), so two packs, or two nights, never warn alike. */
+  const packDice = new Map<number, () => number>()
+  const diceOf = (voice: number | undefined): (() => number) => {
+    if (voice === undefined) return rng
+    let dice = packDice.get(voice)
+    if (!dice) packDice.set(voice, (dice = seeded((Math.imul(seed, 0x2c1b3c6d) ^ Math.floor(voice * 0x7fffffff)) >>> 0)))
+    return dice
+  }
   const L = MIX.limiter
   const limiter = new DynamicsCompressorNode(ctx, { threshold: L.thresholdDb, knee: L.kneeDb, ratio: L.ratio, attack: L.attack, release: L.release })
   limiter.connect(destination)
@@ -140,7 +162,19 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Your death, over the ducked world. */
   const top = gain(ctx, MIX.buses.cues)
   top.connect(master)
-  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : sound === 'player.die' ? top : cues)
+  // The horn, through a gain of its own that an animal's warning ducks (MIX.hornDuck).
+  const horn = gain(ctx, 1)
+  horn.connect(cues)
+  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : sound === 'relay.on' ? horn : cues)
+  /** Round three: an animal warning, calling or telling from `now`: the horn steps aside for it. */
+  const duckHorn = (now: number): void => {
+    const D = MIX.hornDuck
+    horn.gain.cancelScheduledValues(now)
+    horn.gain.setValueAtTime(horn.gain.value, now)
+    horn.gain.linearRampToValueAtTime(D.to, now + D.downSeconds)
+    horn.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
+    horn.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
+  }
   const buses = { tune: bus(MIX.buses.tune), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
   buses.tune.connect(gain(ctx, PLACE.wetNear)).connect(reverb)
 
@@ -185,9 +219,27 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let day: Bed | null = null
   let night: Bed | null = null
   let room: Bed | null = null
+  let feeding: Feeding | null = null
+  let holding: Hold | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
+  /** R80, R119: when your last death was heard; what you wake to is heard at its red beat (WAKE.holdSeconds on). */
+  let diedAt = -Infinity
+  /** Round three: each roused pack (by its voice) and when it was last heard, so its alarm is its first warning only. */
+  const roused = new Map<number, number>()
+  /** Round three: the animals crouched to leap last frame, so each crouch tells once. */
+  let crouched = new Set<string>()
+  /** Round three: until when each pack (by its voice) is telling: a pack crouching together tells once. */
+  const telling = new Map<number, number>()
+  /** A strike for an animal's sound: in its pack's voice (a bend on every oscillator) and what stirred it. */
+  const animalStrike = (s: Strike, who: HeardAnimal | null): Strike => {
+    if (!who || who.voice === undefined) return s
+    const bend = new ConstantSourceNode(ctx, { offset: (who.voice - 0.5) * 2 * PACK_VOICE.cents })
+    bend.start(s.t)
+    bend.stop(s.t + 4)
+    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}) }
+  }
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity
   let lastSprint = -Infinity
@@ -206,6 +258,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     tune = null
     day = null
   }
+  const stopHeld = (now: number): HeldStart[] => {
+    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? [])]
+    feeding = null
+    holding = null
+    return stopped
+  }
 
   function effort(now: number): number {
     const B = VOICES.breath
@@ -219,6 +277,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     update(scene, heardBy, now) {
       listener = heardBy
       const until = now + MIX.aheadSeconds
+      const started: HeldStart[] = []
       switch (scene.kind) {
         case 'hold':
           // The dome's first second: the day plays on as it was, mid-phrase, until the claw.
@@ -229,6 +288,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'day':
           if (mode !== 'day') {
+            started.push(...stopHeld(now))
             night?.stop(now, false)
             room?.stop(now, false)
             ;[night, room] = [null, null]
@@ -247,6 +307,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'room':
           if (mode !== 'room') {
+            started.push(...stopHeld(now))
             cutDay(now)
             night?.stop(now, false)
             night = null
@@ -267,11 +328,34 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             mode = 'night'
           }
           night?.update(scene, now, until)
+          // Round three: a raptor crouched to leap tells, once, where it crouches.
+          {
+            const now2 = new Set<string>()
+            for (const a of scene.animals) {
+              if (!a.crouching || !a.key) continue
+              now2.add(a.key)
+              if (crouched.has(a.key)) continue
+              const pack = a.voice ?? -1
+              if (now < (telling.get(pack) ?? -Infinity)) continue
+              telling.set(pack, now + PACK_VOICE.tell.seconds)
+              const cue: SoundCue = { sound: 'animal.hiss', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 2 }
+              const { node, heard } = place(cue, cues)
+              tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind)
+              duckHorn(now)
+              started.push({ key: 'animal.tell', gain: heard.gain, pan: heard.pan })
+            }
+            crouched = now2
+          }
+          holding ??= createHold(ctx, cues, reverb, rng)
+          started.push(...holding.update(scene.hold, listener, now, until))
+          feeding ??= createFeeding(ctx, cues, reverb, rng)
+          started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           break
         case 'quiet':
           if (scene.space) space(scene.space, now)
           if (scene.surface) surface = scene.surface
           if (mode !== 'quiet') {
+            started.push(...stopHeld(now))
             cutDay(now)
             night?.stop(now, false)
             room?.stop(now, false)
@@ -292,11 +376,15 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           breathIn = !breathIn
         }
       }
+      return started
     },
     cue(cue, scene, heardBy, now) {
       listener = heardBy ?? listener
       // The same sound from the same place is not started twice at once (your footsteps arrive every
       // tick); four animals hissing at once from four places are four hisses.
+      // R89: at night an animal eating is heard from the scene for as long as it eats (feeding.ts),
+      // so the view's sample of it is that already.
+      if (cue.sound === 'animal.feed' && scene.kind === 'night') return null
       const key = repeatKey(cue)
       if (now - (lastStarted.get(key) ?? -Infinity) < MIX.repeatSeconds) return null
       if (cue.sound === 'animal.hiss') {
@@ -305,6 +393,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         hissing = [...hissing.filter((h) => h.until > now), { metres, until: now + VOICES.hiss.seconds + MIX.hissVoices.restSeconds }]
       }
       lastStarted.set(key, now)
+      if (cue.sound === 'player.die') diedAt = now
+      // The view holds your last sight, then the red beat: the waking, the rifle you wake with and a failed contain are heard at the beat.
+      const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now
       const { node, heard } = place(cue, intoOf(cue.sound))
       if (cue.sound === 'player.die') {
         // R80: your death is heard over everything: the world drops away under it and comes back.
@@ -315,8 +406,30 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
         world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
       }
-      const s: Strike = { ctx, out: node, t: now, rng }
+      const who = cue.sound.startsWith('animal.') || cue.sound === 'pack.chitter' ? animalAt(scene, cue.at) : null
+      const s: Strike = animalStrike({ ctx, out: node, t: at, rng }, who)
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint')
+      if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter') duckHorn(now)
+      if (cue.sound === 'animal.hiss') {
+        const kind = who?.kind ?? null
+        // A pack roused by a loud act opens with its alarm, the first time it is heard (PACK_VOICE.alarm).
+        const voice = who?.voice
+        if (who?.stirred === 'roused' && voice !== undefined && now - (roused.get(voice) ?? -Infinity) > PACK_VOICE.alarm.forgetSeconds) {
+          roused.set(voice, now)
+          alarmOf(s, kind)
+          return { ...heard, as: 'alarm' }
+        }
+        if (voice !== undefined && who?.stirred === 'roused') roused.set(voice, now)
+        const as = warningOf(s, kind)
+        // Now and then another of the pack answers.
+        const dice = s.rng
+        if (dice() < PACK_VOICE.reply.chance) {
+          const after = now + PACK_VOICE.reply.after[0] + dice() * (PACK_VOICE.reply.after[1] - PACK_VOICE.reply.after[0])
+          const side = place({ ...cue, at: cue.at && { x: cue.at.x + (dice() - 0.5) * 6, y: 0, z: cue.at.z + (dice() - 0.5) * 6 }, volume: cue.volume * 0.7 }, pack)
+          warningOf(animalStrike({ ctx, out: side.node, t: after, rng }, who), kind)
+        }
+        return { ...heard, as }
+      }
       if (own) {
         const sprint = cue.sound === 'step.sprint'
         if (sprint) {
@@ -325,7 +438,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         }
         stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint)
       } else {
-        VOICE[cue.sound](s, kindAt(scene, cue.at))
+        VOICE[cue.sound](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)
       }
       return heard
     },
@@ -333,6 +446,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       mute.gain.setTargetAtTime(muted ? 0 : 1, now, MIX.declick)
     },
     dispose(now) {
+      stopHeld(now)
       cutDay(now)
       night?.stop(now, true)
       room?.stop(now, true)

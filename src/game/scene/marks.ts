@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, LEAD_POINTER, MARK_GLYPHS, MARK_REACH, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, LEAD_POINTER, MARK_GLYPHS, MARK_MAST, MARK_REACH, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -187,16 +187,31 @@ export function createMarks(print: NightPrint): Marks {
         const leads = lead !== null && kind !== 'rescue' && (kind === lead.kind || (lead.kind === 'fault' && kind === 'holding'))
         const s = leads && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
         // Round nine: a relay's diamond and a staffed station's panes carry a glyph of what they are (glyphs).
+        // Round ten: the glyph is struck at the mark's drawn size, so a lead's bolt keeps whole squares (scaled after, its
+        // squares fell 1.7 apart at a width of 2 and the bolt broke into shards).
         const strokes: Parameters<Strike>[] = []
-        draw((...stroke) => strokes.push(stroke))
+        draw((dx, dy, width, height, value, isRed) => strokes.push([dx * s, dy * s, Math.round(width * s), Math.round(height * s), value, isRed]))
         if (typeof kind === 'string') strokes.push(...glyphs(kind, strokes))
-        for (const [dx0, dy0, width0, height0, value, isRed] of strokes) {
+        for (const [dx, dy, width, height, value, isRed] of strokes) {
           if (value <= 0) continue
-          const [dx, dy, width, height] = [dx0 * s, dy0 * s, Math.round(width0 * s), Math.round(height0 * s)]
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, sky])
+        }
+        // Round ten (round nine's sprawling frame at 50 s): a relay's diamond rides its beacon's mast top, far over the box in
+        // the dark, and read as floating; a column of dim red points down the mast ties it to the box below.
+        if ((kind === 'fault' || kind === 'holding') && range <= MARK_MAST.reach && y - MARK_MAST.baseY > MARK_MAST.minDrop) {
+          for (let k = 1; k <= MARK_MAST.dots; k++) {
+            const at = y + ((MARK_MAST.baseY - y) * k) / (MARK_MAST.dots + 1)
+            view.set(x, at, z).applyMatrix4(camera.matrixWorldInverse)
+            if (view.z >= 0) continue
+            projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+            const [du, dv] = [(projected.x + 1) / 2, (projected.y + 1) / 2]
+            const size = Math.max(1, Math.round(s))
+            const value = MARK_MAST.value
+            rect(Math.floor(du * w - (size - 1) / 2), Math.floor(dv * h - (size - 1) / 2), size, size, [value * red[0], value * red[1], value * red[2]], [du, dv, -view.z - FAR_LIGHTS.pull, 0])
+          }
         }
       }
       // Round nine: the lead off the frame, behind you or past the marks' reach is a chevron at the frame's edge.
@@ -208,13 +223,20 @@ export function createMarks(print: NightPrint): Marks {
         if (at) {
           const c = lead.kind === 'fault' ? red : white
           const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
-          // Two arms meeting at the point, each a run of square pixels back and out from it.
-          for (let k = 0; k < LEAD_POINTER.arm; k++)
-            for (const side of [-1, 1]) {
-              const qx = px - at.ux * k * LEAD_POINTER.step - at.uy * side * k * LEAD_POINTER.step
-              const qy = py - at.uy * k * LEAD_POINTER.step + at.ux * side * k * LEAD_POINTER.step
-              rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [c[0], c[1], c[2]], [0.5, 0.5, -1e6, 1])
-            }
+          // Two arms meeting at the point, each a run of square pixels back and out from it. Round ten: behind you it is
+          // doubled (>>), so a player who walked past the relay is turned plainly, not left with one mark at the side, and
+          // the inner one beats so the pair reads as live, not as the frame's decoration.
+          const beat = (seconds * LEAD_POINTER.behindHz) % 1 < 0.5 ? 1 : LEAD_POINTER.behindDim
+          for (let twice = 0; twice < (at.behind ? 2 : 1); twice++) {
+            const value = twice === 1 ? beat : 1
+            for (let k = 0; k < LEAD_POINTER.arm; k++)
+              for (const side of [-1, 1]) {
+                const back = k * LEAD_POINTER.step + twice * LEAD_POINTER.behindGap
+                const qx = px - at.ux * back - at.uy * side * k * LEAD_POINTER.step
+                const qy = py - at.uy * back + at.ux * side * k * LEAD_POINTER.step
+                rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [value * c[0], value * c[1], value * c[2]], [0.5, 0.5, -1e6, 1])
+              }
+          }
         }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
@@ -235,17 +257,17 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
  * chevron for a lead its own mark cannot show sits, in the frame's device coordinates, and the way it
  * points (a unit step in the same coordinates). Null while the lead is in the frame and within the marks'
  * reach. Off the frame it sits on the frame's edge towards the lead; behind you, at the side you would turn
- * to; in the frame but past the marks' reach, over the lead itself, pointing down at it.
+ * to (`behind`, drawn doubled); in the frame but past the marks' reach, over the lead itself, pointing down at it.
  */
-export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number): { x: number; y: number; ux: number; uy: number } | null {
+export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number): { x: number; y: number; ux: number; uy: number; behind: boolean } | null {
   const P = LEAD_POINTER
   const inFrame = !behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1
   if (inFrame && metres <= FAR_LIGHTS.reach) return null
-  if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1 }
+  if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1, behind: false }
   const [dx, dy] = behind ? [ndcX <= 0 ? 1 : -1, 0] : [ndcX, ndcY]
   const d = Math.hypot(dx, dy) || 1
   const k = 1 / Math.max(Math.abs(dx) / P.edgeX, Math.abs(dy) / P.edgeY)
-  return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d }
+  return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d, behind }
 }
 
 /** A bolt five columns by seven rows, top row first: the relay box's own lightning sign. */
@@ -270,11 +292,12 @@ export function glyphs(kind: Signal, strokes: readonly Parameters<Strike>[]): Pa
     const thick = Math.max(1, Math.round(Math.min(...lit.map(([, , , h]) => h)) / 2))
     return [[(left + right) / 2, top + 1 + thick / 2, Math.round(right - left) + 2, thick, value * MARK_GLYPHS.lintel, false]]
   }
-  const size = Math.max(1, Math.round((top - Math.min(...lit.map(([, y, , h]) => y - h / 2))) / MARK_GLYPHS.boltPerDiamond))
+  // Round ten: no larger than `boltCellMax` a square, so up close it stays beside the diamond and inside the frame.
+  const size = Math.min(MARK_GLYPHS.boltCellMax, Math.max(1, Math.round((top - Math.min(...lit.map(([, y, , h]) => y - h / 2))) / MARK_GLYPHS.boltPerDiamond)))
   const out: Parameters<Strike>[] = []
   BOLT.forEach((row, r) =>
     [...row].forEach((cell, c) => {
-      if (cell === '#') out.push([right + MARK_GLYPHS.boltGap + (c + 0.5) * size, (BOLT.length / 2 - r - 0.5) * size, size, size, value * MARK_GLYPHS.bolt, false])
+      if (cell === '#') out.push([Math.round(right + MARK_GLYPHS.boltGap) + (c + 0.5) * size, (BOLT.length / 2 - r - 0.5) * size, size, size, value * MARK_GLYPHS.bolt, false])
     }))
   return out
 }

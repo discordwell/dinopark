@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { GameEvent } from '../../contract/game.ts'
+import type { GameEvent, GameState } from '../../contract/game.ts'
+import { advanceGame, newGame } from '../../core/game.ts'
+import { seedOf } from '../../core/ids.ts'
+import { scriptedInput } from '../../core/scripted/run.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
+import { FEED } from '../../core/data/sound.ts'
+import { lawGain } from './held.ts'
 import { placeCue } from './sound.ts'
 
 const at = (x: number, z: number) => ({ x, y: 0, z })
@@ -34,10 +39,70 @@ describe('the warning hiss (R55, R59)', () => {
   })
 })
 
-describe('R91 heard', () => {
-  it('hears what killed you twice feeding where it is', () => {
-    const hearing = { actorAt: () => ({ x: 30, z: -4 }), packAt: () => null, armed: false }
-    const cues = soundsFor([{ kind: 'fed', by: [7, 'headline'], seconds: 180 }] as unknown as GameEvent[], hearing)
-    expect(cues).toEqual([{ sound: 'animal.feed', at: { x: 30, y: 0, z: -4 }, volume: 1 }])
+describe('an animal eating heard as you walk (R89, round three)', () => {
+  it('falls away faster than a cue: a doubling of the distance is more than 6 dB', () => {
+    const law = { nearMetres: FEED.nearMetres, power: FEED.power }
+    for (const metres of [10, 20, 40]) expect(20 * Math.log10(lawGain(law, metres) / lawGain(law, metres * 2))).toBeGreaterThan(6.5)
+    expect(lawGain(law, FEED.nearMetres / 2)).toBe(1)
   })
+})
+
+describe('use answered (R95(d), round three)', () => {
+  // Found by proof on the fifth night: a dead refuge, a relay already on and an empty rack all played the
+  // barred door, so a save at a dead station read as a door opening and then locked.
+  it('answers a dead refuge, a relay already on, an empty rack and the barred door each its own way, none of them a door opening', () => {
+    const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
+    const one = (e: object) => soundsFor([e] as unknown as GameEvent[], hearing).map((c) => c.sound)
+    const answers = [one({ kind: 'stationDead', station: 40, relay: null }), one({ kind: 'relayAlreadyOn', relay: 0 }), one({ kind: 'rackEmpty', station: 40 }), one({ kind: 'doorBarred' })]
+    expect(new Set(answers.map((a) => a.join()))).toHaveProperty('size', 4)
+    for (const a of answers.slice(0, 3)) expect(a.some((s) => s.startsWith('door.'))).toBe(false)
+  })
+
+  it('turns the lead relay on with the breaker, never the horn or a door (R101), and sounds the horn as a hold begins (R115)', () => {
+    const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
+    const lead = soundsFor([{ kind: 'relayOn', relay: 0, horn: false }] as unknown as GameEvent[], hearing)
+    expect(lead.map((c) => c.sound)).toEqual(['relay.breaker'])
+    expect(lead[0]!.at).toEqual({ x: 3, y: 0, z: 3 })
+    const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])
+    expect(horn.map((c) => c.sound)).toEqual(['relay.on'])
+    expect(soundsFor([{ kind: 'noise', noise: { kind: 'shot', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])).toEqual([])
+  })
+})
+
+describe('a death and a life spent (round three)', () => {
+  const sounds = (e: object, armed = true) => soundsFor([e] as unknown as GameEvent[], { actorAt: () => null, packAt: () => null, armed }).map((c) => c.sound)
+  // Found by the two strangers through the test door: a death had no sound that said it was one, and
+  // a member who took the blow was heard as a shout like any other.
+  it('hears your death, your waking, and a member paying for you, each its own', () => {
+    expect(sounds({ kind: 'hit', hit: { takenBy: 'player', died: true } })).toEqual(['player.die'])
+    expect(sounds({ kind: 'reloaded', at: 'door', armed: false })).toEqual(['player.wake'])
+    expect(sounds({ kind: 'reloaded', at: 'door', armed: true })).toEqual(['player.wake', 'rifle.reload'])
+    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: true } })).toEqual(['member.hit', 'member.die'])
+    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: false } })).toEqual(['member.hit'])
+    expect(sounds({ kind: 'containFailed', at: { x: 0, z: 0 } })).toEqual(['contain.failed'])
+  })
+
+  it('hears the strike as its roar, without a sting nothing on screen explains (proof, the fifth night)', () => {
+    expect(sounds({ kind: 'strikeStart', from: { x: 5, z: 5 } })).toEqual(['animal.roar'])
+  })
+})
+
+describe('the day opening (round three)', () => {
+  // Found by proof (2026-12-18 04:56Z): the refusal's buzz played with the chime and the crowd at "Open the
+  // park" and at every day's start, because a day begun in a seat records a risk (R39) and the risk was voiced
+  // as a refusal.
+  it('opens a day with the chime and the crowd and no refusal', () => {
+    let state: GameState = newGame(seedOf(1))
+    let opened: readonly GameEvent[] | null = null
+    for (let i = 0; i < 200_000 && !opened && state.act !== 'breach'; i++) {
+      const next = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+      if (!next.ok) throw new Error('refused')
+      state = next.state
+      if (next.events.some((e) => e.kind === 'dayStarted') && next.events.some((e) => e.kind === 'riskTaken')) opened = next.events
+    }
+    expect(opened?.map((e) => e.kind)).toContain('riskTaken')
+    const sounds = soundsFor(opened!).map((c) => c.sound)
+    expect(sounds).toContain('park.chime')
+    expect(sounds).not.toContain('ui.refuse')
+  }, 60_000)
 })

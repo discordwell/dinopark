@@ -4,9 +4,12 @@
  * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
  * the world says. Each element is small and separate, built from the view model's facts:
  *
- * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
- * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
- * - R80: the red beat after a death (death.ts), the same every time;
+ * - the ammunition, a mark a round in fives, bright when it changes or a dry trigger is pulled, and dim the rest of the time while armed (R121);
+ * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed): your lives (R116).
+ *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
+ *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
+ * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
+ * - R114: the strongpoint's board where the faces row is, for a moment at each errand's relay thrown, its lamps numbered as on the door and the new one turning white;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
  * - the strongpoint's choice, two buttons;
@@ -17,7 +20,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BREACH_HUD } from '../../core/data/look.ts'
+import { BREACH_HUD, WITNESS } from '../../core/data/look.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -29,16 +32,24 @@ const CSS = `
 body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:18px}
 .fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
 .fp-hud .fade.shown{transition:none;opacity:1}
-.fp-hud .members{position:absolute;top:16px;left:16px}
+.fp-hud .corner{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .fp-hud .members b{display:block;margin-bottom:6px;white-space:pre}
 .fp-hud .faces{display:flex;gap:6px}
 .fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
 .fp-hud .members i svg{display:block;width:100%;height:100%}
 .fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
+.fp-hud .members u{display:block;margin-top:6px;text-decoration:none;color:var(--red);min-height:1.3em}
+.fp-hud .board{display:flex;gap:12px}
+.fp-hud .board span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fp-hud .board i{display:block;width:${BREACH_HUD.boardLampPixels}px;height:${BREACH_HUD.boardLampPixels}px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000}
+.fp-hud .board i.on{background:var(--copy);box-shadow:0 0 8px 2px var(--copy),0 0 0 2px #000}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .rounds i.spent{background:var(--dim);box-shadow:none}
+/* Round ten (R121, ammunition counted out): the rounds stay in view while armed, at rest dimmer, in fives so a count reads at a glance. */
+.fp-hud .rounds i:nth-child(5n){margin-right:4px}
+.fp-hud .fade.rest:not(.shown){opacity:${BREACH_HUD.ammoRest}}
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
 .fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
@@ -52,13 +63,15 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .near{position:absolute;inset:0;animation:fp-pulse 1.1s ease-in-out infinite}
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
+/* R119: where you wake, one line through the red beat (and the tunnel's catch, opening/hud.ts). */
+.fp-hud .wake{position:absolute;left:0;right:0;top:calc(50% - 60px);text-align:center;font-size:20px}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
 export interface Hud {
-  /** `red`: R80's red beat after a death, 0 to 1 (death.ts). */
-  draw(view: FirstPersonView, frameSeconds: number, red?: number): void
+  /** `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, shown with it. */
+  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null): void
   dispose(): void
 }
 
@@ -67,8 +80,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
     <div class="dying" hidden></div>
+    <div class="wake" hidden></div>
     <div class="near" hidden></div>
-    <div class="members fade"><b></b><div class="faces"></div></div>
+    <div class="corner"><div class="members fade"><b></b><div class="faces"></div><u></u></div><div class="board" hidden></div></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
@@ -76,8 +90,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), who: q('.members u'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    board: q('.board'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -96,13 +110,16 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
   const opening = createOpeningHud(root)
   const marks = createMarks()
+  const board = createBoard()
   let chooseKey = ''
 
   return {
-    draw(view, frameSeconds, red = 0) {
+    draw(view, frameSeconds, red = 0, line = null) {
       const hud = view.hud
       show(el.dying, red > 0)
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
+      show(el.wake, red > 0 && line !== null)
+      if (red > 0 && line !== null && el.wake.textContent !== line) el.wake.textContent = line
       opening.draw(view)
       const now = marks.frame(view, frameSeconds)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
@@ -114,6 +131,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }
       show(el.cross, hud.crosshair)
 
+      // R114: the board in the faces row's place for its moment; under the row when the lives show too (the map's first take).
+      const lamps = board.frame(view, frameSeconds)
+      show(el.board, lamps !== null)
+      if (lamps) set(el.board, lamps.map((l) => `<span><i${l.on ? ' class="on"' : ''}></i>${l.board}</span>`).join(''))
+      show(el.members, lamps === null || now.members)
       shown(el.members, now.members)
       // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
       // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
@@ -121,8 +143,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const { label, faces } = detailStatus(rows)
       set(el.label, label)
       set(el.faces, rows.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
+      // R116: the one spent, by the name the row has; no other word.
+      set(el.who, hud.detail.filter((d) => now.changed.has(d.member)).map((d) => d.name).join(' '))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
+      if (el.ammo.classList.contains('rest') !== hud.roundsMax > 0) el.ammo.classList.toggle('rest', hud.roundsMax > 0)
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
       set(el.flares, '<i></i>'.repeat(hud.flares))
 
@@ -158,14 +183,19 @@ export interface MarksNow {
   readonly members: boolean
   /** The members whose state just changed, outlined while the marks show. */
   readonly changed: ReadonlySet<number>
-  /** Members lost in the cull whose loss the row has not told yet: drawn with their living faces. */
+  /**
+   * Members lost whose loss the row has not told yet, drawn with their living faces: the cull before its
+   * turn, and a member spent for you while the eye is still turned to him (WITNESS.holdUntilSeconds).
+   */
   readonly untold: ReadonlySet<number>
 }
 
 /**
  * When the marks show: the ammunition for BREACH_HUD.ammoSeconds after the rounds or flares change
- * or a dry trigger, the detail for BREACH_HUD.detailSeconds only when a member is lost (R80: a
- * stranger tied every face that showed to the death before it), that one outlined. The claw's man
+ * or a dry trigger; the detail, your lives (R116), while the map is up in your hands, and for
+ * BREACH_HUD.detailSeconds when a member is lost (R80: a stranger tied every face that showed
+ * unasked to the death before it), that one outlined. A member spent for you keeps his living face
+ * while the eye is turned to him (witness.ts) and is crossed as it turns back. The claw's man
  * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
  * shout in the opening). Lane/actors round two (the coordinator: at the grab the row read as three men
  * lost at once): the rest of the cull is told after him, one face crossed every
@@ -182,6 +212,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   // The cull in the order the row tells it, and the seconds since the grab.
   let cull: number[] = []
   let sinceGrab = 0
+  // The members just spent for you, and the seconds since.
+  let spent = new Set<number>()
+  let spentAgo = 0
   return {
     frame(view, frameSeconds) {
       const hud = view.hud
@@ -192,10 +225,13 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       lastAmmo = ammo
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
+      spentAgo += frameSeconds
       if (lastStates !== null) {
         const now = new Set([...states].filter(([m, s]) => lost(s) && lastStates!.has(m) && !lost(lastStates!.get(m))).map(([m]) => m))
         if (now.size > 0) {
           changed = now
+          spent = now
+          spentAgo = 0
           membersLeft = BREACH_HUD.detailSeconds
         }
       }
@@ -221,7 +257,45 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       lastStates = states
       if (membersLeft <= 0) changed = new Set()
       const untold = new Set(cull.filter((_, k) => k * BREACH_HUD.cullTellSeconds > sinceGrab))
-      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed, untold }
+      if (spentAgo < WITNESS.holdUntilSeconds) for (const m of spent) untold.add(m)
+      const mapUp = view.entities.some((e) => e.key === 'held:map')
+      return { ammo: ammoLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold }
+    },
+  }
+}
+
+/**
+ * R114: the strongpoint's board as the HUD shows it, a lamp per errand by its number (the map's
+ * `MapMarker.board`, the door's lamp order), white once its relay is on. Shown for
+ * BREACH_HUD.boardSeconds from the frame an errand's relay comes on, that one still red until
+ * BREACH_HUD.boardTurnSeconds in; null when it is not shown. Presentation state kept from the frames.
+ * Round ten, stranger D ("the four-lamp board that explains the goal sits on the strongpoint's wall where I
+ * met it by chance at 17:50"): the board also shows, as it stands, for BREACH_HUD.boardSeconds from the frame
+ * the errands first appear (the map's first take at the door, or where you wake on a loaded night).
+ */
+export function createBoard(): { frame(view: FirstPersonView, frameSeconds: number): { board: number; on: boolean }[] | null } {
+  let last: ReadonlySet<number> | null = null
+  let fresh: ReadonlySet<number> = new Set()
+  let since = Infinity
+  return {
+    frame(view, frameSeconds) {
+      since += frameSeconds
+      const errands = (view.hud.map?.markers ?? []).flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, on: m.kind === 'relayOn' }])).sort((a, b) => a.board - b.board)
+      if (errands.length === 0) return null
+      const on = new Set(errands.filter((e) => e.on).map((e) => e.board))
+      const first = last === null
+      const added = first ? [] : [...on].filter((n) => !last!.has(n))
+      last = on
+      if (first) {
+        fresh = new Set()
+        since = 0
+      }
+      if (added.length > 0) {
+        fresh = new Set(added)
+        since = 0
+      }
+      if (since >= BREACH_HUD.boardSeconds) return null
+      return errands.map((e) => ({ board: e.board, on: e.on && !(fresh.has(e.board) && since < BREACH_HUD.boardTurnSeconds) }))
     },
   }
 }

@@ -14,12 +14,12 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach } from '../breach/power.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -52,8 +52,6 @@ export const LOOK = {
   flareColour: 0xff3b2a,
   /** An alpha headline is one larger animal (r61). */
   alphaScale: 1.4,
-  /** Metres between members waiting side by side at a station. */
-  memberSpacing: 1.2,
   /** The hands' interact pose while they hold the map up (the opening's, src/core/view/opening.ts). */
   mapHandsTime: 0.6,
   /** Height of a burning flare's light, metres. */
@@ -568,27 +566,6 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
-/**
- * R89, a night never empty: an animal eating near you is heard eating (the sound lane's `animal.feed`,
- * in its own size), every FEEDING.everySeconds while you are within FEEDING.metres, so a feeding pack
- * by the route is heard before it is seen, and its chewing stopping is its look up. A kind eating
- * together is one voice, its nearest animal's: six compies on a carcass chewing at once stacked
- * six cues in one moment (seed-2 thrill, relay 0).
- */
-function feeding(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
-  const k = Math.floor(seconds / FEEDING.everySeconds)
-  if (seconds - k * FEEDING.everySeconds >= WARNING.momentWindow) return []
-  const nearest = new Map<string, { e: EntityView; metres: number }>()
-  for (const e of entities) {
-    if (e.clip !== 'eat' || !e.key.startsWith('actor:')) continue
-    const metres = Math.hypot(e.at.x - player.x, e.at.z - player.z)
-    if (metres > FEEDING.metres) continue
-    const best = nearest.get(e.asset)
-    if (!best || metres < best.metres) nearest.set(e.asset, { e, metres })
-  }
-  return [...nearest.values()].map(({ e }) => ({ key: `feed:${e.asset}:${k}`, cue: { sound: 'animal.feed', at: e.at, volume: FEEDING.volume } }))
-}
-
 function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
   for (const e of entities) {
@@ -629,6 +606,15 @@ function eyeKind(att: ActorAttention | undefined): Glint['kind'] | null {
  * lane's finding, 2026-12-17). R55: when the companion clock breaks, the nearest of the animals it
  * turned call one after another, from where each stands.
  */
+/** A number in [0, 1) from `text`, the same every time (FNV-1a, then murmur's mix so the last character reaches the top bits). */
+function unitHash(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return ((h ^ (h >>> 16)) >>> 0) / 0x100000000
+}
+
 function truceMoments(b: BreachState): OpeningMoment[] {
   const seconds = b.tick / TICK_HZ
   const out: OpeningMoment[] = []
@@ -638,11 +624,12 @@ function truceMoments(b: BreachState): OpeningMoment[] {
     const group = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     groups.set(group, [...(groups.get(group) ?? []), id])
   })
-  for (const ids of groups.values()) {
-    const every = ids.length > 1 ? WARNING.packHissEverySeconds : WARNING.hissEverySeconds
+  for (const [group, ids] of groups) {
+    const [low, high] = WARNING.beatShare
+    const every = (ids.length > 1 ? WARNING.packHissEverySeconds : WARNING.hissEverySeconds) * (low + (high - low) * unitHash(group))
     const offset = ids[0]! * WARNING.hissStagger
     const k = Math.floor((seconds - offset) / every)
-    const then = k * every + offset
+    const then = k * every + offset + WARNING.hissJitterSeconds * unitHash(`${group}:${k}`)
     const id = ids[((k % ids.length) + ids.length) % ids.length]!
     if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(b.actors[id]!.at, 0.5), volume: WARNING.hissVolume } })
   }
@@ -671,37 +658,54 @@ function hitSecondsAgo(b: BreachState): number | null {
 }
 
 /**
- * art/night-life: the member falling for you now (the last hit, lethal, within its window) and the
- * animal whose blow it was, the hit's `by` (a save from before it was kept has none).
+ * R123, lane/actors round three: the scene of a life spent for you is the first member's lethal hit
+ * whose scene (WITNESS, to the eye's turn back) still runs, and how far into it the night is. A later
+ * hit inside it never takes its place: on main a second hit a tick later restarted the eye's turn
+ * and a member who lived ended it, so a burst showed each man for one frame (strangers C and D).
+ */
+function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
+  const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
+  let scene: Hit | null = null
+  for (const hit of b.hits) {
+    if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
+    // One landing inside the scene before it is that scene's: he lies where he fell, unwatched.
+    if (scene === null || (hit.tick - scene.tick) / TICK_HZ > length) scene = hit
+  }
+  if (scene === null) return null
+  const seconds = (b.tick - scene.tick) / TICK_HZ
+  return seconds <= length ? { hit: scene, seconds } : null
+}
+
+/**
+ * art/night-life: the member falling for you now (the scene's, sceneOf) and the animal whose blow it
+ * was, the hit's `by` (a save from before it was kept has none).
  */
 function interceptOf(b: BreachState): FirstPersonView['intercept'] | null {
-  const hit = lastHit(b)
-  const ago = hitSecondsAgo(b)
-  if (!hit || ago === null || hit.takenBy === 'player' || !hit.died) return null
+  const scene = sceneOf(b)
+  if (!scene) return null
+  const { hit, seconds } = scene
   const by = hit.by === undefined ? null : hit.by === 'headline' ? 'headline' : `actor:${hit.by}`
-  return { member: `member:${hit.takenBy}`, by }
+  return { member: `member:${hit.takenBy}`, by, seconds }
 }
 
 const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) => d.id === id)?.name ?? `Member ${id}`
 
 function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
-  const waiting = new Set(b.waiting.flatMap((w) => w.members))
+  // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
+  // the door the rules still keep those not in the dome apart, but they are as alive.
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
-    state: b.withYou.includes(d.id) ? 'withYou'
-      : b.dead.includes(d.id) ? 'dead'
-      : waiting.has(d.id) ? 'waiting'
+    state: b.dead.includes(d.id) ? 'dead'
       : level.detail.culled.includes(d.id) ? 'culled'
       : level.detail.injured.includes(d.id) ? 'injured'
-      : 'dead',
+      : 'withYou',
   }))
 }
 
-function objectiveOf(act: BreachAct, relaysOn: number): string {
+function objectiveOf(act: BreachAct, relaysOn: number, total: number): string {
   const { breach: b, level } = act
-  const total = level.relays.length
   switch (b.phase) {
     case 'bunker':
       return 'Get to the bunker door.'
@@ -802,10 +806,8 @@ function mapOf(act: BreachAct): MapView | null {
     const board = boardNumberOf(level, r.id)
     markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board }) })
   })
-  for (const s of level.stations) {
-    const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
-    markers.push({ kind: 'station', ...at(s.cell), label: waiting.map((id) => nameOf(park, id)).join(', '), flare: !b.flaredStations.includes(s.cell) })
-  }
+  // R116: a station hands out nobody, so its mark carries no names.
+  for (const s of level.stations) markers.push({ kind: 'station', ...at(s.cell), label: '', flare: !b.flaredStations.includes(s.cell) })
   markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
@@ -822,17 +824,17 @@ function mapOf(act: BreachAct): MapView | null {
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
     route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
+    wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
   }
 }
 
-/** Round eight: a relay of the route that is on, a station whose relay is on (woken), noted on the paper as it happens. */
+/**
+ * Round eight: a relay of the route that is on, noted on the paper as it happens. Round ten: the station
+ * is ticked while it is where you will wake (the map's one tick for a station, `MapView.wake`).
+ */
 function stopDone(level: BreachLevel, b: BreachState, stop: { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }): boolean {
   if (stop.kind === 'relay') return level.relays.some((r) => r.cell === stop.cell && (b.relaysOn[r.id] ?? false))
-  if (stop.kind === 'station') {
-    const s = level.stations.find((s) => s.cell === stop.cell)
-    return s !== undefined && !s.dark && (s.poweredBy === undefined || (b.relaysOn[s.poweredBy] ?? false))
-  }
-  return false
+  return stop.kind === 'station' && b.save.at === stop.cell
 }
 
 type RouteStop = Omit<MapView['route'][number], 'done'> & { readonly cell: SiteCell }
@@ -983,7 +985,6 @@ function captionOf(act: BreachAct, events: readonly BreachEvent[]): string | nul
   for (const e of events) {
     if (e.kind === 'reloaded') return e.at === 'door' ? 'You died. Back outside the bunker door.' : 'You died. Reloading at the last station.'
     if (e.kind === 'hit' && e.hit.takenBy !== 'player') caption = e.hit.died ? `${nameOf(park, e.hit.takenBy)} died stopping it.` : `${nameOf(park, e.hit.takenBy)} stopped it.`
-    else if (e.kind === 'memberJoined') caption ??= `${nameOf(park, e.member)} joins you.`
     else if (e.kind === 'saved') caption ??= 'Saved'
     else if (e.kind === 'refilled') caption ??= `Refilled: ${e.rounds} rounds`
     else if (e.kind === 'relayOn') caption ??= 'Relay restored'
@@ -994,7 +995,7 @@ function captionOf(act: BreachAct, events: readonly BreachEvent[]): string | nul
 const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
   events.filter((e): e is BreachEvent => BREACH_EVENT_KINDS.has(e.kind))
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set<BreachEvent['kind']>([
-  'shot', 'dryFire', 'actorDown', 'packAlerted', 'leap', 'charge', 'hit', 'memberJoined', 'reloaded', 'saved', 'refilled',
+  'shot', 'dryFire', 'actorDown', 'packAlerted', 'leap', 'charge', 'hit', 'reloaded', 'saved', 'refilled',
   'holdProgress', 'relayOn', 'doorOpen', 'rollCall', 'headlineCall', 'strikeStart', 'strikeEnd', 'flareThrown', 'footstep', 'ended',
   'doorBarred', 'stationDead', 'relayAlreadyOn', 'rackEmpty',
 ])
@@ -1032,18 +1033,14 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
 }
 
 /**
- * R79: a staffed station has someone in it with a rifle to give: it has power (not dark, R74's relay
- * on) and a member waits there (gameplay lane's rule, 2026-12-17).
+ * R79, R116: a station is lit while it has power (the rules' `stationState`, R74's relay on): its rifle
+ * on the rack, its post lamp and its locker. Nobody waits in one (R116); one still waiting for its
+ * relay's power is shut and dark like an empty one, with its feed on the ground to that relay.
  */
-export function stationStaffed(level: BreachLevel, b: BreachState, cell: SiteCell): boolean {
-  // R74: a station waiting for a relay's power is dark until it is on (refugeDark).
-  return !refugeDark(level, b.relaysOn, cell) && (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
+export function stationLit(level: BreachLevel, b: BreachState, cell: SiteCell): boolean {
+  return stationState(level, b.relaysOn, cell) === 'staffed'
 }
 
-/**
- * R88: a station is `staffed` (power and someone in it: lit, a rifle to give), `waiting` (someone in it
- * and no power yet, R74: shut, a hand-lamp behind the shutters) or `empty` (nobody: shut and dark, R60).
- */
 /**
  * R90, art/doors: the strongpoint's variant for the relays the way out needs (`on`, in the order the
  * level names them, at most STRONGPOINT.doorRelaysMax): a lamp each, white once its relay is on.
@@ -1056,28 +1053,11 @@ export function strongpointDoor(on: readonly boolean[]): number {
 }
 
 /**
- * R79, R88, art/left: how a station's shell reads. Staffed: its lit room with its first waiting member
- * (the roster index is the variant). Waiting for power: shut, a face at the grille and a hand-lamp
- * moving behind it (`unpowered`, its 5 s cycle on the night's clock). Empty: shut and dark. While you
- * are still inside after the pickup, the room keeps its light and shows the hook you took the rifle
- * from and the portrait of who joined you (STATION_ROOM.afterPickup + index).
+ * R79, art/left: how a station's shell reads. Lit: its room with the rifle on the rack and no one on
+ * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting). Otherwise shut and dark.
  */
-function stationLook(st: BreachLevel['stations'][number], state: 'staffed' | 'waiting' | 'empty', b: BreachState): Partial<EntityView> {
-  const waiting = b.waiting.find((w) => w.station === st.cell)?.members ?? []
-  if (b.player.inside === st.cell) {
-    const joined = st.waiting.find((id) => b.withYou.includes(id))
-    if (joined !== undefined && (state !== 'staffed' || waiting.length === 0)) return { clip: 'staffed', variant: STATION_ROOM.afterPickup + joined }
-  }
-  if (state === 'staffed') return { clip: 'staffed', variant: waiting[0] ?? 0 }
-  if (state === 'waiting') return { clip: 'unpowered', clipTime: b.tick / TICK_HZ }
-  return { clip: 'empty' }
-}
-
-export function stationState(level: BreachLevel, b: BreachState, cell: SiteCell): 'staffed' | 'waiting' | 'empty' {
-  if (stationStaffed(level, b, cell)) return 'staffed'
-  const people = (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
-  const station = level.stations.find((s) => s.cell === cell)
-  return people && station !== undefined && !station.dark ? 'waiting' : 'empty'
+function stationLook(lit: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: STATION_ROOM.stocked } : { clip: 'empty' }
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
@@ -1100,24 +1080,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
 
   const hl = b.headline
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker') {
+  // R123: a member it took stops its strike and the rules send it away, standing where it struck; for his
+  // scene it is drawn there over him, so what took him is seen.
+  const struck = sceneOf(b)
+  const over = hl.phase === 'away' && struck?.hit.by === 'headline' && struck.hit.fell !== undefined ? struck.hit.fell.at : null
+  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null) {
     const asset = SPECIES[level.headline.species].asset
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : hl.phase === 'striking' ? clipOf(asset, 'run') : clipOf(asset, 'walk')
-    const e = entity('headline', asset, on(hl.at), { facing: facingOfYaw(hl.facing), clip, clipTime: seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : clipOf(asset, 'walk')
+    const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
+    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))
   }
 
-  // Members waiting at stations stand by the door; at a staffed station the one inside is its figure (R79).
-  for (const w of b.waiting) {
-    if (stationStaffed(level, b, w.station)) continue
-    const c = centreOf(w.station, m)
-    w.members.forEach((id, i) => {
-      const spot = { x: c.x + (i - (w.members.length - 1) / 2) * LOOK.memberSpacing, z: c.z + assetSpec('station.security').size[2] }
-      entities.push(entity(`member:${id}`, 'person.detail', on(spot), { clip: 'wait', clipTime: seconds + i, variant: id }))
-    })
-  }
   // R108: nobody of the detail is drawn following you (the rules' party is empty, rule 139).
   const hit = lastHit(b)
   const ago = hitSecondsAgo(b)
@@ -1229,10 +1205,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const newest = b.activeFlares.reduce((least, f) => Math.min(least, FLARE.burnSeconds - f.secondsLeft), Infinity)
   const thrownAgo = newest < LOOK.throwSeconds ? newest : null
   const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
-  if (raised !== null) {
+  // R123: while a life is spent for you nothing in your hands stands between you and him: the map hangs as when knocked.
+  const scene = sceneOf(b)
+  if (raised !== null && scene === null) {
     // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
-  } else if (b.map?.knocked === true) {
+  } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: 0 }))
@@ -1242,37 +1220,30 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
     // Lane/actors round two: a member taking a hit for you plays in the bottom middle; the hands sink out of it unless you fire.
     const hit = lastHit(b)
-    const staged = firing === null && hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null
+    const staged = firing === null && (scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null))
     entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
   }
 
-  // R79: a station is staffed (lit panes, a figure inside, its post and its ammunition locker outside) while
-  // someone waits there with a rifle to give, else empty (shutters, a bench, a dim bar over the door).
-  // The locker stands open while you are in its reach.
+  // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
+  // shut (shutters, a bench, a dim bar over the door). The locker stands open while you are in its reach.
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
-    const staffed = stationStaffed(level, b, st.cell)
-    const state = stationState(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(st, state, b)))
-    if (!staffed) continue
+    const lit = stationLit(level, b, st.cell)
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit)))
+    if (!lit) continue
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
     entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
   }
 
   const lamps: LampView[] = walkLamps(level, park)
-    .filter((l) => l.station === undefined || stationStaffed(level, b, l.station))
+    .filter((l) => l.station === undefined || stationLit(level, b, l.station))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
-  // R88: a station with people in it and no power shows a hand-lamp behind its shutters.
-  for (const st of level.stations) {
-    if (stationState(level, b, st.cell) !== 'waiting') continue
-    const c = centreOf(st.cell, m)
-    lamps.push({ key: `handlamp:${st.cell}`, at: v3(c.x + HAND_LAMP.at[0], HAND_LAMP.at[1], c.z + HAND_LAMP.at[2]), colour: HAND_LAMP.colour, on: true })
-  }
-
-  const relaysOn = b.relaysOn.filter(Boolean).length
+  // Round ten (gameplay's 09:10Z, R114): the HUD's counts are the errands the way out needs, as the board and the map number them; the silent lead is none of them.
+  const errands = doorRelaysOf(level)
+  const relaysOn = errands.filter((id) => b.relaysOn[id] ?? false).length
   const doorCentre = centreOf(level.door, m)
   const atDoor = b.phase === 'crossing' && Math.hypot(doorCentre.x - b.player.at.x, doorCentre.z - b.player.at.z) <= m
   const rollCallEvent = happened.find((e) => e.kind === 'rollCall')
@@ -1287,8 +1258,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     flares: b.flares,
     detail: detailRows(act),
     relaysOn,
-    relaysTotal: level.relays.length,
-    objective: objectiveOf(act, relaysOn),
+    relaysTotal: errands.length,
+    objective: objectiveOf(act, relaysOn, errands.length),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
@@ -1309,7 +1280,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: true,
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds), ...feeding(entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
     holds: level.relays.flatMap((r, i) => {

@@ -49,11 +49,13 @@ describe('cards', () => {
   })
 
   test('a relay turning on and a station save make their sounds', () => {
+    // Sound lane, 2026-12-18 (R115): the horn is the hold's start (the relay's noise), the relay coming on its breaker.
     const cues = soundsFor([
+      { kind: 'noise', noise: { kind: 'relay', at: { x: 4, z: 4 }, cells: 3 } },
       { kind: 'relayOn', relay: relayId(0), horn: true },
       { kind: 'saved', at: cell(10, 10) },
     ])
-    expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'station.save']))
+    expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'relay.breaker', 'station.save']))
   })
 })
 
@@ -171,8 +173,9 @@ describe('sounds (r80)', () => {
     expect(died).toEqual(['player.die'])
     // A member who kills the leaper is heard doing it.
     expect(soundsFor([{ kind: 'hit', hit: { tick: tickOf(10), cause: { kind: 'headline' }, takenBy: memberId(1), died: true }, by: actorId(2), at: { x: 5, z: 7 }, you: { at: { x: 5, z: 9 }, yaw: 0 } }, { kind: 'actorDown', actor: actorId(2) }]).map((c) => c.sound)).toContain('animal.die')
-    expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: false }], hearing(false))).toEqual([])
-    expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: true }], hearing(true)).map((c) => c.sound)).toEqual(['rifle.reload'])
+    // Sound lane, 2026-12-18 (R119): the waking is heard every time, the rifle only by a player who carries one.
+    expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: false }], hearing(false)).map((c) => c.sound)).toEqual(['player.wake'])
+    expect(soundsFor([{ kind: 'reloaded', at: 'door', armed: true }], hearing(true)).map((c) => c.sound)).toEqual(['player.wake', 'rifle.reload'])
     expect(soundsFor([{ kind: 'leap', actor: actorId(2) }], hearing(false))[0]).toMatchObject({ sound: 'pack.chitter', at: { x: 5, y: 0, z: 7 } })
     expect(soundsFor([{ kind: 'packAlerted', pack: packId(0) }], hearing(false))[0]).toMatchObject({ sound: 'pack.chitter', at: { x: 9, y: 0, z: 3 } })
     expect(soundsFor([{ kind: 'scatter', actor: actorId(2), at: { x: 1, z: 1 }, from: { x: 0, z: 0 }, noise: 'shot' }]).map((c) => c.sound)).not.toContain('pack.chitter')

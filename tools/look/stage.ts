@@ -45,7 +45,6 @@ const staged: GameState = {
     ...b,
     player: { ...b.player, at: { x, z }, yaw, pitch: 0 },
     withYou,
-    waiting: b.waiting.map((w) => ({ ...w, members: w.members.filter((m) => !withYou.includes(m)) })),
     party,
     trail,
     companion: { seconds: 0, stage: 'quiet', breaks: Number(flag('--breaks') ?? 0) },

@@ -8,6 +8,7 @@
 //           day2    a minute of the open park from the start of day two
 //           cut     the IPO card, the cut and the minute after it
 //           death   the 20 seconds before the first death of the player in the night and 4 after
+//           hit     the 20 seconds before the first blow in the night, whoever takes it (R116: the detail first), and 4 after
 //           night   a minute of night from 30 s after the map is in hand
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -77,13 +78,13 @@ for (let inputs = 0; inputs < 2_000_000 && state.act !== 'ending'; inputs++) {
     if (window === 'cut' && state.act === 'ipo') from = clock
     if (window === 'night' && state.act === 'breach' && state.breach.map && mapAt === null) mapAt = clock
     if (window === 'night' && mapAt !== null && clock - mapAt > 30) from = clock
-    if (window === 'death' && events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')) {
+    if ((window === 'death' && events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')) || (window === 'hit' && events.some((e) => e.kind === 'hit'))) {
       from = clock - 20
       length = 24
     }
   }
   // Views only where they can be heard: the window, and a ring before a death.
-  const wanted = from !== null || window === 'death' || (window === 'night' && state.act === 'breach') || (window === 'cut' && state.act === 'ipo')
+  const wanted = from !== null || window === 'death' || (window === 'hit' && state.act === 'breach') || (window === 'night' && state.act === 'breach') || (window === 'cut' && state.act === 'ipo')
   if (!wanted) continue
   const view = viewOf(state, IDLE_UI, events)
   const cues = [...cuesOf(view, events), ...opening(view)]

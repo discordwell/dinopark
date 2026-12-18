@@ -45,3 +45,25 @@ export function createCables(runs: readonly (readonly Vec3[])[]): T.Group | null
   }
   return group
 }
+
+/**
+ * Round ten (my round nine's list: exposed's first leg off the road is a black field for 10 to 20 s): the
+ * cable's pale collars return the eye's light as the kerb's cat's eyes do (REFLECTORS, marks.ts), so a lead
+ * crossing open ground reads as one dotted line ahead, the park's own wiring to steer by, not a lamp.
+ * Where each collar lies, at its top.
+ */
+export function collarPoints(runs: readonly (readonly Vec3[])[]): { x: number; y: number; z: number }[] {
+  const out: { x: number; y: number; z: number }[] = []
+  for (const run of runs) {
+    for (let i = 1; i < run.length; i++) {
+      const a = run[i - 1]!
+      const b = run[i]!
+      const length = Math.hypot(b.x - a.x, b.z - a.z)
+      for (let d = 0; d < length; d += CABLE.collar.every) {
+        const t = d / length
+        out.push({ x: a.x + (b.x - a.x) * t, y: CABLE.height * 1.2, z: a.z + (b.z - a.z) * t })
+      }
+    }
+  }
+  return out
+}

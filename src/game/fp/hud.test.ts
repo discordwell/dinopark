@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD } from '../../core/data/look.ts'
-import { bearingOf, createMarks, tellBearing } from './hud.ts'
+import { BREACH_HUD, WITNESS } from '../../core/data/look.ts'
+import { bearingOf, createBoard, createMarks, tellBearing } from './hud.ts'
 
 type Row = HudView['detail'][number]
 const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
@@ -58,21 +58,40 @@ describe('the HUD says where and only what was lost', () => {
     expect(tell(BREACH_HUD.tellMetres + 5, 0)).toBeNull()
   })
 
-  it('the faces show when a member is lost, that one marked, and not for a hit on you or a member joining', () => {
+  it('the faces show when a member is lost, that one marked, and not for a hit on you', () => {
     const marks = createMarks()
-    const all = [row(0, 'waiting'), row(1, 'waiting')]
+    const all = [row(0, 'withYou'), row(1, 'withYou')]
     expect(marks.frame(view(all), 0.1).members).toBe(false)
-    // You are hit and reload; a member joins you: nobody lost.
+    // You are hit and reload: nobody lost.
     expect(marks.frame(view(all, {}, { reloads: 1 }), 0.1).members).toBe(false)
-    expect(marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1).members).toBe(false)
-    const lost = marks.frame(view([row(0, 'dead'), row(1, 'waiting')]), 0.1)
+    const lost = marks.frame(view([row(0, 'dead'), row(1, 'withYou')]), 0.1)
     expect(lost.members).toBe(true)
     expect([...lost.changed]).toEqual([0])
   })
 
+  // R116, round ten: both strangers of the morning read the row as their lives, and one never saw a member
+  // take a hit (it fell between two frames at 6 fps). The lives are there to look at, and the spend is a moment.
+  it('the lives show while the map is up; one spent keeps his living face while the eye is on him, then is crossed', () => {
+    const marks = createMarks()
+    const all = [row(0, 'withYou'), row(1, 'withYou')]
+    const map = { entities: [{ ...headline(0, 0), key: 'held:map', asset: 'fp.map' } as EntityView] }
+    expect(marks.frame(view(all), 0.1).members).toBe(false)
+    expect(marks.frame(view(all, map), 0.1).members).toBe(true)
+    expect(marks.frame(view(all), 0.1).members).toBe(false)
+    const spent = [row(0, 'dead'), row(1, 'withYou')]
+    const now = marks.frame(view(spent), 0.1)
+    expect(now.members).toBe(true)
+    expect([...now.changed]).toEqual([0])
+    expect([...now.untold]).toEqual([0])
+    const turnedBack = marks.frame(view(spent), WITNESS.holdUntilSeconds)
+    expect(turnedBack.untold.size).toBe(0)
+    expect([...turnedBack.changed]).toEqual([0])
+    expect(marks.frame(view(spent), BREACH_HUD.detailSeconds).members).toBe(false)
+  })
+
   it('in the opening the row shows once, when the claw takes its man, with the culled marked', () => {
     const marks = createMarks()
-    const rows = [row(0, 'culled'), row(1, 'waiting')]
+    const rows = [row(0, 'culled'), row(1, 'withYou')]
     const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
     expect(marks.frame(view(rows, { opening }), 0.1).members).toBe(false)
     const grab = marks.frame(view(rows, { opening, sounds: [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds'] }), 0.1)
@@ -83,7 +102,7 @@ describe('the HUD says where and only what was lost', () => {
   // The coordinator, round two: at the grab the row read as three men lost at once (the whole cull crossed together).
   it('at the grab the row tells the claw\'s man first, then the rest of the cull one face at a time', () => {
     const marks = createMarks()
-    const rows = [row(0, 'culled'), row(1, 'waiting'), row(2, 'culled'), row(3, 'culled')]
+    const rows = [row(0, 'culled'), row(1, 'withYou'), row(2, 'culled'), row(3, 'culled')]
     const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
     const shout = [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds']
     const claw = [{ key: 'opening:member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'panic', clipTime: 0, scale: 1, length: null, tint: 'none' }] as unknown as FirstPersonView['entities']
@@ -98,5 +117,19 @@ describe('the HUD says where and only what was lost', () => {
     expect([...last.changed]).toEqual([3])
     expect(last.untold.size).toBe(0)
     expect(last.members).toBe(true)
+  })
+
+  // R114, round ten: "a count on screen goes up each time one is done" (stranger A), and the door's six lamps never changed for him.
+  it('the board shows for a moment at each errand thrown, numbered as the map numbers them, the new lamp turning white', () => {
+    const board = createBoard()
+    const marker = (n: number, on: boolean) => ({ kind: on ? 'relayOn' : 'relay', x: 0, y: 0, label: String(n), board: n }) as const
+    const at = (on: readonly number[]) => view([], {}, { map: { markers: [marker(2, on.includes(2)), marker(1, on.includes(1)), { kind: 'relay', x: 0, y: 0, label: '' }] } as unknown as HudView['map'] })
+    // Round ten, stranger D: the first take shows the board as it stands, so the count is told at the door.
+    expect(board.frame(at([]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
+    expect(board.frame(at([]), BREACH_HUD.boardSeconds)).toBeNull()
+    expect(board.frame(at([]), 0.1)).toBeNull()
+    expect(board.frame(at([2]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
+    expect(board.frame(at([2]), BREACH_HUD.boardTurnSeconds)).toEqual([{ board: 1, on: false }, { board: 2, on: true }])
+    expect(board.frame(at([2]), BREACH_HUD.boardSeconds)).toBeNull()
   })
 })

@@ -21,12 +21,9 @@ import type { SiteCell } from '../../src/contract/ids.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
-import { isReferencePark } from '../../src/core/testing/referenceParks.ts'
-import { buildReferencePark } from '../test-door/parks.ts'
-import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
-import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
 import { manRoute, routeLeg } from '../../src/core/view/firstPersonView.ts'
 import { driveBuild, root } from '../drive.ts'
+import { outside } from './outside.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string): string | null => {
@@ -42,25 +39,6 @@ const LIT_SEEN = 400
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
 /** A bend of the line counts as reached this near. */
 const BEND_METRES = 2
-
-/** The night as the test page opens it at `?park=<name>&attack=door`, with the map then taken. */
-async function outside(name: string): Promise<BreachAct> {
-  // A name ending .json is a night already at the door, saved in .audit/look-states (a park cut early, say).
-  const at = async (): Promise<BreachAct> => {
-    if (name.endsWith('.json')) return JSON.parse(await readFile(join(root, '.audit', 'look-states', name), 'utf8')) as BreachAct
-    if (!isReferencePark(name)) throw new Error(`${name}: not a reference park`)
-    return atTheDoor(cutAt(buildReferencePark(name)).act)
-  }
-  let state: GameState = await at()
-  for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
-    if (i > 600) throw new Error(`${name}: the map was not taken`)
-    const next = advanceGame(state, { act: 'breach', input: nextOpeningInput(state) })
-    if (!next.ok) throw new Error(`${name}: ${JSON.stringify(next.refusal)}`)
-    state = next.state
-  }
-  if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  return state
-}
 
 interface Shot { readonly name: string; readonly state: BreachAct; readonly yaw: number | null; readonly seconds: number | null }
 
