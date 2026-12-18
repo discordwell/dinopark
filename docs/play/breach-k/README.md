@@ -1,6 +1,25 @@
 # Breach, stranger K (round 14): the night, played cold
 
-The verdict goes here once both nights are played (step 3).
+## The verdict in ten lines
+
+1. **Survival:** yes in its shape. The six men are the lives, a death wakes me at the station, and when nobody is left the night begins again. I always knew how many lives I had left. In 28 minutes over two parks I never lit more than 2 of the 6 relays.
+2. **Horror:** 20 A marks (13 exposed, 7 sprawling). The fear came at the relays, where a hiss turns into three calls and then a pack, and from the big blue and gold animal over a body. It drained away on every repeat walk.
+3. **Shooter:** the rifle was for clearing a pack off me and my men so a relay hold could go on. Raptors close up were fair to hit; far or strafing ones were not. I ran dry once (918 s), and R did nothing.
+4. **B and L:** exposed B 6.0 min of 19.1 (31 %), L 3.4 min (18 %); sprawling B 1.7 min of 8.8 (20 %), L 2.7 min (31 %).
+5. **Best:** the shield-badge man standing between me and the pack for the whole relay-2 hold (`s-319-badge-man-guards-me.jpg`).
+6. **Best:** the big blue and gold animal roaring over a body by the "18" sign as I died (`s-325-big-one-roars-death-3.jpg`), and the cut to Lindqvist between me and it (`x-147-lindqvist-still.jpg`).
+7. **Best:** the pack fight at 880-903 s, raptors close enough to be fair, 6 kills and a man taking a hit in front of me (`x-213-pack-pile.jpg`).
+8. **Worst:** minute 19 before I learned what the six relays open: a gate under the H with six lamps, beside the station, whose face I had never passed (`x-254-h-gate-six-lamps.jpg`).
+9. **Worst:** dying with nothing on screen, 4 of 6 deaths exposed and 3 of 4 sprawling; 1.1 s from `animal.tell` to death (`x-157-death-4-ambush.jpg`).
+10. **Worst:** holding E at a box that never answers: the dead box by the sprawling door, relay 2's one-spot zone, relay 6's 45 s (`s-263-dead-box-no-prompt.jpg`, `s-312-sign-side-no-prompt.jpg`).
+
+## Five changes, in order
+
+1. When the player lights the first relay, they see the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for.
+2. Every relay shows HOLD E from any side within arm's reach, and nothing that is not a job wears a relay's red diamond and lightning sign.
+3. Whatever kills the player is on screen for at least a second first, and a cut to a still never ends in a death the player had no time to answer.
+4. After a wake or a restart, the player is never more than about 20 s from the next unlit relay, so no minute of the night is a walk they have already made.
+5. A relay hold keeps its progress through a hit on a man and shows its bar where the men in front cannot hide it.
 
 Played on the unlinked `/test/` page at 60.6 frames a second (`op=fps`), through the remote hand. Night time is the sum of the stretches the game ran between my calls; the game was paused while I read each frame. Frames are in this folder: `x-NNN-*` are from the exposed park, `s-NNN-*` from the sprawling park.
 
@@ -102,7 +121,7 @@ This night was not cold: I knew from the first that relays open the H and that w
 - **151-204 s. A, A. Deaths 1 and 2.** On the promenade: hiss, calls, then `animal.tell` all round and a raptor on Reyes in my face (`s-279`). The men died at 164, 166, 172 and 174 s. A turn of four drags took 10.9 s of night time (the hand, not the game) and I died, nothing seen. Woke at the station (`s-284`), ran on, a tell on the left, dead again: "NOBODY LEFT" (`s-286`).
 - **204-307 s. B, L.** The restart put me by an "04" sign, not at the door. The arrow swung behind me three times; relay 1 again (`s-297`); the same dark field and station.
 - **307-347 s.** Crouch-walking past the green-eyed pair: no hiss (`s-304`).
-- **347-474 s. L, A, A.** Relay 2: the box under a red diamond with a red-lit pole beside it. From the back, the side and the sign side: 30 s of E, nothing (`s-312`). From the pole side, two or three steps to the right of the box: a hold bar, `relay.on`, a rattle, three calls (`s-315`). Jaws at my left while I held (`s-316`); Reyes died. The hold broke every time a man was hit or an animal told, for 0.6 to 2 s at a time. The shield-badge man stood between me and the pack throughout (`s-319`). Lit at 474 s (`s-322`). A horned animal stood by the FEED stall (`s-317`).
+- **347-474 s. L, A, A.** Relay 2: the box under a red diamond with a red-lit pole beside it. From the back, the side and the sign side: 30 s of E, nothing (`s-312`). From the pole side, two or three steps to the right of the box: a hold bar, `relay.on`, a rattle, three calls (`s-315`). Jaws at my left while I held (`s-316`); Reyes died. The hold broke every time a man was hit or an animal told, for 0.6 to 2 s at a time. The shield-badge man stood between me and the pack throughout (`s-319`). Lit at 474 s (`s-322`). A horned animal stood by the FEED stall (`s-317-horned-by-feed`).
 - **474-526 s. A, A. Deaths 3 and 4.** Men died, I got stuck on a barrier by an "18" sign, a horned silhouette on a ridge (`s-324`). A three-drag turn (6.9 s) and I was dead: the big blue and gold animal roaring over a body (`s-325`). Woke at a lit SECURITY kiosk (`s-326`). A fallen sign, a hiss, yips, two calls, a tell, and dead in 0.9 s. "NOBODY LEFT" (`s-330`).
 
 ### The two nights compared
@@ -110,3 +129,65 @@ This night was not cold: I knew from the first that relays open the H and that w
 - **Difficulty band.** Both nights sat at the hard end for me: 6 deaths in 19 min and 4 in under 9. The sprawling park killed sooner (first death at 185 s, against 299 s) and twice in 20 s, but its packs came at the relays and the promenade, the same places as in the exposed park.
 - **Did the layout matter?** Yes, in two ways I could feel. The sprawling park puts the station across a dark, empty field about 50 s from relay 1, so every wake and restart costs a minute of nothing. And its relays take E only from one small spot, which in relay 2's case is beside the pole, not in front of the sign. The exposed park's relays are close together; its cost is relay 6's 45 s hold.
 - **"They have to go around the park."** I did, and it was the dullest part of both nights: about a third of each night was walking ground I had already walked, after a wake or a restart.
+
+## Findings
+
+Each is what I met, the frame, and the lane I asked. "Tool" findings are about the remote hand, not the game, and are not counted as game findings.
+
+### Gameplay
+
+1. Waiting through the claw scene, as the test page's "about 14 seconds of scene" invites, ends in "CAUGHT. BACK AT THE EXIT SIGN" at 9 s before any key (`x-003`).
+2. What the six relays open is shown only on the H gate's lamp board; I found it at minute 19 (`x-254`). Until then the map's H read as a helipad.
+3. Relays take E from one small spot. Exposed relay 2 gave 1 lamp for 25 s held facing away; sprawling relay 2 took E only from the pole side, two or three steps right of the box (`s-312`, `s-315`). About 35 s (exposed) and 55 s (sprawling) of E did nothing.
+4. The box under the red diamond by the sprawling door looks like a relay and takes no E from any side (`s-263`).
+5. Exposed relay 6 takes about 45 s of E every time, against about 10 s for relay 1, three nights running.
+6. A hold breaks for 0.6 to 2 s each time a man is hit or an animal tells, so a hold under attack barely moves.
+7. Too fast to answer, seen more than three times: exposed deaths 1, 3, 4 and 5 and sprawling deaths 1, 2 and 4 came with nothing on screen; death 4 came 1.1 s after `animal.tell` (`x-157`), death 3 1.5 s after the cut to a still (`x-147`).
+8. F threw a flare (`flare.throw`, `flare.burn`) that did nothing I could see.
+9. R does nothing; rounds come back only at a station. I ran dry at 918 s, about 190 s after a refill.
+10. Wakes and restarts make the player walk the same ground again: B was 31 % and 20 % of the two nights, almost all of it repeat walks.
+11. The white edge-arrow points through fences and water: a 45 s loop back to the same rope (`x-174`), a run into the sea (`x-247`), and three swings behind me after the sprawling restart.
+12. Shooting the orange-eyed hissers or the purple eyes did nothing visible, and a shot at a hisser seemed to start the calls.
+13. Crouching past the green-eyed pair avoided the hiss and the pack twice (`s-304`). Nothing told me crouching does that.
+14. The relay numbers are names, not an order (relay 6 lit second), while the map's numbers read as a route.
+15. Each "NOBODY LEFT" undoes every relay lit; a restart after 16 minutes put me back at 0 of 6.
+
+### Look
+
+16. The aim dot is a grey speck one or two pixels wide; I lost it against dark animals.
+17. The purple eyes sit at eye height in front of me wherever I walk and turn; I took them for a stalker, then for a screen marker (`x-078`).
+18. A palm frond read as a raptor; I shot it twice (`x-203`).
+19. The map's zoom circle smeared its ink the first time (`x-027`); the red arrowhead for me showed in two zooms of four (`x-089`, `s-276`).
+20. The H building is drawn as a ghost outline from a distance (`x-254` close up); I did not read it as a place to go.
+21. The red haze at the screen edge marks the side a threat is on; I learned it by night 3 and it helped.
+22. The sprawling station sits unlit in a dark field; its chevron hardly grows in 28 s of sprinting (`s-273`).
+
+### Actors
+
+23. The detail stepping in front and dying is the best thing in the night (`x-056`, `x-124`, `s-319`).
+24. The big blue and gold animal killed me unseen in the exposed park; seen, it is the best horror frame of both nights (`s-325`).
+25. The men die fast: 4/6 to 0/6 in about 20 s on the sprawling promenade.
+26. A horned herbivore stood by the FEED stall and on a ridge (`s-317`, `s-324`) and did nothing I saw.
+
+### Sound
+
+27. `animal.hiss:alarm`, then three `animal.call`, then the pack: the best warning in the game; I learned it by the second relay 6.
+28. `animal.tell` comes about 1 s before a death: not long enough to turn.
+29. `animal.feed` plays through the quiet stretches; I did not read it as an animal.
+30. The relay hum played while the box was out of view and the bar was barely moving (exposed relay 2), so it told me the hold was going when it mostly was not.
+
+### Builder
+
+31. The sprawling park's station is about 50 s from relay 1 across an empty field, so each wake costs a minute; the exposed park's relays sit close together.
+32. A box under a red diamond stands by the sprawling door and is not a job (see 4).
+33. The packs gather at the same places every night (exposed relay 6 and the shore path, the sprawling promenade), so going around the park meant meeting them there.
+
+### Tool (not game findings)
+
+- A click after a turn sent the pointer back and the view swung back (`x-097`); I fired with down and up instead. Reported to the coordinator.
+- A turn of three or four drags took 6.9 to 10.9 s of night time; sprawling deaths 1 and 3 came during such turns.
+
+### Counted
+
+- Forbidden reads before step 3: 0.
+- Presses that did nothing: E at the sprawling door box (23 s), E on the wrong side of relays (about 35 s exposed, 30 s sprawling), R once, F once (no visible effect), a hold of Shift and W right after "CAUGHT".
