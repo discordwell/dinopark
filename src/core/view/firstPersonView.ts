@@ -19,8 +19,7 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { waitOrCome } from '../breach/party.ts'
-import { doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach } from '../breach/power.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -149,7 +148,8 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
       // art/doors: not the bay across the open gate, which hid it (the stranger's frame 08, a lone post with a hanging red arm).
       for (let i = 0; i < side; i++) {
         if (edge === gateEdge && Math.abs(from + (i + 0.5) * m - gateAlong) < gateWidth / 2) continue
-        out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))
+        // Reading the night: the broken bay carries its pen's number as the gate does (variants 101 to 199).
+        out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing, variant: PEN_GATE.nightVariant + penNumber(pen.id) }))
       }
       continue
     }
@@ -718,6 +718,12 @@ function objectiveOf(act: BreachAct, relaysOn: number): string {
   }
 }
 
+/** How long the hold in hand takes in all: its relay's hold, or the headline gate's. */
+function holdLength({ breach: b, level }: BreachAct): number {
+  const target = b.holding?.target
+  return target && 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
+}
+
 export function promptOf(act: BreachAct): Prompt | null {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
@@ -733,20 +739,27 @@ export function promptOf(act: BreachAct): Prompt | null {
   }
   if (b.holding) {
     const target = b.holding.target
-    const of = 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
+    const of = holdLength(act)
     const what = 'relay' in b.holding.target ? 'Restoring the relay' : 'Dropping the gate'
-    return { text: `${what}: ${Math.floor(b.holding.seconds)} of ${of} s`, key: 'interact', options: [] }
+    // R115: a relay keeps every second held, so the count is its progress, not this hold's.
+    const held = 'relay' in target ? (b.relayProgress[target.relay] ?? 0) : b.holding.seconds
+    return { text: `${what}: ${Math.floor(held)} of ${of} s`, key: 'interact', options: [] }
   }
   // R87 (gameplay): the rules' own reach, the box in front of you.
   const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
-  // R62: at a station's door, what use would do there, asked of the rule itself (party.ts waitOrCome is pure).
-  const said: GameEvent[] = []
-  waitOrCome(level, b, said)
-  if (said.some((e) => e.kind === 'memberWaits')) return { text: 'Wait here', key: 'press', options: [] }
-  if (said.some((e) => e.kind === 'memberJoined')) return { text: 'Come with me', key: 'press', options: [] }
+  // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
+}
+
+/** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
+function holdShare(level: BreachLevel, b: BreachState): number | null {
+  if (b.holding === null) return null
+  const target = b.holding.target
+  if (!('relay' in target)) return Math.min(1, b.holding.seconds / HOLDS.containSeconds)
+  const relay = level.relays.find((r) => r.id === target.relay)
+  return relay ? Math.min(1, (b.relayProgress[relay.id] ?? 0) / holdSecondsOf(relay)) : null
 }
 
 const groundMemo = new WeakMap<BreachLevel, readonly MapGround[]>()
@@ -785,7 +798,9 @@ function mapOf(act: BreachAct): MapView | null {
   const atBox = (r: BreachLevel['relays'][number]) => ({ x: r.box.x / m, y: r.box.z / m })
   level.relays.forEach((r, i) => {
     const done = b.relaysOn[i] ?? false
-    markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: String(i + 1), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)) })
+    // R114 (look's ask of 07:38Z): numbered as the strongpoint's board numbers it; the lead unnumbered.
+    const board = boardNumberOf(level, r.id)
+    markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board }) })
   })
   for (const s of level.stations) {
     const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
@@ -1134,8 +1149,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const lit = b.relaysOn[i] ?? false
     const at = on(r.box)
     const facing = rigs[i]?.facing ?? 0
+    // R114: the beacon carries the relay's board number as its variant (0: the lead, on no board).
+    const variant = boardNumberOf(level, r.id) ?? 0
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing }))
-    entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing }))
+    entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
   for (const pen of park.pens) {
@@ -1273,8 +1290,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     relaysTotal: level.relays.length,
     objective: objectiveOf(act, relaysOn),
     prompt: promptOf(act),
-    // R87: a relay's hold shows on its box (holds, below); only the gate's is a bar.
-    hold: b.holding && !('relay' in b.holding.target) ? Math.min(1, b.holding.seconds / HOLDS.containSeconds) : null,
+    // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
+    // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
+    hold: holdShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),

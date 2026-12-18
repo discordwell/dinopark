@@ -486,21 +486,21 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
-/** The tour's next goal: the first relay still off or station with members waiting, in tour order; then the strongpoint. */
+/** The tour's next goal: the first relay still off, or while unarmed the first station (R116: a station gives the rifle, not people), in tour order; then the strongpoint. */
 function tourGoal(level: BreachLevel, b: BreachState): Goal {
   // R90: the way out is open once the relays it needs are on.
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
-  // R74: a relay is worth its hold when the way out needs it or it wakes a station with people waiting.
-  const wakes = (relay: RelayId): boolean =>
-    level.stations.some((s) => s.poweredBy === relay && (b.waiting.find((w) => w.station === s.cell)?.members.length ?? 0) > 0)
+  // R74: a relay is worth its hold when the way out needs it or, unarmed, it wakes a station on the tour (the rifle).
+  const onTour = (cell: SiteCell): boolean => level.tour.waypoints.some((w) => 'station' in w && w.station === cell)
+  const wakes = (relay: RelayId): boolean => !b.armed && level.stations.some((s) => s.poweredBy === relay && onTour(s.cell))
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
       if (b.relaysOn[w.relay] || !(needed.includes(w.relay) || wakes(w.relay))) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
-    } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
+    } else if (!b.armed && !refugeDark(level, b.relaysOn, w.station)) {
       return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
     }
   }
@@ -782,7 +782,9 @@ export function nextBreachStep(
   // R87: a relay that has come on calls its packs to it. Every profile leaves on the horn and gets out
   // of their sight: into a refuge near by (and waits there), or away from the relay.
   const search = searchedNear(b)
-  if (search !== null) {
+  // R115: armed, a hold is a stand: the horn it sounded calls the pack to it, and it holds and fights there.
+  const standing = search !== null && b.rounds > 0 && goal !== null && goal.why === 'relay' && distance(search, goal.at) < 1 && (relayInReach(level, b)?.cell === goal.cell || atBox(level, b, goal.cell, goal.at))
+  if (search !== null && !standing) {
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))

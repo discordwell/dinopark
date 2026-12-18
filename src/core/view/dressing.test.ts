@@ -113,4 +113,22 @@ describe('battery-lit banners (R102)', () => {
     expect(beside.some((e) => Math.hypot(e.at.x - lamp.x, e.at.z - lamp.z) < B.gap / 2)).toBe(false)
     expect(beside.length).toBeLessThan(alone.length)
   })
+
+  // Round nine (look, 2026-12-18): compact's first 30 s and exposed's whole first leg from the door ran on the
+  // bunker's service road, which the survey skipped, so the first minute outside had nothing lit to walk to.
+  test('the service road from the bunker door to the walk is surveyed as the walk is; another road is not', () => {
+    // A road from the door at (6, 13) north to the walk at (6, 10), and a second road (12, 11..13) off the walk.
+    const fromDoor = [11, 12, 13].map((y) => cell(6, y))
+    const other = [11, 12, 13].map((y) => cell(12, y))
+    const roads = [...fromDoor, ...other]
+    const roadGrid: CellKind[] = bentGrid.map((k, i) => (roads.includes(i as SiteCell) ? 'path' : k))
+    const roadLevel: BreachLevel = { ...bentLevel, grid: roadGrid, door: cell(6, 13) }
+    const roadLayout = pavedLayout(roadLevel, bentPark)
+    expect(roads.map((c) => roadLayout.kind.get(c))).toEqual(roads.map(() => 'road'))
+    const { posts } = bannerPosts(roadLevel, bentPark, [])
+    const near = (c: SiteCell) => posts.some((e) => Math.abs(e.at.x - centre(c).x) <= B.lateral && Math.abs(e.at.z - centre(c).z) <= B.gap / 2)
+    expect(fromDoor.map(near)).toEqual(fromDoor.map(() => true))
+    // The other road's far cells stand more than half a gap from the walk, and nothing is put up beside them.
+    expect([cell(12, 12), cell(12, 13)].map(near)).toEqual([false, false])
+  })
 })

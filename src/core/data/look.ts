@@ -412,8 +412,13 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
-  /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
+  /**
+   * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
+   * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
+   * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.
+   */
   rimShare: 0.6,
+  rimArrow: 1.6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   /**
@@ -435,14 +440,19 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and a needle from it the way you face as the paper's own projection
-   * draws it, `needleWidth` of its length wide at the dot and pointed at its far end. Its length is
-   * `wedgeShare` of the circle's radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   * You: a dot where you stand and an arrow from it the way you face as the paper's own projection
+   * draws it: a shaft `shaftWidth` of its length wide, then a head `needleWidth` of its length wide
+   * from `headFrom` of its length to its point. Round nine: both strangers through the test door read
+   * round eight's needle (wide at the dot, pointed at its far end) the wrong way at first, its fat end as
+   * the head; an arrow's head is its widest part. Its length is `wedgeShare` of the circle's radius;
+   * before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  needleWidth: 0.44,
+  needleWidth: 0.5,
+  shaftWidth: 0.16,
+  headFrom: 0.5,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
   wedgeLine: 3,
@@ -488,6 +498,31 @@ export const MAN_ROUTE = {
  * that station. A mark counts as the stop's within `withinCells` site cells of its cell's centre.
  */
 export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
+
+/**
+ * Round nine, both strangers through the test door (2026-12-18): the fence's breathing red dashes at
+ * the horizon, in every direction and often in pairs, read as eyes watching ("first read: eyes"; one
+ * shot at them). A fence's mark now shows only within `fenceMetres`, near enough that the wire's own
+ * posts are seen with it; beyond, only animals' eyes are points in pairs.
+ */
+export const MARK_REACH = { fenceMetres: 30 } as const
+
+/**
+ * Round nine, stranger A (marks.ts glyphs): the white bolt beside a relay's diamond, `boltGap` frame pixels
+ * off it, each of its squares the diamond's height over `boltPerDiamond`, at `bolt` of the mark's value;
+ * the lintel over a staffed station's panes at `lintel` of theirs.
+ */
+export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, bolt: 0.9, lintel: 0.8 } as const
+
+/**
+ * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
+ * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
+ * A lead (lead.ts) its own mark cannot show (off the frame, behind you, past FAR_LIGHTS.reach) is a
+ * chevron of `arm` squares of `pixels` frame pixels a side, `step` apart, on the frame's edge inset to
+ * `edgeX` and `edgeY` of the half-frame (device coordinates), aimed at the point `height` metres above
+ * its place; when the lead is in the frame but too far, `above` over it, pointing down.
+ */
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees

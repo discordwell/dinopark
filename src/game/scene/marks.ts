@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, LEAD_POINTER, MARK_GLYPHS, MARK_REACH, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -138,6 +138,18 @@ export function createMarks(print: NightPrint): Marks {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
+      /** One rectangle of frame pixels, its colour, and its lens (u, v, distance, sky) for the depth test. */
+      const rect = (left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], lens: readonly [number, number, number, number]) => {
+        grow(n + 6)
+        for (const i of [0, 1, 3, 0, 3, 2]) {
+          position[n * 3] = (2 * (left + (i % 2) * width)) / w - 1
+          position[n * 3 + 1] = (2 * (bottom + (i >> 1) * height)) / h - 1
+          position[n * 3 + 2] = 0
+          anchor.set(lens, n * 4)
+          tint.set(c, n * 3)
+          n++
+        }
+      }
       const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | DoorLamp | typeof REFLECTOR | typeof DECK])[] = [
         ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
@@ -156,6 +168,7 @@ export function createMarks(print: NightPrint): Marks {
         const u = (projected.x + 1) / 2
         const v = (projected.y + 1) / 2
         const range = Math.hypot(x - camera.position.x, z - camera.position.z)
+        if (typeof kind === 'string' && !markShows(kind, range)) continue
         const sky = kind === 'rescue' ? 1 : 0
         const draw =
           typeof kind === 'string'
@@ -170,28 +183,39 @@ export function createMarks(print: NightPrint): Marks {
                   ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
                   : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
         // R95(c): the next stop of the man's route draws larger than its kind.
-        const s = lead && kind === lead.kind && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
-        draw((dx0, dy0, width0, height0, value, isRed) => {
-          if (value <= 0) return
+        // Reading the night: a relay held part way ('holding') still leads as its dead self ('fault') did.
+        const leads = lead !== null && kind !== 'rescue' && (kind === lead.kind || (lead.kind === 'fault' && kind === 'holding'))
+        const s = leads && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
+        // Round nine: a relay's diamond and a staffed station's panes carry a glyph of what they are (glyphs).
+        const strokes: Parameters<Strike>[] = []
+        draw((...stroke) => strokes.push(stroke))
+        if (typeof kind === 'string') strokes.push(...glyphs(kind, strokes))
+        for (const [dx0, dy0, width0, height0, value, isRed] of strokes) {
+          if (value <= 0) continue
           const [dx, dy, width, height] = [dx0 * s, dy0 * s, Math.round(width0 * s), Math.round(height0 * s)]
-          grow(n + 6)
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
-          for (const i of [0, 1, 3, 0, 3, 2]) {
-            position[n * 3] = (2 * (left + (i % 2) * width)) / w - 1
-            position[n * 3 + 1] = (2 * (bottom + (i >> 1) * height)) / h - 1
-            position[n * 3 + 2] = 0
-            anchor[n * 4] = u
-            anchor[n * 4 + 1] = v
-            anchor[n * 4 + 2] = -view.z - FAR_LIGHTS.pull
-            anchor[n * 4 + 3] = sky
-            tint[n * 3] = value * c[0]
-            tint[n * 3 + 1] = value * c[1]
-            tint[n * 3 + 2] = value * c[2]
-            n++
-          }
-        })
+          rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, sky])
+        }
+      }
+      // Round nine: the lead off the frame, behind you or past the marks' reach is a chevron at the frame's edge.
+      if (lead) {
+        view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
+        projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+        const range = Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)
+        const at = edgePointer(projected.x, projected.y, view.z >= 0, range)
+        if (at) {
+          const c = lead.kind === 'fault' ? red : white
+          const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
+          // Two arms meeting at the point, each a run of square pixels back and out from it.
+          for (let k = 0; k < LEAD_POINTER.arm; k++)
+            for (const side of [-1, 1]) {
+              const qx = px - at.ux * k * LEAD_POINTER.step - at.uy * side * k * LEAD_POINTER.step
+              const qy = py - at.uy * k * LEAD_POINTER.step + at.ux * side * k * LEAD_POINTER.step
+              rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [c[0], c[1], c[2]], [0.5, 0.5, -1e6, 1])
+            }
+        }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
       geometry.setDrawRange(0, n)
@@ -205,6 +229,58 @@ export function createMarks(print: NightPrint): Marks {
 }
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
+
+/**
+ * Round nine (stranger B: "keep a marker for the next switch on screen at any distance"): where the
+ * chevron for a lead its own mark cannot show sits, in the frame's device coordinates, and the way it
+ * points (a unit step in the same coordinates). Null while the lead is in the frame and within the marks'
+ * reach. Off the frame it sits on the frame's edge towards the lead; behind you, at the side you would turn
+ * to; in the frame but past the marks' reach, over the lead itself, pointing down at it.
+ */
+export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number): { x: number; y: number; ux: number; uy: number } | null {
+  const P = LEAD_POINTER
+  const inFrame = !behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1
+  if (inFrame && metres <= FAR_LIGHTS.reach) return null
+  if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1 }
+  const [dx, dy] = behind ? [ndcX <= 0 ? 1 : -1, 0] : [ndcX, ndcY]
+  const d = Math.hypot(dx, dy) || 1
+  const k = 1 / Math.max(Math.abs(dx) / P.edgeX, Math.abs(dy) / P.edgeY)
+  return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d }
+}
+
+/** A bolt five columns by seven rows, top row first: the relay box's own lightning sign. */
+const BOLT = ['...##', '..##.', '.##..', '#####', '..##.', '.##..', '##...'] as const
+
+/**
+ * Round nine, stranger A through the test door: the red diamond "read as goal, then animal (it rode the
+ * T. rex), then person (it stood over the guard) before I learned it marks a relay; draw it as a relay
+ * (a lightning mark)", and a staffed station's two lit panes "read as a pair of white eyes in the dark
+ * for two parks". The strokes to add to a kit mark (`strokes`, as `signalPrint` struck them): beside a dead
+ * or held relay's diamond a white bolt; over a staffed station's pair of panes a white lintel joining
+ * them, so the pair is a lit window, not eyes. Sizes follow the mark's own.
+ */
+export function glyphs(kind: Signal, strokes: readonly Parameters<Strike>[]): Parameters<Strike>[] {
+  const lit = strokes.filter((st) => st[4] > 0)
+  if (lit.length === 0 || (kind !== 'fault' && kind !== 'holding' && kind !== 'staffed')) return []
+  const right = Math.max(...lit.map(([x, , w]) => x + w / 2))
+  const left = Math.min(...lit.map(([x, , w]) => x - w / 2))
+  const top = Math.max(...lit.map(([, y, , h]) => y + h / 2))
+  const value = Math.max(...lit.map((st) => st[4]))
+  if (kind === 'staffed') {
+    const thick = Math.max(1, Math.round(Math.min(...lit.map(([, , , h]) => h)) / 2))
+    return [[(left + right) / 2, top + 1 + thick / 2, Math.round(right - left) + 2, thick, value * MARK_GLYPHS.lintel, false]]
+  }
+  const size = Math.max(1, Math.round((top - Math.min(...lit.map(([, y, , h]) => y - h / 2))) / MARK_GLYPHS.boltPerDiamond))
+  const out: Parameters<Strike>[] = []
+  BOLT.forEach((row, r) =>
+    [...row].forEach((cell, c) => {
+      if (cell === '#') out.push([right + MARK_GLYPHS.boltGap + (c + 0.5) * size, (BOLT.length / 2 - r - 0.5) * size, size, size, value * MARK_GLYPHS.bolt, false])
+    }))
+  return out
+}
+
+/** Whether a light's kind shows its mark `metres` away: a fence's only within MARK_REACH (round nine), the rest as the kit prints them. */
+export const markShows = (kind: Signal, metres: number): boolean => kind !== 'fence' || metres <= MARK_REACH.fenceMetres
 
 /**
  * R88: the hand-lamp's light through the shutters' gaps, as the kit draws a mark: short warm dashes one

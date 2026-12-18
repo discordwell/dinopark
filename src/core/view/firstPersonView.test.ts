@@ -112,18 +112,20 @@ describe('the breach HUD', () => {
     const relay = at(12, 10)
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: relay } })
     expect(breachView(near, []).hud.prompt).toMatchObject({ key: 'interact', text: 'Hold use to restore the relay' })
-    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: 4.5 } })
+    // Edited by the gameplay lane, 2026-12-18 (R115: a relay keeps every second held): the count is the relay's progress.
+    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: 1 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? 4.5 : 0)) })
     expect(breachView(holding, []).hud.prompt?.text).toBe(`Restoring the relay: 4 of ${HOLDS.relaySeconds} s`)
   })
 
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.
-  test('R35, R87: the hold at a relay is a share that fills on its box, and the one instruction is two words until the hold starts', () => {
+  test('R35, R87: the hold at a relay is a share that fills on its box and on the bar, and the one instruction is two words until the hold starts', () => {
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
     expect(breachView(near, []).hud.hold).toBeNull()
     expect(helpLine(near, IDLE_UI)).toBe('Hold E')
     expect(helpLine(near, IDLE_UI, 'touch')).toBe('Hold Use')
-    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: HOLDS.relaySeconds / 4 } })
-    expect(breachView(holding, []).hud.hold).toBeNull()
+    // Edited by the gameplay lane, 2026-12-18 (look's ask of 07:48Z): while held, the relay's share is also the bar.
+    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: HOLDS.relaySeconds / 4 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 4 : 0)) })
+    expect(breachView(holding, []).hud.hold).toBeCloseTo(0.25)
     const kept = withBreach({ ...near.breach, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 4 : 0)) })
     expect(breachView(kept, []).holds).toEqual([expect.objectContaining({ key: `relay:${relayId(0)}`, share: 0.25 })])
     expect(helpLine(holding, IDLE_UI)).toBe('')
@@ -587,12 +589,14 @@ describe("the pen's number", () => {
       // art/doors: the night gate carries the same number on its posts.
       const gate = s.entities.find((e) => e.key === `pen:${pen.id}:gate`)
       if (gate) expect(gate.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
+      // Reading the night: a loose pen's broken bays carry the same number as its gate.
+      for (const bay of s.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:broken:`))) expect(bay.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
     }
   })
 })
 
 describe('the companion at a station (R62)', () => {
-  test("at a station's door the prompt says what use does there: Wait here with a member by you, Come with me with members waiting", () => {
+  test("at a station's door the prompt offers nothing: R108 leaves nobody there, R116 calls nobody out", () => {
     const st = level.stations[0]!
     const m = level.cellWorldMetres
     const door = { x: (st.cell % 30) * m - 1, z: (Math.floor(st.cell / 30) + 0.5) * m }
@@ -603,9 +607,10 @@ describe('the companion at a station (R62)', () => {
     // no longer leaves the detail there, so with a member with you it offers nothing.
     const withHim = breachView(withBreach({ player: you, relaysOn: on, withYou: [member], party: [], waiting: [] }), [])
     expect(withHim.hud.prompt).toBeNull()
+    // Edited by the gameplay lane, 2026-12-18 (R116, told look in asks/look.md): the detail is with you
+    // from the door, so 'Come with me' is gone too.
     const left = breachView(withBreach({ player: you, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] }), [])
-    expect(left.hud.prompt).toMatchObject({ text: 'Come with me', key: 'press' })
-    expect(helpLine({ ...act, breach: { ...act.breach, phase: 'crossing', player: you, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] } }, IDLE_UI)).toBe('E: Come with me')
+    expect(left.hud.prompt).toBeNull()
     const away = { ...you, at: { x: door.x - 10, z: door.z } }
     expect(breachView(withBreach({ player: away, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] }), []).hud.prompt).toBeNull()
   })
