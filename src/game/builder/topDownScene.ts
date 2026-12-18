@@ -22,6 +22,7 @@ import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
+import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayGround, islandForms } from './island.ts'
@@ -456,6 +457,12 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       gliding = on?.glide ?? null
       if (on) place(on.view)
       pointer.frame(seconds)
+      {
+        const rect = stage.renderer.domElement.getBoundingClientRect()
+        const v = pointer.view()
+        // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
+        showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
+      }
       const ambled = amble(entities, pens, posed, seconds)
       // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
@@ -523,6 +530,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       keeperCrowd.dispose()
       arrivalCrowd.dispose()
       flutter.dispose()
+      showGround(null)
       for (const light of stageLights) light.visible = true
       stage.useCamera(null)
       stage.scene.background = background
