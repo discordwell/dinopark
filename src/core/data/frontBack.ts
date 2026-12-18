@@ -342,6 +342,12 @@ export const BAND_05 = {
   metresPerRaptor: 40,
   /** The pull: the share of the way from the park's own raptors to the middle. [guess] */
   pull: 0.5,
+  /**
+   * 05 decision 4 as a switch (the owner may overturn it, Addendum 12): true, the band only adds (it never
+   * serves fewer than the park's own loose raptors); false, the pull goes both ways, as today. On every
+   * scripted park the park's own are below the middle, so the two play alike there (round six).
+   */
+  onlyAdds: false as boolean,
   /** Pacing: a raptor beside every this many seconds of a likely walk, widening by `gapStep` to `gapMost`. [sim] */
   gapS: 30,
   gapStep: 5,

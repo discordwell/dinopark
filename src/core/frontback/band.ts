@@ -280,7 +280,7 @@ export function bandOf(site: BandSite, seed: number): Band {
   const ownAll = packs.filter((p) => p.kind === 'own')
   const own = ownAll.reduce((s, p) => s + p.size, 0)
   const middle = Math.round(chosen.tour / B.metresPerRaptor)
-  const want = Math.round(own + B.pull * (middle - own))
+  const want = Math.max(B.onlyAdds ? own : 0, Math.round(own + B.pull * (middle - own)))
   const counted = (): number => packs.reduce((s, p) => s + (p.kind === 'door' || p.held ? 0 : p.size), 0)
   // Pacing: a raptor beside every stretch of a likely walk; the spacing widens if that is more than the band wants.
   const ends = [start, ...jobs.map((j) => j.node), ...stations.map((s) => s.node), exit]
