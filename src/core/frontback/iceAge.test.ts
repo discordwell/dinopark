@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ICE_AGE } from '../data/frontBack.ts'
-import { act, type Action } from './actions.ts'
+import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
 import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
 import { morningAfter } from './morning.ts'
-import { KIND, occupiedRoom, squareCells, type FbPark } from './park.ts'
+import { KIND, W, occupiedRoom, squareCells, xOf, type FbPark } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { stakeClick } from './players.ts'
+import { PLAYER, newMemo, stakeClick, zonePlan } from './players.ts'
+import { iceAge } from './view.ts'
 import { readPark } from './rules.ts'
 
 const ok = (p: FbPark, a: Action): FbPark => {
@@ -52,6 +53,54 @@ describe('the Ice Age project (04 8.1)', () => {
     expect(after.cashM).toBeCloseTo(p.cashM - ICE_AGE.stakeM)
     for (const c of squareCells(after.plots[0]!.corner, after.plots[0]!.side)!) expect(after.kind[c]).toBe(KIND.plot)
     expect(act(after, a)).toMatchObject({ ok: false, refusal: { code: 'occupied' } })
+  })
+})
+
+describe('one zone (R128 (1))', () => {
+  const touching = (park: FbPark, corner: number): boolean => {
+    const side = nextPart(park)!
+    return squareCells(corner, side)!.some((c) => [c - 1, c + 1, c - W, c + W].some((n) => n >= 0 && n < park.kind.length && Math.abs(xOf(n) - xOf(c)) <= 1 && park.kind[n] === KIND.plot))
+  }
+
+  it('takes a later part only where it shares an edge with a part staked, and refuses one apart as off the site', () => {
+    const first = ok(ipo(), stakeClick(ipo())!)
+    const corners = stakeCorners(first)
+    expect(corners.length).toBeGreaterThan(0)
+    for (const c of corners) expect(touching(first, c)).toBe(true)
+    // A part the rule alone refuses: free project ground, away from the zone.
+    const side = nextPart(first)!
+    const apart = Array.from({ length: first.kind.length }, (_, c) => c).find((c) => !touching(first, c) && withTable({ oneZone: false }, () => act(first, { type: 'stake', corner: c }).ok))
+    expect(apart).toBeDefined()
+    expect(act(first, { type: 'stake', corner: apart! })).toEqual({ ok: false, refusal: { code: 'off-site' } })
+    expect(iceAge(first).corners).toEqual(corners)
+    expect(squareCells(corners[0]!, side)).not.toBeNull()
+  })
+
+  it('is staked by the scripted players as one place: every part joined to the first', () => {
+    for (const player of ['follower', 'optimiser', 'careful'] as const) {
+      const cut = playGame(1, player).park
+      const plots = new Set(cut.plots.flatMap((x) => squareCells(x.corner, x.side)!))
+      const seen = new Set([...plots].slice(0, 1))
+      for (const c of seen) for (const n of [c - 1, c + 1, c - W, c + W]) if (plots.has(n) && Math.abs(xOf(n) - xOf(c)) <= 1) seen.add(n)
+      expect(seen.size, player).toBe(plots.size)
+    }
+  })
+
+  it('has the players keep the ground they mean for it: no pen or building stands on a planned part', () => {
+    const p = ipo()
+    const plan = zonePlan(p)
+    expect(plan.length).toBe(ICE_AGE.parts.length)
+    const planned = new Set(plan.flatMap((c, i) => squareCells(c, ICE_AGE.parts[i]!)!))
+    let park = p
+    const memo = newMemo()
+    for (let n = 0; n < 12; n++) {
+      const a = PLAYER.optimiser(park, memo)
+      if (!a || a.type === 'stake') break
+      park = ok(park, a)
+    }
+    // The ways the rules lay may cross it; what the player stands is kept off it.
+    expect(park.pens.length).toBeGreaterThan(p.pens.length)
+    for (const c of planned) expect([KIND.pen, KIND.building]).not.toContain(park.kind[c])
   })
 })
 

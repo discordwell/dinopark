@@ -223,6 +223,11 @@ export const ICE_AGE = {
    * came at the bell. [the core lane's rule, R-numbered in core-account.md]
    */
   lastParcelOnly: false,
+  /**
+   * R128 (1), one zone: every part after the first shares an edge with a part already staked, so the
+   * mammoths' ground reads as one place. Off: a part stands on any free ground of the site. [R128]
+   */
+  oneZone: true,
   /** The parts it asks for, in order, each a staked plot of this side (art's prop.plot is 3, 4 or 5). [guess] */
   parts: [3, 3, 3, 3, 3, 3, 3],
   /** A part's stakes and survey, $M. [guess] */
@@ -285,4 +290,10 @@ export const FB_PLAYERS = {
    * eight or ten moved or sold soon after. [guess]
    */
   peopleSlipShare: 0.1,
+  /**
+   * R128 (1): how many of the Ice Age's parts the players keep ground for once the project opens ("mark
+   * out their ground": a person told it leaves ground), in the order their plan would stake them. 0 is
+   * none. [guess]
+   */
+  keepZoneParts: 7,
 } as const

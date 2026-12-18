@@ -10,15 +10,15 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
-import { act, cachedField, groundTakes, lifted, type Action, type PlaceableBuilding } from './actions.ts'
+import { act, cachedField, groundTakes, lifted, stakeFault, type Action, type PlaceableBuilding } from './actions.ts'
 import { preview, reading } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, buildingsOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, xOf, yOf,
+  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
-import { ICE_AGE_FROM, nextPart } from './iceAge.ts'
+import { ICE_AGE_FROM, nextPart, onProjectGround } from './iceAge.ts'
 import type { SectionId } from '../data/frontBack.ts'
 
 export type PlayerName = 'follower' | 'optimiser' | 'careful'
@@ -87,13 +87,15 @@ export function advice(park: FbPark): Advice {
 }
 
 /**
- * The Ice Age's next part at the first spot it fits from the site's east edge, north first, so the
- * stakes leave the ground nearest the park for pens; null when the project is not open, every part is
- * staked, or none fits or the cash cannot pay.
+ * The Ice Age's next part: where the player's plan for the zone puts it (zonePlan), or failing that
+ * at the first spot it fits from the site's east edge, north first; null when the project is not open,
+ * every part is staked, or none fits or the cash cannot pay.
  */
 export function stakeClick(park: FbPark): Action | null {
   const side = nextPart(park)
   if (side === null || park.cashM < ICE_AGE.stakeM) return null
+  const planned = zonePlan(park)[park.plots.length]
+  if (planned !== undefined && act(park, { type: 'stake', corner: planned }).ok) return { type: 'stake', corner: planned }
   for (let x = W - side; x >= (ICE_AGE.lastParcelOnly ? ICE_AGE_FROM : 0); x--) {
     for (let y = 0; y + side <= H; y++) {
       const a: Action = { type: 'stake', corner: y * W + x }
@@ -101,6 +103,95 @@ export function stakeClick(park: FbPark): Action | null {
     }
   }
   return null
+}
+
+/**
+ * R128 (1): where the player means the mammoths' ground to go, as the corners of every part asked in
+ * the order they would be staked: the parts staked so far, then each next part beside the zone and
+ * nearest its middle. Before the first part, the first corner from the site's east edge, north first,
+ * whose zone grows to every part (else the one that grows furthest). Empty while the project is not
+ * open. "Mark out their ground": a person told it leaves that ground, so the players keep these cells
+ * free (planGround) and stake where they planned.
+ */
+const plans = new WeakMap<FbPark, number[]>()
+export function zonePlan(park: FbPark): number[] {
+  let plan = plans.get(park)
+  if (!plan) {
+    plan = park.project ? planZone(park) : []
+    plans.set(park, plan)
+  }
+  return plan
+}
+
+function planZone(park: FbPark): number[] {
+  const sides = ICE_AGE.parts
+  const staked = park.plots.map((p) => p.corner)
+  if (staked.length >= sides.length) return staked
+  if (staked.length) return growZone(park, staked)
+  let top: number[] = []
+  for (let x = W - sides[0]!; x >= 0; x--) {
+    for (let y = 0; y + sides[0]! <= H; y++) {
+      const c = y * W + x
+      if (stakeFault(park, c, sides[0]!) !== null) continue
+      const plan = growZone(park, [c])
+      if (plan.length === sides.length) return plan
+      if (plan.length > top.length) top = plan
+    }
+  }
+  return top
+}
+
+/** The zone from `start` grown a part at a time, each sharing an edge with the zone, nearest its middle. */
+function growZone(park: FbPark, start: readonly number[]): number[] {
+  const sides = ICE_AGE.parts
+  const taken = new Uint8Array(N)
+  const plan = [...start]
+  plan.forEach((c, i) => { for (const z of squareCells(c, sides[i]!)!) taken[z] = 1 })
+  while (plan.length < sides.length) {
+    const side = sides[plan.length]!
+    let mx = 0, my = 0, n = 0, x0: number = W, x1 = 0, y0: number = H, y1 = 0
+    plan.forEach((c, i) => {
+      const s = sides[i]!
+      mx += xOf(c) + s / 2; my += yOf(c) + s / 2; n++
+      x0 = Math.min(x0, xOf(c)); x1 = Math.max(x1, xOf(c) + s); y0 = Math.min(y0, yOf(c)); y1 = Math.max(y1, yOf(c) + s)
+    })
+    mx /= n; my /= n
+    let best = -1, bestD = Infinity
+    for (let y = Math.max(0, y0 - side); y <= Math.min(H - side, y1); y++) {
+      for (let x = Math.max(0, x0 - side); x <= Math.min(W - side, x1); x++) {
+        const c = y * W + x
+        const cells = squareCells(c, side)
+        if (!cells || cells.some((z) => taken[z] || !onProjectGround(park, z) || !groundTakes(park.terrain[z]!, true) || park.kind[z] !== KIND.free)) continue
+        let touches = false
+        for (let i = 0; i < side && !touches; i++) {
+          for (const z of [cellOf(x + i, y - 1), cellOf(x + i, y + side), cellOf(x - 1, y + i), cellOf(x + side, y + i)]) if (z >= 0 && taken[z]) touches = true
+        }
+        if (!touches) continue
+        const d = Math.hypot(x + side / 2 - mx, y + side / 2 - my)
+        if (d < bestD - 1e-9) { bestD = d; best = c }
+      }
+    }
+    if (best < 0) break
+    plan.push(best)
+    for (const z of squareCells(best, side)!) taken[z] = 1
+  }
+  return plan
+}
+
+/** The cells of the planned zone's parts not yet staked, which the players keep free; null while no project is open. */
+const grounds = new WeakMap<FbPark, Uint8Array | null>()
+export function planGround(park: FbPark): Uint8Array | null {
+  if (!grounds.has(park)) {
+    const plan = zonePlan(park)
+    let mask: Uint8Array | null = null
+    const upTo = Math.min(plan.length, FB_PLAYERS.keepZoneParts)
+    if (upTo > park.plots.length) {
+      mask = new Uint8Array(N)
+      for (let i = park.plots.length; i < upTo; i++) for (const z of squareCells(plan[i]!, ICE_AGE.parts[i]!)!) mask[z] = 1
+    }
+    grounds.set(park, mask)
+  }
+  return grounds.get(park)!
 }
 export const advise = (park: FbPark): Need => advice(park).need
 
@@ -185,7 +276,8 @@ interface Spot {
 }
 
 /** Every corner and turn a square of `side` could stand at, by the laying fields; estimates, the hand decides. */
-function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1): Spot[] {
+/** `keep` false: the ground the player keeps for the Ice Age counts as free (04 9's judge of a sensible click). */
+function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep = true): Spot[] {
   // A move is estimated on the park with the part taken up, so a pen that boxes the lab in can find
   // the spots its own going frees.
   const park = ignore >= 0 ? lifted(base, ignore) : base
@@ -195,8 +287,10 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1): Spot
   const laneF = lanes ? cachedField(park, 'lane') : null
   const keeper = lanes ? keeperSteps(park) : null
   const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
-  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && groundTakes(park.terrain[c]!, isPen) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
-  const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && park.terrain[c] !== 'ridge' && !isSolid(park.kind[c]!)
+  // R128 (1): the ground the player marked out for the mammoths is kept (planGround).
+  const kept = keep ? planGround(base) : null
+  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && !kept?.[c] && groundTakes(park.terrain[c]!, isPen) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
+  const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && !kept?.[c] && park.terrain[c] !== 'ridge' && !isSolid(park.kind[c]!)
   const r = STARS.unspoiltCells
   const out: Spot[] = []
   for (let y = 0; y + side <= H; y++) {
@@ -233,9 +327,9 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1): Spot
 }
 
 /** True when a pen of the species fits somewhere in the open parcels (money aside). */
-export function fitsAnywhere(park: FbPark, species: SpeciesId): boolean {
+export function fitsAnywhere(park: FbPark, species: SpeciesId, keep = true): boolean {
   const rich: FbPark = { ...park, cashM: Infinity }
-  return spotsFor(park, sideOf(species), true).some((s) => act(rich, { type: 'pen', species, corner: s.corner, turn: s.turn, fence: 'wire' }).ok)
+  return spotsFor(park, sideOf(species), true, -1, keep).some((s) => act(rich, { type: 'pen', species, corner: s.corner, turn: s.turn, fence: 'wire' }).ok)
 }
 
 /** The stars a spot would give this species, by the estimate. */
@@ -279,13 +373,13 @@ function topOf(choices: readonly (Choice | null)[]): Choice | null {
 }
 
 /** New pens of the given species, best `limit` by estimated guests per $M. */
-export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf: (s: SpeciesId) => FenceKind, limit: number, byPrice = false): Action[] {
+export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf: (s: SpeciesId) => FenceKind, limit: number, byPrice = false, keep = true): Action[] {
   const cands: { a: Action; est: number }[] = []
   const land = (s: SpeciesId): number => sideOf(s) ** 2 * FB_PLAYERS.landM
   const bySide = new Map<number, Spot[]>()
   for (const s of species) {
     const side = sideOf(s)
-    if (!bySide.has(side)) bySide.set(side, spotsFor(park, side, true))
+    if (!bySide.has(side)) bySide.set(side, spotsFor(park, side, true, -1, keep))
     const fence = fenceOf(s)
     const base = FB_SPECIES[s].priceM + FB_FENCE[fence].priceM
     for (const spot of bySide.get(side)!) {
@@ -303,8 +397,8 @@ export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf:
 }
 
 /** Moves of one pen, best `limit` by estimated stars, then price. */
-function moveOptions(park: FbPark, pen: FbPen, limit: number, want: number): Action[] {
-  const spots = spotsFor(park, sideOf(pen.species), true, pen.id)
+function moveOptions(park: FbPark, pen: FbPen, limit: number, want: number, keep = true): Action[] {
+  const spots = spotsFor(park, sideOf(pen.species), true, pen.id, keep)
   return spots
     .map((spot) => ({ spot, stars: starsFor(park, pen.species, spot) }))
     .filter((o) => o.stars >= want)
@@ -649,8 +743,8 @@ export function sensibleClick(park: FbPark): Action | null {
     return p.ok && p.priceM <= park.cashM + 1e-9 && p.guestsDelta > 0
   }
   const affordable = unlockedSpecies(park).filter((s) => FB_SPECIES[s].priceM <= park.cashM)
-  for (const a of penOptions(park, affordable, () => 'wire', 40)) if (gains(a)) return a
-  for (const p of r.pens) if (p.stars < 3 && p.lack !== null) for (const a of moveOptions(park, p.pen, 12, p.stars + 1)) if (gains(a)) return a
+  for (const a of penOptions(park, affordable, () => 'wire', 40, false, false)) if (gains(a)) return a
+  for (const p of r.pens) if (p.stars < 3 && p.lack !== null) for (const a of moveOptions(park, p.pen, 12, p.stars + 1, false)) if (gains(a)) return a
   for (const p of r.pens.filter((x) => x.lack === 'bowl').slice(0, 3)) { const y = feedPen(park, p.pen.id, 'optimiser'); if (y && gains(y)) return y }
   return replan(park)?.sale ?? null
 }

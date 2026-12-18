@@ -115,7 +115,7 @@ export function playGame(
     const unmet = r.counted < ROUNDS[park.round]!.guests
     const idle = unmet && n === 0
     const stuck = idle && sensibleClick(park) === null
-    const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s))
+    const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s, false))
     const poor = stuck && !noFit
     phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)
