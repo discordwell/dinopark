@@ -6,8 +6,6 @@
 // in the next 30 s. Then R113's counts (a) to (d), the walk, the longest stretch from a refuge and
 // R115's shots at stands. `quiet` prints only the counts. The scripted players' minds, not the rules,
 // decide where they walk; the counts read the rules' state as the strangers could not.
-import { readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
@@ -16,15 +14,14 @@ import { advanceGame } from '../src/core/game.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../src/core/ids.ts'
-import { decodeSave } from '../src/core/save.ts'
 import { FRESH_MIND, nextBreachStep, walkSecondsTo, type BotMind } from '../src/core/scripted/breachBot.ts'
 import { cutAt } from '../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
-import { REFERENCE_PARK_NAMES, referenceParkFile } from '../src/core/testing/referenceParks.ts'
+import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../src/core/testing/referenceParks.ts'
+import { buildReferencePark } from './test-door/parks.ts'
 import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { refugeDark } from '../src/core/breach/power.ts'
 
-const root = resolve(import.meta.dirname, '..')
 const args = process.argv.slice(2)
 const quiet = args.includes('quiet')
 const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet')
@@ -54,9 +51,7 @@ interface Loud {
 }
 
 function trace(name: string, profile: BreachProfile): string {
-  const save = decodeSave(readFileSync(join(root, 'public', referenceParkFile(name as never)), 'utf8'))
-  if (!save.ok) throw new Error(`${name}: ${save.reason}`)
-  const start = cutAt(save.game).act
+  const start = cutAt(buildReferencePark(name as ReferenceParkName)).act
   const level = start.level
   const colliders = levelColliders(level)
   levelNav(level)
