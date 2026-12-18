@@ -20,6 +20,12 @@ export const FB_VIEW = {
   guestSpeed: 7,
   /** Seconds the line at a day's end stays before the next frame asks for anything. */
   dayEndSeconds: 3.5,
+  /** The share of that time the line stands alone before a decided round's verdict comes. */
+  verdictAfter: 0.6,
   /** Seconds the advisor's reaction to a star earned stays. */
   reactSeconds: 4,
+  /** Seconds after the first large predator arrives before the owner's "Underwhelmed?" (R118 (5): "a beat after"). */
+  ownerBeatSeconds: 2,
+  /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
+  glowCells: 2.7,
 } as const

@@ -23,7 +23,7 @@ import { H, W, buildingById, penById, penEnds, sideOf, squareCells, xOf, yOf, ty
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, occupiedRoom, penEntities } from './fbScene.ts'
-import type { FbFrame, HandFrame, Held, PaletteTile } from '../../core/view/fbView.ts'
+import { ownerMoment, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
 import { BUTTON, LACK_LABEL, LETTER, ticketOf } from '../../core/view/fbWords.ts'
 import type { PartyId } from '../../core/data/frontBack.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -102,7 +102,8 @@ const CSS = `
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
 .fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
-.fb-pal .turn svg{width:44px;height:44px;flex:none;transition:transform .2s}
+.fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
+.fb-pal .turn svg{width:50px;height:50px}
 .fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 .fb-letter{left:50%;top:50%;transform:translate(-50%,-58%) scale(1.5);width:352px;height:174px;padding:0;border:0;border-radius:0;background:none;box-shadow:1px 5px 0 #03263355;font:16px Arial,sans-serif}
 .fb-letter>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -142,7 +143,7 @@ const CSS = `
 
 /** The hand's turn picture: the pen from above, its front (pale, the deck) on the side it faces, its back (brown, the keeper gate) opposite. */
 const TURN_SVG = `<svg viewBox="-24 -24 48 48" aria-hidden="true"><rect x="-13" y="-13" width="26" height="26" rx="2" fill="#8fbf6a" stroke="#123849" stroke-width="2.5"/><rect x="-7" y="-23" width="14" height="9" rx="2" fill="#ffe2ad" stroke="#123849" stroke-width="2"/><rect x="-5" y="14" width="10" height="8" rx="1" fill="#a55635" stroke="#123849" stroke-width="2"/><path d="M15 -20a19 19 0 0 1 6 12" fill="none" stroke="#123849" stroke-width="2.5"/><path d="M22 -6l-1-6-5 3" fill="none" stroke="#123849" stroke-width="2.5"/></svg>`
-/** Degrees the picture turns for each turn: its pale front drawn north at 0; the plan's north is up and to the right, so the picture turns 45 more. */
+/** Degrees the picture turns for each turn: its pale front drawn north at 0; the plan's north is up and to the right, so the picture turns 45 more, then is flattened as the plan is. */
 const TURN_DEG: Readonly<Record<Turn, number>> = { north: 0, east: 90, south: 180, west: 270 }
 
 /** The siren's bell, drawn. */
@@ -345,7 +346,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}" data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.name)}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span style="display:inline-block;transform:rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><kbd>R</kbd></button>` : ''
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><kbd>R</kbd></button>` : ''
     pal.set(`<div class="dp-tiles">${tiles}</div>${turn}`)
   }
 
@@ -369,7 +370,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     sirenAnswers = pair
     siren.set(`<div class="who">${BELL}${glyph({ tool: 'pen', species: pen.species })}<span>${esc(pen.name)}</span></div>` +
       `<div class="pair">${pair.map((a, i) => `<button data-action="answer" data-i="${i}">${esc(a.rounds === 'stun' ? BUTTON.stun : BUTTON.lethal)}<small>-${money(a.billM)}</small></button>`).join('')}</div>`)
-    const sq = { x: (xOf(pen.corner) + sideOf(pen.species) / 2) * M, z: yOf(pen.corner) * M }
+    const sq = { x: (xOf(pen.corner) + sideOf(pen.species) / 2) * M, z: (yOf(pen.corner) + sideOf(pen.species) / 2) * M }
     const at = scene.toScreen(sq.x, sq.z) ?? { x: innerWidth / 2, y: innerHeight / 3 }
     siren.el.style.left = `${Math.min(innerWidth - 230, Math.max(8, at.x - 110))}px`
     siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(70, at.y - 150))}px`
@@ -394,7 +395,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   }
 
   let lineShown = ''
-  let cloned = false
+  const ownerSaid = new Set<OwnerMoment>()
+  let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
   return {
     draw(m, seconds) {
       const f = m.frame
@@ -405,12 +407,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawSiren(m)
       drawCard(m)
       // The advisor's one line: the need, in the build; the owner's line the first time the animals open (R118 (5)).
-      const line = m.phase.kind === 'build' ? (!cloned && m.park.pens.length === 0 && m.park.round === 0 ? OWNER_LINES.clone : f.line) : ''
+      // The owner's lines, each once, where R118 (5) puts them; each stands until the next pen goes down.
+      const moment = ownerMoment(m.park)
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: seconds }
+      if (owner && m.park.pens.length !== owner.pens) { ownerSaid.add(owner.moment); owner = null }
+      const ownerNow = owner && seconds - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      const line = m.phase.kind === 'build' ? (ownerNow ?? f.line) : ''
       if (line !== lineShown) {
         lineShown = line
         advisor.instruct({ key: line, text: line })
       }
-      if (m.park.pens.length > 0) cloned = true
       advisor.frame(seconds)
 
       const hand = m.phase.kind === 'build' ? f.hand : null

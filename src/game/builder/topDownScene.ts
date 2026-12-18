@@ -292,7 +292,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const drawGlow = (centers: readonly CommandCenterView[]) => {
     const seat = centers.find((c) => c.occupied)
     glow.visible = seat !== undefined
-    if (seat) glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z)
+    if (!seat) return
+    glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z)
+    // The ring is drawn for one cell; a wider room (the new core's 2x2 buildings) gets a ring as wide as it.
+    const s = Math.max(1, seat.span / CELL_WORLD_METRES)
+    glow.scale.set(s, 1, s)
   }
   /** The occupied dome, lit; every other command center as it stands. A new key, so the layer builds it again when the seat moves. */
   const litSeat = (entities: readonly EntityView[], centers: readonly CommandCenterView[]): readonly EntityView[] => {

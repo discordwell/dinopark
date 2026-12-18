@@ -418,7 +418,7 @@ function hull(points: readonly { x: number; z: number }[]): GroundOutline {
 /** The control room the player sits in, its middle in world metres: the first control room, or before there is one the lab (round twelve's reading of R118 (4)). */
 export function occupiedRoom(park: FbPark): { x: number; z: number; span: number; corner: number } {
   const b = buildingsOf(park, 'control')[0] ?? buildingsOf(park, 'lab')[0]!
-  return { ...buildingMiddle(b), span: BUILDING_SIDE * M, corner: b.corner }
+  return { ...buildingMiddle(b), span: FB_VIEW.glowCells * M, corner: b.corner }
 }
 
 export const cellCentre = centre

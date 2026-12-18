@@ -1,0 +1,149 @@
+/**
+ * The builder's beats as a pure value: the party's letter, the build, a day with its sirens, the
+ * day's line, the verdict, and the next letter or the cut. The page (src/game/app/fbGame.ts) holds
+ * one Flow and draws it; the headless checks and the test page drive the same functions. The run is
+ * the list of what the player did, so a save is that list and a reload replays it.
+ */
+import { FB_VIEW } from '../data/fbLook.ts'
+import { ROUNDS } from '../data/frontBack.ts'
+import { act, type Action } from '../frontback/actions.ts'
+import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
+import { reading } from '../frontback/hand.ts'
+import { newFbPark, type FbPark } from '../frontback/park.ts'
+import { sirenTimes } from './fbView.ts'
+import { DAY_END } from './fbWords.ts'
+
+/** One thing the player did, in the order they did it: the run. */
+export type Step =
+  | { readonly kind: 'act'; readonly action: Action }
+  /** A day run, with the answer given to each siren: [pen, team, rounds]. */
+  | { readonly kind: 'day'; readonly answers: readonly (readonly [number, number, Answer['rounds']])[] }
+  /** A letter or a verdict put away. */
+  | { readonly kind: 'read' }
+
+export interface FbRun {
+  readonly seed: number
+  readonly steps: readonly Step[]
+}
+
+/** For this build the cut comes after Series A's verdict (round twelve's brief, step 3; R118 (3) moves it out later). */
+export const CUT_AFTER_ROUND = 1
+
+type Verdict = { readonly kind: 'verdict'; readonly round: number; readonly met: boolean; readonly counted: number }
+
+/** How the run stands between beats. */
+export type Beat =
+  | { readonly kind: 'letter' }
+  | { readonly kind: 'build' }
+  | { readonly kind: 'day'; readonly t: number; readonly queue: readonly { readonly siren: Siren; readonly at: number }[]; readonly answers: ReadonlyMap<number, Answer>; readonly waiting: Siren | null }
+  /** The day is over and its line is being read; nothing can be placed until the verdict (or the build) comes. */
+  | { readonly kind: 'closing'; readonly left: number; readonly next: Verdict | { readonly kind: 'build' } }
+  | Verdict
+  | { readonly kind: 'end' }
+
+export interface Flow {
+  readonly seed: number
+  readonly park: FbPark
+  readonly beat: Beat
+  readonly steps: readonly Step[]
+  /** What the advisor says about the move that made this Flow (a star earned, the day's line), or null. */
+  readonly said: { readonly text: string; readonly seconds: number } | null
+}
+
+const roundOf = (park: FbPark) => ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
+
+export const flowStart = (seed: number): Flow => ({ seed, park: newFbPark(seed), beat: { kind: 'letter' }, steps: [], said: null })
+
+const recorded = (f: Flow, step: Step, change: Partial<Flow>): Flow => ({ ...f, said: null, ...change, steps: [...f.steps, step] })
+
+/** A click as the rules take it, in the build only; null when it is refused or it is not the build. */
+export function flowAct(f: Flow, action: Action): Flow | null {
+  if (f.beat.kind !== 'build') return null
+  const out = act(f.park, action)
+  if (!out.ok) return null
+  const before = new Map(reading(f.park).pens.map((r) => [r.pen.id, r.stars]))
+  // A star earned by a pen already standing is said in a word or two, once.
+  const earned = reading(out.park).pens.find((r) => before.has(r.pen.id) && r.stars > before.get(r.pen.id)!)
+  return recorded(f, { kind: 'act', action }, { park: out.park, said: earned ? { text: `${earned.pen.name}: ${'★'.repeat(earned.stars)}`, seconds: FB_VIEW.reactSeconds } : null })
+}
+
+/** The letter or the verdict put away: the build, the next letter, or the cut. */
+export function flowRead(f: Flow): Flow {
+  const b = f.beat
+  if (b.kind === 'letter') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
+  if (b.kind === 'verdict') return recorded(f, { kind: 'read' }, { beat: b.round >= CUT_AFTER_ROUND ? { kind: 'end' } : { kind: 'letter' } })
+  return f
+}
+
+export function flowRunDay(f: Flow): Flow {
+  if (f.beat.kind !== 'build') return f
+  return { ...f, said: null, beat: { kind: 'day', t: 0, queue: sirenTimes(sirensOf(f.park)), answers: new Map(), waiting: null } }
+}
+
+/** The player's answer to the siren that stopped the day (R118 (2)). */
+export function flowAnswer(f: Flow, answer: Answer): Flow {
+  const b = f.beat
+  if (b.kind !== 'day' || !b.waiting) return f
+  return { ...f, said: null, beat: { ...b, answers: new Map([...b.answers, [b.waiting.pen, answer]]), waiting: null } }
+}
+
+/** The core settles the day with the answers given. */
+function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; next: Verdict | { kind: 'build' }; step: Step; line: string } {
+  const sirens = sirensOf(f.park)
+  // The day's sirens are read again here, so an answer is matched by its team and rounds.
+  const chosen = sirens.map((s) => {
+    const given = answers.get(s.pen)
+    return s.answers.find((a) => given !== undefined && a.team === given.team && a.rounds === given.rounds) ?? s.answers[0]!
+  })
+  const demand = roundOf(f.park).guests
+  const ran = runDay(f.park, (_p, s) => {
+    const c = chosen[sirens.findIndex((x) => x.pen === s.pen)]
+    return s.answers.find((a) => c !== undefined && a.team === c.team && a.rounds === c.rounds) ?? s.answers[0]!
+  })
+  const decided = ran.report.verdict === 'met' || ran.report.verdict === 'missed'
+  return {
+    park: ran.park,
+    next: decided ? { kind: 'verdict', round: f.park.round, met: ran.report.verdict === 'met', counted: ran.report.counted } : { kind: 'build' },
+    step: { kind: 'day', answers: sirens.map((s, i) => [s.pen, chosen[i]!.team, chosen[i]!.rounds] as const) },
+    line: DAY_END[ran.report.verdict](ran.report, demand),
+  }
+}
+
+/** The clock moves on: the day runs to its next siren or its end; the day's line gives way to the verdict. */
+export function flowTick(f: Flow, seconds: number): Flow {
+  const b = f.beat
+  if (b.kind === 'closing') {
+    const left = b.left - seconds
+    return left > 0 ? { ...f, said: null, beat: { ...b, left } } : { ...f, said: null, beat: b.next }
+  }
+  if (b.kind !== 'day' || b.waiting) return f.said ? { ...f, said: null } : f
+  const t = b.t + seconds / FB_VIEW.daySeconds
+  // The next siren not yet answered stops the day where it sounds.
+  const next = b.queue[b.answers.size]
+  if (next && next.at <= t) return { ...f, said: null, beat: { ...b, t: next.at, waiting: next.siren } }
+  if (t < 1) return { ...f, said: null, beat: { ...b, t } }
+  const s = settle(f, b.answers)
+  const wait = s.next.kind === 'verdict' ? FB_VIEW.dayEndSeconds * FB_VIEW.verdictAfter : 0
+  return recorded(f, s.step, { park: s.park, beat: wait > 0 ? { kind: 'closing', left: wait, next: s.next } : s.next, said: { text: s.line, seconds: FB_VIEW.dayEndSeconds } })
+}
+
+/** A run replayed step by step, as the player played it (a reload). */
+export function flowReplay(run: FbRun): Flow {
+  let f = flowStart(run.seed)
+  for (const step of run.steps) {
+    if (step.kind === 'act') {
+      const out = act(f.park, step.action)
+      f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step] }
+    } else if (step.kind === 'read') f = flowRead(f)
+    else {
+      const answers = new Map(sirensOf(f.park).flatMap((s) => {
+        const given = step.answers.find(([pen]) => pen === s.pen)
+        const a = given && s.answers.find((x) => x.team === given[1] && x.rounds === given[2])
+        return a ? [[s.pen, a] as const] : []
+      }))
+      const s = settle(f, answers)
+      f = { ...f, park: s.park, beat: s.next, steps: [...f.steps, step] }
+    }
+  }
+  return { ...f, said: null }
+}

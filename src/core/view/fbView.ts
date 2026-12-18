@@ -83,6 +83,21 @@ export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
     }))
 }
 
+/** The moments the owner's three advisor lines are about (R118 (5)); the words stay in src/core/data/advisor.ts. */
+export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
+
+/**
+ * The owner's moment this park is at, the latest first: a beat after the first large predator arrives
+ * ("Underwhelmed?"); the first hunters on sale ("Personally I recommend..."); the animals the lab can
+ * make opened for the first time, before the first pen (the cloning line). The screen says each once.
+ */
+export function ownerMoment(park: FbPark): OwnerMoment | null {
+  if (park.pens.some((p) => FB_SPECIES[p.species].large)) return 'underwhelmed'
+  if (palette(park).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))) return 'expect'
+  if (park.round === 0 && park.pens.length === 0) return 'clone'
+  return null
+}
+
 /** The square a held part covers, centred on the pointer's cell. */
 export function sideOfHeld(park: FbPark, held: Held): number {
   if (held.kind === 'part') return held.part.type === 'pen' ? sideOf(held.part.species) : 2
