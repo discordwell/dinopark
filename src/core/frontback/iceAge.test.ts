@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ICE_AGE } from '../data/frontBack.ts'
+import { ADVISOR, ICE_AGE } from '../data/frontBack.ts'
 import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
@@ -50,7 +50,7 @@ describe('the Ice Age project (04 8.1)', () => {
     const p = ipo()
     const a = stakeClick(p)!
     const after = ok(p, a)
-    expect(after.plots).toEqual([{ id: p.nextId, part: 0, corner: (a as { corner: number }).corner, side: ICE_AGE.parts[0] }])
+    expect(after.plots).toEqual([{ id: p.nextId, part: 0, corner: (a as { corner: number }).corner, side: ICE_AGE.parts[0], day: p.day + 1 }])
     expect(after.cashM).toBeCloseTo(p.cashM - ICE_AGE.stakeM)
     for (const c of squareCells(after.plots[0]!.corner, after.plots[0]!.side)!) expect(after.kind[c]).toBe(KIND.plot)
     expect(act(after, a)).toMatchObject({ ok: false, refusal: { code: 'occupied' } })
@@ -102,6 +102,15 @@ describe('one zone (R128 (1))', () => {
     // The ways the rules lay may cross it; what the player stands is kept off it.
     expect(park.pens.length).toBeGreaterThan(p.pens.length)
     for (const c of planned) expect([KIND.pen, KIND.building]).not.toContain(park.kind[c])
+  })
+})
+
+describe("the advisor's pace on the project (round four, step 4)", () => {
+  it('names no more than ADVISOR.partsADay parts on one day (the follower staked every part up to the cut in one breath)', () => {
+    const perDay = new Map<number, number>()
+    playGame(1, 'follower', (before, a) => { if (a.type === 'stake') perDay.set(before.day + 1, (perDay.get(before.day + 1) ?? 0) + 1) })
+    expect(perDay.size).toBeGreaterThan(0)
+    for (const n of perDay.values()) expect(n).toBeLessThanOrEqual(ADVISOR.partsADay)
   })
 })
 

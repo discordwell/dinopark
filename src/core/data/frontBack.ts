@@ -281,6 +281,12 @@ export const ADVISOR = {
    * animal that makes a scene a species short (its need carries the scene) before the best-drawing
    * animal, so the headline's letter, which asks for a scene, and the advisor agree. [measured]
    */
+  /**
+   * Round four, step 4: the advisor names at most this many of the Ice Age's parts on one build day,
+   * so a player who does what he says marks the ground out over days, not in one breath (the follower
+   * staked every part up to the cut in one run on one day in 90% of its games). [measured]
+   */
+  partsADay: 3,
   namesScene: true,
   /** How many species short of a scene a spot may be for the advisor to name an animal toward it (1: only one that makes it). [measured] */
   sceneShort: 1,

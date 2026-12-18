@@ -71,7 +71,8 @@ export interface Advice {
   /**
    * 04 8: the Ice Age project's next part where it fits, which the advisor names once the project is
    * open and nothing presses: the need has no click ('open', 'save', 'no-room'), or it is only a view
-   * to mend ('eye') with the round's demand met. Null otherwise.
+   * to mend ('eye') with the round's demand met; and no more than ADVISOR.partsADay parts a day. Null
+   * otherwise.
    */
   readonly project: Action | null
 }
@@ -84,7 +85,9 @@ export function advice(park: FbPark): Advice {
     const kind = base.need.kind
     const idle = base.click === null && (kind === 'open' || kind === 'save' || kind === 'no-room')
     const met = kind === 'eye' && mendedReading(park).counted >= ROUNDS[park.round]!.guests
-    a = { ...base, project: park.project && (idle || met) ? stakeClick(park) : null }
+    // Round four, step 4: no more than ADVISOR.partsADay parts named on one day.
+    const paced = park.plots.filter((p) => p.day === park.day + 1).length < ADVISOR.partsADay
+    a = { ...base, project: park.project && paced && (idle || met) ? stakeClick(park) : null }
     advices.set(park, a)
   }
   return a

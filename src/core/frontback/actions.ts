@@ -326,7 +326,7 @@ export function act(park: FbPark, action: Action): Outcome {
       if (fault) return refuse(fault)
       const cells = squareCells(action.corner, side)!
       const draft = draftOf(park)
-      const plot: FbPlot = { id: park.nextId, part: park.plots.length, corner: action.corner, side }
+      const plot: FbPlot = { id: park.nextId, part: park.plots.length, corner: action.corner, side, day: park.day + 1 }
       occupy(draft, cells, KIND.plot, plot.id)
       draft.plots.push(plot)
       draft.nextId++
