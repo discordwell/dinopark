@@ -999,8 +999,8 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
 }
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
-function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, lowered = false): EntityView[] {
-  const at = v3(0, lowered ? -HANDS.drop : 0, 0)
+function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, drop = 0): EntityView[] {
+  const at = v3(0, 0 - drop, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
@@ -1239,7 +1239,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
     const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, !ready))
+    // Lane/actors round two: a member taking a hit for you plays in the bottom middle; the hands sink out of it unless you fire.
+    const hit = lastHit(b)
+    const staged = firing === null && hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
   }
 
   // R79: a station is staffed (lit panes, a figure inside, its post and its ammunition locker outside) while

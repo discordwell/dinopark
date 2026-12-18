@@ -526,9 +526,11 @@ export const DECK_LAMPS = {
  * rifle and the flare hang `drop` metres lower (camera space) while nothing is near, so the frame is
  * the park; they come up when an animal pays you attention or one that could hurt you is within
  * `nearMetres`, when you fire, throw, hold E or the headline comes. They move there over about
- * `seconds` (the screen eases them).
+ * `seconds` (the screen eases them). Lane/actors round two ("the rifle and flare cover the bottom middle
+ * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
+ * takes a hit for you, they sink `stagedDrop` metres, out of the frame.
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const
@@ -610,9 +612,10 @@ export const STAMP = { clipSeconds: 0.6 } as const
  * on a ground mark fixed `markMetres` out along the door's outward axis from where you stand outside
  * (`compyMarkMetres` for compy prey, so the little body clears the jaws in the print), facing back at
  * the door; one walk lamp lights it, `postAcross` to its right of the door's line and `postBack`
- * toward the door.
+ * toward the door. The drawn look-up ends `lookEndsAfterSeconds` after the rules' (the kit turns the
+ * head back over 0.41 s; the apex's seize runs 0.6 s past it): the map's words wait for it.
  */
-export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35 } as const
+export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
