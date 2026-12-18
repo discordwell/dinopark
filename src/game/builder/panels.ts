@@ -147,6 +147,8 @@ export const PANEL_CSS = `
 .dp-label.place{background:var(--ink);color:var(--stock);border:1.5px solid var(--stock);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 /* R39: a defect the near seat found, mended: a wrench on the glow's purple, on the fence. */
 .dp-label.mend{width:24px;height:24px;padding:0;border-radius:50%;box-sizing:border-box;background:#8b3dff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 3.5a5 5 0 0 0-4.7 6.6L3.6 16.3a2 2 0 0 0 2.8 2.8l6.2-6.2a5 5 0 0 0 6.6-4.7l-3 3-2.8-.7-.7-2.8z' fill='%23fff5d5'/%3E%3C/svg%3E") center/16px no-repeat;border:2px solid #fff5d5;box-shadow:0 0 0 2px #8b3dff,1px 2px 0 2px rgba(6,60,68,.34)}
+.dp-mended{display:flex;align-items:center;gap:5px;color:#6a2bd1;font-weight:600}
+.dp-mended i{display:block;width:16px;height:16px;border-radius:50%;background:#8b3dff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 3.5a5 5 0 0 0-4.7 6.6L3.6 16.3a2 2 0 0 0 2.8 2.8l6.2-6.2a5 5 0 0 0 6.6-4.7l-3 3-2.8-.7-.7-2.8z' fill='%23fff5d5'/%3E%3C/svg%3E") center/11px no-repeat}
 .dp-label.unseen{background:var(--stock);color:var(--alert);border:2px dashed var(--alert);box-shadow:1px 2px 0 rgba(6,60,68,.34)}
 .dp-label.alarm,.dp-label.need{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
 
@@ -186,8 +188,14 @@ export const PANEL_CSS = `
 .dp-pen .mt{display:flex;gap:5px;margin-top:5px}
 .dp-pen .mt i{display:block;width:52px;height:5px;border-radius:3px;background:var(--rule)}
 .dp-pen .mt i>b{display:block;height:100%;border-radius:3px}
-.dp-pen .mt .aw>b{background:var(--gold)}
-.dp-pen .mt .me>b{background:var(--alert)}
+.dp-pen .mt small{display:block;font-size:10px;color:var(--dim);line-height:1.3}
+.dp-legend{display:flex;gap:14px;padding:2px 8px 2px 41px;font-size:11px;color:var(--dim);line-height:1}
+.dp-legend span{display:flex;align-items:center;gap:5px}
+.dp-legend i{display:block;width:18px;height:4px;border-radius:2px}
+.dp-legend .aw i{background:var(--gold)}
+.dp-legend .me i{background:var(--alert)}
+.dp-pen .mt .aw b{background:var(--gold)}
+.dp-pen .mt .me b{background:var(--alert)}
 .dp-beat .dp-panel{opacity:.2}
 .dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}

@@ -1,10 +1,11 @@
 /**
  * Unit `park-screens`. The ground round the site, drawn only: the verge's hedge and gravel (art/ingame),
  * open where the visitor center stands on the south edge, the paved join from the opening to the hall,
- * and the way in beyond it (art/arrival, brochure.md "The way in": the gate, the forecourt, the
- * shuttle and the road). The builder, the console and the paper map (parkPicture) draw the same pieces.
+ * the way in beyond it (art/arrival, brochure.md "The way in": the gate, the forecourt, the shuttle and
+ * the road), and the island's coast and sea round all of it (art/land, "The island"). The builder, the
+ * console and the paper map (parkPicture) draw the same pieces.
  */
-import { arrivalPieces } from '../../assets/looks/brochure/index.ts'
+import { arrivalPieces, coastPiece } from '../../assets/looks/brochure/index.ts'
 import { vergeTiles } from '../../assets/looks/brochure/terrain.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -26,6 +27,8 @@ export function wayIn(site: Site, hall: EntityView | null): EntityView[] {
   const gate = hall ? Math.round(hall.at.x / M) - 1 : -1
   const tile = (key: string, asset: EntityView['asset'], x: number, y: number, z: number, more: Partial<EntityView>): EntityView => ({ key, asset, at: { x, y, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more })
   const out = vergeTiles(site.width, site.height, gate).map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
+  // One coast for the whole island, its causeway at the opening (none with no hall).
+  out.push(coastPiece(site.width, site.height, gate))
   if (!hall) return out
   const { approachWidth, approachY, hallDepthPerScale } = PLAN_LOOK.verge
   const gap = M - hallDepthPerScale * hall.scale
