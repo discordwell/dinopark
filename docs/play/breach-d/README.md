@@ -94,3 +94,110 @@ The test page's first link for `exposed`, "From the cut". Twenty game minutes, n
 | B | 2:50-5:34, 11:40-14:30: about 335 s, 28% of the night |
 | L | 0:20-2:35, 7:00-10:33, 16:50-18:50, 19:13-20:00: about 515 s, 43% of the night |
 | A | 0:20 tunnel chitter (heard): ran. 5:48 hiss and eyes (heard, seen): ran on. Two, both before minute six |
+
+## Night 2: compact, through the builder
+
+The test page's "In the builder" link for `compact`, then B. I stopped at 19:30 of the night.
+
+- Builder, about a minute (`compact-112.jpg`, `compact-113.jpg`): a bright isometric island; three
+  fenced pens numbered 01 to 03 in a row on one walk (a stegosaurus, a striped raptor-like animal, a
+  teal horned one), two security stations on the walk, the visitor center by the bridge, the purple
+  command dome at the east end, guests everywhere. "Rebuild", cash $58.2M, value $216.9M of a
+  $355.0M goal; the advisor: "Changes cost full price now. Back to the console when done."; a note:
+  "Test door: B starts the attack on this park (Shift+B: at the door)." I took it for a small, tidy,
+  finished park. Frames on the worker: 3.3 a second in the builder.
+- Pressed B: the same paused cut, but "YOUR DETAIL 5/6 ALIVE" (exposed had said 3/6).
+- 0:27 "THE TUNNEL IS BEHIND YOU: HOLD SHIFT AND W TO RUN." (`compact-117.jpg`; on exposed it said
+  AHEAD). This time I ran and held E in one motion: through in under six seconds, door shut at 0:28.
+- 0:50 **A.** I looked down at the map at my feet and a T. rex stood right over me, jaws open
+  (`compact-119.jpg`). The best moment of both nights. I took the map and looked away.
+- 0:53 The map (`compact-120.jpg`): far clearer than exposed's. A thick blue route from me in the
+  east, south-west along the walk to a small circle in the middle, then west to a big ringed circle
+  by the visitor center. I took the ringed circle for the goal and the small circle for a stop.
+- 1:10-2:35 **L.** A relay icon was beside me; I lost it twice by turning too far.
+- 2:35 Relay 1: HOLD E, about eight seconds, lamps lit, a white light on top, the chevrons turned
+  white (`compact-133.jpg`, `compact-134.jpg`). Much quicker than exposed's forty seconds.
+- 3:15-4:30 **L.** A red corner-bracket icon led me back to the STAFF door I had come out of, smoke
+  rising off the bunker (`compact-138.jpg`). I held the map up and turned until my arrow lay along
+  the blue line.
+- **Minute 5:** follow the blue line west to the ringed circle, switching on the red lightning boxes
+  on the way; I knew from the map's ink and the icons.
+- 5:30-6:30 **B.** Walked through the dark toward an icon; stuck on a building's wall.
+- 5:25 A stegosaurus-like silhouette under a second relay icon by pen 03 (`compact-149.jpg`): the
+  first animal since 0:50.
+- 6:30-8:30 **L.** The second relay sat by pen 03's gate among a kiosk and a viewing deck. I walked
+  past it three times. A figure in a hat stood on the deck (`compact-151.jpg`): a guard, a statue or
+  a sign, I could not tell.
+- 8:35 Held E at relay 2. 9:40 **A.** While I held: five hisses from the right, calls, chittering,
+  three animal deaths, three shouts, two of the detail dead; the six portraits appeared top-left with
+  crosses (`compact-159.jpg`). My hand had already come off the box. I let go and turned: a heap of
+  dead orange-striped raptors at my feet, nobody standing (`compact-160.jpg`).
+- **Minute 10:** switch this second box on, then follow the blue line west; I knew from "HOLD E" and
+  the map.
+- 10:00-10:42 Held twice more; the hold broke again near the end. 10:42 relay on (`compact-164.jpg`).
+  The same second: hisses, a call, a roar, a charge from the right, a shout, a death: detail 2/6
+  (`compact-165.jpg`). **A:** I fled. I never saw what charged; more dead raptors at my feet
+  (`compact-166.jpg`).
+- 11:05 **A.** Three pairs of orange eyes low on the left by a viewing deck, hissing; a tiny
+  person-like figure on the path ahead (`compact-170.jpg`). I turned away and ran.
+- 11:10 Calls, chittering, two animal deaths, two shouts, two deaths: detail 0/6
+  (`compact-171.jpg`). Again nothing seen. All six of my lives went off screen, and with no weapon in
+  my hands.
+- 11:40 Walked past a SECURITY station behind an umbrella table: refill and save sounds, a rifle and
+  a lit flare in my hands, a row of rounds bottom-left (`compact-172.jpg`).
+- 11:50-15:28 Walked west with the map held up (M and W together work, and the zoom circle follows
+  me: `compact-177.jpg`, `compact-178.jpg`); this was the best way to move. 12:00-13:10 **B.**
+  Stuck on a kiosk and fence posts; strayed into pen 02 (`compact-182.jpg`).
+- 15:28 A fenced building with a big H, the white funnel icon over it, red dots round it
+  (`compact-190.jpg`). I took it for a helipad: the way out.
+- 16:12-17:50 **L.** At its door: door and save sounds. The map put me inside the ringed circle.
+  Nothing on screen. I held E at the door: a barred-door sound (`compact-196.jpg`). Why barred, the
+  screen did not say.
+- 17:50 Fired once, at nothing, to try the rifle. Turning, I saw by chance a board on the
+  strongpoint's wall: four lamps over the numbers 1 2 3 4, lamp 1 white, 3 and 4 red, 2 behind my
+  flare (`compact-198.jpg`). Only then did I understand the night: four relays open this door. That
+  was seventeen minutes in.
+- 18:10 A third relay icon; a music sting and a far roar as I ran; another station's refill sound by
+  pen 01 (`compact-201.jpg`); stuck under a viewing deck.
+- 19:15 **A.** Held E at relay 3. Nine hisses, louder each time, from ahead and to the right
+  (`compact-204.jpg`). I turned with the rifle up: calls, chittering, and I died in the same second
+  (`compact-205.jpg`). I never saw the pack and never fired at it.
+- 19:20 I stood by a row of lamp banners, a relay icon and an unreadable notice board, the rifle in
+  my hands, detail still 0/6, no word on screen (`compact-206.jpg`, `compact-208.jpg`). The map put
+  me on the north walk, and now showed three faint grey rings that were not there before
+  (`compact-207.jpg`). That is where I woke. I knew I had died only from the jump in place.
+- 19:30 Stopped at the limit. No ending; two, maybe three, of four relays on.
+
+### Night 2 counts
+
+| Count | Compact |
+|---|---|
+| Door to the map in my hands | 25 s (door 0:28, map 0:53) |
+| Door to the first thing switched on | 2:17 (relay 1 at 2:45; an 8 s hold) |
+| Door to the first weapon | 11:12 (rifle and flare at the middle station, 11:40) |
+| First shot | 17:50, at nothing, to try it |
+| Did shooting matter; short of rounds | No; never short; the flare never thrown |
+| Holding | Relay 1 about 8 s, nothing; relay 2 about two minutes in three goes, the hold broke twice, four of the detail died while I held; relay 3 about 8 s, then I died |
+| Longest stretch with no animal seen or heard | 0:53 to 5:25 (4:32) |
+| Walking between things to do | door to relay 1 2:17; relay 1 to relay 2 5:50 (three minutes of it lost); relay 2 to the station 1:00; station to the strongpoint 4:30; strongpoint to relay 3 2:00 |
+| Anyone seen with me | Nobody alive. The detail went 5/6, 3/6, 2/6, 0/6, all by sound. A tiny figure on the path and a hatted figure on a deck: I could not tell what they were |
+| Deaths | One, at 19:15: a pack heard for ten seconds and never seen. No death screen; I woke on the north walk |
+| How it ended | It did not. I learnt the goal (four relays, then the H building) at 17:50 |
+| B | 5:30-6:30, 12:00-13:10: 130 s, 11% of the night |
+| L | 1:10-2:35, 3:15-4:30, 6:30-8:30, 16:12-17:50: 378 s, 32% of the night |
+| A | 0:50 T. rex over me (seen); 9:40 hisses and deaths while holding (heard); 10:42 roar and charge (heard); 11:05 eyes and hisses (seen, heard); 19:15 hisses growing, then death (heard). Five |
+
+### How the two nights differed
+
+The same night twice, in the same order: a cut, a tunnel, a map, red lightning boxes to hold E at,
+a station that hands you a rifle, the detail dying off screen. Compact was shorter to walk and
+quicker to hold (eight seconds a relay against forty), and its map drew a plain route, so I knew
+where to go at 0:53 instead of guessing for ten minutes. It was also harder: the raptor packs found
+me there four times, took all six lives by 11:10 and killed me at 19:15, while on exposed, the
+park the page calls badly defended, I met two eyes and lost two lives in twenty minutes. That is
+the wrong way round for "a good park a little bit harder" only if compact is the good one; I cannot
+tell which park the game thinks is good. The layout mattered to my feet (pens, kiosks and decks
+block the walk, and on compact the route bends round the pens), but not to my choices: I never
+chose a way, I followed the ink. The animals I met were the same: a T. rex at the door, raptor
+packs I heard and did not see, a stegosaurus-like shape. I never met the dilophosaurus the page
+promises on exposed, or knowingly any animal of the park I looked at in the builder.
