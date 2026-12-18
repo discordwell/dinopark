@@ -1,3 +1,4 @@
+import { carryHeavy, supportHeavy } from '../heavy.ts'
 import {
   define,
   Cut,
@@ -106,7 +107,8 @@ function hand(press: Press, s: number, open: boolean) {
   return m.finish(false)
 }
 
-export default define('fp.hands', (press) => {
+export default define('fp.hands', (press,variant) => {
+  const heavy = press.night && variant === 1
   const rig = new Group(),
     gun = new Group(),
     up = new Vector3(0, 1, 0),
@@ -122,7 +124,8 @@ export default define('fp.hands', (press) => {
     return { s, arm, palm, curled, extended }
   })
   return equipment(rig, fpLengths, (clip, t) => {
-    carry(gun, clip, t)
+    if (heavy) carryHeavy(gun,clip,t)
+    else carry(gun, clip, t)
     const action = leftAction(clip, t)
     for (const { s, arm, palm, curled, extended } of arms) {
       if (s === 1) {
@@ -141,6 +144,10 @@ export default define('fp.hands', (press) => {
           const u = MathUtils.clamp(t / fpLengths.throw, 0, 1)
           throwHand(palm.position, u)
           palm.rotation.set(-0.12 + 0.46 * action, -0.21, 0.22 + 0.7 * action)
+        } else if (heavy) {
+          supportHeavy(palm.position,t,clip === 'reload').applyQuaternion(gun.quaternion).add(gun.position)
+          palm.quaternion.copy(gun.quaternion)
+          palm.rotateZ(.25)
         } else if (clip === 'reload') {
           const target = new Vector3(-0.054, -0.142, -0.146).applyQuaternion(gun.quaternion).add(gun.position)
           palm.position.lerp(target, action)

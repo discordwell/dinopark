@@ -24,14 +24,16 @@ export default define('fp.map', (press) => {
   m.panel(cream, 0, 0, -0.001, 0.52, 0.36)
   m.panel(ink, 0, -0.013, 0, 0.485, 0.311)
   m.panel(paper, 0, 0.156, 0, 0.516, 0.047)
-  m.label(title, -0.172, 0.157, 0.002, 0.099, 0.028, true)
-  m.label(badge, -0.236, 0.157, 0.003, 0.039, 0.037, true)
-  let x = -0.112
-  for (const word of ['WISH', 'YOU', 'WERE', 'HERE']) {
-    lettering(m, word, x + word.length * 0.007, 0.156, 0.002, word.length * 0.014, 0.016, ink)
-    x += word.length * 0.014 + 0.009
+  if (!press.night) {
+    m.label(title, -0.172, 0.157, 0.002, 0.099, 0.028, true)
+    m.label(badge, -0.236, 0.157, 0.003, 0.039, 0.037, true)
+    let x = -0.112
+    for (const word of ['WISH', 'YOU', 'WERE', 'HERE']) {
+      lettering(m, word, x + word.length * 0.007, 0.156, 0.002, word.length * 0.014, 0.016, ink)
+      x += word.length * 0.014 + 0.009
+    }
+    m.panel(red, 0.206, 0.156, 0.003, 0.098, 0.019)
   }
-  m.panel(red, 0.206, 0.156, 0.003, 0.098, 0.019)
   // The folds die out in the border. No second plane, diagonal or
   // duplicate U at the centre of the live print.
   for (const s of [-1, 1]) {

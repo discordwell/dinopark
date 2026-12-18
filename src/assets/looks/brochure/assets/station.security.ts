@@ -1,3 +1,4 @@
+import { brassRack } from '../brass.ts'
 import { armoury } from '../armoury.ts'
 import { dutyPhoto } from '../duty.ts'
 import { feedCable } from '../power.ts'
@@ -56,14 +57,19 @@ export default define('station.security', (press, member) => {
   // Look, round fourteen (stranger J walked into a dead station through its open door and found nothing): at night a
   // station without power is dark with its door shut; variants from 48 (STATION_ROOM.open) swing that door open, as
   // the view asks while you stand at it, so you are never drawn walking through it.
-  const open = member >= 48
+  // Brass on the rack (100 and up, the night-core art) is told first: those numbers are not an open door.
+  const group = Math.floor((member-100)/24)
+  const count = (member-100)%24
+  const rounds = press.night && group >= 0 && group <= 3 && count <= 16 ? count : undefined
+  const open = rounds === undefined && member >= 48
   if (open) member -= 48
-  const certified = member >= 24 && member < 48
-  if (certified) member -= 24
+  const certified = rounds !== undefined ? group > 0 : member >= 24 && member < 48
+  if (rounds !== undefined) member = 6
+  else if (certified) member -= 24
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed, false, member, certified, open)
+      nightShift(m, staffed, false, member, certified, open, rounds, group)
       return m.finish(false)
     }
     const m = new Cut(press)
@@ -343,7 +349,7 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) 
   m.surface = tile.enamel
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false) {
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false, rounds?: number, group = 0) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
@@ -402,7 +408,10 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
     m.panel(gold, .74, 1.32, .2, 1.18, .085)
   })
   m.surface = tile.enamel
-  if (staffed) {
+  if (staffed && rounds !== undefined) {
+    brassRack(m, rounds, group)
+    dispatch(m, member)
+  } else if (staffed) {
     // Keep a person-width of clear light behind the cap, also at a
     // slant from the walk. The backs face the desk and stay dark.
     for (const x of [-.013, 1.806]) {
