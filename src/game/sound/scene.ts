@@ -29,9 +29,11 @@ export interface HeardAnimal {
   readonly voice?: number
   /**
    * Round three: what has stirred it against you, while it warns or comes: `found` you by its own
-   * sight (R59), or `roused` by a loud act (a shot, a horn, a flare, a sprint: R61, R73).
+   * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). Round four (stranger J:
+   * "I could not tell whether a flare draws animals, scares them or neither"): `lured` by a flare (r82),
+   * which draws it to the flare and not at you, so it does not warn you; it calls as it goes.
    */
-  readonly stirred?: 'found' | 'roused'
+  readonly stirred?: 'found' | 'roused' | 'lured'
   /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
   readonly crouching?: boolean
 }
@@ -199,11 +201,17 @@ function holdOf(game: BreachAct): { readonly hold?: { readonly at: Vec2; readonl
 /** A number from 0 to 1 fixed by `n`, the same every night (a hash, not the dice). */
 export const voiceOf = (n: number): number => (Math.imul(n + 1, 0x9e3779b1) >>> 0) / 4294967296
 
-const ROUSED: ReadonlySet<ActorAttention['by']> = new Set(['shot', 'sprint', 'flare', 'relay'])
+const ROUSED: ReadonlySet<ActorAttention['by']> = new Set(['shot', 'sprint', 'relay'])
+
+/** What has stirred an animal against you, if anything (HeardAnimal.stirred): a flare draws it, it is not roused at you. */
+export function stirredBy(attention: ActorAttention | undefined): HeardAnimal['stirred'] {
+  if (!attention || attention.state === 'ignoring') return undefined
+  return attention.by === 'flare' ? 'lured' : ROUSED.has(attention.by) ? 'roused' : 'found'
+}
 
 /** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap. */
 function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnimal {
-  const stirred = attention && attention.state !== 'ignoring' ? (ROUSED.has(attention.by) ? 'roused' : 'found') : undefined
+  const stirred = stirredBy(attention)
   return {
     ...animal(a.at, a.kind),
     key: `actor:${a.id}`,

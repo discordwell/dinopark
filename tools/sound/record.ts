@@ -4,9 +4,7 @@
 // where you stand. Writes a timeline that tools/sound/render.ts renders through the game's engine.
 //
 //   node tools/sound/record.ts <window> [persona] [seed] [profile] [out.json]   (profile: skilled | firstTimer, the night's player)
-//   window: start   the first two minutes of a new game, at a person's pace (BUILD_SECONDS a command)
-//           day2    a minute of the open park from the start of day two
-//           cut     the IPO card, the cut and the minute after it
+//   window: cut     the IPO card, the cut and the minute after it
 //           death   the 20 seconds before the first death of the player in the night and 4 after
 //           hit     the 20 seconds before the first blow in the night, whoever takes it (R116: the detail first), and 4 after
 //           night   a minute of night from 30 s after the map is in hand
@@ -28,7 +26,7 @@ import type { Listener } from '../../src/game/sound/engine.ts'
 import { sceneOf } from '../../src/game/sound/scene.ts'
 import type { Timeline } from '../../src/soundpage/timeline.ts'
 
-const [window = 'start', persona = 'careful', seedArg = '1', profile = 'skilled', outArg] = process.argv.slice(2)
+const [window = 'night', persona = 'careful', seedArg = '1', profile = 'skilled', outArg] = process.argv.slice(2)
 const out = resolve(outArg ?? `.audit/sound/play/${window}-${persona}-${seedArg}-${profile}.json`)
 /** Seconds a person takes over a builder command or a card, on average: reading, choosing, placing. */
 const BUILD_SECONDS = 6
@@ -46,8 +44,8 @@ let clock = 0
 const frames: Frame[] = []
 let lastSlice = -Infinity
 /** The first moment of the window, once found; frames before it are dropped as they age. */
-let from: number | null = window === 'start' ? 0 : null
-let length = window === 'start' ? 120 : window === 'death' ? 24 : 60
+let from: number | null = null
+let length = window === 'death' ? 24 : 60
 let mapAt: number | null = null
 const keepSeconds = 25
 
@@ -74,7 +72,6 @@ for (let inputs = 0; inputs < 2_000_000 && state.act !== 'ending'; inputs++) {
   clock += seconds(before)
   // The window's start, by what just happened.
   if (from === null) {
-    if (window === 'day2' && events.some((e) => e.kind === 'dayStarted' && e.day === 2)) from = clock
     if (window === 'cut' && state.act === 'ipo') from = clock
     if (window === 'night' && state.act === 'breach' && state.breach.map && mapAt === null) mapAt = clock
     if (window === 'night' && mapAt !== null && clock - mapAt > 30) from = clock
@@ -83,8 +80,9 @@ for (let inputs = 0; inputs < 2_000_000 && state.act !== 'ending'; inputs++) {
       length = 24
     }
   }
-  // Views only where they can be heard: the window, and a ring before a death.
-  const wanted = from !== null || window === 'death' || (window === 'hit' && state.act === 'breach') || (window === 'night' && state.act === 'breach') || (window === 'cut' && state.act === 'ipo')
+  // Views only where they can be heard: the window, and a ring before a death. Never the builder's acts: the
+  // old builder's view is going (builder, 2026-12-18 19:59Z), and the new builder plays its sounds without it.
+  const wanted = (state.act === 'ipo' || state.act === 'breach') && (from !== null || window !== 'cut')
   if (!wanted) continue
   const view = viewOf(state, IDLE_UI, events)
   const cues = [...cuesOf(view, events), ...opening(view)]

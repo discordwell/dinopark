@@ -49,13 +49,13 @@ describe('cards', () => {
   })
 
   test('a relay turning on and a station save make their sounds', () => {
-    // Sound lane, 2026-12-18 (R115): the horn is the hold's start (the relay's noise), the relay coming on its breaker.
+    // Sound lane, 2026-12-18 (R115): the horn is the hold's start (the relay's noise), the relay coming on its breaker. Round four: the job's horn (05 rule 6).
     const cues = soundsFor([
       { kind: 'noise', noise: { kind: 'relay', at: { x: 4, z: 4 }, cells: 3 } },
       { kind: 'relayOn', relay: relayId(0), horn: true },
       { kind: 'saved', at: cell(10, 10) },
     ])
-    expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'relay.breaker', 'station.save']))
+    expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['job.horn', 'relay.breaker', 'station.save']))
   })
 })
 
@@ -157,8 +157,10 @@ describe('the ending card (r94, r87)', () => {
 })
 
 describe('sounds (r80)', () => {
-  test('r80: a crouched footstep is silent, a walking one is heard', () => {
-    expect(soundsFor([{ kind: 'footstep', stance: 'crouch' }])).toEqual([])
+  // r80: a crouch is silent to the animals (no noise in the rules). Sound round four (brief: "the player's own steps
+  // say which they are doing"): you hear your own crouched step as a hush, VOICES.steps.crouch of a walk's loudness.
+  test('r80: a crouched footstep is a hush of its own, a walking one is heard', () => {
+    expect(soundsFor([{ kind: 'footstep', stance: 'crouch' }]).map((c) => c.sound)).toEqual(['step.crouch'])
     expect(soundsFor([{ kind: 'footstep', stance: 'walk' }]).map((c) => c.sound)).toEqual(['step.walk'])
   })
 
