@@ -80,6 +80,12 @@ it('clears the opening locally, turns the runners with the walk and leaves its o
   expect(frame.map((p) => p.variant)).toEqual([0, 1, 2, 3])
   expect(scatterGuests(guests, paths, here, 3, point(-68, 0))[3]!.z).toBeGreaterThan(3)
   expect(scatterGuests(guests, paths, here, 0.9)).toEqual(frame)
+  // A closed walk has no dead end at the survey's first point.
+  const loop = escapeWalks([{ points: [here, point(48, 0), point(48, 48), point(0, 48), here] }])
+  const [turn] = scatterGuests([guests[1]!], loop, point(12, 0), 1)
+  expect(turn!.clip).toBe('flee')
+  expect(turn!.z).toBeGreaterThan(5)
+  expect(turn!.facing).toBeCloseTo(0)
 })
 
 it('stages eight distinct occupants around the alarm at both lenses, with staggered packs', () => {
@@ -154,6 +160,18 @@ it('departs on the side apron even on a single edge and parks immediately on a s
   const east = [point(-36, 12), point(-12, 12), at]
   expect(car(east, 0.5).at.z).toBeGreaterThan(20)
   expect(car(east, 1).at.x).toBeCloseTo(-12)
+  const instant = loosePieces({
+    ...alarm,
+    order: {
+      ...order,
+      route: east,
+      progress: 0,
+      early: { center: point(-36, 60), cells: 3 },
+      result: { seconds: 0.4, injured: false },
+    },
+  })
+  expect(instant.pieces.some((e) => e.key === 'out:call:0')).toBe(true)
+  expect(instant.pieces.some((e) => e.key === 'out:safe')).toBe(true)
 })
 
 it('keeps the new variants inside their original material, volume and cost limits', () => {

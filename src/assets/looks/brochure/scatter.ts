@@ -19,7 +19,10 @@ export function escapeWalks(walks: readonly Pick<WalkRun, 'points'>[]) {
       legs.push({ x, z, dx: (end.x - x) / length, dz: (end.z - z) / length, length, start: distance })
       distance += length
     }
-    return { legs, distance }
+    const first = points[0],
+      last = points.at(-1)
+    const loop = first !== undefined && first.x === last?.x && first.z === last.z
+    return { legs, distance, loop }
   })
 }
 
@@ -60,9 +63,11 @@ export function scatterGuests(
     const sign = dot === 0 ? (lane < 0 ? -1 : 1) : Math.sign(dot)
     // Leave a lane between the runners and the original point of escape.
     // Ease the last runners to a stop before the unsuspecting walkers.
-    const limit = Math.min((55 - d) * 0.52, sign === 1 ? walk.distance - offset : offset)
+    const room = walk.loop ? walk.distance / 2 : sign === 1 ? walk.distance - offset : offset
+    const limit = Math.min((55 - d) * 0.52, room)
     const step = responding ? clamp(age * 16, limit) : 0
-    const s = offset + sign * step
+    const travel = offset + sign * step
+    const s = walk.loop ? (travel + walk.distance) % walk.distance : travel
     const to = walk.legs.find((l) => l.start + l.length >= s) ?? walk.legs.at(-1)!
     let side = clamp(lane + 3, 6) - 3
     if (jeep) {

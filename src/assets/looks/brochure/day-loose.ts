@@ -315,9 +315,10 @@ export function loosePieces(input: DayLoose) {
         (order.seconds * 2.19) % 1.46,
       )
     }
-    if (order.early && order.seconds < 1.65 && !result) {
+    if (order.early && order.seconds < 1.65) {
       // The dispatch runs from the occupied light to the apron, then
       // along only the part of the route the seat has already saved.
+      // A trip inside three cells can resolve in the very first tick.
       const signal = [order.early.center, apron(route[0]!), ...route.slice(1, start + 1)]
       for (let i = 0; i < 3; i++) {
         const u = limit((order.seconds - i * 0.12) / 1.36)
