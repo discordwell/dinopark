@@ -310,13 +310,15 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
   const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y) }]))
   const errand = s * F.errandMark
+  // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
+  const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
   const numbers = (): void => {
     ctx.beginPath()
     const h = s * F.digitCells
-    for (const { at: [x, y], board } of errands) digit(ctx, board, x - errand - s * F.digitGap - h * DIGIT_WIDTH, y - h / 2, h)
+    const marks = [...errands.map((e) => ({ at: e.at, r: errand })), ...stops.map((stop) => ({ at: stop.at, r: reach(stop.kind) })), ...(wake ? [{ at: wake, r: reach('station') }] : [])]
+    const spots = numberSpots(errands, marks, { w: h * DIGIT_WIDTH, h }, errand + s * F.digitGap)
+    errands.forEach(({ board }, i) => digit(ctx, board, spots[i]![0], spots[i]![1], h))
   }
-  // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
-  const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
     ctx.beginPath()
@@ -427,6 +429,26 @@ function claws(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): 
     ctx.moveTo(ox - s * 0.22, y + s * 0.5)
     ctx.quadraticCurveTo(ox - s * 0.02, y, ox + s * 0.22, y - s * 0.5)
   }
+}
+
+/**
+ * Round ten (the numbers crowded a station's ring on compact and each other on exposed): where each errand's
+ * number is written, its box's top left, on the side of its blot (left, right, below, above, in that
+ * preference) that leaves the box farthest from every other mark (`marks`: a centre and a radius) and every
+ * number already placed, `gap` from the blot's centre to the box's near edge.
+ */
+export function numberSpots(errands: readonly { readonly at: readonly [number, number] }[], marks: readonly { readonly at: readonly [number, number]; readonly r: number }[], box: { readonly w: number; readonly h: number }, gap: number): [number, number][] {
+  const placed: { at: readonly [number, number]; r: number }[] = []
+  const half = Math.hypot(box.w, box.h) / 2
+  return errands.map(({ at: [x, y] }) => {
+    const sides: [number, number][] = [[x - gap - box.w / 2, y], [x + gap + box.w / 2, y], [x, y + gap + box.h / 2], [x, y - gap - box.h / 2]]
+    const room = ([cx, cy]: [number, number]): number =>
+      Math.min(Infinity, ...[...marks.filter((m) => m.at[0] !== x || m.at[1] !== y), ...placed].map((m) => Math.hypot(cx - m.at[0], cy - m.at[1]) - m.r))
+    // A side is taken over the one before it only when it leaves clearly more room, so a lone errand keeps its number on the left.
+    const best = sides.reduce((a, b) => (room(b) > room(a) + half * 0.25 && room(a) < half * 2 ? b : a))
+    placed.push({ at: best, r: half })
+    return [best[0] - box.w / 2, best[1] - box.h / 2]
+  })
 }
 
 /** A digit's width, a share of its height. */

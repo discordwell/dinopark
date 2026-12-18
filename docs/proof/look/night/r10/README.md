@@ -65,3 +65,7 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
 ## R123 (ruled 09:13Z): the turn of the view
 
 - `10-r123-a-life-seen-for-two-seconds.jpg`, compact, a raptor staged on you outside the door, frames 0, 0.5, 1, 1.5 and 2 s after the member's hit. The eye turns to him in 0.3 s and stays on him and what took him to 1.55 s (WITNESS.holdUntilSeconds, was 1.1), giving the aim back by 2 s, inside the hit's window (LOOK.hitShowSeconds 2, was 1.6). His face stays living in the row while the eye is on him (REYES under the row), and is crossed as it turns back (4/6). The seconds of grace after it, and never two lives inside them, are gameplay's; the member stepping in, actors'.
+
+## The errands' numbers, uncrowded
+
+- `11-errand-numbers-clear-of-the-rings.jpg`, compact and exposed, the map up 4 s at the door after two errands and a station (the same states as 04; before: 04's right column, where compact's 1 sat in the station's ring and exposed's 1, 2, 4 and 5 ran together). Each number now goes on the side of its blot (left, right, below, above, left first) that leaves it most room from the other blots, the rings and the numbers already written (`numberSpots` in mapFace.ts; test).
