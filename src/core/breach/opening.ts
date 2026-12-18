@@ -196,6 +196,10 @@ export function pairAt(level: BreachLevel, t: number, watcher: Vec2 = openingPoi
 
 const smooth = (x: number): number => x * x * (3 - 2 * x)
 
+/** Whether a tick's input holds or presses a key: anything but a turn of the head. */
+const keyed = (input: FirstPersonInput): boolean =>
+  input.moveX !== 0 || input.moveZ !== 0 || input.sprint || input.crouch || input.use || input.fire || input.flare || input.choose !== null || input.map === true
+
 // ---------------------------------------------------------------- one tick
 
 /**
@@ -228,6 +232,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     at = openingPoint(level, stepOnPlan(from, move.x * side.x + move.z * side.z, move.x * inward.x + move.z * inward.z))
   }
   const movedAt = o.movedAt ?? (at.x !== b.player.at.x || at.z !== b.player.at.z ? sinceCut : undefined)
+  const keyAt = o.keyAt ?? (keyed(input) ? sinceCut : undefined)
   const beat = beatOf(level, at)
   // R64, asked by the opening's screens: at the door you step out through the doorway, and shut it on what follows.
   if (beat === 'door' && o.beat !== 'door') at = openingPoint(level, OPENING_PLAN.outside)
@@ -245,7 +250,9 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     events.push({ kind: 'raptorDrop', at: hole })
   } else if (raptor !== null && doorShut < 1) {
     // Stranger G (OPENING.stillSeconds): until you first move, or stand still that long, it comes no nearer than stillHoldMetres.
-    const still = movedAt === undefined && sinceCut < GRAB_AT + OPENING.stillSeconds - EPSILON
+    // The feel lane (strangers local-3, -4: "CAUGHT. BACK AT THE EXIT SIGN" "before I had pressed a key"): that long
+    // counts from your first key, not from the grab, so one who clicks in and reads is never caught.
+    const still = movedAt === undefined && (keyAt === undefined || sinceCut < Math.max(GRAB_AT, keyAt) + OPENING.stillSeconds - EPSILON)
     raptor = stepRaptor(level, raptor, at, doorAt === undefined ? 0 : doorAt + OPENING.doorGraceSeconds - sinceCut, still)
   }
 
@@ -282,7 +289,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   }
 
   const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
-  return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }) } }, done: false, events }
+  return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }) } }, done: false, events }
 }
 
 /** R51 `map`: whether `at` is within reach of the map. */

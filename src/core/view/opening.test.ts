@@ -13,13 +13,14 @@ import { advanceBreach } from '../acts/breach.ts'
 import { mapInReach, mapTakeable, openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, HANDS } from '../data/look.ts'
+import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
 import { breachScenery } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
-import { biting, SET } from './opening.ts'
+import { keycapLine } from './keycaps.ts'
+import { biting, doorWheel, SET } from './opening.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 
 /** R100: the rules' own test of whether E now takes the map. */
@@ -47,13 +48,13 @@ interface Seen {
 /** Plays the opening with `input` (the skilled runner by default) until the map has been held up, keeping every frame. */
 function play(input: (a: BreachAct) => FirstPersonInput = openingRunner, ticks = 60 * 30): Seen[] {
   let act = fresh()
-  const seen: Seen[] = [{ act, view: frameOf(act), line: helpLine(act, IDLE_UI) }]
+  const seen: Seen[] = [{ act, view: frameOf(act), line: keycapLine(act) }]
   for (let i = 0; i < ticks; i++) {
     const next = advanceBreach(act, input(act))
     if (!next.ok || next.state.act !== 'breach') throw new Error('the breach left the opening badly')
     act = next.state
     const view = frameOf(act, next.events)
-    seen.push({ act, view, line: helpLine(act, IDLE_UI) })
+    seen.push({ act, view, line: keycapLine(act) })
     if (act.breach.opening === null && !view.opening) break
   }
   return seen
@@ -76,7 +77,7 @@ describe('R41 the opening, beat by beat on screen', () => {
     // In sight: within the staged angle of straight ahead.
     const p = planPoint(level, { x: member!.at.x, z: member!.at.z })
     expect(Math.abs(Math.atan2(p.u, p.v - OPENING_PLAN.spawn.v))).toBeLessThanOrEqual(SET.inViewRadians + 1e-9)
-    expect(view.hud).toMatchObject({ objective: '', prompt: null, crosshair: false, caption: null })
+    expect(view.hud).toMatchObject({ prompt: null, crosshair: false, caption: null })
     expect(view.entities.filter((e) => e.key.startsWith('held:')).map((e) => e.asset)).toEqual(['fp.hands'])
     expect(view.rain).toBe(false)
     expect(line).toBe('')
@@ -113,7 +114,18 @@ describe('R41 the opening, beat by beat on screen', () => {
 
   test('5, the door: one instruction and a bar while use is held; it swings shut', () => {
     const door = at((s) => s.act.breach.opening?.beat === 'door')
-    expect(door.line).toBe('Hold E to shut the door.')
+    expect(door.line).toBe('Hold E')
+    // Round fifteen (05 section 6): the E stands on the door's wheel.
+    // Round fifteen: on the open leaf beside the doorway, not in it (its first frames floated it in the empty doorway),
+    // and with the leaf as it swings: shut, the wheel is in the doorway's frame, on the leaf's outer face.
+    const wheel = door.view.keycaps?.[0]?.at
+    expect(wheel?.y).toBeCloseTo(DOOR_WHEEL.onLeaf.y)
+    const open = planPoint(level, { x: wheel!.x, z: wheel!.z })
+    expect(open.u).toBeGreaterThan(1.2)
+    expect(open.v).toBeLessThan(-0.5)
+    const shut = planPoint(level, { x: doorWheel(level, 1).x, z: doorWheel(level, 1).z })
+    expect(shut.u).toBeCloseTo(DOOR_WHEEL.hinge.x + DOOR_WHEEL.onLeaf.x)
+    expect(shut.v).toBeCloseTo(-(DOOR_WHEEL.hinge.z + DOOR_WHEEL.onLeaf.z))
     expect(helpLine(door.act, IDLE_UI, 'touch')).toBe('Hold Use to shut the door.')
     const half = at((s) => (s.act.breach.opening?.doorShut ?? 0) >= 0.5)
     expect(half.view.opening?.doorShut).toBeCloseTo(half.act.breach.opening!.doorShut)
@@ -170,17 +182,17 @@ describe('R41 the opening, beat by beat on screen', () => {
     const lying = at((s) => s.act.breach.opening?.beat === 'map')
     expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
     // R100: and only once the scene has played and use was let go since the door.
-    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(worded(s.act) ? 'Press E to pick up the map.' : '')
+    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(worded(s.act) ? 'Press E' : '')
     // Lane/actors round two (the coordinator pressed E under the large one's look): standing at the map, the
     // words come once the drawn look is over, and not before.
     let waiting = lying.act
-    while (helpLine(waiting, IDLE_UI) === '') {
+    while (keycapLine(waiting) === '') {
       expect(biting(waiting.breach.opening!) || !takeable(waiting)).toBe(true)
       const next = advanceBreach(waiting, IDLE_INPUT)
       if (!next.ok || next.state.act !== 'breach') throw new Error('waiting at the map left the opening')
       waiting = next.state
     }
-    expect(helpLine(waiting, IDLE_UI)).toBe('Press E to pick up the map.')
+    expect(keycapLine(waiting)).toBe('Press E')
     expect(OPENING.viewTurnSeconds + waiting.breach.opening!.beatSeconds).toBeGreaterThanOrEqual(CHOMP.biteSeconds + CHOMP.lookAfterSeconds + CHOMP.lookSeconds + BITE_STAGE.lookEndsAfterSeconds - 1e-9)
     // And the hands were out of the frame while it played, back once it is over.
     expect(keyed(frameOf(lying.act), 'held:hands')?.at.y).toBe(-HANDS.stagedDrop)
@@ -203,7 +215,7 @@ describe('R41 the opening, beat by beat on screen', () => {
       const next = advanceBreach(act, input)
       if (!next.ok || next.state.act !== 'breach') throw new Error('backing away left the opening')
       act = next.state
-      away.push({ act, view: frameOf(act), line: helpLine(act, IDLE_UI) })
+      away.push({ act, view: frameOf(act), line: keycapLine(act) })
       // E pressed out of reach does nothing.
       if (!mapInReach(level, act.breach.player.at)) {
         const pressed = advanceBreach(act, { ...IDLE_INPUT, use: true })
@@ -214,14 +226,14 @@ describe('R41 the opening, beat by beat on screen', () => {
       const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
       if (!next.ok || next.state.act !== 'breach') throw new Error('walking back left the opening')
       act = next.state
-      away.push({ act, view: frameOf(act), line: helpLine(act, IDLE_UI) })
+      away.push({ act, view: frameOf(act), line: keycapLine(act) })
     }
     // Then stands at the map until the words come (they wait for the drawn look, BITE_STAGE.lookEndsAfterSeconds).
-    for (let i = 0; i < 5 * 30 && helpLine(act, IDLE_UI) === ''; i++) {
+    for (let i = 0; i < 5 * 30 && keycapLine(act) === ''; i++) {
       const next = advanceBreach(act, IDLE_INPUT)
       if (!next.ok || next.state.act !== 'breach') throw new Error('standing at the map left the opening')
       act = next.state
-      away.push({ act, view: frameOf(act), line: helpLine(act, IDLE_UI) })
+      away.push({ act, view: frameOf(act), line: keycapLine(act) })
     }
     const atMap = [...run.filter((s) => s.act.breach.opening?.beat === 'map'), ...away]
     const shown = atMap.filter((s) => s.line !== '')
@@ -248,11 +260,12 @@ describe('R41 the opening, beat by beat on screen', () => {
 
 describe('R51 a death in the opening', () => {
   test('standing still: caught, the frame goes red, the scene starts again at the grab and says how to run', () => {
-    const still = play(() => IDLE_INPUT, 8 * 30)
+    // Crouched: a key (the feel lane: one who presses none is never caught).
+    const still = play(() => ({ ...IDLE_INPUT, crouch: true }), 8 * 30)
     const caught = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0)!
     expect(caught.view.opening!.caught).toBeGreaterThan(0.9)
     // R71 (gameplay, 2026-12-17): after a catch the rules turn you to face the tunnel, so the line says it is ahead.
-    expect(caught.line).toMatch(/^The tunnel is ahead: hold Shift and W to run\.$/)
+    expect(caught.line).toBe('Hold Shift W')
     expect(helpLine(caught.act, IDLE_UI, 'touch')).toMatch(/push the stick under your left thumb all the way to run/)
     const later = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0 && s.view.opening!.caught === 0)
     expect(later).toBeDefined()
