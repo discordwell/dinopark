@@ -14,7 +14,7 @@ import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
 import { commandCenterCorners, dryReach, gapBetween, occupancy, visitorCenterCells, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
-import { joinedWalk } from './loop.ts'
+import { joinedRoute, joinedWalk } from './loop.ts'
 import { regulationOverlay } from './regulation.ts'
 
 export interface Applied {
@@ -495,8 +495,10 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
     }
     case 'setTier':
       return placed({ ...charged, pens: park.pens.map((p) => (p.id === command.pen ? { ...p, tier: command.tier } : p)) })
-    case 'extendWalk':
-      return placed({ ...charged, walk: joinedWalk(park, command.cells) ?? [...park.walk, ...command.cells] })
+    case 'extendWalk': {
+      const joined = joinedRoute(park, command.cells)
+      return placed({ ...charged, walk: joined?.walk ?? [...park.walk, ...command.cells], stops: joined?.stops ?? park.stops })
+    }
     case 'trimWalk':
       return { park: { ...charged, walk: park.walk.slice(0, park.walk.length - command.count) }, risk, events: [{ kind: 'removed', refundM: -check.costM }] }
     case 'orderStops':
