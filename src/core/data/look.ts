@@ -151,9 +151,13 @@ export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
  * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
- * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121).
+ * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121). Round fourteen
+ * (stranger J: "a SECURITY building, door open, nothing inside, and E does nothing"; eleven more minutes unarmed): a
+ * station without power is dark, no lamp over its door and its door shut (clip 'empty'), and `open` (added to the
+ * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
+ * through a shut door into it.
  */
-export const STATION_ROOM = { stocked: 18, taken: 6 } as const
+export const STATION_ROOM = { stocked: 18, taken: 6, open: 48, openMetres: 4 } as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
@@ -487,9 +491,8 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and an arrow from it the way you face as the paper's own projection
-   * draws it: a shaft `shaftWidth` of its length wide, then a head `needleWidth` of its length wide
-   * from `headFrom` of its length to its point. Round nine: both strangers through the test door read
+   * You: an arrow the way you face as the paper's own projection draws it (round nine: a dot, a shaft and a head;
+   * round fourteen: one arrowhead, below). Round nine: both strangers through the test door read
    * round eight's needle (wide at the dot, pointed at its far end) the wrong way at first, its fat end as
    * the head; an arrow's head is its widest part. Its length is `wedgeShare` of the circle's radius;
    * before the circle it is `wedgeOpenPixels` long on the whole map.
@@ -497,11 +500,16 @@ export const MAP_FACE = {
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  needleWidth: 0.5,
-  shaftWidth: 0.16,
-  headFrom: 0.5,
-  /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
-  wedgeAlpha: 0.55,
+  /**
+   * Round fourteen (stranger J read round nine's dot, shaft and head backwards for minutes, breach-j s12): you are one
+   * arrowhead, its point `arrowTip` of its length ahead of where you stand, its back `arrowWidth` of its length
+   * across, with a notch cut `arrowNotch` of its length into the back's middle.
+   */
+  arrowTip: 0.55,
+  arrowWidth: 0.8,
+  arrowNotch: 0.35,
+  /** The arrow's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
+  wedgeAlpha: 0.85,
   wedgeLine: 3,
   paper: '#f4e9c8',
   line: '#123849',
@@ -576,9 +584,11 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * Behind you (stranger C: "it did not move when I turned 400 px, so for the next 8 min I took it for
  * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats. Round twelve: behind
  * you it runs down its side of the frame, keeping that side within `behindKeep` radians of straight behind, and the
- * border keeps `hudGap` (device coordinates) clear of the HUD's corner of faces and job dots.
+ * border keeps `hudGap` (device coordinates) clear of the HUD's corner of faces and job dots. Round fourteen: at the
+ * edge it is an arrow, not the V (marks.ts arrowPixels): a filled head `headPixels` long and `headHalf` either side at
+ * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels.
  */
-export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
+export const LEAD_POINTER = { arm: 5, headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -920,8 +930,12 @@ export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetre
  * least `nearestMetres` (round a near corner, the way's next metres). The
  * station's place is its cell, `stationReach` metres round its middle (you are in it once inside the cell). The way
  * to a relay or the doorway ends `inset` metres inside the hand's reach, so the walk stops where the prompt shows.
+ * Round fourteen (stranger J at compact's relay 2: "it went left, right, left as I worked round the barriers"): within
+ * `nearMetres` of the place the lead stands over the place itself, whatever stands between, and does not follow the
+ * way's bends, which swung it from side to side among the barriers. Ten, not twenty: at twenty the V over the
+ * strongpoint's doorway stood across its wall from sprawling's follower (tools/look/follow.ts), which walked into it.
  */
-export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5 } as const
+export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5, nearMetres: 10 } as const
 
 /**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
