@@ -128,6 +128,8 @@ export const DAY = {
    * Stun is then the cheaper answer near a team and lethal the cheaper far off for a cheap animal. [guess]
    */
   lethalReplaceShare: 0.25,
+  /** The round whose first day always sounds one siren (builder, 08:58Z; the old r48): Series A, the first round with keepers. [ruling asked] */
+  firstSirenRound: 1,
 } as const
 
 /** The Dinosaur Parks Act (04 6). Measured in a straight line on the plan. */
