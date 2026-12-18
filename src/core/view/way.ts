@@ -19,7 +19,7 @@ import { WAY } from '../data/look.ts'
 export interface Way {
   /** Where to head now, world metres: the place itself when `clear`, else the farthest point down the walk you can walk straight to. */
   readonly toward: Vec2
-  /** The place is a straight, open walk from where you stand. */
+  /** The place is a straight, open walk from where you stand, or within WAY.nearMetres of you: the V may stand over it. */
   readonly clear: boolean
 }
 
@@ -208,7 +208,7 @@ function steps(nav: NavGrid, k: number): number[] {
 
 /**
  * The way from `from` to the place at `place` (stand within `reach` metres of it): the place itself when you
- * can walk straight to where you would stand there, else the farthest point down the walk (at most
+ * can walk straight to where you would stand there or are within WAY.nearMetres of it, else the farthest point down the walk (at most
  * WAY.lookaheadMetres on) that you can walk straight to.
  */
 export function wayTo(level: BreachLevel, from: Vec2, place: Vec2, reach: number): Way {
@@ -216,7 +216,8 @@ export function wayTo(level: BreachLevel, from: Vec2, place: Vec2, reach: number
   const off = Math.hypot(from.x - place.x, from.z - place.z)
   // Where you would stand: on the line from the place to you, at the reach.
   const stand = off <= reach ? from : { x: place.x + ((from.x - place.x) * reach) / off, z: place.z + ((from.z - place.z) * reach) / off }
-  if (off <= reach || clearWalk(nav, from, stand)) return { toward: place, clear: true }
+  // Round fourteen (WAY.nearMetres): near the place the lead stands over it and leaves the way round to you.
+  if (off <= reach || off <= WAY.nearMetres || clearWalk(nav, from, stand)) return { toward: place, clear: true }
   const field = fieldTo(level, place, reach)
   let k = navIndex(nav, from)
   if (k < 0) return { toward: place, clear: false }

@@ -217,14 +217,14 @@ export function createMarks(print: NightPrint): Marks {
         // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
         // next 8 min I took it for decoration").
         const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
-        // Two arms meeting at the point, each a run of square pixels back and out from it.
-        for (let k = 0; k < LEAD_POINTER.arm; k++)
-          for (const side of [-1, 1]) {
-            const back = k * LEAD_POINTER.step
-            const qx = px - at.ux * back - at.uy * side * k * LEAD_POINTER.step
-            const qy = py - at.uy * back + at.ux * side * k * LEAD_POINTER.step
-            rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [value * c[0], value * c[1], value * c[2]], [0.5, 0.5, -1e6, 1])
+        const tint = [value * c[0], value * c[1], value * c[2]] as const
+        if (over)
+          for (const [back, across] of chevronCells()) {
+            const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
+            const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
+            rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, [0.5, 0.5, -1e6, 1])
           }
+        else for (const [x, y] of arrowPixels(px, py, at.ux, at.uy)) rect(x, y, 1, 1, tint, [0.5, 0.5, -1e6, 1])
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
       geometry.setDrawRange(0, n)
@@ -238,6 +238,37 @@ export function createMarks(print: NightPrint): Marks {
 }
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
+
+/**
+ * The lead's V over its place as [steps back from its point, steps across], LEAD_POINTER.step print pixels a step:
+ * two arms meeting at the point.
+ */
+export function chevronCells(): [number, number][] {
+  return Array.from({ length: LEAD_POINTER.arm }, (_, k) => [[k, -k], [k, k]] as [number, number][]).flat()
+}
+
+/**
+ * Round fourteen (stranger J: the edge form "read to me as a corner marker for minutes"; the V's two arms, turned on
+ * the frame's border, are a bracket): at the frame's edge the lead is an arrow, its point at (`px`, `py`) aiming along
+ * the unit (`ux`, `uy`): a filled head `headPixels` long and `headHalf` either side at its back, and a shaft
+ * `shaftPixels` long and `shaftHalf` either side behind it, which reads one way only. The print pixels (left, bottom)
+ * whose middles it covers, so it stays solid at any angle (squares stepped along a slant broke it into a splat).
+ */
+export function arrowPixels(px: number, py: number, ux: number, uy: number): [number, number][] {
+  const P = LEAD_POINTER
+  const reach = P.headPixels + P.shaftPixels
+  const out: [number, number][] = []
+  for (let y = Math.floor(py - reach); y <= Math.ceil(py + reach); y++)
+    for (let x = Math.floor(px - reach); x <= Math.ceil(px + reach); x++) {
+      const [dx, dy] = [x + 0.5 - px, y + 0.5 - py]
+      const back = -(dx * ux + dy * uy)
+      const across = Math.abs(-dx * uy + dy * ux)
+      const head = back >= 0 && back <= P.headPixels && across <= (P.headHalf * back) / P.headPixels
+      const shaft = back > P.headPixels && back <= reach && across <= P.shaftHalf
+      if (head || shaft) out.push([x, y])
+    }
+  return out
+}
 
 /**
  * Round nine (stranger B: "keep a marker for the next switch on screen at any distance"); R126 (a): where the

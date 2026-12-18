@@ -1,17 +1,20 @@
 /**
  * Unit `breach-core`: walking (r73, r74, r80, r89) on the corridor level and small variants of it.
- * No animals are involved.
+ * No animals are involved, but for the bodies that stop you.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, penId } from '../ids.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { BODY } from '../data/animals.ts'
+import { BITE } from '../data/opening.ts'
+import { spawnActors } from './animals/spawn.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { cell } from '../../testing/parks.ts'
-import { movePlayer } from './player.ts'
+import { movePlayer, stopAtBodies } from './player.ts'
 
 const level = corridorLevel()
 const DT = 1 / TICK_HZ
@@ -106,5 +109,32 @@ describe('stations and tunnels (r73, r83, r89)', () => {
     const closed: BreachLevel = { ...level, tunnels: [{ pen: penId(0), labDoor: cell(20, 10), hatch: cell(7, 10), lengthCells: 12, open: false }] }
     const p = movePlayer(closed, standingAt(7, 10), { ...IDLE_INPUT, use: true }, DT).player
     expect(p.underground).toBeNull()
+  })
+})
+
+/**
+ * Round eleven (actors' ask: the player walked into an animal's head): you stop at a living animal's
+ * body, BODY's metres from its middle (a large one half its length) and your radius; a dead one, or a
+ * small one, does not stop you.
+ */
+describe('you stop at an animal', () => {
+  const animal = (kind: Actor['kind'], at: Vec2, mode: Actor['mode'] = 'feeding'): Actor => ({ ...(spawnActors(level)[0] as Actor), kind, at, mode })
+  const run = (actors: readonly Actor[], seconds: number): Vec2 => {
+    let at = corridorPoint(8, 10)
+    const step = { x: PLAYER.walk * DT, z: 0 }
+    for (let i = 0; i < seconds * TICK_HZ; i++) at = stopAtBodies(level, at, { x: at.x + step.x, z: at.z + step.z }, actors)
+    return at
+  }
+  const ahead10 = (): Vec2 => ({ x: corridorPoint(8, 10).x + 10, z: corridorPoint(8, 10).z })
+  it.each([
+    ['velociraptor', BODY.velociraptor],
+    ['dilophosaurus', BODY.dilophosaurus],
+    ['stegosaurus', BITE.lengthMetres.stegosaurus * BODY.largeShare],
+  ] as const)('a %s stops you %s m from its middle and your radius', (kind, metres) => {
+    const at = run([animal(kind, ahead10())], 6)
+    expect(distance(at, ahead10())).toBeCloseTo(metres + PLAYER.radius, 1)
+  })
+  it('a compy, a dead raptor and the gentle diplodocus do not', () => {
+    for (const a of [animal('compy', ahead10()), animal('velociraptor', ahead10(), 'dead'), animal('diplodocus', ahead10())]) expect(distance(run([a], 6), ahead10()), a.kind).toBeGreaterThan(3)
   })
 })
