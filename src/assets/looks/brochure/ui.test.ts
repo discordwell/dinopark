@@ -13,7 +13,9 @@ import { glyph, icons } from './ui/icons.ts'
 it('supplies standalone, repeatable prints without words or dependencies', () => {
   const pictures = Object.values(cards).flatMap(group => Object.values(group))
   expect(pictures).toHaveLength(7)
-  expect(Object.keys(icons)).toHaveLength(25)
+  expect(Object.keys(icons)).toHaveLength(26)
+  expect(new Set([icons.yard, icons.station, icons.strongpoint, icons.plot]).size).toBe(4)
+  expect(icons.plot).toContain('class="ic"')
   expect(icons.yard).not.toBe(icons.lab)
   expect(glyph({ tool: 'building', building: 'yard' })).toBe(icons.yard)
   expect(glyph({ tool: 'turn' })).toBe(icons.turn)

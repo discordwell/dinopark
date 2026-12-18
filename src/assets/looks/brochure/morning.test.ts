@@ -7,6 +7,8 @@ import {
   fallenPieces,
   spoorPieces,
   spoorLamp,
+  brokenRun,
+  memorialPieces,
   repairPieces,
   wreathPieces,
   wreathName,
@@ -45,6 +47,39 @@ it('leaves the end seams in place on every fence, side and heading', () => {
         expect(x).toBe(length / 2)
       }
   expect(() => repairPieces(base)).toThrow()
+})
+
+it('carries tracks from the dry bank through one tear and changes only the barricade on a keeper visit', () => {
+  for (const [tier, asset] of (['fence.wire', 'fence.electric', 'fence.heavy'] as const).entries())
+    for (const length of [72, 96, 120])
+      for (const facing of [0, Math.PI / 2]) {
+        const run = { ...base, asset, length, facing }
+        const waiting = brokenRun(run, false)
+        const crew = brokenRun(run, true)
+        const [left, tear, right, tracks] = waiting
+        expect(tear).toMatchObject({ asset: 'prop.repair', variant: tier })
+        expect(left!.length! + right!.length! + 24).toBe(length)
+        expect(tracks).toMatchObject({ asset: 'prop.trample', facing })
+        expect(tracks!.at.x).toBeCloseTo(tear!.at.x - 16 * Math.sin(facing))
+        expect(tracks!.at.z).toBeCloseTo(tear!.at.z - 16 * Math.cos(facing))
+        expect(crew).toEqual([left, { ...tear, variant: tier + 3 }, right, tracks])
+      }
+})
+
+it('flies a single still flag only where names are assigned', () => {
+  for (const asset of ['station.security', 'building.bunker', 'building.lab'] as const)
+    for (const facing of turns) {
+      const room = { ...base, asset, facing, scale: 41.28 / assetSpec(asset).size[0] }
+      expect(memorialPieces(room, [])).toEqual([])
+      for (const names of [['Marsh'], ['Dana', 'Okafor', 'Reyes']]) {
+        const pieces = memorialPieces(room, names)
+        expect(pieces.slice(0, -1)).toEqual(wreathPieces(room, names))
+        expect(pieces.at(-1)).toMatchObject({
+          asset: 'prop.half-mast', facing: Math.PI / 4, variant: 0, scale: 1,
+          clip: null, at: { x: room.at.x + 13, z: room.at.z - 11 },
+        })
+      }
+    }
 })
 
 it('leaves an unhurt door alone and gives each name its own place', () => {
@@ -87,7 +122,9 @@ function check(asset: AssetName, variants: number[], budget: number) {
 }
 
 it('keeps the plan additions in the stock in one draw each', () => {
-  check('prop.repair', [0, 1, 2], 650)
+  check('prop.repair', [0, 1, 2, 3, 4, 5], 596)
+  check('prop.trample', [0], 140)
+  check('prop.half-mast', [0], 128)
   check('prop.wreath', ['Lee', 'Okafor', '88888888'].map(wreathName), 800)
 })
 

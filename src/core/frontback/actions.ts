@@ -229,8 +229,9 @@ export function lifted(park: FbPark, id: number): FbPark {
 
 /** Applies one action. Never throws for a click a player could make; refuses with a reason instead. */
 export function act(park: FbPark, action: Action): Outcome {
-  // The build is over at the bell, and waits while the night is ahead (04 8.3).
-  if (park.over || nightAhead(park)) return refuse({ code: 'over' })
+  // The build waits while the night is ahead (04 8.3), and is over at a bell no night has followed;
+  // after the night's ending the park stays open to build in, the last card included (builder, round fourteen).
+  if (nightAhead(park) || (park.over && !park.attack?.ending)) return refuse({ code: 'over' })
   switch (action.type) {
     case 'pen': {
       const sp = FB_SPECIES[action.species]
@@ -315,7 +316,7 @@ export function act(park: FbPark, action: Action): Outcome {
       const name = action.name.trim()
       if (!name || name.length > NAME_MAX) return refuse({ code: 'name' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, name } : p))
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, name, named: true } : p))
       return finish(draft, 0, NONE)
     }
     case 'stake': {

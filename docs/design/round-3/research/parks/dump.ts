@@ -1,4 +1,6 @@
-// Usage (from the worktree root): node docs/design/round-3/research/parks/dump.ts
+// Usage (from the worktree root): node docs/design/round-3/research/parks/dump.ts [out-dir]
+// `out-dir` (default: beside this file) takes the six files instead, so a dump at a later commit can sit
+// beside the one 05 cites (research/parks-ipo/ is the dump after the cut moved into the IPO's Ice Age).
 //
 // Writes the night-core design round's six parks as plain JSON beside this file (README.md says what
 // every field means): the three reference parks the test page opens (`?park=<name>&attack=1`:
@@ -8,7 +10,7 @@
 // generator's (`nightOf` -> `cutAt` -> `generateBreachLevel`); the builder's own facts come from
 // `cutOf` and `reading`. The only file of the design round that imports from src/.
 import { writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SiteCell } from '../../../../../src/contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../../../src/contract/level.ts'
@@ -33,7 +35,7 @@ import { REFERENCE_PARKS, REFERENCE_PLAYERS, referencePark, type ReferenceParkNa
 import type { Supplied } from '../../../../../src/core/testing/cut.ts'
 import { buildingDoor, buildingDoors, gateInside } from '../../../../../src/level/geometry.ts'
 
-const OUT = dirname(fileURLToPath(import.meta.url))
+const OUT = process.argv[2] === undefined ? dirname(fileURLToPath(import.meta.url)) : resolve(process.argv[2])
 const MAX_BYTES = 200 * 1024
 const M = CELL_WORLD_METRES
 const W = SITE.width
@@ -51,7 +53,7 @@ const reference = (name: ReferenceParkName): Spec => ({
   file: name,
   source: {
     ...REFERENCE_PLAYERS[name],
-    built: `referencePark('${name}') then nightOf(park, seed), as the test page's ?park=${name}&attack=1 builds it (src/game/app/testDoor.ts): the park when Series A's verdict is read`,
+    built: `referencePark('${name}') then nightOf(park, seed), as the test page's ?park=${name}&attack=1 builds it (src/game/app/testDoor.ts): the park at the live game's cut (CUT_AFTER_ROUND)`,
     line: REFERENCE_PARKS[name],
   },
   park: () => referencePark(name).park,
