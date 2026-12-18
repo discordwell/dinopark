@@ -929,7 +929,8 @@ function leadPlaces(act: BreachAct): readonly Place[] {
   const routeRelay = level.relays.find((r) => stops.some((s) => s.kind === 'relay' && s.cell === r.cell))
   if (routeRelay && !(b.relaysOn[routeRelay.id] ?? false)) relay(routeRelay, 'route')
   const station = stops.find((s) => s.kind === 'station')
-  if (station && !b.armed) add('station', 'route', centreOf(station.cell, m), WAY.stationReach, b.player.inside === station.cell, undefined)
+  // Round fourteen (R126): the lead never stands over a dead station; it goes on to the relays.
+  if (station && !b.armed && stationLit(level, b, station.cell)) add('station', 'route', centreOf(station.cell, m), WAY.stationReach, b.player.inside === station.cell, undefined)
   const dead = level.relays.filter((r) => !(b.relaysOn[r.id] ?? false) && r !== routeRelay)
   const errands = new Set(doorRelaysOf(level))
   const nearest = (rs: readonly BreachLevel['relays'][number][]) => [...rs].sort((x, y) => Math.hypot(x.box.x - eye.x, x.box.z - eye.z) - Math.hypot(y.box.x - eye.x, y.box.z - eye.z) || x.id - y.id)
@@ -1133,7 +1134,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  } })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
 }
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
@@ -1202,10 +1203,11 @@ export function strongpointDoor(on: readonly boolean[]): number {
  * R79, art/left: how a station's shell reads. Lit: its room with the rifle on the rack and no one on
  * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting), or, once its rack is
  * drawn to nothing, the rack's hook empty (STATION_ROOM.taken; R121, round eleven: "a rack once taken is
- * empty for the rest of the night and looks it", from the door). Otherwise shut and dark.
+ * empty for the rest of the night and looks it", from the door). Otherwise shut and dark (round fourteen: no lamp,
+ * its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
  */
-function stationLook(lit: boolean, empty: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty' }
+function stationLook(lit: boolean, empty: boolean, atDoor: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
@@ -1385,9 +1387,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const lit = stationLit(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0)))
+    const [w, , l] = assetSpec('station.security').size
+    // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
+    const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0, atDoor)))
     if (!lit) continue
-    const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
     entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
   }

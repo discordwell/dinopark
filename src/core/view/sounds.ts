@@ -21,6 +21,11 @@ export interface BreachHearing {
   readonly armed: boolean
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
+  /**
+   * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
+   * there"): the strongpoint while its door is barred. A save on its step (R90) opens no door and is no station.
+   */
+  readonly barredStep?: SiteCell
 }
 
 /** The cues one event starts; most start one, some none. */
@@ -121,7 +126,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('player.wake'), ...(!event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')])]
     // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
-      return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
+      return event.at === hearing?.barredStep ? [] : [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well.
     case 'refilled':
       return [cue('station.refill'), ...(hearing?.armed ? [cue('rifle.reload')] : [])]

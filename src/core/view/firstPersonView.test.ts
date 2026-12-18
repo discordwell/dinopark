@@ -292,6 +292,29 @@ describe('the breach world', () => {
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
   })
 
+  // Round fourteen, step 5 (stranger J walked into a dead station taking it for live, and heard station.save by the H
+  // door with nothing there): a dead station is shut and dark until you are at its door; the lead never stands over
+  // one; the strongpoint's barred step saves the night without the sound of a station door.
+  test('a dead station is shut from the path and opens only at its door; the lead and the save sound skip it', () => {
+    const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
+    const relay = level.relays[level.relays.length - 1]!
+    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
+    const c = cellCentreWorld(st.cell, level.cellWorldMetres)
+    const [w, , l] = assetSpec('station.security').size
+    const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    const standing = (at: Vec2, relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, armed: false, relaysOn: act.breach.relaysOn.map(() => relayOn), player: { ...act.breach.player, at, inside: null } }, powered), [])
+    const far = { x: door.x, z: door.z + 20 }
+    expect(keyed(standing(far, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: 0 })
+    expect(keyed(standing({ x: door.x, z: door.z + STATION_ROOM.openMetres - 0.5 }, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: STATION_ROOM.open })
+    expect(keyed(standing(far, true), `station:${st.cell}`)?.clip).toBe('staffed')
+    const kinds = (v: ReturnType<typeof breachView>) => v.hud.map?.leads?.map((p) => p.kind) ?? []
+    expect(kinds(standing(far, false))).not.toContain('station')
+    expect(kinds(standing(far, true))).toContain('station')
+    const saved = (at: SiteCell, relaysOn: boolean) => breachView(withBreach({ relaysOn: act.breach.relaysOn.map(() => relaysOn) }), [{ kind: 'saved', at }]).sounds.map((s) => s.sound)
+    expect(saved(level.strongpoint, false)).not.toContain('station.save')
+    expect(saved(st.cell, false)).toContain('station.save')
+  })
+
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
   // every lit station stocked whatever was left in its rack.
   test('R121: a lit station whose rack is drawn to nothing shows its hook empty, one with rounds left its rifle', () => {

@@ -151,9 +151,13 @@ export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
  * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
- * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121).
+ * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121). Round fourteen
+ * (stranger J: "a SECURITY building, door open, nothing inside, and E does nothing"; eleven more minutes unarmed): a
+ * station without power is dark, no lamp over its door and its door shut (clip 'empty'), and `open` (added to the
+ * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
+ * through a shut door into it.
  */
-export const STATION_ROOM = { stocked: 18, taken: 6 } as const
+export const STATION_ROOM = { stocked: 18, taken: 6, open: 48, openMetres: 4 } as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
