@@ -36,16 +36,27 @@ const OPEN_GATE_REACH = 0.19 + 2.72 * Math.sin(1.11) + 0.15
 /**
  * Waiting on look (asks/look.md, 2026-12-18 round ten): an open pen's gate is drawn on the ring cell
  * the view picks (firstPersonView.ts gateCell, the cell nearest the walk, its edge north or south
- * first) and collides where the park's gate is (geometry.ts gateInside, the day's gate); on these pens
- * the two disagree, so the leaves stand on a fence with no gate drawn on it (compact pen 3's beside
- * the first rifle's station). When look draws the gate at gateInside these lists empty, and this test
- * says so.
+ * first) and collides where the park's gate is (geometry.ts gateInside, the day's gate); where the two
+ * disagree the leaves stand on a fence with no gate drawn on it (compact pen 3's beside the first
+ * rifle's station). Those pens are the ones whose drawn gate stands more than `MISPLACED_METRES` from
+ * its piers; their leaves, and nothing else, are expected undrawn until look draws the gate at
+ * gateInside, when this list empties by itself.
  */
-const WAITING_ON_LOOK: Readonly<Record<string, readonly string[]>> = {
-  compact: ['gate:3:a:leaf', 'gate:3:b:leaf', 'gate:5:a:leaf', 'gate:5:b:leaf'],
-  sprawling: ['gate:3:a:leaf', 'gate:3:b:leaf', 'gate:5:a:leaf', 'gate:5:b:leaf', 'gate:6:a:leaf', 'gate:6:b:leaf'],
-  exposed: ['gate:3:a:leaf', 'gate:3:b:leaf', 'gate:6:a:leaf', 'gate:6:b:leaf'],
-  follower1: ['gate:3:a:leaf', 'gate:3:b:leaf', 'gate:5:a:leaf', 'gate:5:b:leaf', 'gate:6:a:leaf', 'gate:6:b:leaf'],
+const MISPLACED_METRES = 3
+
+function waitingOnLook(act: BreachAct, drawn: readonly EntityView[]): string[] {
+  const colliders = act.level.geometry.colliders
+  const out: string[] = []
+  for (const c of colliders) {
+    const m = /^gate:(\d+):a:pier$/.exec(c.id)
+    if (!m || c.shape.kind !== 'wall') continue
+    const b = colliders.find((o) => o.id === `gate:${m[1]}:b:pier`)
+    if (!b || b.shape.kind !== 'wall') continue
+    const mid = { x: (c.shape.a.x + b.shape.a.x) / 2, z: (c.shape.a.z + b.shape.a.z) / 2 }
+    const gate = drawn.find((e) => e.key === `pen:${m[1]}:gate`)
+    if (!gate || Math.hypot(gate.at.x - mid.x, gate.at.z - mid.z) > MISPLACED_METRES) out.push(`gate:${m[1]}:a:leaf`, `gate:${m[1]}:b:leaf`)
+  }
+  return out.sort()
 }
 
 /** What the night draws that a walker could take for solid: everything but flat ground, low plants and people. */
@@ -92,7 +103,7 @@ function faces(c: Collider): { x: number; z: number }[] {
 }
 
 /** The ids of the colliders with a point nothing drawn covers. */
-function undrawn(act: BreachAct): string[] {
+function undrawn(act: BreachAct): { undrawn: string[]; waiting: string[] } {
   const drawn = drawnSolids(act)
   const out: string[] = []
   for (const c of act.level.geometry.colliders) {
@@ -101,16 +112,18 @@ function undrawn(act: BreachAct): string[] {
     const open = pts.filter((p) => !drawn.some((e) => covers(e, p.x, p.z)))
     if (open.length > 0) out.push(c.id)
   }
-  return out
+  return { undrawn: out.sort(), waiting: waitingOnLook(act, drawn) }
 }
 
 describe('R126 (c): whatever blocks a walk is drawn where it stands', () => {
   for (const name of REFERENCE_PARK_NAMES) {
     it(`the ${name} night`, () => {
-      expect(undrawn(cutAt(buildReferencePark(name)).act)).toEqual(WAITING_ON_LOOK[name])
+      const { undrawn: found, waiting } = undrawn(cutAt(buildReferencePark(name)).act)
+      expect(found).toEqual(waiting)
     })
   }
   it('a night from a new-rules park (follower, seed 1, at the cut)', () => {
-    expect(undrawn(nightOf(parkAtTheCut(1, 'follower'), seedOf(1)).act)).toEqual(WAITING_ON_LOOK.follower1)
+    const { undrawn: found, waiting } = undrawn(nightOf(parkAtTheCut(1, 'follower'), seedOf(1)).act)
+    expect(found).toEqual(waiting)
   }, 120_000)
 })

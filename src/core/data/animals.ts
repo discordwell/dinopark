@@ -22,8 +22,11 @@ export const FODDER = {
   forgetSeconds: 10,
   /** [contract J] Seconds `alert` lasts before the pack stalks. */
   alertSeconds: 0.5,
-  /** [contract J] World metres a second through the air. */
-  leapSpeed: 16,
+  /**
+   * [contract J] World metres a second through the air. Round ten, asked by actors (R125's leap read):
+   * 12, so a leap from `stalkMetres` lasts about 0.67 s, five draws at 8 frames a second (16 gave three).
+   */
+  leapSpeed: 12,
   /** [contract J] How far from the pack's cell centre its animals feed, world metres. */
   feedSpreadMetres: 2,
   /**

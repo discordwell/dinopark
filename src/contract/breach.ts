@@ -281,6 +281,8 @@ export interface OpeningState {
   readonly useLetGo?: boolean
   /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
   readonly doorAt?: number
+  /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
+  readonly movedAt?: number
 }
 
 /** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */
