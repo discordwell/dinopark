@@ -42,7 +42,7 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
     top: scene ? 13.85 : tilted ? 5.4 : 3.45,
     bottom: scene ? 6.9 : tilted ? -0.84 : 0,
     gauge: scene ? 0.019 : 0.026,
-    max: scene ? 3.9 : tilted ? 6 : 4.65,
+    max: scene ? 3.9 : tilted ? 5.48 : 4.65,
     lift: 0,
     tilted,
     feet,

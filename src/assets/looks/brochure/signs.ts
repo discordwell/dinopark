@@ -107,10 +107,10 @@ function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
     m.panel(paper, 0.33, 2.61, 0.06, 4.85, 1.5)
     lettering(m, name, 0.42, 2.61, 0.08, Math.min(4.44, name.length * 1.04), 1.1, ink)
     profile(m, animal, -1.12, 1.05, 0.08, 0.054, 0.058, paper)
-    for (const x of [0.21, 1.21, 2.21]) {
+    for (const x of [0.14, 1.19, 2.24]) {
       m.at([x, 1.05, 0.09], 0, () => {
-        stamp(m, star, '#ffce9d', 0.58, 0)
-        stamp(m, star, ink, 0.43, 0.02)
+        stamp(m, star, paper, 0.52, 0)
+        stamp(m, star, '#b33a36', 0.35, 0.02)
       })
     }
     if (need !== 3) m.at([0, 0.23, -0.05], 0, () => pennant(m, need))

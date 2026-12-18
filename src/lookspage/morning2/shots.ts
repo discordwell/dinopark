@@ -13,7 +13,8 @@ const server = await createServer({
 await server.listen()
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  const compact = pass === 'test' && process.env.COMPACT
+  const page = await browser.newPage({ viewport: compact ? { width: 960, height: 540 } : { width: 1280, height: 800 } })
   const url = server.resolvedUrls!.local[0] + 'look-morning2.html'
   const csv = dir + '/' + pass + '.csv'
   const rows = new Map(
@@ -80,7 +81,7 @@ try {
     await page.waitForSelector('img[alt$="first"]:only-child')
     await page.keyboard.press('a')
     await page.waitForSelector('img[alt$="final"]:only-child')
-    if ((await page.locator('select').inputValue()) !== 'whole') throw Error('Navigation failed')
+    if ((await page.locator('select').inputValue()) !== Object.keys(views)[0]) throw Error('Navigation failed')
     for (const suffix of ['', '-wide', '-gate', '-rail', '-crew']) {
       await page.selectOption('select', 'morning' + suffix)
       await page.getByText('Compare days').click()

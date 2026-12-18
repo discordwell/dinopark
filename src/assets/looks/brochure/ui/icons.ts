@@ -61,13 +61,15 @@ export const icons = {
     dot(cream, 15, 28, 1), dot(cream, 24, 28, 1),
   ),
   plot: icon(
-    // A cord round the scraped earth and a strip of surveyor's cloth.
-    cut('#eab572', 'M3 20 16 13 29 20 16 28Z'),
-    line(cream, 1.7, 'M8 20 16 16 24 20 16 25Z'),
-    line(navy, 3.5, 'M4 20V13M28 20V13M16 28V21M16 13V3'),
-    line(gold, 1.6, 'M4 19V14M28 19V14M16 27V22'),
-    line(navy, 1.7, 'M4 15 16 9 28 15 16 23Z'),
-    cut(red, 'M16 3H29L26 6 29 9H16Z'),
+    // A lime layout on fresh dirt. One striped stake right in front,
+    // two short yellow pegs across the back and a little red tape.
+    cut('#dc8b43', 'M2 23 10 10H26L30 23 26 27H5Z'),
+    path('#ffbd68', 'M4 22 11 11H25L29 22Z'),
+    line(cream, 2, 'M7 20 12 13H23L26 20Z'),
+    cut(gold, 'M9 6H13V13H9ZM23 6H27V13H23Z'),
+    cut(cream, 'M3 8H9V26L6 30 3 26Z'),
+    path(red, 'M4 11H8V16H4ZM4 21H8V25H4Z'),
+    cut(red, 'M3 3 18 5 15 8 18 11 3 9Z'),
   ),
   turn: icon(
     cut(teal, 'M3 16 12 12 21 16V25L12 30 3 25Z'),

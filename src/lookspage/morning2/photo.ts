@@ -1,5 +1,5 @@
 import type { Object3D } from 'three'
-import { batchWays, spaceSigns, memorialPieces, repairPieces } from '../../assets/looks/brochure/index.ts'
+import { batchWays, spaceSigns, memorialPieces, brokenRun } from '../../assets/looks/brochure/index.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { createStage } from '../../gfx/stage.ts'
 import { playGame } from '../../core/frontback/play.ts'
@@ -33,15 +33,23 @@ function park(whole: boolean) {
   return p
 }
 
+function damagedSide(pen: FbPark['pens'][number]) {
+  const side = pen.turn === 'north' || pen.turn === 'south' ? 'east' : 'south'
+  return penEntities(pen).find(e => e.key === 'pen:' + pen.id + ':fence:' + side)!
+}
+
 // Supply the builder's two new placements until fbScene does it.
 function plan(p: FbPark, far: boolean) {
-  const entities = fbEntities(p).filter(e => e.asset !== 'prop.wreath')
+  const entities = fbEntities(p).filter(e => e.asset !== 'prop.wreath' && e.asset !== 'prop.half-mast')
   for (const r of reading(p).pens) {
     if (!r.broken) continue
-    const run = penEntities(r.pen).find(e => e.key + ':repair' ===
-      entities.find(q => q.key.startsWith('pen:' + r.pen.id + ':') && q.asset === 'prop.repair')?.key)!
-    const i = entities.findIndex(e => e.key === run.key + ':repair')
-    entities[i] = repairPieces(run, undefined, r.seen && r.kept)[1]!
+    const run = damagedSide(r.pen)
+    const key = run.key
+    const first = entities.findIndex(e => e.key.startsWith(key + ':'))
+    if (first < 0) throw Error('Missing repair at ' + key)
+    let end = first
+    while (entities[end]?.key.startsWith(key + ':')) end++
+    entities.splice(first, end - first, ...brokenRun(run, r.seen && r.kept))
   }
   for (const b of p.buildings) {
     const names = p.fallen.filter(f => f.building === b.id).map(f => f.name)
@@ -124,13 +132,15 @@ export function expose(view: View) {
       const { at } = entities.find(e => e.key === key)!
       if (stations) shoot({ ...at, z: at.z + 18 }, 7)
       else shoot(at, 9.5)
-      c.drawImage(stage.renderer.domElement, 641 - w / 2, 401 - h / 2, w - 2, h - 2,
+      // Keep the same roof from appearing twice across the join.
+      const shift = stations && far ? (i ? 200 : -200) : 0
+      c.drawImage(stage.renderer.domElement, 641 + shift - w / 2, 401 - h / 2, w - 2, h - 2,
         (i % row) * w + 1, Math.floor(i / row) * h + 1, w - 2, h - 2)
     }
     stage.renderer.domElement.replaceWith(sheet)
   } else if (!far) {
     const pen = p.pens.find(q => q.id === (view.endsWith('-rail') ? 9 : 2))!
-    const gap = penEntities(pen, 'none', true).find(e => e.asset === 'prop.repair')!
+    const gap = brokenRun(damagedSide(pen), false).find(e => e.asset === 'prop.repair')!
     shoot(gap.at, 2.4)
   } else shoot()
   return { calls, triangles }

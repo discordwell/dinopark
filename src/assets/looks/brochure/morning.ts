@@ -39,6 +39,18 @@ export function repairPieces(
   ]
 }
 
+/** One camera-side tear and the tracks leading to it. Move the east
+ * cut towards the dry south end, clear of the pools in the north. */
+export function brokenRun(run: EntityView, mending: boolean): EntityView[] {
+  const parts = repairPieces(run, Math.sin(run.facing) > 0.99 ? 1 : undefined, mending)
+  const tear = parts.find(p => p.asset === 'prop.repair')!
+  // Seat the soil above the 0.285 m flower heads in a day exhibit.
+  return [
+    ...parts,
+    { ...tear, asset: 'prop.trample', key: run.key + ':tracks', variant: 0, at: local(tear, 0, 0.25, -16) },
+  ]
+}
+
 /** On the ground beside the actual door. Keep one legible dedication
  * per name, including at the occupied room if people fell in the field. */
 export function wreathPieces(building: EntityView, fallen: readonly string[]): EntityView[] {
@@ -77,11 +89,13 @@ export function wreathPieces(building: EntityView, fallen: readonly string[]): E
 }
 
 /** One half-staff flag per occupied memorial, regardless of the number
- * of names. Use the camera-side verge of the two-cell building plot. */
+ * of names. Seat the socket on the right shoulder of the roof,
+ * clear of the names in every orientation. */
 export function memorialPieces(building: EntityView, fallen: readonly string[]): EntityView[] {
   const flowers = wreathPieces(building, fallen)
   if (!flowers.length) return []
   const { x, y, z } = building.at
+  const seat = building.asset === 'station.security' ? 3.36 : building.asset === 'building.lab' ? 3.9 : 3.64
   return [
     ...flowers,
     {
@@ -90,7 +104,7 @@ export function memorialPieces(building: EntityView, fallen: readonly string[]):
       asset: 'prop.half-mast',
       variant: 0,
       scale: 1,
-      at: { x: x + 17, y: y + 0.05, z: z + 17 },
+      at: { x: x + 13, y: y + seat * building.scale, z: z - 11 },
     },
   ]
 }

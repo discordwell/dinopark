@@ -11,14 +11,14 @@ export default define('prop.repair', (press, variant) => {
   const height = wall ? 4.38 : variant === 1 ? 3.78 : 2.9
 
   // A pair of prints across the scuffed bank, in the pen's own red earth.
-  m.disc('#964125', 0, 0.08, 0, 10.4, 6.1, 16, 0.12)
-  m.disc('#ee9b56', 0.28, 0.09, 0.38, 9.3, 5.56, 14, 0.15)
+  m.disc('#b35732', 0, 0.08, 0, 10.4, 6.1, 16, 0.12)
+  m.disc('#e1894b', 0.28, 0.09, 0.38, 9.3, 5.56, 14, 0.15)
   for (const s of [-1, 1]) {
-    m.at([1.45 * s, 0.1, s * 2.24], s * 0.2, () => {
-      m.disc('#91472b', 0, 0, 0, 1.12, 1.46, 8, 0.16)
+    m.at([-1.58 * s, 0.14, s * 2.24], s * 0.2, () => {
+      m.disc('#6f3526', 0, 0, 0, 1.12, 1.46, 8, 0.16)
       for (const i of [-1, 0, 1])
         m.tri(
-          '#91472b',
+          '#6f3526',
           [i * 0.66 - 0.47, 0.01, 0.28],
           [i * 0.66 + 0.47, 0.01, 0.28],
           [i * 1.58, 0.01, i ? 2.03 : 2.6],

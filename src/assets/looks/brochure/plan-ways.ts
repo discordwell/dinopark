@@ -6,7 +6,7 @@ import { lookStock } from './press.ts'
 // day cuts use world space throughout, with no local draw hooks.
 const ways = new Set([
   'ground.path', 'ground.service-road', 'ground.water', 'ground.ridge',
-  'ground.forest', 'fence.service', 'prop.repair',
+  'ground.forest', 'fence.service', 'prop.repair', 'prop.trample',
 ])
 
 /** Wide plan only. After sync and shadowPass, on the identity still
