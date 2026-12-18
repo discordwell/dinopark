@@ -7,7 +7,7 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
-import { MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { HANDS, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
@@ -104,6 +104,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const plan = scenery.plan
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   const overWorld = createHeldOverWorld()
+  // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
+  const heldY = new Map<string, number>()
+  const eased = (e: EntityView, seconds: number): EntityView => {
+    const was = heldY.get(e.key)
+    const y = was === undefined ? e.at.y : was + (e.at.y - was) * (1 - Math.exp((-3 * seconds) / HANDS.seconds))
+    heldY.set(e.key, y)
+    return y === e.at.y ? e : { ...e, at: { ...e.at, y } }
+  }
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
@@ -172,7 +180,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inWorld: EntityView[] = []
       for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       moving.sync(inWorld, frameSeconds)
-      held.sync(inEye)
+      held.sync(inEye.map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far

@@ -486,6 +486,15 @@ export const DECK_LAMPS = {
   value: 1,
 } as const
 
+/**
+ * Round eight, "the rifle and flare fill the lower third of the view on the long walk": the hands, the
+ * rifle and the flare hang `drop` metres lower (camera space) while nothing is near, so the frame is
+ * the park; they come up when an animal pays you attention or one that could hurt you is within
+ * `nearMetres`, when you fire, throw, hold E or the headline comes. They move there over about
+ * `seconds` (the screen eases them).
+ */
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35 } as const
+
 /** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
 export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
 

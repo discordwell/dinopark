@@ -6,13 +6,14 @@ import { describe, expect } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { ActorId, SiteCell } from '../../contract/ids.ts'
+import type { Actor, ActorAttention } from '../../contract/breach.ts'
 import type { CellKind } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -288,6 +289,20 @@ describe('the truce on screen', () => {
     const armed = breachView(withBreach({ armed: true }), [])
     expect(keyed(armed, 'held:rifle')).toBeDefined()
     expect(armed.hud).toMatchObject({ roundsMax: AMMO.stationRounds, crosshair: true })
+  })
+
+  // Round eight, found playing both seed-2 parks in round seven: the rifle and flare filled the lower
+  // third of the frame on the long walk, and the map was the only guide.
+  test('round eight: the hands hang low while nothing is near, and come up for an animal near, a warning or a shot', () => {
+    const y = (v: ReturnType<typeof breachView>) => keyed(v, 'held:rifle')?.at.y
+    const p = act.breach.player.at
+    const hunter: Actor = { id: 0 as ActorId, kind: 'velociraptor', at: { x: p.x + HANDS.nearMetres * 3, z: p.z }, facing: 0, mode: 'feeding', timer: 0, rounds: 1, pack: null, pen: null, cause: null }
+    const ignoring: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
+    const calm = { armed: true, actors: [hunter], attention: [ignoring] }
+    expect(y(breachView(withBreach(calm), []))).toBeCloseTo(-HANDS.drop)
+    expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
   })
 
   test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {

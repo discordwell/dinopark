@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, HANDS, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -1013,18 +1013,19 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
 }
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
-function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }): EntityView[] {
+function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, lowered = false): EntityView[] {
+  const at = v3(0, lowered ? -HANDS.drop : 0, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
   const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
   const throwing = flare.thrownAgo !== null ? { clip: 'throw' as ClipName, clipTime: flare.thrownAgo } : null
   const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (throwing ?? fire ?? gait)
-  const out = [entity('held:hands', 'fp.hands', v3(0, 0, 0), hands)]
-  if (rifle) out.push(entity('held:rifle', 'fp.rifle', v3(0, 0, 0), fire ?? gait))
+  const out = [entity('held:hands', 'fp.hands', at, hands)]
+  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, fire ?? gait))
   // The flare rides in the left hand while one is carried, and leaves it in the throw.
-  if (throwing) out.push(entity('held:flare', 'fp.flare', v3(0, 0, 0), throwing))
-  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', v3(0, 0, 0), { clip: 'idle', clipTime: gait.clipTime }))
+  if (throwing) out.push(entity('held:flare', 'fp.flare', at, throwing))
+  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
   return out
 }
 
@@ -1253,7 +1254,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: 0 }))
-  } else entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }))
+  } else {
+    // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
+    const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
+    const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, !ready))
+  }
 
   // R79: a station is staffed (lit panes, a figure inside, its post and its ammunition locker outside) while
   // someone waits there with a rifle to give, else empty (shutters, a bench, a dim bar over the door).
