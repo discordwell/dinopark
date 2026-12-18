@@ -303,6 +303,16 @@ if (mode === 'port') {
       tour: median(rows.tour), gapS: median(rows.gapS), jobs: median(rows.jobs), rounds: median(rows.rounds), skilled: pl(per.skilled), first: pl(per.first),
     }))
   }
+} else if (mode === 'show') {
+  // One night's first attempt, line by line: show <builder> <game seed> <night seed> [first|skilled]
+  const [builder, gs, ns, who] = argv.slice(1, 5) as [PlayerName, string, string, 'first' | 'skilled' | undefined]
+  const S = await sim(new URL('file:///nowhere/'))
+  const cut = cutOf(builder in PARK_OF ? PARK_OF[builder as keyof typeof PARK_OF]() : playGame(Number(gs), builder).park)
+  const site = siteOf(cut)
+  const b = bandOf(site, Number(ns))
+  const E = S.evening(simNightOf(S, S.load(fileOf(builder, cut) as object), site, b, Number(ns)), S.PLAYERS[who ?? 'first'], Number(ns))
+  console.log(`served ${b.served} own ${b.own} tour ${b.tourM} k ${b.k}/${b.jobs.length} rounds ${b.rounds} racks ${[...b.racks].map(([n, v]) => `${n}:${v}`).join(' ')} men ${b.men} packs ${b.packs.map((p) => `${p.kind[0]}${p.size}@${p.node}${site.lit.has(p.node) ? 'L' : ''}${p.held ? 'h' : ''}`).join(' ')}`)
+  for (const e of (E.first as unknown as { events: { t: number; text: string }[] }).events) if (e.text) console.log(`${(e.t / 60).toFixed(1).padStart(5)} ${e.text}`)
 } else if (mode === 'sum') {
   // The targets of the core's round six on the JSON lines `cost` printed (files named after --set or plain):
   // (a) careful < optimiser < follower in median and on 4 seeds in 5 paired by seed; (b) the first-timer's
