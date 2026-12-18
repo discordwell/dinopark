@@ -130,7 +130,8 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
           if(lamps[i].w<0.)red+=a;else light+=a;
         }
         vec3 gold=abs(lid)>1.5?vec3(1.,.58,.13):vec3(.66,.94,.82);
-        iris=mix(mix(gold,vec3(1.,.94,.62),min(.65,light*.15)),vec3(1.,.13,.035),min(.94,.4*red));
+        // lane/actors round two: a flare's red light reddens a look, but a warning keeps its amber (EYES.markedRedMax).
+        iris=mix(mix(gold,vec3(1.,.94,.62),min(.65,light*.15)),vec3(1.,.13,.035),min(abs(lid)>1.5?${EYES.markedRedMax.toFixed(3)}:.94,.4*red));
       }`,
     fragmentShader: `
       varying vec3 iris;

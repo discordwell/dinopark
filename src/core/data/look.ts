@@ -629,6 +629,11 @@ export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.
  */
 export const EYES = {
   facingDegrees: 70,
+  /**
+   * Lane/actors round two (the coordinator: a flare's light turned the dilophosaurus' amber warning into a
+   * hunter's red): a warning pair takes at most this share of the red of signal light (a look takes .94).
+   */
+  markedRedMax: 0.3,
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
   nearPixels: 2,
   nearMetres: 12,
