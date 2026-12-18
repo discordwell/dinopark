@@ -15,7 +15,7 @@ import { COMPANION, HOLDS } from '../../data/breach.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
-import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
+import { distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
@@ -585,14 +585,17 @@ function stepLarge(t: Tick, a: Actor): Actor {
   if (flare && a.mode !== 'rest') return { ...walkTo(t, a, flare.at, speedOf(a.kind)), mode: 'lured' }
   if (a.mode === 'lured') return { ...a, mode: 'home' }
 
+  if (a.mode !== 'wander' && a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
   const inTerritory = t.playerCell !== null && territoryOf(t.level, a).has(t.playerCell)
   const cells = distance(a.at, t.player.at) / t.level.cellWorldMetres
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
       const att = attentionOf(t, a)
-      // R81: you on its ground, it stands and faces you, warning, until you go or it turns.
-      if (att.state === 'warning' && att.by === 'ground' && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
+      // R81: you on its ground, it faces you, warning, until you go or it turns; R59: a large hunter whose
+      // sight clock runs stops and faces you. R126 (e): first it steps toward you and plants.
+      if (!t.safe && ((att.state === 'warning' && att.by === 'ground') || (role.kind === 'large' && att.state === 'ignoring' && att.noticed > EPSILON))) return plantToward(t, a)
+      if (a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
       // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it,
       // and (R81) only once its warning is done. The coordinator's ruling of 2026-12-17 13:15Z: warned
       // by the companion, it shadows you as the rest do; its stamp takes `LARGE.stampSeconds`.
@@ -605,8 +608,6 @@ function stepLarge(t: Tick, a: Actor): Actor {
       }
       // R55: warned, it shadows you through its ground.
       if (att.state === 'warning' && !t.safe && inTerritory) return shadow(t, a, LARGE.wanderSpeed)
-      // R59: a large hunter whose sight clock runs stops and faces you.
-      if (att.state === 'ignoring' && att.noticed > EPSILON && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
       if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return wander(t, a, territoryOf(t.level, a))
       // R54, R81: it attacks only once hostile, which comes only after its warning.
       if (att.state !== 'hostile') return wander(t, a, territoryOf(t.level, a))
@@ -900,6 +901,23 @@ function yawTo(a: Vec2, b: Vec2): number {
 function ahead(t: Tick, at: Vec2, facing: number, speed: number): Vec2 {
   const step = speed * TICK_SECONDS
   return moveCircle(levelColliders(t.level), at, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
+}
+
+/** R126 (e): a step or two toward you at LARGE.plantSpeed, LARGE.plantMetres in all, then planted, facing you. */
+function plantToward(t: Tick, a: Actor): Actor {
+  const done = a.planted ?? 0
+  const left = Math.min(LARGE.plantMetres - done, distance(a.at, t.player.at) - REACH.largeMetres - 0.5)
+  const facing = yawTo(a.at, t.player.at)
+  if (left <= EPSILON) return { ...a, facing, planted: LARGE.plantMetres }
+  const step = Math.min(left, LARGE.plantSpeed * TICK_SECONDS)
+  const at = moveCircle(levelColliders(t.level), a.at, scale(forward(facing), step), t.level.geometry.agentRadius).position
+  const moved = distance(a.at, at)
+  return { ...a, at, facing, planted: moved < step / 2 ? LARGE.plantMetres : done + step }
+}
+
+function withoutPlanted(a: Actor): Actor {
+  const { planted: _, ...rest } = a
+  return rest
 }
 
 function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {

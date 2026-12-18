@@ -21,6 +21,7 @@ import { heldHome, spawnActors, startHeadline } from './spawn.ts'
 import { HOSTILE } from '../../../testing/attention.ts'
 import { corridorWithAnimal } from '../../../testing/levels.ts'
 import { IGNORING, stepAnimals } from './step.ts'
+import { distance } from '../../geom/vec2.ts'
 import { SPECIES, SPECIES_IDS } from '../../data/species.ts'
 import { FENCES } from '../../data/parts.ts'
 import { TRUCE } from '../../data/animals.ts'
@@ -368,6 +369,25 @@ describe('large animals (r70, r71)', () => {
     const r = run(lvl, { actors: spawnActors(lvl), player: at(corridorPoint(11, 10).x, corridorPoint(11, 10).z) }, 10 * TICK_HZ)
     expect(r.events).toEqual([])
     expect(r.hits).toEqual([])
+  })
+
+  it('R126 (e): one that warns you off its ground first steps LARGE.plantMetres toward you, plants facing you, and is seen to', () => {
+    const lvl = withAnimal('triceratops', 'loose')
+    const p = at(penMiddle.x, penMiddle.z - (TRUCE.blunderMetres - 0.5))
+    const warnTicks = Math.floor(TRUCE.warnBeforeAttackSeconds * TICK_HZ) - 1
+    const r = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: p }, warnTicks)
+    expect(r.results.every((x) => x.attention[0]?.state === 'warning')).toBe(true)
+    const tri = r.actors[0]!
+    expect(tri.planted).toBe(LARGE.plantMetres)
+    expect(distance(penMiddle, tri.at)).toBeCloseTo(LARGE.plantMetres, 1)
+    expect(distance(tri.at, p.at)).toBeCloseTo(TRUCE.blunderMetres - 0.5 - LARGE.plantMetres, 1)
+    // Planted: it moves no more while it warns.
+    const at2 = r.results[Math.ceil((LARGE.plantMetres / LARGE.plantSpeed) * TICK_HZ) + 2]?.actors[0]?.at
+    expect(at2).toEqual(tri.at)
+    expect(r.hits).toEqual([])
+    // Leave its ground and it lets you go, and the plant goes with the warning.
+    const away = run(lvl, { actors: r.actors, attention: r.results.at(-1)!.attention, player: at(corridorPoint(11, 10).x, corridorPoint(11, 10).z) }, 2)
+    expect(away.actors[0]?.planted).toBeUndefined()
   })
 
   it('table 3.5: the stegosaurus swings at you within 1 cell and never chases', () => {

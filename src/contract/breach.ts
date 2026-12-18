@@ -106,6 +106,12 @@ export interface Actor {
    * (FODDER.showSeconds); its pack may leap from anywhere once one has stood that long. Absent: 0.
    */
   readonly shown?: number
+  /**
+   * R126 (e) (round ten): a large animal that has noticed you (its sight clock running, or warning you
+   * off its ground) takes a step or two toward you and plants: the metres it has stepped so far, up to
+   * LARGE.plantMetres; at that it stands planted, facing you. Absent: not noticing you.
+   */
+  readonly planted?: number
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'

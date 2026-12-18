@@ -74,6 +74,12 @@ export const LARGE = {
   stampSeconds: 1.2,
   /** [contract J] A wandering animal picks a new cell of its territory this often. */
   wanderLegSeconds: 12,
+  /**
+   * R126 (e) (round ten, "what breaks a quiet stretch is seen"): a large animal that has noticed you
+   * steps `plantMetres` toward you at `plantSpeed`, then plants (Actor.planted).
+   */
+  plantMetres: 2,
+  plantSpeed: 2.5,
 } as const
 
 /** r71, table 3.5: the gallimimus flock. [contract J] It runs when you come this many cells close. */
