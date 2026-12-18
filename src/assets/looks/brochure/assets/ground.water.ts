@@ -33,7 +33,9 @@ export default define('ground.water', (press, variant) => {
         Array.from({ length: 14 }, (_, i): V => {
           const t = (i * PI) / 26
           const r =
-            12 + side * (reach - d) + Math.sin(2 * t) ** 2 * (side < 0 ? 1.01 : .67 * Math.sin(3 * t + phase + turn))
+            12 +
+            side * (reach - d) +
+            Math.sin(2 * t) ** 2 * (side < 0 ? 1.01 : 0.67 * Math.sin(3 * t + phase + turn))
           return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
         })
       const middle = curve(0, 0)
@@ -45,10 +47,10 @@ export default define('ground.water', (press, variant) => {
   } else {
     // Each quadrant runs from north to east. Taper the mouth of a
     // spring into a half ellipse. Leave small sandy spurs at forks.
-    const radius = (i: number) => reach - .51 + 1.72 * Math.sin(phase + (i % 4) * 1.57 + 1)
+    const radius = (i: number) => reach - 0.51 + 1.72 * Math.sin(phase + (i % 4) * 1.57 + 1)
     for (let i = 0; i < 4; i++) {
       const n = mask & (1 << i),
-        e = mask & (1 << (i + 1) % 4)
+        e = mask & (1 << ((i + 1) % 4))
       m.at([0, 0, 0], (-i * PI) / 2, () => {
         const pool = beach((d) =>
           Array.from({ length: 7 }, (_, j): V => {

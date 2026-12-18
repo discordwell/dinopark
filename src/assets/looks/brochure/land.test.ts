@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import type { EntityView } from '../../../contract/view.ts'
 import { getAsset } from '../../registry.ts'
-import { coastPiece, landForms, meadowPieces, rockContacts, scrubPieces, survey } from './land.ts'
+import { coastPiece, landForms, landmarkPieces, meadowPieces, rockContacts, scrubPieces, survey } from './land.ts'
 import { apron, groundFields, soil } from './fields.ts'
 import { lookStock } from './press.ts'
 import { tile } from './ink.ts'
@@ -160,16 +160,16 @@ it('prints discrete ground kinds at half cells, independent of order, and uses t
     piece('ground.water', 180, 12),
   ]
   const field = groundFields(12, 8, plots)
-  const {data, width}=field
-  const sample = (x:number) => data[4*(apron+x/12+width*(apron+1))+3]!
-  expect([12,36,60,108,180].map(sample)).toEqual([soil.scrub,soil.scrub,soil.scrub,soil.ochre,soil.shell])
-  const swapped=groundFields(12,8,[piece('ground.pen',108,12),...plots.reverse(),plots[0]!])
-  expect(data.every((v,i)=>swapped.data[i]===v)).toBe(true)
-  expect(new Set(data.filter((_,i)=>i%4===3))).toEqual(new Set(Object.values(soil)))
-  const night=lookStock('breach')
+  const { data, width } = field
+  const sample = (x: number) => data[4 * (apron + x / 12 + width * (apron + 1)) + 3]!
+  expect([12, 36, 60, 108, 180].map(sample)).toEqual([soil.scrub, soil.scrub, soil.scrub, soil.ochre, soil.shell])
+  const swapped = groundFields(12, 8, [piece('ground.pen', 108, 12), ...plots.reverse(), plots[0]!])
+  expect(data.every((v, i) => swapped.data[i] === v)).toBe(true)
+  expect(new Set(data.filter((_, i) => i % 4 === 3))).toEqual(new Set(Object.values(soil)))
+  const night = lookStock('breach')
   night.setGround(field)
-  const pixels=night.maps.lawn.image.data
-  for (const x of [12,36,60,108,180]) expect(pixels[4*(128+x/12)+3]).toBe(sample(x))
+  const pixels = night.maps.lawn.image.data
+  for (const x of [12, 36, 60, 108, 180]) expect(pixels[4 * (128 + x / 12) + 3]).toBe(sample(x))
 })
 
 it('packs two headlands across the first corner without losing the gate or survey', () => {
@@ -212,7 +212,7 @@ it('restores the same inland scrub after construction and keeps rotated clumps w
   }
 })
 
-it('uses the illustrated canopies outside pens and leaves retained paddock trees alone', () => {
+it('uses the tiered canopies outside pens and leaves retained paddock trees alone', () => {
   const trees = [0, 1, 2].map((i) => piece('plant.sea-almond', 12 + 24 * i, 12, i))
   const pen = { ...piece('ground.pen', 36, 12), length: 24 }
   const retained = { ...trees[0]!, key: 'terrain:0:tree:1' }
@@ -225,7 +225,7 @@ it('uses the illustrated canopies outside pens and leaves retained paddock trees
     expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z)).toBeLessThanOrEqual(4.25)
     expect(b.max.y).toBeLessThanOrEqual(7.5)
     expect(g.userData.casts / 3).toBeLessThanOrEqual(26)
-    expect(p.count / 3).toBeLessThanOrEqual(482)
+    expect(p.count / 3).toBeLessThanOrEqual(70)
     if (process.env.LOOK_COSTS) console.log('Day tree', v, p.count / 3, g.userData.casts / 3)
     a.dispose()
   }
@@ -284,4 +284,61 @@ it('joins every ridge and cutting profile within the same stencil and tile', () 
   expect(count).toBeLessThanOrEqual(216)
   expect(shadow).toBeLessThanOrEqual(20)
   if (process.env.LOOK_COSTS) console.log('Day ridge', count, shadow)
+})
+
+it('keeps the three landmark footprints off the survey and bridge as the river seed changes', () => {
+  const head = [piece('ground.ridge', 12, 12), piece('ground.ridge', 708, 228)]
+  const water = [piece('ground.water', 12, 36), piece('ground.water', 36, 36)]
+  const places = (gate: number, pieces: EntityView[]) => {
+    const v = coastPiece(30, 20, gate, pieces).variant!
+    expect(Number.isSafeInteger(v)).toBe(true)
+    expect(rockContacts(v)).toEqual(rockContacts(coastPiece(30, 20, gate, head).variant!))
+    const out = landmarkPieces(v)
+    expect(out.map((p) => p.kind)).toEqual(['almond', 'arch', 'falls'])
+    for (const p of out) {
+      expect(Math.max(Math.abs(p.x) - 360, Math.abs(p.z) - 240)).toBeGreaterThan(33)
+      if (gate >= 0 && p.z > 240) expect(Math.abs(p.x - 24 * (gate + 1) + 360)).toBeGreaterThan(33 + 18 + 11)
+    }
+    return out
+  }
+  for (const gate of [-1, 0, 10, 14, 28]) {
+    const a = places(gate, [...water, ...head])
+    expect(places(gate, [...head, ...water.toReversed(), piece('ground.forest', 36, 12)])).toEqual(a)
+    expect(places(gate, [...head, water[0]!])).not.toEqual(a)
+  }
+})
+
+it('grows small trees only inside standing groves and restores the same gaps on a rebuild', () => {
+  const floor = { ...piece('ground.forest', 12, 12), key: 'terrain:0' }
+  const stem = { ...piece('plant.sea-almond', 10, 14), key: 'terrain:0:tree:0', facing: 0.57 }
+  const known = landForms([floor, stem])
+  expect(known.length).toBeGreaterThan(2)
+  expect(landForms(known)).toEqual(known)
+  for (const e of known.slice(2)) {
+    expect(e.scale).toBeGreaterThan(0.6)
+    expect(e.scale).toBeLessThanOrEqual(1)
+    expect(Math.max(Math.abs(e.at.x - 12), Math.abs(e.at.z - 12)) + 4.25 * e.scale).toBeLessThanOrEqual(12)
+  }
+  expect(landForms([stem])).toEqual([stem])
+})
+
+it('keeps the understorey low and each planted tier within the same box in both forms', () => {
+  for (const night of [true, false]) {
+    for (const [name, variants, limit] of [
+      ['plant.heliconia', [0, 1, 2], 1],
+      ['plant.rosette', [0, 1, 2, 3], 0.81],
+      ['plant.meadow', [4, 5], 1],
+      ['plant.sea-almond', [3, 4, 5], 7.5],
+      ['ground.forest', [0, 15], 0.01],
+    ] as const)
+      for (const variant of variants) {
+        const { a } = source(name, variant, night)
+        const b = new Box3().setFromObject(a.root, true)
+        expect(b.max.y).toBeLessThanOrEqual(limit)
+        if (process.env.LOOK_COSTS)
+          console.log(name, night, variant, b.max.x - b.min.x, b.max.y, b.max.z - b.min.z)
+        if (name === 'plant.sea-almond') expect(b.max.y * 0.62).toBeGreaterThan(2.5)
+        a.dispose()
+      }
+  }
 })

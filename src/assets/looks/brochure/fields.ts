@@ -11,34 +11,36 @@ export const soil = { meadow: 0, seed: 1, scrub: 2, shell: 3, ochre: 4 }
 // stamp without averaging two neighbouring soil colours together.
 function stamps() {
   const pixels = new Uint8Array(n * n * 4).fill(128)
+  for (let i = 3; i < pixels.length; i += 4) pixels[i] = soil.shell
   if (typeof document === 'undefined') return pixels
   const c = document.createElement('canvas')
   c.width = c.height = n
   const pen = c.getContext('2d')!
   const cuts = [
-    ['M-10 2L-6 0L0 0L-5 -8L2 -4L3 -12L6 -3L11 -5L6 2L1 4Z','M0 0L3 -12L4 -1L11 -5L5 2Z'],
-    ['M-14 2L-4 -3L2 0L-3 -11L3 -9L6 -2L14 -3L10 3L3 5Z','M-12 1L-4 -3L2 0L-3 -11L4 -3L3 2L14 -3L7 3Z'],
-    ['M-10 1L-6 -3L1 -5L7 -2L8 1L3 4L-4 4ZM11 5L15 4L14 7Z','M-9 1L-4 -3L2 -4L5 -1L1 2ZM11 4L15 3L14 5Z'],
+    ['M-10 2L-6 0L0 0L-5 -8L2 -4L3 -12L6 -3L11 -5L6 2L1 4Z', 'M0 0L3 -12L4 -1L11 -5L5 2Z'],
+    ['M-14 2L-4 -3L2 0L-3 -11L3 -9L6 -2L14 -3L10 3L3 5Z', 'M-12 1L-4 -3L2 0L-3 -11L4 -3L3 2L14 -3L7 3Z'],
+    ['M-10 1L-6 -3L1 -5L7 -2L8 1L3 4L-4 4ZM11 5L15 4L14 7Z', 'M-9 1L-4 -3L2 -4L5 -1L1 2ZM11 4L15 3L14 5Z'],
   ]
   for (const [k, paths] of cuts.entries()) {
     const r = random(212)
-    pen.fillStyle='#808080'
-    pen.fillRect(0,0,n,n)
-    for(let j=0;j<4;j++) for(let i=0;i<4;i++){
-      pen.save()
-      pen.translate(64*i+18+28*r(),64*j+15+31*r())
-      const s = .57+.53*r()
-      pen.scale(r()>.5?s:-s,s)
-      pen.rotate(.91*(r()-.5))
-      for (let h=0;h<2;h++) {
-        pen.fillStyle=h?'#eeeeee':'#222222'
-        const dash=h?'M-10 0L2 -3L9 0L-1 1Z':'M-9 0L7 -1L4 2L-2 3Z'
-        pen.fill(new Path2D((i+j*3)%3===1?dash:paths[h]!))
+    pen.fillStyle = '#808080'
+    pen.fillRect(0, 0, n, n)
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 4; i++) {
+        pen.save()
+        pen.translate(64 * i + 18 + 28 * r(), 64 * j + 15 + 31 * r())
+        const s = 0.57 + 0.53 * r()
+        pen.scale(r() > 0.5 ? s : -s, s)
+        pen.rotate(0.91 * (r() - 0.5))
+        for (let h = 0; h < 2; h++) {
+          pen.fillStyle = h ? '#eeeeee' : '#222222'
+          const dash = h ? 'M-10 0L2 -3L9 0L-1 1Z' : 'M-9 0L7 -1L4 2L-2 3Z'
+          pen.fill(new Path2D((i + j * 3) % 3 === 1 ? dash : paths[h]!))
+        }
+        pen.restore()
       }
-      pen.restore()
-    }
-    const channel=pen.getImageData(0,0,n,n).data
-    for(let i=0;i<pixels.length;i+=4) pixels[i+k]=channel[i]!
+    const channel = pen.getImageData(0, 0, n, n).data
+    for (let i = 0; i < pixels.length; i += 4) pixels[i + k] = channel[i]!
   }
   return pixels
 }
@@ -47,34 +49,40 @@ const marks = stamps()
 // A material index at each half-cell corner. Paint the strongest territory
 // first by distance, independently of entity order. No influence value gets
 // printed. Twelve spare nodes on each side continue the tiles onto the beach.
-export function groundFields(width:number, depth:number, entities:readonly EntityView[]) {
-  const w=24*width, d=24*depth
-  const data=marks.slice()
-  const priority = new Uint8Array(n*n)
-  for(let j=0;j<n;j++) for(let i=0;i<n;i++){
-    const x=i-apron,z=j-apron
-    const bank=Math.min(x,z,width*2-x,depth*2-z)
-    const rain=Math.sin(.29*x+.42*z)+.67*Math.cos(.49*x-.28*z)+.36*Math.sin(.67*z+.83*x)
-    const heat=Math.cos(.46*x-.24*z)+.78*Math.sin(.31*z+.25*x)+.26*Math.sin(.82*z)
-    const tide=.56+.69*Math.sin(.48*x+.31*z)+.74*Math.cos(.34*x-.59*z)
-    const green=rain>.42?soil.seed:heat<-.55?soil.scrub:soil.meadow
-    const kind=bank<Math.min(1.3,2.4*tide)-1?soil.shell:green
-    data[(i+n*j)*4+3]=kind
-  }
-  for(const {asset,at} of entities) {
-    const rank=asset==='ground.forest'?3:asset==='ground.water'?2:asset==='ground.ridge'?1:0
-    if(!rank) continue
-    const i=Math.round(at.x/12)+apron,j=Math.round(at.z/12)+apron
-    for(let u=-3;u<=3;u++) for(let v=-3;v<=3;v++){
-      const k=i+u+n*(j+v)
-      const reach=rank===3?2.6:rank===2?1.93:1.64
-      const edge=.43*Math.sin(.76*(i+u)+1.29*(j+v))
-      if(priority[k]!>=rank || u*u+v*v>(reach+edge)**2) continue
-      priority[k]=rank
-      data[k*4+3]=rank===3?soil.scrub:rank===2?soil.shell:soil.ochre
+export function groundFields(width: number, depth: number, entities: readonly EntityView[]) {
+  const w = 24 * width,
+    d = 24 * depth
+  const data = marks.slice()
+  const priority = new Uint8Array(n * n)
+  for (let j = 0; j <= 2 * (depth + apron); j++)
+    for (let i = 0; i <= 2 * (width + apron); i++) {
+      const x = i - apron,
+        z = j - apron
+      const bank = Math.min(x, z, width * 2 - x, depth * 2 - z)
+      const rain =
+        Math.sin(0.29 * x + 0.42 * z) + 0.67 * Math.cos(0.49 * x - 0.28 * z) + 0.36 * Math.sin(0.67 * z + 0.83 * x)
+      const heat = Math.cos(0.46 * x - 0.24 * z) + 0.78 * Math.sin(0.31 * z + 0.25 * x) + 0.26 * Math.sin(0.82 * z)
+      const tide = 0.56 + 0.69 * Math.sin(0.48 * x + 0.31 * z) + 0.74 * Math.cos(0.34 * x - 0.59 * z)
+      const green = rain > 0.42 ? soil.seed : heat < -0.55 ? soil.scrub : soil.meadow
+      const kind = bank < Math.min(1.35, 3.4 * tide) - 2.4 ? soil.shell : green
+      data[(i + n * j) * 4 + 3] = kind
     }
+  for (const { asset, at } of entities) {
+    const rank = asset === 'ground.forest' ? 3 : asset === 'ground.water' ? 2 : asset === 'ground.ridge' ? 1 : 0
+    if (!rank) continue
+    const i = Math.round(at.x / 12) + apron,
+      j = Math.round(at.z / 12) + apron
+    for (let u = -3; u <= 3; u++)
+      for (let v = -3; v <= 3; v++) {
+        const k = i + u + n * (j + v)
+        const reach = rank === 3 ? 2.47 : rank === 2 ? 1.72 : 1.82
+        const edge = 0.34 * Math.sin(0.76 * (i + u) + 1.29 * (j + v))
+        if (priority[k]! >= rank || u * u + v * v > (reach + edge) ** 2) continue
+        priority[k] = rank
+        data[k * 4 + 3] = rank === 3 ? soil.scrub : rank === 2 ? soil.shell : soil.ochre
+      }
   }
-  return {data,width:n,height:n,w,d}
+  return { data, width: n, height: n, w, d }
 }
 
 // Compare the four corners by coverage, gathering equal colours together.
@@ -92,7 +100,9 @@ export const fieldsGLSL = `
     return floor(texelFetch(lawn,p,0).a*255.+.5);
   }
   vec3 ground(vec2 p) {
-    vec2 q=p/12.;
+    // Shallow bends break long straight boundaries, retaining the same
+    // cut and the same unfaded colour on either side at every distance.
+    vec2 q=(p+1.58*sin(p.yx*.21+.065*p.xy)+.73*sin(p.xy*.38-.29*p.yx))/12.;
     ivec2 cell=ivec2(floor(q));
     vec2 f=fract(q);
     vec4 plots=vec4(plot(cell),plot(cell+ivec2(1,0)),plot(cell+ivec2(0,1)),plot(cell+1));
@@ -113,7 +123,7 @@ export const fieldsGLSL = `
       vec2 t=floor(uv);
       float tile=fract(.351*t.x+.723*t.y+.173*t.x*t.y)-.5;
       float rim=best<.556?.056:best<.60?-.028:0.;
-      return c+vec3(.21,.17,.135)*stamp+tile*.043+rim*vec3(1.,.93,.51);
+      return c+vec3(.27,.21,.165)*stamp+tile*.043+rim*vec3(1.,.93,.51);
     #endif
   }
 `

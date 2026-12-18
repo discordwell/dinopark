@@ -12,14 +12,14 @@ export default define('plant.sea-almond', (press, variant) => {
   // A tiered canopy, a tall spire and the low, copper flush of new leaves.
   const h = [4.78, 4.25, 4.16][form]!
   if (variant >= 3 && variant <= 5) {
-    broadleaf(m,form)
+    broadleaf(m, form)
     m.shadowShape((c) => {
       c.post(colors[0]!, 0, h / 2, 0, 0.33, h, 0.16, 4)
-      c.disc(colors[0]!, 0, h + 0.5, 0, form===1?2.41:3.48,form===1?2.27:3,10,.09)
+      c.disc(colors[0]!, 0, h + 0.5, 0, form === 1 ? 2.41 : 3.48, form === 1 ? 2.27 : 3, 10, 0.09)
     })
     return instance(m.finish())
   }
-  m.post('#8a4530', 0,h/2,0,.39,h,.18,6)
+  m.post('#8a4530', 0, h / 2, 0, 0.39, h, 0.18, 6)
   for (let i = 0; i < 6; i++) {
     const [a, b] = arc(i, 5)
     const top = i === 5

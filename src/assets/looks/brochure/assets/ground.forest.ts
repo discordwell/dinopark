@@ -16,8 +16,15 @@ export default define('ground.forest', (press, variant) => {
     }
   // Folded leaves in fans by day and windrows of fallen pairs after closing.
   if (m.night) m.surface = tile.leaflet
-  else for(const [x,z,w] of [[-6,3,1.9],[-4,4,1.2],[6,-5,2.2],[4,-6,1.6],[3,-4,1.1]] as const)
-    spray(m,x,0,z,w,.38+w*.23)
+  else
+    for (const [x, z, w] of [
+      [-6, 3, 1.9],
+      [-4, 4, 1.2],
+      [6, -5, 2.2],
+      [4, -6, 1.6],
+      [3, -4, 1.1],
+    ] as const)
+      spray(m, x, 0, z, w, 0.009)
 
   for (let j = 0; j < (m.night ? 49 : 12); j++) {
     const drift = m.night && j < 17

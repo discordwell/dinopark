@@ -20,8 +20,16 @@ function cutting(m: Cut, mask: number) {
       c.at([0, 0, 0], (-i * PI) / 2, () => {
         if (!(mask & (1 << i))) {
           if (!mask && !shadow) {
-            c.lathe((_,j)=>j?'#ffce7e':'#aa5743',[[0,2.12,1.92,8.4,-9],[1.58,1.61,1.45,8.4,-9],[2,.91,.87,8.2,-9]],5)
-            spray(c,6.8,0,-8.3,1.28,.81,5)
+            c.lathe(
+              (_, j) => (j ? '#ffce7e' : '#aa5743'),
+              [
+                [0, 2.12, 1.92, 8.4, -9],
+                [1.58, 1.61, 1.45, 8.4, -9],
+                [2, 0.91, 0.87, 8.2, -9],
+              ],
+              5,
+            )
+            spray(c, 6.8, 0, -8.3, 1.28, 0.81, 5)
           }
           return
         }
@@ -37,14 +45,15 @@ function cutting(m: Cut, mask: number) {
         for (const s of [-1, 1]) {
           const rows = courses.map(([u, y]) => row(u, y, s))
           if (!shadow) {
-            const colours = ['#914742','#d27a43','#ffd181','#85ba46']
+            const colours = ['#914742', '#d27a43', '#ffd181', '#85ba46']
             for (let j = 0; j < 4; j++) {
               c.surface = j === 3 ? tile.slope : tile.enamel
               const a = rows[j]!,
                 b = rows[j + 1]!
               for (let k = 0; k < 3; k++) c.quad(colours[j]!, a[k]!, a[k + 1]!, b[k + 1]!, b[k]!)
             }
-            if(mask!==15) spray(c,s*4.7,0,-7.26,1.24,.88,4)
+            c.surface = tile.enamel
+            if (mask !== 15) spray(c, s * 4.7, 0, -7.26, 1.24, 0.88, 4)
           }
           const rim = rows[4]!
           if (shadow) {
@@ -110,30 +119,45 @@ export function outcrop(m: Cut, variant: number) {
       m.surface = tile.enamel
       for (let j = 1; j < foot.length; j++) {
         const k = j - 1
-        const light = r() < .51
-        m.quad(light?'#994c3b':'#83403e',foot[k]!,foot[j]!,step[j]!,step[k]!)
-        m.tri(light?'#ce7140':'#ae5341',step[k]!,step[j]!,rock[j]!)
-        m.tri(light?'#ed9853':'#d57c4b',step[k]!,rock[j]!,rock[k]!)
+        const light = r() < 0.51
+        m.quad(light ? '#994c3b' : '#83403e', foot[k]!, foot[j]!, step[j]!, step[k]!)
+        m.tri(light ? '#ce7140' : '#ae5341', step[k]!, step[j]!, rock[j]!)
+        m.tri(
+          j % 2 ? (light ? '#ed9853' : '#d57c4b') : light ? '#d17a47' : '#b3613f',
+          step[k]!,
+          rock[j]!,
+          rock[k]!,
+        )
         m.quad('#ffda87', rock[k]!, rock[j]!, rim[j]!, rim[k]!)
         m.surface = tile.slope
         m.quad('#8db34a', rim[k]!, rim[j]!, top[j]!, top[k]!)
         m.surface = tile.enamel
       }
-      // Tuff chips and spiky purslane in the clefts. Share a ten
-      // triangle allowance per quadrant with the four extra join fans.
-      const p=foot[Math.floor(foot.length/2)]!
-      const [x,,z]=p
-      const w=Math.min(11.96-Math.max(Math.abs(x),Math.abs(z)),1.82)
-      if((side+form)%2) spray(m,x,0,z,w,.89,5)
+      // Tuff chips and spiky purslane in the clefts. Reserve the
+      // last triangles for the four extra join fans.
+      const p = foot[Math.floor(foot.length / 2)]!
+      const [x, , z] = p
+      const w = Math.min(11.96 - Math.max(Math.abs(x), Math.abs(z)), 1.82)
+      if ((side + form) % 2) spray(m, x, 0, z, w, 0.89, 5)
       else {
-        const crown:V=[x-.18*w,1.55*w,z+.1*w]
-        for(let i=0;i<5;i++) {
-          const point=(j:number,y:number):V=>[x+w*Math.sin((2*PI/5)*j)*(1-y*.26),y*w,z+w*Math.cos((2*PI/5)*j)*(1-y*.26)]
-          const a=point(i,0),b=point((i+1)%5,0)
-          const shelf:V=[(a[0]+crown[0])*.5,(a[1]+crown[1])*.5,(a[2]+crown[2])*.5]
-          m.tri('#9d4c3d',a,b,shelf)
-          m.tri('#ffb969',b,shelf,crown)
-        }
+        // Triangular column with a sloping cap.
+        m.lathe(
+          (_, j) => (j ? '#ffbe6a' : '#a4583d'),
+          [
+            [0, w, w, x, z],
+            [0.94 * w, 0.86 * w, 0.76 * w, x, z],
+            [1.21 * w, 0.47 * w, 0.54 * w, x - 0.13 * w, z],
+          ],
+          3,
+          false,
+        )
+        const c: V = [x - 0.13 * w, 1.21 * w, z]
+        const p = (i: number): V => [
+          c[0] + 0.47 * w * Math.sin((2 * PI * i) / 3),
+          c[1],
+          z + 0.54 * w * Math.cos((2 * PI * i) / 3),
+        ]
+        m.tri('#ffda87', p(0), p(1), p(2))
       }
     },
     form,

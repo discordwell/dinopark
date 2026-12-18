@@ -9,18 +9,25 @@ export default define('plant.meadow', (press, variant) => {
   const r = random(5993 + v * 1783)
   const colours = ['#ff6340', '#fffbea', '#ffcf1c', '#fff1a0']
   if (variant === 4 || variant === 5) {
-    const dune=variant===5
-    if(m.night) m.surface=tile.brush
-    const r=random(dune?4138:1243)
-    for(let i=0;i<7;i++){
-      const x=(i-3)*1.94 + r()-.5
-      const z=1.23*Math.sin(x*.51+variant)+1.44*(r()-.5)
-      const w=1.03+r()*.91
-      if(i%2) spray(m,x,0,z,w,.84)
-      else if(dune && i%4===0) m.lathe((_,j)=>j?'#ffdf94':'#c2895b',[
-        [0,w,.81*w,x,z],[.52,.91*w,.72*w,x,z],[.69,.61*w,.47*w,x-.3,z]
-      ],5)
-      else shrub(m,x,0,z,w,.88,dune?'#fffae0':m.night?'#eab672':'#ff7452')
+    const dune = variant === 5
+    if (m.night) m.surface = tile.brush
+    const r = random(dune ? 4138 : 1243)
+    for (let i = 0; i < 7; i++) {
+      const x = (i - 3) * 1.94 + r() - 0.5
+      const z = 1.23 * Math.sin(x * 0.51 + variant) + 1.44 * (r() - 0.5)
+      const w = 1.03 + r() * 0.91
+      if (i % 2) spray(m, x, 0, z, w, 0.84)
+      else if (dune && i % 4 === 0)
+        m.lathe(
+          (_, j) => (j ? '#ffdf94' : '#c2895b'),
+          [
+            [0, w, 0.81 * w, x, z],
+            [0.52, 0.91 * w, 0.72 * w, x, z],
+            [0.69, 0.61 * w, 0.47 * w, x - 0.3, z],
+          ],
+          5,
+        )
+      else shrub(m, x, 0, z, w, 0.88, dune ? '#fffae0' : m.night ? '#eab672' : '#ff7452')
     }
     return instance(m.finish(false))
   }
@@ -31,7 +38,7 @@ export default define('plant.meadow', (press, variant) => {
       const x = i * 2.8 - 3.7,
         z = i === 1 ? -0.81 : 0.51,
         s = i === 1 ? 1.26 : 0.72
-      if(!m.night) spray(m,x+.94,0,z+.83,1.26,.78,4)
+      if (!m.night) spray(m, x + 0.94, 0, z + 0.83, 1.26, 0.78, 4)
       m.lathe(
         (_, j) => ['#a47756', '#d59765', '#ffcb85'][j]!,
         [
@@ -45,7 +52,7 @@ export default define('plant.meadow', (press, variant) => {
     }
   }
   if (m.night) m.surface = tile.brush
-  for (let i = 0; i < (v === 3 ? (m.night?11:10) : m.night ? 28 : 15); i++) {
+  for (let i = 0; i < (v === 3 ? (m.night ? 11 : 10) : m.night ? 28 : 15); i++) {
     const x = (r() - 0.5) * 15.9
     const z = (r() - 0.5) * 4.1 + 1.37 * Math.sin(x * 0.53 + v)
     const w = 0.29 + 0.35 * r(),

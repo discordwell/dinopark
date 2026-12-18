@@ -35,21 +35,22 @@ export function lookStock(look: Look) {
 }
 
 function printShop(night: boolean) {
-  const site = night ? new T.Vector2() : new T.Vector2(720,480)
+  const site = night ? new T.Vector2() : new T.Vector2(720, 480)
   // Preserve the walked grass RGB (also sampled inside exhibits). Only
   // its spare alpha receives the same half-cell labels as the day scene.
   function nightGrass() {
-    const pixels=new Uint8Array(128*128*4)
-    if(typeof document==='undefined') return pixels
-    const grass=wear('grass',true)
-    const canvas=grass.image as HTMLCanvasElement
-    const src=canvas.getContext('2d')!.getImageData(0,0,128,128).data
-    for(let j=0;j<128;j++) pixels.set(src.subarray(j*512,j*512+512),(127-j)*512)
+    const pixels = new Uint8Array(128 * 128 * 4)
+    if (typeof document === 'undefined') return pixels
+    const grass = wear('grass', true)
+    const canvas = grass.image as HTMLCanvasElement
+    const src = canvas.getContext('2d')!.getImageData(0, 0, 128, 128).data
+    for (let j = 0; j < 128; j++) pixels.set(src.subarray(j * 512, j * 512 + 512), (127 - j) * 512)
     grass.dispose()
     return pixels
   }
-  const fields = night ? new T.DataTexture(nightGrass(),128,128) :
-    new T.DataTexture(groundFields(30,20,[]).data,256,256)
+  const fields = night
+    ? new T.DataTexture(nightGrass(), 128, 128)
+    : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
   fields.generateMipmaps = !night
   fields.magFilter = night ? T.NearestFilter : T.LinearFilter
   fields.minFilter = night ? T.NearestFilter : T.LinearMipmapLinearFilter
@@ -58,10 +59,11 @@ function printShop(night: boolean) {
   let bound: Uint8Array | undefined
   function setGround(field: ReturnType<typeof groundFields>) {
     if (bound === field.data) return
-    bound=field.data
-    if(night) {
-      for(let j=0;j<128;j++) for(let i=0;i<128;i++)
-        fields.image.data[4*(i+j*128)+3]=bound[4*(i+apron+(j+apron)*field.width)+3]!
+    bound = field.data
+    if (night) {
+      for (let j = 0; j < 128; j++)
+        for (let i = 0; i < 128; i++)
+          fields.image.data[4 * (i + j * 128) + 3] = bound[4 * (i + apron + (j + apron) * field.width) + 3]!
     } else fields.image.data = bound
     site.set(field.w, field.d)
     fields.needsUpdate = true
@@ -242,8 +244,9 @@ function printShop(night: boolean) {
         }
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
-            base=texture2D(lawn,world.xz/12.).rgb;
-            if(site.x>0.) base=ground(world.xz)*(.48+.64*base.g);
+            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
+            if(site.x>0.) base=ground(world.xz)*(.48+.64*blades.g);
+            else if(kind==2) base=blades;
           #else
             base=ground(world.xz);
           #endif
