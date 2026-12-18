@@ -10,6 +10,8 @@
 //      click opens its card; the top bar's button has not moved since the round began.
 //   4. The console: days run by their buttons, and nothing on the way names a member but a small
 //      breakout's lines (R37).
+//   6. The test door stays shut on the plain address (round ten): B and Shift+B in the builder and
+//      at the console do nothing, the door's code is never fetched, and no page text names it.
 // Every visible text on the way, and the page's title and description, are held against the
 // spoiler list (src/core/view/spoilers.ts) and the roster: a member's name only on their station's card
 // and in a small breakout's line (the elements marked data-named, with that one name). Saves screenshots to outDir (default shots/first-half).
@@ -277,7 +279,15 @@ await driveBuild(3000, async (page, url) => {
       await button(page, 'Send ')
       await step(page, 1 / 30)
     } else if (s.ops.phase.phase === 'betweenDays') {
-      if (s.ops.day >= 2) break
+      if (s.ops.day >= 2) {
+        // Round ten: the test door's key, unarmed, does nothing at the console.
+        await page.keyboard.press('KeyB')
+        await page.keyboard.press('Shift+KeyB')
+        await step(page, 1 / 30)
+        s = await state(page)
+        check(s.act === 'operations' && (await view(page)).screen === 'console', 'B and Shift+B do nothing at the console without the test door')
+        break
+      }
       await button(page, 'Start day')
       await step(page, 1 / 30)
     } else await step(page, 1)
@@ -295,4 +305,21 @@ await driveBuild(3000, async (page, url) => {
   await step(page, 0)
   await read(page, 'the first screen at 1440x900')
   await shot(page, 'first-screen-1440')
+
+  log('6. The test door stays shut on the plain address')
+  const fetched: string[] = []
+  page.on('request', (r) => fetched.push(r.url()))
+  await page.goto(url('index.html'))
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await frames(page, 2)
+  for (const key of ['KeyB', 'Shift+KeyB', 'KeyB']) {
+    await page.keyboard.press(key)
+    await frames(page, 2)
+  }
+  s = await state(page)
+  check(s.act === 'seed' && (await view(page)).screen === 'builder', `B and Shift+B in the builder of a plain page do nothing (the act is ${s.act})`)
+  check(!fetched.some((u) => /testDoor|\/test\/|reference/i.test(u)), `a plain page fetches nothing of the test door (${fetched.filter((u) => /testDoor|test\//.test(u)).join(', ') || 'none'})`)
+  const text = await page.evaluate(() => `${document.title} ${document.body.innerText} ${document.body.innerHTML}`)
+  check(!/park=|attack=|test door|\/test\//i.test(text), 'no page text or markup names the test door or its addresses')
+  await shot(page, 'plain-after-b')
 })
