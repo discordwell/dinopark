@@ -359,6 +359,15 @@ export const MAP_FACE = {
   pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,
+  /**
+   * Round eight: where the man's line bends round a pack, three claw strokes `clawCells` notes tall at the pack;
+   * a relay on and a station woken get a tick `tickCells` notes wide, `tickGap` notes off the mark.
+   */
+  clawCells: 1.6,
+  /** The claw strokes' width, a share of the route's, so three read apart at the whole map's size. */
+  clawLine: 0.45,
+  tickCells: 1,
+  tickGap: 0.3,
   /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
   rimShare: 0.6,
   circleShare: 0.3,
@@ -367,7 +376,13 @@ export const MAP_FACE = {
    * R56, the second stranger's night: the circle always shows this many site cells round you, one
    * zoom every time it opens; the rules' closing circle says only when it shows.
    */
-  circleCells: 3,
+  circleCells: 1.5,
+  /**
+   * Round eight: in the circle the relay's blot is the use range (PLAYER.useRangeMetres) at the circle's
+   * scale, so your dot reaches it when the relay is in reach; at the whole map's size it spanned 30 m
+   * of the circle and the dot sat on it 42 m out (round seven).
+   */
+  circleBlotMetres: 3,
   /**
    * 2026-12-17, the owner's words: "pick up a map that looks a lot like a zoomed out isometric view of
    * your park". The paper is the builder's isometric picture, the diamond the player built the park
@@ -376,15 +391,14 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and a wedge about the way you face as the paper's own projection draws
-   * it, `wedgeDegrees` wide on the paper, so the wide end is unmistakably the way you face, its middle is
-   * that way, and a turn of the head is a turn of the wedge. Its length is this share of the circle's
-   * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   * You: a dot where you stand and a needle from it the way you face as the paper's own projection
+   * draws it, `needleWidth` of its length wide at the dot and pointed at its far end. Its length is
+   * `wedgeShare` of the circle's radius; before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  wedgeDegrees: 44,
+  needleWidth: 0.44,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
   wedgeLine: 3,
@@ -423,12 +437,6 @@ export const MAN_ROUTE = {
 } as const
 
 /**
- * R95(c): a relay's lamps light along the man's way to the station it wakes first; a lamp within
- * `besideCells` site cells of that way counts as on it (firstPersonView.ts `withLeads`).
- */
-export const LAMP_LEAD = { besideCells: 0.75 } as const
-
-/**
  * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
  * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
  * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
@@ -454,6 +462,35 @@ export const DOOR_LAMPS = {
   lens: [3.02, 2.08, 9.97],
   pitch: 0.64,
 } as const
+
+/**
+ * Round eight, "the strongpoint is a black wall from every side but its door": the flight deck's edge
+ * lamps (a helipad's edge lights, in the night's one colour), steady red at its four corners and the
+ * middle of each side, so the building is found and its size read from any approach: `corner` metres
+ * out from its middle at `height`, one frame pixel from `reach` in and two within `nearMetres`, fading
+ * out inside `doorMetres` where the door's bar and lamps are what you read.
+ */
+export const DECK_LAMPS = {
+  corner: 9.75,
+  height: 10.2,
+  reach: 150,
+  full: 120,
+  nearMetres: 90,
+  doorMetres: 16,
+  value: 1,
+} as const
+
+/**
+ * Round eight, "the rifle and flare fill the lower third of the view on the long walk": the hands, the
+ * rifle and the flare hang `drop` metres lower (camera space) while nothing is near, so the frame is
+ * the park; they come up when an animal pays you attention or one that could hurt you is within
+ * `nearMetres`, when you fire, throw, hold E or the headline comes. They move there over about
+ * `seconds` (the screen eases them).
+ */
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35 } as const
+
+/** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
+export const BLINK = { seconds: 0.9, hz: 2.5 } as const
 
 /** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
 export const NIGHT_PLANTS = { heliconiaLow: 3 } as const

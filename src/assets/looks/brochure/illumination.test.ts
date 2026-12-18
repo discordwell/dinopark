@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
-import { Vector2, Vector3 } from 'three'
+import { PerspectiveCamera, Vector2, Vector3 } from 'three'
+import { assetLights } from '../../registry.ts'
 import { createNightLight } from '../../../game/scene/night.ts'
-import { lampSlots, lookStock, nightDefaults } from './index.ts'
+import { lampSlots, lookStock, nightDefaults, worldLights } from './index.ts'
 
 it('keeps one live uniform set, patches nested controls and supports the original tuple API', () => {
   const shop = lookStock('breach')
@@ -38,4 +39,53 @@ it('keeps one live uniform set, patches nested controls and supports the origina
   scene.frame([], [], new Vector3(), 0)
   expect(lamps.value.every(l => l.w === 0)).toBe(true)
   scene.dispose()
+})
+
+it('moves the flare with the eye and gates the violet pool with its wire', () => {
+  const camera = new PerspectiveCamera()
+  camera.position.set(6, 1.65, 4)
+  camera.rotation.y = Math.PI / 2
+  const tip = assetLights('fp.flare', 'idle', .5)
+  const placed = worldLights(camera, tip)
+  const [x, y, z, power,, pool] = placed[0]!
+  expect(x).toBeCloseTo(6 + tip[0]![2])
+  expect(y).toBeCloseTo(1.65 + tip[0]![1])
+  expect(z).toBeCloseTo(4 - tip[0]![0])
+  expect(power).toBeLessThan(0)
+  expect(pool).toBe('flare')
+
+  const shop = lookStock('breach')
+  const { arcOn, falloff, lampCount, tint } = shop.lightUniforms
+  const lamps = placed.concat(assetLights('fence.electric', 'on'))
+  shop.setLights({ lamps, time: .5 })
+  expect(lampCount.value).toBe(3)
+  expect(arcOn.value).toBe(1)
+  expect(falloff.value[2]!.y).toBeGreaterThan(0)
+  expect(tint.value[2]!.z).toBeGreaterThan(tint.value[2]!.x)
+  expect(tint.value[0]!.x).toBeGreaterThan(tint.value[0]!.y)
+  expect(falloff.value[0]!.x).toBeCloseTo(1 / (7.1 ** 2), 6)
+  const peak = falloff.value[0]!.y
+  shop.setLights({ time: 0 })
+  expect(arcOn.value).toBe(0)
+  expect(tint.value[2]!.w).toBe(0)
+  expect(falloff.value[2]!.y).toBe(0)
+  expect(falloff.value[0]!.y).toBe(peak)
+  shop.setLights({ lamps: [[0, 1, 0, 0, undefined, 'flare']] })
+  expect(falloff.value[0]!.y).toBe(0)
+  expect(tint.value[0]!.w).toBe(0)
+  shop.setLights({ ...nightDefaults, print: true, lamps: [] })
+})
+
+it('keeps all door lights on the approach and rejects their spill above the solid deck', () => {
+  const shop = lookStock('breach')
+  const { deckCount, lampCount, deckY } = shop.lightUniforms
+  const lamps = assetLights('building.strongpoint', 'open')
+  shop.setLights({ lamps })
+  expect(lampCount.value).toBe(16)
+  expect(deckCount.value).toBe(9)
+  expect(deckY.value).toBeCloseTo(7.96)
+  shop.setLights({ lamps: assetLights('prop.lamp', 'on') })
+  expect(deckCount.value).toBe(1)
+  expect(lampCount.value).toBe(1)
+  shop.setLights({ ...nightDefaults, print: true, lamps: [] })
 })

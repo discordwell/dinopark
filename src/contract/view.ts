@@ -85,6 +85,16 @@ export interface CameraView {
   readonly hitSecondsAgo: number | null
 }
 
+/** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
+export interface ContainStakes {
+  /** Escape now, with the deaths so far. After a contain that went wrong, this is what that failed contain pays. */
+  readonly escapeM: number
+  /** Contain, finished with nobody else lost. */
+  readonly containM: number
+  /** Contain that fails (you turn back to the helicopter) with nobody else lost. */
+  readonly failM: number
+}
+
 export interface Prompt {
   /** What pressing interact does here, e.g. "Throw the breaker", "Refill and save". */
   readonly text: string
@@ -92,6 +102,12 @@ export interface Prompt {
   readonly key: 'interact' | 'press' | 'choose' | 'any'
   /** For the strongpoint choice: the two options, or one when contain is not earned. */
   readonly options: readonly ('contain' | 'escape')[]
+  /**
+   * R97: on the strongpoint's choice when contain is offered, its stakes as the founder's share in $M,
+   * with no further deaths: what escape pays now, what contain pays if finished, what it pays if it
+   * fails. Each death while containing costs twice a death on the way out (FOUNDER_SHARE).
+   */
+  readonly stakes?: ContainStakes
 }
 
 export interface MapMarker {
@@ -128,9 +144,18 @@ export interface MapView {
    * R88: the man's plan, his route in blue ink at pickup, in order and at site cell centres: the relay to
    * throw first (absent when the station he means has power already), the station it wakes, the strongpoint.
    * `via`: the bends of the line from the stop before to this one, in site cells (along the walk, round
-   * where packs lie); empty for a straight line and for the first stop.
+   * where packs lie); empty for a straight line and for the first stop. `shuns`: the packs the line from
+   * the stop before bends round, where they lay when the night began, in site cells (round eight: the
+   * reason for a bend is on the paper). `done`: the relay is on, the station woken (its relay is on).
    */
-  readonly route: readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly x: number; readonly y: number; readonly via: readonly { readonly x: number; readonly y: number }[] }[]
+  readonly route: readonly {
+    readonly kind: 'relay' | 'station' | 'goal'
+    readonly x: number
+    readonly y: number
+    readonly via: readonly { readonly x: number; readonly y: number }[]
+    readonly shuns: readonly { readonly x: number; readonly y: number }[]
+    readonly done: boolean
+  }[]
 }
 
 export interface HudView {
@@ -233,6 +258,11 @@ export interface SceneryView {
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /**
+   * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
+   * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.
+   */
+  readonly pens?: readonly Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span'>[]
 }
 
 // ---------------------------------------------------------------- the builder

@@ -13,6 +13,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { moveNote, seriesBCard } from '../builder/danger.ts'
+import { dayLabel } from '../builder/groundLabels.ts'
 import { createPanel, esc, money, mountOverlay, namedLine } from '../builder/panels.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createTopDownScene, type CellMark, type GroundLabel, type TopDownScene } from '../builder/topDownScene.ts'
@@ -57,14 +58,6 @@ export const mountConsole: MountConsole = (host) => {
       reportedDay = report.day
       advisor.react([report.line, ...v.alsoOut].join(' '), ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
     }
-  }
-  /** R68: the day's one number, on the cell it happened at, until the next day starts. */
-  const reportLabel = (v: ConsoleView) => {
-    const r = v.dayReport
-    if (!r) return []
-    const n = Math.round(r.moved.value)
-    const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : `$${n.toLocaleString('en-US')}`
-    return [{ x: (cellX(r.cell) + 0.5) * CELL_WORLD_METRES, z: (cellY(r.cell) + 0.5) * CELL_WORLD_METRES, text: `${value} ${r.moved.label}`, kind: r.kind === 'hurt' ? 'alarm' : 'stop' }]
   }
   /** How tall the loose animal of `pen` stands as drawn, so its tag rides over its head. */
   const looseHeight = (v: ConsoleView, pen: number) => {
@@ -215,13 +208,13 @@ export const mountConsole: MountConsole = (host) => {
       // The tag rides above the loose animal, so the animal shows outside its fence under it.
       const labels: GroundLabel[] = [
         ...view.alarms.flatMap((a) => (a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, y: looseHeight(view, a.pen), text: `${SPECIES[a.species].name} loose`, kind: 'alarm', lift: PLAN_LOOK.labelLift }])),
-        ...reportLabel(view),
+        ...dayLabel(view.dayReport),
       ]
       follow(view)
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, meadow: view.meadow, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
       top.set(topHtml(view))
       clock += frameSeconds
-      const moves = view.moves ?? []
+      const moves = view.moves
       if (moves.length > movesSeen) {
         if (movesSeen >= 0) moved = { move: moves[moves.length - 1]!, until: clock + ADVISOR_TIMING.ownerLineSeconds }
         movesSeen = moves.length

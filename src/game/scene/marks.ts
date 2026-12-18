@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -62,7 +62,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null },
   ): void
   dispose(): void
 }
@@ -134,13 +134,14 @@ export function createMarks(print: NightPrint): Marks {
   const red = P.signal
   const warm = HAND_LAMP.tint
   return {
-    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [], doorLamps = [], lead = null } = {}) {
+    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
-      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | DoorLamp | typeof REFLECTOR])[] = [
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | DoorLamp | typeof REFLECTOR | typeof DECK])[] = [
         ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
+        ...deckLamps.map((l) => [l.x, l.y, l.z, DECK] as const),
         ...handLamps.map((l) => [l.x + handLampOffset(seconds, l.phase), l.y, l.z, l] as const),
         ...holds.map((h) => [h.x, h.y, h.z, h] as const),
         // Only the cat's eyes within the eye light's return; the rest are not looked at.
@@ -161,6 +162,8 @@ export function createMarks(print: NightPrint): Marks {
             ? (strike: Strike) => signalPrint(kind, range, seconds, strike)
             : 'reflector' in kind
               ? (strike: Strike) => reflectorPrint(range, strike)
+              : 'deck' in kind
+                ? (strike: Strike) => deckLampPrint(range, strike)
               : 'share' in kind
                 ? (strike: Strike) => holdPrint(range, seconds, kind.share, strike)
                 : 'on' in kind
@@ -257,6 +260,20 @@ export function doorLampPrint(metres: number, on: boolean, strike: Strike): void
 }
 
 const REFLECTOR = { reflector: true } as const
+const DECK = { deck: true } as const
+
+/**
+ * Round eight: a corner lamp of the strongpoint's flight deck, steady red: one frame pixel from its
+ * reach in, two within `nearMetres`, faded out by the time you are at the door (`doorMetres`).
+ */
+export function deckLampPrint(metres: number, strike: Strike): void {
+  const D = DECK_LAMPS
+  if (metres >= D.reach || metres <= D.doorMetres) return
+  const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
+  const fade = smooth((D.reach - metres) / (D.reach - D.full)) * smooth((metres - D.doorMetres) / D.doorMetres)
+  const size = metres <= D.nearMetres ? 2 : 1
+  strike(0, 0, size, size, D.value * fade, true)
+}
 
 /** R57: a cat's eye returning the eye's light: one frame pixel (two across within `full`), full to REFLECTORS.full metres, gone by its reach. */
 export function reflectorPrint(metres: number, strike: Strike): void {

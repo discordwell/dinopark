@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, MapView } from '../../contract/view.ts'
-import { DOOR_LAMPS, LEAD } from '../../core/data/look.ts'
-import { doorLamps } from './door.ts'
+import { DECK_LAMPS, DOOR_LAMPS, LEAD } from '../../core/data/look.ts'
+import { deckLamps, doorLamps } from './door.ts'
+import { deckLampPrint } from './marks.ts'
 import { createLead } from './lead.ts'
 
 const M = 24
-const route: MapView['route'] = [
-  { kind: 'relay', x: 2.5, y: 2.5, via: [] },
-  { kind: 'station', x: 6.5, y: 2.5, via: [] },
-  { kind: 'goal', x: 9.5, y: 9.5, via: [] },
+const route = (relayOn: boolean): MapView['route'] => [
+  { kind: 'relay', x: 2.5, y: 2.5, via: [], shuns: [], done: relayOn },
+  { kind: 'station', x: 6.5, y: 2.5, via: [], shuns: [], done: relayOn },
+  { kind: 'goal', x: 9.5, y: 9.5, via: [], shuns: [], done: false },
 ]
 const view = (relayOn: boolean, eye = { x: 2.5 * M, z: 4 * M }): FirstPersonView =>
-  ({ camera: { at: { ...eye, y: 1.65 } }, hud: { map: { route, markers: [{ kind: relayOn ? 'relayOn' : 'relay', x: 2.5, y: 2.5, label: '1' }] } } }) as unknown as FirstPersonView
+  ({ camera: { at: { ...eye, y: 1.65 } }, hud: { map: { route: route(relayOn), markers: [{ kind: relayOn ? 'relayOn' : 'relay', x: 2.5, y: 2.5, label: '1' }] } } }) as unknown as FirstPersonView
 
 describe('R95(c): light leads to the next stop of the man\'s route', () => {
   it('the dead relay first, then the station it woke until you stand at it, then nothing', () => {
@@ -37,5 +38,29 @@ describe('R90, R95: the strongpoint door\'s lamps as marks', () => {
     expect(doorLamps([door(64 * 3, Math.PI / 2)])[0]!.x).toBeCloseTo(100 + DOOR_LAMPS.lens[2])
     expect(doorLamps([door(64 * 2, 0, 'open')]).map((l) => l.on)).toEqual([true, true])
     expect(doorLamps([door(1, 0)])).toEqual([])
+  })
+})
+
+describe('round eight: the strongpoint is found from any side', () => {
+  // Found by this lane's round-seven play of both seed-2 parks: the strongpoint was a black wall from
+  // every side but its door, and a minute went at the double ring in each park.
+  const sp = { key: 'strongpoint', asset: 'building.strongpoint', at: { x: 100, y: 0, z: 200 }, facing: 0, clip: 'closed', clipTime: 0, scale: 1, length: null, tint: 'none', variant: 0 } as unknown as EntityView
+  it('has deck lamps round its whole edge, high, red and two pixels from 60 m on every side, gone at its door', () => {
+    const lamps = deckLamps([sp])
+    expect(lamps).toHaveLength(8)
+    for (const side of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+      // Every side has its own three lamps along its edge.
+      expect(lamps.filter((l) => (side[0] !== 0 ? Math.sign(l.x - 100) === side[0] : Math.sign(l.z - 200) === side[1]))).toHaveLength(3)
+    }
+    expect(lamps.every((l) => l.y === DECK_LAMPS.height)).toBe(true)
+    const seen = (metres: number) => {
+      const strokes: { size: number; value: number; red: boolean }[] = []
+      deckLampPrint(metres, (_x, _y, w, _h, value, red) => strokes.push({ size: w, value, red }))
+      return strokes
+    }
+    expect(seen(60)).toEqual([{ size: 2, value: DECK_LAMPS.value, red: true }])
+    expect(seen(130)[0]!.size).toBe(1)
+    expect(seen(DECK_LAMPS.doorMetres - 1)).toEqual([])
+    expect(deckLamps([])).toEqual([])
   })
 })

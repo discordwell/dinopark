@@ -6,14 +6,15 @@
 // docs/proof/shapes/<linear|sprawling>/: the park in the builder as built, the generated level from
 // above, the breach map, and first-person frames stepping out of the bunker, at the first relay,
 // mid-route and on the approach to the strongpoint. Writes docs/proof/shapes/README.md with the
-// level's numbers side by side. Fails on a page or console error or a flat frame.
+// level's numbers side by side. Fails on a page or console error or a flat frame, and before any
+// frame when a park's walk ends a spur at no viewing point or the loop walks no less again (R85).
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import type { BreachAct, GameState } from '../src/contract/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
-import { levelMap, levelNumbers, type LevelNumbers } from './shapes/numbers.ts'
+import { levelMap, levelNumbers, walkFaults, walkNumbers, type LevelNumbers, type WalkNumbers } from './shapes/numbers.ts'
 import { LINEAR_SHAPE, SPRAWLING_SHAPE } from './shapes/plans.ts'
 import { playShape, type Beat, type ShapeRun } from './shapes/play.ts'
 
@@ -46,6 +47,9 @@ const VERDICT = `Read on 2026-12-17 at main 4d0917d (the graphics lane's night s
 const started = performance.now()
 const runs = SHAPES.map(({ key, plan }) => ({ key, run: playShape(plan, seed) }))
 for (const { key, run } of runs) console.log(`${key}: played to ${run.final.act} in ${run.inputs} inputs`)
+const walks = runs.map((r) => walkNumbers(r.run.built.park)) as [WalkNumbers, WalkNumbers]
+const faults = walkFaults(...walks)
+if (faults.length > 0) throw new Error(`the parks are not the shapes they are meant to be on seed ${seedArg}: ${faults.join('; ')}`)
 
 /** The level as cells: the site, the park, the tour and its relays, drawn in the page as a picture. */
 async function drawLevel(page: Page, act: BreachAct, title: string): Promise<void> {
@@ -144,6 +148,11 @@ function readme(): string {
     ['Public cells on the tour or beside it (R20)', (n) => `${n.touredPublicCells} (${pct(n.coverageShare)})`],
     ['Generator estimate, minutes', (n) => String(n.estimateMinutes)],
   ]
+  const walkRows: readonly [string, (w: WalkNumbers) => string][] = [
+    ['Guest walk, cells', (w) => String(w.walkCells)],
+    ['Walk cells walked again (r27b)', (w) => String(w.walkedAgain)],
+    ['Dead ends of the walk (R85), at no viewing point', (w) => `${w.deadEnds}, ${w.blindEnds}`],
+  ]
   const played = (r: ShapeRun): string => (r.final.act === 'ending' ? `${(r.final.card.breachSeconds / 60).toFixed(1)} min, ${r.final.card.ending}` : `stopped in ${r.final.act}`)
   // One decimal: Series B pays a year of each park's own takings, which is no round sum (economy, 19:25Z).
   const money = (r: ShapeRun): string => r.built.park.rounds.map((x) => `$${Number(x.amountM.toFixed(1))}M ${x.kind}`).join(', ')
@@ -160,6 +169,7 @@ Both parks hold the same animals behind the same fences (a stegosaurus behind wi
 | | Linear | Sprawling |
 |---|---|---|
 ${rows.map(([label, f]) => `| ${label} | ${f(linear.numbers)} | ${f(sprawling.numbers)} |`).join('\n')}
+${walkRows.map(([label, f]) => `| ${label} | ${f(walks[0])} | ${f(walks[1])} |`).join('\n')}
 | The scripted breach, game clock | ${played(linear.run)} | ${played(sprawling.run)} |
 ${beats.map((b) => `| Beat \`${b}\` reached at | ${at(linear.run, b)} | ${at(sprawling.run, b)} |`).join('\n')}
 

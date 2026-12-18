@@ -204,7 +204,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 92. At the strongpoint a park past the contain line chooses to escape by helicopter or to contain; any other park escapes.
 93. To contain you return to the headline's pen, where it strikes as you come within 3 cells, throw a flare into the pen to draw it home, and hold use at the gate for 10 seconds.
-94. The ending card shows the IPO valuation and the share you keep, 100% if you contain and 35% if you escape, less 10 points per death and never below 5%, or nothing for a sold park, then each member's fate and the cause of each death.
+94. The ending card shows the IPO valuation and the share you keep, or nothing for a sold park, then each member's fate and the cause of each death. **(R97, amends the shares.)** Escape pays 45% for certain. Contain pays 100%, the whole value, only if it is finished. Each death costs 10 points, and each death after you chose contain costs twice that, 20. A contain that fails, chosen and then given up for the helicopter, pays 30%, under the escape that was refused, less its deaths. Escape and a finished contain never pay below 5%; a failed contain can pay nothing. The strongpoint's choice shows its stakes before you choose, as three sums of the share with the deaths so far: what escape pays now, what contain pays if finished, what it pays if it fails (`Prompt.stakes`). Over the scripted players a contain is finished by about three arrivals in five with two or more of the detail and almost never with one, so contain is the right choice with two or more and the wrong one with one or none. Until the rules record when contain was chosen, the share reads it from the save at the strongpoint (src/core/breach/ending.ts, `nightFacts`).
 
 ### 2.14 The breach: the truce (R43, R54)
 
@@ -315,7 +315,7 @@ Part and building costs are in table 3.6.
 | Bridge round | $20M, a rebuild, three more days | J |
 | Contain line | $1,000M: on R83's rules the thrill-seeker's park passes on 30 of 30 seeds (lowest $1,091M), the first-timer's on 2 of 30, the careful park's on none (R83; was $930M, R67; $900M, R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
-| Ending card share | contain 100%, escape 35%, −10 points per death, floor 5% | J |
+| Ending card share | contain 100% if finished, escape 45%, a failed contain 30%; −10 points per death, −20 for a death while containing; floor 5% (none for a failed contain) (R97) | J |
 
 ### 3.2 Thrill and fear of a moment
 

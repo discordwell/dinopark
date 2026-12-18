@@ -1,4 +1,4 @@
-import { define, Cut, cream, gold, ink, mint, paper, red, sea, sides, staff } from '../kit.ts'
+import { define, Cut, cream, gold, ink, mint, paper, red, sea, sides, staff, tile, PI } from '../kit.ts'
 
 // In roster order. Keep a distinctive outline as well as a livery as
 // most of the sleeve colours separate into grey at the station.
@@ -25,14 +25,14 @@ export default define('person.detail', (press, variant) => {
   const gun = new Cut(press)
   gun.box(metal, 0, 0, 0.077, 0.078, 0.099, 0.31)
   gun.box(steel, 0, 0.034, 0.058, 0.08, 0.023, 0.336)
-  gun.box(metal, 0, 0.064, 0.04, 0.039, 0.029, 0.159)
+  if (!press.night) gun.box(metal, 0, 0.064, 0.04, 0.039, 0.029, 0.159)
   gun.box(ink, 0, -0.015, -0.146, 0.073, 0.079, 0.173)
-  gun.box(metal, 0, -0.015, -0.219, 0.082, 0.14, 0.054)
+  if (!press.night) gun.box(metal, 0, -0.015, -0.219, 0.082, 0.14, 0.054)
   gun.box(metal, 0, 0.003, 0.314, 0.066, 0.074, 0.195)
   gun.beam(metal, [0, -0.029, 0.096], [0, -0.201, 0.141], 0.067, 0.083)
   gun.box(steel, 0, 0.003, 0.428, 0.041, 0.042, 0.148)
   gun.box(metal, 0, 0.005, 0.486, 0.061, 0.06, 0.058)
-  gun.box(metal, 0, 0.058, 0.378, 0.028, 0.063, 0.03)
+  if (!press.night) gun.box(metal, 0, 0.058, 0.378, 0.028, 0.063, 0.03)
   gun.box(accent, 0, 0.003, 0.351, 0.069, 0.078, 0.022)
   gun.shadowShape((m) => m.box(ink, 0, 0, 0.13, 0.09, 0.133, 0.75))
   return staff(press, {
@@ -104,7 +104,29 @@ export default define('person.detail', (press, variant) => {
         if (v === 4) m.box(accent, s * 0.208, 0.414, 0, 0.123, 0.103, 0.211)
       }
       m.panel(paper, 0.078, 0.331, 0.178, 0.081, 0.037)
-      m.panel(gold, -0.063, 0.331, 0.179, 0.062, 0.07)
+      if (!press.night) m.panel(gold, -0.063, 0.331, 0.179, 0.062, 0.07)
+      else {
+        const saved = m.surface
+        // Park shield stamped on the chest and again on the pack.
+        // The two reflective tapes keep their hat colour after the fall.
+        m.surface = tile.scotchlite
+        for (const side of sides) {
+          const back = side < 0
+          m.at(
+            back ? [0, 0.209, -0.215] : [-0.052, 0.326, 0.197],
+            back ? PI : 0,
+            () => {
+              m.panel(gold, 0, 0.019, 0, 0.14, 0.109)
+              m.tri(gold, [-0.07, -0.035, 0], [0, -0.094, 0], [0.07, -0.035, 0])
+              m.tri(ink, [-0.046, -0.042, 0.004], [0, 0.062, 0.004], [0.046, -0.042, 0.004])
+              m.tri(ink, [0, -0.023, 0.004], [-0.061, 0.024, 0.004], [0.061, 0.024, 0.004])
+            },
+            back ? 1.21 : 0.8,
+          )
+          m.panel(accent, side * 0.137, 0.22, -0.216, 0.049, 0.32)
+        }
+        m.surface = saved
+      }
       if (v === 0 || v === 3) {
         m.box(metal, -0.149, 0.36, 0.142, 0.101, 0.151, 0.101)
         m.box(steel, -0.178, 0.52, 0.138, 0.016, 0.234, 0.018)

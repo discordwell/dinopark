@@ -118,11 +118,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       open?.('over')
       if (map.circle && grow > 0) {
         const c = map.circle
-        const r = F.circleShare * H * (0.35 + 0.65 * grow)
-        const [px0, py0] = at(c.x, c.y)
-        const near = circleZoom(at, c, r)
-        const cx = Math.min(W - r - 2, Math.max(r + 2, px0))
-        const cy = Math.min(H - r - 2, Math.max(r + 2, py0))
+        const { r, near, px0, py0, cx, cy, blot } = circleOf(at, c, grow, metres)
         ctx.save()
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
@@ -140,7 +136,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
         notes(ctx, map, at, ink / near, F.noteLine / near)
         held('under')
-        plan(ctx, map, at, ink / near, F.noteLine / near)
+        plan(ctx, map, at, ink / near, F.noteLine / near, blot / near)
         if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
         ctx.restore()
@@ -151,15 +147,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.stroke()
         // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
         // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
-        for (const stop of map.route) {
-          const [sx, sy] = at(stop.x, stop.y)
-          const dx = (sx - px0) * near
-          const dy = (sy - py0) * near
-          const d = Math.hypot(dx, dy)
-          const covered = Math.hypot(sx - cx, sy - cy) <= r
-          if (d <= r || !covered) continue
-          rimMark(ctx, stop.kind, cx + (dx / d) * r, cy + (dy / d) * r, ink * F.rimShare, F.noteLine)
-        }
+        for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, ink * F.rimShare, F.noteLine)
       }
       texture.needsUpdate = true
     },
@@ -218,6 +206,36 @@ export function circleZoom(at: (x: number, y: number) => readonly [number, numbe
 }
 
 /**
+ * The circle as drawn when it has grown `grow` (0 to 1) over you at `you` (site cells): its radius `r`
+ * and centre `cx, cy` on the face (kept on the paper), its zoom `near`, where you are on the unzoomed
+ * paper `px0, py0`, and the relay's blot inside it, `blot` face pixels across its radius: the use
+ * range (`MAP_FACE.circleBlotMetres`) at the circle's scale, so the dot reaches the blot only when the
+ * relay is in reach (round seven: at the old size the dot sat on the blot 42 m out).
+ */
+export function circleOf(at: (x: number, y: number) => readonly [number, number], you: { readonly x: number; readonly y: number }, grow: number, metres: number): { r: number; near: number; px0: number; py0: number; cx: number; cy: number; blot: number } {
+  const [W, H] = F.pixels
+  const r = F.circleShare * H * (0.35 + 0.65 * grow)
+  const [px0, py0] = at(you.x, you.y)
+  const near = circleZoom(at, you, r)
+  return { r, near, px0, py0, cx: Math.min(W - r - 2, Math.max(r + 2, px0)), cy: Math.min(H - r - 2, Math.max(r + 2, py0)), blot: (r / F.circleCells) * (F.circleBlotMetres / metres) }
+}
+
+/**
+ * Round seven's "the dot sits on the blot 42 m out": the face pixels between your dot's edge and the
+ * first relay's blot's edge in the grown circle (negative where they overlap), and between their
+ * centres, with you at `you` and the relay at `relay` (site cells).
+ */
+export function dotToBlot(at: (x: number, y: number) => readonly [number, number], you: { readonly x: number; readonly y: number }, relay: { readonly x: number; readonly y: number }, metres: number): { apart: number; gap: number; inCircle: boolean } {
+  const { r, near, px0, py0, blot } = circleOf(at, you, 1, metres)
+  const [sx, sy] = at(relay.x, relay.y)
+  const apart = Math.hypot(sx - px0, sy - py0) * near
+  return { apart, gap: apart - blot - dotRadius(r * F.wedgeShare, F.wedgeLine), inCircle: apart <= r }
+}
+
+/** The red dot's radius for a wedge `length` long drawn with strokes `line` wide. */
+const dotRadius = (length: number, line: number): number => Math.max(line * 1.2, length * 0.12)
+
+/**
  * R42: the share of the builder's picture (0 to 1 from the top left) that the park as built stands on:
  * its walk, roads, pens and buildings and every place the map marks, `MAP_FACE.fitCells` round them,
  * widened to the face's `aspect` about its middle and kept inside the picture. The picture frames the
@@ -270,10 +288,10 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
  * round that station, and the line on to a double ring round the strongpoint, where you are going.
  * Each line stops at the marks it joins, so the rings stay whole.
  */
-function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
+function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, note: number, blot = s * F.relayMark): void {
   const line = note * F.routeLine
   const halo = line * (1 + 2 * F.routeHalo)
-  const reach = (kind: MapView['route'][number]['kind']) => s * (kind === 'relay' ? F.relayMark : kind === 'station' ? F.stationRing : F.goalRing + F.ringGap)
+  const reach = (kind: MapView['route'][number]['kind']) => (kind === 'relay' ? blot : s * (kind === 'station' ? F.stationRing : F.goalRing + F.ringGap))
   const stops = map.route.map((stop) => ({ kind: stop.kind, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
@@ -288,6 +306,21 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
       const next = stops[i + 1]
       if (next) leg(ctx, [stop.at, ...next.via, next.at], reach(stop.kind), reach(next.kind))
     })
+  }
+  // Round eight: why the line bends (claw marks at each pack it bends round) and what is done (a tick at the stop).
+  const packs = (): void => {
+    ctx.beginPath()
+    for (const stop of map.route) for (const p of stop.shuns) claws(ctx, ...at(p.x, p.y), s * F.clawCells)
+  }
+  const asides = (): void => {
+    ctx.beginPath()
+    for (const stop of map.route) {
+      if (stop.done) {
+        const [x, y] = at(stop.x, stop.y)
+        const d = reach(stop.kind) * Math.SQRT1_2 + s * F.tickGap
+        tick(ctx, x + d, y - d, s * F.tickCells)
+      }
+    }
   }
   const blots = (grow: number): void => {
     ctx.beginPath()
@@ -308,14 +341,40 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.lineWidth = halo
   path()
   ctx.stroke()
+  asides()
+  ctx.stroke()
   blots((halo - line) / 2)
+  ctx.lineWidth = line * F.clawLine + (halo - line)
+  packs()
+  ctx.stroke()
   ctx.strokeStyle = F.blue
   ctx.fillStyle = F.blue
   ctx.lineWidth = line
   path()
   ctx.stroke()
+  asides()
+  ctx.stroke()
   blots(0)
+  ctx.lineWidth = line * F.clawLine
+  packs()
+  ctx.stroke()
   ctx.restore()
+}
+
+/** A pack the man's line keeps clear of: three claw strokes `s` tall, slanting, about `x, y` (added to the open path). */
+function claws(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  for (const k of [-1, 0, 1]) {
+    const ox = x + k * s * 0.42
+    ctx.moveTo(ox - s * 0.22, y + s * 0.5)
+    ctx.quadraticCurveTo(ox - s * 0.02, y, ox + s * 0.22, y - s * 0.5)
+  }
+}
+
+/** Done: a tick `s` wide with its corner at `x, y` (added to the open path). */
+function tick(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  ctx.moveTo(x - s * 0.45, y - s * 0.05)
+  ctx.lineTo(x - s * 0.1, y + s * 0.3)
+  ctx.lineTo(x + s * 0.5, y - s * 0.4)
 }
 
 /**
@@ -356,6 +415,31 @@ function notes(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: n
   ctx.globalAlpha = F.noteAlpha
   for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), s, line * F.noteThin)
   ctx.restore()
+}
+
+/**
+ * R88: the stops of the man's route that the circle covers on the paper but cannot show, each with its
+ * place on the rim in its direction. A stop already done is not among them: its rim mark was the same
+ * solid blot as a relay still to wake, and in round eight's thrill play it sent me back from the
+ * station to the relay I had already woken.
+ */
+export function rimStops(
+  route: MapView['route'],
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { kind: MapView['route'][number]['kind']; x: number; y: number }[] {
+  const out: { kind: MapView['route'][number]['kind']; x: number; y: number }[] = []
+  for (const stop of route) {
+    if (stop.done) continue
+    const [sx, sy] = at(stop.x, stop.y)
+    const dx = (sx - c.px0) * c.near
+    const dy = (sy - c.py0) * c.near
+    const d = Math.hypot(dx, dy)
+    const covered = Math.hypot(sx - c.cx, sy - c.cy) <= c.r
+    if (d <= c.r || !covered) continue
+    out.push({ kind: stop.kind, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r })
+  }
+  return out
 }
 
 /** A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads over the line. */
@@ -444,28 +528,26 @@ export function paperHeading(at: (x: number, y: number) => readonly [number, num
 }
 
 /**
- * You: a red dot where you stand and a red wedge `length` pixels long about the way you face as the
- * paper draws it (`heading`), `MAP_FACE.wedgeDegrees` wide on the paper and the same either side, so
- * its middle is the way you face at every heading (edges projected one by one leaned off the heading
- * by up to 7 degrees where the paper squeezes north and south). Outlined so it reads at the night's
- * print (F11). The wide end is the way you face.
+ * You: a red dot where you stand and a red needle `length` pixels long from it the way you face as the
+ * paper draws it (`heading`), its blunt end on the dot and its point the way you face. Round seven's
+ * wedge opened from the dot the way you face, and read as an arrowhead pointing back at the dot; of a
+ * fan, a needle and a navigation chevron shot at ten headings, the needle was read right ten times in
+ * ten (docs/proof/look/night/README.md, round eight). Outlined so it reads at the night's print (F11).
  */
 function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
   const [hx, hy] = heading(yaw)
-  const half = (F.wedgeDegrees * Math.PI) / 360
-  const edges = [-1, -0.5, 0, 0.5, 1].map((k) => {
-    const a = k * half
-    return [hx * Math.cos(a) - hy * Math.sin(a), hx * Math.sin(a) + hy * Math.cos(a)] as const
-  })
+  // A point `a` lengths ahead and `b` lengths to the right on the paper.
+  const p = (a: number, b: number): [number, number] => [x + (hx * a - hy * b) * length, y + (hy * a + hx * b) * length]
   const wedge = () => {
     ctx.beginPath()
-    ctx.moveTo(x, y)
-    for (const [dx, dy] of edges) ctx.lineTo(x + dx * length, y + dy * length)
+    ctx.moveTo(...p(1, 0))
+    ctx.lineTo(...p(0, F.needleWidth / 2))
+    ctx.lineTo(...p(0, -F.needleWidth / 2))
     ctx.closePath()
   }
   const dot = () => {
     ctx.beginPath()
-    ctx.arc(x, y, Math.max(line * 1.2, length * 0.12), 0, Math.PI * 2)
+    ctx.arc(x, y, dotRadius(length, line), 0, Math.PI * 2)
   }
   ctx.save()
   ctx.lineJoin = 'round'

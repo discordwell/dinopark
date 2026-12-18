@@ -46,6 +46,11 @@ function shield(m: Cut, size: number) {
   )
 }
 
+function lampAt(t: number): V {
+  const phase = 2 * PI * (t - .5) / 5
+  return [.85 - 1.04 * Math.cos(phase), 1.99 + .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7), 1.72]
+}
+
 export default define('station.security', (press, member) => {
   if (press.night) {
     const shift = (staffed: boolean) => {
@@ -64,12 +69,10 @@ export default define('station.security', (press, member) => {
     const original = p.array.slice(start * 3)
     return shells({ empty: shift(false), staffed: shift(true), unpowered }, { unpowered: 5 }, (clip, t) => {
       if (clip !== 'unpowered') return
-      const phase = 2 * PI * (t - .5) / 5
-      const x = .85 - 1.04 * Math.cos(phase)
-      const y = .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7)
+      const [x,y] = lampAt(t)
       for (let i = start; i < p.count; i++) {
         const j = (i - start) * 3
-        p.setXY(i, x + original[j]!, y + original[j + 1]!)
+        p.setXY(i, x + original[j]!, y - 1.99 + original[j + 1]!)
       }
       p.needsUpdate = true
     })
@@ -162,7 +165,7 @@ export default define('station.security', (press, member) => {
     a.box(ink, 0, 4, -2, 6.11, 0.23, 0.22)
   })
   return instance(m.finish(), { empty: 1, staffed: 1, unpowered: 5 })
-}, clip => clip === 'unpowered' ? [] : clip === 'staffed' ? [
+}, (clip,t) => clip === 'unpowered' ? [[...lampAt(t), 1.45, undefined, 'torch']] : clip === 'staffed' ? [
   [-1.87, 2.47, 2.63, 3.6],
   [0.85, 2.04, 2.19, 1.12, 'staffed'],
   [-1.36, 2.41, -.99, 2.18],
@@ -173,8 +176,11 @@ export default define('station.security', (press, member) => {
 const black = '#081018'
 function rack(m: Cut) {
   m.box(ink, 0, 1.54, 0, 2.13, 1.58, .22)
+  // Stamp the back of the rack as well. In first person the open
+  // cradle can fill the whole print between two rows of rifles.
+  m.surface = tile.security
+  m.quad('#647373', [-.99,.83,.12], [.99,.83,.12], [.99,2.25,.12], [-.99,2.25,.12], [0,0,1024,1024])
   m.surface = tile.leaflet
-  m.panel('#647373', 0, 1.54, .12, 1.98, 1.42)
   for (const s of [-1, 1]) {
     m.panel(sea, s * .52, 1.54, .14, .08, 1.38)
     m.panel(black, 0, 1.54 + s * .71, .14, 2, .055)
@@ -309,22 +315,32 @@ function dispatch(m: Cut, member: number) {
   m.surface = tile.enamel
 }
 
+// Negative U marks a frosted side light. The shield runs across its
+// bottom rail, leaving the upper pane clear for the figure inside.
+function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) {
+  const a = x - w/2, b = x + w/2, top = y + h/2, bottom = y - h/2
+  m.surface = tile.security
+  m.quad(medium, [a,bottom,z], [b,bottom,z], [b,top,z], [a,top,z], [-1024,0,1024,1024])
+  m.surface = tile.enamel
+}
+
 function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || member >= 12
   course(m, ink, 0, .29, 6.85, 5.12, .52)
-  m.surface = tile.cladding
+  m.surface = tile.security
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
-    m.surface = tile.cap
-    for (const x of [-1, 1]) m.panel(medium, x, 2.04, -2.08, 1.77, 1.08)
+    for (const x of [-1, 1]) frosted(m, x, 2.04, -2.08, 1.77, 1.08)
     if (onWatch) profile(m, .84, -2.094, 1)
   }
   m.surface = tile.enamel
   for (const s of [-1, 1]) {
     m.at([s * 2.91, 0, 0], s * PI / 2, () => {
+      m.surface = tile.security
       m.box('#69767a', 0, 1.67, 0, 3.95, 2.82, .26)
+      m.surface = tile.enamel
       if (!waiting && !staffed) for (const side of [-1, 1]) {
         m.panel(ink, 0, .79, side * .14, 3.92, .94)
         for (const x of [-1.32, 0, 1.32]) {
@@ -340,8 +356,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
       }
       m.panel(ink, 0, 1.98, .17, 3.44, 1.19)
       if (staffed) {
-        m.surface = tile.cap
-        for (const d of [-1, 1]) m.panel(medium, d * .87, 1.98, .19, 1.49, 1.03)
+        for (const d of [-1, 1]) frosted(m, d * .87, 1.98, .19, 1.49, 1.03)
         if (onWatch) profile(m, -s * .99, .2, -s)
       } else shutters(m, 0, .19)
       m.surface = tile.leaflet
@@ -381,8 +396,9 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
     m.at([-1.42, 0, -1.68], 0, () => rack(m))
   } else if (waiting) {
     m.panel(black, .85, 2.04, 1.61, 3.64, 1.33)
+    m.surface = tile.shutter
+    for (let i = 0; i < 6; i++) m.panel('#849083', .85, 1.55 + .203 * i, 1.85, 3.61, .122)
     m.surface = tile.leaflet
-    for (let i = 0; i < 6; i++) m.panel('#59656a', .85, 1.55 + .203 * i, 1.85, 3.61, .122)
     for (const x of [-.86, .85, 2.57]) m.panel(ink, x, 2.04, 1.9, .09, 1.2)
     serviceInlet(m)
   } else {
@@ -416,7 +432,9 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
 
 const medium = '#a3b1ad'
 function shutters(m: Cut, x: number, z: number) {
+  m.surface = tile.shutter
   for (let i = 0; i < 6; i++) m.panel('#495056', x, 1.54 + .184 * i, z, 3.43, .146)
+  m.surface = tile.enamel
   m.panel(black, x, 2, z + .02, .11, 1.09)
   m.panel(medium, x, 1.56, z + .03, .24, .12)
 }
@@ -479,17 +497,15 @@ function serviceInlet(m: Cut) {
   m.surface = tile.enamel
 }
 
+// A narrow, caged work light. Its two warm bars pass behind the real slots.
+// The spill, the handle and the centre of the lit glass all follow lampAt.
 function handLamp(m: Cut) {
-  // A small core and two successively dimmer pools, glimpsed through the
-  // physical slots. No window emitter, far signal or extra lamp slot.
-  for (const [r, colour, kind, z] of [
-    [.53, '#82918d', tile.leaflet, 1.65],
-    [.34, '#b9c3b1', tile.enamelRed, 1.68],
-    [.193, paper, tile.lit, 1.71],
-  ] as const) {
-    m.surface = kind
-    m.at([0, 0, z], 0, () => m.disc(colour, 0, 0, 0, r, r * .93, 8), 1, 0, PI / 2)
-  }
+  m.surface = tile.leaflet
+  m.panel(black, 0, 0, 1.67, .34, .53)
+  m.panel(gold, 0, -.23, 1.69, .37, .07)
+  for (const x of [-.125,.125]) m.panel(cream, x, .29, 1.7, .036, .21)
+  m.panel(gold, 0, .38, 1.7, .28, .036)
+  m.surface = tile.lit
+  for (const x of [-.067,.067]) m.panel('#ffbd5a', x, 0, 1.72, .093, .34)
   m.surface = tile.enamel
-  m.panel(black, 0, -.207, 1.73, .237, .131)
 }

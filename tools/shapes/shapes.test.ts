@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { seedOf } from '../../src/core/ids.ts'
-import { levelNumbers, turnsOf } from './numbers.ts'
+import { levelNumbers, turnsOf, walkFaults, walkNumbers } from './numbers.ts'
 import { LINEAR_SHAPE, SPRAWLING_SHAPE } from './plans.ts'
 import { BEATS, playShape } from './play.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
@@ -37,6 +37,10 @@ describe('a linear and a sprawling park as levels', () => {
     }
   })
 
+  it('walk as their shapes: no spur to nothing, and the loop walks less of its route twice', () => {
+    expect(walkFaults(walkNumbers(linear.built.park), walkNumbers(sprawling.built.park))).toEqual([])
+  })
+
   it('differ in route, stations and the ground the route covers', () => {
     // R99 (2026-12-18, gameplay round seven): the route calls at each exhibit once and its legs follow
     // the guests' walk, so the linear park's route winds with its walk (tour 44 -> 48 cells, turns 14 ->
@@ -49,6 +53,24 @@ describe('a linear and a sprawling park as levels', () => {
     expect(b.groundShare).toBeGreaterThan(a.groundShare)
     expect(b.farthestRelayCells).toBeGreaterThan(a.farthestRelayCells)
     expect(b.estimateMinutes).toBeGreaterThan(a.estimateMinutes)
+  })
+})
+
+describe('the walk as a route (R85)', () => {
+  const cells = (...xs: number[]) => xs as SiteCell[]
+  const view = (cell: number) => ({ cells: cells(cell) }) as unknown as Parameters<typeof walkNumbers>[0]['views'][number]
+
+  it('counts a spur to a platform as a dead end and a spur to nothing as a blind one', () => {
+    // 1 -> 2 -> 3 and back to 1: the spur's tip 3 is the platform's cell; then 1 -> 4 and back: nothing at 4.
+    const w = walkNumbers({ walk: cells(1, 2, 3, 2, 1, 4, 1), views: [view(3)] })
+    expect(w).toEqual({ walkCells: 7, walkedAgain: 3, deadEnds: 2, blindEnds: 1 })
+  })
+
+  it('finds a blind end, and a loop that saves nothing, as faults', () => {
+    const tree = { walkCells: 9, walkedAgain: 4, deadEnds: 2, blindEnds: 0 }
+    expect(walkFaults(tree, { ...tree, walkedAgain: 2 })).toEqual([])
+    expect(walkFaults(tree, { ...tree, walkedAgain: 2, blindEnds: 1 })).toHaveLength(1)
+    expect(walkFaults(tree, { ...tree, walkedAgain: 4 })).toHaveLength(1)
   })
 })
 

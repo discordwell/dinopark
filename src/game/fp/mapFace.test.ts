@@ -7,7 +7,8 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleZoom, fitted, onFace, paperHeading, type Picture } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, onFace, paperHeading, rimStops, type Picture } from './mapFace.ts'
+import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
 const M = 24
@@ -44,6 +45,32 @@ describe('the circle (R56)', () => {
     const at = (x: number, y: number) => [x * 10, y * 10] as const
     expect(circleZoom(at, { x: 3, y: 4 }, 60)).toBeCloseTo(60 / (MAP_FACE.circleCells * 10))
     expect(circleZoom(at, { x: 20, y: 9 }, 60)).toBeCloseTo(circleZoom(at, { x: 3, y: 4 }, 60))
+  })
+})
+
+describe('the circle says how far (round eight)', () => {
+  // Found by this lane's round-seven play of seed 2's thrill park: the map's dot sat on the relay's blot
+  // while the relay was 42 m off, and a person stops and searches there.
+  it('keeps your dot and the relay\'s blot apart until the relay is within about reach', () => {
+    const metres = CELL_WORLD_METRES
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const relay = { x: 10.5, y: 10.5 }
+    const gap = (d: number) => dotToBlot(at, { x: relay.x - d / metres, y: relay.y }, relay, metres)
+    for (const d of [40, 20, 10]) expect(gap(d).gap).toBeGreaterThan(d / 2)
+    expect(gap(PLAYER.useRangeMetres).gap).toBeLessThanOrEqual(0)
+  })
+
+  // Found playing seed 2's thrill park in round eight: past the circle's edge the relay already woken
+  // stood on the rim as the same solid blot as one still to wake, and I walked from the station back to it.
+  it('puts on the rim only the stops still to reach', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const you = { x: 10.5, y: 10.5 }
+    // A circle in the face's corner: the stops 4 cells off are under it on the paper but past its zoomed reach.
+    const c = { ...circleOf(at, you, 1, CELL_WORLD_METRES), cx: 105, cy: 105 }
+    const stop = (kind: 'relay' | 'station', done: boolean, x: number) => ({ kind, x, y: 10.5, via: [], shuns: [], done })
+    const route = [stop('relay', true, 14.5), stop('station', false, 6.5)]
+    expect(rimStops(route, at, c).map((m) => m.kind)).toEqual(['station'])
+    expect(rimStops([{ ...route[0]!, done: false }], at, c).map((m) => m.kind)).toEqual(['relay'])
   })
 })
 

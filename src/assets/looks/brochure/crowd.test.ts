@@ -46,7 +46,7 @@ it('holds the old scale through 135 m, keeping a hat inside one walk lane at the
 
 const props = ['prop.flags', 'prop.bin', 'prop.flowerbed', 'prop.parasol', 'prop.ices', 'prop.sign.pip'] as const
 for (const look of ['builder', 'breach'] as const) {
-  it.each(props)('%s fits its ' + look + ' footprint with no spill', name => {
+  it.each(props)('%s fits its ' + look + ' footprint and only the kiosk casts light', name => {
     const { size } = assetSpec(name)
     const item = getAsset(name, size, 0, look)
     let triangles = 0, calls = 0
@@ -58,7 +58,8 @@ for (const look of ['builder', 'breach'] as const) {
     })
     expect(triangles).toBeLessThanOrEqual(480)
     expect(calls).toBe(name === 'prop.flags' ? 2 : 1)
-    expect(worldLights(item.root)).toEqual([])
+    expect(worldLights(item.root)).toEqual(name === 'prop.ices' && look === 'breach'
+      ? [[.22, 2.5, 1.73, 3.6, undefined, 'sodium']] : [])
     if (look === 'builder') {
       const pass = shadowPass([item.root])
       expect(pass.mesh.geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(12)

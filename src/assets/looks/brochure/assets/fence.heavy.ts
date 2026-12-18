@@ -8,7 +8,7 @@ export default define('fence.heavy', (press, variant) => {
   m.box(cream, 0, 2.46, 0, 8, 3.16, 1.04)
   m.box(paper, 0, 1.01, 0, 8, 0.19, 1.32)
   m.box(gold, 0, 3.91, 0, 8, 0.23, 1.42)
-  m.box(m.night ? ink : blue, 0, 4.17, 0, 8, 0.34, 1.53)
+  m.box(blue, 0, 4.17, 0, 8, 0.34, 1.53)
   m.box(paper, 0, 4.37, 0, 8, 0.12, 1.32)
   for (const x of [-3.63, 3.63]) {
     if (m.night) m.surface = tile.fence
