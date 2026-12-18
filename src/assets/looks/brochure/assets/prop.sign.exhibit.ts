@@ -19,16 +19,19 @@ import {
 
 export default define('prop.sign.exhibit', (press, variant) => {
   const m = new Cut(press)
+  const drop = m.night ? .47 : 0
   for (const x of [-0.8, 0.8]) {
     m.box(ink, x, 0.079, 0, 0.39, 0.158, 0.8)
-    m.beam(sea, [x, 0.11, 0.28], [x, 1.37, 0], 0.14)
-    m.beam(gold, [x, 0.11, -0.28], [x, 1.37, 0], 0.11)
+    m.beam(sea, [x, 0.11, 0.28], [x, 1.37 - drop, 0], 0.14)
+    m.beam(gold, [x, 0.11, -0.28], [x, 1.37 - drop, 0], 0.11)
   }
   // Read from the pen and the walk. Pip stands proud of the caldera skyline.
   for (const yaw of [0, PI]) {
-    m.at([0, 1.32, Math.cos(yaw) * 0.142], yaw, () => {
+    m.at([0, 1.32 - drop, Math.cos(yaw) * 0.142], yaw, () => {
       m.box(sea, 0, 0.046, 0, 2.4, 1.202, 0.124)
-      m.box(red, 0, -0.542, 0, 2.4, 0.112, 0.16)
+      if (m.night) m.surface = tile.leaflet
+      m.box(m.night ? gold : red, 0, -0.542, 0, 2.4, 0.112, 0.16)
+      m.surface = tile.enamel
       m.panel(blue, 0, 0.307, 0.073, 2.29, 0.55)
       m.at([0.74, 0.28, 0.079], 0, () => m.disc(lemon, 0, 0, 0, 0.22, 0.22, 12), 1, 0, PI / 2)
       m.quad(sea, [-1.14, 0.04, 0.082], [1.14, 0.04, 0.082], [0.21, 0.41, 0.082], [-0.28, 0.41, 0.082])

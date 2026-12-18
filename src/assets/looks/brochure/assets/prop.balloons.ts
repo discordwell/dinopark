@@ -9,7 +9,7 @@ export default define('prop.balloons', (press, variant) => {
     m.surface = tile.leaflet
     m.beam(paper, [0, 0.005, 0], knot, m.night ? 0.032 : 0.022)
     m.at(knot, 0, () => {
-      m.surface = m.night ? tile.enamelRed : tile.enamel
+      m.surface = tile.enamel
       m.lathe(colour, [[0, 0.053, 0.05], [0.41, 0.46, 0.43], [0.77, 0.41, 0.38], [0.98, 0.2, 0.19]], 10)
       m.post(colour, 0, -0.025, 0, 0.08, 0.084, 0.03, 5)
       m.surface = tile.leaflet
@@ -21,12 +21,12 @@ export default define('prop.balloons', (press, variant) => {
   }
   if (press.night) {
     if (east) {
-      // Caught in the doors, with a torn paper bag still on the thread.
-      balloon([0.18, 1.54, 0.02], red)
+      // Caught under the door, the string pulled taut across the parcel.
+      balloon([.51, .16, .02], red)
       m.box(paper, 0, 0.12, 0, 0.46, 0.24, 0.36)
       m.panel(red, 0, 0.18, -0.19, 0.47, 0.078)
       m.tri(paper, [-0.23, 0.24, 0.16], [0.23, 0.24, 0.16], [0.32, 0.47, 0.34])
-    } else balloon([-0.28, 0.94, -0.17], red)
+    } else balloon([-.51, .06, -.17], red)
   } else {
     balloon([0.41, 1.6, -0.11], red)
     balloon([-0.41, 1.26, -0.3], east ? lemon : blue)

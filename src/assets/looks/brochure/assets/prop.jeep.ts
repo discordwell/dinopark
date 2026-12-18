@@ -3,6 +3,7 @@ import {
   Cut,
   PI,
   blue,
+  cream,
   glass,
   gold,
   ink,
@@ -60,6 +61,7 @@ function door(m: Cut, s: number, open: boolean) {
 export default define('prop.jeep', (press) =>
   switchPose('idle', 'wreck', (wreck) => {
     const m = new Cut(press)
+    const stranded = wreck && m.night
     m.box(rubber, 0, 0.483, 0.025, 1.76, 0.294, 3.68)
     m.box(ink, 0, 0.608, 0.051, 1.88, 0.122, 3.94)
     // Rear body, luggage rack and spare.
@@ -162,8 +164,13 @@ export default define('prop.jeep', (press) =>
         0,
         () => {
           m.post(sea, 0, 0, 0, 0.197, 0.069, 0.208, 10)
-          if (wreck && s < 0) m.surface = tile.lit
-          m.post(wreck && s > 0 ? rubber : paper, 0, 0.045, 0, 0.153, 0.042, 0.133, 10)
+          // Both reflectors still return light. The buckled lamp on the
+          // right sits lower in the grille and throws the weaker pool.
+          if (stranded) m.surface = tile.lit
+          else if (wreck && s < 0) m.surface = tile.lit
+          const dent = stranded && s > 0
+          m.post(dent ? cream : wreck && s > 0 ? rubber : paper, 0, .045, dent ? .043 : 0,
+            stranded ? .19 : .153, .042, stranded ? .177 : .133, 10)
           m.surface = tile.enamel
         },
         1,
@@ -177,7 +184,11 @@ export default define('prop.jeep', (press) =>
       0,
       () => {
         m.box(ink, 0, 0, 0, 2.276, 0.216, 0.274)
-        m.label(stripe, 0, 0, 0.141, 1.836, 0.17)
+        if (stranded) {
+          m.surface = tile.cap
+          m.panel(cream, 0, 0, .141, 2.19, .138)
+          m.surface = tile.enamel
+        } else m.label(stripe, 0, 0, 0.141, 1.836, 0.17)
         m.label(title, 0, 0, 0.149, 0.677, 0.164)
       },
       1,
@@ -192,10 +203,11 @@ export default define('prop.jeep', (press) =>
         m.at([0, 0.094, -0.423], 0, () => m.label(title, 0, 0, 0, 1.69, 0.469), 1, 0, -PI / 2)
         m.box(ink, 0, 0.119, 0.72, 1.441, 0.057, 0.31)
         for (const s of [-1, 1]) {
-          m.surface = wreck ? tile.stop : tile.enamel
+          m.surface = wreck && !m.night ? tile.stop : tile.enamel
           m.box(wreck || s === 1 ? red : blue, s * 0.493, 0.175, 0.72, 0.37, 0.093, 0.269)
           m.surface = tile.enamel
         }
+        if (stranded) m.surface = tile.leaflet
         m.box(paper, 0, 0.176, 0.72, 0.521, 0.086, 0.245)
       },
       1,
@@ -207,5 +219,5 @@ export default define('prop.jeep', (press) =>
     })
     return m
   }),
-  clip => clip === 'wreck' ? [[-0.674, 0.971, 2.22, 1.05], [0.495, 2.111, 0.051, -2.66]] : [],
+  clip => clip === 'wreck' ? [[-0.674, 0.971, 2.22, 1.05], [.674, .905, 2.22, .81]] : [],
 )
