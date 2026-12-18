@@ -505,6 +505,16 @@ export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
+ * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
+ * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
+ * A lead (lead.ts) its own mark cannot show (off the frame, behind you, past FAR_LIGHTS.reach) is a
+ * chevron of `arm` squares of `pixels` frame pixels a side, `step` apart, on the frame's edge inset to
+ * `edgeX` and `edgeY` of the half-frame (device coordinates), aimed at the point `height` metres above
+ * its place; when the lead is in the frame but too far, `above` over it, pointing down.
+ */
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08 } as const
+
+/**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
  * that the door is shut and waiting for lights: each lens a red (dead relay) or white (live) mark of
  * `pixels` frame pixels to `nearMetres`, one pixel beyond, full to `full` metres and gone by `reach`;
