@@ -7,7 +7,7 @@ Written 2026-12-18T16:12Z by the coordinator on Boat. The top is fifteen lines; 
 **New since 15:00Z today:**
 - At night you are armed before anything can kill you; a death costs one of your six men for good, and the last man costs the night (it begins again at the door).
 - At night the mark stands only where E or a door does something; a hit shows on the animal; the fallen lie where they fell; the park's edge is drawn; the door's relay is job 1.
-- Series B, the licence, the headline, the IPO and the Ice Age project (the attack inside it) are built and in the gate now. The morning after is being built.
+- Series B, the licence, the headline, the IPO and the Ice Age project (the attack inside it) are built on a branch; its own click-through check is still red, so it is not on the site. The morning after is being built.
 - A design round for the night's core is running, as the builder had: five blind drafts, six judges, one `docs/design/05-night-core.md`.
 
 **Still not good:**
