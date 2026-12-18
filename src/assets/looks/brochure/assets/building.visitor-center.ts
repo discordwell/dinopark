@@ -120,6 +120,7 @@ function wing(m: Cut, side: number) {
 // break between the two red roofs shows where the path leaves the building.
 function gateway(m: Cut) {
   const z = -11.7
+  if (m.night) m.surface = tile.awning
   for (const s of [-1, 1]) {
     m.box(red, s * 9, 4.37, z, 2.26, 8.74, 2.32)
     m.box(sea, s * 9, 0.65, z, 2.52, 1.3, 2.57)

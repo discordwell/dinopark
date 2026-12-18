@@ -31,8 +31,35 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
   if (!lights.length) return []
   root.updateWorldMatrix(true, false)
   const p = new Vector3()
-  return lights.map(([x, y, z, power, kind]) => {
+  return lights.map(([x, y, z, power, kind, pool]) => {
     p.set(x, y, z).applyMatrix4(root.matrixWorld)
+    if (pool) return [p.x, p.y, p.z, power, kind, pool]
     return kind ? [p.x, p.y, p.z, power, kind] : [p.x, p.y, p.z, power]
   })
+}
+
+/** Camera-only and local colours have no far mark. The optional sixth field
+ * survives placement, and the first five fields remain the signal API. */
+export type Pool = 'sodium' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault'
+
+// [reach in metres, peak, quadratic spread, air radius in metres].
+// Express the falloff in squared metres so the covered fragments only need
+// one reciprocal square root for incidence. The cut-off has zero slope.
+export function poolShape([, y,, power, mark, pool]: Light): [number, number, number, number] {
+  const p = Math.abs(power)
+  if (!p) return [1, 0, 0, 1]
+  if (pool === 'runway') return [5.4, .98, .086, 1.15]
+  if (pool === 'flare') return [7.1, 2.12, .048, .18]
+  if (pool === 'sodium') return [6.6, 1.29, .076, 1.65]
+  if (pool === 'torch') return [3.5, .92, .26, .66]
+  if (pool === 'arc') return [3.6, .69, .12, .61]
+  // Older game views submit untagged walkway posts and relay flashes.
+  if (mark === 'walk' || (y === 6.07 && power > 0)) return [10.4, 1.86 * p / 11, .014, 2.35]
+  if (mark === 'live' || mark === 'fault' || (power === -7 && y >= 9)) return [13.5, 1.58, .006, 2.5]
+  if (mark === 'shelter') return [4.5, .77, .12, .96]
+  if (mark === 'staffed') return [5.4, .86, .08, 1.31]
+  if (mark === 'command') return [7, .96, .06, 2.3]
+  if (mark === 'fence') return p < 1 ? [4.8, .73, .09, 1.19] : [7.7, 1.12, .038, 1.65]
+  if (p < 1) return [3.5, p, .17, .7]
+  return [Math.min(9, 4 + .6*p), Math.min(1.72, .52 + .14*p), .048, 1.57]
 }

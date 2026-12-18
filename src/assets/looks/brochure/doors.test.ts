@@ -72,7 +72,9 @@ it('moves a single hand lamp behind the shutter and restores it on a seek', () =
   function lamp(t: number) {
     const parts = station.visible('unpowered', t)
     expect(parts).toHaveLength(1)
-    expect(worldLights(station.root)).toEqual([])
+    const spill = worldLights(station.root)
+    expect(spill).toHaveLength(1)
+    expect(spill[0]!.slice(3)).toEqual([1.45, undefined, 'torch'])
     const { geometry } = parts[0]!
     const paint = geometry.getAttribute('paint'), position = geometry.getAttribute('position')
     expect(position.count / 3).toBeLessThanOrEqual(860)
@@ -81,7 +83,9 @@ it('moves a single hand lamp behind the shutter and restores it on a seek', () =
       if (paint.getW(i) === tile.lit) points.expandByPoint(new Vector3().fromBufferAttribute(position, i))
     }
     expect(points.max.z).toBeLessThan(1.85)
-    return points.getCenter(new Vector3())
+    const centre = points.getCenter(new Vector3())
+    expect(centre.distanceTo(new Vector3().fromArray(spill[0]! as number[]))).toBeLessThan(.001)
+    return centre
   }
   const left = lamp(.5)
   expect(lamp(3).x - left.x).toBeGreaterThan(2)
