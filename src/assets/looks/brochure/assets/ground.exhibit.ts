@@ -82,7 +82,10 @@ function site(species: Resident, layout: number): Plan {
     case 'velociraptor':
       return {
         water: a
-          ? [[68, 29, 20, 12, 4, -3]] : b ? [] : [ [30, 24, 21, 7, 5, -2], [59, 35, 9, 6, 1, 0]],
+          ? [[68, 29, 20, 12, 4, -3]]
+          : b
+            ? []
+            : [[30, 24, 21, 7, 5, -2], [59, 35, 9, 6, 1, 0]],
         stands: a
           ? [[57, 17], [80, 39]]
           : b

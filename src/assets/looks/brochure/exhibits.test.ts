@@ -131,6 +131,22 @@ it('turns a service arm into its neighbour and opens the matching side of the wa
   }
 })
 
+it('reaches the inset lab apron from both directions and leaves a freestanding lab alone', () => {
+  const e = exhibitPieces('compy', floor(24), 0)[0]!
+  const lab = { ...e, asset: 'building.lab' as const, at: { x: 48, z: 48, y: 0 } }
+  expect(serviceApproaches([lab])).toEqual([lab])
+  const plan = serviceApproaches([
+    lab,
+    { ...e, asset: 'ground.path', key: 'walk', variant: 10, at: { x: 36, z: 12, y: 0.04 } },
+    { ...e, asset: 'ground.service-road', key: 'road', at: { x: 12, z: 36, y: 0.03 } },
+  ])
+  expect(plan.map((p) => p.variant)).toEqual([lab.variant, 14, 2, 0, 0])
+  expect(plan.slice(3).map((p) => p.facing)).toEqual([0, Math.PI / 2])
+  for (const p of plan.slice(3)) {
+    expect(p).toMatchObject({ asset: 'ground.path', at: { x: 36, y: 0.015, z: 36 }, length: 8, scale: 1 })
+  }
+})
+
 it('clips reach to free ground independently of the occupied ring', () => {
   const c = { x: 420, z: 204, span: 24, watchMetres: 108 }
   expect(commandReach(c, () => false)).toBeNull()

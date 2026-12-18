@@ -46,7 +46,8 @@ export function servicePad(building: EntityView): EntityView {
  * building next door. Lab and hall already own two-cell aprons. */
 export function serviceApproaches(plan: readonly EntityView[]): EntityView[] {
   const pads: EntityView[] = []
-  const keys = new Set<string>(),
+  const walks = new Set<string>(),
+    aprons = new Set<string>(),
     junctions = new Set<string>()
   const key = (x: number, z: number) => x + ',' + z
   for (const e of plan) {
@@ -56,20 +57,40 @@ export function serviceApproaches(plan: readonly EntityView[]): EntityView[] {
       pads.push(pad)
       junctions.add(key(pad.at.x, pad.at.z))
     } else if (e.asset === 'building.lab' || e.asset === 'building.visitor-center') {
-      for (const dx of [-12, 12]) for (const dz of [-12, 12]) keys.add(key(x + dx, z + dz))
+      for (const dx of [-12, 12]) for (const dz of [-12, 12]) aprons.add(key(x + dx, z + dz))
     } else if (e.asset === 'ground.service-road') junctions.add(key(x, z))
-    else if (e.asset === 'ground.path') keys.add(key(x, z))
+    else if (e.asset === 'ground.path') walks.add(key(x, z))
   }
   const result = plan.map((e) => {
     const road = e.asset === 'ground.service-road'
-    if (!road && (e.asset !== 'ground.path' || !e.variant)) return e
+    if (!road && e.asset !== 'ground.path') return e
     const { x, z } = e.at
-    const joins = (k: string) => junctions.has(k) || (road && keys.has(k))
-    const mask = [key(x, z - 24), key(x + 24, z), key(x, z + 24), key(x - 24, z)].reduce(
-      (bits, k, i) => (joins(k) ? bits | (1 << i) : bits),
-      road ? 0 : (e.variant ?? 0),
-    )
-    if (!road && mask === e.variant) return e
+    let mask = road ? 0 : (e.variant ?? 0)
+    const neighbours = [
+      [x, z - 24],
+      [x + 24, z],
+      [x, z + 24],
+      [x - 24, z],
+    ] as const
+    for (const [i, [a, b]] of neighbours.entries()) {
+      const k = key(a, b)
+      if (aprons.has(k)) {
+        // The clipped two-cell aprons end several metres inside the survey.
+        // Slip a short strip beneath the sill, only on sides with a real way in.
+        pads.push({
+          ...e,
+          key: e.key + ':landing:' + i,
+          asset: 'ground.path',
+          variant: 0,
+          at: { x: a, y: 0.015, z: b },
+          facing: i % 2 ? Math.PI / 2 : 0,
+          length: 8,
+          scale: 1,
+        })
+      }
+      if (aprons.has(k) || junctions.has(k) || (road && walks.has(k))) mask |= 1 << i
+    }
+    if (!road && (!e.variant || mask === e.variant)) return e
     return { ...e, key: e.key + ':join:' + mask, facing: 0, variant: mask }
   })
   return [...result, ...pads]
