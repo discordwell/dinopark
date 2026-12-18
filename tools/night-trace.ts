@@ -1,15 +1,13 @@
 // Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
 // A scripted park is `careful:1-10` (a persona of src/core/scripted/personas.ts and its seeds, played to
 // the breach by its scripted builder). `json` adds one JSON line of the counts per night (for tables).
-// Round eight (R113, R115): one night on a reference park (public/test/parks/, cut to the attack),
+// Round eight (R113, R115): one night on a reference park (built as the test page builds it, cut to the attack),
 // played by a scripted night player, printed every `every` seconds (10): where the player is, what
 // it walks at, the nearest animal (metres, kind, mode, attention), what is in view; and each loud
 // act (a relay's horn, a shot, a sprint, a flare) with what it woke and whether any came within 30 m
 // in the next 30 s. Then R113's counts (a) to (d), the walk, the longest stretch from a refuge and
 // R115's shots at stands. `quiet` prints only the counts. The scripted players' minds, not the rules,
 // decide where they walk; the counts read the rules' state as the strangers could not.
-import { readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
 import { BAND_MEASURE, type BreachProfile } from '../src/core/data/bot.ts'
@@ -18,18 +16,17 @@ import { advanceGame } from '../src/core/game.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../src/core/ids.ts'
-import { decodeSave } from '../src/core/save.ts'
 import { FRESH_MIND, nextBreachStep, walkSecondsTo, type BotMind } from '../src/core/scripted/breachBot.ts'
 import { cutAt } from '../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
-import { REFERENCE_PARK_NAMES, referenceParkFile } from '../src/core/testing/referenceParks.ts'
+import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../src/core/testing/referenceParks.ts'
+import { buildReferencePark } from './test-door/parks.ts'
 import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { seedOf } from '../src/core/ids.ts'
 import type { Persona } from '../src/core/scripted/personas.ts'
 import { runToBreach } from '../src/core/scripted/run.ts'
 import { refugeDark } from '../src/core/breach/power.ts'
 
-const root = resolve(import.meta.dirname, '..')
 const args = process.argv.slice(2)
 const quiet = args.includes('quiet') || args.includes('json')
 const json = args.includes('json')
@@ -53,9 +50,7 @@ function starts(spec: string): { readonly name: string; readonly start: () => Br
   return [{
     name: spec,
     start: () => {
-      const save = decodeSave(readFileSync(join(root, 'public', referenceParkFile(spec as never)), 'utf8'))
-      if (!save.ok) throw new Error(`${spec}: ${save.reason}`)
-      return cutAt(save.game).act
+      return cutAt(buildReferencePark(spec as ReferenceParkName)).act
     },
   }]
 }

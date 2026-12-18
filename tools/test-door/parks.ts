@@ -1,8 +1,9 @@
 /**
  * The test door's three reference parks (the owner, 2026-12-18: "do the attack with some prebuilt
  * park so we have a save park"), each built by a scripted player and kept at the moment the bell
- * would ring: the operations act after the last day, with `ringBell` the next command.
- * `node tools/reference-parks.ts` writes them to public/test/parks/ in the browser's saved form.
+ * would ring: the operations act after the last day, with `ringBell` the next command. The test
+ * page (src/game/app/testDoor.ts) builds each at load, so a park is always one of the rules the page
+ * was built with; no copy of one is kept anywhere.
  */
 import type { GameInput, GameState, OperationsAct } from '../../src/contract/game.ts'
 import type { Seed } from '../../src/contract/ids.ts'
