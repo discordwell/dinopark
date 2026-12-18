@@ -54,8 +54,17 @@ export const TAKEN_BY: Readonly<Record<Kind, string>> = {
 /** A scene's name in the advisor's words, by the tag its three species share (04 3.6). */
 export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', grazer: 'grazers', large: 'giants', small: 'small ones', jurassic: 'the Jurassic', cretaceous: 'the Cretaceous' }
 
-export const ticketOf = (r: Refusal, park: FbPark): string =>
-  r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind] : REFUSAL_TICKET[r.code](r)
+/**
+ * The ticket for a part of the Ice Age staked apart from the parts already staked (R128 (1): the zone is
+ * one place; the core refuses it as 'off-site', which read OFF THE SITE on open ground inside the site).
+ */
+export const APART_TICKET = 'BESIDE A STAKE'
+
+/** The hand's ticket for a refusal; `staking`: the Ice Age's next part is in hand. */
+export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
+  r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind]
+  : r.code === 'off-site' && staking && park.plots.length > 0 ? APART_TICKET
+  : REFUSAL_TICKET[r.code](r)
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
@@ -120,6 +129,20 @@ export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: num
 export const ICE_AGE_LETTER = 'The Ice Age. Mammoths land in ten days. Mark out their ground.'
 /** The project's tile and a staked part's name. */
 export const ICE_AGE_PART = 'Mammoth ground'
+
+/**
+ * The advisor's one line on the first frame of the morning after (round fourteen, step 2), and only while
+ * a pen is broken: the one thing of the night the park cannot show by itself, that a broken pen mends by
+ * the needs its stars already taught ("seen", "fed"), at the day's end, with no click on it. The broken
+ * board shows that it broke and the wreath who was lost; no card explains the night.
+ */
+export const MORNING_LINE = 'Morning. A broken pen mends at the day’s end once it is seen and fed.'
+
+/** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
+export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
+
+/** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
+export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
 
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
@@ -188,6 +211,14 @@ export const roundName = (round: number): string => ROUNDS[Math.min(round, ROUND
 /** Every species the screen names. */
 export const NAMED_SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
 
-/** Where a saved builder run stands, for the first screen: the round, the day, the guests so far. */
-export const whereBuilt = (flow: { readonly park: FbPark }): string =>
-  `${roundName(flow.park.round)}, day ${flow.park.day + 1}. ${flow.park.pens.length === 1 ? 'One animal' : `${flow.park.pens.length} animals`} in the park.`
+/** Where a saved builder run stands, for the first screen: the round, the day, the guests so far; after the night, the morning or the bell. */
+export const whereBuilt = (flow: { readonly park: FbPark }): string => {
+  const { park } = flow
+  const animals = `${park.pens.length === 1 ? 'One animal' : `${park.pens.length} animals`} in the park.`
+  const after = park.attack?.ending ? (park.over ? ` ${AFTER_THE_BELL}` : ` ${THE_MORNING_AFTER}`) : ''
+  return `${roundName(park.round)}, day ${park.day + 1}. ${animals}${after}`
+}
+
+/** The first screen's word for a run whose night is behind it (round fourteen). */
+export const THE_MORNING_AFTER = 'The morning after.'
+export const AFTER_THE_BELL = 'After the bell.'

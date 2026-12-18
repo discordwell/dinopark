@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { compassPointer, edgePointer, markShows, markShowsAtNight, oneWindow } from './marks.ts'
+import { arrowPixels, chevronCells, compassPointer, edgePointer, markShows, markShowsAtNight, oneWindow } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -99,6 +99,29 @@ describe('what a mark is', () => {
       expect(x + w / 2).toBeCloseTo(Math.max(...panes.map(([px, , pw]) => px + pw / 2)), 0)
       expect(h).toBeLessThanOrEqual(Math.max(...panes.map(([, , , ph]) => ph)) + 1)
       expect(y).toBeCloseTo(panes[0]![1], 0)
+    }
+  })
+
+  // Round fourteen (stranger J: the edge form "read to me as a corner marker for minutes"): two arms meeting at a point,
+  // turned on the frame's border, are a bracket. At the edge the lead is an arrow: a filled head and a shaft behind it,
+  // solid at any angle (squares stepped along a slant broke into a splat on the built page).
+  it('at the edge the lead is a solid arrow with a shaft, which reads one way only; over its place it is the V', () => {
+    for (const [back, across] of chevronCells()) expect(Math.abs(across)).toBe(back)
+    for (const angle of [0, 0.4, Math.PI / 4, 2, -2.6]) {
+      const [ux, uy] = [Math.sin(angle), Math.cos(angle)]
+      const on = new Set(arrowPixels(100, 100, ux, uy).map(([x, y]) => `${x},${y}`))
+      // Solid: every pixel whose middle lies within half a pixel of the arrow's spine, behind its point, is in it.
+      const reach = LEAD_POINTER.headPixels + LEAD_POINTER.shaftPixels
+      for (let y = 80; y < 120; y++)
+        for (let x = 80; x < 120; x++) {
+          const [dx, dy] = [x + 0.5 - 100, y + 0.5 - 100]
+          const back = -(dx * ux + dy * uy)
+          if (back >= 1 && back <= reach && Math.abs(-dx * uy + dy * ux) <= 0.5) expect(on.has(`${x},${y}`)).toBe(true)
+        }
+      // Wider at the head's back than along the shaft, and nothing ahead of the point: turned end for end it is not itself.
+      const width = (d: number) => [...on].filter((k) => { const [x, y] = k.split(',').map(Number) as [number, number]; return Math.abs(-(x + 0.5 - 100) * ux - (y + 0.5 - 100) * uy - d) <= 0.5 }).length
+      expect(width(LEAD_POINTER.headPixels - 1)).toBeGreaterThan(2 * width(LEAD_POINTER.headPixels + 2))
+      expect([...on].some((k) => { const [x, y] = k.split(',').map(Number) as [number, number]; return (x + 0.5 - 100) * ux + (y + 0.5 - 100) * uy > 0.5 })).toBe(false)
     }
   })
 })

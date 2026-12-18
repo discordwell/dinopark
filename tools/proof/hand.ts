@@ -41,7 +41,11 @@ const listen = (): void => {
   ;(window as unknown as { __heard: unknown[] }).__heard = []
 }
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+// HAND_CHANNEL=chromium runs the full browser in its new headless mode. On macOS the default headless
+// shell refuses pointer lock, so the view never holds the mouse and the rifle never fires (two
+// strangers played forty minutes that way on 2026-12-18); the full browser holds it.
+const channel = process.env.HAND_CHANNEL || undefined
+const browser = await chromium.launch({ channel, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 page.setDefaultTimeout(600_000)
 await page.addInitScript(listen)

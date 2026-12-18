@@ -5,7 +5,8 @@
  */
 import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
-import type { Advance, GameEvent, GameInput, GameState } from '../../contract/game.ts'
+import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
@@ -24,7 +25,7 @@ import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sou
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
-import { mountCard } from './cards.ts'
+import { mountCard, READ_THEN_MORNING } from './cards.ts'
 import { lookSpeedControl } from './lookSpeed.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
@@ -35,6 +36,20 @@ export interface App {
   readonly hooks: DinoHooks
   /** The test door (app/testDoor.ts): replaces the run with `next`; a first-person state waits for a click, as a page opened on one does. */
   replace(next: GameState): void
+  /** Takes the night off the page (the morning after comes on the same stage): its screens, sound and clock stop. */
+  dispose(): void
+}
+
+/**
+ * The night's hand-back to the park (round fourteen; the builder lane's, on both sides of the line).
+ * `ended` is told once, when the night's ending card comes, with the night's level and the card: the
+ * page saves the morning then, so a reload on the card opens the morning. The card's one button then
+ * calls `go` in place of Play again.
+ */
+export interface MorningHook {
+  /** True when there is a morning to go to: the card's button then leads there. */
+  ended(level: BreachLevel, card: EndingCard): boolean
+  go(): void
 }
 
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
@@ -70,7 +85,7 @@ function typed<V extends ScreenView['view']>(kind: ScreenView['screen'], screen:
   }
 }
 
-function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: string[]): Omit<Mounted, 'key'> | null {
+function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: string[], morning: (() => void) | null): Omit<Mounted, 'key'> | null {
   switch (screenOf(game, ui)) {
     case 'builder':
     case 'console':
@@ -79,7 +94,7 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
       missing.push('the old builder (replaced by the new one in round twelve)')
       return null
     case 'card':
-      return attempt(() => typed('card', mountCard(host)), missing)
+      return attempt(() => typed('card', mountCard(host, morning)), missing)
     case 'firstPerson': {
       const scenery = attempt(() => {
         if (game.act === 'breach') return breachScenery(game.level, game.park, game.risk)
@@ -171,13 +186,20 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS and when the page is hidden or
  * left; never on a plain tick.
  */
-export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; readonly morning?: MorningHook }): App {
   /** The page cut to the night from the player's own click (the builder's last verdict), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
   // The park is built on its own screen (app/fbGame.ts); this app plays the night and the morning after it is handed.
   const session = createSession(options.start)
   if (options.ui) session.setUi(options.ui)
-  const { saving } = options
+  const { saving, morning } = options
+  /** The night's level, kept from the last breach state for the hand-back (the ending's state carries none). */
+  let level: BreachLevel | null = options.start.act === 'breach' ? options.start.level : null
+  /** The ending has been told to `morning`, and it has a morning to go to. */
+  let told = false
+  let toMorning = false
+  /** The night has been taken off the page: nothing ticks, draws or saves. */
+  let stopped = false
   /** A discrete input was accepted since the last draw, which saves it. */
   let unsaved = false
   /** A click the game refused since the last draw: heard as a soft refusal. */
@@ -190,7 +212,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   }
   if (saving) {
     // Phones close a tab without beforeunload; pagehide and hidden come first.
-    const saveNow = () => saving.save(session.game)
+    const saveNow = () => void (stopped || saving.save(session.game))
     window.addEventListener('pagehide', saveNow)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveNow()
@@ -205,9 +227,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   document.body.append(help)
   const canvas = stage.renderer.domElement
   const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer(rememberedMute())
-  if (sound) mountMute(sound)
+  const mute = sound ? mountMute(sound) : null
   const openingSounds = createOpeningSounds()
-  const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
+  const firstPerson = () => !stopped && screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
   const touch = options.headless ? null : bindTouch(canvas, session.input)
 
@@ -250,7 +272,13 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let replaced = false
   let time = 0
   const draw = (alpha: number, frameSeconds: number): void => {
+    if (stopped) return
     const { game, ui } = session
+    if (game.act === 'breach') level = game.level
+    if (game.act === 'ending' && morning && level && !told) {
+      told = true
+      toMorning = morning.ended(level, game.card)
+    }
     const events = session.takeEvents()
     if (saving && (unsaved || events.some((e) => SAVE_EVENTS.has(e.kind)))) saving.save(game)
     unsaved = false
@@ -265,7 +293,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       away = opening && !options.headless && firstPerson() && !cutByClick
       cutByClick = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
-      const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
+      const screen = (view && mountScreen(game, ui, host, missing, toMorning && morning ? () => morning.go() : null)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
     }
     replaced = false
@@ -275,7 +303,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
     const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
     if (signLine.textContent !== say) signLine.textContent = say
-    const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
+    const line = toMorning && game.act === 'ending' ? READ_THEN_MORNING : helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
     const refusal: SoundCue[] = refused ? [{ sound: 'ui.refuse', at: null, volume: 1 }] : []
     refused = false
@@ -286,6 +314,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const loop = createLoop(
     {
       step() {
+        if (stopped) return
         previous = playerOf(session.game)
         if (!away) session.tick()
       },
@@ -313,5 +342,19 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     previous = null
     replaced = true
   }
-  return { hooks, replace }
+  const dispose = (): void => {
+    if (stopped) return
+    stopped = true
+    mounted?.dispose()
+    mounted = null
+    overlay.remove()
+    help.remove()
+    sign.remove()
+    mute?.remove()
+    touch?.sync(false)
+    sound?.dispose()
+    session.input.releaseAll()
+    if (document.pointerLockElement === canvas) document.exitPointerLock()
+  }
+  return { hooks, replace, dispose }
 }

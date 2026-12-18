@@ -5,12 +5,12 @@
  * makes is what a page's save holds, so a check can feed it to the page step by step.
  */
 import { advice } from '../frontback/players.ts'
-import { flowAct, flowAnswer, flowRead, flowRunDay, flowStart, flowTick, type Flow } from '../view/fbFlow.ts'
+import { flowAct, flowAnswer, flowRead, flowRunDay, flowStart, flowTick, parkOpen, type Flow } from '../view/fbFlow.ts'
 
 /** Seconds a scripted day moves the clock each tick. */
 const TICK = 0.25
 
-/** One move of the follower on `f`, or null when the flow has ended. */
+/** One move of the follower on `f`, or null when the flow has ended: at the cut (the night is not the follower's), or in the park left open after the bell. */
 export function followerMove(f: Flow): Flow | null {
   const b = f.beat
   switch (b.kind) {
@@ -18,12 +18,14 @@ export function followerMove(f: Flow): Flow | null {
       return null
     case 'letter':
     case 'verdict':
+    case 'last':
       return flowRead(f)
     case 'closing':
       return flowTick(f, TICK)
     case 'day':
       return b.waiting ? flowAnswer(f, b.waiting.answers[0]!) : flowTick(f, TICK)
     case 'build': {
+      if (parkOpen(f.park)) return null
       const click = advice(f.park).click
       return (click && flowAct(f, click)) ?? flowRunDay(f)
     }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { advice, stakeClick } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
-import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Flow } from './fbFlow.ts'
+import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowMorning, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Flow } from './fbFlow.ts'
+import type { Seed } from '../../contract/ids.ts'
+import type { NightReport } from '../frontback/morning.ts'
+import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
 import { BRIDGE, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
@@ -163,5 +166,72 @@ describe('the builder flow', () => {
     const back = flowReplay({ seed: f.seed, steps: f.steps })
     expect(back.beat).toEqual(f.beat)
     expect(back.park).toEqual(f.park)
+  })
+})
+
+/** A night as today's night reports it on `f`'s park: its loose animals, and the first member who waited at a station lost. */
+function nightOn(f: Flow): NightReport {
+  const cut = nightOf(f.park, f.seed as Seed)
+  if (cut.act.act !== 'breach') throw new Error('no breach')
+  const { level, park } = cut.act
+  const lost = park.detail.find((m) => level.stations.some((s) => s.waiting.includes(m.id))) ?? park.detail[0]!
+  return nightReportOf(f.park, level, {
+    ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+    fates: park.detail.map((m) => ({ member: m.id, name: m.name, fate: m.id === lost.id ? 'died' as const : 'survived' as const })),
+  })
+}
+
+describe('the morning after (round fourteen)', () => {
+  // The follower's park at the cut, a night's report, the morning, and on to the bell.
+  it('hands the park back after the night: the same day\'s build, then days to the bell, the last card, and the park left open', () => {
+    // The follower, staking the project's parts as the core's players do once it opens, to the click that is the cut.
+    let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    for (let i = 0; i < ICE_AGE.parts.length && cut.beat.kind === 'build'; i++) cut = flowAct(cut, stakeClick(cut.park)!)!
+    expect(cut.beat.kind).toBe('end')
+    expect(cut.park.attack?.by).toBe('part')
+    const report = nightOn(cut)
+    expect(report.broken.length).toBeGreaterThan(0)
+    const morning = flowMorning(cut, report)!
+    expect(morning.beat.kind).toBe('build')
+    expect(morning.park.day).toBe(cut.park.day)
+    expect(morning.park.broken).toEqual([...report.broken].sort((a, b) => a - b))
+    expect(morning.park.fallen.map((x) => x.name)).toEqual(report.fallen.map((x) => x.name))
+    expect(morning.park.deadline).toBeGreaterThanOrEqual(Math.max(cut.park.deadline, cut.park.day + ICE_AGE.morningDays))
+    expect(morning.park.plots).toEqual(cut.park.plots)
+    // A reload on the morning opens the morning: the report is a step of the run.
+    expect(morning.steps.at(-1)).toEqual({ kind: 'night', report })
+    const again = flowReplay({ seed: morning.seed, steps: morning.steps })
+    expect(again.beat).toEqual(morning.beat)
+    expect(again.park).toEqual(morning.park)
+    // Only at the cut: not twice, and not on a flow still building.
+    expect(flowMorning(morning, report)).toBeNull()
+    // On to the bell as the follower plays, every day the same rules.
+    let f = playFollower(2, (g) => g.beat.kind === 'verdict' && g.beat.round === CUT_AFTER_ROUND && !(g.beat.stamp === 'bridge' || g.beat.stamp === 'late'), morning)
+    expect(f.beat.kind).toBe('verdict')
+    expect(f.park.over).toBe(true)
+    expect(f.park.broken).toEqual([])
+    f = flowRead(f)
+    expect(f.beat.kind).toBe('last')
+    f = flowRead(f)
+    expect(f.beat.kind).toBe('build')
+    expect(parkOpen(f.park)).toBe(true)
+    // The open park takes clicks and keeps its bell rung; no day runs.
+    const click = advice({ ...f.park, over: false }).click ?? stakeClick({ ...f.park, over: false })
+    expect(click).toBeDefined()
+    const built = flowAct(f, click!)
+    expect(built).not.toBeNull()
+    expect(built!.park.over).toBe(true)
+    expect(flowRunDay(built!)).toBe(built)
+    expect(flowReplay({ seed: built!.seed, steps: built!.steps }).park).toEqual(built!.park)
+  })
+
+  it('after a cut at the bell, the morning is the last card', () => {
+    // The follower that never stakes is cut at the bell (04 8.4): its IPO verdict, read, is the cut.
+    const f = playFollower(16)
+    expect(f.park.over).toBe(true)
+    expect(f.park.attack?.by).toBe('bell')
+    const morning = flowMorning(f, nightOn(f))!
+    expect(morning.beat.kind).toBe('last')
+    expect(flowRead(morning).beat.kind).toBe('build')
   })
 })

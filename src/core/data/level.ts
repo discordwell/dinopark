@@ -228,8 +228,28 @@ export const BAND = {
    * deaths still 0-2 a night. Round ten, step 6: back to 1.5. With R125's packs standing in view the
    * scripted players shoot more, and at 1.25 three of five careful first-timer nights (seeds 2, 3, 5) ran
    * dry before the last relay and never ended; at 1.5 all three escape (tools/night-trace.ts careful:N firstTimer).
+   * Round eleven, step 2: 1.75. On six-round parks the first-timer, landing half its rounds, walked
+   * from rack to rack for four rounds at a time before every errand (a first errand twenty minutes
+   * after the first rifle); at 1.5 the night at the cut of round six ended 117 of 120 with a first-timer
+   * median of 28.1 minutes, at 1.75 119 of 120 with 24.9, at 2 119 of 120 with 23.5
+   * (tools/core-nights.ts --cuts 6). At 2 the first-timer died less than the skilled player on
+   * scripted.test's three thrill-seeker nights (R27: it must not).
    */
-  ammo: { perRoundNeeded: 1.5, firstLoadMin: 8, rackMin: 4 },
+  ammo: { perRoundNeeded: 1.75, firstLoadMin: 8, rackMin: 4 },
+} as const
+
+/**
+ * 04 section 7 (2), round eleven step 2 (six-round parks: 10 of 60 first-timer nights never ended, and
+ * the nights that did had a median of 34 minutes; the more hunter packs out, the longer): the night's
+ * danger is the count of hunter packs out of their fences, and the generator moves it `pull` of the
+ * way to the middle of `loosePacks` by holding fences (only holding: the band's low end is not built).
+ * The fences that held nearest to holding hold first (the smallest margin of strength over the
+ * fence's ties, a tie's roll before a clear break), so a park that built stronger fences is still the
+ * better off: the order is kept. A stun (an event the player saw) is never undone.
+ */
+export const DANGER = {
+  loosePacks: [1, 3],
+  pull: 0.8,
 } as const
 
 /**
