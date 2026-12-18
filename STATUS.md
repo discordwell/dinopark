@@ -1,6 +1,6 @@
 # Status
 
-Written 2026-12-18T17:43Z by the coordinator on Boat. The top is fifteen lines; the long account is below the line.
+Written 2026-12-18T18:12Z by the coordinator on Boat. The top is fifteen lines; the long account is below the line.
 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone, on three ready parks). Live: `80d13720`, published 2026-12-18T17:41Z.
 
@@ -12,7 +12,7 @@ Written 2026-12-18T17:43Z by the coordinator on Boat. The top is fifteen lines; 
 
 **Still not good:**
 - After the night nothing follows yet: the game stops on the ending card. The morning after is being built. No stranger has played rounds three to six.
-- Seven strangers of seven called the night "Not yet a good survival horror shooter". An eighth is playing the build of 16:35Z now: on its first park, twenty minutes, no ending, the first weapon at minute 16.
+- The night: an eighth stranger (verdict 17:58Z, `docs/play/breach-j/`) wrote "On compact the night is a survival horror shooter, a rough and punishing one. On sprawling it is a long walk in the dark with a horror ending." No ending in twenty minutes on either; a second death restarts the night without a word; no weapon for sixteen minutes on the larger park.
 - No agent can hear, and strangers play without a graphics card (the last one's browser ran at 1 to 8 frames a second), so sound and the feel of the rifle are unjudged.
 
 **Only your hands or ears can settle:** (1) whether the night sounds frightening; (2) whether aiming and firing feel right at full speed on a real machine; (3) whether the change still surprises you, playing the plain address without reading further.
@@ -21,7 +21,7 @@ Written 2026-12-18T17:43Z by the coordinator on Boat. The top is fifteen lines; 
 
 ## The long account
 
-Updated 2026-12-18T17:43Z by the coordinator.
+Updated 2026-12-18T18:12Z by the coordinator.
 
 **To play the second half without building a park: https://dinopark.discordwell.com/test/** (live since 2026-12-18T06:30Z; nothing in the game links to it, and a plain visit shows none of it). The page lists every link and the night's keys. In short:
 
@@ -41,6 +41,8 @@ Updated 2026-12-18T17:43Z by the coordinator.
 4. The night's band keeps the order: "a little bit harder" and "a little bit easier" pull parks toward the middle, and a careful builder still has an easier night than a careless one.
 5. The attack comes before the bell, inside the Ice Age project, not after the last round.
 6. All six rounds are played on one park. Other islands are for later.
+
+**An eighth stranger (verdict 17:58Z, `docs/play/breach-j/`, on the build of 16:35Z) gave the first partial yes: "On compact the night is a survival horror shooter, a rough and punishing one. On sprawling it is a long walk in the dark with a horror ending. I finished neither in 20 minutes."** Survival "half there": "A second death silently restarts the whole night, and I was never short of rounds, so the pressure is punishment, not scarcity." Horror "the strongest of the three words. Eyes glowing in the dark that turn from teal to orange, a hiss ladder that rises before every pack, raptors screaming in my face". Shooter "real on compact (rifle at 2:35, a pack at every relay I reached but the first, and killing it the only way to finish). Thin on sprawling (rifle at 16:30, 4 shots in 20 minutes)." Lost 40 percent of the larger park's night and 21 percent of the smaller; bored 5 and 0 percent; afraid 5 and 8 times. Worst: "the silent restart at the door after a second death"; one relay that "sends a fresh pack on every hold"; "Sixteen minutes without a weapon on sprawling, past a dead station where E did nothing"; ten shots at three raptors with no sign where they went. Their browser ran at 5 to 30 frames a second and was paused while they read. By Addendum 8 this is not the yes that would stop the redesign: the night's design round goes on, and what is about place and reading (the restart said in words, a shot seen to land, a steady lead, a dead station that looks dead, pens told apart, the unexplained figures) is with the look and actors lanes since 18:10Z.
 
 **A seventh stranger (verdict 13:05Z, `docs/play/breach-h/`, on the build of 11:40Z): "Not yet a good survival horror shooter" again.** Two nights, forty game minutes, six deaths, one job of seven, no ending. Bored 0 percent, lost 31 to 34 percent. "I was short of a weapon, never of rounds": no rifle on one park all night (its stations dark, E did nothing), 6.5 minutes on the other. "A relay that only answers from one face of its box" although that was mended on the build played; "I fired 12 shots ... and heard no animal die from my fire. Targets vanished from the next frame"; "every death came about 1.3 s after `animal.tell`, by something I never saw"; the chevron "over empty ground"; death "cost nothing I could see". What worked, in their words: "rising hisses and ... three silent raptors standing under the waypoint with glinting eyes". Their browser ran at 1 to 8 frames a second and could not pause, so what is timed in seconds is being measured at full speed before it is changed; what is about place is being mended now: the chevron only over a place where E or a door does something (R126), the rifle's station as the lead's first stop, a relay that answers from all four sides as a person meets it, a hit that shows on the animal. From here strangers can pause while they read.
 
