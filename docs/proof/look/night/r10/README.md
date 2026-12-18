@@ -64,7 +64,7 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
 
 ## R123 (ruled 09:13Z): the turn of the view
 
-- `10-r123-a-life-seen-for-two-seconds.jpg`, compact, a raptor staged on you outside the door, frames 0, 0.5, 1, 1.5 and 2 s after the member's hit. The eye turns to him in 0.3 s and stays on him and what took him to 1.55 s (WITNESS.holdUntilSeconds, was 1.1), giving the aim back by 2 s, inside the hit's window (LOOK.hitShowSeconds 2, was 1.6). His face stays living in the row while the eye is on him (REYES under the row), and is crossed as it turns back (4/6). The seconds of grace after it, and never two lives inside them, are gameplay's; the member stepping in, actors'.
+- `10-r123-a-life-seen-for-two-seconds.jpg`, compact, a raptor staged on you outside the door, frames 0, 0.5, 1, 1.5 and 2 s after the member's hit, taken at 8c5e317b with the eye held to 1.55 s. The hit's window is now 2 s (LOOK.hitShowSeconds, was 1.6: the camera's hit, `view.intercept`, the hands sunk out of the way). The eye's hold itself is the actors lane's (witness.ts, WITNESS; their 5733f01b holds it to 2.0 s and gives it back by 2.45 s), so I took my WITNESS change back to keep one hand on it. His face stays living in the row while the eye is on him (REYES under the row) and is crossed as it turns back. The seconds of grace after it are gameplay's (COMPANION.sceneSeconds 2, busySeconds 4).
 
 ## The errands' numbers, uncrowded
 
