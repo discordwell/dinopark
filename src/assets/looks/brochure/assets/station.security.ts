@@ -1,3 +1,4 @@
+import { armoury } from '../armoury.ts'
 import { dutyPhoto } from '../duty.ts'
 import { feedCable } from '../power.ts'
 import {
@@ -52,14 +53,16 @@ function lampAt(t: number): V {
 }
 
 export default define('station.security', (press, member) => {
+  const certified = member >= 24 && member < 48
+  if (certified) member -= 24
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed, false, member)
+      nightShift(m, staffed, false, member, certified)
       return m.finish(false)
     }
     const m = new Cut(press)
-    nightShift(m, false, true)
+    nightShift(m, false, true, 0, certified)
     const start = m.vertexCount
     m.at([0, 1.99, 0], 0, () => handLamp(m))
     const unpowered = m.finish(false)
@@ -135,9 +138,17 @@ export default define('station.security', (press, member) => {
   course(m, sea, 3.38, 0.17, 6.77, 5.02, 0.38)
   m.box(ink, 0, 2.934, 2.395, 5.38, 0.73, 0.29)
   m.surface = tile.cap
-  lettering(m, 'SECURITY', 0, 2.93, 2.554, 4.77, 0.473)
+  lettering(m, certified ? 'ARMOURY' : 'SECURITY', 0, 2.93, 2.554, 4.77, 0.473)
   m.surface = tile.enamel
   light(m, [-1.87, 2.55, 2.41], 1.04, 0.081)
+  if (certified) {
+    armoury(m)
+    m.shadowShape((a) => {
+      a.box(ink, 0, 1.56, 0, 6.14, 3.12, 4.12)
+      a.box(ink, 0, 4.07, 0, 6.74, 1.38, 4.86)
+    })
+    return instance(m.finish(), { empty: 1, staffed: 1, unpowered: 5 })
+  }
   // Shallow sloping enamel roof tips the large badge up towards the map camera.
   m.at(
     [0, 3.78, 0],
@@ -327,7 +338,7 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) 
   m.surface = tile.enamel
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
@@ -425,14 +436,15 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
   course(m, ink, 2.72, .48, 6.49, 4.65, .34)
   course(m, gold, 3.2, .18, 6.84, 5.09, .41)
   m.panel(ink, 0, 2.934, 2.54, 5.38, .73)
-  m.surface = staffed ? tile.cap : tile.enamel
-  lettering(m, 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
+  m.surface = staffed ? tile.cap : certified ? tile.kerb : tile.enamel
+  lettering(m, certified ? 'ARMOURY' : 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
   if (staffed) {
     m.surface = tile.lit
     m.panel(paper, -1.87, 2.55, 2.45, 1.18, .081)
     m.surface = tile.enamel
   } else if (!waiting) light(m, [-1.87, 2.55, 2.41], .32, .081)
+  if (certified) return armoury(m)
   m.at([0, 3.78, 0], 0, () => m.box(glass, 0, 0, 0, 6.26, .18, 4.42), 1, 0, .16)
   m.panel(ink, 0, 3.74, -2.165, 6.2, .66)
   for (const s of [-1, 1]) {

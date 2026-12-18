@@ -10,7 +10,7 @@ import type { BuilderCommand } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
 import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan, SeatReach } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
-import { PLAN_COLOUR, PLAN_LOOK, SPECIES_COLOUR } from '../../core/data/planLook.ts'
+import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { VALUE_CAUSES } from '../../core/data/economy.ts'
 import { PARTS } from '../../core/data/parts.ts'
 import { SPECIES } from '../../core/data/species.ts'
@@ -131,12 +131,6 @@ const signed = (n: number, digits = 1) => `${n < 0 ? '−' : '+'}${Math.abs(n).t
 
 /** A small window: the drawers start shut and close once a part is in hand. */
 const small = () => window.innerWidth < 1100 || window.innerHeight < 620
-
-/** How tall, in metres, the pen's animal stands as drawn: its asset's height at its scale. */
-function standsTall(v: BuilderView, pen: PenPlan): number {
-  const animal = v.entities.find((e) => e.key === pen.animal)
-  return animal ? assetSpec(animal.asset).size[1] * animal.scale : 0
-}
 
 /** The pen whose ground holds `cell`, as the plan draws it. */
 function penOn(v: BuilderView, cell: SiteCell): PenPlan | undefined {
@@ -666,12 +660,8 @@ export const mountBuilder: MountBuilder = (host) => {
       advisor.frame(frameSeconds)
       const M = view.site.cellWorldMetres
       const labels = [
-        // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
-        // Over its head, so at a near zoom the name never crosses the animal's legs (round six).
-        ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), y: standsTall(view, p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
-        // R78: a pen nobody can see is marked on the map, at every zoom, at the pen's far corner. A closed eye, not
-        // words: "Dilophosaurus: unseen" beside the animal in plain view was a word the picture denied (blind judge, round seven).
-        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ x: p.x + p.span * PLAN_LOOK.unseenAt, z: p.z + p.span * PLAN_LOOK.unseenAt, text: '', kind: 'unseen' })),
+        // A pen is named by its gate's painted plaque (the species in profile and its number), and R78's unseen pen by the
+        // closed-eye pennant hung on it (art/day-pens): no name or glyph floats over the map.
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
@@ -697,7 +687,7 @@ export const mountBuilder: MountBuilder = (host) => {
       const arrivingEvery = opened ? 1 : PLAN_LOOK.earlyArrivalsEvery
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving, arrivingEvery, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff, reach: beat ? null : (view.ghost?.seat ?? seatReach(view, pinned)), coverage: beat ? null : (view.regulation?.cells ?? null) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving, arrivingEvery, pennants: !view.demo, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff, reach: beat ? null : (view.ghost?.seat ?? seatReach(view, pinned)), coverage: beat ? null : (view.regulation?.cells ?? null) })
       redraw()
       drawTip(view)
       drawCard(view)

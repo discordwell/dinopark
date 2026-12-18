@@ -112,7 +112,7 @@ function tellNoSave(): void {
 
 try {
   const own = plain ? openSaving(tellNoSave) : null
-  const door = testing ? await (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
+  const door = testing ? (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
   const saving = door?.saving ?? own
   let start = door?.start ?? (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
   if (saving?.found) {

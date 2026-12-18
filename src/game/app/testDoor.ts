@@ -17,9 +17,9 @@
 import type { GameState } from '../../contract/game.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { cellX, cellY } from '../../core/ids.ts'
-import { decodeSave } from '../../core/save.ts'
 import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
-import { isReferencePark, referenceParkFile } from '../../core/testing/referenceParks.ts'
+import { isReferencePark } from '../../core/testing/referenceParks.ts'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import type { App } from './hooks.ts'
 import type { Saving } from './saving.ts'
 
@@ -60,16 +60,16 @@ function suppliedLine(supplied: readonly Supplied[]): string | null {
   return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
 }
 
-async function referencePark(name: string): Promise<GameState> {
+/**
+ * A reference park, built here by its scripted player from the rules this page was built with
+ * (about 0.1 s): there is no file to go stale when the rules change.
+ */
+function referencePark(name: string): GameState {
   if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
-  const response = await fetch(new URL(referenceParkFile(name), location.href))
-  if (!response.ok) throw new Error(`Test door: cannot load the park ${name} (${response.status}).`)
-  const save = decodeSave(await response.text())
-  if (!save.ok) throw new Error(`Test door: the park ${name} was made under other rules (${save.reason}); run node tools/reference-parks.ts.`)
-  return save.game
+  return buildReferencePark(name)
 }
 
-export async function openTestDoor(params: URLSearchParams, own: Saving | null): Promise<TestDoor> {
+export function openTestDoor(params: URLSearchParams, own: Saving | null): TestDoor {
   const attack = params.get('attack')
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
   const park = params.get('park')
@@ -86,7 +86,7 @@ export async function openTestDoor(params: URLSearchParams, own: Saving | null):
   let start: GameState | undefined
   let ui: Partial<ScreenUi> | undefined
   if (park !== null) {
-    const found = await referencePark(park)
+    const found = referencePark(park)
     // At the bell's moment the builder is the between-days rebuild; the console's bell is one click away.
     if (form === null || form === 'key') ui = { rebuilding: true }
     start = form === '1' || form === 'door' ? at(found, form === 'door') : found
