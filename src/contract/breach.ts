@@ -297,6 +297,8 @@ export interface OpeningState {
   readonly doorAt?: number
   /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
   readonly movedAt?: number
+  /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
+  readonly keyAt?: number
 }
 
 /** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */

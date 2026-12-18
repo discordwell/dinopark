@@ -8,9 +8,10 @@
 // steps the page's clock itself (requestAnimationFrame is stubbed, as tools/save-check.ts does), so
 // a software-drawn frame cannot make a beat pass unseen. It fails if the click does not hold the
 // mouse, if a beat is not reached, or if the player is stuck for a while in one beat.
-// Then it plays the cut again standing still: the raptor catches the player, the scene starts again
-// at the grab, the mouse is still held, and the screen is the same one (nothing remounts): frames
-// still-1-caught.png and still-2-restart.png.
+// Then it plays the cut again standing still: twenty seconds without a key and the player is not caught
+// (the feel lane, round one); then a key that moves nothing, and the raptor catches the player, the scene
+// starts again at the grab, the mouse is still held, and the screen is the same one (nothing remounts):
+// frames still-1-caught.png and still-2-restart.png.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
@@ -233,7 +234,17 @@ await driveBuild(3600, async (page, url) => {
   log('standing still')
   await cut(page, url, run)
   await page.evaluate(() => document.querySelector('.fp-hud')?.setAttribute('data-probe', 'first'))
-  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, GRAB_AT + OPENING.stillSeconds + 6, STEP)
+  // The feel lane, round one (strangers local-3 and local-4: caught "before I had pressed a key"): one who clicks in
+  // and reads for twenty seconds without a key is not caught; the grace counts from the first key.
+  await step(page, 20)
+  l = await look(page)
+  if ((opening(l.game)?.deaths ?? 0) > 0) fail(`a player who pressed no key for twenty seconds was caught (${where(l)})`)
+  if (opening(l.game)?.raptor === null) fail(`twenty seconds in, the raptor has not dropped (${where(l)})`)
+  log(`  ok: twenty seconds read without a key, not caught (${where(l)})`)
+  // A key that moves nothing (C, crouch), held: the grace runs from it.
+  await page.keyboard.down('KeyC')
+  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, OPENING.stillSeconds + 2, STEP)
+  await page.keyboard.up('KeyC')
   await frame(page, 'still-1-caught', 'caught: the frame goes red and the scene starts again at the grab', l)
   const o = opening(l.game)!
   if (Math.abs(o.sinceCut - GRAB_AT) > 0.2 || !o.taken?.held) fail(`the restart is not at the grab (${o.sinceCut.toFixed(2)} s, held ${o.taken?.held})`)

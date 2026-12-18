@@ -248,7 +248,8 @@ describe('R41 the opening, beat by beat on screen', () => {
 
 describe('R51 a death in the opening', () => {
   test('standing still: caught, the frame goes red, the scene starts again at the grab and says how to run', () => {
-    const still = play(() => IDLE_INPUT, 8 * 30)
+    // Crouched: a key (the feel lane: one who presses none is never caught).
+    const still = play(() => ({ ...IDLE_INPUT, crouch: true }), 8 * 30)
     const caught = still.find((s) => (s.act.breach.opening?.deaths ?? 0) > 0)!
     expect(caught.view.opening!.caught).toBeGreaterThan(0.9)
     // R71 (gameplay, 2026-12-17): after a catch the rules turn you to face the tunnel, so the line says it is ahead.
