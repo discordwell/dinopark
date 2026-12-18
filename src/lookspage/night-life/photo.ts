@@ -2,7 +2,7 @@ import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { lookStock, nightDefaults, poseShadow, batchPack, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
-import { detail as faces } from '../../assets/looks/brochure/ui/detail.ts'
+import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { stageBite, animalGaze, eyePairs, approachFace, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { EYES, NIGHT_PRINT as P } from '../../core/data/look.ts'
@@ -25,14 +25,19 @@ output.width=320
 output.height=180
 const ctx=output.getContext('2d')!
 async function roster(){
+  const row=detailStatus(['dead','injured','withYou','waiting','culled','withYou'].map((state,member)=>({member,state})) as Parameters<typeof detailStatus>[0])
+  ctx.fillStyle='#010a0f'
+  ctx.fillRect(4,4,117,31)
+  ctx.font='bold 9px monospace'
+  ctx.fillStyle='#f6efd8'
+  ctx.fillText(row.label,7,13)
   for(let k=0;k<6;k++){
     const image=new Image()
-    image.src='data:image/svg+xml,'+encodeURIComponent(faces[k]![k>=4?'lost':k===1?'hit':'night'])
+    image.src='data:image/svg+xml,'+encodeURIComponent(row.faces[k]!)
     await image.decode()
-    ctx.drawImage(image,5+k*19,5,17,17)
+    ctx.drawImage(image,6+k*19,16,17,17)
   }
 }
-
 export async function shoot(id:Subject,i:number){
   const camera=new T.PerspectiveCamera(P.fovDegrees,16/9,P.near,P.far)
   const scene=new T.Scene()
@@ -94,7 +99,7 @@ export async function shoot(id:Subject,i:number){
       camera.lookAt(0,i===5?.46:1.1,0)
       put('fp.hands',0,0,'walk',0)
       put('person.detail',0,0,'death',clock,0,0,0)
-      if(i<5)put('animal.velociraptor',.65,-Math.max(.45,2.85-clock*7),'leap',Math.max(0,.52-clock),-.52)
+      if(i<5)put('animal.velociraptor',1.64-.54*Math.sin(pi*Math.min(clock/.81,1)),-Math.max(.31,3.4-clock*9.5),'leap',Math.max(0,.5-clock),-.93)
     }
   }else{
     const k=i%3,row=Math.floor(i/3)

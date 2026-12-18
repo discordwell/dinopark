@@ -41,7 +41,7 @@ export const coatGLSL = `
       key=max(key,min(.42,wrap*.38));
     }
     float fill=(cloth?.15:.11)*smoothstep(0.,.14,pool);
-    if(coat==${tile.scotchlite}) key+=.48;
+    if(coat==${tile.scotchlite}) key+=.48*smoothstep(0.,.07,pool);
     if(coat==${tile.talon}) key+=.34;
     vec3 skin=mix(base,vec3(luma(base)),cloth?.17:.22)*vec3(.89,.92,.84);
     if(flush) skin=signal*(.82+.45*luma(base));
