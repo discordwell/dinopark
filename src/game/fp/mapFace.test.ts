@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, type Picture, numberSpots } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, type Picture, numberSpots, pens, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -179,5 +179,57 @@ describe('the errands\' numbers keep clear of the other marks', () => {
     const spots = numberSpots([{ at: [50, 50] }, { at: [64, 50] }], [{ at: [50, 50], r: 3 }, { at: [64, 50], r: 3 }], box, 5)
     const apart = Math.hypot(spots[0]![0] - spots[1]![0], spots[0]![1] - spots[1]![1])
     expect(apart).toBeGreaterThan(box.w)
+  })
+
+  // Round fourteen (stranger J, breach-j s12: "I read it backwards for several minutes"): round nine's dot, shaft and
+  // head had a blot at each end. You are one arrowhead with a notch in its back: turned end for end it is not itself.
+  it('you are one arrowhead, its point ahead of where you stand, a notch in its back, readable one way only', () => {
+    const [tip, right, notch, left] = youArrow(0, 0, [1, 0], 20) as [[number, number], [number, number], [number, number], [number, number]]
+    expect(tip[0]).toBeGreaterThan(0)
+    expect(right[0]).toBeLessThan(0)
+    expect(left[0]).toBe(right[0])
+    // The notch is cut into the back, toward the point, and the back is wider than any width near the point.
+    expect(notch[0]).toBeGreaterThan(right[0])
+    expect(notch[0]).toBeLessThan(tip[0])
+    expect(Math.abs(right[1] - left[1])).toBeGreaterThan(0.5 * 20)
+    // Turned half round about where you stand, the point lands where no corner was.
+    const turned = youArrow(0, 0, [-1, 0], 20)
+    expect(turned.some(([x, y]) => Math.hypot(x - tip[0], y - tip[1]) < 1e-9)).toBe(false)
+  })
+})
+
+// Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each"): while you stand at a pen's
+// gate the map writes that gate's number under you, so the map says which pen you are at; away from the gates, nothing.
+describe('the pen you stand at on the map', () => {
+  it('is named under your arrow, clear of it whichever way it points, and only while you are at its gate', () => {
+    const draw = (you: { x: number; y: number }) => {
+      const points: [number, number][] = []
+      let strokes = 0
+      const ctx = new Proxy({}, {
+        get: (_, k) => (k === 'moveTo' || k === 'lineTo' ? (x: number, y: number) => points.push([x, y]) : k === 'stroke' ? () => strokes++ : () => {}),
+        set: () => true,
+      }) as unknown as CanvasRenderingContext2D
+      const view: MapView = {
+        ...map([]),
+        markers: [{ kind: 'player', ...you, label: 'You' }],
+        pens: [{ x: 4, y: 6, side: 4, name: '06', gate: { x: 6, y: 9.5 }, loose: false }, { x: 20, y: 2, side: 4, name: '14', gate: { x: 21, y: 4 }, loose: false }],
+      }
+      pens(ctx, view, 100, 200, 40, 8, 2)
+      return { points, strokes }
+    }
+    const { points, strokes } = draw({ x: 6, y: 11 })
+    const xs = points.map(([x]) => x)
+    const ys = points.map(([, y]) => y)
+    const h = 8 * MAP_FACE.penCells
+    // Centred under you, its top below the farthest the arrow reaches (its tip, arrowTip of its length): two figures.
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(100, 0)
+    expect(Math.min(...ys)).toBeGreaterThan(200 + 40 * MAP_FACE.arrowTip)
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(h, 0)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(h * 0.6 * 1.25)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(h * 0.6 * 2.5)
+    // A paper halo, then the ink.
+    expect(strokes).toBe(2)
+    // Away from every gate, no pen's name.
+    expect(draw({ x: 13, y: 12 }).points).toHaveLength(0)
   })
 })

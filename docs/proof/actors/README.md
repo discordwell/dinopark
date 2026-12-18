@@ -374,3 +374,82 @@ Ticks are 30 Hz, so "full speed" frames are 30 fps.
   near the start is keeper:6, drawn lying by a carcass.
 - A loose pen's tracks now carry the keeper's lamp (spoorLamp). The heap of dead raptors at the player's feet was
   not remeasured this round (round four: 2 or more within 3 m in 6% of samples).
+
+## Round six, step 1: every figure on screen is one the rules put there
+
+Stranger J's four figures (docs/play/breach-j, finding 18):
+
+| J saw | what drew it | verdict |
+|---|---|---|
+| a figure with a flat red square for a head by relay 2's box as he died (`c16`) | a member living a hit (r84), glued 1.4 m in front of the eye whichever way you looked, under the 'hit' event's fx.blood, a flat red square at `ahead(memberAhead, shotHeight)` | fault (mine, the r84 staging): he now stands toward what struck him and faces it; the blood square is asked of look |
+| a teal figure with a red light at chest height on sprawling's boardwalk, gone 2.5 s later (`s13`) | not reproduced on the six-round parks; J's build has the unlit banner lamp and exhibit signs there, and the same lived-member-and-blood pattern | scenery or the fault above; both are mended or asked |
+| a dark standing shape in compact's station window | the lit station is variant 18 (stocked, nobody on watch) | scenery (its dressing against the frosted pane; asked of look) |
+| a blurred man-shape behind a crate by relay 2 (frame 255) | not identified | open |
+
+`node tools/actors/figures.ts --parks compact,exposed,sprawling --players screen,firstTimer --lose` plays each night
+and prints every standing member figure and every fault: one drawn and then gone while the next eye still has him
+on the print, or a body drawn of a member the rules still have with you.
+
+| build | gone in view | ticks a living member lay drawn dead |
+|---|---|---|
+| main d5647aa1 (`--rules`) | 9 (every lived hit) | 32,411 (compact 5,403, exposed 7,204, sprawling 7,204 + 7,200) |
+| lane/actors f7c450ae | 0 | 0 |
+
+`src/game/fp/figures.ts` keeps a member who lives a hit where he was first drawn, and does not take him away
+while he is on the print. The view now reads only tonight's hits (`tonight()`), so a night begun again draws
+nobody who fell in the night lost.
+
+## Round six, step 2: a hit is seen on the animal at once
+
+`node tools/actors/shot-stage.ts <state> <dir> --metres 10,20,30` stands an armed player with a clear line to a
+raptor; `node tools/actors/shot-frames.ts .audit/r6/shot-after2 <dirs> --fps 4 --seconds 1 --shots` fires and
+counts the animal's print pixels, and of them the flash's own colour (HIT_READ.colour, now white: the flare in
+hand already lit every animal red). Body/flash pixels, 12 hits on sprawling (120 s) and compact (200 s):
+
+| m | 0.25 s | 0.50 s | 0.75 s | 1.00 s |
+|---|---|---|---|---|
+| 10 | 128–212 of 141–236 | 26–169 | 32–187 | 0–2 (gone) |
+| 20 | 30–50 of 55–84 | 28–43 | 24–49 | 0–2 |
+| 30 | 15–19 of 40–49 | 11–17 | 11–19 | 2 |
+
+The flash is in the first frame after the shot and in the next two (0.55 s from the shot at any frame rate) in
+11 of 12; the 12th (sprawling a19 at 30 m) is behind cover, 0 pixels before and after. The flinch (the kit's
+stunned clip, knocked back up to 0.4 m) runs 0.55 s. A raptor coming on at 10 m had moved 2.4 m from the
+round's blood by the next drawn frame, and the flash went to nobody: the match now looks at where each animal
+stood in the frame before as well (regression test in actors.test.ts).
+
+- [r6/57](r6/57-hit-4fps-10-20-30m-before-0.25-0.5-0.75-1.0s.jpg): a hit at 10, 20, 30 m at 4 fps.
+
+## Round six, step 3: a feeder does not read as a raptor at forty metres
+
+On the print a compy at 15 m is the size of a raptor at 40 m (about 4 print rows; NIGHT_PRINT 52 degrees over 180
+rows), and its eyes stand at about the same height in the frame; past 34 m a compy is not drawn at all, so J's
+"feeders at 40 m" were nearer. Before this round a compy showed eyes only when the rules marked it, and then in a
+raptor's amber; feeding, it showed none, like a feeding raptor (`node tools/actors/feed-probe.ts .audit/r6/feed3-cmp-200/shot-compy-10m-6000-a6-1.json`, compact
+200 s: compies 'eat', no glint). Now a feeder facing you shows its own tone, lilac (EYES.feed), feeding, looking
+or warning, and amber only when the rules have marked it and it runs at you.
+
+`node tools/actors/shot-stage.ts <state> <dir> --metres 10,15,20,30 --kind compy --aside 3 --aim --from 180`, then
+`node tools/actors/feed-frames.ts .audit/r6/feed-after4 <dirs> --fps 4 --seconds 1 --shots`: print pixels of
+each eye tone in the frame, every quarter second for a second (5 frames):
+
+| animal | m | lilac (feeder) | teal | amber |
+|---|---|---|---|---|
+| compy, compact a6 | 10 | 12–16 in 5 of 5 | 0 | 0–4 (raptors at the carcass) |
+| compy, compact a6 | 15 | 12–16 in 5 of 5 | 0 | 0 |
+| compy, compact a6 | 20 | 11–15 in 5 of 5 | 0 | 0 |
+| compy, compact a6 | 30 | 6–7 in 5 of 5 | 0 | 0 |
+| compy, sprawling a10 | 10, 15, 20, 30 | 32–36, 34–38, 8, 18–20 | 0–20 (raptors) | 0 |
+| raptor, sprawling a18 (looking) | 40 | 0 | 16 | 0 |
+| raptor, compact a18 (eating) | 40 | 0 | 0 | 0 |
+
+- [r6/58](r6/58-feeder-eyes-compy-15-30m-top-raptor-40m-bottom.jpg): compies at 15 and 30 m (lilac) above, raptors
+  at 40 m below (teal looking, eyeless eating).
+
+## Round six, step 4: a night begun again is clean
+
+J's "dead raptors from before the restart by relay 4" (frame 216) were two members' bodies from the night lost
+(prop.fall, the dropped rifle), drawn because the hit log runs on across `nightLost`. Those members were alive
+again in the row. A member who died again was staged on his old body, which stood up where he fell the night
+before. Actors respawn fresh, so no animal's body carries over. Fault; mended in the view (`tonight()`), regression
+test "R129 (2)" in firstPersonView.test.ts.

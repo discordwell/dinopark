@@ -14,7 +14,7 @@ import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { fedAt, fedOneTick, losesTheNight, memberLost, nightLost, playerDied, reload, resolveHits, shielded } from '../breach/hits.ts'
 import { doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
-import { movePlayer } from '../breach/player.ts'
+import { insideOf, movePlayer, stopAtBodies } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
@@ -52,7 +52,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   const before = b.player
   const moved = movePlayer(level, before, input, TICK_SECONDS)
-  let player = moved.player
+  // Round eleven (BODY): you stop at a living animal's body.
+  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors) : moved.player.at
+  let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: insideOf(level, stopped) }
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {
