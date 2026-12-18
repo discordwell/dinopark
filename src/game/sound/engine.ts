@@ -5,7 +5,9 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { TRUCE } from '../../core/data/animals.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { BIG_CALL, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -13,7 +15,7 @@ import { createHold, type Hold } from './hold.ts'
 import { animalAt, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
-import { alarmOf, breathOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
+import { alarmOf, breathOf, callOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -40,8 +42,10 @@ export function hearCue(cue: SoundCue, listener: Listener | null): Heard {
   if (metres < 1e-6) return { gain: cue.volume, pan: 0, ahead: 1, metres: 0 }
   const side = right(listener.yaw)
   const front = forward(listener.yaw)
+  // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL).
+  const law = cue.sound === 'big.call' ? BIG_CALL : { nearMetres: PLACE.nearMetres, power: 1 }
   return {
-    gain: cue.volume * Math.min(1, PLACE.nearMetres / metres),
+    gain: cue.volume * Math.min(1, (law.nearMetres / metres) ** law.power),
     pan: (dx * side.x + dz * side.z) / metres,
     ahead: (dx * front.x + dz * front.z) / metres,
     metres,
@@ -54,7 +58,6 @@ export function placeCue(cue: SoundCue, listener: Listener | null): { readonly g
   return { gain, pan }
 }
 
-/** Which cues count as the same sound started again: by name, and for a placed one the metre it comes from. */
 /** A hiss still holding the air (its sound and the rest after it): where it was heard from, and until when. */
 export interface Sounding {
   readonly metres: number
@@ -68,12 +71,33 @@ export function admitHiss(sounding: readonly Sounding[], metres: number, now: nu
   return live.every((h) => metres < h.metres * MIX.hissVoices.nearer)
 }
 
+/**
+ * Round four, 05 rule 6: the packs a job's horn calls when the rules do not say: the hunters in its
+ * earshot (TRUCE.noise.relay; 05's 48 m when gameplay builds it), a pack (one voice) counted once.
+ */
+export function packsInEarshot(scene: SoundScene, at: { readonly x: number; readonly z: number }): number {
+  const reach = TRUCE.noise.relay.cells * CELL_WORLD_METRES
+  const animals = 'animals' in scene ? (scene.animals ?? []) : []
+  return new Set(animals.filter((a) => a.hunts && Math.hypot(a.at.x - at.x, a.at.z - at.z) <= reach).map((a) => a.voice ?? a.key ?? `${a.at.x},${a.at.z}`)).size
+}
+
+/** Round four: how near the big one's call is, 1 within its near law to 0 at `BIG_CALL.farMetres`. */
+export const nearOf = (metres: number): number => Math.max(0, Math.min(1, (BIG_CALL.farMetres - metres) / (BIG_CALL.farMetres - BIG_CALL.nearMetres)))
+
+/** A strike into a gain of its own. */
+const into = (s: Strike, level: number): Strike => {
+  const g = gain(s.ctx, level)
+  g.connect(s.out)
+  return { ...s, out: g }
+}
+
 /** Your death and what you wake to, heard over the world your death has ducked. */
 const OVER_THE_DUCK: ReadonlySet<SoundCue['sound']> = new Set(['player.die', 'player.wake', 'contain.failed'])
 
 /** Round three: the cues of the waking, heard at the red beat after a death (WAKE). */
 const AT_THE_BEAT: ReadonlySet<SoundCue['sound']> = new Set(['player.wake', 'rifle.reload', 'contain.failed'])
 
+/** Which cues count as the same sound started again: by name, and for a placed one the metre it comes from. */
 export const repeatKey = (cue: SoundCue): string => (cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound)
 
 export interface Engine {
@@ -162,19 +186,26 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Your death, over the ducked world. */
   const top = gain(ctx, MIX.buses.cues)
   top.connect(master)
-  // The horn, through a gain of its own that an animal's warning ducks (MIX.hornDuck).
-  const horn = gain(ctx, 1)
-  horn.connect(cues)
-  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : sound === 'relay.on' ? horn : cues)
-  /** Round three: an animal warning, calling or telling from `now`: the horn steps aside for it. */
-  const duckHorn = (now: number): void => {
-    const D = MIX.hornDuck
-    horn.gain.cancelScheduledValues(now)
-    horn.gain.setValueAtTime(horn.gain.value, now)
-    horn.gain.linearRampToValueAtTime(D.to, now + D.downSeconds)
-    horn.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
-    horn.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
+  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : cues)
+  /**
+   * The sounds that step aside for others: the horn while an animal warns, calls or tells (MIX.hornDuck),
+   * the siren under the big one's call (VOICES.siren.duck). Each sounding one plays through a gain of its
+   * own ahead of its place, so its echo in the night steps aside with it (round four: a far siren is mostly
+   * echo, and a duck after the place left the echo whole). The last few of each are kept.
+   */
+  const stepsAside: Record<'horn' | 'siren', GainNode[]> = { horn: [], siren: [] }
+  const ASIDE: Partial<Record<SoundCue['sound'], 'horn' | 'siren'>> = { 'job.horn': 'horn', 'night.siren': 'siren' }
+  const duck = (group: 'horn' | 'siren', D: { readonly to: number; readonly downSeconds: number; readonly holdSeconds: number; readonly backSeconds: number }, now: number): void => {
+    for (const node of stepsAside[group]) {
+      node.gain.cancelScheduledValues(now)
+      node.gain.setValueAtTime(node.gain.value, now)
+      node.gain.linearRampToValueAtTime(D.to, now + D.downSeconds)
+      node.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
+      node.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
+    }
   }
+  /** Round three: an animal warning, calling or telling from `now`: the horn steps aside for it. */
+  const duckHorn = (now: number): void => duck('horn', MIX.hornDuck, now)
   const buses = { tune: bus(MIX.buses.tune), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
   buses.tune.connect(gain(ctx, PLACE.wetNear)).connect(reverb)
 
@@ -238,7 +269,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const bend = new ConstantSourceNode(ctx, { offset: (who.voice - 0.5) * 2 * PACK_VOICE.cents })
     bend.start(s.t)
     bend.stop(s.t + 4)
-    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}) }
+    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred && who.stirred !== 'lured' ? { stir: who.stirred } : {}) }
   }
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity
@@ -407,9 +438,22 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
       }
       const who = cue.sound.startsWith('animal.') || cue.sound === 'pack.chitter' ? animalAt(scene, cue.at) : null
-      const s: Strike = animalStrike({ ctx, out: node, t: at, rng }, who)
-      const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint')
-      if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter') duckHorn(now)
+      const count = cue.sound === 'job.horn' ? (cue.count ?? (cue.at ? packsInEarshot(scene, cue.at) : 0)) : cue.count
+      const group = ASIDE[cue.sound]
+      const aside = group ? gain(ctx, 1) : null
+      if (group && aside) {
+        aside.connect(node)
+        stepsAside[group] = [...stepsAside[group].slice(-3), aside]
+      }
+      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}) }
+      const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
+      if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter' || cue.sound === 'big.call') duckHorn(now)
+      if (cue.sound === 'big.call') duck('siren', VOICES.siren.duck, now)
+      if (cue.sound === 'animal.hiss' && who?.stirred === 'lured') {
+        // Round four: a pack a flare draws goes to the light, not at you: no warning, its call as it goes.
+        callOf(into(s, PACK_VOICE.lured), who.kind)
+        return { ...heard, as: 'lured' }
+      }
       if (cue.sound === 'animal.hiss') {
         const kind = who?.kind ?? null
         // A pack roused by a loud act opens with its alarm, the first time it is heard (PACK_VOICE.alarm).
@@ -436,11 +480,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           if (now - lastSprint > VOICES.breath.gapSeconds) sprintSince = now
           lastSprint = now
         }
-        stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint)
+        stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint ? 'sprint' : cue.sound === 'step.crouch' ? 'crouch' : 'walk')
       } else {
         VOICE[cue.sound](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)
       }
-      return heard
+      return count !== undefined ? { ...heard, as: String(count) } : heard
     },
     setMuted(muted, now) {
       mute.gain.setTargetAtTime(muted ? 0 : 1, now, MIX.declick)
