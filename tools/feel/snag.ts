@@ -116,7 +116,9 @@ for (const park of parks) {
           const open = run(bare, start, 2 * APPROACH)
           lonely.push(run(alone, start, 2 * APPROACH) - open)
           if (free > open + 0.01) { skipped++; continue }
-          losses.push(run(level, start, 2 * APPROACH) - free)
+          const lost = run(level, start, 2 * APPROACH) - free
+          losses.push(lost)
+          if (lost >= 1 && process.env.SNAG_WHY) console.log(`    stuck: ${c.id} from (${from.x.toFixed(2)}, ${from.z.toFixed(2)}) yaw ${yaw.toFixed(2)}; near: ${level.geometry.colliders.filter((x) => { const a = aimOf(x).at; return Math.hypot(a.x - at.x, a.z - at.z) < 4 }).map((x) => x.id).join(', ')}`)
         }
       }
     }
