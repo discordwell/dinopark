@@ -71,6 +71,15 @@ function checkLead(n: Night): void {
   if (level.stations.some((s) => !s.dark)) expect(level.tour.waypoints[1], n.name).toEqual({ station: woken?.cell })
 }
 
+/** The lead relay's bearing from the map's spot, in degrees off the line from the door through it. */
+function offTheLine(level: BreachLevel): number {
+  const map = openingPoint(level, OPENING_PLAN.map)
+  const box = level.relays.find((r) => r.kind === 'lead')?.box ?? map
+  const way = Math.atan2(map.x - level.opening.door.x, map.z - level.opening.door.z)
+  const to = Math.atan2(box.x - map.x, box.z - map.z)
+  return Math.abs(((((to - way) * 180) / Math.PI + 540) % 360) - 180)
+}
+
 /** Every relay's box: in a corner of its own cell, with nothing that blocks within `RELAY_PAD.clearMetres`. */
 function checkPads(n: Night): void {
   const { level } = n
@@ -116,6 +125,14 @@ describe('R95(a): the first relay is seen from where the map is picked up; R95(e
       checkLead(n)
       checkPads(n)
       checkStep(n)
+    }
+  }, 300_000)
+
+  // The fifth stranger (2026-12-18): "In the thrill park the box was 90 degrees to the right of the
+  // player's facing at the map and out of the first frame; 45 s were lost."
+  test('in the strangers\' two parks the lead relay is ahead when the map comes down', () => {
+    for (const n of economyParks().filter((x) => x.name === 'careful 2' || x.name === 'thrillSeeker 2')) {
+      expect(offTheLine(n.level), n.name).toBeLessThanOrEqual(RELAY_PAD.leadFrontDegrees)
     }
   }, 300_000)
 

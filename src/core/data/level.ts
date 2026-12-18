@@ -170,7 +170,7 @@ export const RELAY_PAD = {
   /** No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open. */
   pairClearMetres: 10,
   /** In front: within this many degrees of the way out of the door. */
-  leadFrontDegrees: 70,
+  leadFrontDegrees: 30,
 } as const
 
 export const FIRST_RIFLE = {

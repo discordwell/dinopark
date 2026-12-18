@@ -63,12 +63,13 @@ export function relayBox(set: ColliderSet, grid: readonly CellKind[], cell: Site
 }
 
 /**
- * R95(a): the lead relay's cell and box. Among the clear corners of walk cells, of open cells beside a
- * walk and of the door's own cell, not in a cell `taken` (a viewing point, a relay) nor within
+ * R95(a): the lead relay's cell and box. Among the clear corners of walk cells, of open cells and
+ * stations' cells beside a walk (the fifth stranger's thrill park: a station stood dead ahead) and of the door's own cell, not in a cell `taken` (a viewing point, a relay) nor within
  * `RELAY_PAD.pairClearMetres` of where the opening's pair feeds (`bite`), those within
  * `RELAY_PAD.leadReachMetres` of the map's spot that it sees: the first of those in front of the player
- * as the map is picked up (within `leadFrontDegrees` of `outward`), outside the door's cell, on a walk,
- * toward open ground, nearest. With none in reach, the nearest seen corner; with none seen, the
+ * as the map is picked up (within `leadFrontDegrees` of `outward`, the line from the door through the
+ * map's spot), outside the door's cell, on a walk, toward open ground, nearest; with none in front, the
+ * one nearest that line. With none in reach, the nearest seen corner; with none seen, the
  * nearest. Null on a site with no such cell.
  */
 export function leadPlace(
@@ -85,24 +86,25 @@ export function leadPlace(
 ): { readonly cell: SiteCell; readonly box: Vec2 } | null {
   const ahead = forward(outward)
   const cosFront = Math.cos((RELAY_PAD.leadFrontDegrees * Math.PI) / 180)
-  const spots: { cell: SiteCell; box: Vec2; d: number; seen: boolean; front: boolean; walk: boolean; open: number; order: number }[] = []
+  const spots: { cell: SiteCell; box: Vec2; d: number; seen: boolean; front: boolean; ahead: number; walk: boolean; open: number; order: number }[] = []
   grid.forEach((kind, i) => {
     const cell = i as SiteCell
     if (taken.has(cell) || !reachable(cell)) return
     const walk = kind === 'path' && cell !== door
-    if (!walk && cell !== door && !(kind === 'open' && besideWalk(cell))) return
+    if (!walk && cell !== door && !((kind === 'open' || kind === 'station') && besideWalk(cell))) return
     for (const p of padsOf(cell, m)) {
       const d = distance(map, p.at)
       if (d > RELAY_PAD.leadReachMetres * 3 || distance(bite, p.at) < RELAY_PAD.pairClearMetres || !padClear(set, p.at)) continue
       const to = sub(p.at, map)
-      const front = d > 0 && cell !== door && dot(to, ahead) / d >= cosFront
-      spots.push({ cell, box: p.at, d, seen: lineOfSight(set, map, p.at), front, walk, open: openness(grid, cell, p), order: spots.length })
+      const along = d > 0 ? dot(to, ahead) / d : -1
+      const front = cell !== door && along >= cosFront
+      spots.push({ cell, box: p.at, d, seen: lineOfSight(set, map, p.at), front, ahead: along, walk, open: openness(grid, cell, p), order: spots.length })
     }
   })
   const inReach = (s: (typeof spots)[number]): boolean => s.seen && s.d <= RELAY_PAD.leadReachMetres
   const rank = (s: (typeof spots)[number]): number[] => {
     const near = inReach(s)
-    return [near ? 0 : 1, near && s.front ? 0 : 1, near && s.cell !== door ? 0 : 1, near && s.walk ? 0 : 1, near ? -s.open : 0, s.seen ? 0 : 1, s.d, s.order]
+    return [near ? 0 : 1, near && s.front ? 0 : 1, near && !s.front ? -s.ahead : 0, near && s.cell !== door ? 0 : 1, near && s.walk ? 0 : 1, near ? -s.open : 0, s.seen ? 0 : 1, s.d, s.order]
   }
   const best = spots
     .map((s) => ({ s, r: rank(s) }))
