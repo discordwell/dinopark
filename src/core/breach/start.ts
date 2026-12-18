@@ -32,6 +32,8 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
     relaysOn: level.relays.map(() => false),
     relayProgress: level.relays.map(() => 0),
     flaredStations: [],
+    racksTaken: [],
+    racksLeft: [],
     headline: startHeadline(level),
     actors: spawnActors(level),
     // R43: under the truce everything starts ignoring you.

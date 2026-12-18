@@ -143,6 +143,7 @@ describe('stations (r83)', () => {
     expect(events.some((e) => e.kind === 'memberJoined')).toBe(false)
   })
 
+  // Amended round nine (R121, 2026-12-18): it saves every time; its rack gives once and then says it is empty.
   it('r83: every time you enter, not only the first', () => {
     const inStation = play(startAct(), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
     const out = play(breachOf(inStation.state), faceEast, (a) => a.breach.player.inside === null, 30 * TICK_HZ)
@@ -150,7 +151,9 @@ describe('stations (r83)', () => {
     const back = { ...drained, breach: { ...drained.breach, rounds: 1 } }
     const west = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: Math.PI / 2 - a.breach.player.yaw })
     const again = play(back, west, (a) => a.breach.player.inside !== null, 30 * TICK_HZ)
-    expect(breachOf(again.state).breach.rounds).toBe(AMMO.stationRounds)
+    expect(breachOf(again.state).breach.rounds).toBe(1)
+    expect(breachOf(again.state).breach.save.at).toBe(breachOf(inStation.state).breach.save.at)
+    expect(again.events.map((e) => e.kind)).toContain('rackEmpty')
   })
 })
 

@@ -87,6 +87,15 @@ export const COMPANION = {
   fanDegrees: 15,
   /** 3.5 (was 1, asked by look 2026-12-17 15:40Z): where a standing player sees the body in the frame. */
   stepInMetres: 3.5,
+  /**
+   * R123 (2026-12-18, the owner: "a life is spent in front of you, one at a time"): the member steps in
+   * and the moment holds `sceneSeconds` (about two: who he was and what took him); for `busySeconds`
+   * after it nothing else lands on you and the animal that struck is busy with him, `busyMetres` beyond
+   * where he falls (on his far side from you), time to shoot it or run. No second life inside that time.
+   */
+  sceneSeconds: 2,
+  busySeconds: 4,
+  busyMetres: 1,
   fallOnSeconds: 4,
   warnSeconds: 6,
   breakSeconds: 12,

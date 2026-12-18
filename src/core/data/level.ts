@@ -181,6 +181,29 @@ export const BAND = {
   earshotCells: 2.5,
   raptorCells: [1.5, 2.5],
   sentrySteps: 3,
+  /**
+   * R122 (2026-12-18): no errand's relay box within this many metres of the walk from the lead relay to
+   * the first rifle's station (the 8 m paving's half, the 3 m reach, and a corner cut), so nothing on
+   * the way to the rifle asks to be held.
+   */
+  firstLegClearMetres: 12,
+  /** R122: unless the walk left would be shorter than this share of the band's least (then every moment may be an errand). */
+  firstLegShortShare: 0.5,
+  /** Round nine (04 section 7): a walk cell farther than this from a refuge, at a walk, gets a supplied dark refuge beside it; at most `suppliedMax`. */
+  refugeSeconds: 80,
+  /** Round nine (R113 (b)): a run of the tour this many steps (8 s each at a walk) with no life in sight gets a lab raptor pack under the truce; at most `quietPacksMax`. */
+  quietSteps: 8,
+  quietPacksMax: 4,
+  suppliedMax: 3,
+  /**
+   * R121 (2026-12-18): the night's whole count of rounds, `perRoundNeeded` times the rounds that would kill
+   * every hunter pack the night holds, shared among the lit stations by the errands each comes before;
+   * the first rifle's load at least `firstLoadMin`, any other rack at least `rackMin`. Round nine's table
+   * (tools/night-trace.ts, scripted parks seeds 1-5): 1.5 left skilled players 11-16 rounds at the
+   * strongpoint on three of four personas; 1.25 brings more of them to a third of a load, with first-timer
+   * deaths still 0-2 a night.
+   */
+  ammo: { perRoundNeeded: 1.25, firstLoadMin: 8, rackMin: 4 },
 } as const
 
 /**

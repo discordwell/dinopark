@@ -26,6 +26,14 @@ export const FODDER = {
   leapSpeed: 16,
   /** [contract J] How far from the pack's cell centre its animals feed, world metres. */
   feedSpreadMetres: 2,
+  /**
+   * Round nine (the brief, 2026-12-18): "a stalker that cannot reach its prey for a minute goes for
+   * something else" (an unarmed player in a dark refuge's doorway, a raptor outside for an hour). After
+   * `standoffSeconds` hunting you without reaching you it goes back to its food and lets you be for
+   * `standoffCooldownSeconds`.
+   */
+  standoffSeconds: 60,
+  standoffCooldownSeconds: 30,
 } as const
 
 /** r70, table 3.7: large animals. */
