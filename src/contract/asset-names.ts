@@ -55,8 +55,10 @@ export const ASSETS = [
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
+  // Breach hands 1 supports the heavy barrel and loads one shell.
   { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
+  { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
@@ -126,6 +128,7 @@ export const ASSETS = [
   // Certified armoury adds 24 to the same station variant in either look.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
+  // Armoury adds 24 for gun and shell, 48 for shell alone, 72 for bare hooks.
   // Breach staffed 100 + rifle rounds (0–16) puts the brass rack behind the service glass.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },

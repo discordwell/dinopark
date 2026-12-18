@@ -5,12 +5,13 @@ const black = '#091217'
 
 // The front read is through the hatch. Tuck the round seats back into
 // the room so even the two end cartridges clear the jambs on the walk.
-export function brassRack(m: Cut, rounds: number, certified: boolean) {
+export function brassRack(m: Cut, rounds: number, group: number) {
   m.surface = tile.leaflet
   m.box(ink,.85,1.89,1.53,3.51,1.43,.28)
   m.surface = tile.lens
   m.panel(black,.85,1.89,1.676,3.5,1.4)
-  const pitch = certified ? .425 : .65
+  if (group) topShelf(m, group)
+  const pitch = group ? .425 : .65
   for (let row = 0; row < 2; row++) {
     const base = 1.265 + row*pitch
     m.panel('#476560',.85,base-.021,1.93,3.47,.046)
@@ -46,7 +47,8 @@ export function rifleRound(ctx: CanvasRenderingContext2D, x: number, y: number, 
   line(0,4,5,9,black)
   if (live) {
     line(1,1,3,4,black)
-    line(2,0,1,4,copper)
+    line(2,0,1,2,copper)
+    line(1,2,3,2,copper)
     line(1,4,3,7,gold)
     line(1,5,1,6,edge)
     line(0,12,5,1,edge)
@@ -54,5 +56,43 @@ export function rifleRound(ctx: CanvasRenderingContext2D, x: number, y: number, 
     for (const i of [0,4]) line(i,5,1,7,'#607572')
     for (const j of [5,12]) line(0,j,5,1,'#809491')
   }
+  ctx.restore()
+}
+
+// The same deep heel, foregrip, block sights, two red hoops and bell.
+// The old loan rifle had a slim muzzle and a projecting magazine.
+function topShelf(m: Cut, group: number) {
+  m.panel('#b7ceba',.85,2.308,1.692,3.417,.44)
+  for (const x of [-.271,1.361]) m.panel('#4a5a56',x,2.168,1.786,.105,.138)
+  if (group === 1) {
+    m.quad(black,[-.744,2.121,1.81],[-.219,2.268,1.81],[-.219,2.371,1.81],[-.744,2.371,1.81])
+    m.panel(black,.233,2.317,1.81,.984,.217)
+    m.panel(black,.008,2.207,1.81,.119,.19)
+    m.panel(black,.98,2.317,1.81,1.517,.122)
+    m.panel(black,.845,2.199,1.81,.134,.182)
+    m.panel(black,1.835,2.317,1.81,.357,.246)
+    for (const x of [.065,1.713]) m.panel(black,x,2.427,1.81,.093,.123)
+    for (const x of [1.241,1.471]) m.panel('#ea331c',x,2.317,1.823,.112,.138)
+  }
+  if (group < 3) {
+    m.panel(black,2.28,2.297,1.806,.262,.393)
+    m.panel('#db281c',2.28,2.34,1.81,.215,.265)
+    m.panel(gold,2.28,2.159,1.81,.243,.081)
+  }
+}
+
+/** The 9 × 13 blunt, lacquered shell fits the same baseline as the brass. */
+export function heavyShell(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.save()
+  ctx.fillStyle = black
+  ctx.fillRect(x,y,9,13)
+  ctx.fillStyle = '#cb2e1c'
+  ctx.fillRect(x+1,y+1,7,8)
+  ctx.fillStyle = '#ff9160'
+  ctx.fillRect(x+2,y+1,2,8)
+  ctx.fillStyle = gold
+  ctx.fillRect(x+1,y+9,7,3)
+  ctx.fillStyle = edge
+  ctx.fillRect(x,y+12,9,1)
   ctx.restore()
 }

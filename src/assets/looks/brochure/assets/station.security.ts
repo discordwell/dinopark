@@ -54,14 +54,16 @@ function lampAt(t: number): V {
 }
 
 export default define('station.security', (press, member) => {
-  const rounds = press.night && member >= 100 && member <= 116 ? member - 100 : undefined
-  const certified = member >= 24 && member < 48
+  const group = Math.floor((member-100)/24)
+  const count = (member-100)%24
+  const rounds = press.night && group >= 0 && group <= 3 && count <= 16 ? count : undefined
+  const certified = rounds !== undefined ? group > 0 : member >= 24 && member < 48
   if (rounds !== undefined) member = 6
   else if (certified) member -= 24
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed, false, member, certified, rounds)
+      nightShift(m, staffed, false, member, certified, rounds, group)
       return m.finish(false)
     }
     const m = new Cut(press)
@@ -341,7 +343,7 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) 
   m.surface = tile.enamel
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, rounds?: number) {
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, rounds?: number, group = 0) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
@@ -401,7 +403,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   })
   m.surface = tile.enamel
   if (staffed && rounds !== undefined) {
-    brassRack(m, rounds, certified)
+    brassRack(m, rounds, group)
     dispatch(m, member)
   } else if (staffed) {
     // Keep a person-width of clear light behind the cap, also at a
