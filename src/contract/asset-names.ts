@@ -23,7 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
-  | 'empty' | 'staffed' | 'unpowered'
+  | 'earn' | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
@@ -96,6 +96,8 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  // gateSign(species, name, stars) on the lintel at +5.15 m. Day gate 1801–1899 leaves it bare.
+  { name: 'prop.sign.gate', size: [11.4, 3.8, .8], pivot: 'base', clips: ['idle', 'earn'], what: 'Named enamel, three star sockets and the next pennant. Read from both sides on foot.' },
   // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },
