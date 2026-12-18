@@ -26,7 +26,8 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
 import { riskNote } from './danger.ts'
-import { barLegend, BAR_WORDS, mendAt, penCard, penLine } from './penLines.ts'
+import { barLegend, mendAt, penCard, penLine } from './penLines.ts'
+import { ANIMAL_BARS } from '../../core/data/advisor.ts'
 import { barNotes, track, type Figure, type noteOf } from './figures.ts'
 import { createPick } from './pick.ts'
 import { tipAt } from './tipAt.ts'
@@ -333,7 +334,7 @@ export const mountBuilder: MountBuilder = (host) => {
     const s = e.tool.tool === 'pen' ? SPECIES[e.tool.species] : null
     const pip = (cls: string, of: number) => `<i class="${cls}" style="width:${PIP_PX}px"><b style="width:${Math.round((Math.min(10, of) / 10) * PIP_PX)}px"></b></i>`
     const name = s ? `<span class="nm">${esc(shortName(e))}<span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span></span>` : `<span class="nm">${esc(shortName(e))}</span>`
-    const title = s ? `${e.label}. ${s.builder.meaning} ${BAR_WORDS.awe} ${s.builder.awe}, ${BAR_WORDS.menace.toLowerCase()} ${s.builder.menace}.` : e.label
+    const title = s ? `${e.label}. ${s.builder.meaning} ${ANIMAL_BARS.awe} ${s.builder.awe}, ${ANIMAL_BARS.menace.toLowerCase()} ${s.builder.menace}.` : e.label
     return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(title)}">${glyph(e.tool)}${name}<span class="pr">${price}</span></button>`
   }
 
@@ -648,9 +649,9 @@ export const mountBuilder: MountBuilder = (host) => {
         // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
         // Over its head, so at a near zoom the name never crosses the animal's legs (round six).
         ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), y: standsTall(view, p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
-        // R78: a pen nobody can see is named on the map as unseen, at every zoom.
-        // It stands at the pen's far corner, the top of its diamond, not on the animal: riding the animal it hid the number printed on the pen's ground (round five).
-        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ x: p.x + p.span * PLAN_LOOK.unseenAt, z: p.z + p.span * PLAN_LOOK.unseenAt, text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen' })),
+        // R78: a pen nobody can see is marked on the map, at every zoom, at the pen's far corner. A closed eye, not
+        // words: "Dilophosaurus: unseen" beside the animal in plain view was a word the picture denied (blind judge, round seven).
+        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ x: p.x + p.span * PLAN_LOOK.unseenAt, z: p.z + p.span * PLAN_LOOK.unseenAt, text: '', kind: 'unseen' })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
