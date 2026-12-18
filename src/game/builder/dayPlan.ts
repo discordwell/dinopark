@@ -42,7 +42,7 @@ export function dayPlanner(site: Site): (still: readonly EntityView[], pens: rea
   let last: DayPlan | null = null
   return (still, pens, meadow, all) => {
     const day = groundOf(meadow)
-    const key = `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}`).join('|')}#${day.life.length}:${day.flowers.length}`
+    const key = `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}`).join('|')}#${day.life.length}:${day.flowers.length}`
     if (last?.key === key) return last
     const terrain = still.filter((e) => SHAPES_GROUND.has(e.asset))
     const fieldKey = terrain.map((e) => `${e.asset}@${e.at.x},${e.at.z}`).join('|')
