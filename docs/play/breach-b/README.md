@@ -135,3 +135,35 @@ I walked lawns and paths in the dark. The sprawling night never gave me a threat
 15. gameplay: walking into a station's doorway saved and refilled with only sounds; I did not know I had been in a station.
 16. gameplay: my first shot, at a bush, called a pack that killed two of my detail before I saw it; the fight was over between two frames.
 17. look: 6 to 12 frames a second on the worker; 6.3 with a flare and bodies on screen.
+
+## Against the rulings and the fifth night (read after all of the above was written)
+
+Before step 4 I read only what the brief allowed. One slip: I listed the folder names under
+`docs/play/` (not their contents) when making this folder. I never printed a rule's position.
+
+### Rulings R95 to R110, as I met them
+
+- **R95 (the world leads): not met.** (a) First relay seen from the map: exposed yes (a few steps, red diamond over it, held about 10 s); sprawling no (8.5 minutes, the diamond led me north to a platform first). (b) Asks from any side: the prompt did, but the hold did not count from every side: two holds of 40 s and 60 s did nothing I could see before one went. (c) Light leads: never noticed. On the sprawling night six lights on a far pole came on one by one while I held E; I read them as my own progress, not as a way to walk. (d) Nothing answers E with nothing: not met; the 01 cage, three relay holds and the tunnel all answered E with nothing. (e) Not reached. Measure: relay inside 3 minutes and rifle inside 8 in both parks: exposed relay yes (0:48), rifle no (15:23); sprawling relay no (8:29), rifle "yes" at 4:23 only because it appeared in my hands without my noticing.
+- **R96 (lone player faster): not tested**; I never lost the whole detail.
+- **R97, R98, R103 to R107: builder and money, not part of the night.**
+- **R99 (the night is a walk through the park you built): never noticed.** In forty minutes I never saw a pen, a fence with an animal behind it or a viewing point I knew for one, except the sprawling night's red platform. The walk was lawns, paths, lamps and props.
+- **R100 (the bite cannot be skipped): misread / not as written on sprawling.** Holding E from the tunnel door, the map was in my hands about 1.5 s later and I never saw outside; on exposed, letting go of E, I got "PRESS E TO PICK UP THE MAP" and saw the bite.
+- **R101 (the first switch is safe): as written.** Nothing came after either first relay.
+- **R102 (the park's colours where light falls): half.** Banners, a market stall, a ticket kiosk kept some colour in lamplight; most of both nights was black and grey-green. The "level pair of eyes": the red dashes on the horizon, which I read as eyes at first sight and never saw move.
+- **R108 (you do not see the detail): as written, and too well.** Never saw one alive; the moment of a member taking the hit fell between two frames at 6 fps, so I never saw anyone take one for me. Members lying where they fell: two teal figures on the sprawling night, which I did not know for mine.
+- **R109 (the cut at any moment): as written**, from the builder by B, but the scene then waited for a click without saying so. The blue ink for what the generator added: never noticed.
+- **R110 (one band for every park): not as written.** The exposed park's night was plainly harder than the sprawling one's (detail 3/6 at the start against 5/6, the pack, one of six left), and the sprawling one had no danger at all in twenty minutes. Its route did "go around the park", in the sense of long walks between far switches.
+
+### The fifth night's counts beside mine
+
+| from the map in hand | 5th A (thrill) | 5th B (careful) | 7th B sprawling | 7th B exposed |
+|---|---|---|---|---|
+| first thing switched on | 2:20 | 5:10 | 8:29 | 0:48 |
+| weapon in hand | 4:40 | none in 15:00 | 4:23 (unseen) | 15:23 |
+| first person with me | 6:30 | none | none seen | none seen |
+| deaths | 1 | 3 | 0 | 0 |
+| E that did nothing | 0 | 4 | 3 | 3 holds + 1 scene wait |
+| frames a second | 2.4 | 2.4 | 9 to 12.5 | 6.3 to 12.5 |
+| end reached | no | no | no | no |
+
+The same three things as the fifth night: the hold at a relay that does not count with "HOLD E" on screen; the map's facing read backwards; the bite lost to an E held from the tunnel (on sprawling). What is new: on a prebuilt park the night can pass twenty minutes without one animal, and the reference "badly defended" park is the only one that frightened me.
