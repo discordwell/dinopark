@@ -116,9 +116,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       shown(el.members, now.members)
       // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
       // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
-      const { label, faces } = detailStatus(hud.detail)
+      const rows = hud.detail.map((d) => (now.untold.has(d.member) ? { ...d, state: 'withYou' as const } : d))
+      const { label, faces } = detailStatus(rows)
       set(el.label, label)
-      set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
+      set(el.faces, rows.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
@@ -156,6 +157,8 @@ export interface MarksNow {
   readonly members: boolean
   /** The members whose state just changed, outlined while the marks show. */
   readonly changed: ReadonlySet<number>
+  /** Members lost in the cull whose loss the row has not told yet: drawn with their living faces. */
+  readonly untold: ReadonlySet<number>
 }
 
 /**
@@ -163,8 +166,10 @@ export interface MarksNow {
  * or a dry trigger, the detail for BREACH_HUD.detailSeconds only when a member is lost (R80: a
  * stranger tied every face that showed to the death before it), that one outlined. The claw's man
  * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
- * shout in the opening). A row that first appears (the roll call at the map) is no loss. Presentation
- * state only, kept from the frames; the first frame raises nothing.
+ * shout in the opening). Lane/actors round two (the coordinator: at the grab the row read as three men
+ * lost at once): the rest of the cull is told after him, one face crossed every
+ * BREACH_HUD.cullTellSeconds, each outlined as it goes. A row that first appears (the roll call at the
+ * map) is no loss. Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
   let ammoLeft = 0
@@ -173,6 +178,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let lastStates: Map<number, string> | null = null
   let changed = new Set<number>()
   let grabbed = false
+  // The cull in the order the row tells it, and the seconds since the grab.
+  let cull: number[] = []
+  let sinceGrab = 0
   return {
     frame(view, frameSeconds) {
       const hud = view.hud
@@ -192,12 +200,27 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       }
       if (!grabbed && view.opening !== null && view.sounds.some((s) => s.sound === 'member.shout')) {
         grabbed = true
-        changed = new Set([...states].filter(([, s]) => s === 'culled').map(([m]) => m))
-        membersLeft = BREACH_HUD.detailSeconds
+        // The man the claw takes first (the one in the dome), then the rest of the cull.
+        const taken = Number(view.entities.find((e) => e.key.startsWith('opening:member:'))?.key.slice('opening:member:'.length) ?? NaN)
+        const culled = [...states].filter(([, s]) => s === 'culled').map(([m]) => m)
+        cull = [...culled.filter((m) => m === taken), ...culled.filter((m) => m !== taken)]
+        sinceGrab = -frameSeconds
+      }
+      if (cull.length > 0) {
+        const before = sinceGrab
+        sinceGrab += frameSeconds
+        const tellsAt = (k: number) => k * BREACH_HUD.cullTellSeconds
+        const now = cull.findLastIndex((_, k) => tellsAt(k) > before && tellsAt(k) <= sinceGrab)
+        if (now >= 0) {
+          changed = new Set([cull[now]!])
+          membersLeft = BREACH_HUD.detailSeconds
+        }
+        if (tellsAt(cull.length - 1) <= sinceGrab) cull = []
       }
       lastStates = states
       if (membersLeft <= 0) changed = new Set()
-      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed }
+      const untold = new Set(cull.filter((_, k) => k * BREACH_HUD.cullTellSeconds > sinceGrab))
+      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed, untold }
     },
   }
 }

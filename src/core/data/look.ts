@@ -268,9 +268,10 @@ export const MOVING_REACH = {
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
- * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce).
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). At the
+ * claw's grab the row tells the cull one face every `cullTellSeconds`, the claw's man first (lane/actors).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
