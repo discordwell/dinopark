@@ -24,7 +24,8 @@ export default define('plant.rosette', (press, variant) => {
     }
     return instance(m.finish(false))
   }
-  if (!i) m.at([0, 0.52, 0], 0, () => fronds(m, 0, 0, 0, 11, true), [0.27, 0.42, 0.27])
+  if (!i) m.at([0, m.night ? .37 : .52, 0], 0, () => fronds(m, 0, 0, 0, 11, true),
+    [.27, m.night ? .3 : .42, .27])
   else
     m.at(
       [0, 0, 0],

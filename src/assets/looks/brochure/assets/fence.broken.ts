@@ -18,7 +18,9 @@ export default define('fence.broken', (press, variant) => {
   m.surface = tile.enamel
   if (loose) m.surface = tile.leaflet
   m.box(paper, -3.62, loose ? .74 : 1, -.46, .45, loose ? .82 : 1.25, .45)
-  m.beam(paper, [-3.62, loose ? 1.03 : 1.53, -.46], [-2.6, loose ? .38 : 2.31, 1.45], .42)
+  const numbered = loose && variant >= 100
+  const [hinge, tip] = numbered ? [1.76, .65] : loose ? [1.03, .38] : [1.53, 2.31]
+  m.beam(paper, [-3.62, hinge, -.46], [-2.6, tip, 1.45], .42)
   if (!loose) m.box(red, -2.6, 2.31, 1.45, .54, .34, .54)
 
   // Fold the rails out toward the walk on local +Z. The breaks
@@ -61,11 +63,11 @@ export default define('fence.broken', (press, variant) => {
 
     // Lay the number against the wreckage away from the alarm.
     // The number falls with this piece instead of dangling on a wire.
-    if (variant >= 100) m.at([-2.22, 1.29, .76], .07, () => {
-      m.box(ink, 0, 0, 0, 1.88, 1.44, .11)
+    if (numbered) m.at([-2.21, 2.1, .47], .07, () => {
+      m.box(ink, 0, 0, 0, 2, 1.62, .11)
       for (const s of [-1, 1]) m.at([0,0,s*.063], s < 0 ? Math.PI : 0, () =>
-        numberPlate(m, variant, 1.66, 1.27))
-    }, 1, -.19, -.29)
+        numberPlate(m, variant, 1.85, 1.5))
+    }, 1, .24, -.29)
     // A pair of cut wire ends curled down onto the turf.
     for (const x of [-1.1, 1.31]) {
       m.quad(paper, [x, .45, 1.37], [x + .06, .45, 1.37], [x + .26, .2, 1.61], [x + .19, .2, 1.61])
