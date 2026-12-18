@@ -25,5 +25,5 @@ for (const name of REFERENCE_PARK_NAMES) {
   console.log(`${name}: ${state.park.pens.length} pens, ${state.park.stations.length} stations, day ${state.ops.day} of ${state.ops.lastDay}, ${(text.length / 1024).toFixed(0)} KB, ${((performance.now() - started) / 1000).toFixed(1)} s -> public/${referenceParkFile(name)}`)
   if (!nights) continue
   const { act } = cutAt(state)
-  for (const profile of ['skilled', 'firstTimer'] as const) console.log(`  ${profile}: ${nightLine(playNight(act, profile))}`)
+  for (const profile of ['skilled', 'firstTimer'] as const) console.log(`  the ${profile} player: ${nightLine(playNight(act, profile))}`)
 }

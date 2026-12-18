@@ -35,7 +35,7 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
     for (const profile of ['skilled', 'firstTimer'] as const) {
       const night = playNight(cut.act, profile)
       // The gameplay lane holds these against the difficulty band.
-      console.log(`reference park ${name}, ${profile}: ${nightLine(night)}`)
+      console.log(`reference park ${name}, the ${profile} player: ${nightLine(night)}`)
       expect(night.ending).not.toBeNull()
     }
     expect(playNight(door, 'skilled').ending).not.toBeNull()
