@@ -125,8 +125,10 @@ await driveBuild(8 * 3600, async (page, url) => {
     // The staged pack's living members (eyes-stage.ts names the pack): each is drawn at no size once, so the print shows
     // how much of it is in view at all (a packmate, a post or the hands may stand in front of it).
     const pack = Number(/-p(\d+)-/.exec(name)?.[1] ?? NaN)
+    // A lone animal (tools/actors/large-stage.ts) is named by its own id, -a<id>-.
+    const lone = Number(/-a(\d+)-/.exec(name)?.[1] ?? NaN)
     const staged = JSON.parse(text) as { breach: { actors: { id: number; pack: number | null; mode: string }[] } }
-    const members = staged.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => `actor:${a.id}`)
+    const members = staged.breach.actors.filter((a) => (a.pack === pack || a.id === lone) && a.mode !== 'dead').map((a) => `actor:${a.id}`)
     await page.goto(url(`index.html?headless=1&seed=1&state=eyes-states/${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.evaluate(() => [0, 1, 2].forEach(() => window.__dino!.step(0)))
