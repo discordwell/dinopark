@@ -1,5 +1,26 @@
 # Breach, stranger B (proof round 7, 2026-12-18)
 
+## Verdict
+
+1. Not yet a good survival horror shooter: two prebuilt parks, twenty minutes each, two switches thrown in each, no ending reached.
+2. Survival: I was never short of anything and never close to dying; the detail took every blow, and on the sprawling park there was nothing to take a blow from.
+3. Horror: two A marks in forty minutes, both on the exposed park (a feeding sound I steered around; a pack that came at my shot), none on the sprawling one.
+4. Shooter: the rifle was for nothing on one night and for making things worse on the other; I fired four shots, one at a bush that called the pack, three into bodies.
+5. Bored 21 % of the sprawling night and 23 % of the exposed one; lost 66 % and 40 %.
+6. Best: the T. rex biting a raptor at the door ([exposed-088](exposed-088.jpg)); the six-lamp board that finally told me the goal ([sprawling-075](sprawling-075.jpg)); the pack in flare light after my shot ([exposed-142](exposed-142.jpg)).
+7. Worst: holding E at a switch for up to a minute with nothing moving on screen ([exposed-130](exposed-130.jpg)); twenty minutes of dark lawns with no animal on the sprawling park ([sprawling-014](sprawling-014.jpg)); running into the sea because I could not read which way the map's red mark faced ([exposed-102](exposed-102.jpg)).
+8. Change first: something alive and dangerous must cross your path before the first switch and between every two switches after it.
+9. Then: tell the goal at the map ("six relays open the gate", with a count on screen); make holding E fill a bar and take the same few seconds wherever the prompt shows.
+10. Then: make the map's "you" mark read at a glance and keep a marker for the next switch on screen; put the rifle in your hands at the door, so the first shot is at an animal.
+
+The five changes, in order, as a player would meet them:
+
+1. Within a minute of the door, and again between every two switches, an animal you can see or hear is between you and where you are going, and you have to wait, go round or shoot.
+2. When you take the map, it says what opens the way out and how many of them there are, and a count on screen goes up each time one is done.
+3. Holding E at a switch fills a bar in a few seconds, the same at every switch, from any side where "HOLD E" is shown.
+4. The map's mark for you is an arrow you can read in one look, and a marker for the next switch stays on screen at any distance, so you are never walking with nothing to walk toward.
+5. You carry the rifle out of the tunnel, and the first animal you meet is one you can shoot at, so the first shot is a choice and not a startle at a bush.
+
 Played cold from the test door (`/test/`), built from `0350143b` on worker w4 (1280x800, 9 to 12.5
 frames a second). Clock is the game's own (`op=clock`), in seconds since the attack began.
 
@@ -88,9 +109,29 @@ for me, unseen, in the dark. Ending not reached.
 | detail at the end | 5/6 | 1/6 |
 
 Not the same night twice: the exposed park started me in the far north-east meadow by the dome,
-gave me the T. rex at the door and a pack, and took four of my six. It was the harder night, and
+gave me the T. rex at the door and a pack, and left me one of my six. It was the harder night, and
 it was harder because the dome was out alone and I spent twelve minutes crossing to the rings,
 not because of anything I could read as "badly defended" in the builder. Did the layout matter,
 "they have to go around the park"? Yes, in walking: both nights were mostly walking between
 switches a long way apart. But in neither did I see the park's pens or its animals on the way;
 I walked lawns and paths in the dark. The sprawling night never gave me a threat at all.
+
+## Findings, in the order met
+
+1. builder: the test page labels its links with raw addresses (`park=sprawling&attack=1`); a person reads them, but the column heads carry the meaning.
+2. gameplay: in the tunnel, letting go of W before holding E sent me back to the EXIT sign with the same line and no word of what happened (caught?).
+3. gameplay: holding E to shut the door also took the map a second later; the outside and the bite went by unseen on the sprawling night.
+4. look: the red diamond hides whenever it is off screen and is gone entirely between switches on both nights; for minutes at a time nothing on screen says where to go.
+5. look: the map's "you" mark is a red cone with a dot; three times I read it backwards and walked the wrong way, once into the sea.
+6. look: the blue ink rings sit on the rim of the map's zoom circle as pointers; I first read them as places.
+7. gameplay: "HOLD E" shows near a relay whether or not holding will work; I held 40 s (sprawling) and 60 s (exposed) before it went, against 9 to 10 s at the other two. No bar.
+8. gameplay: the rifle on the sprawling night appeared in my hands at an unknown moment; on the exposed night it came only at a station at 18.5 minutes, with no word.
+9. actors: nobody of my detail was ever seen alive; two teal figures lying still on the sprawling night, and two deaths heard but not seen on the exposed night.
+10. actors: the T. rex at the door was gone the moment the map came down.
+11. gameplay: the sprawling park put no animal in my way in twenty minutes after the door.
+12. builder: after B in the builder, the opening scene stood still on the waving guard for about 100 game s, with the clock running and no "Paused" or "click" line, until I clicked.
+13. builder: in the builder I could not tell the exposed park was badly defended.
+14. sound: `animal.feed` at full loudness every 3 s for minutes, from an animal I never found; it moved round me as I turned but never came closer or went away.
+15. gameplay: walking into a station's doorway saved and refilled with only sounds; I did not know I had been in a station.
+16. gameplay: my first shot, at a bush, called a pack that killed two of my detail before I saw it; the fight was over between two frames.
+17. look: 6 to 12 frames a second on the worker; 6.3 with a flare and bodies on screen.
