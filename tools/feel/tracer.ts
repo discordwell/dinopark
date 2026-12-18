@@ -53,7 +53,8 @@ await driveBuild(40 * 60, async (page, url) => {
     const box = await page.locator('canvas').first().boundingBox()
     if (!box) throw new Error('no canvas')
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-    await page.clock.runFor(500)
+    // The map, up in the hands as the night is loaded, goes down in the first seconds.
+    await page.clock.runFor(3000)
     const locked = await page.evaluate(() => document.pointerLockElement !== null)
     if (!locked) throw new Error('the view did not hold the mouse')
     await page.evaluate(() => void ((window as unknown as { __heard: unknown[] }).__heard = []))
