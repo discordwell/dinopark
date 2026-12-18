@@ -14,6 +14,8 @@ Open `sounds.html` (built with the game, linked from nowhere). Its first row, "L
 
 ## The night, sound by sound (round three)
 
+`sounds.html` has a second row, "The night: listen to these first": (a) walking away from a raptor eating and back, and the moment it looks up (the eating stops dead); (b) a pack that saw you and (c) a pack the horn woke, the same timing, so the two can be told apart; (d) holding E at a relay, letting go and holding again; (e) a death and the waking at the red beat. Only ears can say whether (b) and (c) read as two different moods, whether the tell before the leap (in both, at 4.6 s) can be learnt, and whether the hold reads as a machine working rather than a fault.
+
 Every event of the night that makes a sound, what a player who has read nothing should take from it, and how loud it is at the listener: the loudest 400 ms in LUFS, as it is / through a laptop's speakers, with the sound 10 m and 40 m ahead and nothing else playing (the night's own bed is about -36 LUFS integrated and -28 at its loudest moment, far calls included). Sounds from your own body, hands and radio, and your death and waking, have no place: one reading, at you. Rendered with `node tools/sound/render.ts scene $(node -e "import('./src/soundpage/scenes.ts').then(m=>console.log(Object.keys(m.MEASURES).filter(k=>k.startsWith('table:')).join(' ')))")`; the rows are `MEASURES` `table:*` in `src/soundpage/scenes.ts`, played at the volume the event plays them.
 
 | Event (rules or view) | Sound | What it tells you | 10 m | 40 m |

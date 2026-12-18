@@ -3,7 +3,7 @@
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
-import { LISTEN_FIRST, MEASURES, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
+import { LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
 export interface RenderSpec {
@@ -115,6 +115,16 @@ for (const item of LISTEN_FIRST) {
   first.append(b)
 }
 document.body.append(first)
+document.body.append(el('h2', 'The night: listen to these first'))
+const night = el('div')
+night.className = 'row'
+for (const item of NIGHT_FIRST) {
+  const b = el('button', item.label)
+  b.className = 'scene'
+  b.addEventListener('click', () => play(b, (SCENES[item.scene] ?? MEASURES[item.scene])!()))
+  night.append(b)
+}
+document.body.append(night)
 document.body.append(el('h2', 'Scenes'))
 const scenes = el('div')
 scenes.className = 'row'

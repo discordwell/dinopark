@@ -381,3 +381,12 @@ export const LISTEN_FIRST: readonly { readonly label: string; readonly part?: st
   { label: '4 · the diplodocus walking', sample: 'animal.step:diplodocus' },
   { label: '5 · a stegosaurus dying', sample: 'animal.die:stegosaurus' },
 ]
+
+/** Round three: the night's five things to hear first, each one click (docs/proof/sound/README.md, "The night, sound by sound"). */
+export const NIGHT_FIRST: readonly { readonly label: string; readonly scene: string }[] = [
+  { label: 'a · walking away from a raptor eating, and back; it looks up', scene: 'eat:walk' },
+  { label: 'b · a pack that saw you', scene: 'pack:found:1' },
+  { label: 'c · a pack the horn woke', scene: 'pack:roused:1' },
+  { label: 'd · holding E at a relay, letting go, holding again', scene: 'hold:relay' },
+  { label: 'e · a death and the waking', scene: 'death' },
+]
