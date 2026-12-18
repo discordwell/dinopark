@@ -1,4 +1,4 @@
-import { prints } from './views.ts'
+import { prints, caption } from './views.ts'
 const query = new URLSearchParams(location.search)
 if (query.has('shoot')) {
   const { expose } = await import('./photo.ts')
@@ -9,10 +9,10 @@ if (query.has('shoot')) {
     import: 'default',
   })
   document.body.innerHTML =
-    '<header><strong>CALDERA • Inside the fence</strong><button>←</button><select aria-label="Photograph"></select><button>→</button><button>Before</button><button>After</button><button>Pair</button></header><main></main>'
+    '<header><strong>CALDERA • Inside the fence</strong><button aria-label="Previous photograph">←</button><select aria-label="Photograph"></select><button aria-label="Next photograph">→</button><button>Before</button><button>After</button><button>Pair</button></header><main></main>'
   const list = document.querySelector('select')!
   const buttons = Array.from(document.querySelectorAll('button'))
-  for (const name of prints) list.add(new Option(name.replaceAll('-', ' '), name))
+  for (const name of prints) list.add(new Option(caption(name), name))
   let mode = 1
   list.selectedIndex = Math.max(0, prints.indexOf(query.get('view') ?? ''))
   function show(key = '') {

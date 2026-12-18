@@ -1,5 +1,6 @@
 // Compare live R102 photographs on both sides of the kit change. Old
 // published sets predate each other and can contain unrelated differences.
+import { control } from './control.ts'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { writeFile, mkdir, readFile } from 'node:fs/promises'
@@ -11,6 +12,7 @@ const before = process.argv.includes('--before')
 const dir = 'shots/day-pens/night'
 await mkdir(dir, { recursive: true })
 const server = await createServer({
+  plugins: before ? [control] : [],
   server: { host: '127.0.0.1', port: 5469, hmr: false },
   logLevel: 'error',
 })
