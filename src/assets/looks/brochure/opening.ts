@@ -50,3 +50,22 @@ export function stageBite(large: AssetInstance, small: AssetInstance, mark: Vec3
   if(apex && pivot>.96)return animalGaze('animal.apex',predator,false)
   return null
 }
+
+/** Anchor to the dome, never to the shaking eye. sweep is the existing
+ * attack clock. The claws still close at half-sweep and clear at the end. */
+export function stageGrab(dome: AssetInstance, member: AssetInstance, claw: AssetInstance | undefined, sinceCut: number, sweep=0){
+  const yaw=dome.root.rotation.y
+  const down=ease(sweep/.42)
+  const lift=ease((sweep-.49)/.48)
+  const leave=ease((sweep-.71)/.29)
+  const x=.52-.47*lift
+  const z=-5.98-leave*1.67
+  const y=lift*.84+leave*1.83
+  member.setPose('panic',sinceCut)
+  member.root.rotation.y=yaw-.32+.44*lift
+  member.root.position.copy(dome.root.localToWorld(new Vector3(x,.05+y,z)))
+  if(!claw)return
+  claw.setPose('attack',sweep)
+  claw.root.rotation.y=yaw+.08
+  claw.root.position.copy(dome.root.localToWorld(new Vector3(x*down,1.34+1.95*(1-down)+y,z-.11-1.45*(1-down))))
+}

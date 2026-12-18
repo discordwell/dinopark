@@ -1,3 +1,8 @@
+import { Mesh } from 'three'
+import { cellX, cellY } from '../../../../core/ids.ts'
+import type { BreachLevel } from '../../../../contract/level.ts'
+import type { AssetInstance } from '../../../../contract/assets.ts'
+import { lookStock } from '../press.ts'
 import { walkLamp } from '../fixtures.ts'
 import { SET } from '../../../../core/view/opening.ts'
 import {
@@ -162,13 +167,74 @@ function exit(m: Cut) {
 
 // The renderer supplies bunker.console at Z -6.9. A chart repeater over
 // its three low screens is in the breakaway part of the pressure shell.
-function chart(m: Cut) {
+type Pens = BreachLevel['animals']
+
+// The repeater shows a crop around the alarm. Keep the nearest pens and
+// their 2:1 projection. A single pen still gets a legible boundary.
+function alarm(m: Cut, pens: Pens) {
+  const focus=pens.find(p=>p.state==='headline')
+  const centre=(pen:Pens[number])=>{
+    let x=0,y=0
+    for (const c of pen.cells) { x+=cellX(c); y+=cellY(c) }
+    return { x:x/pen.cells.length, y:y/pen.cells.length }
+  }
+  const origin=focus ? centre(focus) : {x:0,y:0}
+  const places=focus ? pens.filter(p=>p.cells.length).map(p=>{
+    const x=centre(p).x-origin.x, y=centre(p).y-origin.y
+    return {x:x-y,y:-x-y,r:Math.sqrt(p.cells.length),broken:p.state!=='held'}
+  }).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,14) :
+    [[0,0],[-4,0],[3,2],[-1,-4],[0,4],[4,-3]].map(([x,y],i)=>({x:x!,y:y!,r:1.8,broken:!i}))
+  const unit=.86/Math.max(4,...places.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))+p.r))
+  const diamond=(x:number,y:number,z:number,r:number,c:string)=>{
+    m.quad(c,[x-r,y,z],[x,y-r*.5,z],[x+r,y,z],[x,y+r*.5,z])
+  }
+  for(const [i,p] of places.entries()) {
+    const x=p.x*unit-.08,y=p.y*unit*.5
+    const r=Math.max(i===0?.28:.125,unit*p.r*.96)
+    m.surface=p.broken ? tile.stop : tile.lit
+    diamond(x,y,.151,r,glass)
+    m.surface=tile.leaflet
+    diamond(x,y,.159,r-(p.broken?.077:.038),black)
+    m.surface=p.broken?tile.stop:tile.lit
+    diamond(x,y,.168,.061,mint)
+  }
+  // Tear the edge open under an outward arrow. A matching signal on
+  // the right stays clear of even a very dense cluster of lots.
+  m.surface=tile.leaflet
+  m.panel(black,.111,-.086,.176,.219,.136)
+  m.surface=tile.stop
+  m.at([.159,-.107,.182],0,()=>{
+    m.panel(red,-.054,0,0,.38,.072)
+    m.tri(red,[.08,.104,0],[.30,0,0],[.08,-.104,0])
+  },1,-.48)
+  m.tri(red,[.91,-.022,.187],[1.21,.452,.187],[1.51,-.022,.187])
+  m.surface=tile.leaflet
+  m.panel(black,1.21,.207,.195,.059,.171)
+  m.panel(black,1.21,.056,.195,.065,.059)
+  m.surface=tile.stop
+  m.panel(red,1.177,-.212,.19,.839,.233)
+  m.surface=tile.lit
+  lettering(m,'BREACH',1.177,-.212,.199,.776,.152)
+  lightRow(m,1.185,-.432,.185,7,true)
+  // Three long furrows cut across the edge of the display and its
+  // housing. Their bare rims repeat the three approaching talons.
+  for(let i=0;i<3;i++){
+    const x=-1.45+i*.134
+    m.surface=tile.leaflet
+    m.tri(black,[x,.96,.207],[x+.113,.96,.207],[x+.517,.114+i*.052,.207])
+    m.surface=tile.lit
+    m.tri(cream,[x,.96,.213],[x+.031,.96,.213],[x+.517,.114+i*.052,.213])
+  }
+}
+function chart(m: Cut,pens:Pens=[]) {
   m.at([0, 2.29, -7.03], 0, () => {
     m.box(ink, 0, 0, 0, 3.47, 1.33, 0.25)
     m.surface = tile.leaflet
     m.panel(sea, 0, 0, 0.131, 3.34, 1.225)
     m.panel(black, 0, 0, 0.138, 3.25, 1.14)
     m.panel(mint, 0, 0.52, 0.145, 3.25, 0.036)
+    if(m.night) alarm(m,pens)
+    else {
     // A plan in the same 2:1 diamonds as the park above.
     const map = (x: number, y: number, z: number): V => [(x - y) * 0.141 + 0.033, (x + y) * 0.074 - 0.081, z]
     function lot(x: number, y: number, w: number, d: number, c: string, z = 0.154) {
@@ -199,9 +265,10 @@ function chart(m: Cut) {
     lot(-0.5, -4.82, 1.11, 0.78, paper, 0.18)
     m.surface = tile.leaflet
     for (let i = 0; i < 5; i++) m.panel(mint, 1.29, -0.082 * i + 0.022, 0.161, 0.33 - i * 0.043, 0.036)
+    lightRow(m, 1.305, 0.365, 0.173, 4, false)
+    }
     m.label(badge, -1.29, 0.171, 0.16, 0.478, 0.455, true)
     m.label(title, -1.29, -0.177, 0.16, 0.56, 0.149, true)
-    lightRow(m, 1.305, 0.365, 0.173, 4, false)
     m.surface = tile.enamel
   })
 }
@@ -225,7 +292,7 @@ function wings(m: Cut, broken: boolean) {
         m.panel(mint, i * 0.187, 1.7 + 0.126 * Math.cos(i * 4), 0.44, 0.136, 0.077)
       }
       m.label(stripe, 0, 0.42, 0.41, 1.14, 0.16)
-      lightRow(m, 0, 2.157, 0.428, 9, broken && s < 0)
+      lightRow(m, 0, 2.157, 0.428, 9, m.night || (broken && s < 0))
       m.box(cream, 0, 0.935, 0.47, 1.42, 0.168, 0.74)
       m.surface = tile.enamel
       for (let i = -2; i <= 2; i++) m.box(i === -2 ? red : ink, i * 0.237, 1.04, 0.616, 0.13, 0.067, 0.13)
@@ -235,6 +302,39 @@ function wings(m: Cut, broken: boolean) {
       light(m, [0, 2.48, 0.216], 0.421, 0.123, broken, 0.22)
     })
   }
+}
+
+// Two courses of shell folded down around the opening. Repeat the red
+// band and edge bolts of the roof. A torn lead hangs from each conduit.
+function roof(m:Cut,s:number){
+  const end:V=[s*1.32,2.57+s*.14,-6.821]
+  m.surface=tile.leaflet
+  m.beam(cream,[s*2.74,3.56,-6.41],end,.135)
+  m.beam(ink,[s*2.87,4.15,-6.14],[s*1.99,3.04,-6.47],.157)
+  m.at(end,s*.27,()=>{
+    m.box(sea,s*.589,.367,0,1.247,.736,.075)
+    m.box(ink,s*.598,.743,0,1.278,.038,.102)
+    for(const i of [0,1,2]) {
+      m.panel(cream,s*(.076+i*.45),.34,.046,.048,.683)
+      m.panel(ink,s*(.14+i*.45),.14,.047,.052,.054)
+      m.panel(ink,s*(.14+i*.45),.62,.047,.052,.054)
+    }
+    m.surface=tile.stop
+    m.panel(red,s*.59,.458,.052,1.24,.081)
+    m.surface=tile.leaflet
+    m.tri(cream,[0,0,.04],[0,.374,.04],[-s*.24,.136,.23])
+    m.tri(ink,[0,.374,.04],[0,.539,.04],[-s*.105,.306,.16])
+  },1,s*.458)
+  const kink:V=[s*1.09,end[1]-.118,-6.73]
+  m.beam(ink,end,kink,.055)
+  m.surface=tile.enamelRed
+  m.beam(red,kink,[s*1.145,1.99,-6.689],.032)
+  m.surface=tile.leaflet
+  m.box(ink,s*1.145,2,-6.68,.087,.104,.085)
+  m.surface=tile.enamel
+  for(let i=0;i<4;i++)
+    m.at([s*(i*.42+.15),.095,-5.81+Math.sin(i*2.38)*.43], i*3.73,
+      ()=>m.box(i%2?glass:cream,0,0,0,.37,.061,.23),1,.27)
 }
 
 function torn(m: Cut) {
@@ -255,6 +355,7 @@ function torn(m: Cut) {
   // Bent ribs with the bright raw edge showing. Leave the middle empty
   // through the full height of the grip's return arc.
   for (const s of [-1, 1]) {
+    if (m.night) { roof(m,s); continue }
     for (let i = 1; i < 6; i++) {
       const y = 1.12 + i * 0.708,
         x = s * (3.06 - i * 0.099)
@@ -312,6 +413,20 @@ function torn(m: Cut) {
     1,
     0.43,
   )
+}
+
+/** Once per opening, before the first submission. The moving shell and
+ * the torn alternate keep their material, fixtures and identity. */
+export function breachChart(dome:AssetInstance, level: Pick<BreachLevel,'animals'>){
+  const wall = dome.root.children[0]
+  if (!(wall instanceof Mesh) || wall.material!==lookStock('breach').stock) return
+  const m = new Cut(lookStock('breach'))
+  shell(m,false)
+  exit(m)
+  wings(m,false)
+  chart(m,level.animals)
+  wall.geometry.dispose()
+  wall.geometry=m.finish(false).geometry
 }
 
 export default define('opening.dome', (press) => {

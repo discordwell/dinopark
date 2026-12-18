@@ -20,7 +20,7 @@ export function opening(outside:boolean,t:number){
     const clock=outside?o.beat==='map'?o.beatSeconds+OPENING.viewTurnSeconds:o.beat==='outside'?o.beatSeconds:-1:o.sinceCut
     if(clock>=t-1e-6){
       const v=breachView(act,[])
-      return {camera:v.camera,lamps:v.lamps.filter(l=>l.key.startsWith('lamp:opening:')),
+      return {level,camera:v.camera,lamps:v.lamps.filter(l=>l.key.startsWith('lamp:opening:')),
         set:[...openingScenery(level),...v.entities.filter(e=>e.key.startsWith('opening:')||e.asset==='fp.hands')]}
     }
     const next=advanceBreach(act,o.sinceCut<2.21||o.beat==='map'?IDLE_INPUT:nextOpeningInput(act))

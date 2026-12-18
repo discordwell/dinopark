@@ -4,7 +4,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { lookStock, nightDefaults, poseShadow, batchPack, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
-import { stageBite, animalGaze, eyePairs, approachFace, type Gaze } from '../../assets/looks/brochure/index.ts'
+import { breachChart, stageGrab, stageBite, animalGaze, eyePairs, approachFace, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { EYES, NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../../core/data/animals.ts'
 import { COMPANION, PLAYER } from '../../core/data/breach.ts'
@@ -80,6 +80,12 @@ export async function shoot(id:Subject,i:number){
       if(e.asset==='bunker.console')lamps.push(...worldLights(a.root))
     }
     for(const l of frame.lamps)if(!l.key.startsWith('lamp:opening:pair'))lamps.push([l.at.x,P.lampHeight,l.at.z,P.power.walkLamp])
+    if(id==="dome"){
+      const shell=members.get("opening:dome")!
+      breachChart(shell,frame.level)
+      const guard=frame.set.find(e=>e.key.startsWith("opening:member:"))!
+      stageGrab(shell,members.get(guard.key)!,members.get("opening:claw"),clock,frame.set.find(e=>e.asset==="opening.claw")?.clipTime)
+    }
     if(id==='bite'){
       const mark={x:at.x,y:0,z:at.z+10}
       const eyes=stageBite(members.get('opening:large')!,members.get('opening:small')!,mark,pi,clock)
