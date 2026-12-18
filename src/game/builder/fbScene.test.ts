@@ -54,7 +54,20 @@ describe('the front-and-back plan', () => {
       expect(read.stars).toBe(sign.stars)
       expect(read.name).toBe(sign.name.toUpperCase())
       expect(read.animal).toBe(sign.species)
+      expect(read.pennant).toBe(sign.lack !== null)
     }
+  })
+
+  it('hangs no pennant on a Seed pen that is seen, since nothing more is asked of it (a stranger read the bowl as unfed)', () => {
+    let seed: FbPark = { ...newFbPark(1, flat()), cashM: 500 }
+    for (let c = 0; c < N && seed.pens.length === 0; c++) {
+      const out = act(seed, { type: 'pen', species: 'triceratops', corner: c, turn: 'south', fence: 'wire' })
+      if (out.ok) seed = out.park
+    }
+    const [sign] = gateSigns(seed)
+    expect(sign!.stars).toBe(1)
+    expect(sign!.lack).toBeNull()
+    expect(readGate(fbEntities(seed).find((e) => e.key === `pen:${sign!.pen}:sign`)!.variant!).pennant).toBe(false)
   })
 
   it('lays a path tile on every path cell and a lane piece on every lane cell', () => {

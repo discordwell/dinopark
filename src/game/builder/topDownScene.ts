@@ -95,7 +95,7 @@ export interface TopDownScene {
   /** The site cell under the pointer, or null. */
   hover(): SiteCell | null
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
-  toScreen(x: number, z: number): { x: number; y: number } | null
+  toScreen(x: number, z: number, y?: number): { x: number; y: number } | null
   /** Glides the view over `seconds` to a ground point, zoomed in to `step` or closer (the beat on an arrival). */
   glide(x: number, z: number, step: number, seconds: number): void
   /** Glides back over `seconds` to where the view was before the last glide (the beat's end). */
