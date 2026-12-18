@@ -12,9 +12,10 @@ export const FODDER = {
    * 05 rule 2 and section 7's table: a raptor that comes gives a window to shoot in, from the moment it
    * stands at its leap (`stalkMetres`) facing you to the moment its leap lands: `lit` seconds while you
    * stand in a lamp's light, `dark` seconds otherwise (read as it crouches). The first of a pack stands in
-   * your view `showSeconds` before that (R125): 1.5 s more.
+   * your view `showSeconds` before that (R125): 1.5 s more. 05 rule 3: the first window after a man
+   * stepped in is `afterManSeconds` longer.
    */
-  window: { litSeconds: 3, darkSeconds: 1.5 },
+  pounce: { litSeconds: 3, darkSeconds: 1.5, afterManSeconds: 1 },
   noticeCells: 2,
   noticeCellsCrouched: 1,
   noticeCellsAfterShot: 3,

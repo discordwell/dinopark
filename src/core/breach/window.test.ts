@@ -71,32 +71,32 @@ function windowOf(start: BreachAct): number {
 
 const TOLERANCE = 2 / TICK_HZ
 
-describe('05 rule 2: the window a raptor gives', () => {
-  it('the first of a pack gives 1.5 s more than the dark window in the dark: 3 s', () => {
+describe('05 rule 2: the span to shoot in that a raptor gives', () => {
+  it('the first of a pack gives 1.5 s more than the dark span in the dark: 3 s', () => {
     const w = windowOf(act(20, false))
-    expect(w).toBeGreaterThanOrEqual(FODDER.showSeconds + FODDER.window.darkSeconds - TOLERANCE)
-    expect(w).toBeLessThanOrEqual(FODDER.showSeconds + FODDER.window.darkSeconds + TOLERANCE)
+    expect(w).toBeGreaterThanOrEqual(FODDER.showSeconds + FODDER.pounce.darkSeconds - TOLERANCE)
+    expect(w).toBeLessThanOrEqual(FODDER.showSeconds + FODDER.pounce.darkSeconds + TOLERANCE)
   })
 
   it('in the light, the first of a pack gives 4.5 s', () => {
     const w = windowOf(act(20, true))
-    expect(w).toBeGreaterThanOrEqual(FODDER.showSeconds + FODDER.window.litSeconds - TOLERANCE)
-    expect(w).toBeLessThanOrEqual(FODDER.showSeconds + FODDER.window.litSeconds + TOLERANCE)
+    expect(w).toBeGreaterThanOrEqual(FODDER.showSeconds + FODDER.pounce.litSeconds - TOLERANCE)
+    expect(w).toBeLessThanOrEqual(FODDER.showSeconds + FODDER.pounce.litSeconds + TOLERANCE)
   })
 
   // Once one of the pack has stood in view and leapt (R125's flank), the rest come straight on.
   const flank = (actors: Actor[]): Actor[] => actors.map((a, k) => (k === 0 ? { ...a, mode: 'dead' as const, struck: true as const } : a))
 
-  it('the rest of a pack give the dark window, 1.5 s, in the dark', () => {
+  it('the rest of a pack give the dark span, 1.5 s, in the dark', () => {
     const w = windowOf(act(20, false, flank))
-    expect(w).toBeGreaterThanOrEqual(FODDER.window.darkSeconds - TOLERANCE)
-    expect(w).toBeLessThanOrEqual(FODDER.window.darkSeconds + TOLERANCE)
+    expect(w).toBeGreaterThanOrEqual(FODDER.pounce.darkSeconds - TOLERANCE)
+    expect(w).toBeLessThanOrEqual(FODDER.pounce.darkSeconds + TOLERANCE)
   })
 
-  it('and the light window, 3 s, in the light', () => {
+  it('and the light span, 3 s, in the light', () => {
     const w = windowOf(act(20, true, flank))
-    expect(w).toBeGreaterThanOrEqual(FODDER.window.litSeconds - TOLERANCE)
-    expect(w).toBeLessThanOrEqual(FODDER.window.litSeconds + TOLERANCE)
+    expect(w).toBeGreaterThanOrEqual(FODDER.pounce.litSeconds - TOLERANCE)
+    expect(w).toBeLessThanOrEqual(FODDER.pounce.litSeconds + TOLERANCE)
   })
 })
 

@@ -12,10 +12,8 @@ export const DETAIL_BREACH = {
   boltHoleSaves: 1,
   /** R52: the claw always takes the member in the room, so the cull is never fewer than one. */
   cullAtLeast: 1,
-  /** r64: the first this many risky acts scatter a member. */
+  /** r64, 05 rule 3: the first this many risky acts cut a member off; he waits at a station the player built. */
   scatteredActs: 2,
-  /** r84 */
-  dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
 /** r67, r83, R17; 05 rules 1 and 2 */
@@ -99,12 +97,12 @@ export const COMPANION = {
   stepInMetres: 3.5,
   /**
    * R123 (2026-12-18, the owner: "a life is spent in front of you, one at a time"): the member steps in
-   * and the moment holds `sceneSeconds` (about two: who he was and what took him); for `busySeconds`
-   * after it nothing else lands on you and the animal that struck is busy with him, `busyMetres` beyond
-   * where he falls (on his far side from you), time to shoot it or run. No second life inside that time.
+   * and the moment holds `sceneSeconds` (about two: who he was and what took him); nothing else lands on
+   * you in it, and the raptor that struck stands over him `busyMetres` beyond where he falls (on his far
+   * side from you) and dies with him as it ends (05 rule 3; R123's four busy seconds after it became the
+   * next window's second, FODDER.pounce.afterManSeconds).
    */
   sceneSeconds: 2,
-  busySeconds: 4,
   busyMetres: 1,
   fallOnSeconds: 4,
   warnSeconds: 6,
@@ -206,16 +204,6 @@ export const DOOR = {
   pair: { count: 2, alongMetres: [36, 30, 42, 48, 60], asideMetres: 12 },
 } as const
 
-/** R22: a reload at a station sends every animal within this many cells of it back where the level put it. */
-export const RELOAD = {
-  homeCells: 4,
-} as const
-
-/**
- * R91 (2026-12-17, the coordinator's ruling for the owner): no death twice the same way. A second
- * death of the player to the same animal (a pack as one) within `sameSpotMetres` of where the first
- * left them leaves that animal fed and uninterested in the player for `fedSeconds` of the night.
- */
 /**
  * R89 (2026-12-17, the owner's ruling): "within any minute of walking on the plan's route a player
  * sees or hears something alive". The scripted runs measure it: once a second outside stations, a
@@ -224,24 +212,6 @@ export const RELOAD = {
 export const ROUTE_LIFE = {
   seeMetres: 40,
   emptySeconds: 60,
-} as const
-
-/**
- * R129 (2026-12-18), "going down costs a man, and the last man costs the night" (the owner's words in it:
- * "Then you fucking die"; "you don't see the security team unless they're taking a hit for you"). A
- * member with you takes every lethal hit (r84), so the player goes down only with nobody left with them
- * (or two leaps in one tick, R23): then a member waiting at the save, or still with you, is lost for good
- * (R129 (1)); with nobody left at all, the `losesNightAt`-th death since the last of the detail fell loses
- * the night (R129 (2)). R129 (3): 1, unless the scripted first-timer then loses more than one night in
- * five on the three reference parks and twenty seeds; then 2 (a man, the last one, every second death).
- */
-export const DEATH_COST = {
-  losesNightAt: 2,
-} as const
-
-export const SECOND_DEATH = {
-  fedSeconds: 180,
-  sameSpotMetres: 24,
 } as const
 
 /** r77, r93, R19 */

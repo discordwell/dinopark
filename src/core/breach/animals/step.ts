@@ -279,17 +279,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     heard.delete(a.id)
     search.delete(a.id)
   }
-  // R91: an animal fed by a second death the same way lets you be: it hears, sees and comes for nothing.
-  const fed = input.fed
-  if (fed !== undefined) {
-    for (const a of input.actors) {
-      if (!fed.has(a.id)) continue
-      attention[a.id] = IGNORING
-      heard.delete(a.id)
-      search.delete(a.id)
-    }
-  }
-  return { attention: input.actors.map((a) => (fed?.has(a.id) ? IGNORING : warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING))), heard, scatter, search }
+  return { attention: input.actors.map((a) => warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING)), heard, scatter, search }
 }
 
 /**
@@ -560,12 +550,13 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
 
 /**
  * 05 rule 2: how long it crouches at its leap's distance, so that from now to its leap's landing is the
- * window, `FODDER.window`'s light or dark one by where you stand now.
+ * window, `FODDER.pounce`'s light or dark one by where you stand now.
  */
 function crouchFor(t: Tick, a: Actor): number {
-  const window = t.input.lit ? FODDER.window.litSeconds : FODDER.window.darkSeconds
+  // 05 rule 3: the first window after a man stepped in is longer.
+  const span = (t.input.lit ? FODDER.pounce.litSeconds : FODDER.pounce.darkSeconds) + (t.input.longerWindow === true ? FODDER.pounce.afterManSeconds : 0)
   const flight = Math.max(0, distance(a.at, t.player.at) - REACH.fodderMetres) / FODDER.leapSpeed
-  return Math.max(0, window - flight)
+  return Math.max(0, span - flight)
 }
 
 /** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */
@@ -800,8 +791,7 @@ function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
   // r89: only walking above ground outside stations counts; R74 (a reading): and only once you have
   // the rifle: the walk to the first rifle is the sneaking, under the truce.
-  // R91: fed by a second death the same way, it does not come for you.
-  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true || t.input.fed?.has('headline') === true ? 0 : t.input.walkedCells)
+  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true ? 0 : t.input.walkedCells)
   const due = strikeDistance(t.level, h.strikeIndex)
   let phase = h.phase
   if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {

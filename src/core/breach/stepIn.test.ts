@@ -1,9 +1,9 @@
 /**
  * R123 (2026-12-18, the owner): "a life is spent in front of you, one at a time". Two strangers lost
  * their detail without seeing one go: three members in one second while holding a relay. When a hit
- * would kill you the member steps in, the moment holds COMPANION.sceneSeconds, and for
- * COMPANION.busySeconds after it nothing else lands on you and the animal that struck is busy with
- * him, on his far side from you; no second life is spent inside that time, and a relay's hold lets go.
+ * would kill you the member steps in, and the moment holds COMPANION.sceneSeconds: nothing else lands on
+ * you in it, the raptor that struck stands over him on his far side from you, and a relay's hold lets
+ * go. 05 rule 3 (round twelve): he dies, and the raptor dies with him as the scene ends.
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
@@ -26,9 +26,13 @@ const risk = riskOf(PLANS.THRILL_SEEKER)
 const corridor = corridorLevel()
 // The corridor's relay pack made raptors, feeding on the walk two cells short of the strongpoint.
 const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
-const start = (): BreachAct => playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+// Two of the detail with you (05 rule 3 leaves Dana at her station until you come in).
+const start = (): BreachAct => {
+  const a = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+  return { ...a, breach: { ...a.breach, withYou: [memberId(0), memberId(2)], waiting: a.breach.waiting.map((w) => ({ ...w, members: [] })) } }
+}
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
-const span = Math.round((COMPANION.sceneSeconds + COMPANION.busySeconds) * TICK_HZ)
+const span = Math.round(COMPANION.sceneSeconds * TICK_HZ)
 
 /** Each tick's state and events, `input` given each tick, until `seconds` pass or you die. */
 function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, seconds: number): { states: BreachAct[]; events: GameEvent[][] } {
@@ -48,15 +52,15 @@ function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, seconds
 }
 
 describe('R123: a life is spent in front of you, one at a time', () => {
-  it('walking into a raptor pack with the detail: one member at a time, none inside the scene and the busy seconds', () => {
+  it('walking into a raptor pack with the detail: one member at a time, none inside the scene', () => {
     const { states } = play(start(), east, 120)
     const hits = (states.at(-1)?.breach.hits ?? []).filter((h): h is Hit & { takenBy: number } => h.takenBy !== 'player')
     expect(hits.length).toBeGreaterThan(1)
     for (let i = 1; i < hits.length; i++) expect((hits[i]?.tick ?? 0) - (hits[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(span)
   }, 60_000)
 
-  it('the animal that struck is alive and busy with him, on his far side from you, until the busy seconds end', () => {
-    const { states } = play(start(), east, 120)
+  it('the raptor that struck stands over him, on his far side from you, and dies with him as the scene ends', () => {
+    const { states, events } = play(start(), east, 120)
     const i = states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player' && h.died))
     const s = states[i]?.breach
     const hit = s?.hits.find((h) => h.takenBy !== 'player' && h.died)
@@ -64,25 +68,11 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     if (s === undefined || hit === undefined || hit.fell === undefined || by === undefined || by === 'headline') throw new Error('no member died in the walk')
     const striker = s.actors[by]
     expect(striker?.mode).toBe('feeding')
-    expect(striker?.busy?.dies).toBe(false)
+    expect(striker?.busy?.dies).toBe(true)
     expect(distance(striker?.at ?? { x: 0, z: 0 }, hit.fell.at)).toBeLessThanOrEqual(1.5)
     expect(distance(striker?.at ?? { x: 0, z: 0 }, s.player.at)).toBeGreaterThan(distance(hit.fell.at, s.player.at))
-    // It stays on him through the scene and the busy seconds, then comes on.
-    const later = states[i + span - 2]?.breach.actors[by]
-    if (later !== undefined) expect(later.busy).toBeDefined()
-    const after = states[i + span + 1]?.breach.actors[by]
-    if (after !== undefined) expect(after.busy).toBeUndefined()
-  }, 60_000)
-
-  it('a member who lives through the hit killed it: it drops as the scene ends, not on the tick of the hit', () => {
-    const { states, events } = play(start(), east, 120)
-    const i = states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player' && !h.died))
-    const hit = states[i]?.breach.hits.find((h) => h.takenBy !== 'player' && !h.died)
-    const by = hit?.by
-    if (by === undefined || by === 'headline') throw new Error('no member lived through a hit in the walk')
-    expect(states[i]?.breach.actors[by]?.mode).toBe('feeding')
     const down = events.findIndex((es) => es.some((e) => e.kind === 'actorDown' && e.actor === by))
-    expect(down - i).toBe(Math.round(COMPANION.sceneSeconds * TICK_HZ))
+    expect(down - i).toBe(span)
   }, 60_000)
 
   it('a relay hold lets go when a member steps in, and keeps what was held', () => {
@@ -106,7 +96,7 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     const at = { x: b.player.at.x + 2, z: b.player.at.z }
     const { state } = resolveHits(b, level, [{ by: 'headline', at, cause: { kind: 'headline' }, large: true }])
     const fell = state.hits.at(-1)?.fell
-    if (fell === undefined) throw new Error('the member lived (the fixture rolls changed)')
+    if (fell === undefined) throw new Error('no fall written')
     expect(distance(fell.at, b.player.at)).toBeCloseTo(2 - COMPANION.busyMetres, 5)
     expect(distance(fell.at, at)).toBeLessThan(distance(b.player.at, at))
   })
