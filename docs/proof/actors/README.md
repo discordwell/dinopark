@@ -453,3 +453,45 @@ J's "dead raptors from before the restart by relay 4" (frame 216) were two membe
 again in the row. A member who died again was staged on his old body, which stood up where he fell the night
 before. Actors respawn fresh, so no animal's body carries over. Fault; mended in the view (`tonight()`), regression
 test "R129 (2)" in firstPersonView.test.ts.
+
+## Round seven (05, the night rebuilt): eyes, the rise, the man who steps in, the big ones, the figure by relay 2
+
+Round seven supersedes round six's feeder tone: compies and gallimimus are dressing (05) and show no eyes. A raptor
+or dilophosaur facing you within 48 m (EYES.showMetres) shows one pair: dim and still when it is asleep or feeding,
+teal when it has risen and watches, amber when it is coming. Once a pair's eyes are less than 2.5 print pixels from
+its middle (EYES.smallBelowPixels), each eye is drawn as one pixel at its own place, so two raptors standing a metre
+apart at 24 m keep separate pairs.
+
+Step 1. `node tools/actors/eyes-stage.ts` puts each pack on open ground with its farthest member at 24, 36 or 48 m.
+Then `node tools/actors/eyes-frames.ts <out> <states> --fps 4` counts pairs on the 320x180 print, 14 pack stagings
+per cell across compact and sprawling, on dinopark-w2 at 2c9b78c6. Each cell reads pairs / raptors present /
+raptors in view:
+
+| state | 24 m | 36 m | 48 m |
+|---|---|---|---|
+| still | 27 / 39 / 36 | 27 / 39 / 34 | 20 / 39 / 28 |
+| risen (teal) | 29 / 39 / 36 | 31 / 39 / 36 | 18 / 39 / 28 |
+| coming (amber) | 31 / 39 / 36 | 26 / 39 / 32 | 20 / 39 / 28 |
+
+No counted pair had the wrong tone, and no pair was counted where no raptor stood. The pairs that are missing
+belong to raptors standing behind a packmate or a post, or turned away from you. A raptor "in view" means some part
+of its body shows, not necessarily its head.
+
+- [r7/01](r7/01-eyes-pack-of-3-still-risen-coming-at-24-36-48m.jpg): one pack of three, still, risen and coming,
+  at 24, 36 and 48 m.
+- [r7/02](r7/02-rise-hiss-back-off-settle-24fps.jpg): at 24 fps you stand 15.6 m from a feeding pack. At 1.54 s
+  the pack rises (RISE.riseSeconds 0.3) and watches, and its heads follow you as you back off from 2.6 s. Once you
+  are out of sight it stands down, settles over 0.8 s and eats again at 8.83 s
+  (`node tools/actors/rise-frames.ts --fps 24 --script stand:2.6,back:2,stand:6`).
+- [r7/03](r7/03-step-in-compact-24fps.jpg) at 24 fps and [r7/04](r7/04-step-in-compact-4fps.jpg) at 4 fps
+  (compact, the state `tools/actors/hit-states.ts` saved 1 s before the kill): the member runs in from beside
+  you over 0.35 s (STEP_IN), lit, and takes the leaper. Then he goes down with it. A second warning raptor stands
+  close in your face and hides him for most of the scene.
+- [r7/05](r7/05-large-at-30m-calm-warns-charges.jpg): large animals alone at 30 m
+  (`node tools/actors/large-stage.ts`). Calm shows no pair, warning shows a teal pair, charging an amber pair. At
+  this distance the silhouette is a black shape, and only the eyes tell warning from charging.
+- [r7/06](r7/06-relay-2-box-at-9-and-14m-from-four-sides.jpg): compact's relay 2 box at 9 and 14 m from four
+  sides. From behind at 9 m (top left), the box under its awning reads as a standing figure: a teal body, a dark
+  hood and a red lamp for a face. This is the likeliest source of J's blurred man-shape by relay 2 (frame 255; his
+  c16 "flat red square head"). The station's profile and sentry silhouettes cannot be drawn at night on today's
+  build (security variants 18, 6, 0 and 48 are outside the two ranges that draw them).
