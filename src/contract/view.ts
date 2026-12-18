@@ -228,7 +228,7 @@ export interface MapView {
    * dead, the first rifle's station while you are unarmed, the errands still dead nearest first, any other dead
    * relay (R126 (b): a dead station's), the strongpoint's doorway. Each in world metres: `at`, where something
    * happens (a dead relay's box, a station's middle, the doorway); `relay`, a relay's id; `here`, whether it
-   * happens where you stand now; `toward`, the point to head for on the walk there (the rules' nav, src/core/view/way.ts);
+   * happens where you stand now; `toward`, the point to head for on the walk there (the rules' lead, src/core/breach/lead.ts);
    * `clear`, the place itself is a straight walk away. Absent on a map drawn without a night (the looks pages).
    */
   readonly leads?: readonly LeadPlace[]

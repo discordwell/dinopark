@@ -14,7 +14,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
-import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { CABLE, EYES, FOOTFALLS, HANDS, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
@@ -24,13 +24,14 @@ import { calledRefugeOf, jobShapeOf, jobsOf, packsInEarshot, shelterVariant } fr
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
-import { cellAt, cellX, cellY } from '../ids.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penLabel, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
-import { warmWay, wayTo } from './way.ts'
+import { leadOf } from '../breach/lead.ts'
+import { fieldTo } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
@@ -872,66 +873,57 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
 }
 
 /**
- * Round twelve (R126 (a), 12:46Z: "a V over anything is a promise that something happens there"): the places
- * the lead can name, in its order (MapView.leads), each where the rules make something happen: a dead relay's
- * box (Hold E within PLAYER.useRangeMetres), a station's cell (its door opens as you step in), the strongpoint's
- * doorway in its walls (E at the barred door, or in). Round eleven drew the V over the walk's next bend and over
- * the strongpoint's middle, ten metres inside its walls.
+ * Round twelve (R126 (a), 12:46Z: "a V over anything is a promise that something happens there"): the place the lead
+ * names (MapView.leads), where the rules make something happen. Look round seventeen (05 rule 6; stranger K: "The
+ * white edge-arrow points through fences and water: a 45 s loop back to the same rope, a run into the sea"): the lead is
+ * the rules' own (gameplay's `leadOf`, src/core/breach/lead.ts): the nearest job not pulled, a rack while the rifle runs
+ * low, home once the shelter's door is open, nearest by the walkable way, and `toward` that way's next turn from where
+ * you stand. The V stands over a job's lever, a station's middle or the shelter's doorway in its walls.
  */
 function leadsOf(act: BreachAct): readonly LeadPlace[] {
-  const eye = act.breach.player.at
-  return leadPlaces(act).map(({ reach, relay, ...p }) => {
-    const way = wayTo(act.level, eye, p.at, reach)
-    return { ...p, toward: way.toward, clear: way.clear, ...(relay === undefined ? {} : { relay }) }
-  })
-}
-
-/**
- * Look, round thirteen (step 6): the walk to each place the lead can name is a field over the whole nav grid
- * (way.ts), and the first view with the map in hand made them all at once, 0.6 to 0.9 s on this machine (a frame
- * that long at the pickup). While the opening plays out of doors (the game's own turn of the view, then the walk
- * to the map) each view makes the next one not yet made, so the map comes up on fields already there.
- */
-function warmLeads(act: BreachAct): void {
-  const beat = act.breach.opening?.beat
-  if (beat !== 'outside' && beat !== 'map') return
-  for (const p of leadPlaces(act)) if (warmWay(act.level, p.at, p.reach)) return
-}
-
-type Place = Omit<LeadPlace, 'toward' | 'clear'> & { readonly reach: number }
-
-/** The places the lead can name, in its order (leadsOf), each with the reach within which it happens. */
-function leadPlaces(act: BreachAct): readonly Place[] {
   const { breach: b, level } = act
-  const m = level.cellWorldMetres
+  const lead = leadOf(level, b)
+  if (lead === null) return []
   const eye = b.player.at
-  const out: Place[] = []
-  const add = (kind: LeadPlace['kind'], why: LeadPlace['why'], at: Vec2, reach: number, here: boolean, relay?: number) => {
-    out.push({ kind, why, at, here, reach, ...(relay === undefined ? {} : { relay }) })
+  const clear = Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6 || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
+  if (lead.kind === 'job') {
+    const here = relayInReach(level, b)?.id === lead.job
+    return [{ kind: 'relay', why: 'route', at: lead.at, here, toward: lead.toward, clear, ...(lead.job === undefined ? {} : { relay: lead.job }) }]
   }
-  const inReach = relayInReach(level, b)
-  const relay = (r: BreachLevel['relays'][number], why: LeadPlace['why']) => add('relay', why, r.box, PLAYER.useRangeMetres - WAY.inset, inReach?.id === r.id, r.id)
-  const stops = manRoute(level)
-  const routeRelay = level.relays.find((r) => stops.some((s) => s.kind === 'relay' && s.cell === r.cell))
-  if (routeRelay && !(b.relaysOn[routeRelay.id] ?? false)) relay(routeRelay, 'route')
-  const station = stops.find((s) => s.kind === 'station')
-  // Round fourteen (R126): the lead never stands over a dead station; it goes on to the relays.
-  if (station && !b.armed && stationLit(level, b, station.cell)) add('station', 'route', centreOf(station.cell, m), WAY.stationReach, b.player.inside === station.cell, undefined)
-  const dead = level.relays.filter((r) => !(b.relaysOn[r.id] ?? false) && r !== routeRelay)
-  const errands = new Set(doorRelaysOf(level))
-  const nearest = (rs: readonly BreachLevel['relays'][number][]) => [...rs].sort((x, y) => Math.hypot(x.box.x - eye.x, x.box.z - eye.z) - Math.hypot(y.box.x - eye.x, y.box.z - eye.z) || x.id - y.id)
-  for (const r of nearest(dead.filter((r) => errands.has(r.id)))) relay(r, 'errand')
-  for (const r of nearest(dead.filter((r) => !errands.has(r.id)))) relay(r, 'other')
-  // The doorway: the middle of the strongpoint's wall toward the step its walls leave open.
+  if (lead.kind === 'rack') return [{ kind: 'station', why: 'route', at: lead.at, here: b.player.inside === lead.station, toward: lead.toward, clear }]
+  // The doorway: the middle of the shelter's wall toward the step its walls leave open.
+  const m = level.cellWorldMetres
   const sp = centreOf(level.strongpoint, m)
   const step = centreOf(level.strongpointStep, m)
   const half = (assetSpec('building.strongpoint').size[0] as number) / 2
   const dir = { x: Math.sign(step.x - sp.x), z: Math.sign(step.z - sp.z) }
   const door = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
-  add('goal', 'route', door, PLAYER.useRangeMetres - WAY.inset, b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres, undefined)
-  return out
+  const here = b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres
+  return [{ kind: 'goal', why: 'route', at: door, here, toward: clear ? door : lead.toward, clear }]
 }
 
+const warmed = new WeakMap<BreachLevel, number>()
+
+/**
+ * Look, round thirteen (step 6): the walk to each place the lead can name is a field over the whole nav grid, and the
+ * first view with the map in hand made them all at once (a frame of most of a second at the pickup). While the opening
+ * plays out of doors each view makes the next one not yet made, so the map comes up on fields already there. Round
+ * seventeen: the rules' fields (gameplay's way.ts, memoised per level): every job's lever, every rack's station, home.
+ */
+function warmLeads(act: BreachAct): void {
+  const beat = act.breach.opening?.beat
+  if (beat !== 'outside' && beat !== 'map') return
+  const { level } = act
+  const places = [
+    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => r.box),
+    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
+    cellCentreWorld(level.strongpoint, level.cellWorldMetres),
+  ]
+  const done = warmed.get(level) ?? 0
+  if (done >= places.length) return
+  fieldTo(level, places[done]!, JOB.leadOffWalkCost)
+  warmed.set(level, done + 1)
+}
 
 /**
  * Round eight: a relay of the route that is on, noted on the paper as it happens. Round ten: the station

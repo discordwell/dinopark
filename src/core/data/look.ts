@@ -1122,19 +1122,13 @@ export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
 export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetres: 0.4 } as const
 
 /**
- * Round twelve (R126 (a), 12:46Z: "the chevron stands only over the place where E or the door works"; the
- * coordinator's 09:57Z: the lead goes the way a person can walk): the lead's way (src/core/view/way.ts) is the
- * rules' nav grid from where you stand, ground off the walk dearer by `offWalkCost` (the careful player's), and
- * it heads for the farthest point down that way you can walk straight to, at most `lookaheadMetres` on and at
- * least `nearestMetres` (round a near corner, the way's next metres). The
- * station's place is its cell, `stationReach` metres round its middle (you are in it once inside the cell). The way
- * to a relay or the doorway ends `inset` metres inside the hand's reach, so the walk stops where the prompt shows.
  * Round fourteen (stranger J at compact's relay 2: "it went left, right, left as I worked round the barriers"): within
  * `nearMetres` of the place the lead stands over the place itself, whatever stands between, and does not follow the
  * way's bends, which swung it from side to side among the barriers. Ten, not twenty: at twenty the V over the
  * strongpoint's doorway stood across its wall from sprawling's follower (tools/look/follow.ts), which walked into it.
+ * Round seventeen: the way itself is the rules' (gameplay's leadOf); the view's own (src/core/view/way.ts) is gone.
  */
-export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5, nearMetres: 10 } as const
+export const WAY = { nearMetres: 10 } as const
 
 /**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
