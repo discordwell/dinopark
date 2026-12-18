@@ -3,7 +3,8 @@ import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import type { EntityView } from '../../../contract/view.ts'
 import { getAsset } from '../../registry.ts'
-import { coastPiece, landForms, meadowPieces, survey } from './land.ts'
+import { coastPiece, landForms, meadowPieces, rockContacts, scrubPieces, survey } from './land.ts'
+import { groundFields } from './fields.ts'
 import { lookStock } from './press.ts'
 import { tile } from './ink.ts'
 import { vergeTiles } from './terrain.ts'
@@ -145,4 +146,137 @@ it('changes the outline of a connected ridge three ways and keeps the same grass
     a.dispose()
   }
   expect(shapes.size).toBe(3)
+})
+
+it('takes the strongest neighbouring forest, bank and ridge influence independently of order', () => {
+  const plots = [
+    piece('ground.forest', 12, 12),
+    piece('ground.forest', 36, 12),
+    piece('ground.ridge', 108, 12),
+    piece('ground.water', 180, 12),
+  ]
+  const { data, width, height, w, d } = groundFields(12, 8, plots)
+  const sample = (x: number, k: number) =>
+    data[4 * (Math.floor(((x + 80) * width) / (w + 160)) + width * Math.floor((92 * height) / (d + 160))) + k]!
+  expect([sample(12, 0), sample(36, 0), sample(108, 2), sample(180, 1)]).toEqual([255, 255, 255, 255])
+  expect(sample(60, 0)).toBeGreaterThan(sample(84, 0))
+  expect(sample(108, 0)).toBe(0)
+  expect(sample(12, 1)).toBe(0)
+  const swapped = groundFields(12, 8, [piece('ground.pen', 108, 12), ...plots.reverse(), plots[0]!])
+  expect(data.every((v, i) => swapped.data[i] === v)).toBe(true)
+  expect(groundFields(30, 20, []).data.every((v, i) => (i % 4 === 3 ? data[i] === v : !v))).toBe(true)
+})
+
+it('packs two headlands across the first corner without losing the gate or survey', () => {
+  const ridge = [piece('ground.ridge', 12, 12), piece('ground.ridge', 36, 12), piece('ground.ridge', 708, 228)]
+  const v = coastPiece(30, 20, 10, ridge).variant!
+  expect(v).toBeGreaterThan(2 ** 32)
+  expect(survey(v)).toEqual({ w: 360, d: 240, x: -96 })
+  expect(rockContacts(v)).toEqual([
+    { x: -360, z: -228 },
+    { x: -348, z: -240 },
+    { x: -324, z: -240 },
+    { x: 360, z: -12 },
+  ])
+  expect(rockContacts(coastPiece(30, 20, -1, [piece('ground.ridge', 36, 36)]).variant!)).toEqual([])
+  for (const variant of [v, coastPiece(12, 8, 2).variant!]) {
+    const { p, a } = source('ground.coast', variant)
+    expect(p.count / 3).toBeLessThanOrEqual(variant === v ? 61619 : 38648)
+    a.dispose()
+  }
+})
+
+it('restores the same inland scrub after construction and keeps rotated clumps within their cells', () => {
+  const full = scrubPieces(30, 20, 1, () => true)
+  expect(new Set(full.map((e) => e.variant))).toEqual(new Set([4, 5]))
+  expect(scrubPieces(30, 20, 1, (x, z) => x >= 10 && z < 15)).toEqual(
+    full.filter((e) => e.at.x > 240 && e.at.z < 360),
+  )
+  for (const v of [4, 5]) {
+    const { p, g, a } = source('plant.meadow', v)
+    expect(p.count / 3).toBeLessThanOrEqual(224)
+    expect(g.userData.casts).toBeUndefined()
+    let radius = 0
+    for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getZ(i)))
+    expect(radius + 1.8).toBeLessThan(12)
+    const b = new Box3().setFromObject(a.root, true)
+    expect(Math.max(-b.min.x, b.max.x)).toBeLessThanOrEqual(9)
+    expect(Math.max(-b.min.z, b.max.z)).toBeLessThanOrEqual(5)
+    expect(b.max.y).toBeLessThanOrEqual(1.4)
+    a.dispose()
+  }
+})
+
+it('uses the illustrated canopies outside pens and leaves retained paddock trees alone', () => {
+  const trees = [0, 1, 2].map((i) => piece('plant.sea-almond', 12 + 24 * i, 12, i))
+  const pen = { ...piece('ground.pen', 36, 12), length: 24 }
+  const retained = { ...trees[0]!, key: 'terrain:0:tree:1' }
+  const forms = landForms([...trees, pen, retained])
+  expect(forms.map((e) => e.variant)).toEqual([3, 1, 5, 0, 0])
+  expect(landForms(forms)).toEqual(forms)
+  for (const v of [3, 4, 5]) {
+    const { a, p, g } = source('plant.sea-almond', v)
+    const b = new Box3().setFromObject(a.root, true)
+    expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z)).toBeLessThanOrEqual(4.25)
+    expect(b.max.y).toBeLessThanOrEqual(7.5)
+    expect(g.userData.casts / 3).toBeLessThanOrEqual(26)
+    expect(p.count / 3).toBeLessThanOrEqual(482)
+    if (process.env.LOOK_COSTS) console.log('Day tree', v, p.count / 3, g.userData.casts / 3)
+    a.dispose()
+  }
+})
+
+it('cuts a walk or service road at grade and clears adjoining paved cells', () => {
+  const ridge = piece('ground.ridge', 36, 36, 10)
+  const path = piece('ground.path', 36, 36, 5)
+  const next = piece('ground.ridge', 60, 36, 10)
+  const road = piece('ground.service-road', 60, 36)
+  expect(landForms([ridge, path])[0]!.variant! & 79).toBe(74)
+  const forms = landForms([ridge, path, next, road])
+  expect(forms.map((e) => e.variant! & 79)).toEqual([72, 5, 66, 0])
+  expect(landForms(forms)).toEqual(forms)
+  expect(landForms([ridge, road])[0]!.variant! & 79).toBe(10)
+})
+
+it('joins every ridge and cutting profile within the same stencil and tile', () => {
+  let reference: string[] | undefined
+  let count = 0,
+    shadow = 0
+  for (const form of [0, 16, 32, 64, 80, 96])
+    for (let mask = 0; mask < 16; mask++) {
+      const { a, p, g } = source('ground.ridge', form + mask)
+      count = Math.max(count, p.count / 3)
+      shadow = Math.max(shadow, g.userData.casts / 3)
+      const faces = Array.from({ length: 4 }, () => new Set<string>())
+      let extent = 0,
+        top = 0,
+        base = 6,
+        throat = 12
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i),
+          z = p.getZ(i)
+        const r = Math.max(Math.abs(x), Math.abs(z))
+        extent = Math.max(extent, r)
+        throat = Math.min(throat, r)
+        top = Math.max(top, y)
+        base = Math.min(base, y)
+        ;[-z, x, z, -x].forEach((s, j) => {
+          if (s > 11.999) faces[j]!.add([Math.round(1000 * (j % 2 ? z : x)), Math.round(1000 * y)].join())
+        })
+      }
+      expect(extent).toBeLessThanOrEqual(12)
+      expect(top).toBeLessThanOrEqual(6)
+      expect(base).toBe(0)
+      if (form >= 64) expect(throat).toBeGreaterThanOrEqual(5.4)
+      faces.forEach((side, j) => {
+        if (!(mask & (1 << j))) return expect(side.size).toBe(0)
+        reference ??= [...side].sort()
+        expect([...side].sort()).toEqual(reference)
+      })
+      a.dispose()
+    }
+  expect(count).toBeLessThanOrEqual(216)
+  expect(shadow).toBeLessThanOrEqual(20)
+  if (process.env.LOOK_COSTS) console.log('Day ridge', count, shadow)
 })

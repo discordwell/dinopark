@@ -5,7 +5,7 @@ export default define('ground.ridge', (press, variant) => {
   const m = new Cut(press),
     mask = variant & 15
   if (!m.night) {
-    outcrop(m,variant)
+    outcrop(m, variant)
     return instance(m.finish())
   }
   const form = 0

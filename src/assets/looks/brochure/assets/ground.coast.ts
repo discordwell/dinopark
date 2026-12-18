@@ -1,5 +1,5 @@
 import { Cut, define, flat, instance, PI, random, tau, tile, type V } from '../kit.ts'
-import { almond, limeTree, flame, hibiscus, fan, fern, sandstone } from '../foliage.ts'
+import { almond, limeTree, flame, hibiscus, fan, fern, sandstone, shale } from '../foliage.ts'
 import { rockContacts, survey } from '../land.ts'
 
 const { sin, cos, abs, max, min } = Math
@@ -13,13 +13,13 @@ const along = (p: Ray, r: number, y: number): V => [p.x + r * p.dx, y, p.z + r *
 
 // Build a single opaque cut. All the bands in one cross section share
 // vertices. The lagoon continues underneath the land, below the plan.
-function shore(m: Cut, rays: Ray[], section: (p: Ray, i: number) => [number, number, string][], mainland=false) {
+function shore(m: Cut, rays: Ray[], section: (p: Ray, i: number) => [number, number, string][], mainland = false) {
   const rings = rays.map((r, i) => section(r, i).map(([d, y, c]) => ({ v: along(r, d, y), c })))
   for (let i = 0; i < rings.length; i++) {
     const a = rings[i]!,
       b = rings[(i + 1) % rings.length]!
     for (let j = 1; j < a.length; j++) {
-      m.surface = j >= a.length - 3 ? tile.lagoon : mainland && j<=3 ? tile.shore : tile.enamel
+      m.surface = j >= a.length - 3 ? tile.lagoon : mainland && j <= 3 ? tile.shore : tile.enamel
       m.wash(a[j - 1]!.c, a[j]!.c, a[j - 1]!.v, b[j - 1]!.v, b[j]!.v, a[j]!.v)
     }
   }
@@ -29,34 +29,60 @@ function shore(m: Cut, rays: Ray[], section: (p: Ray, i: number) => [number, num
 // Single opaque cut, with the same sunward highlight and short cool
 // shadow as the plan. Keep the two-sided cards off the stencil.
 function stone(m: Cut, x: number, z: number, r: number, y: number) {
-  const h = (.77+.26*sin(2*x))*r
-  m.disc('#ba8057',x+r*.12,y+.018,z-r*.16,r*.78,r*.46,10,.12)
-  m.card(sandstone,x,y,z,2.32*r,h*1.52,sin(x+z)>.4)
-  if (r>5 && cos(z)<.26) {
-    m.card(sandstone,x+.66*r,y+.02,z+.38*r,r,.58*h,true)
-    m.card(sandstone,x-.62*r,y+.01,z+.34*r,.71*r,.24*h)
+  const h = (0.77 + 0.26 * sin(2 * x)) * r
+  const slab = cos(x * 3) < 0.1
+  m.card(slab ? shale : sandstone, x, y - 0.08, z, (slab ? 2.83 : 2.29) * r, h * (slab ? 1.04 : 1.32))
+  if (r > 5 && cos(z) < 0.26) {
+    m.card(sandstone, x + 0.66 * r, y + 0.02, z + 0.38 * r, r, 0.58 * h)
+    m.card(shale, x - 0.62 * r, y + 0.01, z + 0.34 * r, 0.71 * r, 0.24 * h)
   }
 }
 
 function canopy(m: Cut, x: number, z: number, r: number, y: number, colour: number) {
-  const c=[almond,limeTree,almond,flame,hibiscus][colour]!
-  const tall=colour!==4 && r>4 && sin(z)>-.2
-  const foot=tall ? .47*r : 0
-  m.surface=tile.shade
-  m.disc('#398d58',x+.22*r,y+.04,z-.33*r,r*.9,.72*r,11,.16)
-  m.surface=tile.enamel
-  if (tall) m.lathe('#a05735',[[y,.43,.39,x,z],[y+foot+.32*r,.23,.22,x-.25,z]],4,false)
-  m.card(c,x,y+foot,z,r*(colour===2?2.12:2.54),r*(1.68+.22*cos(x)+.18*(colour===1?1:0)))
-  if (r>3 && cos(z)>-.32) m.card(fern,x-.41*r,y,z+.34*r,1.45*r,.78*r)
+  const c = [almond, limeTree, almond, flame, hibiscus][colour]!
+  const tall = colour !== 4 && r > 4 && sin(z) > -0.2
+  const foot = tall ? 0.47 * r : 0
+  m.surface = tile.shade
+  m.disc('#398d58', x + 0.19 * r, y + 0.04, z - 0.27 * r, r * 0.84, 0.7 * r, 15, 0.1)
+  m.surface = tile.enamel
+  if (tall)
+    m.lathe(
+      '#a05735',
+      [
+        [y, 0.43, 0.39, x, z],
+        [y + foot + 0.32 * r, 0.23, 0.22, x - 0.25, z],
+      ],
+      4,
+      false,
+    )
+  m.card(
+    c,
+    x,
+    y + foot,
+    z,
+    r * (colour === 2 ? 2.12 : 2.54),
+    r * (1.65 + 0.28 * cos(x) + 0.18 * (colour === 1 ? 1 : 0)),
+  )
+  if (!tall && r > 3) m.card(hibiscus, x + 0.38 * r, y, z + 0.4 * r, r * 1.04, r * 0.54)
+  if (r > 3 && cos(z) > -0.32) m.card(fern, x - 0.41 * r, y, z + 0.34 * r, 1.45 * r, 0.78 * r)
 }
 
 function palm(m: Cut, x: number, z: number, h: number, y: number) {
-  const lean=1.7*sin(x)
-  m.surface=tile.shade
-  m.disc('#549458',x+lean+1.6,y+.04,z-3.2,3,2.6,11,.23)
-  m.surface=tile.enamel
-  m.lathe('#965837',[[y,.43,.39,x,z],[y+.52*h,.28,.27,x+lean*.3,z],[y+h,.21,.21,x+lean,z+.59]],4,false)
-  m.card(fan,x+lean,y+h-2.95,z+.59,11.2,6.57,sin(z)<0)
+  const lean = 1.7 * sin(x)
+  m.surface = tile.shade
+  m.disc('#549458', x + lean + 1.6, y + 0.04, z - 3.2, 3, 2.6, 11, 0.23)
+  m.surface = tile.enamel
+  m.lathe(
+    '#965837',
+    [
+      [y, 0.43, 0.39, x, z],
+      [y + 0.52 * h, 0.28, 0.27, x + lean * 0.3, z],
+      [y + h, 0.21, 0.21, x + lean, z + 0.59],
+    ],
+    4,
+    false,
+  )
+  m.card(fan, x + lean, y + h - 2.95, z + 0.59, 11.2, 6.57, sin(z) < 0)
 }
 
 // The cross sections match ground.drive's 16 m chords. Carry the road
@@ -88,6 +114,7 @@ export default define('ground.coast', (press, variant) => {
     { w, d, x: gate } = survey(variant)
   const r = random(32454)
   const contacts = rockContacts(variant)
+  const small = w + d < 380
   m.surface = tile.lagoon
   // Never shade the sea under the meadow. Overlap the survey a metre
   // for the oblique view and keep the sea at least a metre below grade.
@@ -119,63 +146,84 @@ export default define('ground.coast', (press, variant) => {
 
   // A promontory at the entrance anchors the bus loop. Leave the first
   // two road columns and a margin beside the hedge clear of trunks.
-  shore(m, rays, (p, i) => {
-    const a = (tau * i) / rays.length
-    const neck = gate === null || p.dz < 0.7 ? 0 : max(0, min(1, (54 - abs(p.x - gate)) / 33))
-    const rock = contacts.reduce((k,c)=>max(k,1-Math.hypot(c.x-p.x,c.z-p.z)/52),0)
-    const swell = sin(6*a+.72*cos(7*a))+.64*sin(11*a+2)+.37*sin(19*a)+.19*cos(39*a)
-    const bay = gate === null || p.dz < 0.7 ? 0 : max(0, 1 - abs(p.x - gate - 53) / 44)
-    // Avoid a straight ledge even at the narrowest coves. The gate side
-    // has to reach past the parking bays and the first bend in the drive.
-    const trees = max(5+2*sin(37*a), 34 + 28*swell + 2*sin(66*a)-33*bay, neck*(66+7*cos(a*23)),rock*65)
-    const beachWidth = 13+9*sin(13*a+3)+6*sin(23*a)+3*sin(51*a)
-    const sand = trees + max(3.6,beachWidth*(1-rock))
-    const lip = sand + 2.2 + 1.25 * sin(39 * a)
-    const blue = lip + 23 + 11 * sin(9 * a) + 6 * cos(31 * a)
-    const point = (distance: number) => {
-      const [x, , z] = along(p, distance, 0)
-      return { x, z, clear: gate === null || z < d || abs(x - gate) > 26 }
-    }
-    const mass = cos(17 * a) + 0.58 * sin(37 * a) - 2*rock
-    const blossom = sin(11 * a) > 0.15 ? 4 : 3
-    if (trees>9 && mass > -0.74) {
-      for (let j = 0; j < (mass > 0.2 ? 3 : 1); j++) {
-        const q = point(5 + r() * (trees - 5))
-        if (q.clear) canopy(m, q.x, q.z, 2.7 + 4.6 * r(), 1, r() < 0.16 ? blossom : (i + j) % 3)
+  shore(
+    m,
+    rays,
+    (p, i) => {
+      const a = (tau * i) / rays.length
+      const rise = gate === null || p.dz < 0.7 ? 0 : max(0, min(1, (54 - abs(p.x - gate)) / 33))
+      const inlet = gate === null || p.dz < 0.7 ? 0 : max(0, 1 - abs(p.x - gate - 36) / 10)
+      const neck = rise * rise * (3 - 2 * rise)
+      const rock = contacts.reduce((k, c) => max(k, 1 - Math.hypot(c.x - p.x, c.z - p.z) / 52), 0)
+      const swell = small
+        ? 0.82 * sin(4 * a) + 0.54 * cos(7 * a) + 0.23 * sin(16 * a)
+        : sin(6 * a + 0.72 * cos(7 * a)) + 0.64 * sin(11 * a + 2) + 0.37 * sin(19 * a) + 0.19 * cos(39 * a)
+      const bay = gate === null || p.dz < 0.7 ? 0 : max(0, 1 - abs(p.x - gate - 53) / 44)
+      // Avoid a straight ledge even at the narrowest coves. The gate side
+      // has to reach past the parking bays and the first bend in the drive.
+      const trees = max(
+        6 + 2 * sin(37 * a),
+        34 + 28 * swell + (small ? 1 : 3) * sin(47 * a + 0.6 * cos(23 * a)) - 33 * bay,
+        neck * (66 + 7 * cos(a * 23)) - 4.7 * inlet,
+        rock * 65,
+      )
+      const beachWidth = small
+        ? 12 + 6 * sin(8 * a + 3) + 3 * sin(17 * a)
+        : 13 + 8 * sin(13 * a + 3) + 5 * sin(23 * a) + 4.6 * sin(58 * a + 0.81 * sin(19 * a)) + 2.15 * sin(88 * a)
+      const sand =
+        trees + max(3.6, beachWidth * (1 - rock)) + (small ? 0 : 2.3 + 2.3 * cos(63 * a + 1.7 * sin(29 * a)))
+      const lip = sand + 2.2 + 1.25 * sin(39 * a)
+      const blue = lip + 23 + 11 * sin(9 * a) + 6 * cos(31 * a)
+      const point = (distance: number) => {
+        const [x, , z] = along(p, distance, 0)
+        return { x, z, clear: gate === null || z < d || abs(x - gate) > 26 }
       }
-    }
-    if (rock>.28) {
-      const trail = 4+trees*.36*(1+sin(i*1.67))
-      for(let k=0;k<2;k++) {
-        const q=point(k ? 3+13*r() : trail)
-        if (!q.clear) continue
-        const size=1.8+r()*4.5+rock*(k ? 2 : 4.1)
-        if (k && i%3) canopy(m,q.x,q.z,size*.64,1,i%2)
-        else stone(m,q.x,q.z,size,1)
+      const mass = cos(17 * a) + 0.58 * sin(37 * a) - 2 * rock
+      const blossom = sin(11 * a) > 0.15 ? 4 : 3
+      if (trees > 9 && mass > -0.74 && rock < 0.54) {
+        for (let j = 0; j < (mass > 0.2 ? 3 : 1); j++) {
+          const q = point(7 + r() * (trees - 7))
+          if (q.clear) canopy(m, q.x, q.z, 2.7 + 4.6 * r(), 1, r() < 0.16 ? blossom : (i + j) % 3)
+        }
       }
-    }
-    if ((mass < -0.65 || beachWidth<6) && i % 2) {
-      const q = point(sand - r() * min(10,trees*.56))
-      if (q.clear) stone(m, q.x, q.z, 3 + 8 * r(), 1)
-    }
-    if (r() < 0.2 && rock<.45) {
-      const q = point(trees + 3 * r())
-      if (q.clear) palm(m, q.x, q.z, 6.8 + r() * 4, 1)
-    }
-    return [
-      [0, 1, '#000000'],
-      [trees*.68, 1, '#000000'],
-      [trees, .95, '#390000'],
-      [trees + 1.6, .82, '#eeb565'],
-      [sand - 1.6, 0.79, beach],
-      [sand, 0.79, '#ffd481'],
-      [sand + 0.73, 0.79, foam],
-      [lip, 0.79, foam],
-      [lip + 1.13, 0.75, tide],
-      [blue, 0.64, '#26ccc6'],
-      [blue + 30 + 16 * cos(12 * a), 0.43, deep],
-    ]
-  },true)
+      if (rock > 0.28) {
+        const trail = 4 + trees * 0.36 * (1 + sin(i * 1.67))
+        for (let k = 0; k < 2; k++) {
+          const q = point(k ? 3 + 13 * r() : trail)
+          if (!q.clear) continue
+          const size = 1.8 + r() * 4.5 + rock * (k ? 2 : 4.1)
+          if (i % 3 === 1 || (k && i % 3)) canopy(m, q.x, q.z, size * 0.64, 1, i % 2)
+          else {
+            stone(m, q.x, q.z, size, 1)
+            m.card(fern, q.x + size * 0.38, 1, q.z + size * 0.59, size * 0.95, size * 0.37)
+          }
+        }
+      }
+      if ((mass < -0.65 || beachWidth < 6) && i % 2 && rock < 0.28) {
+        const q = point(sand - r() * min(10, trees * 0.56))
+        if (q.clear) stone(m, q.x, q.z, 3 + 8 * r(), 1)
+      }
+      if (r() < 0.2 && rock < 0.45) {
+        const q = point(trees + 3 * r())
+        if (q.clear) palm(m, q.x, q.z, 6.8 + r() * 4, 1)
+      }
+      const land = m.night ? '#98bf66' : '#000000'
+      return [
+        [0, 1, land],
+        [trees * 0.68, 1, land],
+        [trees, 0.95, m.night ? land : '#390000'],
+        [trees + 1.6, 0.82, '#eeb565'],
+        [sand - 1.6, 0.79, beach],
+        [sand, 0.79, '#ffd481'],
+        [sand + 0.73, 0.79, foam],
+        [lip, 0.79, foam],
+        [lip + 1.13, 0.75, tide],
+        [blue, 0.64, '#26ccc6'],
+        [blue + 30 + 16 * cos(12 * a), 0.43, deep],
+      ]
+    },
+    true,
+  )
   if (gate !== null) {
     causeway(m, gate, d)
     // Near the loop, dwarf flame trees over a loose bed of sun daisies.
@@ -191,11 +239,12 @@ export default define('ground.coast', (press, variant) => {
         [12, 53, 1.8, 1],
       ] as const) {
         canopy(m, gate + x * s, d + z, size, 1, colour)
-        if (z<24) m.card(hibiscus,gate+(x+1.3)*s,1,d+z+3.1,6,2.75)
+        if (z < 24) m.card(hibiscus, gate + (x + 1.3) * s, 1, d + z + 3.1, 6, 2.75)
       }
-      for (let j=0;j<9;j++){
-        const x=gate+s*(24+j*4), z=d+6+2*sin(j)
-        canopy(m,x,z,2.5+1.9*cos(j*2.2),1,[0,4,1,0,3][j%5]!)
+      for (let j = 0; j < 8; j++) {
+        const x = gate + s * (24 + j * 4),
+          z = d + 5 + 2 * sin(j)
+        canopy(m, x, z, 2.5 + 1.9 * cos(j * 2.2), 1, [0, 4, 1, 0, 3][j % 5]!)
       }
       palm(m, gate + 26 * s, d + 20, 10, 1)
       for (let k = 0; k < 48; k++) {
@@ -264,7 +313,7 @@ export default define('ground.coast', (press, variant) => {
           ],
           7,
         )
-        if (s < 0 || j === 3) canopy(m, a - u * 0.23, b, min(u * 0.52,6.3), h - 0.43, j % 3)
+        if (s < 0 || j === 3) canopy(m, a - u * 0.23, b, min(u * 0.52, 6.3), h - 0.43, j % 3)
         else palm(m, a - u * 0.24, b, 8, h)
       }
     if (!peak && size > 20) {

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { coastPiece, groundFields, lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
+import { lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
 import type { OperationsAct } from '../../contract/game.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { startSeedAct } from '../../core/acts/seed.ts'
@@ -8,6 +8,12 @@ import { consoleView } from '../../core/view/consoleView.ts'
 import { meadowOf } from '../../core/view/builderView.ts'
 import { createTopDownScene } from '../../game/builder/topDownScene.ts'
 import { createEntityLayer } from '../../game/render/entities.ts'
+import { placeGround } from './placement.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { getAsset } from '../../assets/registry.ts'
+import { parkPicture } from '../../game/builder/parkPicture.ts'
+import { createMapFace } from '../../game/fp/mapFace.ts'
+import { MAP_FACE } from '../../core/data/look.ts'
 import { wayIn } from '../../game/builder/wayIn.ts'
 import { arrivalPieces } from '../../assets/looks/brochure/arrival.ts'
 import { createStage } from '../../gfx/stage.ts'
@@ -80,7 +86,6 @@ function day(p: Park, view: View) {
     p.site,
   )
   const { width, height } = p.site
-  lookStock('builder').setGround(groundFields(width, height, p.frame.entities))
   // Invert fitIso at 16:10. Use the live game's first-frame framing for the entrance.
   const detail = view === 'cutting' || view === 'point'
   const h = halfHeight(detail ? 3 : view.endsWith('wide') ? 8 : 6)
@@ -95,17 +100,7 @@ function day(p: Park, view: View) {
         : { x: width * 12, z: height * 12 + (width === 30 && !view.endsWith('wide') ? 60 : 0) }
   const corner = (s: number) => ({ x: aim.x - offset + s * side, z: aim.z - offset + s * side })
   plan.frame(1.14, { ...p.frame, opening: { min: corner(-1), max: corner(1) }, wayIn: view.endsWith('first') })
-  // Reproduce the wayIn change without modifying the game. Keep only
-  // the gate aprons, substituting the surveyed coast in the same layer.
-  const hall = p.frame.entities.find(e=>e.key==='building:visitorCenter')!
-  const coast = coastPiece(width,height,hall.at.x/24-1,p.frame.entities)
-  stage.scene.traverse(o=>{
-    if (o.name==='ground.verge' && !(o.position.z===height*24+12 && Math.abs(o.position.x-hall.at.x)===12)) o.visible=false
-    if (o.name==='ground.coast') o.visible=false
-  })
-  const shelf = new T.Group()
-  stage.scene.add(shelf)
-  createEntityLayer(shelf).sync([coast])
+  placeGround(stage.scene, p)
   stage.render()
   return stage.renderer
 }
@@ -131,7 +126,7 @@ function night(p: Park, view: View) {
     ...row,
     ...arrivalPieces(x, z, 'breach', 1),
   ])
-  if (view === 'small-night') {
+  if (view.startsWith('small')) {
     camera.position.set(x + 9, 1.65, z + 15)
     camera.lookAt(x - 5, 2.3, z + 26)
   } else {
@@ -139,6 +134,42 @@ function night(p: Park, view: View) {
     camera.lookAt(x - 2, 2.6, z + 5)
   }
   shop.setLights({ time: 1.14, viewport: [288, 180], lamps: worldLights(root) })
+  if (view.includes('paper')) {
+    // The paper runs its own builder render inside the night frame.
+    // Apply the same placement to that single exposure.
+    const render = renderer.render.bind(renderer)
+    renderer.render = (world, lens) => {
+      if (world instanceof T.Scene && lens instanceof T.OrthographicCamera) placeGround(world, p)
+      render(world, lens)
+    }
+    const [width, height] = MAP_FACE.picture
+    const pic = parkPicture(
+      renderer,
+      { site: p.site, entities: p.frame.entities, meadow: p.frame.meadow },
+      { width, height },
+      { northUp: MAP_FACE.northUp },
+    )
+    renderer.render = render
+    const map = getAsset('fp.map', assetSpec('fp.map').size, 0, 'breach')
+    map.setPose('idle', 1.14)
+    map.root.position.y = MAP_FACE.lift
+    camera.add(map.root)
+    scene.add(camera)
+    const face = createMapFace(() => pic, 24)
+    face.attach(map.root)
+    const direction = camera.getWorldDirection(new T.Vector3())
+    // Use the same full-survey crop for both print comparisons.
+    face.draw({
+      ground: [],
+      pens: [],
+      markers: [{ kind: 'player', label: '', x: camera.position.x / 24, y: camera.position.z / 24 }],
+      facing: Math.atan2(-direction.x, -direction.z),
+      raisedSeconds: 1.14,
+      circle: null,
+      notes: [],
+      route: [],
+    })
+  }
   renderer.render(scene, camera)
   return renderer
 }

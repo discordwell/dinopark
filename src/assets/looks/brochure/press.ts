@@ -33,8 +33,8 @@ export function lookStock(look: Look) {
 }
 
 function printShop(night: boolean) {
-  const site = new T.Vector2(720,480)
-  const fields = night ? null : new T.DataTexture(groundFields(30,20,[]).data,256,256)
+  const site = new T.Vector2(720, 480)
+  const fields = night ? null : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
   if (fields) {
     fields.generateMipmaps = true
     fields.magFilter = T.LinearFilter
@@ -45,7 +45,7 @@ function printShop(night: boolean) {
   function setGround(field: ReturnType<typeof groundFields>) {
     if (!fields || fields.image.data === field.data) return
     fields.image.data = field.data
-    site.set(field.w,field.d)
+    site.set(field.w, field.d)
     fields.needsUpdate = true
   }
   const maps = {
@@ -261,7 +261,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12)?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.slope})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);
