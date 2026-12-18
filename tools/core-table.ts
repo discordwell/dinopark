@@ -2,12 +2,12 @@
 // Plays the builder's new core (src/core/frontback) with the three scripted players of
 // docs/design/04-builder-core.md section 9 on each seed and prints section 9's targets as a table.
 // --goals scales every round's demand (the engineer's cliff: run 0.9 and 1.1). --jobs splits the
-// seeds over that many processes (at most 4 on the shared machines). FB_ROUNDS (JSON) patches the
-// round table for a sweep; the table's own numbers live in src/core/data/frontBack.ts.
+// seeds over that many processes (at most 4 on the shared machines). FB_ROUNDS and FB_BRIDGE (JSON) patch
+// the round table and the bridge for a sweep; the table's own numbers live in src/core/data/frontBack.ts.
 import { fork } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
+import { BRIDGE, ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
 import { playGame } from '../src/core/frontback/play.ts'
 import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
 import { reading } from '../src/core/frontback/hand.ts'
@@ -54,6 +54,7 @@ const jobs = Math.max(1, Math.min(4, Number(arg('jobs', '1'))))
 // For sweeps only: FB_ROUNDS='[{"guests":1000,"maxX":19},...]' patches the round table in this process and its children.
 const patch = JSON.parse(process.env.FB_ROUNDS ?? '[]') as Partial<FbRound>[]
 patch.forEach((p, i) => Object.assign(ROUNDS[i] as FbRound, p))
+Object.assign(BRIDGE, JSON.parse(process.env.FB_BRIDGE ?? '{}'))
 for (const r of ROUNDS as FbRound[]) (r as { guests: number }).guests = Math.round(r.guests * goals)
 
 function summarise(seed: number, player: PlayerName): Summary {
