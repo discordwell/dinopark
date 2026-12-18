@@ -37,9 +37,10 @@ function pins(head: T.Mesh) {
 export interface Gaze {
   left: T.Vector3
   right: T.Vector3
+  /** Coming for you: amber. Otherwise watching you: teal. */
   marked: boolean
-  /** A feeder's own tone (EYES.feed), neither a look nor a warning (lane/actors round six). */
-  feeder?: boolean
+  /** Asleep or feeding, not yet risen: a dim pair (EYES.stillTone; lane/actors round seven, 05 rule 4). */
+  still?: boolean
 }
 
 /** Read after posing, before batching. Pass a positioned placeholder for
@@ -102,6 +103,7 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
       uniform vec4 lamps[${lampSlots}];
       varying vec3 iris;
       varying float side;
+      varying float small;
       void main(){
         side=sign(lid);
         vec4 centre=modelViewMatrix*vec4(position,1.);
@@ -119,8 +121,11 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         }
         vec2 px=viewport*(.5+.5*c.xy/c.w);
         float gap=abs(delta.x)*projectionMatrix[0][0]*viewport.x*.5/c.w;
-        float width=clamp(floor(gap*.46),3.,11.);
-        px.x+=side*max(gap,width*.5+1.);
+        // lane/actors round seven (EYES.smallFromMetres): far off an eye is one pixel and its pair two apart, so a
+        // pack's pairs at 48 m stay apart; nearer, the drawn eye of three pixels or more.
+        small=c.w>${EYES.smallFromMetres.toFixed(2)}?1.:0.;
+        float width=small>.5?1.:clamp(floor(gap*.46),3.,11.);
+        px.x+=side*(small>.5?max(gap,1.):max(gap,width*.5+1.));
         px=floor(px)+.5;
         gl_Position=vec4((px/viewport)*2.-1.,0.,1.);
         gl_PointSize=2.*floor(width*.5)+1.;
@@ -131,15 +136,18 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
           float a=abs(lamps[i].w)*max(0.,1.-length(lamps[i].xyz-position)/dp.lamp.reach);
           if(lamps[i].w<0.)red+=a;else light+=a;
         }
-        vec3 gold=abs(lid)>2.5?vec3(${EYES.feed.map((c) => c.toFixed(3)).join(',')}):abs(lid)>1.5?vec3(1.,.58,.13):vec3(.66,.94,.82);
+        vec3 gold=abs(lid)>2.5?vec3(${EYES.stillTone.map((c) => c.toFixed(3)).join(',')}):abs(lid)>1.5?vec3(1.,.58,.13):vec3(.66,.94,.82);
         // lane/actors round two: a flare's red light reddens a look, but a warning keeps its amber (EYES.markedRedMax).
-        vec3 pale=abs(lid)>2.5?vec3(${EYES.feedLit.map((c) => c.toFixed(3)).join(',')}):vec3(1.,.94,.62);
+        vec3 pale=abs(lid)>2.5?vec3(${EYES.stillLit.map((c) => c.toFixed(3)).join(',')}):vec3(1.,.94,.62);
         iris=mix(mix(gold,pale,min(.65,light*.15)),vec3(1.,.13,.035),min(abs(lid)>1.5?${EYES.markedRedMax.toFixed(3)}:.94,.4*red));
       }`,
     fragmentShader: `
       varying vec3 iris;
       varying float side;
+      varying float small;
       void main(){
+        // One pixel: the iris alone (its middle would be the slit).
+        if(small>.5){gl_FragColor=vec4(floor(iris*31.+.5)/31.,1.);return;}
         vec2 p=(gl_PointCoord-.5)*2.;
         p.x*=side;
         p.y+=p.x*.30;
@@ -177,7 +185,7 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
       for (const side of [-1, 1]) {
         p.setXYZ(i, centre.x, centre.y, centre.z)
         h.setXYZ(i, across.x, across.y, across.z)
-        l.setX(i++, side * (pair.feeder ? 3 : pair.marked ? 2 : 1))
+        l.setX(i++, side * (pair.still ? 3 : pair.marked ? 2 : 1))
       }
     }
     p.needsUpdate = h.needsUpdate = l.needsUpdate = true

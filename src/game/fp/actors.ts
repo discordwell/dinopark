@@ -28,8 +28,6 @@ type Species = keyof typeof EYES.assets
  * head (found playing, lane/actors round one).
  */
 const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
-/** A marked animal in one of these is coming for you, not warning you off. */
-const COMING: ReadonlySet<string> = new Set(['attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -151,14 +149,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
-      const kind = looking.get(e.key)
-      // Round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"): a feeder
-      // facing you shows its own tone (EYES.feed), feeding, looking or warning (R72: the small ones never hunt you for
-      // noise); only one the rules have marked that runs at you shows amber.
-      const coming = kind === 'marked' && e.clip !== null && COMING.has(e.clip)
-      if (FEEDERS.has(e.asset) && !coming) {
-        if (facing && e.clip !== 'death') pairs.push({ ...animalGaze(e.asset, instance.root, false), feeder: true })
-      } else if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
+      const tone = eyeTone(e, looking.get(e.key), facing, gap)
+      if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
@@ -167,7 +159,22 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
-const FEEDERS: ReadonlySet<string> = new Set(EYES.feeders)
+const STILL: ReadonlySet<string> = new Set(EYES.still)
+const DRESSING: ReadonlySet<string> = new Set(EYES.dressing)
+
+/**
+ * Round seven (05 rule 4; stranger J: "teal when watching and orange when coming"): what an animal's eyes show you,
+ * from what the rules make of you (`kind`, the view's glint) and its clip. The player counts the pairs against the brass,
+ * so a pair is drawn only for what a round can drop or what will charge, facing you, within EYES.showMetres: a raptor
+ * asleep or feeding shows a dim pair (`still`); risen and warning, or looking up, teal (`look`); coming, amber.
+ * Compies and gallimimus are dressing (05 section 10) and show none.
+ */
+export function eyeTone(e: EntityView, kind: Glint['kind'] | undefined, facing: boolean, gap: number): 'still' | 'look' | 'coming' | null {
+  if (!facing || gap > EYES.showMetres || e.clip === 'death' || DRESSING.has(e.asset)) return null
+  if (kind === 'marked') return e.clip === 'warn' ? 'look' : 'coming'
+  if (kind === 'look') return 'look'
+  return STILL.has(e.asset) ? 'still' : null
+}
 
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {

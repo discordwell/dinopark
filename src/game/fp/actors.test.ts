@@ -36,56 +36,55 @@ function place(actors: ReturnType<typeof createActors>, e: EntityView): AssetIns
 describe('the night animals', () => {
   it('reads each pair from its own head, so two neighbours cannot trade eyes', () => {
     const actors = createActors()
-    // Two raptors side by side 10 m ahead (+Z), both facing you; only the right one has noticed you.
+    // Two raptors side by side 10 m ahead (+Z), both facing you; only the right one has noticed you and warns.
     const left = animal('actor:0', 'animal.velociraptor', -0.8, 10, Math.PI, 'idle')
     const right = animal('actor:1', 'animal.velociraptor', 0.8, 10, Math.PI, 'warn')
     actors.begin(view([{ key: 'actor:1', kind: 'marked' }]), 0)
     place(actors, left)
     place(actors, right)
-    const pairs = actors.pairs()
-    expect(pairs).toHaveLength(1)
-    const [pair] = pairs
-    expect(pair!.marked).toBe(true)
+    const [still, warning, ...rest] = actors.pairs()
+    expect(rest).toEqual([])
+    expect(still).toMatchObject({ still: true, marked: false })
+    expect(warning).toMatchObject({ marked: false })
+    expect(warning!.still).toBeUndefined()
     // Both eyes at the right raptor's head: right of the middle, at a raptor's head height, level.
-    for (const eye of [pair!.left, pair!.right]) {
+    for (const eye of [warning!.left, warning!.right]) {
       expect(eye.x).toBeGreaterThan(0.3)
       expect(eye.y).toBeGreaterThan(1.2)
     }
-    expect(Math.abs(pair!.left.y - pair!.right.y)).toBeLessThan(0.05)
-    // A new frame starts with none until the view names one again.
-    actors.begin(view([]), 0)
-    place(actors, right)
-    expect(actors.pairs()).toEqual([])
+    for (const eye of [still!.left, still!.right]) expect(eye.x).toBeLessThan(-0.3)
+    expect(Math.abs(warning!.left.y - warning!.right.y)).toBeLessThan(0.05)
   })
 
-  // Stranger J (round six, compact 8:00): "Fired 3 shots at two dark shapes by a box ... small feeders, not hunters. I
-  // could not tell them apart at 40 m." A compy at 15 m is a raptor at 40 m on the print; its eyes are its own tone.
-  it('shows a feeder facing you its own eyes, feeding, looking or warning, neither teal nor amber; one coming shows amber', () => {
-    const actors = createActors()
-    const facing = animal('actor:0', 'animal.compy', -0.5, 15, Math.PI, 'eat')
-    const away = animal('actor:1', 'animal.compy', 0.5, 15, 0, 'idle')
-    const raptor = animal('actor:2', 'animal.velociraptor', 3, 40, Math.PI, 'eat')
-    const dead = animal('actor:3', 'animal.compy', 1, 12, Math.PI, 'death')
-    actors.begin(view([]), 0)
-    for (const e of [facing, away, raptor, dead]) place(actors, e)
-    const [pair, ...rest] = actors.pairs()
-    expect(rest).toEqual([])
-    expect(pair).toMatchObject({ feeder: true, marked: false })
-    expect(pair!.left.x).toBeLessThan(0)
-    // Low: at a compy's head, under a raptor's.
-    expect(pair!.left.y).toBeLessThan(0.6)
-    actors.begin(view([{ key: 'actor:0', kind: 'look' }]), 0)
-    place(actors, { ...facing, clip: 'idle' })
-    expect(actors.pairs()).toMatchObject([{ feeder: true }])
-    // Found on the built page (compact, 200 s, compies under the deck at 10 and 15 m): a compy that has seen you warns,
-    // and its eyes were a raptor's amber.
-    actors.begin(view([{ key: 'actor:0', kind: 'marked' }]), 0)
-    place(actors, { ...facing, clip: 'warn' })
-    expect(actors.pairs()).toMatchObject([{ feeder: true }])
-    actors.begin(view([{ key: 'actor:0', kind: 'marked' }]), 0)
-    place(actors, { ...facing, clip: 'run' })
-    expect(actors.pairs()).toMatchObject([{ marked: true }])
-    expect(actors.pairs()[0]!.feeder).toBeUndefined()
+  // 05 rule 4 ("eyes show at 48 m"; the player counts pairs of eyes against the brass in the rifle): asleep or feeding a
+  // raptor facing you shows a dim pair, risen and warning teal, coming amber; turned away, past 48 m or a compy, none.
+  it('shows each raptor facing you within 48 m one pair: still feeding, teal risen, amber coming; compies none', () => {
+    const tone = (asset: AssetName, clip: EntityView['clip'], kind: Glint['kind'] | undefined, z = 30, facing = Math.PI) => {
+      const actors = createActors()
+      actors.begin(view(kind ? [{ key: 'actor:0', kind }] : []), 0)
+      place(actors, animal('actor:0', asset, 0, z, facing, clip))
+      const [pair, ...rest] = actors.pairs()
+      expect(rest).toEqual([])
+      return pair === undefined ? 'none' : pair.still ? 'still' : pair.marked ? 'coming' : 'look'
+    }
+    expect(tone('animal.velociraptor', 'eat', undefined)).toBe('still')
+    expect(tone('animal.dilophosaurus', 'idle', undefined, 47)).toBe('still')
+    expect(tone('animal.velociraptor', 'idle', 'look')).toBe('look')
+    expect(tone('animal.velociraptor', 'warn', 'marked')).toBe('look')
+    expect(tone('animal.velociraptor', 'walk', 'marked')).toBe('coming')
+    expect(tone('animal.velociraptor', 'attack', 'marked')).toBe('coming')
+    expect(tone('animal.velociraptor', 'eat', undefined, 49)).toBe('none')
+    expect(tone('animal.velociraptor', 'eat', undefined, 30, 0)).toBe('none')
+    expect(tone('animal.velociraptor', 'death', undefined, 10)).toBe('none')
+    // Stranger J (round six): "at 40 m small feeders look like raptors; I fired three rounds at feeders". Compies are
+    // dressing now (05 section 10): no pair of theirs is counted as a raptor's, coming or not.
+    expect(tone('animal.compy', 'eat', undefined, 15)).toBe('none')
+    expect(tone('animal.compy', 'run', 'marked', 15)).toBe('none')
+    expect(tone('animal.gallimimus', 'warn', 'marked', 15)).toBe('none')
+    // A large one keeps its warning and its charge (05 rules 8 and 9), and has no still pair.
+    expect(tone('animal.triceratops', 'warn', 'marked', 20)).toBe('look')
+    expect(tone('animal.triceratops', 'charge', 'marked', 20)).toBe('coming')
+    expect(tone('animal.triceratops', 'walk', undefined, 20)).toBe('none')
   })
 
   it('draws a warning animal back from the lens close in, and leaves one far off and one turned away where the rules stand them', () => {

@@ -727,14 +727,22 @@ export const EYES = {
   nearPixels: 2,
   nearMetres: 12,
   /**
-   * Lane/actors round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"):
-   * a compy at 15 m is a raptor at 40 m on the print, body and eyes alike, so a feeder's eyes are its own tone,
-   * neither teal nor amber: lilac, shown whenever it faces you (feeding too), whatever it makes of you. Lit by your
-   * torch it pales toward `feedLit`, keeping its hue (the other tones pale toward a warm white that reads amber).
+   * Lane/actors round seven (05 rule 4: "eyes show at 48 m"; the player counts pairs of eyes against the brass, so
+   * every lit pair is one raptor a round can drop): no pair is drawn farther than `showMetres`. A raptor (`still`'s
+   * kinds) that faces you asleep or feeding shows a dim pair in `stillTone` (pale toward `stillLit` under your
+   * torch); one risen and watching shows teal, one coming amber. Compies and gallimimus are dressing and show none.
    */
-  feed: [0.74, 0.56, 1] as const,
-  feedLit: [0.9, 0.84, 1] as const,
-  feeders: ['animal.compy'] as const,
+  showMetres: 48,
+  still: ['animal.velociraptor', 'animal.dilophosaurus'] as const,
+  stillTone: [0.3, 0.46, 0.4] as const,
+  stillLit: [0.5, 0.64, 0.58] as const,
+  dressing: ['animal.compy', 'animal.gallimimus'] as const,
+  /**
+   * Lane/actors round seven: past `smallFromMetres` an eye is one print pixel and the pair two apart, so two raptors
+   * a pack's 3.5 m apart at 48 m (7 to 13 print pixels side by side) are two pairs and not a smear; nearer, the
+   * drawn eye of three pixels or more.
+   */
+  smallFromMetres: 26,
   assets: {
     'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05, warn: [0, 0.63, 0.06, 0.05] },
     'animal.gallimimus': { warn: [0, 3.38, 0.74, 0.22] },
