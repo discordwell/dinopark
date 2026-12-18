@@ -25,7 +25,7 @@ type Species = keyof typeof EYES.assets
  * you: a leaper a member shoots lands dead at the rules' reach, and drawn there the eye was inside its
  * head (found playing, lane/actors round one).
  */
-const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run', 'death'])
+const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -52,6 +52,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let posted = false
   let intercept: FirstPersonView['intercept']
   const animals = new Map<string, AssetInstance>()
+  /** Each corpse's gap from you when it fell on you (Infinity: it was not falling on you), kept for the night. */
+  const fallen = new Map<string, number>()
   const charted = new WeakSet<AssetInstance>()
   let dome: AssetInstance | null = null
   let claw: { instance: AssetInstance; sweep: number } | null = null
@@ -102,12 +104,22 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals') return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
-      shapes.place(e, instance, eye, lit(e.at))
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
       const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
-      if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
+      if (e.clip === 'death') {
+        // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
+        // again (lane/actors round two); one first seen already lying stays where the rules lay it.
+        let fell = fallen.get(e.key)
+        if (fell === undefined) fallen.set(e.key, (fell = facing && e.clipTime < instance.clipLength('death') ? gap : Infinity))
+        if (fell < Infinity) approachFace(instance, e.asset, fell)
+      } else {
+        // Alive again (a reload went back past its death): its next fall is a new one.
+        fallen.delete(e.key)
+        if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
+      }
+      shapes.place(e, instance, eye, lit(e.at))
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },

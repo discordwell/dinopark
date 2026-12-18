@@ -70,6 +70,20 @@ describe('the night animals', () => {
     expect(shot.root.position.z).toBeGreaterThan(1.2 + 2.5)
   })
 
+  // Lane/actors round two: a corpse eased back from the lens as it fell on you slid on along the ground as
+  // you walked up to it again, since the ease followed your gap.
+  it('keeps a corpse where it was drawn as it fell, however you pass it again, and leaves one first seen lying where it lies', () => {
+    const actors = createActors()
+    const at = (you: { x: number; z: number }, key: string, z: number, clipTime: number) => {
+      actors.begin({ ...view([]), camera: { ...view([]).camera, at: { x: you.x, y: 1.65, z: you.z } } })
+      return place(actors, { ...animal(key, 'animal.dilophosaurus', 0, z, Math.PI, 'death'), clipTime }).root.position.clone()
+    }
+    const fell = at({ x: 0, z: 0 }, 'actor:3', 1.2, 0)
+    for (const you of [{ x: 0, z: -5 }, { x: 3, z: 0 }, { x: 0, z: 0.5 }, { x: -2, z: 4 }]) expect(at(you, 'actor:3', 1.2, 30).distanceTo(fell)).toBeLessThan(1e-9)
+    // First seen lying, ten seconds after it died: it stays where the rules lay it as you walk right up to it.
+    for (const z of [-20, -3, 0.2]) expect(at({ x: 0, z }, 'actor:4', 1.2, 10).distanceTo(new Vector3(0, 0, 1.2))).toBeLessThan(1e-9)
+  })
+
   // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
   // past the 34 m far plane, so a whole night showed one in a few dozen of its seconds.
   it('draws an animal past the far plane as a shape on its own line of sight, and gives its colours back when it comes in', () => {
