@@ -1,3 +1,4 @@
+import { Group } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
 import { readGate } from '../../assets/looks/brochure/signs.ts'
@@ -7,7 +8,8 @@ import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontba
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo, routePriceM } from './fbScene.ts'
+import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo, routePriceM, sceneBanners } from './fbScene.ts'
+import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
 const M = CELL_WORLD_METRES
@@ -192,5 +194,21 @@ describe("a held part's route, priced", () => {
       }
     }
     expect(tried.over).toBeGreaterThan(0)
+  })
+})
+
+describe('the scene banner on the plan', () => {
+  // Round fifteen (stranger I, 176 to 255: no banner ever showed a scene): on the plan's shared still layer a
+  // still banner was a clone of one template, which keeps neither the draw hook that grows it with the view
+  // nor its place in spaceSigns; it stood at its true size, a speck at the widest zoom.
+  it('is drawn as its own instance, keeping the hook that grows it with the view', () => {
+    const parent = new Group()
+    const layer = createEntityLayer(parent, { shareStill: true })
+    const pen = { id: 1 as never, corner: 30, species: 'gallimimus' as const, turn: 'north' as const }
+    layer.sync(sceneBanners(pen, [{ tag: 'hunter', count: 2 }]))
+    const drawn = parent.children.filter((o) => o.name === 'prop.sign.scene')
+    expect(drawn).toHaveLength(1)
+    expect(Object.hasOwn(drawn[0]!, 'onBeforeRender')).toBe(true)
+    layer.dispose()
   })
 })

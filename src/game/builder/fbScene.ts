@@ -147,7 +147,9 @@ export function sceneBanners(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'
   return tags.map(({ tag, count }, i) => {
     const side = (i - (tags.length - 1) / 2) * FB_VIEW.bannerApartMetres
     const at = v3(front.x + out.x * FB_VIEW.bannerOutMetres + across.x * side, 0, front.z + out.z * FB_VIEW.bannerOutMetres + across.z * side)
-    return entity(`${key}:scene:${tag}`, 'prop.sign.scene', at, { facing: Math.atan2(out.x, out.z), variant: sceneBanner(SCENE_TAG[tag], count) })
+    // A clip makes it a live instance of its own: a still one is a clone of a shared template, which keeps
+    // neither the banner's growth with the view nor its place in spaceSigns (stranger I never saw a scene).
+    return entity(`${key}:scene:${tag}`, 'prop.sign.scene', at, { facing: Math.atan2(out.x, out.z), clip: 'idle', variant: sceneBanner(SCENE_TAG[tag], count) })
   })
 }
 

@@ -836,6 +836,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         pens: fbPenPlans(m.park),
         marks,
         opening: fbOpening(m.park),
+        // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
+        paletteRight: () => {
+          const r = pal.el.getBoundingClientRect()
+          return r.width > 0 ? Math.max(0, r.right - overlay.getBoundingClientRect().left) : 0
+        },
+        whole: m.morning,
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
