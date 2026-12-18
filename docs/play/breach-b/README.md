@@ -3,7 +3,7 @@
 ## Verdict
 
 1. Not yet a good survival horror shooter: two prebuilt parks, twenty minutes each, two switches thrown in each, no ending reached.
-2. Survival: I was never short of anything and never close to dying; the detail took every blow, and on the sprawling park there was nothing to take a blow from.
+2. Survival: I was never short of anything and never close to dying; the detail took every blow, and on the sprawling park there was nothing to take a blow from. (In my own early run, night 3, my own dilophosaurs killed me four minutes after the map, with five of the detail "alive".)
 3. Horror: two A marks in forty minutes, both on the exposed park (a feeding sound I steered around; a pack that came at my shot), none on the sprawling one.
 4. Shooter: the rifle was for nothing on one night and for making things worse on the other; I fired four shots, one at a bush that called the pack, three into bodies.
 5. Bored 21 % of the sprawling night and 23 % of the exposed one; lost 66 % and 40 %.
