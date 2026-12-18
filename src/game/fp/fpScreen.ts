@@ -71,8 +71,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
   // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
   // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
+  // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
+  const walk = breach && scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : { standing: scenery.entities, laid: [] }
   const stillViews = breach
-    ? spoorStills([...riverForms(exhibitsAtNight(scenery.entities, scenery.pens)), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])], scenery.animals)
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
