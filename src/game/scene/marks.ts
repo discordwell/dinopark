@@ -269,7 +269,11 @@ export function stationBeam(metres: number): [number, number, number][] {
   const B = STATION_BEAM
   if (metres < B.fromMetres || metres > B.reach) return []
   const k = Math.min(1, (metres - B.fromMetres) / (B.fullMetres - B.fromMetres))
-  return Array.from({ length: B.rows }, (_, i) => [i + 1, B.width, k * B.value * (1 - (i / B.rows) * (1 - B.top))] as [number, number, number])
+  const rows = Math.round(B.rows * Math.min(1, B.tallMetres / metres))
+  return Array.from({ length: rows }, (_, i) => {
+    const u = i / rows
+    return [i + 1, 1 + 2 * Math.round((u * (B.width - 1)) / 2), k * B.value * (1 - u * (1 - B.top))] as [number, number, number]
+  })
 }
 
 /**

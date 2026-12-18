@@ -140,14 +140,17 @@ describe('a place you walk to is seen to near, and a lit station is seen from fa
 
   it('a lit station stands a beam into the sky from where its window reads out to as far as the lead sends you', () => {
     expect(stationBeam(STATION_BEAM.fromMetres - 1)).toEqual([])
-    for (const d of [150, 300, 500]) {
+    for (const d of [80, 150, 270]) {
       const beam = stationBeam(d)
-      expect(beam).toHaveLength(STATION_BEAM.rows)
-      // Rising from the window, faint at its head.
+      // Rising from the window, widening and faint at its head, shorter the farther it stands.
       expect(beam.map(([up]) => up)).toEqual(beam.map((_, i) => i + 1))
+      expect(beam[0]![1]).toBe(1)
+      expect(beam.at(-1)![1]).toBeGreaterThan(beam[0]![1])
       expect(beam[0]![2]).toBeGreaterThan(beam.at(-1)![2])
       expect(beam.at(-1)![2]).toBeGreaterThan(0)
     }
+    expect(stationBeam(80)).toHaveLength(STATION_BEAM.rows)
+    expect(stationBeam(270).length).toBeLessThan(stationBeam(150).length)
     expect(stationBeam(STATION_BEAM.reach + 1)).toEqual([])
   })
 })
