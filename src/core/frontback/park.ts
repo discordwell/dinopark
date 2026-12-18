@@ -17,9 +17,11 @@ export const N = W * H
 export type Turn = 'north' | 'east' | 'south' | 'west'
 export const TURNS: readonly Turn[] = ['north', 'east', 'south', 'west']
 
-/** What stands on a cell. A cell in both the path and the lane is an underpass. */
-export const KIND = { free: 0, path: 1, lane: 2, under: 3, pen: 4, building: 5 } as const
+/** What stands on a cell. A cell in both the path and the lane is an underpass; a plot is a staked part of the Ice Age (04 8). */
+export const KIND = { free: 0, path: 1, lane: 2, under: 3, pen: 4, building: 5, plot: 6 } as const
 export type Kind = (typeof KIND)[keyof typeof KIND]
+/** A cell no way can cross and no end can stand on: a pen, a building or a staked plot. */
+export const isSolid = (k: number): boolean => k === KIND.pen || k === KIND.building || k === KIND.plot
 
 export interface FbPen {
   readonly id: number
@@ -56,6 +58,42 @@ export interface RoundRecord {
   readonly late: boolean
   readonly day: number
   readonly guests: number
+}
+
+/** A part of the Ice Age project staked on its ground (04 8.3: it stays in the night as a staked plot). */
+export interface FbPlot {
+  readonly id: number
+  /** Which of ICE_AGE.parts it is, from 0. */
+  readonly part: number
+  readonly corner: number
+  readonly side: number
+}
+
+/** 04 8.2: what counts as security done well, each one more part the animals wait. */
+export type Security = 'stations' | 'armouries' | 'moats' | 'kept'
+
+/** When the attack came (04 8.3, 8.4), and once the night is over how it ended. */
+export interface Attack {
+  /** The click that would place the Nth part; the first part picked up on the round's last day; or the bell. */
+  readonly by: 'part' | 'pickUp' | 'bell'
+  readonly round: number
+  /** The day whose build it came in (the bell: the day that rang it). */
+  readonly day: number
+  /** Parts staked when it came, the cutting part included. */
+  readonly parts: number
+  /** N: the parts the animals waited, ICE_AGE.wait and one for each of `security`. */
+  readonly wait: number
+  readonly security: readonly Security[]
+  readonly pens: number
+  /** Null while the night is ahead: nothing can be built until the morning (morning.ts). */
+  readonly ending: 'contain' | 'escape' | null
+}
+
+/** One of the detail lost in the night, named at their station in the morning (04 8.5). */
+export interface Fallen {
+  readonly name: string
+  /** The building they are named at: their station, or the room the player sat in. */
+  readonly building: number
 }
 
 /** A breakout by day as it was answered: the run's history, which the night reads (what is out, and why). */
@@ -106,6 +144,14 @@ export interface FbPark {
   readonly breakouts: readonly PastBreakout[]
   /** The IPO round is decided: the first half's build is over. */
   readonly over: boolean
+  /** 04 8.1: the Ice Age project has opened (it stays open once it has). */
+  readonly project: boolean
+  readonly plots: readonly FbPlot[]
+  /** Null until the cut; then when it came, and after the night how it ended. */
+  readonly attack: Attack | null
+  /** 04 8.5: pens broken in the night: no stars until they mend by the same needs. */
+  readonly broken: readonly number[]
+  readonly fallen: readonly Fallen[]
 }
 
 export const cellOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x)
@@ -185,7 +231,7 @@ export const buildingsOf = (park: FbPark, kind: BuildingKind): FbBuilding[] => p
 export const occupiedRoom = (park: FbPark): FbBuilding => buildingsOf(park, 'control')[0] ?? buildingsOf(park, 'lab')[0]!
 
 /** A mutable copy, for the actions to change before they hand it back as the next park. */
-export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[]; breakouts: PastBreakout[] }
+export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[]; breakouts: PastBreakout[]; plots: FbPlot[] }
 
 export function draftOf(park: FbPark): Draft {
   return {
@@ -194,6 +240,7 @@ export function draftOf(park: FbPark): Draft {
     buildings: park.buildings.slice(),
     record: park.record.slice(),
     breakouts: park.breakouts.slice(),
+    plots: park.plots.slice(),
     kind: park.kind.slice(),
     owner: park.owner.slice(),
     pathParent: park.pathParent.slice(),
@@ -274,5 +321,10 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     record: [],
     breakouts: [],
     over: false,
+    project: false,
+    plots: [],
+    attack: null,
+    broken: [],
+    fallen: [],
   }
 }

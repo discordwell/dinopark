@@ -4,7 +4,7 @@
  * known before the click because the hand runs the same function on a copy.
  */
 import { LAY } from '../data/frontBack.ts'
-import { H, KIND, N, W, doorOf, inParcel, isLane, isPath, penEnds, xOf, yOf, type Draft, type FbPark, type ParcelOf } from './park.ts'
+import { H, KIND, N, W, doorOf, inParcel, isLane, isPath, isSolid, penEnds, xOf, yOf, type Draft, type FbPark, type ParcelOf } from './park.ts'
 
 export type Mode = 'path' | 'lane'
 
@@ -23,7 +23,7 @@ export function enterCost(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mod
   if (!inParcel(park, c)) return Infinity
   const t = park.terrain[c], k = park.kind[c]!
   if (t === 'ridge') return Infinity
-  if (k === KIND.pen || k === KIND.building) return Infinity
+  if (isSolid(k)) return Infinity
   const own = mode === 'path' ? isPath(k) : isLane(k)
   if (own) return 0
   if (k !== KIND.free) return LAY.underpass

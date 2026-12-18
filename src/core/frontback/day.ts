@@ -2,10 +2,11 @@
  * A day of the builder's new core: breakouts and their bills (04 3.10), the gate's takings, upkeep,
  * and the round's demand checked at the day's end, with the bridge on a missed deadline (04 5).
  */
-import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, NEAR_MISS, ROUNDS, STARS } from '../data/frontBack.ts'
+import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, NEAR_MISS, ROUNDS, STARS } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
 import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
+import { attackOn, nightAhead, projectOpens } from './iceAge.ts'
 import { layLanesForStandingPens } from './actions.ts'
 import { STAR_ROUND, readPark, teamSteps } from './rules.ts'
 
@@ -129,6 +130,7 @@ export function sirensOf(park: FbPark): Siren[] {
 
 /** Runs the day after the build phase, stopping at each siren for `answer` (R118 (2)). */
 export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { park: FbPark; report: DayReport } {
+  if (park.over || nightAhead(park)) throw new Error('no day runs after the bell or while the night is ahead (morningAfter first)')
   const reading = readPark(park)
   const draft = draftOf(park)
   const day = park.day + 1
@@ -145,6 +147,8 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   draft.cashM += takingsM - upkeepM - breakouts.reduce((n, b) => n + b.billM, 0)
   draft.day = day
   for (const b of breakouts) draft.breakouts.push({ ...b, day, round: park.round })
+  // 04 8.5: a broken pen mends at the end of a day it was seen and kept, by the same needs as its stars.
+  if (park.broken.length) draft.broken = park.broken.filter((id) => !reading.pens.some((r) => r.pen.id === id && r.seen && r.kept))
   const target = ROUNDS[park.round]!
   const met = reading.counted >= target.guests
   // R127 (1): short by under NEAR_MISS.share of the demand, with the Act met (off while the share is 0).
@@ -171,7 +175,8 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
       record(false, true)
       next = openNextRound(draft, park.grantShare)
     } else bridge()
-  } else if (met || day >= park.deadline) {
+  } else if ((met && park.round !== ICE_AGE.round) || day >= park.deadline) {
+    // The project's round is decided at its deadline, the bell (04 8.3), not the day its demand is first met.
     if (met || park.bridged) {
       verdict = met ? 'met' : 'missed'
       record(met && !park.bridged, met)
@@ -183,6 +188,8 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
       draft.deadline = day + 1
     } else bridge()
   }
+  // 04 8.4: failing every other moment, the cut comes at the bell.
+  if (next.over && next.attack === null) next = { ...next, attack: attackOn(next, 'bell', day) }
   return { park: next, report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict, late } }
 }
 
@@ -191,7 +198,7 @@ function openNextRound(park: FbPark, grantShare: number): FbPark {
   const round = park.round + 1
   const spec = ROUNDS[round]
   if (!spec) return { ...park, over: true }
-  const opened: FbPark = {
+  const opening: FbPark = {
     ...park,
     round,
     cashM: park.cashM + spec.grantM * grantShare,
@@ -200,5 +207,6 @@ function openNextRound(park: FbPark, grantShare: number): FbPark {
     late: false,
     grantShare: 1,
   }
+  const opened: FbPark = { ...opening, project: projectOpens(opening) }
   return round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened
 }

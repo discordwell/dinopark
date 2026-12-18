@@ -1,4 +1,4 @@
-// Usage: node tools/core-table.ts [--seeds 1-200] [--goals 1.0] [--slips 0|people|<share>] [--jobs 4] [--json out.json]
+// Usage: node tools/core-table.ts [--seeds 1-200] [--goals 1.0] [--slips 0|people|<share>] [--night all|none|level] [--jobs 3] [--json out.json]
 // Plays the builder's new core (src/core/frontback) with the three scripted players of
 // docs/design/04-builder-core.md section 9 on each seed and prints section 9's targets as a table.
 // --goals scales every round's demand (the engineer's cliff: run 0.9 and 1.1). --jobs splits the
@@ -6,7 +6,9 @@
 // the round table and the bridge for a sweep; the table's own numbers live in src/core/data/frontBack.ts.
 // --slips makes the players err as people do: that share of placing clicks turned or one cell off
 // ('people' is FB_PLAYERS.peopleSlipShare). FB_NEAR_MISS (JSON) patches the near-miss rule (NEAR_MISS);
-// FB_PATCH (JSON, table name to fields) patches any other table.
+// FB_PATCH (JSON, table name to fields) patches any other table. --night says what the night did at the
+// Ice Age's cut (04 8) so the game goes on to the bell: 'all' every pen broken (today's night opens
+// nearly every pen), 'none' nothing broken, 'level' the pens nightOf's level has out (slow: ~2.5 s a night).
 import { fork } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +17,10 @@ import { BRIDGE, FB_PLAYERS, NEAR_MISS, ROUNDS, type FbRound } from '../src/core
 import { playGame } from '../src/core/frontback/play.ts'
 import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
 import { reading } from '../src/core/frontback/hand.ts'
+import type { NightReport } from '../src/core/frontback/morning.ts'
+import { nightOf } from '../src/core/frontback/night.ts'
+import type { FbPark } from '../src/core/frontback/park.ts'
+import type { Seed } from '../src/contract/ids.ts'
 
 interface Summary {
   seed: number
@@ -48,6 +54,15 @@ interface Summary {
   days: number
   stations: number
   armouries: number
+  /** The Ice Age's cut (04 8): how it came, its day in the round (1 is the round's first), the part, N, the pens standing; null: no cut. */
+  cutBy: 'part' | 'pickUp' | 'bell' | null
+  cutDay: number
+  cutParts: number
+  wait: number
+  cutPens: number
+  /** Pens the night broke, and of them still broken at the bell. */
+  broken: number
+  brokenAtEnd: number
 }
 
 const arg = (name: string, fallback: string): string => {
@@ -71,8 +86,19 @@ for (const [name, patch] of Object.entries(JSON.parse(process.env.FB_PATCH ?? '{
 }
 for (const r of ROUNDS as FbRound[]) (r as { guests: number }).guests = Math.round(r.guests * goals)
 
+const nightArg = arg('night', 'all')
+const NIGHTS: Record<string, (park: FbPark) => NightReport> = {
+  all: (park) => ({ ending: 'contain', broken: park.pens.map((p) => p.id), fallen: [] }),
+  none: () => ({ ending: 'contain', broken: [], fallen: [] }),
+  level: (park) => ({ ending: 'contain', broken: nightOf(park, park.mapSeed as Seed).act.level.animals.filter((a) => a.state !== 'held').map((a) => a.pen as number), fallen: [] }),
+}
+const night = NIGHTS[nightArg]!
+if (!(nightArg in NIGHTS)) throw new Error(`--night is all, none or level, not ${nightArg}`)
+
 function summarise(seed: number, player: PlayerName): Summary {
-  const g = playGame(seed, player, undefined, { slipShare })
+  const g = playGame(seed, player, undefined, { slipShare, night })
+  const attack = g.park.attack
+  const opened = g.park.record.find((x) => x.round === (attack?.round ?? 0) - 1)?.day ?? 0
   const firstDeadline = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.firstDeadline ?? false)
   const met = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.met ?? false)
   const r = reading(g.park)
@@ -102,6 +128,13 @@ function summarise(seed: number, player: PlayerName): Summary {
     days: g.days.length,
     stations: g.park.buildings.filter((b) => b.kind === 'station').length,
     armouries: g.park.buildings.filter((b) => b.armoury).length,
+    cutBy: attack?.by ?? null,
+    cutDay: attack ? attack.day - opened : 0,
+    cutParts: attack?.parts ?? 0,
+    wait: attack?.wait ?? 0,
+    cutPens: attack?.pens ?? 0,
+    broken: g.cut ? night(g.cut).broken.length : 0,
+    brokenAtEnd: g.park.broken.length,
   }
 }
 
@@ -122,7 +155,7 @@ if (process.argv.includes('--worker')) {
     const parts = await Promise.all(Array.from({ length: jobs }, (_, k) => {
       const a = lo + k * size, b = Math.min(hi, a + size - 1)
       return new Promise<Summary[]>((done, fail) => {
-        const child = fork(fileURLToPath(import.meta.url), ['--worker', '--seeds', `${a}-${b}`, '--goals', String(goals), '--slips', String(slipShare)])
+        const child = fork(fileURLToPath(import.meta.url), ['--worker', '--seeds', `${a}-${b}`, '--goals', String(goals), '--slips', String(slipShare), '--night', nightArg])
         child.on('message', (m) => done(m as Summary[]))
         child.on('error', fail)
       })
@@ -135,7 +168,7 @@ if (process.argv.includes('--worker')) {
   const by = (p: PlayerName): Summary[] => all.filter((s) => s.player === p)
   const lines: string[] = []
   const P = (s: string): void => { lines.push(s) }
-  P(`The new core (04), seeds ${lo}-${hi}, demands x${goals}, slips ${slipShare}, near miss ${JSON.stringify(NEAR_MISS)}, ${secs.toFixed(1)} s on ${jobs} process(es)`)
+  P(`The new core (04), seeds ${lo}-${hi}, demands x${goals}, slips ${slipShare}, near miss ${JSON.stringify(NEAR_MISS)}, night ${nightArg}, ${secs.toFixed(1)} s on ${jobs} process(es)`)
   P(`Demands: ${ROUNDS.map((r) => `${r.name} ${r.guests} by +${r.days}d`).join(', ')}`)
   P('')
   const row = (label: string, f: (xs: Summary[]) => string): void => P(label.padEnd(44) + PLAYERS.map((p) => f(by(p)).padEnd(16)).join(''))
@@ -162,6 +195,18 @@ if (process.argv.includes('--worker')) {
   row('breakouts a game / bill $M / lethal', (xs) => `${mean(xs.map((x) => x.breakouts)).toFixed(1)} / ${mean(xs.map((x) => x.billM)).toFixed(1)} / ${mean(xs.map((x) => x.lethal)).toFixed(1)}`)
   row('stations / armouries', (xs) => `${mean(xs.map((x) => x.stations)).toFixed(1)} / ${mean(xs.map((x) => x.armouries)).toFixed(1)}`)
   row('clicks the rules refused (player bugs)', (xs) => String(xs.reduce((n, x) => n + x.refused, 0)))
+  P('')
+  P("The Ice Age's cut (04 8)")
+  const share = (xs: Summary[], f: (x: Summary) => boolean): string => pct(xs.filter(f).length, xs.length)
+  row('cut by the Nth part / a pick-up on the last day / the bell', (xs) => `${share(xs, (x) => x.cutBy === 'part')} / ${share(xs, (x) => x.cutBy === 'pickUp')} / ${share(xs, (x) => x.cutBy === 'bell')}`)
+  row('  no cut (the game ended before the project round)', (xs) => share(xs, (x) => x.cutBy === null))
+  row("cut's day in its round: 1 / 2 / 3 / later", (xs) => [1, 2, 3].map((d) => share(xs, (x) => x.cutBy !== null && x.cutDay === d)).join(' / ') + ` / ${share(xs, (x) => x.cutBy !== null && x.cutDay > 3)}`)
+  const dist = (xs: Summary[], f: (x: Summary) => number, values: number[]): string => values.map((v) => xs.filter((x) => x.cutBy !== null && f(x) === v).length).join('/')
+  row('N, the parts waited: 3/4/5/6/7 (games)', (xs) => dist(xs, (x) => x.wait, [3, 4, 5, 6, 7]))
+  row('N (mean) / parts staked at the cut (mean)', (xs) => { const c = xs.filter((x) => x.cutBy); return `${mean(c.map((x) => x.wait)).toFixed(2)} / ${mean(c.map((x) => x.cutParts)).toFixed(2)}` })
+  row('  parts at a cut by part: 3/4/5/6/7 (games)', (xs) => dist(xs.filter((x) => x.cutBy === 'part'), (x) => x.cutParts, [3, 4, 5, 6, 7]))
+  row('pens standing at the cut (mean, min-max)', (xs) => { const c = xs.filter((x) => x.cutBy).map((x) => x.cutPens); return `${mean(c).toFixed(1)} (${Math.min(...c)}-${Math.max(...c)})` })
+  row('pens broken in the night / still broken at the end', (xs) => `${mean(xs.map((x) => x.broken)).toFixed(1)} / ${mean(xs.map((x) => x.brokenAtEnd)).toFixed(1)}`)
   console.log(lines.join('\n'))
   const json = arg('json', '')
   if (json) writeFileSync(json, JSON.stringify(all))

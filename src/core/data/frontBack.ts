@@ -16,7 +16,7 @@ import { REGULATION } from './regulation.ts'
  * click or a day does with these numbers unchanged. It and every table below make the rules' stamp
  * (stamp.ts) that a save carries.
  */
-export const FB_RULES_EDITION = 1
+export const FB_RULES_EDITION = 2
 
 /** The site is the present 30 by 20 grid (04 3.1). One cell on paper is 50 m, so 500 m is 10 cells. */
 export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
@@ -203,6 +203,37 @@ export const BRIDGE = {
  * off. [guess]
  */
 export const NEAR_MISS = { share: 0.1, feeM: 3 } as const
+
+/**
+ * 04 8: the Ice Age project, and the cut inside it. This one table decides when the attack comes; the
+ * test door's B cuts at any moment whatever it says. The owner's words it answers to: "they're planning
+ * a new bit for their park or they're deep into the weeds in the game and suddenly they're forced into
+ * first-person", and "if they do a good job with security then it almost becomes harder because the
+ * dinosaurs will wait".
+ */
+export const ICE_AGE = {
+  /** The round it opens in, the IPO, and on whose own new columns (the last parcel). [04] */
+  round: 5,
+  /** It opens once the park has this many pens. [04] */
+  pens: 6,
+  /**
+   * Whether a part must stand on the last parcel (the round's own new columns) or may stand on any free
+   * open ground. 04 opens the project "on the last parcel"; held to it, the scripted players had filled
+   * those columns with pens for the round's demand and no 4-cell part fitted on 4 seeds of 5, so the cut
+   * came at the bell. [the core lane's rule, R-numbered in core-account.md]
+   */
+  lastParcelOnly: false,
+  /** The parts it asks for, in order, each a staked plot of this side (art's prop.plot is 3, 4 or 5). [guess] */
+  parts: [3, 3, 3, 3, 3, 3, 3],
+  /** A part's stakes and survey, $M. [guess] */
+  stakeM: 0.5,
+  /** 04 8.2: the animals wait this many parts, and one more for each of the four kinds of security done well. [04] */
+  wait: 3,
+  /** "A station within a short walk of every path": steps over path and lane from a station's door to every path cell. [guess] */
+  shortWalkSteps: 20,
+  /** "Two armouries". [04] */
+  armouries: 2,
+} as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
 export const START = {
