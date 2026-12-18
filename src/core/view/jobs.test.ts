@@ -66,12 +66,13 @@ describe('the packs in a job\'s earshot', () => {
       expect(pulled.entities.find((e) => e.key === `relay:${r.id}`)).toMatchObject({ clip: 'on', variant: LEVER.variant })
     }
     expect(doorRelaysOf(act.level).some((id) => packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box) > 0)).toBe(true)
-    // The horn calls as many as the lenses show (sound's 22:02Z: the count is the view's).
+    // Sound round six (gameplay thirteen): the rules sound the horn one blast a pack called, so each 'relay' noise is one
+    // blast and the blasts heard are the lenses lit (src/game/sound/job.test.ts counts them on the reference parks).
     for (const id of doorRelaysOf(act.level)) {
       const r = act.level.relays.find((x) => x.id === id)!
       if (r.kind === 'lead') continue
-      const horn = breachView(act, [{ kind: 'noise', noise: { kind: 'relay', at: r.box, cells: 3 } }]).sounds.find((c) => c.sound === 'job.horn')
-      expect(horn?.count, `relay ${id}`).toBe(Math.min(LEVER.lenses, packsInEarshot(act.breach, r.box)))
+      const horn = breachView(act, [{ kind: 'noise', noise: { kind: 'relay', at: r.box, cells: 3 } }]).sounds.filter((c) => c.sound === 'job.horn')
+      expect(horn.map((c) => c.count), `relay ${id}`).toEqual([1])
     }
     // The lead calls nothing (R101), whatever is in earshot.
     const lead = act.level.relays.find((r) => r.kind === 'lead')!

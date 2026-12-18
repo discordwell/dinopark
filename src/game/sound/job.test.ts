@@ -1,0 +1,101 @@
+/**
+ * Round six (05 rules 6, 7 and 11, gameplay thirteen): the job by ear. A job is a 3 s pull; its horn calls the
+ * packs in its earshot one blast each, JOB.callGapSeconds apart; each pack called answers from where it is; the
+ * last socket sounds the siren; a rack's rounds are counted as taken.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { SoundCue } from '../../contract/view.ts'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
+import { advanceBreach } from '../../core/acts/breach.ts'
+import { packsInEarshot } from '../../core/breach/power.ts'
+import { JOB } from '../../core/data/breach.ts'
+import { TICK_HZ } from '../../core/data/scale.ts'
+import { VOICES } from '../../core/data/sound.ts'
+import { cellCentreWorld } from '../../core/ids.ts'
+import { cutAt } from '../../core/testing/cut.ts'
+import { REFERENCE_PARK_NAMES } from '../../core/testing/referenceParks.ts'
+import { breachView } from '../../core/view/firstPersonView.ts'
+import { soundsFor } from '../../core/view/sounds.ts'
+import { sceneOf } from './scene.ts'
+
+const hearing = { actorAt: () => ({ x: 1, z: 1 }), packAt: () => null, armed: true }
+const one = (e: object): SoundCue[] => soundsFor([e] as unknown as GameEvent[], hearing)
+
+describe('the job by ear (round six)', () => {
+  it('hears a pulled job as the lever home and its socket, a step higher each socket, and a horn that calls nothing as its cough', () => {
+    const pulled = (packs: number, done: number) => one({ kind: 'jobPulled', job: 3, at: { x: 4, z: 5 }, packs, done, needed: 4 })
+    expect(pulled(2, 1)).toEqual([{ sound: 'job.done', at: { x: 4, y: 0, z: 5 }, volume: 1, count: 1 }])
+    const none = pulled(0, 3)
+    expect(none.map((c) => [c.sound, c.count])).toEqual([['job.done', 3], ['job.horn', 0]])
+    // The cough comes after the clunk, not over it.
+    expect(none[1]!.after).toBeGreaterThan(VOICES.jobDone.clunkAt)
+  })
+
+  it('hears each blast of the horn as one, after the lever; the pack it called answers from the scene, not its warning', () => {
+    const blast = one({ kind: 'noise', noise: { kind: 'relay', at: { x: 3, z: 3 }, cells: 2 } })
+    expect(blast).toEqual([{ sound: 'job.horn', at: { x: 3, y: 0, z: 3 }, volume: 1, count: 1, after: VOICES.jobHorn.afterSeconds }])
+    expect(VOICES.jobHorn.answerSeconds).toBeGreaterThanOrEqual(VOICES.jobHorn.blastSeconds)
+    expect(one({ kind: 'attention', actor: 4, at: { x: 30, z: -2 }, state: 'warning', by: 'relay' })).toEqual([])
+    expect(one({ kind: 'attention', actor: 4, at: { x: 30, z: -2 }, state: 'warning', by: 'sight' }).map((c) => c.sound)).toEqual(['animal.hiss'])
+  })
+
+  it('sounds the siren from the shelter at the last socket, and no door at your hand', () => {
+    const last = soundsFor([{ kind: 'lastSocket', at: { x: 100, z: 40 } }, { kind: 'doorOpen' }] as unknown as GameEvent[], hearing)
+    expect(last).toEqual([{ sound: 'night.siren', at: { x: 100, y: 0, z: 40 }, volume: 1 }])
+  })
+
+  // Found reading round six's events: a rack drawn for 2 rounds into a rifle holding 6 clicked 6 rounds in,
+  // because the cue counted the rifle's load (`rounds`) and not what was taken.
+  it('counts the rounds a rack gives as taken, not the rifle\'s load', () => {
+    expect(one({ kind: 'refilled', rounds: 6, flares: 0, taken: 2 })).toEqual([{ sound: 'rack.take', at: null, volume: 1, count: 2 }])
+  })
+})
+
+/** The packs (by voice) the scene hears called by a horn: the engine answers each the frame it first is. */
+function calledPacks(state: BreachAct): Set<number> {
+  const scene = sceneOf(state, null)
+  return new Set(scene.kind === 'night' ? scene.animals.filter((a) => a.called && a.voice !== undefined).map((a) => a.voice!) : [])
+}
+
+// Found by playing the reference parks through the rules: the pack a blast calls is often a job's guard already
+// warning at you (05 rule 12), so its attention event never comes and an answer keyed to it was silent.
+describe('the horn on a reference park, through the view (round six)', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    it(`${name}: a job's blasts are its packs, ${JOB.callGapSeconds} s apart, and each blast's pack answers`, () => {
+      const act = cutAt(buildReferencePark(name)).act
+      if (act.act !== 'breach') throw new Error('no night')
+      const { level } = act
+      const b0 = { ...act.breach, phase: 'crossing' as const, opening: null }
+      const job = [...level.relays].map((r) => ({ r, packs: packsInEarshot(b0, r).length })).sort((x, y) => y.packs - x.packs)[0]!
+      expect(job.packs, `${name} has a job that calls`).toBeGreaterThan(0)
+      // Hold E at the lever (the rules take it from the box's faces: stand at its middle), then step away home so nothing comes for you.
+      let state: BreachAct = { ...act, breach: { ...b0, player: { ...b0.player, at: job.r.box, inside: null, underground: null } } }
+      const heard: { t: number; cue: SoundCue }[] = []
+      const answered: number[] = []
+      let called = calledPacks(state)
+      let pulled: Extract<GameEvent, { kind: 'jobPulled' }> | null = null
+      for (let t = 0; t < (JOB.pullSeconds + 1 + job.packs * JOB.callGapSeconds + 2) * TICK_HZ; t++) {
+        const next = advanceBreach(state, { ...IDLE_INPUT, use: pulled === null })
+        if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+        state = next.state
+        pulled ??= next.events.find((e): e is Extract<GameEvent, { kind: 'jobPulled' }> => e.kind === 'jobPulled') ?? null
+        if (pulled && state.breach.player.at === job.r.box) state = { ...state, breach: { ...state.breach, player: { ...state.breach.player, at: cellCentreWorld(level.door, level.cellWorldMetres) } } }
+        for (const cue of breachView(state, next.events).sounds) heard.push({ t: t / TICK_HZ, cue })
+        const now = calledPacks(state)
+        for (const voice of now) if (!called.has(voice)) answered.push(t / TICK_HZ)
+        called = now
+      }
+      expect(pulled?.packs).toBe(job.packs)
+      expect(heard.filter((h) => h.cue.sound === 'job.done')).toHaveLength(1)
+      const blasts = heard.filter((h) => h.cue.sound === 'job.horn')
+      expect(blasts.map((h) => h.cue.count)).toEqual(Array.from({ length: job.packs }, () => 1))
+      for (let i = 1; i < blasts.length; i++) expect(blasts[i]!.t - blasts[i - 1]!.t).toBeCloseTo(JOB.callGapSeconds, 1)
+      // The first blast's pack answers on its tick; a later blast answers when it calls a pack not already coming for
+      // you (a pack that has turned on you is not called again), and nothing answers between blasts.
+      expect(answered[0], `${name}: the first blast answered`).toBe(blasts[0]!.t)
+      for (const t of answered) expect(blasts.map((b) => b.t), `${name}: an answer at ${t} s`).toContain(t)
+    })
+  }
+})

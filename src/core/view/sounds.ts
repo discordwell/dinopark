@@ -3,7 +3,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { WARNING } from '../data/look.ts'
-import { DAY_VOICES } from '../data/sound.ts'
+import { DAY_VOICES, VOICES } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -26,7 +26,10 @@ export interface BreachHearing {
   readonly armed: boolean
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
-  /** Round sixteen: the packs a job's horn at `at` calls, the same count its lever's lenses show (jobs.ts packsInEarshot). */
+  /**
+   * Round sixteen (look): the packs a job's horn at `at` would call, as its lever's lenses show. Round six (sound):
+   * no longer read, since the rules sound the horn one blast a pack; look's view still passes it (asks/look.md).
+   */
   readonly hornCalls?: (at: Vec2) => number
   /**
    * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
@@ -113,20 +116,18 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes. While it shadows
     // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
+    // Round six (05 rule 6): a pack a horn's blast calls answers it from the scene (engine.ts), whether it was awake or
+    // not, so its warning here would be a second answer.
     case 'attention':
+      if (event.state === 'warning' && event.by === 'relay') return []
       if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), WARNING.hissVolume)]
       if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 1)]
       return []
-    // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box. Round four (05 rule 6,
-    // stranger J's finding 21): it is the job's horn, one blast for each pack in its earshot, so a horn that calls
-    // nothing sounds like nothing coming; no longer the night's loudest sound (a shot is). Round sixteen (sound's
-    // 22:02Z): the count is now the view's, jobs.ts's packsInEarshot (`hearing.hornCalls`), the lenses lit on the lever;
-    // the engine counts from the scene only when a cue carries none.
-    case 'noise': {
-      if (event.noise.kind !== 'relay') return []
-      const horn = cue('job.horn', ground(event.noise.at))
-      return [hearing?.hornCalls ? { ...horn, count: hearing.hornCalls(event.noise.at) } : horn]
-    }
+    // 05 rule 6 (round six, gameplay thirteen): a 'relay' noise is one blast of a pulled job's horn, calling one pack;
+    // the rules sound one a pack, JOB.callGapSeconds apart, so the blasts heard are the packs coming. Each is heard
+    // after the lever's clunk home (VOICES.jobHorn.afterSeconds); a horn that calls nothing is jobPulled's.
+    case 'noise':
+      return event.noise.kind === 'relay' ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
     // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
       return [cue('member.step', ground(event.at))]
@@ -143,23 +144,26 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'saved':
       return event.at === hearing?.barredStep ? [] : [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well. Round four
-    // (05 rule 10): one click and ping a round, then the bolt; until the event says how many it gave, as many as the rifle holds.
+    // (05 rule 10): one click and ping a round, then the bolt. Round six: as many as were taken (`taken`), not the rifle's load.
     case 'refilled':
-      return [{ ...cue('rack.take'), count: event.rounds }]
+      return [{ ...cue('rack.take'), count: event.taken ?? event.rounds }]
     case 'holdProgress':
       return []
     // R101, R115: a relay comes on at the end of its hold: its breaker thrown home and its lamps' hum, at the box,
     // the lead relay (no horn) as every other (sound lane, round three).
     case 'relayOn':
       return [cue('relay.breaker', where(hearing?.relayAt?.(event.relay)))]
-    // Gameplay thirteen (05 step 5), the two lines that keep this switch whole: `jobPulled` replaces `relayOn`
-    // and plays what it played; `lastSocket` comes with `doorOpen`. The sound lane maps both (asks/sound.md).
+    // 05 rules 6 and 7 (round six): a job pulled home: the lever's ratchet over and its clunk, and far off the shelter
+    // door's bolt for the socket it filled, a step higher each socket (`done`). A horn that calls nothing coughs and dies
+    // after the clunk; one that calls packs is heard blast by blast (`noise`).
     case 'jobPulled':
-      return [cue('relay.breaker', where(event.at))]
+      return [{ ...cue('job.done', where(event.at)), count: event.done }, ...(event.packs === 0 ? [{ ...cue('job.horn', where(event.at)), count: 0, after: VOICES.jobHorn.afterSeconds }] : [])]
+    // 05 rule 11 (round six): the last socket sounds the siren from the shelter: go home.
     case 'lastSocket':
-      return []
+      return [cue('night.siren', where(event.at))]
+    // 05 rule 7: the shelter's door opens with the last socket, far off: the siren and the socket's bolt say it, not a door at your hand.
     case 'doorOpen':
-      return [cue('door.open')]
+      return []
     case 'doorBarred':
       // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
       return [cue('door.barred')]

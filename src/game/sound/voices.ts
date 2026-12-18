@@ -511,13 +511,8 @@ function hornNone(s: Strike): void {
   tick(later(out, n.seconds * 0.55), v.formantHz * 0.6, n.cough, 1.5, 1.5)
 }
 
-/** 05 rule 6, round four: the job's horn calling the packs in earshot, one blast a pack, each louder. */
-const jobHorn: Voice = (s) => {
-  const v = VOICES.jobHorn
-  const n = Math.min(v.most, Math.max(0, Math.round(s.count ?? 0)))
-  if (n === 0) return hornNone(s)
-  for (let i = 0; i < n; i++) hornBlast(later(into(s, 10 ** ((v.louder * i) / 20)), i * (v.blastSeconds + v.gapSeconds)), v.blastSeconds)
-}
+/** 05 rule 6: one blast of the job's horn, calling one pack (round six: the rules sound each); 0, a horn that calls nothing. */
+const jobHorn: Voice = (s) => (s.count === 0 ? hornNone(s) : hornBlast(s, VOICES.jobHorn.blastSeconds))
 
 /** 05 rule 6, round four: a job done: the lever ratcheting over and home, and far off the shelter door's bolt dropping into its socket. */
 const jobDone: Voice = (s) => {
@@ -537,8 +532,10 @@ const jobDone: Voice = (s) => {
   const far = filter(s.ctx, 'lowpass', 900)
   far.connect(s.out)
   const bt = s.t + v.boltAt
+  // Round six: each socket's bolt a step higher than the last.
+  const step = 2 ** ((Math.max(0, (s.count ?? 1) - 1) * v.boltStepCents) / 1200)
   for (const [i, hz] of v.boltHz.entries()) {
-    const o = osc(s, 'triangle', hz, bt, v.boltSeconds)
+    const o = osc(s, 'triangle', hz * step, bt, v.boltSeconds)
     const e = envelope(s.ctx)
     strike(e.gain, bt, v.bolt / (i + 1), 0.015, v.boltSeconds)
     o.connect(e).connect(far)

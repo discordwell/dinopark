@@ -84,11 +84,16 @@ export interface SoundCue {
   readonly at: Vec3 | null
   readonly volume: number
   /**
-   * Round four: how many, where a sound counts: the packs a job's horn calls (one blast each; none is a
-   * horn that calls nothing), the rounds a rack gives (one each). Absent: the engine counts the packs in
-   * the horn's earshot itself, and a rack gives one.
+   * Round four: how many, where a sound counts. Round six: a job's horn is one blast a cue (0: a horn that
+   * calls nothing), the rounds a rack gives (one each), the sockets a job has filled (job.done's bolt).
+   * Absent: one.
    */
   readonly count?: number
+  /**
+   * Round six: seconds after the frame it is started in that it is heard, where the order is the sound's
+   * and not the rules' tick: a horn's blast after the lever's clunk, a called pack's answer after the blast.
+   */
+  readonly after?: number
 }
 
 // ---------------------------------------------------------------- first person: the breach
