@@ -54,6 +54,18 @@ export interface RoundRecord {
   readonly guests: number
 }
 
+/** A breakout by day as it was answered: the run's history, which the night reads (what is out, and why). */
+export interface PastBreakout {
+  readonly day: number
+  readonly round: number
+  readonly pen: number
+  /** The building the team left from, -1 when none could reach. */
+  readonly team: number
+  readonly rounds: 'stun' | 'lethal'
+  readonly steps: number
+  readonly billM: number
+}
+
 export interface FbPark {
   readonly mapSeed: number
   readonly terrain: readonly Terrain[]
@@ -81,6 +93,8 @@ export interface FbPark {
   readonly grantShare: number
   readonly nextId: number
   readonly record: readonly RoundRecord[]
+  /** Every breakout of the run so far, in the order the days sounded them. */
+  readonly breakouts: readonly PastBreakout[]
   /** The IPO round is decided: the first half's build is over. */
   readonly over: boolean
 }
@@ -153,9 +167,14 @@ export const isLane = (k: number): boolean => k === KIND.lane || k === KIND.unde
 export const penById = (park: FbPark, id: number): FbPen | undefined => park.pens.find((p) => p.id === id)
 export const buildingById = (park: FbPark, id: number): FbBuilding | undefined => park.buildings.find((b) => b.id === id)
 export const buildingsOf = (park: FbPark, kind: BuildingKind): FbBuilding[] => park.buildings.filter((b) => b.kind === kind)
+/**
+ * R118 (4): the room the player sits in, where the purple glow is and the claw comes: the first
+ * control room placed, or before there is one the lab (the builder lane's reading, round twelve).
+ */
+export const occupiedRoom = (park: FbPark): FbBuilding => buildingsOf(park, 'control')[0] ?? buildingsOf(park, 'lab')[0]!
 
 /** A mutable copy, for the actions to change before they hand it back as the next park. */
-export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[] }
+export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[]; breakouts: PastBreakout[] }
 
 export function draftOf(park: FbPark): Draft {
   return {
@@ -163,6 +182,7 @@ export function draftOf(park: FbPark): Draft {
     pens: park.pens.slice(),
     buildings: park.buildings.slice(),
     record: park.record.slice(),
+    breakouts: park.breakouts.slice(),
     kind: park.kind.slice(),
     owner: park.owner.slice(),
     pathParent: park.pathParent.slice(),
@@ -240,6 +260,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     grantShare: 1,
     nextId: 2,
     record: [],
+    breakouts: [],
     over: false,
   }
 }

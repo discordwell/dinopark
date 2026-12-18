@@ -139,6 +139,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   for (const b of park.buildings) upkeepM += FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0)
   draft.cashM += takingsM - upkeepM - breakouts.reduce((n, b) => n + b.billM, 0)
   draft.day = day
+  for (const b of breakouts) draft.breakouts.push({ ...b, day, round: park.round })
   const target = ROUNDS[park.round]!
   const met = reading.counted >= target.guests
   let verdict: DayReport['verdict'] = 'running'

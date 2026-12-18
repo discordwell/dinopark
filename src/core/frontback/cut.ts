@@ -1,13 +1,18 @@
 /**
- * The park at the cut, as plain data: what the night's generator needs from a front-and-back park
- * (gameplay's ask, 07:50Z: guest-path cells, keeper-lane cells, viewing spots, yards, stations,
- * armouries and the two doors, without an ordered walk). JSON-safe, so a scripted player's park can
- * be written out and read back by the test door.
+ * The park at the cut, as plain data: what the night's generator reads of a front-and-back park
+ * (gameplay's asks of 07:50Z and 09:06Z, its `nightSiteOfFb` reads this and nothing else of an
+ * FbPark): the guest path and keeper lane as cells and where they bridge water, each pen with what it
+ * has and lacks, every building with its door (stations with their armoury, the control room the
+ * player sits in), the run's breakouts with their answers, and the round's demand. No ordered walk.
+ * JSON-safe, so a scripted player's park can be written out and read back by the test door.
+ *
+ * The new core keeps no roster and hurts nobody by day: a breakout's answer is a team's steps and a
+ * bill (04 3.10). The night's detail and their names stay the night's.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BUILDING_SIDE, type BuildingKind, type FenceKind, type Tag } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ROUNDS, type BuildingKind, type FenceKind, type Tag } from '../data/frontBack.ts'
 import { reading } from './hand.ts'
-import { H, W, doorOf, isLane, isPath, penEnds, sideOf, squareCells, type FbPark, type Turn } from './park.ts'
+import { H, W, doorOf, isLane, isPath, occupiedRoom, penEnds, sideOf, squareCells, type FbPark, type PastBreakout, type Turn } from './park.ts'
 
 export interface CutPen {
   readonly id: number
@@ -21,7 +26,12 @@ export interface CutPen {
   /** The keeper gate, on the lane. */
   readonly back: number
   readonly stars: 0 | 1 | 2 | 3
+  /** Its viewing spot is on the guest path (the first star). */
+  readonly seen: boolean
+  /** A keeper with food reaches its back from a yard (the second star; needs it seen). */
   readonly kept: boolean
+  /** No keeper with food reaches its back, seen or not: the animal is hungry. */
+  readonly hungry: boolean
   readonly scenes: readonly Tag[]
   readonly guests: number
 }
@@ -33,6 +43,8 @@ export interface CutBuilding {
   readonly door: number
   readonly armoury: boolean
   readonly weapons: number
+  /** The room the player sits in (a control room, or the lab before there is one): where the claw comes. */
+  readonly occupied: boolean
 }
 
 export interface CutPark {
@@ -43,14 +55,20 @@ export interface CutPark {
   /** Cells of the guest path, the visitor center's door first; an underpass is in both lists. */
   readonly path: readonly number[]
   readonly lane: readonly number[]
+  /** Path and lane cells laid over water: bridges. */
+  readonly bridges: readonly number[]
   readonly pens: readonly CutPen[]
   readonly buildings: readonly CutBuilding[]
   readonly visitorCenterDoor: number
   readonly labDoor: number
   readonly guests: number
+  /** The round's demand in guests a day. */
+  readonly demand: number
   readonly cashM: number
   readonly day: number
   readonly round: number
+  /** Every breakout of the run, with its answer, in the order the days sounded them. */
+  readonly breakouts: readonly PastBreakout[]
 }
 
 export function cutOf(park: FbPark): CutPark {
@@ -63,6 +81,7 @@ export function cutOf(park: FbPark): CutPark {
     if (isLane(park.kind[c]!)) lane.push(c)
   }
   const vcDoor = doorOf(vc)
+  const occupied = occupiedRoom(park)
   path.sort((a, b) => (a === vcDoor ? -1 : b === vcDoor ? 1 : a - b))
   return {
     mapSeed: park.mapSeed,
@@ -71,6 +90,7 @@ export function cutOf(park: FbPark): CutPark {
     terrain: [...park.terrain],
     path,
     lane,
+    bridges: [...new Set([...path, ...lane])].filter((c) => park.terrain[c] === 'water').sort((a, b) => a - b),
     pens: r.pens.map((p) => ({
       id: p.pen.id,
       species: p.pen.species,
@@ -80,18 +100,22 @@ export function cutOf(park: FbPark): CutPark {
       cells: squareCells(p.pen.corner, sideOf(p.pen.species))!,
       ...penEnds(p.pen),
       stars: p.stars,
+      seen: p.seen,
       kept: p.kept,
+      hungry: !(p.keeperSteps >= 0 && p.keeperSteps <= FB_SPECIES[p.pen.species].reach),
       scenes: p.scenes,
       guests: p.guests,
     })),
     buildings: park.buildings.map((b) => ({
-      id: b.id, kind: b.kind, cells: squareCells(b.corner, BUILDING_SIDE)!, door: doorOf(b), armoury: b.armoury, weapons: b.weapons,
+      id: b.id, kind: b.kind, cells: squareCells(b.corner, BUILDING_SIDE)!, door: doorOf(b), armoury: b.armoury, weapons: b.weapons, occupied: b === occupied,
     })),
     visitorCenterDoor: vcDoor,
     labDoor: doorOf(lab),
     guests: r.guests,
+    demand: ROUNDS[park.round]!.guests,
     cashM: park.cashM,
     day: park.day,
     round: park.round,
+    breakouts: park.breakouts,
   }
 }
