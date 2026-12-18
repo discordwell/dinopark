@@ -5,17 +5,19 @@ import { PLAYER } from '../../src/core/data/breach.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
-import { helpLine } from '../../src/core/view/help.ts'
-import { IDLE_UI } from '../../src/core/view/screen.ts'
+import { keycapLine } from '../../src/core/view/keycaps.ts'
 import { follow, start } from './follow.ts'
 
 const NIGHTS = ['compact', 'exposed', 'sprawling', 'cut'] as const
 
-/** Whether something happens for a person standing at `at`: E's prompt, a station's door taking you in, or the strongpoint answering E. */
+/**
+ * Whether something happens for a person standing at `at`: E's keycap on the lever (round fifteen: with keys the help
+ * line says nothing, the keycap is the prompt), a station's door taking you in, or the strongpoint answering E.
+ */
 function happens(night: BreachAct, kind: 'relay' | 'station' | 'goal', at: { x: number; z: number }): boolean {
   const b = { ...night.breach, actors: [], player: { ...night.breach.player, at, walkedMetres: 100 } }
   const act = { ...night, breach: b }
-  if (kind === 'relay') return helpLine(act, IDLE_UI) === 'Hold E'
+  if (kind === 'relay') return keycapLine(act) === 'Hold E'
   const next = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, use: true } })
   if (!next.ok || next.state.act !== 'breach') return next.ok
   const after = next.state.breach

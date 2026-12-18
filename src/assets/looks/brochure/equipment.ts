@@ -68,6 +68,15 @@ export function flareGrip(node: Object3D, t: number) {
     -0.503 + 0.005 * Math.sin(5 * t),
   )
 }
+/**
+ * Round sixteen (look): the left hand closed on a job lever's handle through a pull, `share` 0 to 1, in camera space:
+ * out at the handle and down with it as it goes (the handle drops .78 m; the hand follows a seventh of that, in frame over the brass row).
+ */
+export function leverHand(out: Vector3, share: number) {
+  const s = Math.min(1, Math.max(0, share))
+  return out.set(-0.05, -0.08 - 0.11 * s, -0.6 + 0.04 * s)
+}
+
 export function carry(node: Object3D, clip: string, t: number) {
   const run = clip === 'run',
     speed = run ? 9.52 : clip === 'idle' ? 1.85 : 5.818
@@ -93,6 +102,12 @@ export function carry(node: Object3D, clip: string, t: number) {
     const kick = clip === 'fire' ? Math.sin(PI * Math.min(1, t / 0.37)) ** 4 : 0
     node.position.set(0.2 + 0.03 * kick, -0.22 - 0.035 * kick, -0.53 + 0.11 * kick)
     node.rotation.set(0.03 - 0.05 * kick, 0.02 - 0.1 * kick, -0.12 * kick, 'YXZ')
+  }
+  if (clip === 'hold') {
+    // Round sixteen (look; stranger local-3 put four rounds into a relay box, taking the hands on it for claws): through
+    // a pull the rifle is lowered out of the firing pose, down at the right hip, the muzzle at the ground ahead.
+    node.position.set(0.3, -0.33, -0.55)
+    node.rotation.set(-0.4, 0.55, -0.3, 'YXZ')
   }
   if (clip === 'reload') {
     const pull = Math.sin(PI * Math.min(1, t / 1.64)) ** 2

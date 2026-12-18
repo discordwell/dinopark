@@ -4,10 +4,12 @@
  * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
  * the world says. Each element is small and separate, built from the view model's facts:
  *
- * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed (brass.ts);
- * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed): your lives (R116).
- *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
- *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
+ * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed
+ *   and down with the map (brass.ts, ammoOf);
+ * - the detail, a face a man as the night prints it (art/night-life: plain, patched, crossed), up all night and no word
+ *   (round fifteen; strangers local-1 and -4 read "0/6 ALIVE" over the row while they still played: the six are the men,
+ *   your own life is the hands and the rifle). One spent is outlined in the paper's colour (R132 (2)), drawn living while
+ *   the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
  * - R114: the strongpoint's board under the faces row, its lamps numbered as on the door, up all night (round twelve), a job done crossed out;
  * - the hold at a relay or a gate, as a bar that fills;
@@ -20,9 +22,11 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BRASS, BREACH_HUD, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
+import { BRASS, BREACH_HUD, KEYCAP, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { createSockets } from './sockets.ts'
+import { keycapSvg, onFrame } from './keycaps.ts'
+import { sightSvg } from './sight.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -41,17 +45,21 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .faces i svg{display:block;width:100%;height:100%}
 /* Round fifteen (05): a man spent is a face gone dark. */
 .fp-hud .faces .dead,.fp-hud .faces .culled{filter:brightness(${BREACH_HUD.faceDark})}
-.fp-hud .faces .changed{outline:2px solid var(--red);outline-offset:2px}
+/* Round sixteen (R132 (2)): a spent man's ring is paper; red is your own death's beat and the tell's alone. */
+.fp-hud .faces .changed{outline:2px solid var(--copy);outline-offset:2px}
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
+/* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
+.fp-hud .keys{position:absolute;inset:0}
+.fp-hud .keys svg{position:absolute;display:block;transform:translate(-50%,-50%)}
 .fp-hud .ammo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
-/* The feel lane, round one (strangers local-3, -4: "a tiny white dot at the centre and nothing else"): a ring with a black edge, the least mark seen on all nine grounds of docs/proof/feel/mark. */
-.fp-hud .cross{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-6px 0 0 -6px;border:2px solid var(--copy);border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000}
+.fp-hud .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.fp-hud .cross svg{display:block}
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
 .fp-hud .hold{position:absolute;left:50%;top:calc(50% + 30px);width:240px;height:10px;margin-left:-122px;background:rgba(0,0,0,.6);border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .hold i{display:block;height:100%;background:var(--copy)}
@@ -93,13 +101,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="door" hidden></div>
     <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
+    <div class="keys"></div>
     <div class="hold" hidden><i></i></div>
     <div class="choose" hidden></div>`
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     dying: q('.dying'), wake: q('.wake'), near: q('.near'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    corner: q('.corner'), door: q('.door'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -116,6 +125,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const opening = createOpeningHud(root)
   const marks = createMarks()
   const sockets = createSockets(BREACH_HUD.boardSeconds)
+  const sight = sightSvg()
   let chooseKey = ''
 
   return {
@@ -136,6 +146,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }
       show(el.cross, hud.crosshair)
       const px = root.clientHeight / NIGHT_PRINT.rows
+      // Round sixteen (SIGHT): four ticks round an open middle, paper in a dark rim, in print pixels.
+      const sightPx = Math.round(sight.size * px)
+      set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       const door = sockets.frame(hud.jobs, frameSeconds)
@@ -148,13 +161,28 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.faces, hud.detail.length > 0)
       set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
-      // Round fifteen (05): the brass row, in print pixels, up while armed; a dry trigger rings its empty places red.
-      const brass = brassRow(hud.rounds, hud.roundsMax, now.dry)
-      show(el.ammo, brass !== null || hud.flares > 0)
+      // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
+      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
+        const pic = keycapSvg(cap)
+        const w = root.clientWidth
+        const h = root.clientHeight
+        const edge = KEYCAP.edge * px
+        const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
+        let [x, y] = [w / 2, h - KEYCAP.above * px]
+        if (cap.at) {
+          const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
+          // Out of the frame (or behind): at the edge on its side.
+          x = f.ahead ? Math.min(w - halfW, Math.max(halfW, f.u * w)) : f.u >= 0.5 ? w - halfW : halfW
+          y = f.ahead ? Math.min(h - halfH, Math.max(halfH, f.v * h)) : h / 2
+        }
+        return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
+      }).join(''))
+      const { brass, flares } = ammoOf(hud, now.dry)
+      show(el.ammo, brass !== null || flares > 0)
       const bottom = `${Math.round(BRASS.bottom * px)}px`
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
-      set(el.flares, '<i></i>'.repeat(hud.flares))
+      set(el.flares, '<i></i>'.repeat(flares))
 
       show(el.hold, hud.hold !== null)
       // R123: a hold a member's step in front of you stops waits with its progress, dimmed, and goes on when it can.
@@ -258,6 +286,16 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
 }
 
 /** Degrees clockwise from straight ahead to the entity keyed `key` (0 ahead, 90 to the right), or null when it is not in the view. */
+/**
+ * The ammunition under the sight: round fifteen (05), the brass row in print pixels while armed (a dry trigger rings its
+ * empty places red) and the flares beside it. Round sixteen (the four strangers at a real frame rate: "the 24-round
+ * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is.
+ */
+export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof brassRow>; flares: number } {
+  if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null, flares: 0 }
+  return { brass: brassRow(hud.rounds, hud.roundsMax, dry), flares: hud.flares }
+}
+
 /**
  * The headline's tell: the bearing of the red edge, or null for none. The second stranger's night: two
  * minutes of red with nothing in a full turn taught nothing; it shows only while the hunting headline

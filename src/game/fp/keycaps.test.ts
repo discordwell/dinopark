@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+import type { CameraView } from '../../contract/view.ts'
+import { KEYCAP, SIGHT } from '../../core/data/look.ts'
+import { keycapSvg, onFrame } from './keycaps.ts'
+
+const camera = (yaw = 0, pitch = 0): CameraView => ({ at: { x: 0, y: 1.6, z: 0 }, yaw, pitch, fovDegrees: 52, walked: 0, hitSecondsAgo: null })
+
+describe('a keycap on what it works (05 section 6)', () => {
+  it('stands where its place falls in the frame', () => {
+    // Yaw 0 faces -z; +x is to the right.
+    expect(onFrame(camera(), { x: 0, y: 1.6, z: -10 }, 16 / 9)).toMatchObject({ u: 0.5, v: 0.5, ahead: true })
+    expect(onFrame(camera(), { x: 2, y: 1.6, z: -10 }, 16 / 9).u).toBeGreaterThan(0.5)
+    expect(onFrame(camera(), { x: 0, y: 3, z: -10 }, 16 / 9).v).toBeLessThan(0.5)
+    expect(onFrame(camera(), { x: 0, y: 1.6, z: 10 }, 16 / 9).ahead).toBe(false)
+    // Turned right a quarter, a place to the east is straight ahead; looking up, a level place sinks.
+    expect(onFrame(camera(-Math.PI / 2), { x: 10, y: 1.6, z: 0 }, 1).u).toBeCloseTo(0.5)
+    expect(onFrame(camera(0, 0.3), { x: 0, y: 1.6, z: -10 }, 1).v).toBeGreaterThan(0.5)
+  })
+  it('draws keys pressed together side by side, Shift wider, and no word', () => {
+    const one = keycapSvg({ keys: ['E'], at: null })
+    const two = keycapSvg({ keys: ['Shift', 'W'], at: null })
+    expect(one.width).toBe(KEYCAP.key + 2 * KEYCAP.rim)
+    expect(two.width).toBe(KEYCAP.shift + KEYCAP.gap + KEYCAP.key + 2 * KEYCAP.rim)
+    expect(two.svg).not.toMatch(/<text/)
+  })
+  // Round sixteen: the E keycap was lost on bright ground (its rim light, its plate let the ground through).
+  it('rims each key dark outside its light edge, so it holds on bright ground', () => {
+    const fills = [...keycapSvg({ keys: ['E'], at: null }).svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="([^"]+)"/g)]
+    expect(fills[0]![5]).toBe(SIGHT.rimInk)
+    expect(Number(fills[0]![3])).toBe(KEYCAP.key + 2 * KEYCAP.rim)
+    expect(Number(fills[0]![1])).toBe(-KEYCAP.rim)
+  })
+})
