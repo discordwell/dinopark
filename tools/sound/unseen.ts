@@ -11,6 +11,7 @@ import type { SoundCue } from '../../src/contract/view.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
 import { FODDER } from '../../src/core/data/animals.ts'
 import { EYES } from '../../src/core/data/look.ts'
+import { FEED } from '../../src/core/data/sound.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { litAt, sightMetres } from '../../src/core/breach/sight.ts'
@@ -90,13 +91,16 @@ function play(spec: string, profile: BreachProfile): Heard[] {
     for (const cue of breachView(act, events).sounds) {
       if (!ANIMAL(cue.sound)) continue
       const down = cue.sound === 'animal.die' ? events.find((e) => e.kind === 'actorDown') : undefined
-      record(down && down.kind === 'actorDown' ? `animal.die:${down.by ?? '?'}` : cue.sound, cue)
+      const roar = cue.sound === 'animal.roar' ? events.find((e) => e.kind === 'windup' || e.kind === 'strikeStart') : undefined
+      record(down && down.kind === 'actorDown' ? `animal.die:${down.by ?? '?'}` : roar ? `animal.roar:${roar.kind}` : cue.sound, cue)
     }
     // The scene's own: a pack beginning to feed (heard as long as it eats), a raptor crouching (its tell).
     const scene = sceneOf(act, null)
     if (scene.kind === 'night') {
-      const nowFeeding = new Set((scene.feeding ?? []).map((f) => f.key))
-      for (const f of scene.feeding ?? []) if (!feeding.has(f.key)) record('animal.feed', { sound: 'animal.feed', at: { x: f.at.x, y: 0, z: f.at.z }, volume: 1 })
+      // As the engine hears them (feeding.ts): the FEED.voices nearest eaters within FEED.metres.
+      const eaters = (scene.feeding ?? []).filter((f) => distance(f.at, b.player.at) <= FEED.metres).sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at)).slice(0, FEED.voices)
+      const nowFeeding = new Set(eaters.map((f) => f.key))
+      for (const f of eaters) if (!feeding.has(f.key)) record('animal.feed', { sound: 'animal.feed', at: { x: f.at.x, y: 0, z: f.at.z }, volume: 1 })
       feeding = nowFeeding
       const nowCrouched = new Set(scene.animals.filter((a) => a.crouching && a.key).map((a) => a.key!))
       for (const a of scene.animals) if (a.crouching && a.key && !crouched.has(a.key)) record('animal.tell', { sound: 'animal.hiss', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 2 })

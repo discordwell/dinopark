@@ -47,6 +47,9 @@ const cueRows: readonly Row[] = [
   { id: 'ui.place', sound: 'ui.place', cue: one('ui.place'), tells: 'Changed', event: "a pen's fence changed", deserves: 4 },
   // A thing built: each its own
   ...SPECIES.map((kind): Row => ({ id: `build.pen:${kind}`, sound: 'build.pen', cue: { sound: 'build.pen', at: v3(0, -6), volume: 1 }, kind, tells: `A pen built, and its ${kind} in it`, event: 'a pen placed', deserves: 3 })),
+  // Round six (R136): a broken pen mended, its animal back in it.
+  { id: 'build.mend:velociraptor', sound: 'build.mend', cue: { sound: 'build.mend', at: v3(0, -6), volume: 1 }, kind: 'velociraptor', tells: 'Mended, and its animal back', event: 'a pen leaves park.broken (a day\'s end, or mend now)', deserves: 3, seconds: 4 },
+  { id: 'build.mend:triceratops', sound: 'build.mend', cue: { sound: 'build.mend', at: v3(0, -6), volume: 1 }, kind: 'triceratops', tells: 'Mended, and its animal back', event: 'a pen leaves park.broken (a day\'s end, or mend now)', deserves: 3, seconds: 4 },
   { id: 'build.yard', sound: 'build.yard', cue: one('build.yard'), tells: 'Feed for the keepers', event: 'a keeper yard placed', deserves: 3 },
   { id: 'build.station', sound: 'build.station', cue: one('build.station'), tells: 'A post, switched on', event: 'a security station placed', deserves: 3 },
   { id: 'build.control', sound: 'build.control', cue: one('build.control'), tells: 'The consoles come on', event: 'the control room placed', deserves: 3 },

@@ -7,7 +7,7 @@ import { FEED, KINDS } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import { between, envelope, filter, gain, noise, osc, type Strike, strike, swell, tremolo } from './synth.ts'
-import type { AnimalKind } from './voices.ts'
+import { callOf, type AnimalKind } from './voices.ts'
 
 /** An animal eating, by the group it eats with (`key`: a pack eats as one), heard from its nearest animal. */
 export interface Eating {
@@ -38,8 +38,8 @@ function draw(rng: () => number, after: Act | null): Act {
   return choices[choices.length - 1]!
 }
 
-/** One act from `s.t`, at the pace and pitch of an animal of `size`; returns how long it takes. */
-function act(s: Strike, which: Act, size: number): number {
+/** One act from `s.t`, at the pace and pitch of an animal of `kind` (its `size`); returns how long it takes. */
+function act(s: Strike, which: Act, size: number, kind: AnimalKind): number {
   const slow = 0.7 + size * 0.6
   const low = 1.3 - size * 0.5
   const { ctx, rng } = s
@@ -120,11 +120,19 @@ function act(s: Strike, which: Act, size: number): number {
     }
     case 'pause':
       return between(rng, FEED.pause.seconds) * slow
+    // Round six: its own voice now and then, low, so the eating is heard as an animal's.
+    case 'voice': {
+      const g = gain(ctx, FEED.voice.level)
+      g.connect(s.out)
+      callOf({ ...s, out: g }, kind)
+      return FEED.voice.seconds * slow
+    }
   }
 }
 
 interface Voice {
   readonly sound: Held
+  readonly kind: AnimalKind
   readonly size: number
   next: number
   last: Act | null
@@ -159,7 +167,7 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
       for (const { e } of heard) {
         let v = voices.get(e.key)
         if (!v) {
-          v = { sound: held(ctx, into, reverb, law, FEED.level, now, FEED.inSeconds), size: KINDS[e.kind].size, next: now + rng() * 0.3, last: null }
+          v = { sound: held(ctx, into, reverb, law, FEED.level, now, FEED.inSeconds), kind: e.kind, size: KINDS[e.kind].size, next: now + rng() * 0.3, last: null }
           voices.set(e.key, v)
           const h = heldHeard(law, e.at, ear)
           started.push({ key: 'animal.feed', gain: h.gain, pan: h.pan })
@@ -167,7 +175,7 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
         v.sound.move(e.at, ear, now)
         while (v.next < until) {
           const which = draw(rng, v.last)
-          v.next += act({ ctx, out: v.sound.input, t: v.next, rng }, which, v.size)
+          v.next += act({ ctx, out: v.sound.input, t: v.next, rng }, which, v.size, v.kind)
           v.last = which
         }
       }
