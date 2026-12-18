@@ -947,10 +947,17 @@ export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to
 /**
  * R88: the man's route, as he would plan it from the roster before the night: of the stations with
  * someone on shift, the one reached soonest from the command center's door by way of the relay that
- * powers it (R74), then on to the strongpoint. Each leg's way is `routeLeg`'s.
+ * powers it (R74), then on to the strongpoint. Each leg's way is `routeLeg`'s. R122 (round ten): when the
+ * level has a lead relay, the route is that relay and the station it wakes, where the first rifle is
+ * (gameplay's `firstRifle` is that station): a straight line's nearest was another station on sprawling
+ * and exposed.
  */
 export function manRoute(level: BreachLevel): readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }[] {
   const apart = (a: SiteCell, b: SiteCell) => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+  const goal = { kind: 'goal' as const, cell: level.strongpoint }
+  const lead = level.relays.find((r) => r.kind === 'lead')
+  const rifle = lead && level.stations.filter((s) => !s.dark && s.poweredBy === lead.id).sort((a, b) => apart(lead.cell, a.cell) - apart(lead.cell, b.cell))[0]
+  if (lead && rifle) return [{ kind: 'relay', cell: lead.cell }, { kind: 'station', cell: rifle.cell }, goal]
   const legs = level.stations
     .filter((s) => !s.dark && s.waiting.length > 0)
     .map((s) => {
@@ -960,7 +967,7 @@ export function manRoute(level: BreachLevel): readonly { readonly kind: 'relay' 
       return { stops, length }
     })
     .sort((a, b) => a.length - b.length)
-  return [...(legs[0]?.stops ?? []), { kind: 'goal', cell: level.strongpoint }]
+  return [...(legs[0]?.stops ?? []), goal]
 }
 
 function captionOf(act: BreachAct, events: readonly BreachEvent[]): string | null {

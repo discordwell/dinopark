@@ -69,3 +69,9 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
 ## The errands' numbers, uncrowded
 
 - `11-errand-numbers-clear-of-the-rings.jpg`, compact and exposed, the map up 4 s at the door after two errands and a station (the same states as 04; before: 04's right column, where compact's 1 sat in the station's ring and exposed's 1, 2, 4 and 5 ran together). Each number now goes on the side of its blot (left, right, below, above, left first) that leaves it most room from the other blots, the rings and the numbers already written (`numberSpots` in mapFace.ts; test).
+
+## 4. R122, as far as main allows
+
+- `12-r122-one-guide-from-the-door-main-left-after-right.jpg`, exposed (top) and sprawling just outside the door, the map put away. Main draws the lead relay ahead at its ordinary size and a red chevron at the left edge pulling to another relay (the route's straight-line choice, errand 5 on exposed and 4 on sprawling): two guides from the first step. Now the man's route is the lead relay and the station it wakes (gameplay's `firstRifle` is that station: exposed (9,13), sprawling (6,14)), so the lead relay is the one large mark and nothing pulls elsewhere.
+- Once the lead relay is on, the lead (the larger mark and the edge chevron) is that station for as long as you are unarmed (`hud.roundsMax === 0`), not until you stood at it: a player who stood at it dark still needs it (`lead.test.ts`).
+- Not yet: a taken rack drawn empty from the door, and the rounds in hand after a partial rack, wait for gameplay's R121 (`racksTaken`, `stations[i].rounds`) on main.
