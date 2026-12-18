@@ -23,9 +23,9 @@ function shoulder(m: Cut, x: number, z: number, length: number, width: number, s
 
 export default define('ground.service-road', (press, variant) => {
   const m = new Cut(press)
-  if ([32,33,35,37,39,47,53].includes(variant)) {
+  if ([32, 33, 35, 37, 39, 47, 53].includes(variant)) {
     lane(m, variant & 15)
-    if(variant===53) crossing(m)
+    if (variant === 53) crossing(m)
     return instance(m.finish(false))
   }
   m.surface = tile.walk

@@ -4,6 +4,10 @@ if (query.has('shoot')) {
   const { expose } = await import('./photo.ts')
   window.backPrint = expose(query.get('shoot') as View)
 } else {
+  const photos = import.meta.glob<string>('../../../docs/art/looks/brochure/back/*.jpg', {
+    eager: true,
+    import: 'default',
+  })
   document.body.innerHTML =
     '<header><strong>CALDERA • Front and back</strong><button aria-label="Previous">←</button><select aria-label="Photograph"></select><button aria-label="Next">→</button><button>First</button><button>Final</button><button>Pair</button></header><main></main>'
   const list = document.querySelector('select')!
@@ -19,7 +23,7 @@ if (query.has('shoot')) {
       if (pass !== 2 && pass !== i) continue
       const img = new Image()
       img.alt = list.selectedOptions[0]!.text + ' • ' + tag
-      img.src = '/docs/art/looks/brochure/back/' + list.value + '-' + tag + '.jpg'
+      img.src = photos['../../../docs/art/looks/brochure/back/' + list.value + '-' + tag + '.jpg']!
       main.append(img)
     }
     buttons.slice(2).forEach((b, i) => b.setAttribute('aria-pressed', String(i === pass)))
@@ -35,8 +39,10 @@ if (query.has('shoot')) {
   document.onkeydown = (e) => {
     if (e.target === list) return
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') show(e.key === 'ArrowLeft' ? -1 : 1)
-    if (e.key === 'b') {
-      pass = pass === 1 ? 0 : 1
+    if (e.key === ' ') e.preventDefault()
+    const key = e.key.toLowerCase()
+    if (key === 'b' || key === 'a' || key === ' ') {
+      pass = key === ' ' ? 2 : key === 'a' || pass === 0 ? 1 : 0
       show()
     }
   }

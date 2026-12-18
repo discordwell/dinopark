@@ -42,6 +42,12 @@ const roads = lanePieces(laneCentres, [...pens.map(p => p.back), ...yards.map(y 
 * These variants replace the pale road for keeper traffic. Leave 0–16 for legacy approaches and courts. `serviceApproaches` passes the new lanes through unchanged. Keep them for ridge cuts in `landForms`. Never stretch them into legacy breach strips. Use Y .03 for lanes and .04 for paths by day, 0 and .01 at night. At a shared straight the helper selects 53. The pale walk covers the brown surface and carries two rows of clay prints. Keep its own mask and clearance. Only guest lamps light a crossing. A path in an adjacent cell has no power to open a branch.
 * `fence.service` 0 faces the walk on the lane arms leaving a crossing. Its breach form leaves the middle 1.70 m clear. Variant 1 divides adjacent ways and 2 follows straight stretches. Keep their returned 24 m lengths as three 8 m spans. Use the 240 m plan patches with `fence.service` instanced by variant and `batchPack` for the yard keepers. Include the shared stencil for both. The [proof renderer](../../../src/lookspage/back/photo.ts) supplies the extra layer while the game awaits integration. On foot keep the usual shorter patches. Use the stock [R102](#night-light-r102) eye, fog and print. Track tile 74 keeps adjoining dirt strips together under vertex snap and takes a weaker return than the painted kerb. No new lamp, mark, sheet or spill.
 
+**Certified armoury.** The Act certifies a station in place. Add **24** to its existing `station.security` variant. Use **36** on the plan, in previews, on the console and on paper. On foot use **24–47** for the ordinary duty variants 0–23, including pickup and separate person and rifle states. Keep `staffed`, `empty`, `unpowered`, the hand lamp's 5 s cycle, power feed, doorway, roster and room offsets. Keep `station.ammo` as the locker. Certification changes the roof and fascia so the two buildings read differently at a distance. The game still owns the certificate, the heavy stock and the map ring.
+
+Keep the one-cell pad and face +Z down the approach. Supply the still station to `dayPlanner` by day. On foot place `servicePad(station)` once under the moving station. For a lane connection use the adjoining centre and an inward bit towards the pad, with the gate at the shared edge midpoint. For a south approach that means local (0,24), N 1 and (0,12) from the **cell centre**, independent of the jeep offset. The [paired stations](brochure/back/armoury-final.jpg) show the join.
+
+The [matched survey](brochure/back/review.md) moves from 278 calls and 314,289 triangles with the old paving to 301 calls and 333,732 triangles with the six back gates, tracks, rails and two working yards. Both frames use the widest day camera, the same visitors and the same stencil pass.
+
 ### The daytime siren
 
 [Review and pairs](brochure/day-loose/review.md) · [Plan caller](../../../src/lookspage/day-loose/photo.ts) · [Dispatch](../../../src/assets/looks/brochure/day-loose.ts) · [Walkers](../../../src/assets/looks/brochure/scatter.ts) · [Checks](../../../src/assets/looks/brochure/day-loose.test.ts)
@@ -843,6 +849,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `relay.box` | 336 | 270 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
 | `station.security` | 1234 | 855 | 1/1 | 24 |
+| `station.security` certified | 1132 | 963 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
 | `tunnel.keeper` | 726 | 696 | 1/1 | 12 |
 | `tunnel.keeper.hatch` | 1096 | 1096 | 3/3 | 18 |

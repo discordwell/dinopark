@@ -141,7 +141,23 @@ export function layout(view: View) {
   const walk = (i: number, j: number, a: number, b: number, dress = false) => line(paths, i, j, a, b, dress)
   const track = (i: number, j: number, a: number, b: number) => line(lanes, i, j, a, b)
   const turn = ['north', 'east', 'south', 'west'].indexOf(view.replace('open-', ''))
-  if (turn >= 0 || view === 'front' || view === 'back') {
+  if (view.includes('armoury') || view === 'night-locked') {
+    h = view === 'armoury-map' ? 80 : 23
+    target = { x: 344, z: 224 }
+    for (const i of [13, 15]) {
+      reserve(i, 9)
+      const p = at(i, 9)
+      const variant = (day ? 12 : 3) + (i === 15 ? 24 : 0)
+      put('station.security', p, {
+        variant,
+        clip: day ? null : view === 'night-locked' ? 'unpowered' : 'staffed',
+        scale: day ? (24 * 0.86 * 0.8) / 6.85 : 1,
+      })
+      if (!day) put('ground.service-road', p, { variant: 16 }, 0.014)
+      backs.push({ gate: { x: p.x, z: p.z + 12 }, cell: at(i, 10), bit: 1 })
+    }
+    track(11, 10, 17, 10)
+  } else if (turn >= 0 || view === 'front' || view === 'back') {
     const t = turn < 0 ? (view === 'front' ? 2 : 0) : (turn as Turn)
     h = turn < 0 ? 14 : view.startsWith('open-') ? halfHeight(PLAN_LOOK.firstFrame.step) : 80
     const { front, back } = pen('dilophosaurus', 1, 13, 8, t as Turn)

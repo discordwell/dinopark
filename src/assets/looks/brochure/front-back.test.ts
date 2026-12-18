@@ -108,6 +108,9 @@ for (const look of ['builder', 'breach'] as const) {
     const beside = lanePieces(cells, [], [neighbours[1]!], look)
     expect(beside.filter((e) => e.variant === 1)).toHaveLength(1)
     expect(beside).toContainEqual(lanePiece(centre, 5, look))
+    const port = yardPieces(neighbours[0]!, 2, look).back
+    const withGate = lanePieces(cells.slice(1), [port], [neighbours[1]!], look)
+    expect(withGate.find((e) => e.variant === 1)!.key).not.toBe(beside.find((e) => e.variant === 1)!.key)
   })
   it(look + ' meets all four yard turns and a shared gate cell', () => {
     for (const turn of turns) {
@@ -177,3 +180,43 @@ for (const look of ['builder', 'breach'] as const) {
     }
   })
 }
+
+it('certifies the existing station without changing the footprint, doorway, roster or fixture cycle', () => {
+  const name = 'station.security'
+  const spec = assetSpec(name)
+  for (const look of ['builder', 'breach'] as const) {
+    let max = 0
+    for (const v of look === 'builder' ? [12] : Array.from({ length: 24 }, (_, i) => i)) {
+      const plain = getAsset(name, spec.size, v, look),
+        a = getAsset(name, spec.size, v + 24, look)
+      expect(a.clips).toEqual(spec.clips)
+      const ray = new Raycaster(new Vector3(-1.87, 1.65, 5), new Vector3(0, 0, -1), 0, 5)
+      for (const clip of a.clips) {
+        expect(a.clipLength(clip)).toBe(plain.clipLength(clip))
+        for (const t of [1.21, 0.4]) {
+          a.setPose(clip, t)
+          plain.setPose(clip, t)
+          expect(worldLights(a.root)).toEqual(worldLights(plain.root))
+        }
+        const b = new Box3().setFromObject(a.root, true)
+        expect(Math.max(Math.abs(b.min.x), b.max.x)).toBeLessThanOrEqual(spec.size[0] / 2 + 0.001)
+        expect(Math.max(Math.abs(b.min.z), b.max.z)).toBeLessThanOrEqual(spec.size[2] / 2 + 0.001)
+        expect(b.max.y).toBeLessThanOrEqual(spec.size[1] + 0.001)
+        if (look === 'breach') {
+          let hits = 0
+          a.root.traverseVisible((o) => {
+            if (o instanceof Mesh) hits += ray.intersectObject(o, false).length
+          })
+          expect(hits > 0).toBe(clip === 'unpowered')
+        }
+        const c = cost(a.root)
+        expect(c.calls).toBe(1)
+        max = Math.max(max, c.triangles)
+      }
+      a.dispose()
+      plain.dispose()
+    }
+    if (process.env.LOOK_COSTS) console.log(look, 'certified station', max)
+    expect(max).toBeLessThanOrEqual(look === 'builder' ? 1400 : 1200)
+  }
+})

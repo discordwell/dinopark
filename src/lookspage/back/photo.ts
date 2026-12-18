@@ -100,6 +100,8 @@ export function expose(view: View) {
 // World coordinates in exactly the park surveyed above. No light tuples
 // belong to the works. The downward return follows the eye in the stock.
 const eyes: Partial<Record<View, [number, number, number, number, number]>> = {
+  'night-armoury': [374, 237, 372, 2.32, 228],
+  'night-locked': [371, 235, 372, 2.12, 228],
   'night-lane': [393, 257, 395, 0.3, 235],
   'night-cross': [397, 228, 398, 1.05, 234],
   'night-gate': [229, 366, 228, 2.3, 360],

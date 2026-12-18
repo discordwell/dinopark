@@ -21,6 +21,10 @@ export const views = {
   'night-open': 'Through the lifting gate',
   'night-yard': 'The larder',
   'night-dock': 'From the yard',
+  armoury: 'Station and certified armoury',
+  'armoury-map': 'Certification at a distance',
+  'night-armoury': 'The certified station',
+  'night-locked': 'Armoury without power',
   control: 'Control • old service roads',
 }
 export type View = keyof typeof views

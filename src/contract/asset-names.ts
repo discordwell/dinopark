@@ -115,6 +115,7 @@ export const ASSETS = [
   // The parts table: security, keeper tunnels and buildings.
   // Staffed breach variants add to member 0–5. +0 both, +6 after pickup,
   // +12 sentry only, +18 rifle only. The other clips ignore this offset.
+  // Certified armoury adds 24 to the same station variant in either look.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },

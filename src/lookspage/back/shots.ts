@@ -73,6 +73,12 @@ try {
       )
         throw Error('Invalid pair ' + v)
     }
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.keyboard.press('b')
+    await page.waitForSelector('img[alt$="first"]:only-child')
+    await page.keyboard.press('a')
+    await page.waitForSelector('img[alt$="final"]:only-child')
+    if ((await page.locator('select').inputValue()) !== 'park') throw Error('Navigation failed')
   }
 } finally {
   await browser.close()

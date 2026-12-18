@@ -128,8 +128,11 @@ export function lanePieces(
         mask |= 1 << i
         if (walk && !paths.has(next)) pieces.push(piece('fence.service', id, offset(p, i, 5.2), (i + 2) % 4))
       } else if (!walk && paths.has(next) && !(mask & (1 << i))) {
+        // The repeated scenery cache compares keys alone. Moving the rail
+        // to clear a new hopper must invalidate it even on the same edge.
+        const distance = ports.has(k) ? 10.6 : 6
         pieces.push({
-          ...piece('fence.service', id, offset(p, i, ports.has(k) ? 10.6 : 6), i),
+          ...piece('fence.service', id + ':side:' + distance, offset(p, i, distance), i),
           variant: 1,
           length: 24,
         })
