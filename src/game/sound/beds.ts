@@ -23,10 +23,10 @@ export interface Bed {
 }
 
 /** A bed's own level, stopped hard or faded, with the endless sources it must stop. */
-function bedBus(ctx: BaseAudioContext, out: AudioNode, at: number) {
+function bedBus(ctx: BaseAudioContext, out: AudioNode, at: number, rise = MIX.bedRise / 3) {
   const level = gain(ctx, 0)
   level.connect(out)
-  level.gain.setTargetAtTime(1, at, MIX.bedRise / 3)
+  level.gain.setTargetAtTime(1, at, rise)
   const sources: AudioScheduledSourceNode[] = []
   return {
     level,
@@ -501,9 +501,9 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
 }
 
 export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => number, at: number): Bed {
-  const bus = bedBus(ctx, out, at)
-  const s: Strike = { ctx, out: bus.level, t: at, rng }
   const R = NIGHT_BED.room
+  const bus = bedBus(ctx, out, at, R.riseSeconds)
+  const s: Strike = { ctx, out: bus.level, t: at, rng }
   const hum = gain(ctx, R.hum)
   hum.connect(bus.level)
   for (const [k, type] of [[1, 'sine'], [2, 'triangle'], [3, 'sine']] as const) {
@@ -514,7 +514,7 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
   const air = noise(s, at, 1e6)
   bus.sources.push(air)
   air.connect(filter(ctx, 'lowpass', R.airHz)).connect(gain(ctx, R.air)).connect(bus.level)
-  let nextSpark = at + 0.3
+  let nextSpark = at + R.quietSeconds
   return {
     update(scene, _now, until) {
       if (scene.kind !== 'room') return

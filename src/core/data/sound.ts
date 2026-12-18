@@ -508,7 +508,11 @@ export const NIGHT_BED = {
   /** Far calls that place the animals: one every this many seconds from an animal at least `minMetres` away. */
   calls: { everySeconds: [14, 34], minMetres: 35, volume: 0.9 },
   /** The dome and the tunnel after the claw: the room's hum, its dying screens. */
-  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3, sparkHz: 3000 },
+  /**
+   * Round five: the night's first moment is the day cut off and a room's hush: the room comes up slowly
+   * (`riseSeconds`, a time constant) and its first spark only after `quietSeconds`.
+   */
+  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3, sparkHz: 3000, quietSeconds: 1.1, riseSeconds: 0.9 },
 } as const
 
 /**
@@ -732,7 +736,7 @@ export const DAY_VOICES = {
 
 /**
  * Round five: the builder's park as the day's bed hears it (src/game/sound/dayScene.ts). Guests a day are
- * heard as `perWalker` a walker on the walk; between days the park murmurs at `buildShare` of its day; a
+ * heard as `perWalker` a walker on the walk; between days the park is open and murmurs at `buildShare` of a day's full crowd; a
  * day's guests arrive over its first `arriveShare`. The tune's layers by the round and the pens. The
  * view is read from the screen every `viewSeconds`, on a lattice of every `viewStride` cell. The river is
  * heard from its `waterPoints` cells nearest the view. The morning after begins quiet: the bed rises over
@@ -740,7 +744,7 @@ export const DAY_VOICES = {
  */
 export const FB_SOUND = {
   perWalker: 10,
-  buildShare: 0.3,
+  buildShare: 0.6,
   arriveShare: 0.35,
   growth: { base: 0.1, perRound: 0.12, perPen: 0.025 },
   viewSeconds: 0.25,

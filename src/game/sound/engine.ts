@@ -165,10 +165,13 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   world.connect(master)
   // One reverb input, switched to the space you are in.
   const reverb = gain(ctx, 1)
+  /** Each space's tail coming back, so the cut can stop the day's tail with the day (round five). */
+  const returns = {} as Record<keyof typeof SPACES, GainNode>
   const sends = Object.fromEntries(
     (Object.keys(SPACES) as (keyof typeof SPACES)[]).map((name) => {
       const send = gain(ctx, 0)
-      reverb.connect(send).connect(new ConvolverNode(ctx, { buffer: impulse(ctx, SPACES[name], rng), disableNormalization: true })).connect(gain(ctx, SPACES[name].gain)).connect(world)
+      returns[name] = gain(ctx, SPACES[name].gain)
+      reverb.connect(send).connect(new ConvolverNode(ctx, { buffer: impulse(ctx, SPACES[name], rng), disableNormalization: true })).connect(returns[name]).connect(world)
       return [name, send]
     }),
   ) as Record<keyof typeof SPACES, GainNode>
@@ -295,6 +298,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     tune = null
     day = null
     if (mode === 'day') {
+      // The park's own echo goes with it: a cut, not a tail.
+      returns.day.gain.cancelScheduledValues(now)
+      returns.day.gain.setValueAtTime(returns.day.gain.value, now)
+      returns.day.gain.linearRampToValueAtTime(0, now + MIX.declick)
       dayCues.gain.cancelScheduledValues(now)
       dayCues.gain.setValueAtTime(dayCues.gain.value, now)
       dayCues.gain.linearRampToValueAtTime(0, now + MIX.declick)
@@ -332,6 +339,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             day = createDayBed(ctx, buses.day, hearing, rng, now)
             tune = createTune(ctx, buses.tune, rng, now + 0.2)
             space('day', now)
+            returns.day.gain.cancelScheduledValues(now)
+            returns.day.gain.setValueAtTime(SPACES.day.gain, now)
             mode = 'day'
             // Round five: the morning after begins quiet and the park comes up round you.
             buses.day.gain.cancelScheduledValues(now)
