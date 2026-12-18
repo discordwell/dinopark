@@ -1449,8 +1449,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(errands.length > 0 ? { jobs: jobsOf(act) } : {}),
   }
 
+  // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
+  // camera shakes for a hit you take, never for one a man takes for you.
   return {
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: hitSecondsAgo(b) },
+    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null },
     entities,
     lamps,
     lighting: 'breachNight',

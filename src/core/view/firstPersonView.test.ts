@@ -222,11 +222,14 @@ describe('the breach world', () => {
     expect(keyed(v, 'actor:1')?.asset).toBe('animal.compy')
   })
 
-  test('r84: the member who takes a lethal hit appears ahead of you and the camera shakes', () => {
+  // Round sixteen (R132 (2): "a man's death is never taken for your own"; strangers local-1 to -4 took each man's fall for
+  // their own): the camera shook for every hit, a man's included, the one shake a player ever felt saying "I was hit".
+  test('r84: the member who takes a lethal hit appears ahead of you; the camera shakes only for a hit you take', () => {
     const tick = tickOf(90)
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const v = breachView(withBreach({ tick, hits: [hit] }), [])
-    expect(v.camera.hitSecondsAgo).toBeCloseTo(0.5)
+    expect(v.camera.hitSecondsAgo).toBeNull()
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, takenBy: 'player' as const }] }), []).camera.hitSecondsAgo).toBeCloseTo(0.5)
     expect(keyed(v, 'member:0')).toMatchObject({ asset: 'person.detail', clip: 'death' })
     // art/night-life: one who dies for you steps in 3.5 m in front of you, facing you, and the view names the leaper they took.
     const p = act.breach.player

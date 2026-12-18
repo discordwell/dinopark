@@ -43,7 +43,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .faces i svg{display:block;width:100%;height:100%}
 /* Round fifteen (05): a man spent is a face gone dark. */
 .fp-hud .faces .dead,.fp-hud .faces .culled{filter:brightness(${BREACH_HUD.faceDark})}
-.fp-hud .faces .changed{outline:2px solid var(--red);outline-offset:2px}
+/* Round sixteen (R132 (2)): a spent man's ring is paper; red is your own death's beat and the tell's alone. */
+.fp-hud .faces .changed{outline:2px solid var(--copy);outline-offset:2px}
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
