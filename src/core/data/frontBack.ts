@@ -277,6 +277,14 @@ export const ADVISOR = {
    */
   countsMending: true,
   /**
+   * Core rule 31: where scenes are in force and the park is short of the demand, the advisor names the
+   * animal that makes a scene a species short (its need carries the scene) before the best-drawing
+   * animal, so the headline's letter, which asks for a scene, and the advisor agree. [measured]
+   */
+  namesScene: true,
+  /** How many species short of a scene a spot may be for the advisor to name an animal toward it (1: only one that makes it). [measured] */
+  sceneShort: 1,
+  /**
    * When nothing on offer fits anywhere, name the pen to sell whose freed ground takes the animal for
    * more guests (round three, step 5; measured in core-account.md). Off: the advisor only says there
    * is no room. [measured]

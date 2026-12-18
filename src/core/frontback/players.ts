@@ -9,9 +9,9 @@
  * two laying fields narrows the cells worth asking about.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
+import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, groundTakes, lifted, stakeFault, type Action, type PlaceableBuilding } from './actions.ts'
-import { mendedReading, preview, reading } from './hand.ts'
+import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
 import {
   H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
@@ -19,7 +19,7 @@ import {
 import { STAR_ROUND, breachesOf, keeperSteps, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround } from './iceAge.ts'
-import type { SectionId } from '../data/frontBack.ts'
+import type { SectionId, Tag } from '../data/frontBack.ts'
 
 export type PlayerName = 'follower' | 'optimiser' | 'careful'
 export const PLAYERS: readonly PlayerName[] = ['follower', 'optimiser', 'careful']
@@ -38,7 +38,11 @@ export const newMemo = (): Memo => ({ tried: new Set(), next: null })
 export type Need =
   | { readonly kind: 'section'; readonly section: SectionId }
   | { readonly kind: 'bowl'; readonly pen: number }
-  | { readonly kind: 'animal'; readonly species: SpeciesId }
+  /**
+   * `scene`: the scene the animal would make where the click puts it, when one is a species short
+   * (core rule 31: the headline's letter asks for a scene, so the advisor names one).
+   */
+  | { readonly kind: 'animal'; readonly species: SpeciesId; readonly scene?: SceneProgress }
   /** Nothing on offer fits anywhere; `sell` is the pen whose ground, freed, takes `species` for more guests (ADVISOR.namesSale), or null. */
   | { readonly kind: 'no-room'; readonly species: SpeciesId; readonly sell: number | null }
   /** It fits, but no spot is within the cash yet: wait for the takings. */
@@ -217,6 +221,9 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
   // R128 (3): no new animal while a pen mends by itself; what the park still needs shows once it has.
   const mending = ADVISOR.countsMending && reading(park).pens.some((p) => p.broken && p.seen && p.kept)
   if (r.counted < ROUNDS[park.round]!.guests && !mending) {
+    // A scene a species short, where scenes are in force (ADVISOR.namesScene).
+    const scene = ADVISOR.namesScene ? sceneClick(park) : null
+    if (scene) return scene
     // The best-drawing animal the park has fewest of, at the cheapest spot the cash can pay for.
     const ranked = unlockedSpecies(park).sort((a, b) => count(park, a) - count(park, b) || FB_SPECIES[b].crowd - FB_SPECIES[a].crowd)
     for (const species of ranked) {
@@ -245,6 +252,40 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
 }
 
 const count = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
+
+/**
+ * Core rule 31: the animal that brings a scene nearer where scenes are in force: first one that makes a
+ * scene a species short (the hand's gold lines would read 3 of 3), then, up to ADVISOR.sceneShort
+ * species short, one that adds a species to a spot that has one (2 of 3), at the cheapest such spot
+ * the cash can pay for. Null when scenes are not in force or no spot is that near a scene.
+ */
+function sceneClick(park: FbPark): Omit<Advice, 'project'> | null {
+  if (park.round < STAR_ROUND.scenes) return null
+  for (let short = 1; short <= ADVISOR.sceneShort; short++) {
+    const want = SCENE_SPECIES - short + 1
+    let top: { a: Action; species: SpeciesId; scene: SceneProgress; priceM: number } | null = null
+    for (const species of unlockedSpecies(park)) {
+      if (FB_SPECIES[species].priceM > park.cashM) continue
+      const adds = (a: Action, t: Tag): boolean => {
+        if (a.type !== 'pen') return false
+        const spot = spotOf(species, a.corner, a.turn)
+        return sceneCount(park, spot, t) === want - 1 && sceneCount(park, spot, t, species) === want
+      }
+      const spots = penOptions(park, [species], (s) => letterFence(park, s), 400, true).filter((a) => FB_SPECIES[species].tags.some((t) => adds(a, t)))
+      for (const a of spots.slice(0, 6)) {
+        const p = preview(park, a)
+        if (!p.ok || p.priceM > park.cashM + 1e-9 || (top && p.priceM >= top.priceM)) continue
+        const made = p.scenes.find((sc) => sc.have >= want && adds(a, sc.tag))
+        if (!made) continue
+        // A scene made must stand in the reading (its species seen, near each other), not only near the spot.
+        if (short === 1 && !p.reading.pens.find((r) => r.pen.id === park.nextId)?.scenes.includes(made.tag)) continue
+        top = { a, species, scene: made, priceM: p.priceM }
+      }
+    }
+    if (top) return { need: { kind: 'animal', species: top.species, scene: top.scene }, click: top.a }
+  }
+  return null
+}
 
 /**
  * The advisor's named sale (round three, step 5): when nothing on offer fits anywhere, the pen whose
