@@ -5,7 +5,7 @@ import { driveBuild, isFlat, root } from '../../../tools/drive.ts'
 import { views } from './views.ts'
 
 const args = process.argv.slice(2)
-const wanted = args.filter(a => !a.startsWith('--'))
+const wanted = args.filter((a) => !a.startsWith('--'))
 const side = args.includes('--control') ? 'before' : 'after'
 const out = join(root, args.includes('--publish') ? 'docs/art/looks/brochure/exhibits' : 'shots/exhibits')
 await mkdir(out, { recursive: true })
