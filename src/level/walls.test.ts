@@ -19,6 +19,7 @@ import { insideOf } from '../core/breach/player.ts'
 import { buildingCells } from '../core/park/footprint.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 import { generateBreachLevel } from './generate.ts'
+import { relayBoxGap } from './pads.ts'
 import { buildingDoor, buildingDoors, gateInside, levelColliders, levelNav } from './geometry.ts'
 import type { BreachLevel } from '../contract/level.ts'
 
@@ -140,11 +141,33 @@ describe('walls where the building is drawn', () => {
 describe('what stands at a viewing point is solid where it is drawn (look, 2026-12-18 01:06Z)', () => {
   const thrill = generateBreachLevel(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(1))
 
-  test('walking into a relay\'s case stops you at its face, not inside it', () => {
+  /**
+   * Look's ask of 2026-12-18 14:27Z (stranger H, "a relay that only answers from one face"): the case was
+   * a 0.7 m circle where a 1.4 by 0.9 m box and two fork cabinets are drawn, so a walk not dead on the
+   * middle slid round it and on out of reach (16 of 60 approaches). Square to each face, at five aims
+   * across it, W held 3 and 4 s at a walk: stopped at the face, outside what is drawn, the hold in reach.
+   */
+  test('walking square into a relay\'s case from any side stops you at its face, in reach', () => {
+    const { minX, maxX, minZ, maxZ } = LEVEL_WORLD.relayCase
+    const midZ = (minZ + maxZ) / 2
+    const across = (half: number): number[] => [-0.9, -0.45, 0, 0.45, 0.9].map((k) => k * half)
+    // In the relay's frame: where the walk starts, 6 m out, and the way it goes.
+    const faces = [
+      ...across((maxX - minX) / 2).flatMap((x) => [{ from: [x, maxZ + 6], dir: [0, -1] }, { from: [x, minZ - 6], dir: [0, 1] }]),
+      ...across((maxZ - minZ) / 2).flatMap((z) => [{ from: [maxX + 6, midZ + z], dir: [-1, 0] }, { from: [minX - 6, midZ + z], dir: [1, 0] }]),
+    ]
     for (const relay of thrill.relays) {
-      const from = { x: relay.box.x + 6, z: relay.box.z }
-      const end = walk(thrill, from, relay.box, 6)
-      expect(distance(end, relay.box), `relay ${relay.id}`).toBeGreaterThanOrEqual(LEVEL_WORLD.relayCaseRadius + r - 1e-6)
+      const f = relay.facing ?? 0
+      const world = (x: number, z: number): Vec2 => ({ x: x * Math.cos(f) + z * Math.sin(f), z: -x * Math.sin(f) + z * Math.cos(f) })
+      for (const { from, dir } of faces) for (const seconds of [3, 4]) {
+        const start = world(from[0] as number, from[1] as number)
+        let at = { x: relay.box.x + start.x, z: relay.box.z + start.z }
+        const step = world((dir[0] as number) * PLAYER.walk / 30, (dir[1] as number) * PLAYER.walk / 30)
+        for (let t = 0; t < seconds * 30; t++) at = moveCircle(levelColliders(thrill), at, step, r).position
+        const where = `relay ${relay.id} from (${from.join(', ')}) for ${seconds} s`
+        expect(relayBoxGap(relay, at), where).toBeGreaterThan(r - 1e-6)
+        expect(relayBoxGap(relay, at), where).toBeLessThanOrEqual(PLAYER.relayReachMetres)
+      }
     }
   })
 

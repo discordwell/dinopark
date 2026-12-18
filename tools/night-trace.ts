@@ -10,7 +10,7 @@
 // decide where they walk; the counts read the rules' state as the strangers could not.
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
-import { BAND_MEASURE, type BreachProfile } from '../src/core/data/bot.ts'
+import { BAND_MEASURE, SCREEN_PROFILES, type BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { advanceGame } from '../src/core/game.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
@@ -228,7 +228,7 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
         const nearest = alive.map((a) => ({ a, d: distance(a.at, me) })).sort((x, y) => x.d - y.d)[0]
         const seen = alive.filter((a) => distance(a.at, me) <= 34 && lineOfSight(colliders, me, a.at)).length
         const target = mind.eye.target
-        const aim = profile === 'screen' ? ` aims ${target ? `${target.kind} ${cellName(act, target.at)} ${fmt(distance(me, target.at))} m` : 'none'}` : ''
+        const aim = SCREEN_PROFILES.includes(profile) ? ` aims ${target ? `${target.kind} ${cellName(act, target.at)} ${fmt(distance(me, target.at))} m` : 'none'}` : ''
         const what = nearest ? `${fmt(nearest.d)} m ${nearest.a.kind} ${nearest.a.mode} ${nb.attention[nearest.a.id]?.state ?? '?'}` : 'none'
         const refuge = nb.player.inside !== null ? (refugeDark(level, nb.relaysOn, nb.player.inside) ? ' in dark refuge' : ' in station') : ''
         lines.push(`  ${fmt(seconds(tick)).padStart(5)} s ${cellName(act, me).padEnd(8)} relays ${nb.relaysOn.filter(Boolean).length}/${nb.relaysOn.length} ${nb.armed ? `rifle ${nb.rounds}` : 'unarmed'} deaths ${nb.reloads}${refuge}${nb.holding ? ' HOLDING' : ''} | nearest ${what} | in sight ${seen}${aim}`)

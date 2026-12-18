@@ -80,6 +80,8 @@ export const BREACH_PROFILES = {
     gawkSeconds: 0,
     /** R54, R62, R87: deaths before it opens fire from range on the packs feeding at a relay (where no hold goes unseen) rather than walk in among them. */
     openFireAfterDeaths: 0,
+    /** Round eleven (R129 (5), stranger H ran because the opening taught Shift and W): it sprints wherever it walks, as a frightened person does. */
+    sprintsEverywhere: false,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -96,6 +98,7 @@ export const BREACH_PROFILES = {
     sneaksAfterDeaths: 1,
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
+    sprintsEverywhere: false,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -119,8 +122,33 @@ export const BREACH_PROFILES = {
     sneaksAfterDeaths: 1,
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
+    sprintsEverywhere: false,
+  },
+  /**
+   * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
+   * reads only the screen as `screen` does, and sprints wherever it walks (the opening taught Shift and W).
+   */
+  frightened: {
+    reactionSeconds: 1.2,
+    waypointPauseSeconds: 0,
+    fightPauseSeconds: 5,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: false,
+    offWalkCost: 2.5,
+    learnPerDeath: 0.34,
+    drySeconds: 1,
+    retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
+    sprintsEverywhere: true,
   },
 } as const
+
+/** The profiles that read only what the screen shows (screenEye.ts). */
+export const SCREEN_PROFILES: readonly BreachProfile[] = ['screen', 'frightened']
 
 /**
  * The screen-only player's eye (BREACH_PROFILES.screen), judgments about a person, not rules. A dead

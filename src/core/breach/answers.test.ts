@@ -40,11 +40,34 @@ describe('R95(d): nothing answers use with nothing', () => {
     expect(answers(press(waiting, doorstep, -Math.PI / 2).events)).toEqual([{ kind: 'stationDead', station, relay: relayId(0) }])
   })
 
-  test('a station dark from the start: a dead click with no relay; inside it too', () => {
+  /**
+   * Round eleven (stranger H, sprawling: "E did nothing" at four dead stations): a station dark from the
+   * start waits for no relay, so its answer named none and the lead had nowhere to turn (R126 (b)). It
+   * names the relay that wakes the nearest station still waiting for power, else the first job not on.
+   */
+  test('a station dark from the start: a dead click naming a relay to throw; inside it too; none once every job is on', () => {
     const dark: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], dark: true })) }
-    expect(answers(press(dark, doorstep, -Math.PI / 2).events)).toEqual([{ kind: 'stationDead', station, relay: null }])
+    expect(answers(press(dark, doorstep, -Math.PI / 2).events)).toEqual([{ kind: 'stationDead', station, relay: relayId(0) }])
     const inside = press(dark, corridorPoint(10, 10), 0, { player: { ...corridorBreachState(dark).player, at: corridorPoint(10, 10), inside: station } })
-    expect(answers(inside.events)).toEqual([{ kind: 'stationDead', station, relay: null }])
+    expect(answers(inside.events)).toEqual([{ kind: 'stationDead', station, relay: relayId(0) }])
+    expect(answers(press(dark, doorstep, -Math.PI / 2, { relaysOn: dark.relays.map(() => true) }).events)).toEqual([{ kind: 'stationDead', station, relay: null }])
+  })
+
+  test('a station dark from the start beside one waiting for power: the relay that wakes that one, the first rifle\'s while unarmed', () => {
+    const other = cell(10, 14)
+    const two: BreachLevel = {
+      ...lit,
+      relays: [...lit.relays, { ...relay, id: relayId(1) }],
+      doorRelays: [relayId(0), relayId(1)],
+      firstRifle: cell(10, 18),
+      stations: [
+        ...lit.stations.map((s) => ({ ...s, waiting: [], dark: true })),
+        { cell: other, waiting: [], dark: false, poweredBy: relayId(0), rounds: 10 },
+        { cell: cell(10, 18), waiting: [], dark: false, poweredBy: relayId(1), rounds: 10 },
+      ],
+    }
+    expect(answers(press(two, doorstep, -Math.PI / 2, { armed: false }).events)).toEqual([{ kind: 'stationDead', station, relay: relayId(1) }])
+    expect(answers(press(two, doorstep, -Math.PI / 2, { armed: true }).events)).toEqual([{ kind: 'stationDead', station, relay: relayId(0) }])
   })
 
   test('a relay already on: its breaker is heard running', () => {

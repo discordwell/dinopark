@@ -47,7 +47,7 @@ interface Tick {
   readonly search: ReadonlyMap<ActorId, Vec2>
   /** R123: a member stepped in a moment ago: nothing lands on you. */
   readonly shielded: boolean
-  /** R125: the packs one of which has stood in your view `FODDER.showSeconds`: the rest may come from anywhere. */
+  /** R125, round eleven: the packs one of which, having stood in your view `FODDER.showSeconds`, has leapt (Actor.struck): the rest may come from anywhere. */
   readonly shownPacks: ReadonlySet<PackId>
 }
 
@@ -73,7 +73,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     shielded: input.shielded === true,
-    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && (a.shown ?? 0) >= FODDER.showSeconds - EPSILON).map((a) => a.pack as PackId)),
+    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && a.struck === true).map((a) => a.pack as PackId)),
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -450,10 +450,18 @@ function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
 const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'leap']
 
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
-  const next = fodderStep(t, given, alerted)
-  if (next.shown === undefined || HUNTING_MODES.includes(next.mode)) return next
-  const { shown: _gone, ...rest } = next
-  return rest
+  let next = fodderStep(t, given, alerted)
+  const hunting = HUNTING_MODES.includes(next.mode)
+  if (!hunting && next.shown !== undefined) {
+    const { shown: _gone, ...rest } = next
+    next = rest
+  }
+  // Round eleven: its strike stays the pack's first until the pack lets you be.
+  if (!hunting && next.struck !== undefined && next.busy === undefined && attentionOf(t, next).state === 'ignoring') {
+    const { struck: _done, ...rest } = next
+    next = rest
+  }
+  return next
 }
 
 function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
@@ -538,12 +546,12 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
-        if (!land(t, a, false)) return { ...a, at, mode: 'stalk', timer: 0 }
+        if (!land(t, a, false)) return { ...a, at, mode: 'stalk', timer: 0, struck: true }
         // R123: whoever takes the hit, the leaper lives on: a member takes it on him (resolveHits makes
         // it busy with him), or you reload.
-        return { ...a, at, mode: 'feeding', timer: 0 }
+        return { ...a, at, mode: 'feeding', timer: 0, struck: true }
       }
-      return a.timer - dt <= EPSILON ? { ...a, at, mode: 'stalk', timer: 0 } : { ...a, at, timer: a.timer - dt }
+      return a.timer - dt <= EPSILON ? { ...a, at, mode: 'stalk', timer: 0, struck: true } : { ...a, at, timer: a.timer - dt }
     }
     default:
       return a

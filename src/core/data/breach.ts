@@ -153,6 +153,8 @@ export const PLAYER = {
   radius: 0.35,
   eyeHeight: 1.65,
   useRangeMetres: 3,
+  /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
+  relayReachMetres: 2.5,
   sprintRecoverPerSecond: 1,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
@@ -204,6 +206,19 @@ export const RELOAD = {
 export const ROUTE_LIFE = {
   seeMetres: 40,
   emptySeconds: 60,
+} as const
+
+/**
+ * R129 (2026-12-18), "going down costs a man, and the last man costs the night" (the owner's words in it:
+ * "Then you fucking die"; "you don't see the security team unless they're taking a hit for you"). A
+ * member with you takes every lethal hit (r84), so the player goes down only with nobody left with them
+ * (or two leaps in one tick, R23): then a member waiting at the save, or still with you, is lost for good
+ * (R129 (1)); with nobody left at all, the `losesNightAt`-th death since the last of the detail fell loses
+ * the night (R129 (2)). R129 (3): 1, unless the scripted first-timer then loses more than one night in
+ * five on the three reference parks and twenty seeds; then 2 (a man, the last one, every second death).
+ */
+export const DEATH_COST = {
+  losesNightAt: 2,
 } as const
 
 export const SECOND_DEATH = {
