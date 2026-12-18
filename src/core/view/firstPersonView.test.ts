@@ -117,13 +117,14 @@ describe('the breach HUD', () => {
   })
 
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.
-  test('R35, R87: the hold at a relay is a share that fills on its box, and the one instruction is two words until the hold starts', () => {
+  test('R35, R87: the hold at a relay is a share that fills on its box and on the bar, and the one instruction is two words until the hold starts', () => {
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
     expect(breachView(near, []).hud.hold).toBeNull()
     expect(helpLine(near, IDLE_UI)).toBe('Hold E')
     expect(helpLine(near, IDLE_UI, 'touch')).toBe('Hold Use')
     const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: HOLDS.relaySeconds / 4 } })
-    expect(breachView(holding, []).hud.hold).toBeNull()
+    // Round nine (look, 2026-12-18): the bar fills at a relay too; both strangers let go thinking the hold broken.
+    expect(breachView(holding, []).hud.hold).toBeCloseTo(0.25)
     const kept = withBreach({ ...near.breach, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 4 : 0)) })
     expect(breachView(kept, []).holds).toEqual([expect.objectContaining({ key: `relay:${relayId(0)}`, share: 0.25 })])
     expect(helpLine(holding, IDLE_UI)).toBe('')

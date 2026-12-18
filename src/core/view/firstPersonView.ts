@@ -732,6 +732,15 @@ function objectiveOf(act: BreachAct, relaysOn: number): string {
   }
 }
 
+/** How long the hold in hand takes in all: its relay's hold, or the headline gate's. */
+function holdLength({ breach: b, level }: BreachAct): number {
+  const target = b.holding?.target
+  return target && 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
+}
+
+/** The share of the hold in hand, a relay's or the headline gate's, for the bar that fills. */
+const holdShare = (act: BreachAct): number | null => (act.breach.holding ? Math.min(1, act.breach.holding.seconds / holdLength(act)) : null)
+
 export function promptOf(act: BreachAct): Prompt | null {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
@@ -746,8 +755,7 @@ export function promptOf(act: BreachAct): Prompt | null {
     return level.ending.containOffered ? { text, key: 'choose', options, stakes: containStakes(act.park.ipo.valuationM, nightFacts(act)) } : { text, key: 'choose', options }
   }
   if (b.holding) {
-    const target = b.holding.target
-    const of = 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
+    const of = holdLength(act)
     const what = 'relay' in b.holding.target ? 'Restoring the relay' : 'Dropping the gate'
     return { text: `${what}: ${Math.floor(b.holding.seconds)} of ${of} s`, key: 'interact', options: [] }
   }
@@ -1302,8 +1310,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     relaysTotal: level.relays.length,
     objective: objectiveOf(act, relaysOn),
     prompt: promptOf(act),
-    // R87: a relay's hold shows on its box (holds, below); only the gate's is a bar.
-    hold: b.holding && !('relay' in b.holding.target) ? Math.min(1, b.holding.seconds / HOLDS.containSeconds) : null,
+    // R87: a relay's hold shows on its box (holds, below). Round nine (look, 2026-12-18): and as the bar, as the gate's
+    // does: both strangers let go of E at a relay thinking the hold broken; nothing they looked at moved.
+    hold: holdShare(act),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
