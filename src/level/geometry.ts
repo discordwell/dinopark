@@ -298,6 +298,31 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     }
   }
 
+  // Look's ask of 2026-12-18 01:06Z: a viewing platform's legs and stairs, as drawn.
+  for (const view of park.views) {
+    if (view.kind === 'glass') continue
+    const pen = park.pens.find((p) => p.id === view.pen)
+    const cell = view.cells[0]
+    if (!pen || cell === undefined) continue
+    const at = cellCentreWorld(cell, m)
+    const pc = penCells(pen)
+    const xs = pc.map(cellX)
+    const ys = pc.map(cellY)
+    const towards = { x: ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * m - at.x, z: ((Math.min(...ys) + Math.max(...ys) + 1) / 2) * m - at.z }
+    const f = Math.atan2(towards.x, towards.z)
+    // The view's frame: local +Z turned toward +X by the facing.
+    const world = (lx: number, lz: number): Vec2 => ({ x: at.x + lx * Math.cos(f) + lz * Math.sin(f), z: at.z - lx * Math.sin(f) + lz * Math.cos(f) })
+    const p = view.kind === 'deck' ? W.platforms.deck : W.platforms.viewing
+    for (const s of [-1, 1])
+      for (const x of p.legXs)
+        for (const z of p.legZs) {
+          if (view.kind === 'deck' && s > 0 && z < 0) continue
+          colliders.push({ id: `view:${view.id}:leg:${s * x}:${z}`, shape: { kind: 'circle', center: world(s * x, z), radius: p.legRadius }, blocksMove: true, blocksSight: false })
+        }
+    const st = p.stairs
+    if (st) for (const s of [-1, 1]) wall(`view:${view.id}:stairs:${s}`, world(s * st.x, st.fromZ), world(s * st.x, st.toZ), st.width, false)
+  }
+
   // r74: trunks in forest cells.
   grid.forEach((kind, i) => {
     if (kind !== 'forest') return

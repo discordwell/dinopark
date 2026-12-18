@@ -12,7 +12,7 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE, TRUCE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
+import { ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
@@ -789,7 +789,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     estimate: { minutes: estimateMinutes(tourCells, packCount, relays.length), tourCells, packs: packs.length, relays: relays.length },
     coverage: { publicCells: publicCells.size, touredPublicCells: touredPublic, share: publicCells.size === 0 ? 0 : touredPublic / publicCells.size },
     ending: { containOffered: park.ipo.pastContainLine, headlineGate: gateInside(park, headlinePen).inside },
-    geometry,
+    // Look's ask of 2026-12-18 01:06Z: a relay's case is solid where it stands.
+    geometry: {
+      ...geometry,
+      colliders: [
+        ...geometry.colliders,
+        ...litRelays.map((r) => ({ id: `relay:${r.id}:case`, shape: { kind: 'circle' as const, center: r.box, radius: LEVEL_WORLD.relayCaseRadius }, blocksMove: true, blocksSight: false })),
+      ],
+    },
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
     opening,
   }

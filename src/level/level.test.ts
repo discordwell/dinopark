@@ -104,7 +104,9 @@ describe('the level is playable', () => {
       for (const seed of seeds) {
         const level = generateBreachLevel(park, risk, seed)
         const nav = levelNav(level)
-        const goals = [...level.relays.map((r) => r.cell), ...level.stations.map((s) => s.cell), level.strongpoint]
+        // R95(a): a relay is reached at its box (its cell's middle may lie under a platform's legs).
+        for (const r of level.relays) expect(findPath(nav, level.spawn.at, r.box), `${name}: relay ${r.id}`).not.toBeNull()
+        const goals = [...level.stations.map((s) => s.cell), level.strongpoint]
         for (const goal of goals) expect(findPath(nav, level.spawn.at, cellCentre(level, goal)), `${name}: cell ${goal}`).not.toBeNull()
       }
     })
@@ -410,8 +412,10 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
         const door = cellCentre(level, level.door)
         const far = (c: SiteCell): boolean => Math.hypot(cellCentre(level, c).x - door.x, cellCentre(level, c).z - door.z) / level.cellWorldMetres > DOOR.clearCells
         for (const p of level.packs) expect(far(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBe(true)
-        // Every pack still waits at a relay, but R60's one hunter pack on the way to the first rifle.
-        const atRelay = level.packs.filter((p) => level.relays.some((r) => r.cell === p.cell))
+        // Every pack still waits at a relay, but R60's one hunter pack on the way to the first rifle and
+        // the crowd's packs R89 spreads along the route.
+        const crowd = (p: (typeof level.packs)[number]): boolean => p.cause.kind === 'feeding' && p.cause.site === 'crowd'
+        const atRelay = level.packs.filter((p) => crowd(p) || level.relays.some((r) => r.cell === p.cell))
         expect(level.packs.length - atRelay.length, name).toBeLessThanOrEqual(1)
       }
     })

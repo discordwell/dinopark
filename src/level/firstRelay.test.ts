@@ -15,7 +15,7 @@ import { advanceBreach } from '../core/acts/breach.ts'
 import { openingPoint } from '../core/breach/opening.ts'
 import { holdSecondsOf } from '../core/breach/power.ts'
 import { HOLDS } from '../core/data/breach.ts'
-import { RELAY_PAD } from '../core/data/level.ts'
+import { LEVEL_WORLD, RELAY_PAD } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { TICK_HZ } from '../core/data/scale.ts'
 import { collidersIn } from '../core/geom/colliders.ts'
@@ -80,7 +80,10 @@ function checkPads(n: Night): void {
     const where = `${n.name}: relay ${relay.id} (${cellX(relay.cell)}, ${cellY(relay.cell)})`
     const centre = cellCentreWorld(relay.cell, level.cellWorldMetres)
     expect([Math.abs(relay.box.x - centre.x), Math.abs(relay.box.z - centre.z)], where).toEqual([RELAY_PAD.cornerMetres, RELAY_PAD.cornerMetres])
-    const near = collidersIn(set, { min: { x: relay.box.x - r, z: relay.box.z - r }, max: { x: relay.box.x + r, z: relay.box.z + r } }, (c) => c.blocksMove)
+    // Its own case stands there, solid (look's ask of 2026-12-18 01:06Z); nothing else within 2.5 m.
+    const own = `relay:${relay.id}:case`
+    expect(level.geometry.colliders.find((c) => c.id === own)?.shape, where).toEqual({ kind: 'circle', center: relay.box, radius: LEVEL_WORLD.relayCaseRadius })
+    const near = collidersIn(set, { min: { x: relay.box.x - r, z: relay.box.z - r }, max: { x: relay.box.x + r, z: relay.box.z + r } }, (c) => c.blocksMove && c.id !== own)
     for (const c of near) expect(signedDistance(c.shape, relay.box).distance, `${where} against ${c.id}`).toBeGreaterThanOrEqual(r)
   }
 }

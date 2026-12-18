@@ -92,3 +92,31 @@ describe('walls where the building is drawn', () => {
     }
   })
 })
+
+describe('what stands at a viewing point is solid where it is drawn (look, 2026-12-18 01:06Z)', () => {
+  const thrill = generateBreachLevel(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(1))
+
+  test('walking into a relay\'s case stops you at its face, not inside it', () => {
+    for (const relay of thrill.relays) {
+      const from = { x: relay.box.x + 6, z: relay.box.z }
+      const end = walk(thrill, from, relay.box, 6)
+      expect(distance(end, relay.box), `relay ${relay.id}`).toBeGreaterThanOrEqual(LEVEL_WORLD.relayCaseRadius + r - 1e-6)
+    }
+  })
+
+  test('a viewing platform\'s and a deck\'s legs stop you', () => {
+    const ids = thrill.geometry.colliders.map((c) => c.id)
+    const views = new Set(ids.filter((id) => /^view:\d+:leg:/.test(id)).map((id) => id.split(':')[1]))
+    expect(views.size).toBeGreaterThan(0)
+    for (const v of views) {
+      const legs = thrill.geometry.colliders.filter((c) => c.id.startsWith(`view:${v}:leg:`))
+      expect([6, 8], `view ${v}: a deck's six legs or a platform's eight`).toContain(legs.length)
+      for (const leg of legs) {
+        if (leg.shape.kind !== 'circle') throw new Error('a leg is a circle')
+        const at = leg.shape.center
+        const end = walk(thrill, { x: at.x - 4, z: at.z }, at, 4)
+        expect(distance(end, at), leg.id).toBeGreaterThanOrEqual(leg.shape.radius + r - 1e-6)
+      }
+    }
+  })
+})

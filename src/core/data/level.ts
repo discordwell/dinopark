@@ -93,6 +93,19 @@ export const LEVEL_WORLD = {
   domeSegments: 24,
   centerDoorHalfWidth: 1.7,
   openGate: { passageHalfWidth: 0.85, fromMetres: 3.1, toMetres: 3 },
+  /**
+   * Look's ask of 2026-12-18 01:06Z: what stands at a viewing point is solid where it is drawn. A
+   * relay's case (relay.box, 1.4 by 0.9 m) is a circle of `relayCaseRadius` at its box point. A
+   * platform stands at its view's first cell's middle, its local +Z toward the pen's middle (as the
+   * view draws it); its legs are circles of `legRadius` at (+-x, z) for each x and z listed (a deck
+   * has no leg at +x, -z), and a viewing platform's two return stairs are walls along local Z at
+   * +-`stairs.x`, `stairs.width` thick (src/assets/looks/brochure/assets/platform.*.ts).
+   */
+  relayCaseRadius: 0.7,
+  platforms: {
+    viewing: { legXs: [1.57, 5.84], legZs: [-1.64, 1.64], legRadius: 0.32, stairs: { x: 7.04, fromZ: -2.15, toZ: 1.62, width: 1.68 } },
+    deck: { legXs: [1.59, 4.83], legZs: [-2.22, 2.22], legRadius: 0.39, stairs: null },
+  },
   /** r74: tree trunks in a forest cell, at these fractions of the cell. */
   trunkRadius: 0.5,
   trunkSpots: [
