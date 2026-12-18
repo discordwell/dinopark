@@ -40,7 +40,7 @@ import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
-import { createHeldOverWorld } from './held.ts'
+import { createArming, createHeldOverWorld } from './held.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
@@ -83,6 +83,22 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const marks = printer ? createMarks(printer) : null
   // Round eleven (R126): the marks the last frame drew, by kind, for the look tools (tools/look/errand-marks.ts).
   ;(window as unknown as { __fpMarks?: unknown }).__fpMarks = () => marks?.counted() ?? {}
+  // Round eleven (R126 c): the nearest drawn front face along each ray through the world (not the animals), metres
+  // and the asset that drew it, or null for none, for the look tools (tools/look/blocks.ts); play never calls it.
+  ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
+    const caster = new T.Raycaster()
+    caster.far = far
+    root.updateMatrixWorld(true)
+    const owner = (o: T.Object3D | null): string => {
+      while (o && !/^[a-z]+\.|^patch:|@/.test(o.name)) o = o.parent
+      return o ? o.name.replace(/@.*/, '') : 'other'
+    }
+    return rays.map(([x, y, z, dx, dy, dz]) => {
+      caster.set(new T.Vector3(x, y, z), new T.Vector3(dx, dy, dz).normalize())
+      const hit = caster.intersectObject(root, true).find((h) => (h.object as T.Mesh).isMesh && !owner(h.object).startsWith('animal.'))
+      return hit ? [hit.distance, owner(hit.object)] : null
+    })
+  }
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
@@ -121,6 +137,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
+  ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
   const overWorld = createHeldOverWorld()
   // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
   const heldY = new Map<string, number>()
@@ -130,6 +148,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     heldY.set(e.key, y)
     return y === e.at.y ? e : { ...e, at: { ...e.at, y } }
   }
+  // Round eleven (R121, R122): the first rifle comes up into the frame and is worked (held.ts).
+  const arming = createArming((key, y) => heldY.set(key, y))
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
@@ -204,7 +224,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view, time)
       moving.sync(inWorld, frameSeconds)
-      held.sync(inEye.map((e) => eased(e, frameSeconds)))
+      held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
@@ -228,7 +248,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }
-      if (view.refused) mapFace.ask(view.refused.waitingFor)
+      if (view.refused) mapFace.ask(view.refused)
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds, dying.red, dying.line)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))

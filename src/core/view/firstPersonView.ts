@@ -19,7 +19,7 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach, stationState } from '../breach/power.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -828,6 +828,7 @@ function mapOf(act: BreachAct): MapView | null {
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
     route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
     wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
+    supplied: (level.supplied ?? []).map((s) => at(s.cell)),
   }
 }
 
@@ -968,14 +969,15 @@ export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to
  * someone on shift, the one reached soonest from the command center's door by way of the relay that
  * powers it (R74), then on to the strongpoint. Each leg's way is `routeLeg`'s. R122 (round ten): when the
  * level has a lead relay, the route is that relay and the station it wakes, where the first rifle is
- * (gameplay's `firstRifle` is that station): a straight line's nearest was another station on sprawling
- * and exposed.
+ * (gameplay's `firstRifle`, R122, read since round eleven): a straight line's nearest was another station on
+ * sprawling and exposed.
  */
 export function manRoute(level: BreachLevel): readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }[] {
   const apart = (a: SiteCell, b: SiteCell) => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
   const goal = { kind: 'goal' as const, cell: level.strongpoint }
   const lead = level.relays.find((r) => r.kind === 'lead')
-  const rifle = lead && level.stations.filter((s) => !s.dark && s.poweredBy === lead.id).sort((a, b) => apart(lead.cell, a.cell) - apart(lead.cell, b.cell))[0]
+  // Round eleven: gameplay's `firstRifle` (R122) when the level names it; else the nearest station the lead relay wakes.
+  const rifle = lead && (level.stations.find((s) => s.cell === level.firstRifle) ?? level.stations.filter((s) => !s.dark && s.poweredBy === lead.id).sort((a, b) => apart(lead.cell, a.cell) - apart(lead.cell, b.cell))[0])
   if (lead && rifle) return [{ kind: 'relay', cell: lead.cell }, { kind: 'station', cell: rifle.cell }, goal]
   const legs = level.stations
     .filter((s) => !s.dark && s.waiting.length > 0)
@@ -1064,10 +1066,12 @@ export function strongpointDoor(on: readonly boolean[]): number {
 
 /**
  * R79, art/left: how a station's shell reads. Lit: its room with the rifle on the rack and no one on
- * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting). Otherwise shut and dark.
+ * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting), or, once its rack is
+ * drawn to nothing, the rack's hook empty (STATION_ROOM.taken; R121, round eleven: "a rack once taken is
+ * empty for the rest of the night and looks it", from the door). Otherwise shut and dark.
  */
-function stationLook(lit: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: STATION_ROOM.stocked } : { clip: 'empty' }
+function stationLook(lit: boolean, empty: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty' }
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
@@ -1239,7 +1243,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const lit = stationLit(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit)))
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0)))
     if (!lit) continue
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
@@ -1312,7 +1316,10 @@ function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<First
   const boxOf = (id: RelayId) => level.relays.filter((r) => r.id === id).map((r) => ({ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }))
   // R95(d): a station without power: its dead lamp blinks and the relay it waits for pulses on the map.
   const dead = happened.find((e) => e.kind === 'stationDead')
-  if (dead?.kind === 'stationDead') return { refused: { waitingFor: dead.relay === null ? [] : boxOf(dead.relay), lamp: `lamp:station:${dead.station}` } }
+  if (dead?.kind === 'stationDead') {
+    const station = { x: cellX(dead.station) + 0.5, y: cellY(dead.station) + 0.5 }
+    return { refused: { waitingFor: dead.relay === null ? [] : boxOf(dead.relay), lamp: `lamp:station:${dead.station}`, station } }
+  }
   if (!happened.some((e) => e.kind === 'doorBarred')) return {}
   return { refused: { waitingFor: doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false)).flatMap(boxOf) } }
 }

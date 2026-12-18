@@ -49,6 +49,12 @@ export const PLAN_LOOK = {
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
   edgePanPixels: 12,
   edgePanRate: 0.9,
+  /**
+   * A pan key or the edge moves the view for at most this many seconds in one frame, and a tap between two
+   * frames moves it for one such frame (round thirteen: at three frames a second a held key threw the view
+   * to the map's edge, and a tap did nothing).
+   */
+  panStepSeconds: 0.12,
   /** A pinch that grows or shrinks the gap between two fingers by this factor moves one zoom step. */
   pinchStep: 1.35,
   /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large people and animals are drawn at the widest view. */

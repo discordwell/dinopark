@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { LEAP_READ, LIFE } from '../../../core/data/look.ts'
+import { LEAP_READ, LIFE, MANTLE } from '../../../core/data/look.ts'
 import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
@@ -426,7 +426,10 @@ export function runner(press: Press, d: Runner) {
     // and the rails, and only then coils, so the leap comes out of a shape already seen.
     const into = clip === 'attack' ? 1 - u : 0
     const rearing = press.night && !d.tiny && clip === 'attack' ? 1 - ease((into - LEAP_READ.rearShare) / LEAP_READ.coilShare) : 0
-    display(warn || rearing > 0.5)
+    // Round four, step 3 (R123, MANTLE): one busy on a man it struck mantles over him as it eats (src/game/fp/actors.ts sets
+    // `mantle` on its root): wings and crest out in its warning's colours over the kill, the one target in the frame.
+    const mantle = press.night && !d.tiny && clip === 'eat' && root.userData.mantle === true
+    display(warn || rearing > 0.5 || mantle)
     const running = clip === 'run',
       walking = clip === 'walk',
       moving = walking || running
@@ -568,7 +571,8 @@ export function runner(press: Press, d: Runner) {
       // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its
       // weight and flicks its tail; warning, it cocks its head at you, breathes hard and feints at you,
       // the breast thrown forward with the jaws wide while the head stays level on you.
-      const alive = life(t)
+      // A pack warned together shares one clock (the view's companion clock); its own seed keeps each its own head.
+      const alive = life(t + ((root.userData.lifeSeed as number | undefined) ?? 0))
       if (warn) {
         head.rotation.z += LIFE.warnGlance * alive.look
         trunk.rotation.x += LIFE.warnBreath * breath + LIFE.feint * alive.feint
@@ -580,7 +584,10 @@ export function runner(press: Press, d: Runner) {
       trunk.rotation.y += 0.5 * LIFE.shift * alive.shift
       tail.rotation.y += LIFE.flick * alive.flick
     }
-    const spread = warn
+    if (mantle) tail.rotation.x += MANTLE.tail
+    const spread = mantle
+      ? MANTLE.spread + 0.053 * breath
+      : warn
       ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath
       : (press.night ? 1.4 : 0.46) * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
     flap(spread, 0.33 * swing, warn)

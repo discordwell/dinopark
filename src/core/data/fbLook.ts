@@ -34,6 +34,12 @@ export const FB_VIEW = {
   spotMarginPixels: 160,
   /** Seconds the view takes to glide to the advisor's spot. */
   glideSeconds: 0.8,
+  /** The zoom step (src/core/data/planLook.ts's zoomSteps) the view glides in to while a siren's card is up, or nearer if it already is. */
+  sirenStep: 4,
+  /** Lane cells a second the lab's lanes are drawn being laid when Series A opens. */
+  laneCellsPerSecond: 6,
+  /** A gate sign narrower than this many CSS pixels on screen has no name button over it (too small to aim at). */
+  nameMinPixels: 18,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
 } as const

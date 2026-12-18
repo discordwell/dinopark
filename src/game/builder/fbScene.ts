@@ -20,6 +20,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { H, W, KIND, TURNS, buildingsOf, cellOf, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
+import type { Lack } from '../../core/frontback/rules.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -87,10 +88,14 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
   }
 }
 
-/** The gate sign (art/signs' `prop.sign.gate`) over a pen's front gate: its picture, name and stars. */
-export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars): EntityView {
+/**
+ * The gate sign (art/signs' `prop.sign.gate`) over a pen's front gate: its picture, name and stars, and
+ * the pennant for the one thing the core says it lacks, or none when it lacks nothing (round thirteen:
+ * a Seed pen hung the bowl with nothing asked of it, and a stranger read the crossed eye as "unfed").
+ */
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant: gateSign(p.species, p.name, stars) })
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant: gateSign(p.species, p.name, stars, lack !== null) })
 }
 
 /**
@@ -273,7 +278,7 @@ function lanePorts(park: FbPark): ReturnType<typeof fbPenEnds>['back'][] {
  * Everything standing in the park as the plan draws it, keyed stably. `stars` gives each pen's gate
  * sign its stars (the core's reading); `skip` leaves one pen or building out (the one lifted in the hand).
  */
-export function fbEntities(park: FbPark, skip = -1): EntityView[] {
+export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) => boolean = () => true): EntityView[] {
   const out: EntityView[] = []
   const width = W * M, height = H * M
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2] }))
@@ -292,11 +297,12 @@ export function fbEntities(park: FbPark, skip = -1): EntityView[] {
     out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : trees))
   })
 
-  const stars = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
+  const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
   for (const p of park.pens) {
     if (p.id === skip) continue
     out.push(...penEntities(p))
-    out.push(gateSignEntity(p, stars.get(p.id) ?? 0))
+    const r = read.get(p.id)!
+    out.push(gateSignEntity(p, r.stars, r.lack))
   }
 
   const masks = pathMasks(park)
@@ -308,7 +314,7 @@ export function fbEntities(park: FbPark, skip = -1): EntityView[] {
 
   const lane: { x: number; z: number }[] = [], walks: { x: number; z: number }[] = []
   for (let c = 0; c < park.kind.length; c++) {
-    if (isLane(park.kind[c]!)) lane.push(centre(c))
+    if (isLane(park.kind[c]!) && laneShown(c)) lane.push(centre(c))
     if (isPath(park.kind[c]!)) walks.push(centre(c))
   }
   out.push(...lanePieces(lane, lanePorts(park), walks, 'builder'))
@@ -339,6 +345,24 @@ export function fbPenPlans(park: FbPark): PenPlan[] {
 }
 
 export const fbExhibits = (park: FbPark): ExhibitRecord[] => park.pens.map((p) => ({ pen: p.id as PenId, species: p.species as SpeciesId, ...penSquare(p), feeding: null }))
+
+/**
+ * Each lane cell's steps from where its lane begins (a yard's or the lab's door), -1 off the lane: the
+ * order the screen lays the lab's lanes in when Series A opens (round thirteen: stranger G saw "a track
+ * I did not build" appear whole, and nothing said what it was).
+ */
+export function laneDepths(park: FbPark): Int16Array {
+  const out = new Int16Array(park.laneParent.length).fill(-1)
+  const depth = (c: number): number => {
+    if (out[c]! >= 0) return out[c]!
+    const p = park.laneParent[c]!
+    const d = p < 0 ? 0 : depth(p) + 1
+    out[c] = d
+    return d
+  }
+  for (let c = 0; c < park.laneParent.length; c++) if (park.laneParent[c] !== -2) depth(c)
+  return out
+}
 
 /** Cells something stands on or is laid on. */
 function builtCells(park: FbPark): Set<number> {

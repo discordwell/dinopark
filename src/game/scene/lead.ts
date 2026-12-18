@@ -3,7 +3,9 @@
  * (marks.ts), from the man's route on the map you picked up. Before the route's relay is on, its dead red pair: from the map's spot it is
  * the light to walk to. Once on, the panes of the station it woke, while you are unarmed (R122, round ten:
  * that station has the first rifle, and a player who stood at it dark still needs it); then the nearest relay
- * still dead, and once none is, the way out. Nothing before the map is in your hands.
+ * still dead, and once none is, the way out. Nothing before the map is in your hands. R126 (b): a press the
+ * rules refused for want of power (a dead station, the barred door) turns the lead to the relays it waits for,
+ * nearest first, until they are on.
  */
 import type { Signal } from '../../assets/looks/brochure/signals.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
@@ -53,9 +55,19 @@ export function wayOn(stop: Pick<Stop, 'x' | 'y' | 'via'>, eye: { readonly x: nu
 
 /** `metres` is a site cell's side. */
 export function createLead(metres: number): (view: FirstPersonView) => Lead | null {
+  // R126 (b): the relays (site cells, as the map's markers place them) the last refused press waits for.
+  let asked: readonly { readonly x: number; readonly y: number }[] = []
   return (view) => {
+    if (view.refused && view.refused.waitingFor.length > 0) asked = view.refused.waitingFor
     const map = view.hud.map
     if (!map) return null
+    const { x: ex, z: ez } = view.camera.at
+    const nearest = (places: readonly { readonly x: number; readonly y: number }[]) =>
+      places.map((p) => ({ x: p.x * metres, z: p.y * metres })).sort((a, b) => Math.hypot(a.x - ex, a.z - ez) - Math.hypot(b.x - ex, b.z - ez))[0]
+    const deadRelays = map.markers.filter((m) => m.kind === 'relay')
+    asked = asked.filter((c) => deadRelays.some((m) => Math.abs(m.x - c.x) < 1e-6 && Math.abs(m.y - c.y) < 1e-6))
+    const wanted = nearest(asked)
+    if (wanted) return { ...wanted, kind: 'fault', toward: wanted }
     const relay = map.route.find((s) => s.kind === 'relay')
     const eye = view.camera.at
     const before = (stop: Stop) => map.route[map.route.indexOf(stop) - 1]
@@ -65,11 +77,7 @@ export function createLead(metres: number): (view: FirstPersonView) => Lead | nu
     // Round nine (stranger B: "the red diamond vanishes between switches for minutes; keep a marker for
     // the next switch on screen at any distance"): after the station, the nearest relay still dead, then
     // the way out.
-    const { x: ex, z: ez } = view.camera.at
-    const dead = map.markers
-      .filter((m) => m.kind === 'relay')
-      .map((m) => ({ x: m.x * metres, z: m.y * metres }))
-      .sort((a, b) => Math.hypot(a.x - ex, a.z - ez) - Math.hypot(b.x - ex, b.z - ez))[0]
+    const dead = nearest(deadRelays)
     if (dead) return { ...dead, kind: 'fault', toward: dead }
     const goal = map.route.find((s) => s.kind === 'goal')
     return goal ? { x: goal.x * metres, z: goal.y * metres, kind: 'rescue', toward: wayOn(goal, eye, metres, before(goal)) } : null

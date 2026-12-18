@@ -1,4 +1,4 @@
-// Usage: node tools/look/errand-marks.ts <out dir> [--parks compact,exposed,sprawling]
+// Usage: node tools/look/errand-marks.ts <out dir> [--parks compact,exposed,sprawling] [--save]
 // Round eleven (R126 (a), one lead): how many marks the night draws at the door and at each errand, from the built
 // game. Each reference park is cut to the night at the door as the test page cuts it, the map taken (outside.ts),
 // and the man walked in the rules to each stop of the line the map draws (manRoute) as the scripted player walks
@@ -116,6 +116,8 @@ await driveBuild(3600, async (page, url) => {
   for (const [name, act] of states) {
     for (const shot of shotsOf(act)) {
       await writeFile(join(served, `marks-${name}.json`), JSON.stringify(shot.state))
+      // --save: each shot's state for tools/look/walk.ts to go on from.
+      if (args.includes('--save')) await writeFile(join(root, '.audit', 'look-states', `marks-${name}-${shot.name}.json`), JSON.stringify(shot.state))
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/marks-${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       const { at, pitch } = shot.state.breach.player
