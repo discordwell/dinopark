@@ -1,3 +1,4 @@
+import { socketIds, socketPanel } from '../jobs.ts'
 import { Mesh, Vector3 } from 'three'
 import type { Light } from '../press.ts'
 import {
@@ -159,7 +160,7 @@ function vault(m: Cut, open: boolean, variant: number) {
 // The same H and gold arrows on all faces. In local +X the entrance
 // is to the left, in -X to the right. Either way around the back works.
 // Each flat return faces out so a far wall never shows through the near one.
-function wayIn(m: Cut) {
+function wayIn(m: Cut, sockets: boolean) {
   m.surface = tile.runwaySign
   // Slit windows in the cab and the end lamps on the landing deck
   // carry the sweep down to the roof even before the tower can draw.
@@ -176,7 +177,9 @@ function wayIn(m: Cut) {
     m.at([8.32,7.45,8.32], PI/4, () => m.panel('#699c96', 0, 0, 0, 4.62, .32))
     for (const s of [-1, 1]) {
       m.panel('#344d50', s*4.53, .58, 9.99, 4.16, .52)
-      m.panel('#588181', s*6.58, 3.93, 9.99, .27, 6.65)
+      // Stop the reflective edging at the new, wider lock box.
+      if (front && sockets && s > 0) m.panel('#588181',6.58,4.855,9.99,.27,4.8)
+      else m.panel('#588181', s*6.58, 3.93, 9.99, .27, 6.65)
       m.panel('#7d9a8f', s*5.14, 6.48, 9.99, 2.9, .44)
       if (front) m.panel('#567573', s*4.74, 3.38, 9.74, 3.22, .46)
       if (front) m.panel(cream, s*2.48, 2.55, 9.82, .3, 4.16)
@@ -211,7 +214,7 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       flightDeck(m)
       padEnd = m.vertexCount
-      wayIn(m)
+      wayIn(m, socketIds(variant).length > 0)
       signsEnd = m.vertexCount
       m.surface = tile.enamel
       course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
@@ -323,6 +326,8 @@ function interlock(m: Cut, open: boolean, variant: number) {
     for (const dy of [-.111, .11])
       m.at([s * .122, y + dy, 9.81], 0, () => m.panel(open ? paper : red, 0, 0, 0, .37, .107), 1, -s * .67)
   }
+  const sockets = socketIds(variant)
+  if (sockets.length) return socketPanel(m, sockets)
   // One cold or hot lens per circuit. The black webs survive the sight blur.
   const w = .64 * n + .14
   m.surface = tile.leaflet

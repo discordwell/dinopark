@@ -286,8 +286,9 @@ export function edgePointer(ndcX: number, ndcY: number): { x: number; y: number;
  * place carries it down one side and it never jumps across. Past a quarter turn (`behind`) it goes on down its side to
  * the bottom corner, pointing back, and beats: at the bottom's middle, pointing down, it was a V over nothing (round
  * twelve's frames). Within `behindKeep` of straight behind it stays on `side`, the side it last stood on, so turning
- * round does not swing it across the frame. The HUD's corner of faces and job dots (`keepOut`, its bottom right in
- * device coordinates) is cut out of the border's top left, `hudGap` clear of it: the arrow was drawn over the dots.
+ * round does not swing it across the frame. The HUD's corners (`keepOut`, the faces' bottom right in device coordinates,
+ * mirrored for the shelter door's at the right) are cut out of the border's top left and top right, `hudGap` clear of
+ * them: the arrow was drawn over the dots.
  */
 export function compassPointer(bearing: number, side: -1 | 1 = 1, keepOut: { readonly x: number; readonly y: number } | null = null): { x: number; y: number; ux: number; uy: number; behind: boolean; side: -1 | 1 } {
   const P = LEAD_POINTER
@@ -302,7 +303,8 @@ export function compassPointer(bearing: number, side: -1 | 1 = 1, keepOut: { rea
   const [ex, ey] = [P.edgeX, P.edgeY]
   const hx = keepOut ? Math.min(ex, Math.max(-ex, keepOut.x + P.hudGap)) : -ex
   const hy = keepOut ? Math.min(ey, Math.max(0, keepOut.y - P.hudGap)) : ey
-  const corners: [number, number][] = [[ex, 0], [ex, ey], [hx, ey], [hx, hy], [-ex, hy], [-ex, 0]]
+  // Round fifteen: the shelter's door stands in the top right as the faces do in the top left; both corners are cut alike.
+  const corners: [number, number][] = keepOut ? [[ex, 0], [ex, hy], [-hx, hy], [-hx, ey], [hx, ey], [hx, hy], [-ex, hy], [-ex, 0]] : [[ex, 0], [ex, ey], [-ex, ey], [-ex, 0]]
   let t = Infinity
   for (let i = 0; i + 1 < corners.length; i++) {
     const [[ax, ay], [bx, by]] = [corners[i]!, corners[i + 1]!]

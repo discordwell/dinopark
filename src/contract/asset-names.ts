@@ -55,8 +55,10 @@ export const ASSETS = [
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
+  // Breach hands 1 supports the heavy barrel and loads one shell.
   { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
+  { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
@@ -90,7 +92,7 @@ export const ASSETS = [
   { name: 'plant.rosette', size: [1.9, 1.5, 1.9], pivot: 'base', clips: [], what: 'Ground rosette scattered over meadow and pen ground.' },
 
   // The parts table: pens, fences and gates.
-  { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach.' },
+  { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach. Variant 81 for the distant day plan.' },
   { name: 'fence.electric', size: [8, 4.0, 2.54], pivot: 'span', clips: ['on', 'dead'], what: 'Tier-2 electric pen fence bay; dead in the breach until its relay is on.' },
   { name: 'fence.heavy', size: [8, 4.72, 1.8], pivot: 'span', clips: [], what: 'Tier-3 wall bay over a moat: the heavy containment bay.' },
   // Breach variant 1 for an isolated, unnumbered span on a loose pen.
@@ -126,6 +128,8 @@ export const ASSETS = [
   // Certified armoury adds 24 to the same station variant in either look.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
+  // Armoury adds 24 for gun and shell, 48 for shell alone, 72 for bare hooks.
+  // Breach staffed 100 + rifle rounds (0–16) puts the brass rack behind the service glass.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },
   { name: 'tunnel.keeper.hatch', size: [3, 2.5, 3], pivot: 'base', clips: ['open', 'closed'], what: 'Keeper tunnel cage entrance inside a pen; opens only when that pen is loose.' },
@@ -134,6 +138,7 @@ export const ASSETS = [
   { name: 'bunker.interior', size: [14, 4, 14], pivot: 'base', clips: ['idle', 'breached'], what: 'The bunker room with the forward command console, where the breach starts.' },
   { name: 'bunker.console', size: [3, 1.6, 1.2], pivot: 'base', clips: ['idle', 'dead'], what: 'The command console desk inside the bunker.' },
   // Breach variant = 64 × relay count (1–6) + live bits, bit 0 at the left. Open forces all white.
+  // Breach socketVariant([shape, …, null]) replaces the circuit plate for 1–6 jobs.
   { name: 'building.strongpoint', size: [20, 16, 20], pivot: 'base', clips: ['closed', 'open'], what: 'The strongpoint vault and helipad: the goal of the breach and the ending.' },
 
   // The opening scene's set (R41, R51), in the plan of src/core/data/opening.ts: fronts face out through the door.
@@ -148,7 +153,9 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Relays and lights in the breach.
+  // Breach 10 + packs (0–4). dead up, hold by share, on down.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
+  { name: 'prop.keycap', size: [.76,.208,.026], pivot: 'base', clips: [], what: 'Lit key on an object within reach in the breach. 0 E, 1 M, 2 Shift, 3 W.' },
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
@@ -160,8 +167,10 @@ export const ASSETS = [
   { name: 'prop.sign.pip', size: [3, 4, 0.8], pivot: 'base', clips: [], what: 'Pip signpost pointing along the walk.' },
   { name: 'prop.spoor', size: [6.4, 3.6, 7.2], pivot: 'base', clips: [], what: 'At a break, facing out. 0 Giltjaw kill, 1 raptor drag, 2 horn-bent grille, 3 stegosaurus gouges.' },
   // Morning dressing only. Three whole bays in the plan, centred on the fence line, +Z out.
-  { name: 'prop.repair', size: [24, 4.8, 14], pivot: 'base', clips: [], what: 'A tear in wire (0), electric fence (1) or moat wall (2), with replacement stock.' },
+  { name: 'prop.repair', size: [24, 4.8, 14], pivot: 'base', clips: [], what: 'A tear in wire (0), electric fence (1) or moat wall (2). Add 3 for the crew barricade.' },
+  { name: 'prop.trample', size: [24, .2, 26], pivot: 'base', clips: [], what: 'Daylight scuff inside a broken pen. Tracks point along +Z to prop.repair.' },
   { name: 'prop.wreath', size: [1.6, 1.8, 1], pivot: 'base', clips: [], what: 'Flowers and a single name by the station door. Variant from wreathName.' },
+  { name: 'prop.half-mast', size: [19, 37, 3], pivot: 'base', clips: [], what: 'One still black ribbon flag at half staff for a door with losses, on the morning plan only.' },
   { name: 'prop.fall', size: [2.6, .02, 2.2], pivot: 'base', clips: [], what: 'Dark impression under the settled detail, aligned to the member.' },
   { name: 'prop.rifle', size: [.5, .12, .84], pivot: 'base', clips: [], what: 'The same rifle dropped on its side, muzzle +Z, roster 0–5.' },
   { name: 'prop.handlamp', size: [.82, .4, .42], pivot: 'base', clips: [], what: 'A lit battery lamp on its side at the tracks.' },

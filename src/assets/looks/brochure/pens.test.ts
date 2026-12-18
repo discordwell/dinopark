@@ -21,6 +21,7 @@ const limits = [
 ] as const
 
 function variants(name: AssetName) {
+  if (name === 'fence.wire') return [0, 81]
   if (name === 'prop.sign.exhibit') return [0, ...SPECIES_IDS.map((_, i) => i + 1)]
   if (name === 'fence.heavy' || name === 'fence.light' || name === 'tunnel.glass') return [0, 1]
   return [0]
@@ -54,6 +55,7 @@ for (const look of ['builder', 'breach'] as const) describe(look, () => {
         if (process.env.PENS_STATS) console.log(look, name, variant, clip, count, draws, extra)
         expect(count).toBeGreaterThan(0)
         expect(count).toBeLessThanOrEqual(triangles)
+        if (name === 'fence.wire' && variant === 81 && look === 'builder') expect(count).toBeLessThanOrEqual(22)
         expect(draws).toBeLessThanOrEqual(calls)
         expect(extra).toBeLessThanOrEqual(shadow)
         stencil?.dispose()

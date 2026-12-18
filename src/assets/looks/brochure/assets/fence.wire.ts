@@ -2,8 +2,25 @@ import { define, Cut, blue, gold, ink, instance, paper, red, sea, tile, type V }
 
 // A standing survey fence uses the day section. Only fence.broken
 // describes a gap. Narrow vertical stays can be flat in the night print.
-export default define('fence.wire', (press) => {
+export default define('fence.wire', (press, variant) => {
   const m = new Cut(press)
+  // At park distance a whole bay is only eight pixels across. Fold the
+  // post and top rail so they keep a crown, including from the back.
+  if (!m.night && variant === 81) {
+    for (const x of [-3.75, 3.75]) {
+      m.panel(paper, x, 1.5, 0, .5, 3)
+      m.at([x, 1.5, 0], Math.PI / 2, () => m.panel(paper, 0, 0, 0, .3, 3))
+      m.quad(gold, [x-.25,3,.15], [x+.25,3,.15], [x+.25,3,-.15], [x-.25,3,-.15])
+    }
+    m.panel(sea, 0, 2.452, 0, 7.54, .625)
+    m.quad(blue, [-3.77,2.76,.13],[3.77,2.76,.13],[3.77,2.76,-.13],[-3.77,2.76,-.13])
+    for (const y of [.5, 1.24, 1.98]) m.panel(ink, 0, y, 0, 7.54, .12)
+    m.shadowShape(c => {
+      for (const x of [-3.85, 3.85]) c.panel(ink, x, 1.5, 0, .2, 3)
+      c.panel(ink, 0, 2.45, 0, 7.7, .54)
+    })
+    return instance(m.finish())
+  }
   for (const s of [-1, 1]) {
     const x = s * 3.75
     m.box(sea, x, .21, 0, .48, .42, .3)
