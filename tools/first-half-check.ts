@@ -452,6 +452,9 @@ await driveBuild(3600, async (page, url) => {
   check(await page.evaluate(() => window.__dino!.state().game.act === 'ending'), 'N behind the door ends the night: the ending card')
   const button = page.locator('.card[data-card="ending"] button.primary')
   check((await button.innerText()) === TO_THE_MORNING, `the ending card's one button reads "${TO_THE_MORNING}"`)
+  // Round fifteen: nothing is sold before the bell; the card says how the night ended and names its dead.
+  const endingText = await page.locator('.card[data-card="ending"]').innerText()
+  check(!/\$|%|sold|save|survived/i.test(endingText) && endingText.split('\n').filter((l) => l.trim()).length <= 4 + ended.card.fates.filter((f) => f.fate === 'died' || f.fate === 'culled').length, `the card before the morning is short and sells nothing: ${JSON.stringify(endingText.split('\n').filter((l) => l.trim()))}`)
   await shot(page, 'r5-ending')
   const helpUnder = await page.evaluate(() => document.querySelector<HTMLElement>('.help')?.textContent ?? '')
   check(helpUnder === READ_THEN_MORNING, `the line under it names the same button: ${JSON.stringify(helpUnder)}`)
