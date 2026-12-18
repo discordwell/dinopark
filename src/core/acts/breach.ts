@@ -12,8 +12,8 @@ import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
-import { fedAt, fedOneTick, playerDied, reload, resolveHits, shielded } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
+import { fedAt, fedOneTick, losesTheNight, memberLost, nightLost, playerDied, reload, resolveHits, shielded } from '../breach/hits.ts'
+import { doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -172,7 +172,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
-    const restored = reload(hit.state, level)
+    const reloaded = reload(hit.state, level)
+    // R129 (2) (2026-12-18): with nobody of the detail left, going down loses the night: it begins again at the door, whole.
+    if (losesTheNight(hit.state, reloaded)) {
+      events.push({ kind: 'reloaded', at: 'door', armed: false, nightLost: true })
+      return { ok: true, state: { ...act, breach: nightLost(hit.state, level) }, events }
+    }
+    // R129 (1): and it costs a man.
+    const cost = memberLost(reloaded)
+    const restored = cost.state
     // R97: dying on the contain walk, with nobody left to take the blow, is the contain failed. You
     // reload at the save; the strongpoint now offers only escape, and the headline hunts as on the way.
     const failed = b.phase === 'contain'
@@ -181,7 +189,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const headline = restored.headline.phase === 'contain' ? { ...restored.headline, phase: 'away' as const } : restored.headline
     const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick, ...(failed ? { containFailed: b.tick } : {}) }
     if (failed) events.push({ kind: 'containFailed', at: b.player.at })
-    events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
+    events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed, ...(cost.lost === null ? {} : { lost: cost.lost }) })
     const newlyFed = (back.fed ?? []).find((f) => !(hit.state.fed ?? []).includes(f))
     if (newlyFed !== undefined) events.push({ kind: 'fed', by: newlyFed.by, seconds: SECOND_DEATH.fedSeconds })
     // R91 with R74: power switched on since a save made in a station that waited for it stays on, so
@@ -250,8 +258,23 @@ function loudActs(player: PlayerState, shotFrom: Vec2 | null, flare: Flare | nul
   return out
 }
 
-/** The relay a refuge waits for: a staffed station's `poweredBy`; none for one dark from the start or a closed command center. */
-const poweredBy = (level: BreachLevel, cell: SiteCell): RelayId | null => level.stations.find((s) => s.cell === cell)?.poweredBy ?? null
+/**
+ * The relay a refuge's `stationDead` points to (R126 (b): the lead turns to it): a staffed station's
+ * `poweredBy`. Round eleven (stranger H pressed E at four dark stations of sprawling and "E did nothing":
+ * one dark from the start, or a closed command center, waits for no relay, so the answer was empty): the
+ * relay that wakes the nearest station still waiting for power, the first rifle's first while you are
+ * unarmed; with none waiting, the first job on the board not yet on; none once all are on.
+ */
+function wakingRelayOf(level: BreachLevel, b: BreachState, cell: SiteCell): RelayId | null {
+  const own = level.stations.find((s) => s.cell === cell)?.poweredBy
+  if (own !== undefined) return own
+  const m = level.cellWorldMetres
+  const from = cellCentreWorld(cell, m)
+  const waiting = level.stations
+    .filter((s) => s.poweredBy !== undefined && !(b.relaysOn[s.poweredBy] ?? false))
+    .sort((x, y) => Number(!b.armed && y.cell === level.firstRifle) - Number(!b.armed && x.cell === level.firstRifle) || distance(from, cellCentreWorld(x.cell, m)) - distance(from, cellCentreWorld(y.cell, m)) || x.cell - y.cell)
+  return waiting[0]?.poweredBy ?? doorRelaysOf(level).find((id) => !(b.relaysOn[id] ?? false)) ?? null
+}
 
 /**
  * R95(d): use pressed where nothing it can do happens is answered all the same: at a relay already on
@@ -268,7 +291,7 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): voi
   const inside = player.inside !== null && refuges.includes(player.inside) ? player.inside : null
   const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
   if (at === null) return
-  if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: poweredBy(level, at) })
+  if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: wakingRelayOf(level, b, at) })
   else if (inside !== null) events.push({ kind: 'rackEmpty', station: inside })
 }
 
@@ -302,7 +325,8 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
     ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     withYou: detail, waiting: b.waiting.map((w) => ({ ...w, members: [] })),
   }
-  return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) } }
+  // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
+  return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) }, cut: { player, tick: b.tick } }
 }
 
 function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[]): { to: Vec2; hit: ActorId | null } {
@@ -330,7 +354,7 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   // command center you did not sit in (R39), and a staffed station before its relay's power (R74).
   if (refugeDark(level, b.relaysOn, station)) {
     // R95(d) (proof's finding of 2026-12-17 20:09Z): it saves, and says it has no power.
-    events.push({ kind: 'stationDead', station, relay: poweredBy(level, station) })
+    events.push({ kind: 'stationDead', station, relay: wakingRelayOf(level, b, station) })
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }

@@ -25,7 +25,8 @@ const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const corridor = corridorLevel()
 // The corridor's relay pack made raptors, feeding on the walk two cells short of the strongpoint.
-const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+// Alone the whole night: no member waits anywhere (R129 (2): a lost night begins again with whoever waited).
+const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })), stations: corridor.stations.map((s) => ({ ...s, waiting: [] })) }
 
 /**
  * Alone: R123 (2026-12-18) has each member who steps in hold the pack off for some seconds, so with the
@@ -67,22 +68,29 @@ describe('R91: no death twice the same way', () => {
     }
     expect(first.events.filter((e) => e.kind === 'fed')).toEqual([])
 
+    // R129 (2), with DEATH_COST.losesNightAt 2: alone, the second death loses the night, which begins
+    // again whole; nothing is fed. The death after it, the same way, is R91's second.
     const second = walkEast(first.act, 120)
     expect(second.died).toBe(true)
-    const fed = second.events.find((e) => e.kind === 'fed')
+    expect(second.events.find((e) => e.kind === 'reloaded')).toMatchObject({ nightLost: true })
+    expect(second.events.filter((e) => e.kind === 'fed')).toEqual([])
+    const third = walkEast(second.act, 120)
+    expect(third.died).toBe(true)
+    const fed = third.events.find((e) => e.kind === 'fed')
     expect(fed).toEqual({ kind: 'fed', by: pack.map((a) => a.id), seconds: SECOND_DEATH.fedSeconds })
 
-    // The third try is a different night: walked straight through them, nothing turns on you.
-    const third = walkEast(second.act, 60)
-    expect(third.died).toBe(false)
-    expect(third.events.filter((e) => e.kind === 'attention' && e.state !== 'ignoring')).toEqual([])
+    // The next try is a different night: walked straight through them, nothing turns on you.
+    const fourth = walkEast(third.act, 60)
+    expect(fourth.died).toBe(false)
+    expect(fourth.events.filter((e) => e.kind === 'attention' && e.state !== 'ignoring')).toEqual([])
   }, 60_000)
 
   // Found in round seven: thrill-seeker seed 50's first-timer took 190 s to walk back from its save,
   // the 180 s ran out on the way, and the same raptors killed it there 60 times (a night that never ended).
   it('their time runs from when you come back: waiting at the save longer than it, the third walk still goes by', () => {
     const first = walkEast(startAct(), 120)
-    const second = walkEast(first.act, 120)
+    const lost = walkEast(first.act, 120)
+    const second = walkEast(lost.act, 120)
     expect(second.died).toBe(true)
     let state: GameState = second.act
     for (let i = 0; i < (SECOND_DEATH.fedSeconds + 30) * TICK_HZ; i++) {

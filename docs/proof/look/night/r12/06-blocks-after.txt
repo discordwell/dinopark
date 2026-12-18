@@ -1,0 +1,47 @@
+compact: 2746 stand points; 383 with nothing drawn within 0.77 m (13.9%)
+  visitorCenter  136
+  lab  91
+  strongpoint:wall  74
+  bunker  23
+  strongpoint:door  20
+  prop.jeep  11
+  prop.crate  8
+  gate:2:a  3
+  gate:3:a  3
+  gate:4:a  3
+  gate:5:a  3
+  gate:2:b  2
+  gate:3:b  2
+  gate:4:b  2
+  gate:5:b  2
+exposed: 3207 stand points; 416 with nothing drawn within 0.77 m (13.0%)
+  visitorCenter  136
+  lab  92
+  strongpoint:wall  74
+  prop.jeep  33
+  bunker  25
+  strongpoint:door  20
+  prop.crate  16
+  gate:2:a  3
+  gate:3:a  3
+  gate:4:a  3
+  gate:5:a  3
+  gate:2:b  2
+  gate:3:b  2
+  gate:4:b  2
+  gate:5:b  2
+sprawling: 3187 stand points; 432 with nothing drawn within 0.77 m (13.6%)
+  visitorCenter  136
+  lab  91
+  strongpoint:wall  74
+  prop.jeep  44
+  bunker  25
+  strongpoint:door  22
+  prop.crate  20
+  gate:5:a  5
+  gate:2:a  3
+  gate:3:a  3
+  gate:7:a  3
+  gate:2:b  2
+  gate:3:b  2
+  gate:7:b  2

@@ -107,6 +107,12 @@ export interface Actor {
    */
   readonly shown?: number
   /**
+   * Round eleven (R125's aim, unmet in round ten: "most first strikes still come from under the hands or
+   * at a member beside you"): this animal's leap has ended, landed or not. The rest of its pack may leap
+   * from anywhere only once one of them has: the first strike of a pack is the shown one's. Absent: not yet.
+   */
+  readonly struck?: true
+  /**
    * R126 (e) (round ten): a large animal that has noticed you (its sight clock running, or warning you
    * off its ground) takes a step or two toward you and plants: the metres it has stepped so far, up to
    * LARGE.plantMetres; at that it stands planted, facing you. Absent: not noticing you.
@@ -329,6 +335,14 @@ export interface BreachState extends BreachSnapshot {
   readonly wokeAt?: Tick
   /** R91: each death of the player, by what and where the player stood; it runs on through reloads. Absent before any. */
   readonly deaths?: readonly PlayerDeath[]
+  /**
+   * R129 (2) (2026-12-18): you as you took the map at the door, and the tick: with the park as at the cut
+   * (it waits through the opening; `doorSnapshot`), the night whole, where a lost night begins again.
+   * Absent in the opening.
+   */
+  readonly cut?: { readonly player: PlayerState; readonly tick: Tick }
+  /** R129 (2): the ticks at which a night was lost (a death with nobody left) and begun again. Absent before any. */
+  readonly lostNights?: readonly Tick[]
   /** R91: animals fed by a second death the same way, uninterested in you until `untilTick`. Absent before any. */
   readonly fed?: readonly FedAnimals[]
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
@@ -465,8 +479,12 @@ export type BreachEvent =
   | { readonly kind: 'scatter'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2; readonly noise: NoiseKind }
   /** R62: a member you left waiting at a station's door. */
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
-  /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
-  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
+  /**
+   * R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. R129 (1)
+   * (2026-12-18): `lost`, the member the death cost for good (his portrait crosses out as the view comes
+   * back); R129 (2): `nightLost`, nobody was left: the night begins again at the door, whole.
+   */
+  | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean; readonly lost?: MemberId; readonly nightLost?: true }
   /** R89: a truce pack (`LevelPack.truce`) on the route has noticed you: it lifts its head and looks at you for `seconds` from `at` toward `toward`, then eats. */
   | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */

@@ -13,7 +13,7 @@ import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
-import { BOT, BREACH_PROFILES, SCREEN_PLAYER, type BreachProfile } from '../data/bot.ts'
+import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile } from '../data/bot.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
@@ -393,7 +393,7 @@ function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean,
   const round = largeAnimalCells(level, b).filter((c) => c !== to.cell && c !== here)
   const field = fieldTo(level, to.at, p.offWalkCost, round.length === 0 ? avoid : [...new Set([...avoid, ...round])].sort((x, y) => x - y))
   const point = nextPoint(level, field, b.player.at, to.at)
-  return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint }
+  return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint: sprint || p.sprintsEverywhere }
 }
 
 /** The ends of the open keeper tunnels, each with the other end and the tunnel's length in metres. */
@@ -724,7 +724,7 @@ export function nextBreachStep(
   const downAt = b.player.underground === null || mind === NO_MEMORY ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
   const emptySince = b.rounds > 0 ? -1 : mind.emptySince >= 0 ? mind.emptySince : tick
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
-  const screen = profile === 'screen' && b.opening === null && b.phase === 'crossing'
+  const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
   const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye }
   const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
