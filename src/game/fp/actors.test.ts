@@ -9,7 +9,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { createActors, followsYou, spoorStills } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -198,11 +198,4 @@ describe('the night animals', () => {
     expect(spoorStills(stills, pens('velociraptor', 'held')).some((e) => e.asset === 'prop.spoor')).toBe(false)
   })
 
-  it('draws no one of the detail following you, only one waiting, taking a hit or fallen (R108)', () => {
-    const member = (clip: string, key = 'member:2'): EntityView => ({ key, asset: 'person.detail', at: { x: 0, y: 0, z: 0 }, facing: 0, scale: 1, length: null, clip: clip as EntityView['clip'], clipTime: 0, tint: 'none', variant: 2 })
-    expect(followsYou(member('walk'))).toBe(true)
-    expect(followsYou(member('idle'))).toBe(true)
-    for (const clip of ['wait', 'death', 'tackle', 'fire']) expect(followsYou(member(clip))).toBe(false)
-    expect(followsYou(member('idle', 'opening:member:0'))).toBe(false)
-  })
 })

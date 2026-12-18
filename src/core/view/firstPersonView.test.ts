@@ -363,18 +363,15 @@ describe('the truce on screen', () => {
     expect(breachView(act, []).refused).toBeUndefined()
   })
 
-  test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {
+  // R108 (the owner, 2026-12-18: "you don't see the security team unless they're taking a hit for you"),
+  // overturning R55's party drawn on your trail; rule 139 keeps the party empty, and the view draws none.
+  test('R108: nobody of the detail is drawn following you, wherever the rules would stand them', () => {
     const member = memberId(0)
     const trail = [{ seq: 5, at: at(10, 10) }]
-    const walking = breachView(withBreach({ withYou: [member], party: [{ member, at: at(8, 10), facing: 0, next: 5 }], trail }), [])
-    expect(keyed(walking, `member:${member}`)).toMatchObject({ asset: 'person.detail', clip: 'walk', at: { x: at(8, 10).x, z: at(8, 10).z } })
-    const still = breachView(withBreach({ withYou: [member], party: [{ member, at: at(10, 10), facing: 0, next: 5 }], trail }), [])
-    expect(keyed(still, `member:${member}`)?.clip).toBe('idle')
-    // Regression (round six, played from the IPO card): three members who had just joined stood exactly where
-    // you stood, and their bodies drawn round the eye filled the frame with dark shapes.
-    const here = act.breach.player.at
-    const joined = breachView(withBreach({ withYou: [member], party: [{ member, at: here, facing: 0, next: 5 }], trail }), [])
-    expect(keyed(joined, `member:${member}`)).toBeUndefined()
+    for (const spot of [at(8, 10), at(10, 10)]) {
+      const v = breachView(withBreach({ withYou: [member], party: [{ member, at: spot, facing: 0, next: 5 }], trail }), [])
+      expect(keyed(v, `member:${member}`)).toBeUndefined()
+    }
   })
 
   test('R54, R59: an animal that has noticed you (warning) faces you; one that ignores you faces where the rules point it', () => {
