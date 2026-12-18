@@ -175,11 +175,18 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
   })
 
-  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named', () => {
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named as their gates are', () => {
     const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
     expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
     expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
-    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => SPECIES[p.species].name).sort())
+    // Round fourteen (stranger J could not tell the pens apart at night): the name on the map is the number on the gate.
+    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => String(penNumber(p.id)).padStart(2, '0')).sort())
+    // Written just inside its gate: the gate's night entity stands on that cell's edge.
+    const scenery = breachScenery(level, park).entities
+    for (const [i, p] of (map?.pens ?? []).entries()) {
+      const gate = scenery.find((e) => e.key === `pen:${park.pens[i]!.id}:gate`)!
+      expect(Math.hypot(gate.at.x / level.cellWorldMetres - p.gate.x, gate.at.z / level.cellWorldMetres - p.gate.y)).toBeCloseTo(0.5, 5)
+    }
   })
 })
 
@@ -283,6 +290,46 @@ describe('the breach world', () => {
     expect(keyed(both, 'member:1')?.at.x).toBeCloseTo(p.at.x - 5)
   })
 
+  // Stranger J (2026-12-18, compact 11:50 and sprawling 16:00): "after the restart ... dead raptors from before the
+  // restart lay by relay 4" (the bodies of two members, whole again in the row); and a member who died again after
+  // it was staged on his old body, which stood up where he had fallen the night before and fell again there, while
+  // where he fell now nothing lay (a figure "gone 2.5 s later"). R129 (2): a night lost begins again whole; the hit
+  // log runs on for the card, but what lay on the ground lay in the night that was lost.
+  test('R129 (2): a night begun again draws nobody who fell in the night lost; one who falls again falls where he is', () => {
+    const p = act.breach.player
+    const before = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, by: 'headline' as const, fell: { at: { x: p.at.x + 2, z: p.at.z - 3 }, yaw: 0 } }
+    const lost = tickOf(600)
+    const whole = { withYou: [memberId(0), memberId(1)], party: [], dead: [], lostNights: [lost] }
+    const after = breachView(withBreach({ tick: tickOf(700), hits: [before], ...whole }), [])
+    expect(after.entities.filter((e) => e.key.startsWith('member:'))).toEqual([])
+    // He dies again, elsewhere: his scene and his body are this night's, where he fell now.
+    const again = { ...before, tick: tickOf(900), fell: { at: { x: p.at.x - 4, z: p.at.z + 1 }, yaw: 0 } }
+    const scene = breachView(withBreach({ tick: tickOf(915), hits: [before, again], ...whole, withYou: [memberId(1)], dead: [memberId(0)] }), [])
+    expect(scene.intercept).toMatchObject({ member: 'member:0', seconds: 0.5 })
+    const bodies = scene.entities.filter((e) => e.key === 'member:0')
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]!.at.x).toBeCloseTo(again.fell.at.x)
+    expect(bodies[0]!.clipTime).toBeCloseTo(0.5)
+  })
+
+  // Stranger J (2026-12-18, compact relay 2, c16): "a standing figure with a flat red square for a head beside relay 2's
+  // box as I died": a member who lived a hit hung 1.4 m in front of the eye wherever it turned, facing you, with the
+  // hit's spray at his face. Round six: he steps in toward what struck him and faces it, not you.
+  test('r84, R123: one who lives a hit stands between you and what struck, facing it, wherever you look', () => {
+    const p = act.breach.player
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: { x: p.at.x + 6, z: p.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const hit = { tick: tickOf(75), cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: false, by: actorId(0) }
+    for (const yaw of [0, 2]) {
+      const v = breachView(withBreach({ tick: tickOf(90), hits: [hit], actors: [raptor], player: { ...p, yaw } }), [])
+      const member = keyed(v, 'member:1')!
+      expect(member).toMatchObject({ asset: 'person.detail', clip: 'fire' })
+      expect(member.at.x).toBeCloseTo(p.at.x + 1.4)
+      expect(member.at.z).toBeCloseTo(p.at.z)
+      // Facing +X, the raptor.
+      expect(Math.sin(member.facing)).toBeCloseTo(1)
+    }
+  })
+
   // R108, R116: nobody of the detail is drawn waiting at a station, lit or dark.
   test('R116: no member stands at or in a station; a lit one shows its rifle on the rack and nobody on watch', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
@@ -290,6 +337,29 @@ describe('the breach world', () => {
     expect(keyed(lit, `station:${st}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
+  })
+
+  // Round fourteen, step 5 (stranger J walked into a dead station taking it for live, and heard station.save by the H
+  // door with nothing there): a dead station is shut and dark until you are at its door; the lead never stands over
+  // one; the strongpoint's barred step saves the night without the sound of a station door.
+  test('a dead station is shut from the path and opens only at its door; the lead and the save sound skip it', () => {
+    const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
+    const relay = level.relays[level.relays.length - 1]!
+    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
+    const c = cellCentreWorld(st.cell, level.cellWorldMetres)
+    const [w, , l] = assetSpec('station.security').size
+    const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    const standing = (at: Vec2, relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, armed: false, relaysOn: act.breach.relaysOn.map(() => relayOn), player: { ...act.breach.player, at, inside: null } }, powered), [])
+    const far = { x: door.x, z: door.z + 20 }
+    expect(keyed(standing(far, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: 0 })
+    expect(keyed(standing({ x: door.x, z: door.z + STATION_ROOM.openMetres - 0.5 }, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: STATION_ROOM.open })
+    expect(keyed(standing(far, true), `station:${st.cell}`)?.clip).toBe('staffed')
+    const kinds = (v: ReturnType<typeof breachView>) => v.hud.map?.leads?.map((p) => p.kind) ?? []
+    expect(kinds(standing(far, false))).not.toContain('station')
+    expect(kinds(standing(far, true))).toContain('station')
+    const saved = (at: SiteCell, relaysOn: boolean) => breachView(withBreach({ relaysOn: act.breach.relaysOn.map(() => relaysOn) }), [{ kind: 'saved', at }]).sounds.map((s) => s.sound)
+    expect(saved(level.strongpoint, false)).not.toContain('station.save')
+    expect(saved(st.cell, false)).toContain('station.save')
   })
 
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
@@ -807,5 +877,37 @@ describe('dark stations', () => {
     expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
     const v = breachView(withBreach({}), [])
     expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
+  })
+
+  // Round fourteen (stranger J, compact 15:45: "ten rounds at three raptors walking at me and hit none; the muzzle flash
+  // showed well to the right of the small centre dot, and nothing marked a hit or a miss"). The tracer ran from under
+  // the eye at 1.4 m, a short upright stroke under the dot on the print, and a miss left no mark.
+  test('a shot is drawn from the muzzle to where the dot is, and a round that ends on a wall or the ground strikes a spark', () => {
+    const p = act.breach.player
+    const range = AMMO.rangeCells * level.cellWorldMetres
+    const dir = forward(p.yaw)
+    const shot = (metres: number, hit: ActorId | null) => ({ kind: 'shot', from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }) as const
+    const fx = (v: ReturnType<typeof breachView>, part: string) => v.entities.find((e) => e.key.startsWith('fx:') && e.key.endsWith(`:${part}`))
+    // Level: the tracer's far end is on the line of sight at the round's distance, the centre of the frame.
+    const level0 = breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, null)])
+    const tracer = fx(level0, 'tracer')!
+    const muzzle = fx(level0, 'muzzle')!
+    const far = { x: 2 * tracer.at.x - muzzle.at.x, z: 2 * tracer.at.z - muzzle.at.z }
+    expect(Math.hypot(far.x - (p.at.x + dir.x * 20), far.z - (p.at.z + dir.z * 20))).toBeLessThan(1e-6)
+    expect(tracer.at.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    // A wall at 20 m: a spark where it struck; a hit: none (the animal's own mark); out to the range in the open: none.
+    expect(fx(level0, 'spark')?.at).toMatchObject({ x: expect.closeTo(far.x, 6), z: expect.closeTo(far.z, 6) })
+    expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, actorId(1))]), 'spark')).toBeUndefined()
+    expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(range, null)]), 'spark')).toBeUndefined()
+    // Looking down at 10 degrees, the line of sight meets the ground first: the round is drawn landing there.
+    const down = breachView(withBreach({ player: { ...p, pitch: -0.1745 } }), [shot(range, null)])
+    const hitsGround = (PLAYER.eyeHeight - 0.05) / Math.tan(0.1745)
+    const spark = fx(down, 'spark')!
+    expect(Math.hypot(spark.at.x - p.at.x, spark.at.z - p.at.z)).toBeCloseTo(hitsGround, 4)
+    expect(spark.at.y).toBeCloseTo(0.05, 6)
+    // The flash stays at the muzzle, under the line of sight, when you look down (it stood level ahead, over the rifle).
+    const flash = fx(down, 'muzzle')!
+    const ahead = (flash.at.x - p.at.x) * dir.x + (flash.at.z - p.at.z) * dir.z
+    expect(Math.atan2(flash.at.y - PLAYER.eyeHeight, ahead)).toBeLessThan(-0.1745)
   })
 })

@@ -7,9 +7,10 @@
 import { FB_VIEW } from '../data/fbLook.ts'
 import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
-import { act, type Action } from '../frontback/actions.ts'
+import { act, type Action, type Outcome } from '../frontback/actions.ts'
 import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
+import { morningAfter, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { sirenTimes } from './fbView.ts'
 import { DAY_END, DAY_LATE, MET_LATE_LINE, STAR_EARNED } from './fbWords.ts'
@@ -19,8 +20,13 @@ export type Step =
   | { readonly kind: 'act'; readonly action: Action }
   /** A day run, with the answer given to each siren: [pen, team, rounds]. */
   | { readonly kind: 'day'; readonly answers: readonly (readonly [number, number, Answer['rounds']])[] }
-  /** A letter or a verdict put away. */
+  /** A letter, a verdict or the last card put away. */
   | { readonly kind: 'read' }
+  /**
+   * The night over, as it reported back to the park (04 8.5): the morning after starts here. The report
+   * lives in the run, after the click that was the cut, so a reload replays the morning (round fourteen).
+   */
+  | { readonly kind: 'night'; readonly report: NightReport }
 
 export interface FbRun {
   readonly seed: number
@@ -64,7 +70,13 @@ export type Beat =
   /** The day is over and its line is being read; nothing can be placed until the verdict (or the build) comes. `shown` as the verdict's. */
   | { readonly kind: 'closing'; readonly left: number; readonly next: Verdict | { readonly kind: 'build' }; readonly shown: FbPark }
   | Verdict
+  /** The night is ahead: the cut has come (the page goes to the night). */
   | { readonly kind: 'end' }
+  /**
+   * The bell has rung on a park whose night is behind it: the last card. Put away, the park stays open to
+   * look at and build in, with no party asking and no day to run (round fourteen, step 3).
+   */
+  | { readonly kind: 'last' }
 
 export interface Flow {
   readonly seed: number
@@ -82,12 +94,39 @@ export const flowStart = (seed: number): Flow => ({ seed, park: newFbPark(seed),
 /** A flow on a park built elsewhere (the test door's reference parks), in its build; never saved. */
 export const flowAt = (seed: number, park: FbPark): Flow => ({ seed, park, beat: { kind: 'build' }, steps: [], said: null })
 
+/** A flow on a park built elsewhere and cut there (the test door's reference park at its cut): its night ahead; never saved. */
+export function flowAtCut(seed: number, park: FbPark): Flow {
+  if (!nightAhead(park)) throw new Error('flowAtCut takes a park whose night is ahead')
+  return { seed, park, beat: { kind: 'end' }, steps: [], said: null }
+}
+
 const recorded = (f: Flow, step: Step, change: Partial<Flow>): Flow => ({ ...f, said: null, ...change, steps: [...f.steps, step] })
+
+/** True once the night is over and its report is in the park: the morning after, and the rest of the game. */
+export const nightBehind = (park: FbPark): boolean => park.attack !== null && park.attack.ending !== null
+
+/** After the bell, with the night behind it: the park is open, no party asks and no day runs. */
+export const parkOpen = (park: FbPark): boolean => park.over && nightBehind(park)
+
+/**
+ * A click as the rules take it. The core refuses every click once the bell has rung (`over`); after the
+ * night the park stays open to build in (round fourteen, step 3), so until the core takes clicks on an
+ * open park (asked in asks/coordinator.md, 2026-12-18) the click is put to the rules on the park as if
+ * the bell were still ahead, and the bell stays rung. Nothing else in the rules reads `over`.
+ */
+export function actOn(park: FbPark, action: Action): Outcome {
+  if (!parkOpen(park)) return act(park, action)
+  const out = act({ ...park, over: false }, action)
+  return out.ok ? { ...out, park: { ...out.park, over: true } } : out
+}
+
+/** The park as the hand and the palette read it: an open park as if its bell were ahead (see actOn). */
+export const groundOf = (park: FbPark): FbPark => (parkOpen(park) ? { ...park, over: false } : park)
 
 /** A click as the rules take it, in the build only; null when it is refused or it is not the build. */
 export function flowAct(f: Flow, action: Action): Flow | null {
   if (f.beat.kind !== 'build') return null
-  const out = act(f.park, action)
+  const out = actOn(f.park, action)
   if (!out.ok) return null
   const before = new Map(reading(f.park).pens.map((r) => [r.pen.id, r.stars]))
   // A star earned by a pen already standing is said in a word or two, once.
@@ -97,19 +136,32 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   return recorded(f, { kind: 'act', action }, { park: out.park, said: earned && earned.stars > 0 ? { text: STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name), seconds: FB_VIEW.reactSeconds } : null })
 }
 
-/** The letter or the verdict put away: the build, the next letter, or the cut. */
+/** The letter or the verdict put away: the build, the next letter, the cut, or (the night behind) the last card; the last card put away: the open park. */
 export function flowRead(f: Flow): Flow {
   const b = f.beat
-  if (b.kind === 'letter') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
-  if (b.kind === 'verdict') return recorded(f, { kind: 'read' }, { beat: b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round >= CUT_AFTER_ROUND ? { kind: 'end' } : { kind: 'letter' } })
+  if (b.kind === 'letter' || b.kind === 'last') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
+  if (b.kind === 'verdict') {
+    const after: Beat = b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round < CUT_AFTER_ROUND ? { kind: 'letter' } : nightBehind(f.park) ? { kind: 'last' } : { kind: 'end' }
+    return recorded(f, { kind: 'read' }, { beat: after })
+  }
   return f
+}
+
+/**
+ * The night told back to the park: the morning after (04 8.5), the same day's build on the park as the
+ * night left it, or the last card when the cut came at the bell. Null unless the night is ahead.
+ */
+export function flowMorning(f: Flow, report: NightReport): Flow | null {
+  if (f.beat.kind !== 'end' || !nightAhead(f.park)) return null
+  const park = morningAfter(f.park, report)
+  return recorded(f, { kind: 'night', report }, { park, beat: park.over ? { kind: 'last' } : { kind: 'build' } })
 }
 
 /** The park the screen draws: between a day's end and its card put away, the day's own (see Verdict). */
 export const parkOnScreen = (f: Flow): FbPark => (f.beat.kind === 'closing' || f.beat.kind === 'verdict' ? f.beat.shown : f.park)
 
 export function flowRunDay(f: Flow): Flow {
-  if (f.beat.kind !== 'build') return f
+  if (f.beat.kind !== 'build' || f.park.over) return f
   return { ...f, said: null, beat: { kind: 'day', t: 0, queue: sirenTimes(sirensOf(f.park)), answers: new Map(), waiting: null } }
 }
 
@@ -174,9 +226,10 @@ export function flowReplay(run: FbRun): Flow {
   let f = flowStart(run.seed)
   for (const step of run.steps) {
     if (step.kind === 'act') {
-      const out = act(f.park, step.action)
+      const out = actOn(f.park, step.action)
       f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step], ...(out.ok && nightAhead(out.park) ? { beat: { kind: 'end' } as const } : {}) }
     } else if (step.kind === 'read') f = flowRead(f)
+    else if (step.kind === 'night') f = flowMorning(f, step.report) ?? { ...f, steps: [...f.steps, step] }
     else {
       const answers = new Map(sirensOf(f.park).flatMap((s) => {
         const given = step.answers.find(([pen]) => pen === s.pen)

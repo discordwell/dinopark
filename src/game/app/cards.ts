@@ -46,8 +46,16 @@ const CARD_CSS = `
 /** Asks for pointer lock inside the click's gesture; a refusal leaves the view's own click-to-look in charge. */
 const holdMouse = (canvas: HTMLCanvasElement): void => void Promise.resolve(canvas.requestPointerLock()).catch(() => {})
 
-/** A card with one button: continue on demo day and the IPO; play again at the ending, which takes no input. */
-export const mountCard: MountCard = (host) => {
+/** The ending card's button when the night hands the park back (round fourteen): the morning after, in the same park. */
+export const TO_THE_MORNING = 'To the morning'
+/** The help line under an ending card whose button is the morning (help.ts's line names 'Play again'). */
+export const READ_THEN_MORNING = `That was the night: read your fate, then press '${TO_THE_MORNING}'.`
+
+/**
+ * A card with one button: continue on demo day and the IPO; at the ending, the morning after (`morning`,
+ * when the night came from the player's park), or else play again. The ending takes no input.
+ */
+export const mountCard = ((host, morning: (() => void) | null = null) => {
   const panel = element('section', 'panel card')
   // The player's own park behind the card, as they left it (none before the first build).
   const picture = lastPicture()
@@ -92,8 +100,8 @@ export const mountCard: MountCard = (host) => {
         panel.dataset.outcome = 'ending'
         if (view.deaths.length) parts.push(element('h2', '', 'The dead'), list('deaths', view.deaths))
         parts.push(element('p', 'score', view.score))
-        button.textContent = 'Play again'
-        button.onclick = () => location.reload()
+        button.textContent = morning ? TO_THE_MORNING : 'Play again'
+        button.onclick = morning ?? (() => location.reload())
         break
     }
     panel.dataset.card = view.card
@@ -122,4 +130,4 @@ export const mountCard: MountCard = (host) => {
       backdrop?.remove()
     },
   }
-}
+}) satisfies MountCard

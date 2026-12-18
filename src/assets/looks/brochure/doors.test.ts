@@ -89,9 +89,10 @@ it('moves a single hand lamp behind the shutter and restores it on a seek', () =
   }
   const left = lamp(.5)
   expect(lamp(3).x - left.x).toBeGreaterThan(2)
-  for (const [clip, signal] of [['empty', 'shelter'], ['staffed', 'staffed']] as const) {
+  // Look, round fourteen: a station without power is dark, no shelter lamp over its door.
+  for (const [clip, signal] of [['empty', null], ['staffed', 'staffed']] as const) {
     station.visible(clip)
-    expect(worldLights(station.root).filter(p => p[4]).map(p => p[4])).toEqual([signal])
+    expect(worldLights(station.root).filter(p => p[4]).map(p => p[4])).toEqual(signal ? [signal] : [])
     expect(lamp(.5)).toEqual(left)
   }
   station.dispose()

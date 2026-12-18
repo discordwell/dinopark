@@ -65,10 +65,10 @@ export function walkSecondsTo(level: BreachLevel, from: Vec2, goals: readonly Ve
 }
 
 /**
- * The site cells round each loose large animal near you that would reach you there (a tail swings
+ * The site cells round each loose large animal near you, or near `ahead`, that would reach you there (a tail swings
  * within 1 cell, r70 and table 3.5): a person who sees one walks round it.
  */
-function largeAnimalCells(level: BreachLevel, b: BreachState): SiteCell[] {
+function largeAnimalCells(level: BreachLevel, b: BreachState, ahead: Vec2): SiteCell[] {
   const m = level.cellWorldMetres
   const out = new Set<SiteCell>()
   for (const a of b.actors) {
@@ -76,7 +76,7 @@ function largeAnimalCells(level: BreachLevel, b: BreachState): SiteCell[] {
     if (level.animals.some((x) => x.pen === a.pen && x.state !== 'loose')) continue
     const kind = SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind
     if (kind !== 'large' && kind !== 'gentle') continue
-    if (distance(a.at, b.player.at) > BOT.largeAvoidCells * m) continue
+    if (Math.min(distance(a.at, b.player.at), distance(a.at, ahead)) > BOT.largeAvoidCells * m) continue
     const c = cellOfWorld(a.at, m)
     if (c === null) continue
     const x = c % SITE.width
@@ -390,8 +390,12 @@ function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean,
   const to = via ?? goal
   if (to.why === 'tunnel' && cellOfWorld(b.player.at, level.cellWorldMetres) === to.cell) return { ...IDLE_INPUT, use: true }
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
-  const round = largeAnimalCells(level, b).filter((c) => c !== to.cell && c !== here)
-  const field = fieldTo(level, to.at, p.offWalkCost, round.length === 0 ? avoid : [...new Set([...avoid, ...round])].sort((x, y) => x - y))
+  // Round eleven (follower seed 34 at round six: a first-timer turned on the spot for 48 minutes): an
+  // animal near the player or near where the straight way leads next, so that stepping back out of
+  // its reach does not drop it and turn the player into it again.
+  const straight = fieldTo(level, to.at, p.offWalkCost, avoid)
+  const round = largeAnimalCells(level, b, nextPoint(level, straight, b.player.at, to.at)).filter((c) => c !== to.cell && c !== here)
+  const field = round.length === 0 ? straight : fieldTo(level, to.at, p.offWalkCost, [...new Set([...avoid, ...round])].sort((x, y) => x - y))
   const point = nextPoint(level, field, b.player.at, to.at)
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint: sprint || p.sprintsEverywhere }
 }
