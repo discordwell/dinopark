@@ -141,12 +141,13 @@ await driveBuild(3600, async (page, url) => {
       const near = nearBlack(file)
       rows.push({ shot, near, lit })
       const yaw = shot.yaw ?? shot.state.breach.player.yaw
-      console.log(`${name}-${shot.name}.png  ${at.x.toFixed(0)},${at.z.toFixed(0)}  yaw ${((yaw * 180) / Math.PI).toFixed(0)}  near-black ${(near * 100).toFixed(1)}%  lit ${lit.toFixed(0)}`)
+      console.log(`${name}-${shot.name}.png  ${at.x.toFixed(0)},${at.z.toFixed(0)}  yaw ${((yaw * 180) / Math.PI).toFixed(0)}  near-black ${(near * 100).toFixed(1)}%  lit ${lit.toFixed(0)}${(shot.state.breach.map?.raisedSeconds ?? 0) > 0 ? '  (map up)' : ''}`)
     }
     const mean = (r: typeof rows) => (r.length === 0 ? 0 : (100 * r.reduce((a, b) => a + b.near, 0)) / r.length)
     const door = rows.filter((r) => r.shot.seconds === null)
     const walk = rows.filter((r) => r.shot.seconds !== null)
-    const seen = walk.find((r) => r.lit >= LIT_SEEN)
+    // The map raised in the hands is daylight paper, not the night lit.
+    const seen = walk.find((r) => r.lit >= LIT_SEEN && (r.shot.state.breach.map?.raisedSeconds ?? 0) === 0)
     const line = `${name}: door eight ways near-black ${mean(door).toFixed(1)}% (lit in ${door.filter((r) => r.lit >= LIT_SEEN).length} of 8); walk near-black ${mean(walk).toFixed(1)}% over ${walk.length} frames; first walk frame with ${LIT_SEEN}+ lit pixels at ${seen ? `${seen.shot.seconds} s` : 'none in 60 s'}`
     summary.push(line)
   }
