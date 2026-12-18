@@ -17,6 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
+import { cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
@@ -60,24 +61,37 @@ const shot = async (page: Page, name: string): Promise<void> => {
   frames.push({ file: `${name}.png`, words: text.split(/\s+/).filter((w) => /[\p{L}\p{N}$]/u.test(w)).length, text })
   log(`  saved ${join(out, `${name}.png`)}`)
 }
-/** The same frame near: the wheel in over `cell` (the last thing placed), the shot, and back out. */
-const near = async (page: Page, name: string, cell: number): Promise<void> => {
-  const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
-  if (!at) return
-  await page.mouse.move(at.x, at.y)
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, -240)
-    await step(page, 0.05)
+/**
+ * The same frame near: the wheel in over the middle of the square at `corner` (the last thing placed),
+ * a notch at a time until that square is about a third of the window wide, the shot, and back out.
+ * (Round twelve's first frames wheeled a fixed four notches in and showed a fence and a pond.)
+ */
+const near = async (page: Page, name: string, corner: number, side: number): Promise<void> => {
+  const far = cellOf(xOf(corner) + side - 1, yOf(corner) + side - 1)
+  const width = async (): Promise<number> => page.evaluate(([a, b]) => {
+    const p = window.__fb!.screenAt(a as number), q = window.__fb!.screenAt(b as number)
+    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0
+  }, [corner, far])
+  let notches = 0
+  for (; notches < 12 && (await width()) < 0.3 * (page.viewportSize()?.width ?? 960); notches++) {
+    const mid = (await page.evaluate(([a, b]) => {
+      const p = window.__fb!.screenAt(a as number), q = window.__fb!.screenAt(b as number)
+      return p && q ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } : null
+    }, [corner, far]))
+    if (!mid) return
+    await page.mouse.move(mid.x, mid.y)
+    await page.mouse.wheel(0, -120)
+    await step(page, 0.3)
   }
   await step(page, 0.6)
   await shot(page, `${name}-near`)
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, 240)
-    await step(page, 0.05)
+  for (let i = 0; i < notches; i++) {
+    await page.mouse.wheel(0, 120)
+    await step(page, 0.3)
   }
   await step(page, 0.6)
 }
-let lastCorner = -1
+let last: { corner: number; side: number } | null = null
 
 /** Clicks the visible button that does `action`. */
 async function press(page: Page, action: string, nth = 0): Promise<void> {
@@ -95,7 +109,10 @@ async function runDay(page: Page, label: string): Promise<void> {
       await step(page, 0)
       if (sirens === 0) await shot(page, `${label}-siren`)
       await read(page, `${label}: the breakout`)
-      if (sirens === 0) await near(page, `${label}-siren`, (await page.evaluate(() => { const fb = window.__fb!; const id = fb.waiting(); return fb.park().pens.find((p) => p.id === id)?.corner ?? -1 })))
+      if (sirens === 0) {
+        const pen = await page.evaluate(() => { const fb = window.__fb!; const id = fb.waiting(); return fb.park().pens.find((p) => p.id === id) ?? null })
+        if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen.species))
+      }
       await press(page, 'answer', 0)
       sirens++
     } else await step(page, 0.25)
@@ -152,7 +169,7 @@ await driveBuild(3600, async (page, url) => {
       const a = s.action
       if (a.type === 'pen' || a.type === 'building') {
         log(`  clicked ${await placeByClick(page, a)}`)
-        lastCorner = a.corner
+        last = { corner: a.corner, side: a.type === 'pen' ? sideOf(a.species) : 2 }
       }
       else {
         // A click the screen has no button for yet (a sale, a fence): as the rules take it.
@@ -161,7 +178,7 @@ await driveBuild(3600, async (page, url) => {
       if (steps[i + 1]?.kind !== 'act') {
         await read(page, `${label}: built`)
         await shot(page, `${label}-built`)
-        if (lastCorner >= 0) await near(page, `${label}-built`, lastCorner)
+        if (last) await near(page, `${label}-built`, last.corner, last.side)
       }
     } else if (s.kind === 'day') await runDay(page, label)
     else {
