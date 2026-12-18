@@ -222,7 +222,7 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   out.push('')
 
   // The order and the gap on five six-round parks a builder.
-  const six = [...new Set(nights.map((n) => n.park).filter((p) => !isReference(p)))]
+  const six = [...new Set(nights.map((n) => n.park).filter((p) => !isReference(p)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   if (six.some((p) => !TABLE_PARKS.includes(p as ParkName))) {
     const builders = ['careful', 'follower', 'optimiser'] as const
     const cost = (player: NightPlayer, builder: string): number => mean(six.filter((p) => p.startsWith(`six-${builder}-`)).map((p) => rowOf(p, player, nights.filter((n) => n.park === p && n.player === player)).cost))
