@@ -81,6 +81,8 @@ export const HEADLINE = {
  * the packs of the relays near by: every relay was a fight with three or four packs.)
  */
 export const TRUCE = {
+  /** R89: a truce pack (LevelPack.truce) that notices you looks at you this long, as the opening's pair does (CHOMP.lookSeconds), and eats on. */
+  lookSeconds: 1.6,
   noise: {
     shot: { cells: 3, seconds: 30 },
     sprint: { cells: 1.5, seconds: 20 },

@@ -76,6 +76,18 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
+  // R89: a truce pack that has just noticed you lifts its head and looks.
+  const looked = new Set<string>()
+  for (const a of input.actors) {
+    const key = groupOf(a)
+    if (a.pack === null || a.mode === 'dead' || looked.has(key) || !truceGroups(level).has(key)) continue
+    const before = input.attention[a.id]?.noticed ?? 0
+    const now = attention[a.id]?.noticed ?? 0
+    if (before < HUNTER_SIGHT.warnSeconds - EPSILON && now >= HUNTER_SIGHT.warnSeconds - EPSILON && attention[a.id]?.state === 'ignoring') {
+      looked.add(key)
+      t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
+    }
+  }
   const actors = input.actors.map((a) => stepActor(t, a, alerted))
   const headline = stepHeadline(t, input.headline)
   return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events, fallOn: fallOnAfter(t, actors) }
@@ -112,7 +124,7 @@ const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? 
  * R59: the sight clocks, one a pack (any of its animals seeing you runs it) and one for each loose
  * large hunter. Nothing sees you inside a station, underground or in the door's grace (R30).
  */
-function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, number> {
+function sightClocks(level: BreachLevel, input: AnimalTickInput, truce: ReadonlySet<string>): Map<string, number> {
   const player = input.player
   const hidden = player.inside !== null || player.underground !== null || input.doorGrace
   const reach = sightMetres(player, input.lit)
@@ -129,9 +141,33 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
   const out = new Map<string, number>()
   for (const [key, sees] of seen) {
     const before = was.get(key) ?? 0
-    out.set(key, sees ? Math.min(HUNTER_SIGHT.hostileSeconds, before + TICK_SECONDS) : Math.max(0, before - HUNTER_SIGHT.backRate * TICK_SECONDS))
+    // R89: a truce pack's clock stops at its first mark while it eats: it looks, and never turns for what it sees.
+    const top = truce.has(key) ? HUNTER_SIGHT.warnSeconds : HUNTER_SIGHT.hostileSeconds
+    out.set(key, sees ? Math.min(top, before + TICK_SECONDS) : Math.max(0, before - HUNTER_SIGHT.backRate * TICK_SECONDS))
   }
   return out
+}
+
+/**
+ * R89: the truce packs whose truce holds this tick: none of their animals is warned, hostile or
+ * searching. What it hears ends it (R87: a relay's horn calls it, and what finds you takes you).
+ */
+function quietTruce(level: BreachLevel, input: AnimalTickInput): ReadonlySet<string> {
+  const groups = truceGroups(level)
+  if (groups.size === 0) return groups
+  const stirred = new Set(input.actors.filter((a) => a.mode === 'search' || (input.attention[a.id]?.state ?? 'ignoring') !== 'ignoring').map(groupOf))
+  return new Set([...groups].filter((g) => !stirred.has(g)))
+}
+
+/** R89: the groups of the level's truce packs. */
+const truceMemo = new WeakMap<BreachLevel, ReadonlySet<string>>()
+function truceGroups(level: BreachLevel): ReadonlySet<string> {
+  let set = truceMemo.get(level)
+  if (!set) {
+    set = new Set(level.packs.filter((p) => p.truce === true).map((p) => `p${p.id}`))
+    truceMemo.set(level, set)
+  }
+  return set
 }
 
 /** R50: an animal of a gentle species (the diplodocus), which never turns on you. */
@@ -161,7 +197,8 @@ const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || 
  * relay coming on calls its packs to it (`search`), warning, to the noise and not to you.
  */
 function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorAttention[]; heard: Set<ActorId>; scatter: Map<ActorId, Noise>; search: Map<ActorId, Vec2> } {
-  const clocks = sightClocks(level, input)
+  const truce = quietTruce(level, input)
+  const clocks = sightClocks(level, input, truce)
   const attention: ActorAttention[] = input.actors.map((a) => {
     const noticed = clocks.get(groupOf(a)) ?? 0
     const was = input.attention[a.id] ?? IGNORING
@@ -177,7 +214,8 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       const turnsIn = was.seconds - TICK_SECONDS
       return turnsIn > EPSILON ? { ...was, seconds: turnsIn, noticed } : { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
     }
-    if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON) return { state: 'warning', seconds: 0, by: 'sight', noticed }
+    // R89: a truce pack that has noticed you only looks (`animalLooks`, below).
+    if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON && !truce.has(groupOf(a))) return { state: 'warning', seconds: 0, by: 'sight', noticed }
     // R87: searching a relay that came on, it stays warned, by the relay, until it finds you or gives up.
     if (a.mode === 'search') return { state: 'warning', seconds: 0, by: 'relay', noticed }
     return { ...IGNORING, noticed }

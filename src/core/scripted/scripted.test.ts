@@ -96,17 +96,18 @@ function sectionNine() {
   const result = playScript(
     act,
     [
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves and gives nothing
-      { kind: 'restore', relay: relayAt(12, 11) }, // beat 2, R74: unarmed, the relay that powers the west station
-      { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen, two cells from the dilophosaurus pack at (9,10)
-      { kind: 'goTo', cell: cell(11, 7) }, // round it, out of its sight in the dark (R59)
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves, says so (R95 d) and gives nothing
+      { kind: 'restore', relay: relayAt(14, 9) }, // beat 2, R95(a): the lead relay beside the door, 10 s, wakes the west station
+      { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen
+      { kind: 'goTo', cell: cell(11, 7) }, // round the dilophosaurus pack feeding at (9,11): it looks and lets you pass (R89)
       { kind: 'goTo', cell: cell(9, 7) },
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
-      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 0, the dilophosaurus pack shot from the station's door
+      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 1, by the pack that looked
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station (R87: the strike at 12 has come and gone at relay 0)
+      { kind: 'restore', relay: relayAt(12, 11) },
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station
       { kind: 'restore', relay: relayAt(13, 11) }, // beat 6
-      { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 15 loses you
+      { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 12 loses you
       { kind: 'restore', relay: relayAt(15, 12) }, // beat 8
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: back to the dark station
     ],
@@ -120,27 +121,29 @@ describe("section 9's paper playtest", () => {
   // relay's stand is at the tunnel's mouth. The three leaps of one tick (R23) and the reload that
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
-  // station by the door is dark. R74: the west station has no power until relay (12,11) is on, so
-  // the script holds it unarmed first, then walks round the pack in the dark, as R59 allows.
+  // station by the door is dark. R95(a) (round six): the west station's power is the lead relay at
+  // (14,9), beside the door, a 10 s hold; the pack on the way is R89's that looks and lets you pass.
+  // (It was: relay (12,11) held unarmed, then round the pack in the dark as R59 allows.)
   // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
   // nobody dies. R62: it walks off the companion clock as the skilled player does. R87: a relay's hold
-  // is quiet, so no hold starts a fight; the strike at 12 now comes while relay 0 is held and loses the
-  // script there, and the walk on meets a third strike at 17 (it was: 12 ended at the dark station).
-  it('the call at walked 9; the strikes at 12, 15 and 17 lose you; nobody dies', () => {
+  // is quiet, so no hold starts a fight. Round six: the walked count starts with the rifle, so the call
+  // comes at 9 on the way back to the dark station and the strike at 12 at the glass relay, where it
+  // loses you; the script ends before a second (it was: strikes at 12, 15 and 17 on the old route).
+  it('the call at walked 9; the strike at 12 loses you; nobody dies', () => {
     const { level, result } = sectionNine()
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
     // Unarmed past the pack: nothing notices you on the way to the rifle.
     const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
     expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
+    // R95(d): the dark station says so as it saves.
+    expect(events.find((e) => e.event.kind === 'stationDead')?.event).toEqual({ kind: 'stationDead', station: cell(14, 10), relay: null })
+    // R89: the pack on the way looks.
+    expect(events.some((e) => e.event.kind === 'animalLooks')).toBe(true)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
-    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12, 15, 17])
-    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([
-      { kind: 'strikeEnd', why: 'lostSight' },
-      { kind: 'strikeEnd', why: 'lostSight' },
-      { kind: 'strikeEnd', why: 'lostSight' },
-    ])
+    expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12])
+    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'lostSight' }])
     const b = result.act.breach
     expect(b.hits).toEqual([])
     expect(b.reloads).toBe(0)
