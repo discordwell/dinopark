@@ -48,6 +48,8 @@ const holdMouse = (canvas: HTMLCanvasElement): void => void Promise.resolve(canv
 
 /** The ending card's button when the night hands the park back (round fourteen): the morning after, in the same park. */
 export const TO_THE_MORNING = 'To the morning'
+/** The help line under an ending card whose button is the morning (help.ts's line names 'Play again'). */
+export const READ_THEN_MORNING = `That was the night: read your fate, then press '${TO_THE_MORNING}'.`
 
 /**
  * A card with one button: continue on demo day and the IPO; at the ending, the morning after (`morning`,

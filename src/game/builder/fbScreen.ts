@@ -156,11 +156,11 @@ const CSS = `
 .fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
 .fb-letter .stamp.late{color:#c86a00;font-size:20px}
 .fb-letter .stamp small{display:block;font:700 12px Arial,sans-serif;letter-spacing:0;text-align:center}
-.fb-letter .rounds{left:178px;top:104px;display:flex;gap:2px}
-.fb-letter .rounds span{position:relative;width:26px;height:26px}
+.fb-letter .rounds{left:auto;right:30px;top:147px;display:flex;gap:2px}
+.fb-letter .rounds span{position:relative;width:21px;height:21px}
 .fb-letter .rounds span svg{width:100%;height:100%;display:block}
 .fb-letter .rounds span.missed{opacity:.35}
-.fb-letter .rounds span.missed::after{content:'';position:absolute;left:3px;right:3px;top:12px;height:3px;background:#ed4034;transform:rotate(-35deg)}
+.fb-letter .rounds span.missed::after{content:'';position:absolute;left:3px;right:3px;top:9px;height:3px;background:#ed4034;transform:rotate(-35deg)}
 .fb-letter .secs{left:14px;right:14px;top:178px;display:flex;flex-direction:column;gap:5px;white-space:normal;background:#fff5d5;border:2px solid #123849;border-radius:4px;padding:7px 9px;box-shadow:1px 3px 0 #03263355}
 .fb-letter .sec{display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:1.25;white-space:normal}
 .fb-letter .sec svg{width:34px;height:26px;flex:none}

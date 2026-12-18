@@ -36,7 +36,7 @@ import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import { advice } from '../src/core/frontback/players.ts'
 import { flowMorning } from '../src/core/view/fbFlow.ts'
 import { endNight } from '../src/game/app/testDoor.ts'
-import { TO_THE_MORNING } from '../src/game/app/cards.ts'
+import { READ_THEN_MORNING, TO_THE_MORNING } from '../src/game/app/cards.ts'
 import { encodeFbRun } from '../src/game/app/fbSaving.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
@@ -444,6 +444,8 @@ await driveBuild(3600, async (page, url) => {
   const button = page.locator('.card[data-card="ending"] button.primary')
   check((await button.innerText()) === TO_THE_MORNING, `the ending card's one button reads "${TO_THE_MORNING}"`)
   await shot(page, 'r5-ending')
+  const helpUnder = await page.evaluate(() => document.querySelector<HTMLElement>('.help')?.textContent ?? '')
+  check(helpUnder === READ_THEN_MORNING, `the line under it names the same button: ${JSON.stringify(helpUnder)}`)
   await button.click()
   await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
   check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'its button opens the builder, the night taken off the page')

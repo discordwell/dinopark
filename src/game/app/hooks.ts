@@ -25,7 +25,7 @@ import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sou
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
-import { mountCard } from './cards.ts'
+import { mountCard, READ_THEN_MORNING } from './cards.ts'
 import { lookSpeedControl } from './lookSpeed.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
@@ -303,7 +303,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
     const say = away ? `Paused. ${touchUp ? 'Touch' : 'Click'} the view to go on.` : 'Click the view to look around.'
     if (signLine.textContent !== say) signLine.textContent = say
-    const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
+    const line = toMorning && game.act === 'ending' ? READ_THEN_MORNING : helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
     const refusal: SoundCue[] = refused ? [{ sound: 'ui.refuse', at: null, volume: 1 }] : []
     refused = false
