@@ -626,8 +626,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     names.forEach((el, i) => {
       const e = boards[i]
       const at = e ? scene.toScreen(e.at.x, e.at.z, e.at.y + (signSize[1] * e.scale) / 2) : null
-      const w = (signSize[0] * (e?.scale ?? 1)) / mpp, h = (signSize[1] * (e?.scale ?? 1)) / mpp
-      el.hidden = !e || !at || w < FB_VIEW.nameMinPixels
+      // A sign too small to aim at still takes a click, on a button the least size one can aim at (stranger I,
+      // 118, 119: two clicks on Sorrel's sign did nothing at a wide zoom, the button hidden there).
+      const w = Math.max(FB_VIEW.nameMinPixels, (signSize[0] * (e?.scale ?? 1)) / mpp), h = Math.max(FB_VIEW.nameMinPixels, (signSize[1] * (e?.scale ?? 1)) / mpp)
+      el.hidden = !e || !at
       if (el.hidden || !e || !at) return
       const pen = e.key.split(':')[1]!
       if (el.dataset.pen !== pen) {

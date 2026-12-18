@@ -43,7 +43,7 @@ export const FB_VIEW = {
   sirenStep: 4,
   /** Lane cells a second the lab's lanes are drawn being laid when Series A opens. */
   laneCellsPerSecond: 6,
-  /** A gate sign narrower than this many CSS pixels on screen has no name button over it (too small to aim at). */
+  /** A gate sign's name button is at least this many CSS pixels across, however small the sign is drawn (one can aim at it). */
   nameMinPixels: 18,
   /** A scene banner stands this many metres out from its pen's front gate, and two banners at one spot this far apart. */
   bannerOutMetres: 6,
