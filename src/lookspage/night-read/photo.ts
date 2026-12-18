@@ -139,9 +139,7 @@ export function photograph({id, d, pool}: Exposure) {
   }
   const dist = ([u,,v]: Light) => (u-ex)**2 + (v-ez)**2
   lamps.sort((a,b) => dist(a)-dist(b))
-  marks.set(lamps.filter(tagged), camera, clock, {
-    holds: id === 'held' || id === 'holding' ? [{ x: id === 'held' ? -2.6 : 0, y: 2.55, z: 0, share: .5 }] : [],
-  })
+  marks.set(lamps.filter(tagged), camera, clock)
   stock.setLights({ lamps: lamps.slice(0,16), time: clock, viewport: [320,180], print: true })
   renderer.info.reset()
   print.render(scene, camera)

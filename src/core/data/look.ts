@@ -176,23 +176,17 @@ export const HAND_LAMP = {
 } as const
 
 /**
- * R87: a relay is quiet while held and loud when it comes on. Its hold shows on the box as `pips`
- * marks stacked `pipsAbove` metres over its top (src/game/scene/marks.ts), lit one by one as the share
- * fills, the next one blinking at `blinkHz` while it fills, seen up to `pipsReach` metres. When it comes
+ * R87: a relay is quiet while held and loud when it comes on. Its hold shows on the box's own six windows
+ * (relay.box's 'hold' clip, src/game/scene/relayHold.ts) and the HUD's bar; the view's hold stands `pipsAbove`
+ * metres over the box's top (round eleven: the stack of pips that hung there is gone, R126 (a)). When it comes
  * on, Astra's horn on the box is the loudest sound in the night (`hornVolume`, placed at the box), and
  * the lamps it feeds come on one after another away from you, `lampEverySeconds` apart in order of
  * their distance from you (src/game/scene/wave.ts).
  */
 export const RELAY_LOOK = {
-  pips: 6,
   pipsAbove: 0.35,
-  blinkHz: 2,
-  pipsReach: 40,
-  /** Frame pixels between pips within FAR_LIGHTS.sizes[0][0] metres, and beyond. */
-  pipGapNear: 3,
-  pipGapFar: 2,
-  /** A pip not yet lit still shows, this dim, so the stack's height says how far there is to go. */
-  pipUnlit: 0.12,
+  /** Round eleven (R126 (d)): the windows on a relay box's cover (relay.box), lit one per whole part held, and the HUD's hold bar marked in as many parts. */
+  windows: 6,
   hornVolume: 2.5,
   lampEverySeconds: 0.35,
 } as const
@@ -519,7 +513,21 @@ export const MAN_ROUTE = {
  * stop's within `withinCells` site cells of its cell's centre. Round ten: the edge chevron aims along the walk,
  * at its next bend, passing on to the one after within `bendCells` site cells of it.
  */
-export const LEAD = { scale: 1.7, withinCells: 0.75, bendCells: 0.75 } as const
+export const LEAD = { bendCells: 0.75 } as const
+
+/**
+ * R126 (a), one lead (2026-12-18, strangers E and F could not read "red and white ◆⚡, red and white ∨, a red
+ * bracket, a lamp with a beam, red and white edge chevrons"): the night's one mark in the air is the lead's
+ * chevron, in one `colour` (the paper's white: red is for what can hurt you), over the next place to go or at the
+ * frame's edge, gone within `atMetres` of the place itself. The kinds of light in `unmarked` draw no mark at
+ * night: their places cannot be used (a relay already on, the command center, the shut visitor center, the
+ * strongpoint's searchlight, which was read as a station and as the way out).
+ */
+export const ONE_LEAD = {
+  colour: [0.94, 1, 0.97],
+  atMetres: 6,
+  unmarked: ['live', 'command', 'visitor', 'rescue'],
+} as const
 
 /**
  * Round nine, both strangers through the test door (2026-12-18): the fence's breathing red dashes at
@@ -530,33 +538,25 @@ export const LEAD = { scale: 1.7, withinCells: 0.75, bendCells: 0.75 } as const
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
- * Round nine, stranger A (marks.ts glyphs): the white bolt beside a relay's diamond, `boltGap` frame pixels
- * off it, each of its squares the diamond's height over `boltPerDiamond` and at most `boltCellMax` (round ten: up
- * close it was cut off by the top of the frame), at `bolt` of the mark's value;
- * the lintel over a staffed station's panes at `lintel` of theirs.
- */
-/**
  * Round ten: a relay's diamond sits on its beacon's mast top (marker.relay, 11 m), far over the box at night;
  * within `reach` metres, `dots` dim red points (`value` of full) run down the mast from it to `baseY`, the
  * box's top, when the drop is more than `minDrop` metres, so the mark and the box read as one thing.
  */
 export const MARK_MAST = { reach: 90, dots: 4, value: 0.5, baseY: 1.3, minDrop: 3 } as const
 
-export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, boltCellMax: 2, bolt: 0.9, lintel: 0.8 } as const
+/** Round nine, stranger A (marks.ts glyphs): the lintel over a staffed station's panes at `lintel` of their value (round eleven: the relay's bolt is gone). */
+export const MARK_GLYPHS = { lintel: 0.8 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
- * A lead (lead.ts) its own mark cannot show (off the frame, behind you, past FAR_LIGHTS.reach) is a
- * chevron of `arm` squares of `pixels` frame pixels a side, `step` apart, on the frame's edge inset to
- * `edgeX` and `edgeY` of the half-frame (device coordinates), aimed at the point `height` metres above
- * its place; when the lead is in the frame but too far, `above` over it, pointing down. Round ten: behind you
- * the chevron is doubled, the second `behindGap` frame pixels in from the first (my own round-nine walk passed
- * compact's first relay and was pointed back by one side chevron for a minute), and (stranger C: "it did
- * not move when I turned 400 px, so for the next 8 min I took it for decoration") the inner one beats
- * `behindHz` times a second, down to `behindDim` of full between beats, so the pair is seen to be live.
+ * R126 (a): the lead (lead.ts) is one chevron of `arm` squares of `pixels` frame pixels a side, `step` apart:
+ * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down;
+ * off the frame on the frame's edge inset to `edgeX` and `edgeY` of the half-frame, aimed at that point.
+ * Behind you (stranger C: "it did not move when I turned 400 px, so for the next 8 min I took it for
+ * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats.
  */
-export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindGap: 5, behindHz: 1.5, behindDim: 0.25 } as const
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -578,8 +578,8 @@ export const DOOR_LAMPS = {
 
 /**
  * Round eight, "the strongpoint is a black wall from every side but its door": the flight deck's edge
- * lamps (a helipad's edge lights, in the night's one colour), steady red at its four corners and the
- * middle of each side, so the building is found and its size read from any approach: `corner` metres
+ * lamps (a helipad's edge lights), steady at its four corners and the middle of each side (round eleven:
+ * white, as red is for what can hurt you), so the building is found and its size read from any approach: `corner` metres
  * out from its middle at `height`, one frame pixel from `reach` in and two within `nearMetres`, fading
  * out inside `doorMetres` where the door's bar and lamps are what you read.
  */
@@ -765,6 +765,54 @@ export const WATCH = {
   assets: ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus'],
   clips: ['idle', 'walk', 'warn'],
 } as const
+
+/**
+ * Lane/actors round four, step 1 (src/assets/looks/brochure/motion.ts `life`; stranger F: "the raptors I
+ * could see stood still like statues"): nothing alive stands still. An animal standing, eating or warning
+ * looks round in quick turns of the head (`lookSeconds` apart, each snapped over `snapSeconds`, at most
+ * `glance` radians either side, `warnGlance` while it warns, when it cocks its head instead), shifts its
+ * weight over `shiftSeconds` (`shift` radians of roll at the trunk), flicks its tail every
+ * `flickSeconds` (`flick` radians), and while it warns breathes deeper (`warnBreath` radians at the
+ * trunk) and feints at you every `feintSeconds` (`feint` radians of the breast thrown forward). A large animal does the same at `largeShare` of the angles, more slowly (`largeSlow`).
+ */
+export const LIFE = {
+  lookSeconds: 1.45,
+  snapSeconds: 0.16,
+  glance: 0.5,
+  warnGlance: 0.22,
+  shiftSeconds: 5.3,
+  shift: 0.07,
+  flickSeconds: 3.7,
+  flick: 0.42,
+  warnBreath: 0.045,
+  feintSeconds: 2.3,
+  feint: 0.17,
+  largeShare: 0.6,
+  largeSlow: 1.8,
+} as const
+
+/**
+ * Lane/actors round four, step 2 (R125, "what jumps at you is seen jumping"; src/assets/looks/brochure/
+ * runners.ts): at night a raptor's or dilophosaur's crouch begins as its warning, reared up with its eyes on
+ * you, for `rearShare` of the windup, and coils over the next `coilShare`; a raptor's leap rises `lift`
+ * metres higher at its top than by day, so the top shows over the hands.
+ */
+export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as const
+
+/**
+ * Lane/actors round four, step 1 (src/game/fp/actors.ts `notice`): a fodder animal standing (its idle clip)
+ * turns its body to you when you come within `metres`, over `turnSeconds`; the first of those near it
+ * turns at once and each other within `packMetres` of one already turning follows `followSeconds` after
+ * the one before. It turns back to the rules' heading when you are `metres` + `leaveMetres` off.
+ */
+export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 0.35, followSeconds: 0.55 } as const
+
+/**
+ * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
+ * head"): until the rules give an animal's body room, the drawn animal gives ground: its box, widened by
+ * `marginMetres`, is moved straight away from the eye until the eye stands outside it.
+ */
+export const BODY_ROOM = { marginMetres: 0.45 } as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

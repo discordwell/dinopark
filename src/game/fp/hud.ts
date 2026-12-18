@@ -20,7 +20,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BREACH_HUD, WITNESS } from '../../core/data/look.ts'
+import { BREACH_HUD, RELAY_LOOK, WITNESS } from '../../core/data/look.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -56,6 +56,8 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
 .fp-hud .hold{position:absolute;left:50%;top:calc(50% + 30px);width:240px;height:10px;margin-left:-122px;background:rgba(0,0,0,.6);border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .hold i{display:block;height:100%;background:var(--copy)}
+/* Round eleven (R126 (d), stranger F's 165.jpg): the bar in the parts the relay box's windows light in, so the two agree. */
+.fp-hud .hold::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(${100 / RELAY_LOOK.windows}% - 2px),#000 calc(${100 / RELAY_LOOK.windows}% - 2px) ${100 / RELAY_LOOK.windows}%)}
 .fp-hud .choose{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:14px;pointer-events:auto}
 .fp-hud .choose button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--copy);background:rgba(0,0,0,.55);border:2px solid var(--copy);padding:8px 14px;cursor:pointer}
 .fp-hud .choose button:focus-visible,.fp-hud .choose button:hover{border-color:var(--red)}

@@ -238,6 +238,26 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     return laid.entities
   }
 
+  /**
+   * While a siren sounds, its pen's animal stands outside its back gate, walking off: the breakout the
+   * card asks about (round twelve's frames: in its pen, a stranger took the siren for a false alarm).
+   */
+  const loose = (entities: readonly EntityView[], park: FbPark, penId: number): readonly EntityView[] => {
+    const pen = penById(park, penId)
+    if (!pen) return entities
+    const ends = penEnds(pen)
+    const gate = ends.back >= 0 ? ends.back : ends.front
+    if (gate < 0) return entities
+    const middle = squareCells(pen.corner, sideOf(pen.species)) ?? []
+    const c = middle.reduce((a, x) => ({ x: a.x + cellCentre(x).x / middle.length, z: a.z + cellCentre(x).z / middle.length }), { x: 0, z: 0 })
+    const g = cellCentre(gate)
+    const len = Math.hypot(g.x - c.x, g.z - c.z) || 1
+    const out = { x: g.x + ((g.x - c.x) / len) * FB_VIEW.looseMetres, z: g.z + ((g.z - c.z) / len) * FB_VIEW.looseMetres }
+    const key = `pen:${pen.id}:animal`
+    // A key the scene's amble does not know, so the animal is not walked back inside its fence.
+    return entities.map((e) => (e.key === key ? { ...e, key: `pen:${pen.id}:loose`, at: { x: out.x, y: e.at.y, z: out.z }, facing: Math.atan2(g.x - c.x, g.z - c.z), clip: 'walk' } : e))
+  }
+
   /** The ghost of what is held, tinted by whether it can go there. */
   const ghostOf = (park: FbPark, h: HandFrame): EntityView[] => {
     const tint = h.preview.ok ? 'ghostOk' : 'ghostBad'
@@ -452,7 +472,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       lastHeld = heldNow
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
-      const base = entitiesOf(m.park, skip)
+      const base = m.phase.kind === 'siren' ? loose(entitiesOf(m.park, skip), m.park, m.phase.siren.pen) : entitiesOf(m.park, skip)
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).

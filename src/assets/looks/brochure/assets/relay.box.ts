@@ -1,4 +1,4 @@
-import { highVoltage, pilot, withHold } from '../power.ts'
+import { highVoltage, pilot, windowsLit, withHold } from '../power.ts'
 import { define, Cut, gold, ink, switchPose, paper, red, sea, tile, stripe } from '../kit.ts'
 
 export default define('relay.box', (press) => {
@@ -128,7 +128,7 @@ function breaker(m: Cut) {
   const up = (root.children[1] as typeof root).geometry.getAttribute('position')
   return withHold(asset, share => {
     for (let i = windows; i < paint.count; i++) {
-      const filled = Math.floor((i-windows)/24) < Math.ceil(share*6)
+      const filled = Math.floor((i-windows)/24) < windowsLit(share, 6)
       paint.setXYZW(i, filled ? 1 : 50/255, filled ? .97 : 74/255, filled ? .81 : 81/255, filled ? tile.lit : tile.enamel)
     }
     // The two casts have identical topology. Seek from rest every time.

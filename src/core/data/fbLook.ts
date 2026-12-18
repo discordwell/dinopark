@@ -28,6 +28,8 @@ export const FB_VIEW = {
   ownerBeatSeconds: 2,
   /** How strongly the cells a held part fits on are lit (the advisor's one spot is 0.35). */
   fitsOpacity: 0.35,
+  /** Metres outside its back gate a broken-out animal is drawn while its siren sounds. */
+  looseMetres: 9,
   /** Pixels from the window's edge inside which the advisor's spot counts as in view. */
   spotMarginPixels: 160,
   /** Seconds the view takes to glide to the advisor's spot. */
