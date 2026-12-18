@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -744,7 +744,7 @@ export function nextBreachStep(
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
   // R121: rounds only where a rack is still full (the strongpoint keeps none).
-  const lockers = lit.filter((c) => !b.racksTaken.includes(c) && (level.stations.find((s) => s.cell === c)?.rounds ?? 0) > 0)
+  const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
   // station waits for a relay's power (the roll call says which), for that relay first.
   // R122: the first rifle's station (its rack holds the first load, R121), its relay first while it is dark.

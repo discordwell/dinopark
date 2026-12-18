@@ -133,6 +133,7 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     relayProgress: level.relays.map(() => 0),
     flaredStations: [],
     racksTaken: [],
+    racksLeft: [],
     headline: { strikeIndex: 0, walkedCells: 0, phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0, lure: null },
     actors: [],
     attention: [],

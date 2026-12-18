@@ -121,19 +121,21 @@ describe('R17: the flare buys time; it does not end a strike', () => {
   }
 
   // Amended round nine (R121, 2026-12-18): rounds no longer refill every visit; the rack gives once.
-  it('you carry one flare: a station gives one the first time you come in without one, and never again; its rack gives once', () => {
+  it('you carry one flare: a station gives one the first time you come in without one, and never again; its rack gives what it holds once', () => {
     const empty = { ...quiet(), flares: 0, rounds: 3 }
     const first = enter(empty)
     expect(first.flares).toBe(1)
     expect(first.rounds).toBe(AMMO.stationRounds)
+    // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with.
     const second = enter({ ...first, flares: 0, rounds: 3 })
     expect(second.flares).toBe(0)
-    expect(second.rounds).toBe(3)
+    expect(second.rounds).toBe(6)
+    expect(enter({ ...second, rounds: 3 }).rounds).toBe(3)
   })
 
   // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
   // rest of the night ... A station never tops the rifle up to full."
-  it('R121: a rack gives its count once, no more than the rifle holds, and stays empty through a death', () => {
+  it('R121: a rack gives its count once, drawn as the rifle has room, and stays drawn through a death', () => {
     const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 10 })) }
     const enterIn = (b: BreachState): BreachState => {
       let state: GameState = { ...actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } }), level: racked }
@@ -145,7 +147,12 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     expect(first.rounds).toBe(13)
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
-    expect(enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 }).rounds).toBe(AMMO.stationRounds)
+    // Round nine: with the rifle nearly full you draw what it has room for; the rest stays in the rack.
+    const topped = enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 })
+    expect(topped.rounds).toBe(AMMO.stationRounds)
+    expect(topped.racksTaken).toEqual([])
+    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 9 }])
+    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(9)
     // Died with 1 round after a save that did not have the rack (a save made dark, before its power): the rack stays empty.
     const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, rounds: 3, racksTaken: [] } } }
     const back = reload(died, racked)

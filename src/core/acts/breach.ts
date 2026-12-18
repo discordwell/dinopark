@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { fedAt, fedOneTick, playerDied, reload, resolveHits, shielded } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -229,8 +229,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */
 export function snapshotOf(b: BreachState): BreachSnapshot {
-  const { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, headline, actors, attention, activeFlares } = b
-  return { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, headline, actors, attention, activeFlares }
+  const { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, racksLeft, headline, actors, attention, activeFlares } = b
+  return { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, racksLeft, headline, actors, attention, activeFlares }
 }
 
 /**
@@ -334,21 +334,26 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   }
   // R17: a station's one flare is yours the first time you come in with a hand free for it.
   const flare = !b.flaredStations.includes(station) && b.flares < AMMO.maxFlares
-  // R121 (2026-12-18): ammunition is counted out. A rack gives its count once, as much as the rifle holds,
-  // and is then empty for the night; nothing tops the rifle up. The strongpoint keeps no rack.
-  const rack = b.racksTaken.includes(station) ? 0 : (level.stations.find((s) => s.cell === station)?.rounds ?? 0)
+  // R121 (2026-12-18): ammunition is counted out. A rack holds the count the band gave it; you take what
+  // the rifle has room for, and once it is drawn to nothing it is empty for the night. Nothing refills
+  // it. The strongpoint keeps no rack. (Round nine: a rack that gave once and kept nothing back left a
+  // park with one lit station a night's count of one load, and first-timers died dry 8 times a night.)
+  const rack = rackAt(level, b, station)
+  const taken = Math.min(rack, AMMO.stationRounds - b.rounds)
+  const left = rack - taken
   const next: BreachState = {
     ...b,
     // R53: the first station gives the rifle.
     armed: true,
-    rounds: Math.min(AMMO.stationRounds, b.rounds + rack),
+    rounds: b.rounds + taken,
     flares: flare ? Math.min(AMMO.maxFlares, b.flares + AMMO.stationFlares) : b.flares,
     flaredStations: flare ? [...b.flaredStations, station] : b.flaredStations,
-    racksTaken: rack > 0 ? [...b.racksTaken, station] : b.racksTaken,
+    racksTaken: taken > 0 && left === 0 ? [...b.racksTaken, station] : b.racksTaken,
+    racksLeft: taken > 0 ? [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])] : b.racksLeft,
     // r92: back in the strongpoint on the contain walk, you may choose again.
     phase: station === level.strongpoint && (b.phase === 'crossing' || b.phase === 'contain') ? 'atStrongpoint' : b.phase,
   }
-  if (rack > 0 || flare) events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
+  if (taken > 0 || flare) events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
   // R121: a rack taken before is empty, and says so as you come in (R95(d)'s answer, unasked).
   if (rack === 0 && station !== level.strongpoint) events.push({ kind: 'rackEmpty', station })
   events.push({ kind: 'saved', at: station })

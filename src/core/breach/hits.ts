@@ -38,7 +38,10 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    const fell = fellAt(level, next, landing.at)
+    // R123 (actors 09:40Z): between you and the animal: a pack animal is moved on past him (onMember);
+    // one that is not stays where it struck, and he falls no farther than it stands.
+    const striker = landing.by === 'headline' ? undefined : next.actors[landing.by]
+    const fell = fellAt(level, next, landing.at, striker?.pack != null ? COMPANION.stepInMetres : Math.min(COMPANION.stepInMetres, distance(next.player.at, landing.at)))
     const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
@@ -76,14 +79,14 @@ export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
 }
 
 /**
- * Where a member who dies taking a hit falls: `COMPANION.stepInMetres` from you toward what struck
+ * Where a member who dies taking a hit falls: `metres` (COMPANION.stepInMetres, or less when what struck stands nearer) from you toward what struck
  * (straight ahead when it struck from where you stand), short of anything solid; facing back to where you stood.
  */
-function fellAt(level: BreachLevel, b: BreachState, by: Vec2): { readonly at: Vec2; readonly yaw: number } {
+function fellAt(level: BreachLevel, b: BreachState, by: Vec2, metres: number): { readonly at: Vec2; readonly yaw: number } {
   const you = b.player.at
   const gap = distance(you, by)
   const dir = gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
-  const at = moveCircle(levelColliders(level), you, scale(dir, COMPANION.stepInMetres), PLAYER.radius).position
+  const at = moveCircle(levelColliders(level), you, scale(dir, metres), PLAYER.radius).position
   const back = sub(you, at)
   return { at, yaw: Math.atan2(-back.x, -back.z) + 0 }
 }
@@ -119,11 +122,12 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
   // R91: what you switched on or picked up before you died stays: a relay that sounded is on, a rifle taken is yours.
   const relaysOn = snapshot.relaysOn.map((on, id) => on || state.relaysOn[id] === true)
   const relayProgress = snapshot.relayProgress.map((s, id) => (state.relaysOn[id] === true ? (state.relayProgress[id] ?? s) : s))
-  // R121 (2026-12-18): a rack taken stays empty through every reload; you wake with the rounds of the save
-  // (a station's, where the rack was taken: tried round nine, waking with the rounds you died with sent
-  // first-timers dry from death to death, 7 to 11 deaths a night).
+  // R121 (2026-12-18): what you drew from a rack stays drawn through every reload (racks only empty, so
+  // the night's latest count is the one); you wake with the rounds of the save (a station's, where the
+  // rack was drawn: tried round nine, waking with the rounds you died with sent first-timers dry from
+  // death to death, 7 to 11 deaths a night).
   const kit = snapshot.armed || !state.armed ? {} : { armed: true, rounds: state.rounds, flares: state.flares }
-  const racksTaken = [...snapshot.racksTaken, ...state.racksTaken.filter((c) => !snapshot.racksTaken.includes(c))]
+  const { racksTaken, racksLeft } = state
   return {
     ...state,
     ...snapshot,
@@ -133,6 +137,7 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     relayProgress,
     ...kit,
     racksTaken,
+    racksLeft,
     fed: fedAfter(state, death),
     // The strike list runs on through a reload: rewound to the save, a lone player out of flares met
     // the same strike at the same place on every retry and could never finish.

@@ -926,7 +926,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // animal takes) times BAND.ammo.perRoundNeeded. It is shared among the lit stations in the tour's order
   // by the errands each one comes before (up to the next lit station): the first rifle's station holds the
   // first load (at least BAND.ammo.firstLoadMin), a station after the last errand or off the tour a
-  // rack's least; none more than the rifle holds.
+  // rack's least. A rack may hold more than the rifle: you draw what it has room for (enterStation).
   const needed = packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * p.strength, 0)
   const total = Math.round(needed * BAND.ammo.perRoundNeeded)
   const litCells = new Set(stations.filter((s) => !s.dark).map((s) => s.cell))
@@ -944,7 +944,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (!litCells.has(cell)) return 0
     const share = errandCount === 0 ? (cell === firstRack ? total : 0) : (total * (errandsBefore.get(cell) ?? 0)) / errandCount
     const least = cell === firstRack ? BAND.ammo.firstLoadMin : BAND.ammo.rackMin
-    return Math.min(AMMO.stationRounds, Math.max(least, Math.round(share)))
+    return Math.max(least, Math.round(share))
   }
   const racked = stations.map((s) => ({ ...s, rounds: rack(s.cell) }))
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
