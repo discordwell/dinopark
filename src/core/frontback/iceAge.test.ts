@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { ADVISOR, ICE_AGE } from '../data/frontBack.ts'
+import { ADVISOR, FB_FENCE, FB_SPECIES, ICE_AGE, MEND } from '../data/frontBack.ts'
 import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
 import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
 import { mendOpen, morningAfter } from './morning.ts'
-import { KIND, W, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
+import { KIND, W, doorOf, isLane, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
+import { stepsFrom } from './ways.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { PLAYER, advice, advise, newMemo, stakeClick, zonePlan } from './players.ts'
+import { PLAYER, advice, advise, mendClick, newMemo, stakeClick, thriftyFollower, zonePlan } from './players.ts'
 import { mendedReading, preview } from './hand.ts'
-import { iceAge } from './view.ts'
+import { iceAge, mendOrder } from './view.ts'
 import { readPark } from './rules.ts'
 
 const ok = (p: FbPark, a: Action): FbPark => {
@@ -215,12 +216,81 @@ describe('the morning after (04 8.5)', () => {
     expect(act(m, { type: 'pickUp' }).ok).toBe(true)
   })
 
-  it('mends a broken pen at the end of a day it is seen and kept, by the same needs as its stars', () => {
-    const m = night(stakeToCut(ipo()).at)
-    const kept = readPark(m).pens.filter((r) => r.broken && r.seen && r.kept).map((r) => r.pen.id)
-    expect(kept.length).toBeGreaterThan(0)
-    const after = runDay(m).park
-    for (const id of kept) expect(after.broken).not.toContain(id)
+  const allBroken = (at: FbPark): FbPark => morningAfter(at, { ending: 'contain', broken: at.pens.map((p) => p.id), fallen: [] })
+  const yardsOf = (p: FbPark): number => p.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').length
+
+  it('mends one broken pen per keeper yard at a day\'s end, the nearest first, not every pen at once (R136 (1); stranger L: "It was a wait")', () => {
+    const m = allBroken(stakeToCut(ipo()).at)
+    const rows = mendOrder(m)
+    expect(rows.map((r) => r.pen)).toEqual(m.broken)
+    // More broken pens than yards: the first day's end cannot mend them all, as it did for the stranger.
+    expect(m.broken.length).toBeGreaterThan(yardsOf(m))
+    const firstDay = rows.filter((r) => r.days === 1).map((r) => r.pen)
+    expect(firstDay.length).toBeGreaterThan(0)
+    expect(firstDay.length).toBeLessThanOrEqual(yardsOf(m))
+    for (let d = 1; d <= 6; d++) expect(rows.filter((r) => r.days === d).length).toBeLessThanOrEqual(yardsOf(m))
+    expect(rows.some((r) => r.days !== null && r.days > 1)).toBe(true)
+    // The day's end mends exactly the pens whose turn was 1, and every other pen's turn comes a day nearer.
+    const ran = runDay(m)
+    expect(ran.report.mended).toEqual(firstDay)
+    expect(ran.park.broken).toEqual(m.broken.filter((id) => !firstDay.includes(id)))
+    const next = new Map(mendOrder(ran.park).map((r) => [r.pen, r.days]))
+    for (const r of rows) if (r.days !== null && r.days > 1) expect(next.get(r.pen)).toBe(r.days - 1)
+    // Nearest first: the pen nearest any yard by lane steps mends on the first day.
+    const reach = (penId: number): number => {
+      const pen = m.pens.find((p) => p.id === penId)!
+      const yards = m.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard')
+      return Math.min(...yards.map((y) => { const s = stepsFrom(m, [doorOf(y)], isLane)[penEnds(pen).back]!; return s < 0 ? Infinity : s }))
+    }
+    const nearest = [...m.broken].sort((a, b) => reach(a) - reach(b) || a - b)[0]!
+    expect(firstDay).toContain(nearest)
+  })
+
+  it('gives a broken pen that is not seen its need and no turn, and mends it by turns once it is seen (R136 (1), 04 8.5)', () => {
+    const m = allBroken(playGame(1, 'follower').park)
+    const pen = readPark(m).pens.find((p) => p.broken && p.seen)!.pen
+    const kind = m.kind.slice()
+    kind[penEnds(pen).front] = KIND.free
+    const cutOff = { ...m, kind }
+    expect(mendOrder(cutOff).find((r) => r.pen === pen.id)).toMatchObject({ days: null, need: 'path' })
+    expect(runDay(cutOff).park.broken).toContain(pen.id)
+    expect(act(cutOff, { type: 'mend', id: pen.id })).toMatchObject({ ok: false, refusal: { code: 'lacks', lack: 'path' } })
+  })
+
+  it('mends a broken pen now for a share of what its animal and fence cost, and refuses with a reason (R136 (2))', () => {
+    const m = { ...allBroken(stakeToCut(ipo()).at), cashM: 100 }
+    const row = mendOrder(m).find((r) => r.need === null)!
+    const pen = m.pens.find((p) => p.id === row.pen)!
+    expect(row.priceM).toBeCloseTo(MEND.share * (FB_SPECIES[pen.species].priceM + FB_FENCE[pen.fence].priceM))
+    const p = preview(m, { type: 'mend', id: pen.id })
+    expect(p).toMatchObject({ ok: true, priceM: row.priceM })
+    expect(p.ok && p.guestsDelta).toBeGreaterThan(0)
+    const out = act(m, { type: 'mend', id: pen.id })
+    expect(out).toMatchObject({ ok: true, priceM: row.priceM })
+    const after = (out as { park: FbPark }).park
+    expect(after.broken).not.toContain(pen.id)
+    expect(after.cashM).toBeCloseTo(m.cashM - row.priceM)
+    // The queue moves up: no row's turn comes later than it was.
+    const was = new Map(mendOrder(m).map((r) => [r.pen, r.days]))
+    for (const r of mendOrder(after)) if (r.days !== null) expect(r.days).toBeLessThanOrEqual(was.get(r.pen)!)
+    expect(act(after, { type: 'mend', id: pen.id })).toMatchObject({ ok: false, refusal: { code: 'not-broken' } })
+    expect(act(m, { type: 'mend', id: 9999 })).toMatchObject({ ok: false, refusal: { code: 'unknown' } })
+    expect(act({ ...m, cashM: 0 }, { type: 'mend', id: pen.id })).toMatchObject({ ok: false, refusal: { code: 'cash' } })
+  })
+
+  it('has the advisor name a mend when the bell needs it, the pen that draws most first, and the thrifty follower never pay (R136 (3))', () => {
+    const m = { ...allBroken(stakeToCut(ipo()).at), cashM: 100 }
+    const a = advice(m)
+    expect(a.need.kind).toBe('mend')
+    const late = mendOrder(m).filter((r) => r.days !== null && r.days >= m.deadline - m.day).map((r) => r.pen)
+    const draw = (id: number): number => mendedReading(m).pens.find((p) => p.pen.id === id)!.guests
+    expect(late).toContain((a.need as { pen: number }).pen)
+    for (const id of late) expect(draw((a.need as { pen: number }).pen)).toBeGreaterThanOrEqual(draw(id))
+    expect(a.click).toEqual({ type: 'mend', id: (a.need as { pen: number }).pen })
+    expect(advice(m, false).need.kind).not.toBe('mend')
+    expect(thriftyFollower(m, newMemo())?.type).not.toBe('mend')
+    // With nothing broken there is nothing to name.
+    expect(mendClick({ ...m, broken: [] })).toBeNull()
   })
 
   it('puts the bell two days ahead when the cut came nearer it than that (R128 (2)), and decides a day late no sooner', () => {

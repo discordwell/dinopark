@@ -8,7 +8,7 @@ import { createRng } from '../rng.ts'
 import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { attackOn, nightAhead, projectOpens } from './iceAge.ts'
 import { layLanesForStandingPens } from './actions.ts'
-import { STAR_ROUND, readPark, stillBroken, teamSteps } from './rules.ts'
+import { STAR_ROUND, mendTurns, readPark, teamSteps } from './rules.ts'
 
 /** R118 (2): the rounds a team carries to a breakout. */
 export type Rounds = 'stun' | 'lethal'
@@ -59,6 +59,8 @@ export interface DayReport {
    * bridge's early columns, and is met at that day's end for NEAR_MISS.feeM. The verdict is 'running'.
    */
   readonly late: boolean
+  /** R136 (1): the broken pens the keeper yards mended at this day's end, by id (the order of `park.broken`). */
+  readonly mended: readonly number[]
 }
 
 /** The chance a pen breaks out today (04 3.4, 3.10, 6 s.4). */
@@ -147,8 +149,9 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   draft.cashM += takingsM - upkeepM - breakouts.reduce((n, b) => n + b.billM, 0)
   draft.day = day
   for (const b of breakouts) draft.breakouts.push({ ...b, day, round: park.round })
-  // 04 8.5: a broken pen mends at the end of a day it was seen and kept, by the same needs as its stars.
-  draft.broken = stillBroken(park, reading)
+  // R136 (1): each keeper yard mends one broken pen it feeds, the nearest first (04 8.5: by the same needs as its stars).
+  const mended = mendTurns(park, reading).filter((t) => t.days === 1).map((t) => t.pen)
+  if (mended.length) draft.broken = park.broken.filter((id) => !mended.includes(id))
   const target = ROUNDS[park.round]!
   const met = reading.counted >= target.guests
   // R127 (1): short by under NEAR_MISS.share of the demand, with the Act met (off while the share is 0).
@@ -192,7 +195,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   }
   // 04 8.4: failing every other moment, the cut comes at the bell.
   if (next.over && next.attack === null) next = { ...next, attack: attackOn(next, 'bell', day) }
-  return { park: next, report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict, late } }
+  return { park: next, report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict, late, mended } }
 }
 
 /** Opens the next round, or ends the build after the IPO. */

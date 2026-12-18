@@ -14,7 +14,7 @@ import { reading, preview, type Preview } from './hand.ts'
 import type { Attack, FbPark, Turn } from './park.ts'
 import { nextPart, nightAhead } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
-import type { Lack } from './rules.ts'
+import { mendPriceM, mendTurns, type Lack } from './rules.ts'
 
 // ------------------------------------------------------------------ the gate sign
 
@@ -44,6 +44,24 @@ export function gateSigns(park: FbPark): GateSign[] {
     guests: r.guests,
     broken: r.broken,
   }))
+}
+
+// ------------------------------------------------------------------ the broken pens (R136)
+
+/** One broken pen's mending, as its hammer and card show it (R136; the builder's shape of 23:45Z). */
+export interface MendRow {
+  readonly pen: number
+  /** The day's ends until a keeper yard reaches it (1: the end of the day about to run); null while `need` keeps it from mending. */
+  readonly days: number | null
+  /** What `{ type: 'mend', id: pen }` costs now. Given for every row; `act` refuses the mend with `lacks` while `need` is set. */
+  readonly priceM: number
+  /** Not seen ('path') or no yard's keepers reach it with food ('bowl'): the need shows first. */
+  readonly need: 'path' | 'bowl' | null
+}
+
+/** One row per id in `park.broken`, in that order (by id). Empty when nothing is broken. */
+export function mendOrder(park: FbPark): MendRow[] {
+  return mendTurns(park, reading(park)).map((t) => ({ ...t, priceM: mendPriceM(park.pens.find((p) => p.id === t.pen)!) }))
 }
 
 // ------------------------------------------------------------------ the palette and the hand
@@ -158,7 +176,9 @@ export const sectionsInForce = (park: FbPark): SectionId[] =>
 // ------------------------------------------------------------------ the values the screen's tables must cover
 
 export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
-export const NEED_KINDS: readonly Need['kind'][] = ['section', 'bowl', 'animal', 'no-room', 'save', 'eye', 'open']
+/** Every need's kind, for the screen's test that its table has a line for each (R118 (1)); a record, so a new kind cannot be left out. */
+const NEED_KIND_SET: Readonly<Record<Need['kind'], true>> = { section: true, bowl: true, path: true, animal: true, 'no-room': true, save: true, eye: true, mend: true, open: true }
+export const NEED_KINDS = Object.keys(NEED_KIND_SET) as Need['kind'][]
 export { REFUSAL_CODES }
 export type { Refusal, Need, Lack }
 
