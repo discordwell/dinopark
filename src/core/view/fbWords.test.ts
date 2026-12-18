@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { LACKS, NEED_KINDS, REFUSAL_CODES } from '../frontback/view.ts'
-import { LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET } from './fbWords.ts'
+import { KIND, newFbPark } from '../frontback/park.ts'
+import { LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET, TAKEN_BY, ticketOf } from './fbWords.ts'
 
 describe('the words table (R118 (1))', () => {
   it('has a ticket for every refusal, a line for every need, a label for every lack, a letter for every party', () => {
@@ -16,6 +17,17 @@ describe('the words table (R118 (1))', () => {
     for (const code of REFUSAL_CODES) {
       const text = REFUSAL_TICKET[code]({ code: 'cash', priceM: 123.4, cashM: 1 })
       expect(text.length, code).toBeLessThanOrEqual(16)
+    }
+  })
+
+  it('says whose a taken cell is, never a bare TAKEN on what is drawn as open grass', () => {
+    const park = newFbPark(1)
+    const pen = park.kind.indexOf(KIND.free)
+    park.kind[pen] = KIND.pen
+    expect(ticketOf({ code: 'occupied', cell: pen }, park)).toBe('A PEN’S')
+    for (const k of Object.values(KIND).filter((k) => k !== KIND.free)) {
+      expect(TAKEN_BY[k], `kind ${k}`).not.toBe('TAKEN')
+      expect(TAKEN_BY[k].length).toBeLessThanOrEqual(16)
     }
   })
 })

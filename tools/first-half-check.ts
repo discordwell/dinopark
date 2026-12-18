@@ -25,9 +25,10 @@ import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
 import { LANES_LAID, LETTER, STAMP } from '../src/core/view/fbWords.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
-import { ROUNDS } from '../src/core/data/frontBack.ts'
+import { FB_SPECIES, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
+import { REGULATION } from '../src/core/data/regulation.ts'
 import { driveBuild, root } from './drive.ts'
-import { placeByClick } from './fb-drive.ts'
+import { certifyByClick, placeByClick } from './fb-drive.ts'
 
 const SEED = Number(process.argv[3] ?? 1)
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
@@ -100,6 +101,7 @@ const near = async (page: Page, name: string, corner: number, side: number): Pro
 }
 let last: { corner: number; side: number } | null = null
 let renamed = false
+let underwhelmed = false
 
 /** Clicks the visible button that does `action`. */
 async function press(page: Page, action: string, nth = 0): Promise<void> {
@@ -218,9 +220,17 @@ await driveBuild(3600, async (page, url) => {
         log(`  clicked ${await placeByClick(page, a)}`)
         last = { corner: a.corner, side: a.type === 'pen' ? sideOf(a.species) : 2 }
       }
+      else if (a.type === 'certify') log(`  clicked ${await certifyByClick(page, a.id)}`)
       else {
         // A click the screen has no button for yet (a sale, a fence): as the rules take it.
         check(await page.evaluate((x) => window.__fb!.act(x as never), a as never), `${a.type} taken`)
+      }
+      if (a.type === 'pen' && FB_SPECIES[a.species].large && !underwhelmed) {
+        // R118 (5): the owner's "Underwhelmed?" a beat after the first large predator arrives.
+        underwhelmed = true
+        await step(page, FB_VIEW.ownerBeatSeconds + 0.2)
+        check((await read(page, `${label}: the first large predator`)).includes(OWNER_LINES.underwhelmed), `${label}: a beat after the ${a.species} arrives the advisor says the owner's "Underwhelmed?"`)
+        await shot(page, `${label}-underwhelmed`)
       }
       if (round === 0 && a.type === 'pen' && !renamed) {
         // R111: one click on a gate sign's name, and the keys type over it.
@@ -266,6 +276,21 @@ await driveBuild(3600, async (page, url) => {
         check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
       }
       await press(page, p === 'verdict' ? 'verdict' : 'close')
+      if (p === 'letter' && round === SECTIONS.s7.round) {
+        // The licence: the Ministry's letter carries the Act's sections, s.7 in the owner's words (dated in regulation.ts).
+        check(text.includes(REGULATION.sentence), "r3: the Ministry's letter carries s.7 as the owner's sentence, word for word")
+        await step(page, 0.2)
+        const licensed = await page.locator('button[data-action="hold"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-id') ?? ''))
+        check(['building.control', 'building.station', 'building.shelter'].every((id) => licensed.includes(id)), `r3: the palette offers the Act's buildings (${licensed.filter((t) => t.startsWith('building.')).join(', ')})`)
+        await shot(page, 'r3-build')
+        // A station in hand shows what the stations would cover (s.7's 500 m, along the walks).
+        await page.locator('button[data-action="hold"][data-id="building.station"]').click()
+        await step(page, FB_VIEW.glideSeconds + 0.2)
+        await read(page, 'r3: a station in hand')
+        await shot(page, 'r3-station-held')
+        await page.keyboard.press('Escape')
+        await step(page, 0)
+      }
       if (p === 'letter' && round === 2) {
         // Series B: the owner's line on the first hunters (R118 (5)), and the hand's red line from what it
         // holds to the view it would spoil (04 3.8), found by moving a keeper yard along the pens' fronts.

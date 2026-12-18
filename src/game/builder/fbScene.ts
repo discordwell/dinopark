@@ -12,7 +12,8 @@ import type { FenceTier, SpeciesId } from '../../contract/park.ts'
 import type { EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
 import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/brochure/front-back.ts'
 import { gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
-import { BUILDING_SIDE, type BuildingKind, type FenceKind } from '../../core/data/frontBack.ts'
+import { sceneBanner, type SceneTag } from '../../assets/looks/brochure/scene.ts'
+import { BUILDING_SIDE, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
@@ -96,6 +97,26 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
 export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant: gateSign(p.species, p.name, stars, lack !== null) })
+}
+
+/** The core's scene marks (R120 (8)) as art/signs' banner tags. */
+export const SCENE_TAG: Readonly<Record<Tag, SceneTag>> = { hunter: 'hunters', grazer: 'gentle', large: 'giants', small: 'small', jurassic: 'jurassic', cretaceous: 'cretaceous' }
+
+/**
+ * art/signs' scene banner (`prop.sign.scene`) over a pen's viewing spot, one per scene the pen stands in, at
+ * `count` of three (three: the scene's name unfurled), stepped back from the gate so two stand apart (04 3.6).
+ */
+export function sceneBanners(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, tags: readonly { readonly tag: Tag; readonly count: 1 | 2 | 3 }[], key = `pen:${p.id}`): EntityView[] {
+  const front = centre(penEnds({ ...p, fence: 'wire', name: '' }).front)
+  const mid = { x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M }
+  const len = Math.hypot(front.x - mid.x, front.z - mid.z) || 1
+  const out = { x: (front.x - mid.x) / len, z: (front.z - mid.z) / len }
+  const across = { x: -out.z, z: out.x }
+  return tags.map(({ tag, count }, i) => {
+    const side = (i - (tags.length - 1) / 2) * FB_VIEW.bannerApartMetres
+    const at = v3(front.x + out.x * FB_VIEW.bannerOutMetres + across.x * side, 0, front.z + out.z * FB_VIEW.bannerOutMetres + across.z * side)
+    return entity(`${key}:scene:${tag}`, 'prop.sign.scene', at, { facing: Math.atan2(out.x, out.z), variant: sceneBanner(SCENE_TAG[tag], count) })
+  })
 }
 
 /**
@@ -303,6 +324,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     out.push(...penEntities(p))
     const r = read.get(p.id)!
     out.push(gateSignEntity(p, r.stars, r.lack))
+    out.push(...sceneBanners(p, r.scenes.map((tag) => ({ tag, count: 3 as const }))))
   }
 
   const masks = pathMasks(park)

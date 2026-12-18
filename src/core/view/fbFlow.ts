@@ -30,7 +30,7 @@ export interface FbRun {
  * The round whose verdict, put away, is the cut: Series B since round thirteen (step 3), moving back a
  * round as each later round is on screen until the IPO's own cut inside the Ice Age project (04 8).
  */
-export const CUT_AFTER_ROUND = 2
+export const CUT_AFTER_ROUND = 3
 
 /**
  * A day that decided something: the round met or missed, or a bridge (more days: a card like a verdict,

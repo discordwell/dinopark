@@ -40,6 +40,9 @@ export const FB_VIEW = {
   laneCellsPerSecond: 6,
   /** A gate sign narrower than this many CSS pixels on screen has no name button over it (too small to aim at). */
   nameMinPixels: 18,
+  /** A scene banner stands this many metres out from its pen's front gate, and two banners at one spot this far apart. */
+  bannerOutMetres: 6,
+  bannerApartMetres: 10,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
 } as const

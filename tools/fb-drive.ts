@@ -95,3 +95,22 @@ async function inView(page: Page, cell: number): Promise<{ x: number; y: number 
   }
   throw new Error(`cell (${xOf(cell)}, ${yOf(cell)}) stays off the view`)
 }
+
+/** An armoury certified as a person does it: a click on the station opens its card, and its Armoury button. */
+export async function certifyByClick(page: Page, id: number): Promise<string> {
+  const station = await page.evaluate((i) => window.__fb!.park().buildings.find((b) => b.id === i) ?? null, id)
+  if (!station) throw new Error(`no building ${id} to certify`)
+  const at = await inView(page, cellOf(xOf(station.corner) + 1, yOf(station.corner) + 1))
+  await page.mouse.click(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  const button = page.locator(`button[data-action="certify"][data-id="${id}"]`)
+  if ((await button.count()) !== 1) throw new Error(`the station's card (building ${id}) has no Armoury button`)
+  const label = (await button.innerText()).trim()
+  await button.click()
+  await page.evaluate(() => window.__fb!.step(0))
+  const after = await page.evaluate((i) => window.__fb!.park().buildings.find((b) => b.id === i)!, id)
+  if (!after.armoury) throw new Error(`clicking ${label} on building ${id} certified nothing`)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.__fb!.step(0))
+  return `${label} on the station at (${xOf(station.corner)}, ${yOf(station.corner)}): ${after.weapons} weapons`
+}

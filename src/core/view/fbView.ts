@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import type { Preview } from '../frontback/hand.ts'
@@ -71,18 +71,31 @@ export interface FbFrame {
  */
 export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
   const named = need.kind === 'animal' || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
-  const yardHint = need.kind === 'bowl'
+  // The building the need asks for: a yard for a hungry pen, the part a section of the Act wants.
+  const wanted = need.kind === 'bowl' ? 'yard' : need.kind === 'section' ? SECTION_PART[need.section] : null
   return palette(park)
-    .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === 'wire' : e.part.kind === 'yard'))
+    .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === fenceShown(park, e.part.species) : SHOWN_BUILDINGS.includes(e.part.kind)))
     .map((e) => ({
       id: e.id,
       part: e.part,
       name: e.part.type === 'pen' ? animalName(e.part.species) : PART_NAME[e.part.kind],
       priceM: e.priceM,
       affordable: e.priceM <= park.cashM + 1e-9,
-      hinted: e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : yardHint,
+      hinted: e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : e.part.kind === wanted,
     }))
 }
+
+/**
+ * The one fence the palette offers each animal: wire, and for a large predator once s.9 is in force the
+ * cheaper of the two it allows, electric (04 6: "half the price, and no moat hiding the animal").
+ */
+export const fenceShown = (park: FbPark, s: SpeciesId): 'wire' | 'electric' => (FB_SPECIES[s].large && park.round >= SECTIONS.s9.round ? 'electric' : 'wire')
+
+/** The buildings the palette offers once their round opens: keeper yards (Series A), then the Act's (the licence). */
+const SHOWN_BUILDINGS: readonly string[] = ['yard', 'station', 'control', 'shelter']
+
+/** The part each section of the Act asks for, so the palette lights it while the advisor reads the section. */
+export const SECTION_PART: Readonly<Record<SectionId, 'control' | 'station' | 'shelter' | null>> = { s4: 'control', s7: 'station', s9: null, s11: null, s14: 'shelter' }
 
 /** The moments the owner's three advisor lines are about (R118 (5)); the words stay in src/core/data/advisor.ts. */
 export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'

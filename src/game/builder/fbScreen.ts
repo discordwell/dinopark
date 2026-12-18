@@ -19,14 +19,16 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, Siren } from '../../core/frontback/day.ts'
 import { enterCost } from '../../core/frontback/ways.ts'
-import { H, W, buildingById, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
-import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities } from './fbScene.ts'
+import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { BUTTON, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
-import type { PartyId } from '../../core/data/frontBack.ts'
+import { ARMOURY_WORD, BUTTON, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ACT, ARMOURY, MOVE, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
+import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
+import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
@@ -71,6 +73,8 @@ export interface FbHandlers {
   /** A click on a gate sign's name: its pen's card opens with the name ready to type over (R111). */
   nameSign(pen: number): void
   move(id: number): void
+  /** s.11: certify a station as the armoury, with the weapons the Act wants. */
+  certify(id: number): void
   closeCard(): void
 }
 
@@ -123,6 +127,8 @@ const CSS = `
 .fb-letter strong{left:82px;top:22px;font:700 21px Georgia,serif}
 .fb-letter .says{left:27px;top:75px;font-size:18px}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
+.fb-letter .guests em{font:600 15px Arial,sans-serif;color:#45616a;font-style:normal}
+.fb-letter .guests span{font-size:60%;color:#45616a;font-weight:600}
 .fb-letter .guests svg{width:36px;height:32px}
 .fb-letter .date{left:253px;top:95px;width:76px;height:59px;transform:rotate(-6deg)}
 .fb-letter .date svg{position:absolute;inset:0;width:100%;height:100%}
@@ -133,6 +139,10 @@ const CSS = `
 .fb-letter .stamp.met{color:#148363}
 .fb-letter .stamp.missed{color:#ed4034}
 .fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
+.fb-letter .secs{left:14px;right:14px;top:178px;display:flex;flex-direction:column;gap:5px;white-space:normal;background:#fff5d5;border:2px solid #123849;border-radius:4px;padding:7px 9px;box-shadow:1px 3px 0 #03263355}
+.fb-letter .sec{display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:1.25;white-space:normal}
+.fb-letter .sec svg{width:34px;height:26px;flex:none}
+.fb-letter.act{transform:translate(-50%,-78%) scale(1.5)}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
@@ -170,7 +180,11 @@ const LACK_SVG: Readonly<Record<'path' | 'bowl' | 'eye', string>> = {
 }
 
 const tileIcon = (t: PaletteTile): string =>
-  t.part.type === 'pen' ? glyph({ tool: 'pen', species: t.part.species }) : glyph({ tool: 'building', building: t.part.kind === 'yard' ? 'lab' : t.part.kind === 'control' ? 'bunker' : t.part.kind === 'shelter' ? 'strongpoint' : 'lab' }) ?? ''
+  t.part.type === 'pen' ? glyph({ tool: 'pen', species: t.part.species }) : t.part.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: t.part.kind === 'yard' ? 'lab' : t.part.kind === 'control' ? 'bunker' : 'strongpoint' }) ?? ''
+
+/** A section of the Act as its stamp: the section's number in the Ministry's red, for its line and its letter. */
+const sectionStamp = (id: SectionId): string =>
+  `<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="4" fill="#fff5d5" stroke="#b3261e" stroke-width="3" transform="rotate(-6 20 15)"/><text x="20" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="15" fill="#b3261e" transform="rotate(-6 20 15)">s.${id.slice(1)}</text></svg>`
 
 /** The palette id of the part in hand (the game keeps it in the frame's hand, or in its own ui when the pointer is off the site). */
 const heldId = (held: FbModel['held']): string | null => {
@@ -178,6 +192,30 @@ const heldId = (held: FbModel['held']): string | null => {
   if (!h || h.kind !== 'part') return null
   return h.part.type === 'pen' ? `pen.${h.part.species}.${h.part.fence}` : `building.${h.part.kind}`
 }
+
+/** The path cells and whether a station stands within s.7's reach of each, as the core reads it (uncoveredPath). */
+function coverageOf(park: FbPark): { cell: SiteCell; covered: boolean }[] {
+  const open = new Set(uncoveredPath(park))
+  const out: { cell: SiteCell; covered: boolean }[] = []
+  for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!)) out.push({ cell: c as SiteCell, covered: !open.has(c) })
+  return out
+}
+
+/** The cells on the edge of each station's reach: its ring on the plan. */
+function stationRings(park: FbPark): number[] {
+  const r = ACT.radiusCells, out: number[] = []
+  for (const b of buildingsOf(park, 'station')) {
+    const cx = xOf(b.corner) + 1, cy = yOf(b.corner) + 1
+    for (let c = 0; c < W * H; c++) {
+      const d = Math.hypot(xOf(c) + 0.5 - cx, yOf(c) + 0.5 - cy)
+      if (d > r - 0.5 && d <= r + 0.5) out.push(c)
+    }
+  }
+  return out
+}
+
+/** The sections of the Act that come into force with the park's round: the Ministry's letter's notices. */
+const sectionsOpening = (park: FbPark): SectionId[] => (Object.keys(SECTIONS) as SectionId[]).filter((s) => SECTIONS[s].round === park.round)
 
 /** The held part's name, as the palette names it. */
 function heldName(park: FbPark, held: Held): string {
@@ -226,6 +264,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sirenAnswers: readonly Answer[] = []
   const card = createPanel(overlay, 'fb-card', (action, data) => {
     if (action === 'move') on.move(Number(data.id))
+    if (action === 'certify') on.certify(Number(data.id))
     if (action === 'x') on.closeCard()
   })
   card.el.addEventListener('change', (e) => {
@@ -291,7 +330,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (squareCells(h.corner, h.side) === null) return []
     if (h.held.kind === 'part') {
       const part = h.held.part
-      if (part.type === 'pen') return ghostly(penEntities({ id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }, tint), h)
+      if (part.type === 'pen') {
+        // The scenes the spot would count toward, as banners at their count (04 3.6: "Hunters 2 of 3").
+        const forming = h.preview.ok ? h.preview.scenes.filter((x) => x.have >= 2).map((x) => ({ tag: x.tag, count: Math.min(3, x.have) as 2 | 3 })) : []
+        const pen = { id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }
+        return ghostly([...penEntities(pen, tint), ...sceneBanners(pen, forming)], h)
+      }
       return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint), h)
     }
     const pen = penById(park, h.held.id)
@@ -332,7 +376,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const spotCell = isPen && species ? penEnds({ id: -1, species, corner: h.corner, turn: h.turn, fence: 'wire', name: '' }).front : (squareCells(h.corner, h.side) ?? [h.corner])[0]!
     const spot = { ...cellCentre(spotCell >= 0 ? spotCell : h.corner), y: 2.83 }
     let placement: Placement
-    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal) }
+    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal, park) }
     else {
       const after = pr.after
       // Each route's price is the core's own: what laying each of its cells costs.
@@ -374,7 +418,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     stripKey = key
     // Guests today against the number asked: what counts, which is none while the Act is breached.
     strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${seal(f.party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
-      `<div class="guests">${guestsMark}${counted} <span>/ ${f.bar.demand}</span>${forecast ? `<i>${esc(FORECAST)}</i>` : ''}</div>` +
+      `<div class="guests">${guestsMark}${counted} <span>/ ${f.bar.demand} ${esc(PER_DAY)}</span>${forecast ? `<i>${esc(FORECAST)}</i>` : ''}</div>` +
       `<div class="date">${dater(f.party)}<b>BY DAY</b><span>${f.bar.deadline}</span></div>`
     strip.setAttribute('aria-label', `${L.from}: ${L.says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
   }
@@ -385,13 +429,19 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (letter.el.hidden) return
     const party = p.kind === 'verdict' ? p.party : m.frame.party
     const L = LETTER[party]
-    const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand}</span>` : `${m.frame.letter.guests}`
+    // The ask's number with its unit (stranger G read the bare 440 as guests in all, and as a second goal).
+    const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand} ${esc(PER_DAY)}</span>` : `${m.frame.letter.guests} <em>${esc(GUESTS_A_DAY)}</em>`
     const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}</div>` : ''
     // A bridge's card carries the round's new date: the change of the date is seen on it, never only on the strip.
     const byDay = p.kind === 'verdict' ? (p.stamp === 'bridge' ? p.byDay : null) : m.frame.letter.byDay
     const day = byDay === null ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>`
+    // The Ministry's letter carries the Act's sections that come in with it, each stamped (04 6: "notices arrive
+    // as stamped letters"; no letter gives a reason). s.7 is the owner's sentence, word for word.
+    const sections = p.kind === 'letter' ? sectionsOpening(m.park) : []
+    letter.el.classList.toggle('act', sections.length > 0)
+    const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
-      `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
+      `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}${act ? `<div class="secs">${act}</div>` : ''}` +
       `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`)
   }
 
@@ -438,7 +488,26 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let naming: number | null = null
   const drawCard = (m: FbModel) => {
     const pen = m.inspecting === null ? undefined : penById(m.park, m.inspecting)
-    card.el.hidden = !pen || m.phase.kind !== 'build'
+    const b = m.inspecting === null || pen ? undefined : buildingById(m.park, m.inspecting)
+    card.el.hidden = (!pen && !b) || m.phase.kind !== 'build'
+    if (b && !card.el.hidden) {
+      // A building's card: its name, its move, and for a station from the tyrannosaur's round the armoury (s.11).
+      const name = PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
+      const armoury = b.kind === 'station' && m.park.round >= SECTIONS.s11.round
+      const price = (b.armoury ? 0 : ARMOURY.certifyM) + Math.max(0, weaponsNeeded(m.park) - weaponsHeld(m.park)) * ARMOURY.weaponM
+      const key = `b:${b.id}:${b.armoury}:${b.weapons}:${price}:${armoury}`
+      if (card.el.dataset.key !== key) {
+        card.el.dataset.key = key
+        card.set(`<div class="row">${b.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: b.kind === 'control' ? 'bunker' : b.kind === 'shelter' ? 'strongpoint' : 'lab' }) ?? ''}<b>${esc(name)}${b.armoury ? ` · ${esc(ARMOURY_WORD)} ${b.weapons}` : ''}</b><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
+          `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}">${esc(BUTTON.certify)} ${money(price)}</button>` : ''}<button data-action="move" data-id="${b.id}" style="margin-left:auto">&#10021; ${money(MOVE.priceM)}</button></div>`)
+      }
+      const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
+      card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
+      card.el.style.top = `${Math.min(innerHeight - 120, Math.max(70, at.y - 40))}px`
+      naming = null
+      return
+    }
+    card.el.dataset.key = ''
     if (!pen) {
       naming = null
       return
@@ -451,7 +520,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const newlyNamed = m.naming === pen.id && naming !== pen.id
     if (!focused || newlyNamed) {
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${stars} stars">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}<button data-action="move" data-id="${pen.id}" style="margin-left:auto">&#10021; ${money(1)}</button></div>`)
+        `<div class="row"><span class="stars" aria-label="${stars} stars">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}<button data-action="move" data-id="${pen.id}" style="margin-left:auto">&#10021; ${money(MOVE.priceM)}</button></div>`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -582,7 +651,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
       }
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0 ? FITS_NOWHERE(heldName(m.park, m.held)) : null
-      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' ? LACK_SVG[f.need.kind] : ''
+      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
       const said: { text: string; pic: string } = m.phase.kind !== 'build' ? { text: '', pic: '' }
         : ownerNow ? { text: ownerNow, pic: '' }
         : nowhere ? { text: nowhere, pic: '' }
@@ -638,6 +707,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }
       const room = occupiedGlow(m.park)
+      // s.7's reach (the owner's 500 m, ten cells on the plan's paper): while a station is in hand or s.7 is
+      // the need, every path cell lit by whether a station stands within it, and each station's ring.
+      const showReach = m.phase.kind === 'build' && m.park.round >= SECTIONS.s7.round && (heldId(m.held) === 'building.station' || (f.need.kind === 'section' && f.need.section === 's7'))
+      const reachPark = showReach && hand?.preview.ok && heldId(m.held) === 'building.station' ? hand.preview.after : m.park
+      const coverage = showReach ? coverageOf(reachPark) : null
+      if (showReach) for (const c of stationRings(reachPark)) marks.push({ cell: c as never, colour: '#b3261e', opacity: 0.35 })
       drawNames(m, base)
       scene.frame(seconds, {
         entities: ghost.length ? [...base, ...ghost] : base,
@@ -652,6 +727,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         arriving: m.phase.kind === 'day',
         guests: m.guests,
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
+        coverage,
         extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },

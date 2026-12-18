@@ -9,6 +9,7 @@ import type { Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
+import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { FB_IDLE, cornerAt, fbFrame, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -96,7 +97,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       if (!held) {
         // A click on a pen opens its card: its name (click to rename), stars, lack, and the move.
         const owner = flow.park.owner[cell] ?? -1
-        inspecting = flow.park.pens.some((p) => p.id === owner) ? owner : null
+        // A click on a pen or on one of the player's buildings opens its card.
+        inspecting = flow.park.pens.some((p) => p.id === owner) || flow.park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : null
         naming = null
         return
       }
@@ -132,8 +134,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     move(id) {
       inspecting = null
       held = { kind: 'moving', id }
-      const pen = flow.park.pens.find((p) => p.id === id)
-      if (pen) turn = pen.turn
+      const placed = flow.park.pens.find((p) => p.id === id) ?? flow.park.buildings.find((b) => b.id === id)
+      if (placed) turn = placed.turn
+    },
+    certify(id) {
+      // s.11: the weapons the Act still wants go in with the certificate (R120 (4): with the tyrannosaur's round).
+      void doAct({ type: 'certify', id, weapons: Math.max(0, weaponsNeeded(flow.park) - weaponsHeld(flow.park)) })
     },
     closeCard() {
       inspecting = null

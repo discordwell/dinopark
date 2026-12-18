@@ -12,7 +12,8 @@ import type { Refusal } from '../frontback/actions.ts'
 import type { DayReport } from '../frontback/day.ts'
 import type { Need } from '../frontback/players.ts'
 import type { Lack } from '../frontback/rules.ts'
-import type { FbPark } from '../frontback/park.ts'
+import type { FbPark, Kind } from '../frontback/park.ts'
+import { KIND } from '../frontback/park.ts'
 
 /** The hand's red ticket for a refusal (art/signs: kit capitals, at most about 14 characters). */
 export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => string>> = {
@@ -36,7 +37,21 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   over: () => 'BUILD IS OVER',
 }
 
-export const ticketOf = (r: Refusal): string => REFUSAL_TICKET[r.code](r)
+/**
+ * Whose a taken cell is, for its ticket (round thirteen: stranger G met 'TAKEN' on open grass, a pen's
+ * own ground, and could not tell why).
+ */
+export const TAKEN_BY: Readonly<Record<Kind, string>> = {
+  [KIND.free]: 'TAKEN',
+  [KIND.path]: 'THE PATH’S',
+  [KIND.lane]: 'A LANE’S',
+  [KIND.under]: 'THE PATH’S',
+  [KIND.pen]: 'A PEN’S',
+  [KIND.building]: 'A BUILDING’S',
+}
+
+export const ticketOf = (r: Refusal, park: FbPark): string =>
+  r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind] : REFUSAL_TICKET[r.code](r)
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
@@ -78,6 +93,10 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge', string>> = { me
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
 
+/** The ask's unit beside its number (stranger G read 'Keep every animal fed. 440' as two goals and 440 as guests in all). */
+export const GUESTS_A_DAY = 'guests a day'
+export const PER_DAY = 'a day'
+
 /** Under the strip's guests while the build goes on: what the next day will bring, not what it brought. */
 export const FORECAST = 'expected'
 
@@ -113,7 +132,11 @@ export const BUTTON = {
   stun: 'Stun',
   lethal: 'Lethal',
   turn: 'Turn',
+  certify: 'Armoury',
 } as const
+
+/** A certified station's word on its card, before the heavy weapons it holds (s.11). */
+export const ARMOURY_WORD = 'armoury'
 
 /** Names under the palette's pictures. */
 export const PART_NAME = {
