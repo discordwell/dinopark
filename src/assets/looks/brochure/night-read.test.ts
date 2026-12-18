@@ -1,0 +1,149 @@
+import { Box3, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
+import { expect, it } from 'vitest'
+import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
+import { getAsset } from '../../registry.ts'
+import { Cut, lookStock, tile, worldLights } from './index.ts'
+import { habitats, rosette } from './habitat.ts'
+
+function specimen(name: AssetName, variant = 0) {
+  const a = getAsset(name, assetSpec(name).size, variant, 'breach')
+  function parts(clip: string, time = 0) {
+    a.setPose(clip, time)
+    a.root.updateMatrixWorld()
+    const visible: Mesh[] = []
+    a.root.traverseVisible(o => { if (o instanceof Mesh) visible.push(o) })
+    return visible
+  }
+  return { ...a, parts }
+}
+
+function triangles(meshes: Mesh[]) {
+  return meshes.reduce((t, m) => t + m.geometry.getAttribute('position').count/3, 0)
+}
+
+it('keeps the flowering silhouette low at the largest understorey scale', () => {
+  for (const name of ['plant.heliconia', 'plant.rosette'] as const) for (let v = 0; v < 6; v++) {
+    const a = specimen(name, v)
+    const size = new Box3().setFromObject(a.root, true).getSize(new Vector3())
+    expect(size.y * 1.1).toBeLessThan(1.1)
+    expect(Math.min(size.x, size.z)).toBeGreaterThan(1.4*size.y)
+    expect(triangles(a.parts(''))).toBeLessThanOrEqual(name === 'plant.rosette' ? 80 : 466)
+    a.dispose()
+  }
+  const bed = new Cut(lookStock('breach'))
+  bed.at([0,.028,0], 0, () => rosette(bed, habitats.dilophosaurus, true), 1.4)
+  const plant = bed.finish(false)
+  const paint = plant.geometry.getAttribute('paint')
+  for (let i = 0; i < paint.count; i++) expect(paint.getW(i)).toBe(tile.garden)
+  expect(triangles([plant])).toBe(31)
+  plant.geometry.dispose()
+})
+
+it('puts the two wreck lights low and on opposite sides of the bonnet', () => {
+  const car = specimen('prop.jeep')
+  car.parts('wreck')
+  const lights = worldLights(car.root)
+  expect(lights.every(([,y,,p]) => y < 1 && p > 0)).toBe(true)
+  expect(lights[1]![0] - lights[0]![0]).toBeGreaterThan(1)
+  car.dispose()
+})
+
+it('keeps the fallen plate and all three sheared rails clear of the gate-width passage', () => {
+  for (const variant of [0,1,105,199]) {
+    const bay = specimen('fence.broken', variant)
+    const parts = bay.parts('')
+    expect(triangles(parts)).toBeLessThanOrEqual(255)
+    const paint = parts[0]!.geometry.getAttribute('paint')
+    let digits = 0
+    for (let i = 0; i < paint.count; i += 6) if (paint.getW(i) === tile.number) digits++
+    expect(digits).toBe(variant >= 100 ? 4 : 0)
+    for (const x of [-.84,0,.84]) for (const y of [.1,.38,1,1.6]) {
+      const ray = new Raycaster(new Vector3(x,y,3), new Vector3(0,0,-1), 0, 6)
+      expect(ray.intersectObjects(parts, false)).toHaveLength(0)
+    }
+    bay.dispose()
+  }
+})
+
+it('seeks the hold in both directions on four sides of the case, retaining two draws per asset', () => {
+  const box = specimen('relay.box'), mast = specimen('marker.relay')
+  function at(clip: string, t: number, n: number) {
+    const parts = box.parts(clip,t), top = mast.parts(clip,t)
+    expect(parts).toHaveLength(2)
+    expect(top).toHaveLength(2)
+    expect(triangles(parts)).toBeLessThanOrEqual(280)
+    expect(triangles(top)).toBeLessThanOrEqual(590)
+    expect(worldLights(mast.root)[0]![4]).toBe(clip === 'on' ? 'live' : clip === 'hold' ? 'holding' : 'fault')
+    const paint = parts[0]!.geometry.getAttribute('paint')
+    let windows = 0
+    for (let i = 0; i < paint.count; i++) if (paint.getW(i) === tile.lit) windows++
+    expect(windows).toBe(4 * 6 * n)
+    return [parts[1]!.geometry.getAttribute('position'), top[1]!.geometry.getAttribute('paint'), paint]
+      .map(attr => attr.array.slice())
+  }
+  const rest = at('dead',0,0)
+  const half = at('hold',.5,3)
+  expect(half[0]).not.toEqual(rest[0])
+  expect(half[1]).not.toEqual(rest[1])
+  at('on',0,6)
+  at('hold',.82,5)
+  expect(at('hold',.5,3)).toEqual(half)
+  expect(at('dead',0,0)).toEqual(rest)
+  box.dispose()
+  mast.dispose()
+})
+
+it('keeps the two front panes independent at eye height after a handoff', () => {
+  for (const v of [1,7,13,19]) {
+    const a = specimen('station.security', v)
+    const parts = a.parts('staffed')
+    expect(parts).toHaveLength(1)
+    expect(triangles(parts)).toBeLessThanOrEqual(855)
+    const through = (x: number) => {
+      const ray = new Raycaster(new Vector3(x,2,17.19), new Vector3(0,0,-1))
+      return ray.intersectObjects(parts,false)[0]!.point.z
+    }
+    expect(through(.167) > 1.3).toBe(v === 1 || v === 13)
+    expect(through(1.71) > 1.3).toBe(v === 1 || v === 19)
+    a.dispose()
+  }
+})
+
+it('points both side walls towards local +Z and keeps the sign out of the landing pass', () => {
+  const a = specimen('building.strongpoint', 405)
+  for (const clip of ['open','closed']) {
+    const parts = a.parts(clip)
+    expect(triangles(parts)).toBeLessThanOrEqual(2544)
+    const wall = parts[0]!
+    expect(wall.frustumCulled).toBe(false)
+    const p = wall.geometry.getAttribute('position'), ink = wall.geometry.getAttribute('paint')
+    const tips: number[] = []
+    for (let i = 0; i < p.count; i += 3) {
+      if (ink.getW(i) !== tile.runwaySign || Math.abs(p.getX(i)) < 9.9 || ink.getZ(i) > .2) continue
+      if (Math.abs(p.getY(i)-p.getY(i+2)) < 2) continue
+      expect(p.getZ(i+1)).toBeGreaterThan(p.getZ(i))
+      tips.push(Math.sign(p.getX(i)))
+    }
+    expect(tips.sort()).toEqual([-1,-1,1,1])
+    const camera = new PerspectiveCamera()
+    function draw(y: number, z: number) {
+      camera.position.set(0,y,z)
+      camera.updateMatrixWorld()
+      Reflect.apply(wall.onBeforeRender, wall, [null, null, camera])
+      const range = { ...wall.geometry.drawRange }
+      Reflect.apply(wall.onAfterRender, wall, [])
+      expect(wall.geometry.drawRange).toEqual({ start: 0, count: Infinity })
+      return range
+    }
+    const pad = draw(9.63, 0)
+    const far = draw(1.62, 70)
+    expect(pad.start).toBe(0)
+    expect(pad.count).toBe(far.start)
+    expect(far.count).toBeGreaterThan(0)
+    for (let i = 0; i < ink.count; i += 3)
+      expect(ink.getW(i) === tile.runwaySign).toBe(i >= far.start && i < far.start + far.count)
+    expect(draw(1.62, 120).count).toBe(0)
+    expect(draw(1.62, 20).count).toBe(Infinity)
+  }
+  a.dispose()
+})

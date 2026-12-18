@@ -106,7 +106,10 @@ function printShop(night: boolean) {
           // Walkable undergrowth folds under the approaching player. Work
           // per vertex in world metres so a leaf can bend while its stem
           // stays put, including on instanced or scaled clumps.
-          if(paint.w==${tile.brush}.) {
+          if(paint.w==${tile.brush}. || paint.w==${tile.garden}.) {
+            // Pen gardens share the plan's surveyed vertices. Fold them
+            // below the waist before applying the usual response to a step.
+            if(paint.w==${tile.garden}.) world.y=mix(transform[3].y,world.y,.33);
             vec2 offset=world.xz-cameraPosition.xz;
             float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
             float height=world.y-transform[3].y;
@@ -162,6 +165,15 @@ function printShop(night: boolean) {
             gl_Position=vec4(position.xy,1.,1.);
             vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
             world=cameraPosition+ray*mat3(viewMatrix)*38.;
+          }
+          // Only the pad's illuminated fascia travels with the far beam.
+          // Keep real XY perspective and let every nearer surface cover it.
+          if(paint.w==${tile.runwaySign}.) {
+            // The wide backing crosses the far plane before its lettering.
+            // Recess it as the vertices flatten to keep the letters on top.
+            bool backing=paint.r<.1;
+            if(backing) gl_Position.z+=.00065*gl_Position.w*smoothstep(20.,32.,gl_Position.w);
+            gl_Position.z=min(gl_Position.z,(backing?.99999:.99998)*gl_Position.w);
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
@@ -288,6 +300,14 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
+          if(kind==${tile.runwaySign}) {
+            if(!gl_FrontFacing || distanceToEye>92.) discard;
+            float range=smoothstep(70.,92.,distanceToEye);
+            float wear=texture2D(patina,vec2(local.x+local.z,-world.y)/4.).r;
+            vec3 glass=base*(.74+.29*wear)*(.64+.36*smoothstep(9.,36.,distanceToEye));
+            outputInk(mix(glass,haze,range),1.,range);
+            return;
+          }
           if(kind==16 || distanceToEye>=dp.fog.far) {
             int count=lightCount(world.y);
             for(int i=0;i<count;i++) {

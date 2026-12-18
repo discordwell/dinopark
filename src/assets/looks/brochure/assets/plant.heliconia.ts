@@ -2,20 +2,20 @@ import { define, arc, Cut, gold, green, instance, red, tile, fronds } from '../k
 
 export default define('plant.heliconia', (press, variant) => {
   const m = new Cut(press)
-  if (m.night) m.surface = tile.brush
   const seed = 43 + Math.abs(variant % 3)
-  if (m.night && variant >= 3 && variant <= 5) {
+  if (m.night) {
+    m.surface = tile.brush
     // Flowers seen under a palm should break sideways into a bed. Keep
     // warning red and the silhouette of a standing person out of the clump.
-    m.at([0, .64, 0], 0, () => fronds(m, 0, 0, 0, seed), [.72, .46, .72])
+    m.at([0, .44, 0], 0, () => fronds(m, 0, 0, 0, seed), [.72, .31, .72])
     for (let i = 0; i < 7; i++) {
       const [x, z] = arc(i + .14 * seed, 7)
-      const r = i % 2 ? 1.64 : 1.21, h = i % 3 ? .85 : 1.07
+      const r = i % 2 ? 1.64 : 1.21, h = i % 3 ? .39 : .49
       m.beam(green, [0, .04, 0], [x * r, h, z * r], .116)
       m.at([x * r, h, z * r], Math.atan2(x, z), () => {
         for (const s of [-1, 1]) {
           m.tri('#baa176', [0, 0, 0], [s * .14, .12, .07], [s * .27, .27, .38])
-          m.tri('#edc485', [0, 0, 0], [s * .14, .12, .07], [0, .4, .19])
+          m.tri('#edc485', [0, 0, 0], [s * .14, .12, .07], [0, .32, .31])
         }
       })
     }
