@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SoundName } from '../../contract/view.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { ICE_AGE } from '../data/frontBack.ts'
+import { DAY_VOICES } from '../data/sound.ts'
 import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { PLAYER, newMemo, stakeClick, type PlayerName } from '../frontback/players.ts'
 import { followerMove, playFollower } from '../testing/fbPlay.ts'
@@ -92,7 +93,7 @@ describe('the hand heard', () => {
 })
 
 // Round six (R136; stranger L on the morning: "the pens mending" heard nothing): a pen that mends is heard
-// mending, where it stands, at the day's end it mends on, and once.
+// mending, where it stands, at the day's end it mends on, the first few of a day's end each once.
 describe('the morning after heard (round six)', () => {
   it('sounds each broken pen as it mends, at its pen', () => {
     let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
@@ -117,7 +118,8 @@ describe('the morning after heard (round six)', () => {
     const sounds = mended.filter((m) => m.pen === -1)
     const pens = mended.filter((m) => m.pen !== -1).map((m) => m.pen)
     expect(pens.sort()).toEqual([...broken].sort())
-    expect(sounds).toHaveLength(broken.length)
+    expect(sounds.length).toBeGreaterThanOrEqual(Math.min(broken.length, DAY_VOICES.mendMost))
+    expect(sounds.length).toBeLessThanOrEqual(broken.length)
     for (const s of sounds) expect(s.at).not.toBeNull()
   }, 60_000)
 })

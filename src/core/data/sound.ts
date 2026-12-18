@@ -712,8 +712,12 @@ export const DAY_VOICES = {
    * wood) and its latch dropping (`latch`), then a warm wooden-and-bell climb (`notes`, a major arpeggio to
    * the octave, rung longer than a star's) and its animal's voice from inside, glad (`callAt`, `call`).
    */
-  /** Round six: pens mended together (a day's end) are heard one after another, this far apart. */
+  /**
+   * Round six: pens mended together (a day's end) are heard one after another, `mendGapSeconds` apart, the first
+   * `mendMost` of them; the rest mend quietly (their hammers stop). Nine at once were 6 s at -12 LUFS, a run.
+   */
   mendGapSeconds: 0.7,
+  mendMost: 3,
   mend: {
     level: 0.26,
     blows: [[0, 520], [0.19, 560], [0.33, 610]],

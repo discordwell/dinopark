@@ -262,12 +262,13 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
   return cues
 }
 
-/** R136 (round six): each pen mended between `before` and `after`, where it stands, one after another a beat apart. */
+/** R136 (round six): the pens mended between `before` and `after`, where each stands, one after another a beat apart (the first few). */
 function mendedSounds(before: FbPark, after: FbPark): SoundCue[] {
   const still = new Set(after.broken)
   return before.broken
     .filter((id) => !still.has(id))
     .flatMap((id) => after.pens.filter((p) => p.id === id))
+    .slice(0, DAY_VOICES.mendMost)
     .map((p, i) => ({ ...cue('build.mend', penMiddle(p)), ...(i > 0 ? { after: i * DAY_VOICES.mendGapSeconds } : {}) }))
 }
 
