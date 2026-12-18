@@ -150,7 +150,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       const kind = looking.get(e.key)
-      if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
+      // Round six (stranger J: "at 40 m small feeders look like raptors"): a feeder facing you shows its own tone, a
+      // look included (EYES.feed); only one coming for you shows amber.
+      if (FEEDERS.has(e.asset) && kind !== 'marked') {
+        if (facing && e.clip !== 'death') pairs.push({ ...animalGaze(e.asset, instance.root, false), feeder: true })
+      } else if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
@@ -159,6 +163,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+const FEEDERS: ReadonlySet<string> = new Set(EYES.feeders)
 
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
