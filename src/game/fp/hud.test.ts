@@ -45,6 +45,19 @@ describe('the HUD says where and only what was lost', () => {
     expect(near(0, -20, false)).toBeNull()
   })
 
+  // Both strangers of round seven: the raptor pack was never on screen until one was in the air at their face.
+  it('the red edge shows a raptor coming for you from out of the frame, on its side, and not one ahead or only looking', () => {
+    const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
+    const tell = (x: number, z: number, kind: 'marked' | 'look' = 'marked') =>
+      tellBearing(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind }] }, { headlineNear: false }))
+    expect(tell(15, 0)).toBeCloseTo(90)
+    expect(tell(0, 15)).toBeCloseTo(180)
+    // Ahead you see its eyes; only looking, it is no tell; too far, none.
+    expect(tell(0, -15)).toBeNull()
+    expect(tell(15, 0, 'look')).toBeNull()
+    expect(tell(BREACH_HUD.tellMetres + 5, 0)).toBeNull()
+  })
+
   it('the faces show when a member is lost, that one marked, and not for a hit on you or a member joining', () => {
     const marks = createMarks()
     const all = [row(0, 'waiting'), row(1, 'waiting')]

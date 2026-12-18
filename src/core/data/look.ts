@@ -270,8 +270,10 @@ export const MOVING_REACH = {
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
  * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). At the
  * claw's grab the row tells the cull one face every `cullTellSeconds`, the claw's man first (lane/actors).
+ * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
+ * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,

@@ -232,10 +232,25 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
  * is near enough to turn and find (BREACH_HUD.tellMetres).
  */
 export function tellBearing(view: FirstPersonView): number | null {
-  if (!view.hud.headlineNear) return null
-  const e = view.entities.find((x) => x.key === 'headline')
-  if (!e || Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) > BREACH_HUD.tellMetres) return null
-  return bearingOf(view, 'headline')
+  const within = (key: string): boolean => {
+    const e = view.entities.find((x) => x.key === key)
+    return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= BREACH_HUD.tellMetres
+  }
+  if (view.hud.headlineNear && within('headline')) return bearingOf(view, 'headline')
+  // Lane/actors round two (both strangers: the raptor pack "was never on screen until one was already in
+  // the air at my face"): an animal warning you or coming for you (its eyes marked) out of the frame's
+  // middle shows on its side too, the nearest first.
+  const coming = view.glints
+    .filter((g) => g.kind === 'marked' && within(g.key))
+    .map((g) => ({ bearing: bearingOf(view, g.key)!, metres: distanceTo(view, g.key) }))
+    .filter((c) => Math.abs(((c.bearing + 180) % 360) - 180) > BREACH_HUD.tellOutsideDegrees)
+    .sort((a, b) => a.metres - b.metres)
+  return coming[0]?.bearing ?? null
+}
+
+const distanceTo = (view: FirstPersonView, key: string): number => {
+  const e = view.entities.find((x) => x.key === key)!
+  return Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z)
 }
 
 export function bearingOf(view: FirstPersonView, key: string): number | null {
