@@ -198,6 +198,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // rim the way it lies, over the rim's other marks (the route's own station's among them).
         const lit = map.refuge && rimPlace(map.refuge, at, { r, near, px0, py0, cx, cy })
         if (lit) refugeLamp(ctx, lit.x + lit.ux * ink * F.refugeCells * 0.3, lit.y + lit.uy * ink * F.refugeCells * 0.3, ink * F.refugeCells, F.noteLine)
+        const door = map.shelter && doorOverCircle(map.shelter, at, { r, near, px0, py0, cx, cy })
+        if (door) shelterDoor(ctx, map.shelter!.jobs, door.x, door.y, ink * F.shapeCells * F.doorShapes, F.noteLine)
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -765,6 +767,22 @@ export function rimPlace(
   const d = Math.hypot(dx, dy)
   if (d <= c.r || Math.hypot(sx - c.cx, sy - c.cy) > c.r) return null
   return { x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d }
+}
+
+/**
+ * Look round seventeen (step 3's frame of compact after the first pull: the circle cut the shelter's door in half): where
+ * the shelter's door is drawn again over the circle: astride the rim the way it lies when the circle covers it and
+ * cannot show it, at its own place when it lies outside the circle (so the rim never cuts it), nowhere when the circle
+ * shows it.
+ */
+export function doorOverCircle(
+  p: { readonly x: number; readonly y: number },
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { x: number; y: number } | null {
+  const [sx, sy] = at(p.x, p.y)
+  if (Math.hypot((sx - c.px0) * c.near, (sy - c.py0) * c.near) <= c.r) return null
+  return rimPlace(p, at, c) ?? { x: sx, y: sy }
 }
 
 /**

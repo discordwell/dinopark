@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -261,6 +261,18 @@ describe('you over the ink', () => {
     shelterDoor(ctx, jobs, 50, 50, 40, 1)
     const slots = fills.slice(2).map((f) => f.style).filter((c) => c !== SOCKETS.door)
     expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow, SOCKETS.spare, SOCKETS.spare])
+  })
+
+  // Look round seventeen (step 3's frame of compact after the first pull: the circle's rim cut the shelter's door in half).
+  it('draws the shelter\'s door over the circle whole: at its place beside the rim, astride the rim when covered, not at all when the circle shows it', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    // You at 50,50 on the face, the circle 40 px round you at three times.
+    const c = { r: 40, near: 3, px0: 50, py0: 50, cx: 50, cy: 50 }
+    expect(doorOverCircle({ x: 9.5, y: 5 }, at, c)).toEqual({ x: 95, y: 50 })
+    const rim = doorOverCircle({ x: 7, y: 5 }, at, c)!
+    expect(rim.x).toBeCloseTo(90)
+    expect(rim.y).toBeCloseTo(50)
+    expect(doorOverCircle({ x: 6, y: 5 }, at, c)).toBeNull()
   })
 
   it('draws your red arrowhead last, over the plan\'s ring and blot where you stand', () => {
