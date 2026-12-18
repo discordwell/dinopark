@@ -551,9 +551,11 @@ export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, boltCellMax: 2, bolt
  * `edgeX` and `edgeY` of the half-frame (device coordinates), aimed at the point `height` metres above
  * its place; when the lead is in the frame but too far, `above` over it, pointing down. Round ten: behind you
  * the chevron is doubled, the second `behindGap` frame pixels in from the first (my own round-nine walk passed
- * compact's first relay and was pointed back by one side chevron for a minute).
+ * compact's first relay and was pointed back by one side chevron for a minute), and (stranger C: "it did
+ * not move when I turned 400 px, so for the next 8 min I took it for decoration") the inner one beats
+ * `behindHz` times a second, down to `behindDim` of full between beats, so the pair is seen to be live.
  */
-export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindGap: 5 } as const
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindGap: 5, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
