@@ -605,6 +605,8 @@ function reportArc(all: readonly ArcRun[]): void {
     const gaps = runs.flatMap((r) => r.sirenClock.slice(1).map((t, i) => t - (r.sirenClock[i] as number))).filter((g) => g >= 0)
     console.log(`  sirens: gaps between one and the next on the day's clock ${gaps.length > 0 ? `${q(gaps)} s, shortest ${f1(Math.min(...gaps))} s, under 3 s ${gaps.filter((g) => g < 3).length} of ${gaps.length}` : 'none'}`)
     console.log(`  R94: sirens in the opening week ${q(first.map((b) => b.sirens))}; what they cost $${q(first.map((b) => b.sirenCostM))}M; weeks with no siren past the forced one ${first.filter((b) => b.sirens <= OPERATIONS.minBreaches).length} of ${first.length}`)
+    const lastBells = runs.flatMap((r) => (r.bells.length > 1 ? [(r.bells.at(-1) as ArcRun['bells'][number]).valueM / FUNDING.ipoGateM] : []))
+    if (lastBells.length > 0) console.log(`  the bell after the bridge round: ${lastBells.length} runs, in gates ${f2(median(lastBells))} (p10 ${f2(quantile(lastBells, 0.1))}, p90 ${f2(quantile(lastBells, 0.9))})`)
     console.log(`  R83: first bell in gates ${f2(median(firstBells))} (p10 ${f2(quantile(firstBells, 0.1))}, p90 ${f2(quantile(firstBells, 0.9))}); contain offered ${contain} of ${runs.length}; largest move in gates ${f2(median(moves))} (max ${f2(Math.max(...moves))}, by ${JSON.stringify(tally(runs, (r) => [r.largestMove.kind]))})`)
     const nights = runs.flatMap((r) => (r.night ? [r.night] : []))
     if (nights.length > 0) {

@@ -46,14 +46,13 @@ export function rollDay(seed: Seed, park: OpenPark, risk: RiskRecord, ops: Opera
 
 /**
  * Each siren at least `OPERATIONS.sirenQuietSeconds` after the one before it and after the day's
- * start, in order; one that would pass the day's end comes at its last tick.
+ * start, in order, and none past the day's last tick: pushed later where it came too soon, and
+ * earlier where that would pass the day's end. A day fits three at 10 s; a fourth comes sooner.
  */
 function quietBetween(sirens: readonly { tick: Tick; pen: PenId }[]): { tick: Tick; pen: PenId }[] {
   const quiet = OPERATIONS.sirenQuietSeconds * TICK_HZ
-  let last = 0
-  return sirens.map((s) => {
-    const tick = Math.min(TICKS_PER_DAY - 1, Math.max(s.tick, last + quiet))
-    last = tick
-    return { tick: tickOf(tick), pen: s.pen }
-  })
+  const ticks = sirens.map((s) => s.tick as number)
+  for (let i = 0; i < ticks.length; i++) ticks[i] = Math.max(ticks[i] as number, (i === 0 ? 0 : (ticks[i - 1] as number)) + quiet)
+  for (let i = ticks.length - 1; i >= 0; i--) ticks[i] = Math.min(ticks[i] as number, i === ticks.length - 1 ? TICKS_PER_DAY - 1 : (ticks[i + 1] as number) - quiet)
+  return sirens.map((s, i) => ({ tick: tickOf(Math.max(0, ticks[i] as number)), pen: s.pen }))
 }

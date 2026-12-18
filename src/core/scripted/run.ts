@@ -18,7 +18,7 @@ import { FRESH_MIND, nextBreachInput, nextBreachStep, type BotMind } from './bre
 import type { BreachProfile } from '../data/bot.ts'
 import { nextBuilderInput } from './builderBot.ts'
 import { seriesBToSpend } from '../ratings/funding.ts'
-import { seriesBCommand, TASTES } from './firstTimerBot.ts'
+import { nextFirstTimerInput, seriesBCommand, TASTES } from './firstTimerBot.ts'
 import { nextFollowerInput } from './followerBot.ts'
 import { FOLLOWERS, isFollower, PERSONA_PLANS, playStyleOf, type Persona } from './personas.ts'
 
@@ -73,6 +73,10 @@ export function personaInput(state: GameState, persona: Persona): GameInput | nu
   const plan = playStyleOf(persona)
   const build = (s: Extract<GameState, { act: 'seed' | 'build' }>) => {
     if (isFollower(persona)) return nextFollowerInput(s, FOLLOWERS[persona].follower)
+    // Round five: in the bridge round a plan persona, whose plan was all built in Series A, takes the
+    // advisor's line with its own taste, as a first-timer does; it sat on the bridge's money (careful
+    // was sold after the bridge on 17 seeds of 30, spending $0 of it).
+    if (s.act === 'build' && s.round === 'bridge') return nextFirstTimerInput(s, FOLLOWERS.followerLinear.follower, TASTES[PERSONA_PLANS[persona].seriesB ?? 'careful']) ?? nextBuilderInput(s, PERSONA_PLANS[persona])
     return nextBuilderInput(s, PERSONA_PLANS[persona])
   }
   switch (state.act) {
