@@ -405,10 +405,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const { right, step, halfWide } = PLAN_LOOK.firstFrame
       to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
     } else {
-      const fit = openingIso(ground, aspect, { x: W / 2, z: D / 2 })
+      // art/morning2: the park fitted and centred in the room the palette leaves, not under it.
+      const covered = Math.min(paletteRight(), rect.width / 2)
+      const fit = openingIso(ground, (rect.width - covered) / Math.max(1, rect.height), { x: W / 2, z: D / 2 })
       const step = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fit.step + PLAN_LOOK.openingNearer) : fit.step
-      // art/morning2: the park centred in the room the palette leaves, not under it.
-      const aside = (paletteRight() * halfHeight(step)) / Math.max(1, stage.renderer.domElement.clientHeight)
+      const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
       to = { target: { x: fit.target.x - SCREEN_RIGHT.x * aside, z: fit.target.z - SCREEN_RIGHT.z * aside }, step }
     }
     // From one framing to the next, a glide: the player sees where the view went.
