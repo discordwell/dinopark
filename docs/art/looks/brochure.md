@@ -17,6 +17,53 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### The night's core
+
+[Both passes](../../../look-night-core.html) · [Review and costs](brochure/night-core/review.md) · [Kit exports](../../../src/assets/looks/brochure/index.ts) · [Poses and placement](../../../src/lookspage/night-core/photo.ts) · [Checks](../../../src/assets/looks/brochure/night-core.test.ts)
+
+These are the breach choices for [05](../../design/05-night-core.md). They supersede the old relay, mast, circuit, locker and duty-window instructions below. Leave every builder choice alone, including the uninked base plan. Use the new variants and ink only after the attack. The two new names have invisible builder pivots. The live view, level and rules still need wiring.
+
+**Placement and light.** Use the catalogue size at scale 1, Y up. Keep base centres, collision and approach facing together. Replace an instance when its variant changes, including on restore. Keep the lever, station and shelter independently keyed. Pose first, then take `worldLights(root)` once through the existing near-light and mark paths. Keep the nearest 16 limit. The red glass, brass, sockets and keys light themselves on the stock, with dark gaps even under the torch. No additional points, halos or screen lamps. The ten filled designs and the empty bezel share free strips of the existing night sheet.
+
+**Lever.** This is a redraw of `relay.box` in variants **10–14**. Zero retains the old breaker. Pass **10 + the number of packs the horn would call**, from 0 to 4. This lights that many red lenses from the left. Use the live count up to the pull and save the called count at the pull so the thrown box records that call. Drive the horn, response, filled socket and map cross from the same completion event. Keep the handle on its own moving root under the case. Omit `marker.relay`, the flashing lantern and the old progress pips.
+
+| State | Clip | Time on the 1 s track | What changes |
+|---|---|---|---|
+| Ready or released | `dead` | 0 | Amber handle up, arrows lit |
+| Holding E | `hold` | `share = clamp(heldSeconds / 3, 0, 1)` | Handle descends .78 m, reversible |
+| Pulled | `on` | 0 | Handle down and dim, steady white pilot above it, existing spill `[0, 2.07, -.075, 1.25]` |
+
+The base is 1.4 × .9 m, height 2.2 m. Face local +Z down the approach so the gaps remain visible. Here are the tested offsets in metres at grade, relative to the indicated parent's base in its outward +Z frame. Rotate the offsets with that frame. Keep the middle of the passage, the step and the line to the window clear.
+
+| Job | Parent | X | Z |
+|---|---|---:|---:|
+| Front | `gate.pen` with viewing deck centred 12 m out | 2.35 | 15.5 |
+| Back | `gate.keeper` | 2.6 | 2 |
+| Yard | `building.yard` | −4.48 | 13 |
+| Lab | `building.lab` | −2.4 | 9 |
+| Station | `station.security` | −3.65 | 3.1 |
+
+**Grip and keys.** The .31 × .214 m flat lit face centres on `[0, 1.52 − .78 × share, .439]`. For a game-drawn E use `leverGrip(share)` in case space, 4 mm proud of the face. For the physical plate place `prop.keycap` at that point plus `[0, −.104, .009]`, same yaw. Apply the slide once. Show E only within reach while usable, remove on completion. The key has a base pivot, +Z out, no clip or collision. **0 E, 1 M, 2 SHIFT, 3 W**. The plate is .208 m high and .026 m deep, .218 m across or .76 m for Shift. On other objects set the base .013 m out from the surface, .104 m below the required centre. Use at arm's reach on the door, map, stock or tunnel wall as needed.
+
+**Window.** `station.security` has its original base pivot, +Z out. Always use `staffed` at 0, including after taking the rack. Keep the three staffed fixtures and the single service pad. The far white pair now fades from 30 to 16 m so the upper shelf shows through at 20 m. Keep the opening at X −1.87 clear. The rack sits inside the room at X .85, facing through Z 2.016. Omit the old rifle offer, locker in the sightline, power feed and waiting silhouette. The game handles the cut-off man separately.
+
+| Window | Variant for n rifle rounds, 0–16 | At n = 0 |
+|---|---:|---:|
+| Station | 100 + n | 100 |
+| Armoury with gun and a shell | 124 + n | 124 |
+| Armoury with another shell available | 148 + n | 148 |
+| Armoury with bare hooks | 172 + n | 172 |
+
+Fill left to right, lower eight first. At pickup set n to zero even if the rifle couldn't hold the surplus. Keep it zero on subsequent visits. The armoury top shelf shows the next issue only. The game tracks the remaining shells and grants one per visit, one carried at a time. Select the corresponding top shelf independently of n. For the sight row call `rifleRound(ctx, x, y, live)` for each of twelve places, 5 × 13 pixels each. True gives pointed brass, false a hollow spent case. `heavyShell(ctx, x, y)` gives one blunt red 9 × 13 shell when carried. Both use integer top left in the native print. The proof groups rifle rounds in fours to match the shelf.
+
+**Door and corner.** Give `building.strongpoint` its existing base pivot with +Z out, the same draw hooks, roof, rescue mark, fixtures and passage. Pass `socketVariant(slots)` with **K** entries (1–6), a `JobShape` per completed job in pull order then `null` for every remaining hole. Preserve duplicates and save the order. Use `closed` at 0 until all K fill, then `open` at 0 with the same full array. Change collision on the same tick. Omit the old `doorLamps` overlay. The sockets stay on the fixed right jamb at Y 1.8, Z 9.997, starting at X 2.7 with pitch `min(.92, 4.7 / K)`. For the HUD call `socket(ctx, slots[i], x, y, 18)` at each integer top left, left to right, 19 px apart. Hollow red means needed, ivory with blue ink means collected.
+
+**Paper.** In `jobShapes` order the ten IDs are 1 gallimimus, 2 stegosaurus, 3 triceratops, 4 diplodocus, 5 dilophosaurus, 6 velociraptor, 7 tyrannosaurus, 8 station, 9 lab, 10 yard. The helper starts at 1, appends each ID in base 11 (0 empty), then adds 1024 to leave old masks intact. Both gates use the pen's species. On the held plan paint all **M** jobs at their actual places with `jobInk(ctx, shape, centreX, centreY, 16, done)` in 192 × 122 sheet pixels. The pale outline separates ink from paths. Set done per job ID, so pulling one gate crosses only that gate. Keep centres clear of folds and separate adjacent marks. See the [worked sheet](../../../src/lookspage/night-core/paper.ts). Mount `fp.map` 0 at the eye with Y +.10, run `idle` from 0 to .5 s and hold there. Replace the named `face` material with the live nearest-filtered plan. The map has its own hands.
+
+**Heavy gun.** Issue `fp.heavy` 0 from the armoury only. Mount at the camera's eye with `fp.hands` **1** at the same origin. Use the same clip and absolute seconds for both. Durations are `idle` 3.4, `walk` 1.08, `run` .66, `aim` 1.7, `fire` .37 and `reload` 1.64. Reload lifts one shell with the left hand, visible from .19 to .84 of the clip. The named `muzzle` child at gun-local `[0, .06, −.864]` faces down the bore with yaw π. Attach the flash there. Use a single timed muzzle spill as for the rifle, avoiding a second copy from the effect. Switch hands back to 0 for the rifle.
+
+**Matched cost.** The 22 m view with rifle and hands, four lamps up, sixteen rounds and five sockets went from **7,829 triangles in 20 calls** to **7,638 in 20** at both sizes. [Frame pair and per-asset maxima](brochure/night-core/review.md). No new texture bytes or lamp slots.
+
 ### The morning after
 
 [Photographs](../../../look-morning.html) · [Review and costs](brochure/morning/review.md) · [Placement helpers](../../../src/assets/looks/brochure/morning.ts) · [Day survey](../../../src/lookspage/morning/park.ts) · [On foot](../../../src/lookspage/morning/night.ts) · [Checks](../../../src/assets/looks/brochure/morning.test.ts)
@@ -844,7 +891,7 @@ atDraw(ray, tracerDraw())
 
 ## Measured limits
 
-Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks and representative scatter seeds. The first seven guest indices cover the four cuts. The crowd tests check all twelve outfits. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets.
+Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks and representative scatter seeds. The first seven guest indices cover the four cuts. The crowd tests check all twelve outfits. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets. The extra reload row samples the lifted shell at .82 s. Run `LOOK_COSTS=1 pnpm exec vitest run src/assets/looks/brochure/night-core.test.ts --silent=false` for that pose and the new lever, rack and socket variants.
 
 | Asset | Builder triangles | Breach triangles | Draws day/night | Extra day stencil |
 |---|---:|---:|---:|---:|
@@ -869,7 +916,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fence.wire` | 186 | 150 | 1/1 | 6 |
 | `fp.flare` | 317 | 317 | 2/2 | 0 |
 | `fp.hands` | 1618 | 1618 | 4/4 | 0 |
-| `fp.map` | 622 | 622 | 2/2 | 0 |
+| `fp.heavy` | 0 | 710 | 0/1 | 0 |
+| `fp.heavy` during reload | 0 | 806 | 0/2 | 0 |
+| `fp.map` | 622 | 472 | 2/2 | 0 |
 | `fp.rifle` | 872 | 872 | 2/2 | 0 |
 | `fx.blood` | 56 | 56 | 1/1 | 0 |
 | `fx.dust` | 528 | 528 | 2/2 | 0 |
@@ -926,6 +975,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.handlamp` | 276 | 276 | 1/1 | 0 |
 | `prop.ices` | 440 | 358 | 1/1 | 12 |
 | `prop.jeep` | 1870 | 1870 | 1/1 | 24 |
+| `prop.keycap` | 0 | 56 | 0/1 | 0 |
 | `prop.lamp` | 338 | 338 | 2/2 | 22 |
 | `prop.left` | 410 | 420 | 1/1 | 12 |
 | `prop.parasol` | 324 | 324 | 1/1 | 12 |
