@@ -363,6 +363,19 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
       tick(ctx, e.at[0] + d, e.at[1] - d, s * F.tickCells)
     }
   }
+  // Round eleven (04 section 7): what the night supplied, which the player did not build, a hut in the same ink:
+  // a square under a roof.
+  const supplied = (): void => {
+    ctx.beginPath()
+    const h = s * F.suppliedCells
+    for (const p of map.supplied) {
+      const [x, y] = at(p.x, p.y)
+      ctx.rect(x - h / 2, y - h / 4, h, (h * 3) / 4)
+      ctx.moveTo(x - (h * 2) / 3, y - h / 4)
+      ctx.lineTo(x, y - (h * 3) / 4)
+      ctx.lineTo(x + (h * 2) / 3, y - h / 4)
+    }
+  }
   // Over the blots, so a station beside an errand still shows its ring and tick.
   const woken = (): void => {
     ctx.beginPath()
@@ -418,6 +431,9 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.lineWidth = line
   ctx.lineWidth = line * F.clawLine
   packs()
+  ctx.stroke()
+  ctx.lineWidth = line
+  supplied()
   ctx.stroke()
   ctx.restore()
 }

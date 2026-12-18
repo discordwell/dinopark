@@ -40,7 +40,7 @@ import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
-import { createHeldOverWorld } from './held.ts'
+import { createArming, createHeldOverWorld } from './held.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
@@ -130,6 +130,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     heldY.set(e.key, y)
     return y === e.at.y ? e : { ...e, at: { ...e.at, y } }
   }
+  // Round eleven (R121, R122): the first rifle comes up into the frame and is worked (held.ts).
+  const arming = createArming((key, y) => heldY.set(key, y))
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
@@ -204,7 +206,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view)
       moving.sync(inWorld, frameSeconds)
-      held.sync(inEye.map((e) => eased(e, frameSeconds)))
+      held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far

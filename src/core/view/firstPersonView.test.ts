@@ -292,6 +292,35 @@ describe('the breach world', () => {
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
   })
 
+  // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
+  // every lit station stocked whatever was left in its rack.
+  test('R121: a lit station whose rack is drawn to nothing shows its hook empty, one with rounds left its rifle', () => {
+    const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
+    const rounds = level.stations.find((s) => s.cell === st)!.rounds
+    const variant = (patch: Partial<BreachAct['breach']>) => keyed(breachView(withBreach(patch), []), `station:${st}`)?.variant
+    expect(rounds).toBeGreaterThan(0)
+    expect(variant({})).toBe(STATION_ROOM.stocked)
+    expect(variant({ racksLeft: [{ station: st, rounds: 3 }] })).toBe(STATION_ROOM.stocked)
+    expect(variant({ racksTaken: [st] })).toBe(STATION_ROOM.taken)
+    const none = { ...level, stations: level.stations.map((s) => (s.cell === st ? { ...s, rounds: 0 } : s)) }
+    expect(keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant).toBe(STATION_ROOM.taken)
+  })
+
+  // Round eleven (R121, R122): three strangers did not notice they were armed; the rounds from a rack are heard going into the rifle.
+  test('a refill is heard at the station and in the rifle', () => {
+    const sounds = breachView(withBreach({ armed: true, rounds: 8 }), [{ kind: 'refilled', rounds: 8, flares: 1 }]).sounds.map((c) => c.sound)
+    expect(sounds).toEqual(expect.arrayContaining(['station.refill', 'rifle.reload']))
+  })
+
+  // Round eleven (gameplay's round nine, 04 section 7: "When something has changed he'll note it on the map in blue ink"):
+  // what the night supplied is on the map.
+  test('the map carries what the night supplied, at its cell centre', () => {
+    const map = (lvl: typeof level) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] } }, lvl), []).hud.map
+    expect(map(level)?.supplied).toEqual([])
+    const cell = level.stations[0]!.cell
+    expect(map({ ...level, supplied: [{ kind: 'refuge', cell }] })?.supplied).toEqual([{ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 }])
+  })
+
   test('r82: a burning flare draws with its glow and a red light', () => {
     const v = breachView(withBreach({ activeFlares: [{ id: flareId(4), at: at(9, 10), secondsLeft: 3 }] }), [])
     expect(keyed(v, 'flare:4')).toMatchObject({ asset: 'prop.flare', clip: 'burn' })
@@ -694,6 +723,14 @@ describe('dark stations', () => {
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
+
+    // Round eleven (R122): the station gameplay names for the first rifle is the route's, nearest or not.
+    const lead = { ...powered, relays: powered.relays.map((r) => (r.id === relay.id ? { ...r, kind: 'lead' as const } : r)) }
+    // A second station the lead relay wakes, nearer the relay than the first rifle's.
+    const twin = { ...powered.stations.find((s) => s.cell === st.cell)!, cell: relay.cell as SiteCell }
+    const woken = { ...lead, stations: [...lead.stations, twin] }
+    expect(manRoute(woken).find((r) => r.kind === 'station')?.cell).toBe(twin.cell)
+    expect(manRoute({ ...woken, firstRifle: st.cell }).find((r) => r.kind === 'station')?.cell).toBe(st.cell)
   })
 
   test('R95(c): a relay that wakes a station lights its lamps along the way to it, the station\'s own lamp last of those', () => {

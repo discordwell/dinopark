@@ -8,7 +8,8 @@
  * night set each frame reaches it.
  */
 import * as T from 'three'
-import { HELD_DEPTH } from '../../core/data/look.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { HANDS, HELD_DEPTH } from '../../core/data/look.ts'
 
 /** The vertex shader's last line: clip z moved from [-w, w] into [-w, -w + 2·share·w]. */
 export const PRESS = `gl_Position.z = mix(-gl_Position.w, gl_Position.z, ${HELD_DEPTH.share.toFixed(4)});`
@@ -49,5 +50,26 @@ export function createHeldOverWorld(): HeldOverWorld {
       for (const copy of new Set(copies.values())) copy.dispose()
       copies.clear()
     },
+  }
+}
+
+/**
+ * Round eleven (R121, R122; three strangers did not notice they were armed, R119 adds no word): the frame the
+ * rifle first hangs in the hands, the rifle and the hands start HANDS.armFrom below (`from`, the screen's eased
+ * heights) and stand at the ready playing the 'reload' clip for HANDS.armSeconds, so taking it is seen as an act.
+ * The first frame raises nothing: a night loaded with the rifle in hand.
+ */
+export function createArming(from: (key: string, y: number) => void): (inEye: readonly EntityView[], seconds: number) => readonly EntityView[] {
+  let was: boolean | null = null
+  let ago = Infinity
+  return (inEye, seconds) => {
+    const has = inEye.some((e) => e.key === 'held:rifle')
+    if (was === false && has) {
+      ago = 0
+      for (const key of ['held:rifle', 'held:hands']) from(key, -HANDS.armFrom)
+    } else ago += seconds
+    was = has
+    if (ago >= HANDS.armSeconds) return inEye
+    return inEye.map((e) => (e.key === 'held:rifle' || e.key === 'held:hands' ? { ...e, at: { ...e.at, y: 0 }, clip: 'reload', clipTime: ago } : e))
   }
 }

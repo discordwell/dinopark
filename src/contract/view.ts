@@ -167,6 +167,11 @@ export interface MapView {
    * centre, ticked in blue ink while it is; null while you would wake at the door.
    */
   readonly wake: { readonly x: number; readonly y: number } | null
+  /**
+   * Round eleven (gameplay's round nine, 04 section 7): what the night supplied that the player did not build
+   * (`BreachLevel.supplied`, a refuge), at its site cell centre, drawn in the man's blue ink.
+   */
+  readonly supplied: readonly { readonly x: number; readonly y: number }[]
 }
 
 export interface HudView {
