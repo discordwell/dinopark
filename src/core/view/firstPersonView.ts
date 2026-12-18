@@ -28,7 +28,7 @@ import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './builderView.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
-import { wayTo } from './way.ts'
+import { warmWay, wayTo } from './way.ts'
 import { soundsFor } from './sounds.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
@@ -889,13 +889,35 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
  * the strongpoint's middle, ten metres inside its walls.
  */
 function leadsOf(act: BreachAct): readonly LeadPlace[] {
+  const eye = act.breach.player.at
+  return leadPlaces(act).map(({ reach, relay, ...p }) => {
+    const way = wayTo(act.level, eye, p.at, reach)
+    return { ...p, toward: way.toward, clear: way.clear, ...(relay === undefined ? {} : { relay }) }
+  })
+}
+
+/**
+ * Look, round thirteen (step 6): the walk to each place the lead can name is a field over the whole nav grid
+ * (way.ts), and the first view with the map in hand made them all at once, 0.6 to 0.9 s on this machine (a frame
+ * that long at the pickup). While the opening plays out of doors (the game's own turn of the view, then the walk
+ * to the map) each view makes the next one not yet made, so the map comes up on fields already there.
+ */
+function warmLeads(act: BreachAct): void {
+  const beat = act.breach.opening?.beat
+  if (beat !== 'outside' && beat !== 'map') return
+  for (const p of leadPlaces(act)) if (warmWay(act.level, p.at, p.reach)) return
+}
+
+type Place = Omit<LeadPlace, 'toward' | 'clear'> & { readonly reach: number }
+
+/** The places the lead can name, in its order (leadsOf), each with the reach within which it happens. */
+function leadPlaces(act: BreachAct): readonly Place[] {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
   const eye = b.player.at
-  const out: LeadPlace[] = []
+  const out: Place[] = []
   const add = (kind: LeadPlace['kind'], why: LeadPlace['why'], at: Vec2, reach: number, here: boolean, relay?: number) => {
-    const way = wayTo(level, eye, at, reach)
-    out.push({ kind, why, at, here, toward: way.toward, clear: way.clear, ...(relay === undefined ? {} : { relay }) })
+    out.push({ kind, why, at, here, reach, ...(relay === undefined ? {} : { relay }) })
   }
   const inReach = relayInReach(level, b)
   const relay = (r: BreachLevel['relays'][number], why: LeadPlace['why']) => add('relay', why, r.box, PLAYER.useRangeMetres - WAY.inset, inReach?.id === r.id, r.id)
@@ -1129,6 +1151,7 @@ function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number
 
 /** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
+  warmLeads(act)
   return openingFrame(act, parkFrame(act, events))
 }
 
