@@ -105,6 +105,12 @@ export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'tur
   return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift * scale, gate.at.z), { facing: gate.facing, clip: 'idle', variant, scale })
 }
 
+/** Round fifteen: the cells of every pen broken in the night, washed until it mends, so the morning reads at the opening zoom. */
+export const brokenWash = (park: Pick<FbPark, 'pens' | 'broken'>): { readonly cell: number; readonly colour: string; readonly opacity: number }[] =>
+  park.pens
+    .filter((p) => park.broken.includes(p.id))
+    .flatMap((p) => (squareCells(p.corner, sideOf(p.species)) ?? []).map((cell) => ({ cell, colour: FB_VIEW.brokenWash, opacity: FB_VIEW.brokenWashOpacity })))
+
 /**
  * A staked part of the Ice Age project: art's survey plot (`prop.plot`) on its square's middle. A part of
  * three cells takes art/morning's day variant for its place in the project (13 + 10 per part: the first
