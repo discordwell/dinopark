@@ -109,3 +109,52 @@ Frame rate (`curl -s 'localhost:47971/?op=fps'`): 1.40 at the first screen, 2.94
 14. **Caught before I could act** (069-070): 11 s after the caption "HOLD SHIFT AND W TO RUN" appeared, at under 4 frames a second, I was "CAUGHT. BACK AT THE EXIT SIGN".
 15. **The builder is silent** (`op=heard` empty for 26 minutes, two days and an alarm). The first sounds were the chitter in the tunnel.
 16. **A second member of the detail died off-screen** (072): "4/6 ALIVE" while I ran, with no sign of who or how.
+
+## After reading: 04 and the owner's words (step 3)
+
+Read after the verdict was committed (bad03fcc): `docs/owner-notes.md` in full and sections 1 to 6 of `docs/design/04-builder-core.md`. Nothing else.
+
+### What 04 says the player understands or decides in the first two rounds (Seed, Series A)
+
+| 04 says | Did I? |
+|---|---|
+| §1 Every pen has a front for guests and a back for keepers. | **Did**, by the first ghost (009, 011): the stand and the gate-house, BACK BLOCKED. |
+| §1 The park is worth most when guests never see the back. | **Did not** in my two rounds. I guessed it from the investors' strip ("unspoilt view") at 10:54, after the last day I ran. |
+| §2 One sentence always on screen from a named party, one number, one deadline. | **Did**: the strip was the clearest thing in the game. |
+| §2 The number is guests *a day*; there is no second meter. | **Opposite**: I read "Keep every animal fed. 440" as two goals, feeding and 440 guests, and was never sure which one the verdict judged. I took the number as guests in total, not a day. |
+| §3 The sign's one icon is "the one thing it lacks next"; "every pen is telling the player what to do for it". | **Opposite** for the crossed eye: red, on a flag, it read as an alarm and I took it for "unfed" (024, Q6). **Did not** for the bowl: I learned "hungry" from the man's sentence, not the icon. I never acted on a sign. |
+| §3.1 Turn the pen before placing; no pen touches another. | **Did** (R, TOO CLOSE). |
+| §3.2 Placing lays both ends by itself, drawn with price before the click; a path is never wrong, only long. | **Did**, fully. Picking the turn by the price tags was my most frequent decision. |
+| §3.3 One star = Seen: the front is joined to the guest path. | **Did not**: I took one star as the pen's quality, not as "joined". |
+| §3.4 Two stars = Kept: the back joined by lane to a yard within reach; the lab is the first yard; an unkept animal shows an empty bowl and breaks out twice as often. | **Half.** I saw Bramble go to 2 stars with its keeper yard (031). I did **not** know the lab is a yard: its track appeared after day 1 and was a mystery (024). For the diplodocus (038-041) I read its 2 stars as coming from the river view: **opposite**, it was the lane's reach. I never tied the breakout to hunger (Bramble was fed when it broke out). |
+| §3.5 Three stars = Unspoilt: the sign shows a crossed eye and the hand draws a red line to what spoils it. | **Did not** (Series B, not reached, but the crossed eye was on my signs from day 1). I never saw a red line in the hand. |
+| §3.8 The hand shows a gold line to what the pen would see. | **Did not see it** on any pen ghost. The one line I saw was a yellow line from the keeper yard's silo into Bramble's pen (030), which I read as "feeds this one". |
+| §3.9 Anything moves for $1M; the game never refuses a click without showing why. | Saw "✥ $1.0M" on the sign card (033), guessed "move", never used it. Every refusal said why, except "TAKEN" on open grass (035-037). |
+| §3.10 A day's breakouts cost money by the walk of the nearest team. | **Did not**: "Stun -$1.7M" and money did not visibly change (063). No station existed. |
+| §4 "Turn a pen until its front finds a path and its back finds a lane, and keep the lane out of the guests' sight." | Nobody told me this sentence. I did the first two by minimising price tags; the third I did not know. |
+| §5 Each round opens a parcel of fresh ground and adds one thing. | Seed's pens and path, and Series A's keeper yards: **did**, each when the list grew and the man named it. I did not notice parcels as a round thing; plots just appeared where I was sent. |
+| §5 A missed deadline gives a bridge; nothing ends the game before the cut. | Not met: I passed both. The cut came after round 2, not after the six rounds in §5's table. |
+| §6 The Dinosaur Parks Act, stamped letters. | Not reached (round 4). I never saw the regulation sentence. |
+
+### The owner's sentences about the first half, and whether this build answers them
+
+| His words | Answered? |
+|---|---|
+| "it didn't have a clear sense of direction or objective" | **Yes.** The strip with party, sentence, number and day, and the man's one-line suggestions, gave me a direction at every builder moment. |
+| "...or gameplay mechanics" | **Mostly.** Place, turn, price, feed: clear. Stars and the sign's icons: not clear in two rounds. |
+| "it's not a city builder. It's just a bunch of shit." / "it does just feel like a pile of stuff" | **Mostly.** Every pen was one decision with a visible price and payoff. What still felt like stuff arriving by itself: the lab's track, kiosks and umbrellas, a flag vanishing from Rook. |
+| "I found the mechanic with paths confusing as designed." / "it makes building the walkways just fucking confusing" | **Yes.** I never drew a path. The two kinds were clear by the keeper yard (030). The one confusing path was the one I did not lay. |
+| "being forced to manually build initial stuff for the park, is not very exciting. I have to click to put down a visitor center. Okay why?" | **Yes.** Gate and lab are there; my first click bought a triceratops. |
+| "There's way too much text." | **Yes.** About 190 words in 28 minutes. One of the lines I said I could do without, "What, you thought we could clone dinosaurs...", is his own line from the design document; as a first line it reads as flavour, and it would land better later. |
+| "somebody is being dropped from the rota ... I don't know who these people are" | **No.** "YOUR DETAIL 5/6 ALIVE" and "OKAFOR" crossed out are the first time I saw any of them. A second died off-screen (072). |
+| "the point of the perspective switch ... is that it comes as a complete surprise" | **Yes**, completely (068). |
+| "suddenly they're forced into first-person ... they're planning a new bit for their park" | **Yes**: I was planning views for the investors when it came. But it came at 26 minutes, after two rounds, and before I had felt invested in more than four pens. |
+| "As a person you don't really exist in the game world until breakout" / "a purple glow to show which command center you're occupying" | **Yes**, I never saw myself. I saw the purple glow from the first screen and never learned what it meant. |
+| "a happy fun place to live in with lots of bright colors" | **Yes** in the builder (016, 042, 055). |
+| "Dinosaurs need keeper access. Somebody has to feed them" | **Yes**: the keeper yard and its lane are the round-2 mechanic, and the clearest one. |
+| "you have to provide sort of an entertaining Dinosaur experience to your guests" | **Partly**: the stars and +N on the ghost; I never knew what made a pen entertaining. |
+| "every conveyor belt costs money" | **Yes**: every path and lane has its price on the ghost. |
+| "if players want to name their dinosaurs, we should let them do that" | **Maybe**: the name sits in a box on the sign card (033); I did not try typing. |
+| "Mild breaches ... pick between stun gun vs lethals" | **Yes** in form (058), but with no word on what happened, it felt like the "fake mechanic" he says he doesn't feel great about. |
+| Theming and "one dino do double duty"; regulations | Not reached in two rounds. |
+| "the game should be playable quickly" | **Yes**: 26 minutes to the change. |
