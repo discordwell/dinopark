@@ -428,7 +428,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, ...(plan ? { plan } : {}) }
+  // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
+  const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, pens, ...(plan ? { plan } : {}) }
 }
 
 /**

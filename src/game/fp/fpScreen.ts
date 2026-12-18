@@ -26,6 +26,7 @@ import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
 import { deckLamps, doorLamps } from '../scene/door.ts'
 import { createRefusalBlink } from '../scene/blink.ts'
+import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -62,8 +63,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
   // art/left, art/crowd, art/land: the day's walk life and meadow, as the night leaves them (walkNight.ts).
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
+  // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
   const stillViews = breach
-    ? [...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])]
+    ? [...riverForms(exhibitsAtNight(scenery.entities, scenery.pens)), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])]
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -102,7 +104,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
-  const plan = scenery.plan
+  // art/exhibits: the paper shows each pen as the exhibit built by day.
+  const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   const overWorld = createHeldOverWorld()
   // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
