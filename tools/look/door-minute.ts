@@ -1,16 +1,15 @@
 // Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed] [--every seconds]
 // Round nine's first minute outside the door, on the test door's reference parks (public/test/parks):
-// each park cut to the night as the test page cuts it (cutAt, atTheDoor), the map taken, then frames
+// each park cut to the night as the test page cuts it (cutAt, atTheDoor), the map taken and lowered, then frames
 // from the built game at 960x540 with the eye stood (window.__fpEye) at the door facing the eight
 // compass points, and along the line the map draws (manRoute, routeLeg) at the walk's
 // pace (PLAYER.walk, 3 m/s) every --every seconds (default 2) up to 60, facing along the line. The man
 // stays at the door in the rules: animals, lamps and relays are as they are at the night's first step.
 //
 // Each frame prints two numbers. Near-black: Astra's measure (docs/art/looks/brochure/night-light/review.md),
-// the share of the frame under 35 of 255 after a 3x3 mean at 320x180, the frame's print size, above the
-// held map. Lit: pixels
-// of 70 or more that are not the night's signal red, in the top 65 percent of the 960x540 frame (the held
-// map's daylight postcard fills the rest), as tools/look/route-frames.ts counts them. The first walk frame with at least
+// the share of the frame under 35 of 255 after a 3x3 mean at 320x180, the frame's print size. Lit: pixels
+// of 70 or more that are not the night's signal red, in the top three quarters of the 960x540 frame (the
+// hands hang below), as tools/look/route-frames.ts counts them. The first walk frame with at least
 // LIT_SEEN lit pixels is the tool's guess at "something lit is on screen"; the eye then checks it is
 // nameable on the frames themselves.
 import { execFileSync } from 'node:child_process'
@@ -52,7 +51,9 @@ async function outside(name: string): Promise<BreachAct> {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  return state
+  // The map down, as it is once the walker looks away from it (tools/look/route-frames.ts does the same).
+  const map = state.breach.map && { ...state.breach.map, raisedSeconds: 0, circle: null }
+  return { ...state, breach: { ...state.breach, map } }
 }
 
 interface Eye { readonly name: string; readonly x: number; readonly z: number; readonly yaw: number; readonly seconds: number | null }
@@ -97,16 +98,12 @@ function eyesOf(act: BreachAct): Eye[] {
   return eyes
 }
 
-/**
- * Astra's near-black: the share under 35/255 of the 3x3 mean of the frame at 320x180, in grey, over the
- * rows above the held map (the top 65 percent), so the daylight postcard does not count as the night lit.
- */
+/** Astra's near-black: the share under 35/255 of the 3x3 mean of the frame at 320x180, in grey. */
 function nearBlack(file: string): number {
   const grey = execFileSync('convert', [file, '-filter', 'Box', '-resize', '320x180!', '-colorspace', 'Gray', '-statistic', 'Mean', '3x3', '-depth', '8', 'gray:-'])
-  const world = grey.subarray(0, 320 * Math.round(180 * 0.65))
   let n = 0
-  for (const v of world) if (v < 35) n++
-  return n / world.length
+  for (const v of grey) if (v < 35) n++
+  return n / grey.length
 }
 
 const out = join(root, outDir)
@@ -131,8 +128,8 @@ await driveBuild(3600, async (page, url) => {
         const data = new Uint8Array(width * height * 4)
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data)
         let n = 0
-        // Rows from the bottom: above the held map's top edge (a third of the height up), the world alone.
-        for (let y = Math.floor(height * 0.35); y < height; y++)
+        // Rows from the bottom: the top three quarters (the hands hang below).
+        for (let y = Math.floor(height * 0.25); y < height; y++)
           for (let x = 0; x < width; x++) {
             const p = (y * width + x) * 4
             const [r, g, b] = [data[p]!, data[p + 1]!, data[p + 2]!]
