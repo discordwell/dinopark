@@ -32,6 +32,19 @@ describe('the eye turns to the member spent for you', () => {
     expect(witnessed(view(null)).camera.yaw).toBe(0)
   })
 
+  // Found on the built page (compact, first-timer, 380 s): a triceratops that struck from 0.7 m, between you and him, filled the frame while he fell behind it.
+  it('draws the eye back from him until a large one at arm\'s length fits the frame, and only a large one', () => {
+    const trike: EntityView = { ...member, key: 'actor:1', asset: 'animal.triceratops', at: { x: 0, y: 0, z: 0.7 }, clip: 'attack' }
+    const scene = (by: EntityView, s: number) => witnessed({ ...view(s), entities: [member, by], intercept: { member: 'member:2', by: by.key, seconds: s } } as FirstPersonView).camera
+    const back = scene(trike, 1)
+    // Back along his line to you (he is at +Z), so the animal stands well inside the frame's height.
+    expect(back.at.z).toBeLessThan(-1.5)
+    expect(back.at.x).toBeCloseTo(0)
+    expect(scene(trike, WITNESS.holdUntilSeconds + WITNESS.outSeconds).at.z).toBeCloseTo(0)
+    const raptor: EntityView = { ...trike, key: 'actor:7', asset: 'animal.velociraptor', at: { x: 0, y: 0, z: 4.5 } }
+    expect(scene(raptor, 1).at).toEqual({ x: 0, y: 1.65, z: 0 })
+  })
+
   it('plays his fall across the scene: in by the blow, standing under it through the hold, down by its end', () => {
     expect(fallShare(0)).toBe(0)
     expect(fallShare(1)).toBeLessThan(0.4)
