@@ -5,6 +5,7 @@
  * starts again at the grab. Drawn from `FirstPersonView.opening`; it holds no rules.
  */
 import type { FirstPersonView } from '../../../contract/view.ts'
+import { WAKE_LINES } from '../../../core/data/look.ts'
 
 const CSS = `
 .fp-hud.opening>.panel:not(.map),.fp-hud.opening>.cross,.fp-hud.opening>.near{display:none!important}
@@ -20,9 +21,10 @@ export interface OpeningHud {
 
 export function createOpeningHud(root: HTMLElement): OpeningHud {
   const marks = document.createElement('div')
-  marks.innerHTML = `<style>${CSS}</style><div class="opening-caught" hidden></div><div class="opening-door" hidden><div></div></div>`
+  marks.innerHTML = `<style>${CSS}</style><div class="opening-caught" hidden></div><div class="wake opening-wake" hidden></div><div class="opening-door" hidden><div></div></div>`
   root.append(...marks.childNodes)
   const caught = root.querySelector<HTMLElement>('.opening-caught')!
+  const wake = root.querySelector<HTMLElement>('.opening-wake')!
   const door = root.querySelector<HTMLElement>('.opening-door')!
   const fill = door.firstElementChild as HTMLElement
   return {
@@ -33,6 +35,9 @@ export function createOpeningHud(root: HTMLElement): OpeningHud {
       if (o?.doorShut != null) fill.style.width = `${Math.round(o.doorShut * 100)}%`
       caught.hidden = !o || o.caught <= 0
       if (o && o.caught > 0) caught.style.opacity = (0.75 * o.caught).toFixed(2)
+      // R119: the tunnel's catch says where you start again, through its red and only then.
+      wake.hidden = caught.hidden
+      wake.textContent = WAKE_LINES.caught
       return o?.mapRaised === true
     },
   }

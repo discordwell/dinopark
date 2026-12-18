@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
-import { aimAt, createDeathBeat, killerOf, thrownTo } from './death.ts'
+import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES } from '../../core/data/look.ts'
+import { aimAt, createDeathBeat, killerOf, thrownTo, wakeLine } from './death.ts'
 
 const entity = (key: string, asset: EntityView['asset'], x: number, z: number, clip: EntityView['clip']): EntityView =>
   ({ key, asset, at: { x, y: 0, z }, facing: 0, clip, clipTime: 0.2, scale: 1, length: null, tint: 'none' })
@@ -78,7 +78,7 @@ describe('R80: you see what kills you', () => {
 
   it('a death holds the last sight turned to the killer, then a red beat on the restart, then the restart alone', () => {
     const beat = createDeathBeat()
-    expect(beat.frame(before, 1 / 30)).toEqual({ view: before, red: 0, beat: false })
+    expect(beat.frame(before, 1 / 30)).toEqual({ view: before, red: 0, beat: false, line: null })
     const first = beat.frame(restart, 1 / 30)
     expect(first.beat).toBe(true)
     expect(first.view.entities.map((e) => e.key)).toContain('actor:3')
@@ -100,6 +100,17 @@ describe('R80: you see what kills you', () => {
     expect(frames / 30).toBeCloseTo(WAKE.holdSeconds, 1)
     expect(frame.red).toBeGreaterThan(0.9)
     for (let t = 0; t < WAKE.redSeconds; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
-    expect(frame).toEqual({ view: restart, red: 0, beat: false })
+    expect(frame).toEqual({ view: restart, red: 0, beat: false, line: null })
+  })
+
+  // R119 (2026-12-18): stranger A died twice with "no screen, no word" and read the door plaza as the page starting again.
+  it('through the red beat, and only then, one line of at most six words says where you wake', () => {
+    const beat = createDeathBeat()
+    beat.frame(before, 0)
+    const woke = { ...restart, hud: { ...restart.hud, caption: 'You died. Reloading at the last station.' } }
+    const lines = [beat.frame(woke, 0), beat.frame(restart, WAKE.holdSeconds - 0.01), beat.frame(restart, 0.02), beat.frame(restart, WAKE.redSeconds)]
+    expect(lines.map((f) => [f.red > 0, f.line])).toEqual([[false, null], [false, null], [true, WAKE_LINES.station], [false, null]])
+    expect(wakeLine('You died. Back outside the bunker door.')).toBe(WAKE_LINES.door)
+    for (const line of Object.values(WAKE_LINES)) expect(line.split(' ').length).toBeLessThanOrEqual(6)
   })
 })
