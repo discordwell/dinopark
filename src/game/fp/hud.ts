@@ -79,6 +79,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 export interface Hud {
   /** `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, shown with it. */
   draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null): void
+  /** Round twelve: the bottom right of the top-left corner's faces and job dots in the frame's device coordinates, which the lead's arrow keeps clear of. */
+  corner(): { x: number; y: number } | null
   dispose(): void
 }
 
@@ -98,7 +100,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), who: q('.members u'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    board: q('.board'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), board: q('.board'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -166,6 +168,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
       drawChoose(hud)
+    },
+    corner() {
+      const frame = root.getBoundingClientRect()
+      const box = el.corner.getBoundingClientRect()
+      if (frame.width === 0 || frame.height === 0 || box.width === 0) return null
+      return { x: (2 * (box.right - frame.left)) / frame.width - 1, y: 1 - (2 * (box.bottom - frame.top)) / frame.height }
     },
     dispose() {
       root.remove()

@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_POINTER, MARK_GLYPHS, MARK_MAST, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -52,7 +52,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null; readonly hud?: { readonly x: number; readonly y: number } | null },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -126,10 +126,12 @@ export function createMarks(print: NightPrint): Marks {
   const red = P.signal
   const warm = HAND_LAMP.tint
   let counts: Record<string, number> = {}
+  // The side of the border the lead's arrow last stood on, kept while its place is about behind you.
+  let side: -1 | 1 = 1
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null, hud = null } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
@@ -178,7 +180,7 @@ export function createMarks(print: NightPrint): Marks {
         // Round eleven (R126 (a)): the lead is the chevron alone; no mark draws larger for it.
         const strokes: Parameters<Strike>[] = []
         draw((dx, dy, width, height, value, isRed) => strokes.push([dx, dy, width, height, value, isRed]))
-        if (typeof kind === 'string') strokes.push(...glyphs(kind, strokes))
+        if (kind === 'staffed') strokes.splice(0, strokes.length, ...oneWindow(strokes))
         let drawn = false
         for (const [dx, dy, width, height, value, isRed] of strokes) {
           if (value <= 0) continue
@@ -189,20 +191,6 @@ export function createMarks(print: NightPrint): Marks {
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
-        // Round ten (round nine's sprawling frame at 50 s): a relay's diamond rides its beacon's mast top, far over the box in
-        // the dark, and read as floating; a column of dim red points down the mast ties it to the box below.
-        if ((kind === 'fault' || kind === 'holding') && range <= MARK_MAST.reach && y - MARK_MAST.baseY > MARK_MAST.minDrop) {
-          for (let k = 1; k <= MARK_MAST.dots; k++) {
-            const at = y + ((MARK_MAST.baseY - y) * k) / (MARK_MAST.dots + 1)
-            view.set(x, at, z).applyMatrix4(camera.matrixWorldInverse)
-            if (view.z >= 0) continue
-            projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-            const [du, dv] = [(projected.x + 1) / 2, (projected.y + 1) / 2]
-            const size = 1
-            const value = MARK_MAST.value
-            rect(Math.floor(du * w - (size - 1) / 2), Math.floor(dv * h - (size - 1) / 2), size, size, [value * red[0], value * red[1], value * red[2]], [du, dv, -view.z - FAR_LIGHTS.pull, 0])
-          }
-        }
       }
       // R126 (a), one lead: one chevron of one colour over the next place to go, the same chevron at the frame's edge
       // when that place is out of view. Round twelve (R126's addition of 12:46Z, "the V stands only over the place
@@ -219,7 +207,9 @@ export function createMarks(print: NightPrint): Marks {
         else {
           const aim = lead.clear ? lead : lead.toward
           view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
-          at = compassPointer(Math.atan2(view.x, -view.z))
+          const arrow = compassPointer(Math.atan2(view.x, -view.z), side, hud)
+          side = arrow.side
+          at = arrow
         }
         count(over ? 'chevron' : 'edgeArrow')
         const c = ONE_LEAD.colour
@@ -261,33 +251,55 @@ export function edgePointer(ndcX: number, ndcY: number): { x: number; y: number;
 /**
  * Round twelve (stranger H: "the edge arrow flipped sides as I passed"): the edge arrow as a compass on the frame's
  * border for a bearing (radians from straight ahead, positive to the right): straight ahead at the top's middle
- * pointing up, to the right on the right edge pointing right, behind at the bottom's middle pointing down, and
- * sliding round the border between, so walking past a place carries it down one side and it never jumps across.
- * Past a quarter turn (`behind`) it beats.
+ * pointing up, to the right on the right edge pointing right, and sliding round the border between, so walking past a
+ * place carries it down one side and it never jumps across. Past a quarter turn (`behind`) it goes on down its side to
+ * the bottom corner, pointing back, and beats: at the bottom's middle, pointing down, it was a V over nothing (round
+ * twelve's frames). Within `behindKeep` of straight behind it stays on `side`, the side it last stood on, so turning
+ * round does not swing it across the frame. The HUD's corner of faces and job dots (`keepOut`, its bottom right in
+ * device coordinates) is cut out of the border's top left, `hudGap` clear of it: the arrow was drawn over the dots.
  */
-export function compassPointer(bearing: number): { x: number; y: number; ux: number; uy: number; behind: boolean } {
+export function compassPointer(bearing: number, side: -1 | 1 = 1, keepOut: { readonly x: number; readonly y: number } | null = null): { x: number; y: number; ux: number; uy: number; behind: boolean; side: -1 | 1 } {
   const P = LEAD_POINTER
   const [dx, dy] = [Math.sin(bearing), Math.cos(bearing)]
-  const k = 1 / Math.max(Math.abs(dx) / P.edgeX, Math.abs(dy) / P.edgeY)
-  return { x: dx * k, y: dy * k, ux: dx, uy: dy, behind: Math.abs(bearing) > Math.PI / 2 }
+  const on: -1 | 1 = Math.PI - Math.abs(bearing) < P.behindKeep ? side : bearing < 0 ? -1 : 1
+  const behind = Math.abs(bearing) > Math.PI / 2
+  if (behind) {
+    const back = Math.sign(bearing) === on ? Math.abs(bearing) : 2 * Math.PI - Math.abs(bearing)
+    return { x: on * P.edgeX, y: -P.edgeY * Math.min(1, (back - Math.PI / 2) / (Math.PI / 2)), ux: dx, uy: dy, behind, side: on }
+  }
+  // The border's upper half, with the HUD's corner cut out of its top left: where the ray from the middle meets it.
+  const [ex, ey] = [P.edgeX, P.edgeY]
+  const hx = keepOut ? Math.min(ex, Math.max(-ex, keepOut.x + P.hudGap)) : -ex
+  const hy = keepOut ? Math.min(ey, Math.max(0, keepOut.y - P.hudGap)) : ey
+  const corners: [number, number][] = [[ex, 0], [ex, ey], [hx, ey], [hx, hy], [-ex, hy], [-ex, 0]]
+  let t = Infinity
+  for (let i = 0; i + 1 < corners.length; i++) {
+    const [[ax, ay], [bx, by]] = [corners[i]!, corners[i + 1]!]
+    const [sx, sy] = [bx - ax, by - ay]
+    const cross = dx * sy - dy * sx
+    if (Math.abs(cross) < 1e-12) continue
+    const along = (ax * sy - ay * sx) / cross
+    const u = (ax * dy - ay * dx) / cross
+    if (along > 0 && u >= -1e-9 && u <= 1 + 1e-9) t = Math.min(t, along)
+  }
+  return { x: dx * t, y: dy * t, ux: dx, uy: dy, behind, side: on }
 }
 
 /**
- * Round nine, stranger A through the test door: a staffed station's two lit panes "read as a pair of white
- * eyes in the dark for two parks". The strokes to add to a kit mark (`strokes`, as `signalPrint` struck them):
- * over a staffed station's pair of panes a white lintel joining them, so the pair is a lit window, not eyes.
- * Round eleven (R126 (a), "red and white ◆⚡"): the bolt beside a relay's diamond is gone; the diamond is the
- * relay's own beacon and the lead's chevron says which relay is next.
+ * Round nine, stranger A through the test door: a staffed station's two lit panes "read as a pair of white eyes in
+ * the dark for two parks"; round nine put a white lintel over them, and round twelve's stranger saw "a white bar over
+ * two squares" hanging near the station. The kit's strokes for a staffed station (`strokes`, as `signalPrint` struck
+ * them) drawn as the one lit window they are, seated where the panes are: one bar from the left pane's edge to the
+ * right's, as tall as a pane.
  */
-export function glyphs(kind: Signal, strokes: readonly Parameters<Strike>[]): Parameters<Strike>[] {
+export function oneWindow(strokes: readonly Parameters<Strike>[]): Parameters<Strike>[] {
   const lit = strokes.filter((st) => st[4] > 0)
-  if (lit.length === 0 || kind !== 'staffed') return []
+  if (lit.length === 0) return []
   const right = Math.max(...lit.map(([x, , w]) => x + w / 2))
   const left = Math.min(...lit.map(([x, , w]) => x - w / 2))
   const top = Math.max(...lit.map(([, y, , h]) => y + h / 2))
-  const value = Math.max(...lit.map((st) => st[4]))
-  const thick = Math.max(1, Math.round(Math.min(...lit.map(([, , , h]) => h)) / 2))
-  return [[(left + right) / 2, top + 1 + thick / 2, Math.round(right - left) + 2, thick, value * MARK_GLYPHS.lintel, false]]
+  const bottom = Math.min(...lit.map(([, y, , h]) => y - h / 2))
+  return [[(left + right) / 2, (top + bottom) / 2, Math.round(right - left), Math.round(top - bottom), Math.max(...lit.map((st) => st[4])), false]]
 }
 
 /** Whether a light's kind shows its mark `metres` away: a fence's only within MARK_REACH (round nine), the rest as the kit prints them. */

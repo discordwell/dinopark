@@ -72,6 +72,7 @@ export async function follow(name: string): Promise<Followed> {
   let flips = 0
   let far = 0
   let lastX: number | null = null
+  let side: -1 | 1 = 1
   let lastPlace = ''
   let history: { x: number; z: number }[] = []
   let blockedSince = 0
@@ -112,7 +113,9 @@ export async function follow(name: string): Promise<Followed> {
           writeFileSync(join(statesDir, `${name}-${String(saved.size).padStart(2, '0')}-${v ? 'v' : 'arrow'}-${l.kind}.json`), JSON.stringify(s))
         }
         if (!v) {
-          const x = compassPointer(bearing).x
+          const at = compassPointer(bearing, side)
+          side = at.side
+          const x = at.x
           if (lastX !== null && Math.sign(x) !== Math.sign(lastX) && Math.abs(x - lastX) > 0.5 && Math.abs(bearing) < Math.PI - 0.2) {
             flips++
             if (process.env.FLIPS) console.log(`  flip t=${clock()} x ${lastX.toFixed(2)} -> ${x.toFixed(2)} bearing ${((bearing * 180) / Math.PI).toFixed(0)} toward ${aim.x.toFixed(0)},${aim.z.toFixed(0)} at ${eye.x.toFixed(0)},${eye.z.toFixed(0)} ${place}`)

@@ -532,11 +532,14 @@ export const MAN_ROUTE = {
  * chevron, in one `colour` (the paper's white: red is for what can hurt you), over the next place to go or at the
  * frame's edge, gone once something happens where you stand (round twelve: E's prompt, a door). The kinds of light in `unmarked` draw no mark at
  * night: their places cannot be used (a relay already on, the command center, the shut visitor center, the
- * strongpoint's searchlight, which was read as a station and as the way out).
+ * strongpoint's searchlight, which was read as a station and as the way out); round twelve (stranger H: "red
+ * diamonds over relays", read as animals' marks): nor a dead relay's diamond on its beacon's mast top, 11 m over
+ * the box, red where red is what hurts you. The lead's V stands over the relay to wake; the beacon's own lamps
+ * still light round it.
  */
 export const ONE_LEAD = {
   colour: [0.94, 1, 0.97],
-  unmarked: ['live', 'command', 'visitor', 'rescue'],
+  unmarked: ['live', 'fault', 'holding', 'command', 'visitor', 'rescue'],
 } as const
 
 /**
@@ -548,25 +551,17 @@ export const ONE_LEAD = {
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
- * Round ten: a relay's diamond sits on its beacon's mast top (marker.relay, 11 m), far over the box at night;
- * within `reach` metres, `dots` dim red points (`value` of full) run down the mast from it to `baseY`, the
- * box's top, when the drop is more than `minDrop` metres, so the mark and the box read as one thing.
- */
-export const MARK_MAST = { reach: 90, dots: 4, value: 0.5, baseY: 1.3, minDrop: 3 } as const
-
-/** Round nine, stranger A (marks.ts glyphs): the lintel over a staffed station's panes at `lintel` of their value (round eleven: the relay's bolt is gone). */
-export const MARK_GLYPHS = { lintel: 0.8 } as const
-
-/**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
  * R126 (a): the lead (lead.ts) is one chevron of `arm` squares of `pixels` frame pixels a side, `step` apart:
  * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down;
  * off the frame on the frame's edge inset to `edgeX` and `edgeY` of the half-frame, aimed at that point.
  * Behind you (stranger C: "it did not move when I turned 400 px, so for the next 8 min I took it for
- * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats.
+ * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats. Round twelve: behind
+ * you it runs down its side of the frame, keeping that side within `behindKeep` radians of straight behind, and the
+ * border keeps `hudGap` (device coordinates) clear of the HUD's corner of faces and job dots.
  */
-export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees

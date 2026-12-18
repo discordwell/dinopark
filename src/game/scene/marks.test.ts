@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { compassPointer, edgePointer, glyphs, markShows, markShowsAtNight } from './marks.ts'
+import { compassPointer, edgePointer, markShows, markShowsAtNight, oneWindow } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -32,22 +32,50 @@ describe('the one lead', () => {
     expect(compassPointer(Math.PI / 2).x).toBeCloseTo(LEAD_POINTER.edgeX)
     expect(compassPointer(Math.PI)).toMatchObject({ behind: true })
     expect(compassPointer(Math.PI).y).toBeCloseTo(-LEAD_POINTER.edgeY)
+    // Behind you it is on a side, never at the bottom's middle pointing down, where it was a V over nothing.
+    expect(Math.abs(compassPointer(Math.PI).x)).toBeCloseTo(LEAD_POINTER.edgeX)
     // Walking straight past a place on your left: its bearing goes from ahead to behind on the left, and the arrow
     // stays on the left half of the border all the way, moving a little each step.
     let last = compassPointer(-0.05)
     for (let a = -0.1; a >= -Math.PI + 0.01; a -= 0.05) {
-      const p = compassPointer(a)
+      const p = compassPointer(a, last.side)
       expect(p.x).toBeLessThan(0)
       expect(Math.hypot(p.x - last.x, p.y - last.y)).toBeLessThan(0.2)
       last = p
     }
   })
 
+  // Round twelve's frames: turning round with the place behind you, the arrow stayed in the bottom's middle and swung
+  // from one corner to the other as the bearing crossed behind. It keeps the side it stood on until the place is well
+  // round to the other side.
+  it('keeps its side as the place crosses behind you', () => {
+    const right = compassPointer(Math.PI - 1, -1)
+    expect(right.side).toBe(1)
+    const crossed = compassPointer(-Math.PI + 0.1, right.side)
+    expect(crossed).toMatchObject({ side: 1, x: LEAD_POINTER.edgeX })
+    expect(compassPointer(-Math.PI + LEAD_POINTER.behindKeep + 0.05, crossed.side).side).toBe(-1)
+  })
+
+  // Round twelve's frames (r12 air): with the place ahead and to the left, the arrow stood in the frame's top-left
+  // corner over the job dots. The border keeps out of the HUD's corner, and still moves a little each step.
+  it('keeps out of the corner the faces and job dots fill', () => {
+    const hud = { x: -0.4, y: 0.45 }
+    let last = compassPointer(0, 1, hud)
+    for (let a = 0; a >= -Math.PI / 2; a -= 0.02) {
+      const p = compassPointer(a, 1, hud)
+      expect(p.x > hud.x && p.y < hud.y ? true : p.x > hud.x + LEAD_POINTER.hudGap / 2 || p.y < hud.y - LEAD_POINTER.hudGap / 2).toBe(true)
+      expect(Math.hypot(p.x - last.x, p.y - last.y)).toBeLessThan(0.2)
+      last = p
+    }
+    expect(compassPointer(0, 1, hud).y).toBeCloseTo(LEAD_POINTER.edgeY)
+  })
+
   // R126 (a): "red and white ◆⚡, red and white ∨, a red bracket, a lamp with a beam": a place that cannot be
   // used hangs nothing in the air, and the lead's chevron is one colour, not red.
-  it('draws no mark for a relay already on, the command center, the visitor center or the searchlight, and keeps the rest', () => {
-    for (const kind of ['live', 'command', 'visitor', 'rescue'] as const) expect(markShowsAtNight(kind)).toBe(false)
-    for (const kind of ['walk', 'fence', 'fault', 'holding', 'staffed', 'shelter'] as const) expect(markShowsAtNight(kind)).toBe(true)
+  it('draws no mark for a relay, the command center, the visitor center or the searchlight, and keeps the rest', () => {
+    // Round twelve (stranger H, "red diamonds over relays", read as animals): nor a dead relay's beacon on its mast top.
+    for (const kind of ['live', 'fault', 'holding', 'command', 'visitor', 'rescue'] as const) expect(markShowsAtNight(kind)).toBe(false)
+    for (const kind of ['walk', 'fence', 'staffed', 'shelter'] as const) expect(markShowsAtNight(kind)).toBe(true)
     expect(ONE_LEAD.colour[0]).toBeLessThan(1.5 * ONE_LEAD.colour[1])
   })
 })
@@ -59,15 +87,18 @@ describe('what a mark is', () => {
     return out
   }
   // Found by stranger A through the test door (round nine): a staffed station's two lit panes read as a pair
-  // of white eyes. Round eleven (R126 (a)): the bolt beside a relay's diamond is gone, one mark fewer.
-  it('puts a lintel over a station\'s panes and nothing beside a relay\'s diamond', () => {
+  // of white eyes; round nine's lintel over them was, to stranger H (round twelve), "a white bar over two squares"
+  // in the air near the stations. The station's mark is the one lit window the panes are, where they are.
+  it('draws a station\'s panes as one lit window where they are', () => {
     for (const metres of [20, 60, 110]) {
-      expect(glyphs('fault', strokesOf('fault', metres))).toEqual([])
       const panes = strokesOf('staffed', metres).filter((s) => s[4] > 0)
-      const [lintel] = glyphs('staffed', panes)
-      expect(lintel![1]).toBeGreaterThan(Math.max(...panes.map(([, y, , h]) => y + h / 2)))
-      expect(lintel![2]).toBeGreaterThanOrEqual(Math.max(...panes.map(([x, , w]) => x + w / 2)) - Math.min(...panes.map(([x, , w]) => x - w / 2)))
+      const window = oneWindow(panes)
+      expect(window).toHaveLength(1)
+      const [[x, y, w, h]] = window as [[number, number, number, number, number, boolean]]
+      expect(x - w / 2).toBeCloseTo(Math.min(...panes.map(([px, , pw]) => px - pw / 2)), 0)
+      expect(x + w / 2).toBeCloseTo(Math.max(...panes.map(([px, , pw]) => px + pw / 2)), 0)
+      expect(h).toBeLessThanOrEqual(Math.max(...panes.map(([, , , ph]) => ph)) + 1)
+      expect(y).toBeCloseTo(panes[0]![1], 0)
     }
-    expect(glyphs('walk', strokesOf('walk', 40))).toEqual([])
   })
 })
