@@ -265,7 +265,7 @@ function moved(before: readonly Kept[], after: readonly Kept[]): string {
       const b = cellsOf(rowOf(park, player, after.filter((n) => n.park === park && n.player === player)))
       const cells = TARGETS.filter((t) => t.cell(a) !== t.cell(b)).map((t) => {
         const turn = t.met(a) === t.met(b) ? '' : t.met(b) ? ', **newly met**' : ', **newly missed**'
-        return `${t.head.replace(/ \(.*\)$/, '')} ${t.cell(a)} -> ${t.cell(b)}${turn}`
+        return `${t.head.replace(/ \([^()]*\)/g, '')} ${t.cell(a)} -> ${t.cell(b)}${turn}`
       })
       if (cells.length) out.push(`- ${park} ${playerName(player)}: ${cells.join('; ')}`)
     }
