@@ -4,14 +4,15 @@ import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
 export const lampSlots = 16
 export const nightDefaults = {
   /** The fog closes radially from `near` to `far` metres into the black, where a low bank of mist (`bank` at the horizon, thinning by `sharpness` above and below `at`) is all that shows. */
-  fog: { near: 10, far: 34, bank: 0.078, sharpness: 13, at: 0.019, colour: [0, 0, 0] as Readonly<V> },
+  fog: { near: 10, far: 34, bank: .243, sharpness: 4.4, at: .032, colour: [0, 0, 0] as Readonly<V> },
   /** Light without a lamp: ambient plus a Lambert term toward `toward` (normalised in the shader). */
-  ambient: 0.036,
-  lambert: 0.081,
+  interior: false,
+  ambient: 0.012,
+  lambert: 0.024,
   toward: [0.5, 0.8, -0.3] as V,
   /**
-   * The lamp model, per lit lamp at distance r < reach: power * (1 - r/reach)^2 / (1 + spread r^2),
-   * capped, then times wrap + (1 - wrap) Lambert. A negative power is a red safety light.
+   * Global reach and spread scale the poolShape values relative to these defaults.
+   * The opening uses the original curve with these values directly.
    */
   lamp: { reach: 9, spread: 0.14, cap: 2.2, wrap: 0.08 },
   /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
@@ -27,6 +28,7 @@ export const nightDefaults = {
 }
 type Model = typeof nightDefaults
 export interface LightControls {
+  interior?: boolean
   ambient?: number
   lambert?: number
   toward?: Readonly<V>
@@ -43,6 +45,7 @@ export interface LightControls {
 
 /** Mutate the uniform values in place. Existing materials keep their references. */
 export function adjust(model: Model, state: LightControls) {
+  if (state.interior !== undefined) model.interior = state.interior
   for (const key of ['ambient', 'lambert', 'feet'] as const)
     if (state[key] !== undefined) model[key] = state[key]
   if (state.toward) model.toward = [...state.toward]
@@ -67,6 +70,7 @@ struct BrochureWet { float within, exponent, strength; };
 struct BrochureGlow { float strength, red, white, from, by; };
 struct BrochureMist { float height, sharpness, from, by, strength; };
 struct BrochureModel {
+  bool interior;
   float ambient, lambert, feet;
   vec3 toward;
   BrochureFog fog;
@@ -78,13 +82,29 @@ struct BrochureModel {
 };
 uniform BrochureModel dp;
 float fogAmount(float r) { return smoothstep(dp.fog.near,dp.fog.far,r); }
-float mistBank(float y) { return dp.fog.bank*exp(-dp.fog.sharpness*abs(y-dp.fog.at)); }
+float mistBank(float y) {
+  float h=(y-dp.fog.at)*dp.fog.sharpness;
+  return dp.fog.bank*(1.-smoothstep(0.,1.,abs(h)));
+}
+// Two overlapping banks seen along a world-space bearing. A hard radial
+// cut must meet the same air on the last triangle as on the sky.
+vec3 horizon(vec3 dir, float clock) {
+  if(dp.interior) return vec3(.078*exp(-13.*abs(dir.y-.019)));
+  float bend=sin(dot(dir.xz,vec2(6.1,5.2))+clock*.067);
+  float drift=sin(dot(dir.xz,vec2(-13.,8.))+clock*.093);
+  float bank=mistBank(dir.y-.042*bend-.021*drift);
+  float low=mistBank((dir.y+.012+.019*bend)*2.8);
+  return vec3(.62,.89,.82)*(bank*(.72+.17*drift)+.35*low);
+}
 `
 
 const vec3 = (v: readonly number[]) => 'vec3(' + v.map(x => x.toFixed(4)).join(',') + ')'
 export const lightGLSL = `
 ${fogGLSL}
 uniform vec4 lamps[${lampSlots}];
+uniform int lampCount;
+uniform vec4 falloff[${lampSlots}];
+uniform vec3 tint[${lampSlots}];
 uniform vec2 viewport;
 uniform float time;
 const vec3 signal=${vec3(print.signal)};
@@ -92,36 +112,67 @@ float luma(vec3 c){ return dot(c,${vec3(print.luma)}); }
 vec3 copy(float x) {
   return ${vec3(print.paper[0])}*x+${vec3(print.paper[1])}*x*x;
 }
-vec3 screen(vec3 color){
+vec3 screen(vec3 color,float gradient){
   const float d[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
   ivec2 p=ivec2(gl_FragCoord.xy)%4;
   float stepper=(d[p.x+4*p.y]+.5)/16.;
+  float peak=max(color.r,max(color.g,color.b));
+  if(peak<.031) return vec3(0.);
+  stepper=mix(.5,stepper,gradient*smoothstep(.03,.10,peak));
   return floor(clamp(color,0.,1.)*${print.levels}.+stepper)/${print.levels}.;
 }
+vec3 screen(vec3 color){ return screen(color,0.); }
 float vignette(vec2 spot) {
   return 1.-${print.vignette.strength}*smoothstep(${print.vignette.from},${print.vignette.to},length(spot));
+}
+// Integrate a compact lens glow along the visible part of the ray. The
+// same light reaches the fog behind a bulb even where no mesh intervenes.
+float air(int i, vec3 eye, float distanceToEye) {
+  vec3 lamp=lamps[i].xyz-cameraPosition;
+  float along=dot(lamp,eye);
+  vec3 d=lamp-eye*along;
+  float core=max(0.,1.-dot(d,d)*falloff[i].w);
+  float front=smoothstep(0.,.37,along)*(1.-smoothstep(.05,.56,along-distanceToEye));
+  return front*core*core*(1.-smoothstep(dp.glow.from,dp.glow.by,along));
+}
+vec3 vapour(int i, vec3 eye, float distanceToEye) {
+  float g=air(i,eye,distanceToEye);
+  return tint[i]*(dp.glow.strength*min(4.,abs(lamps[i].w))*g);
 }
 void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, int kind, float reflective,
                 out float light, out vec3 bounce, out vec3 shine, out vec3 glow, out vec2 spot) {
   float lambert=max(0.,dot(n,normalize(dp.toward)));
-  light=dp.ambient+dp.lambert*lambert;
+  light=dp.interior?.036+.081*lambert:dp.ambient+dp.lambert*lambert;
   bounce=vec3(0.); shine=vec3(0.); glow=vec3(0.);
-  // Use the same multiplication as the original constant-folded GLSL, even at a Bayer threshold.
-  float inverseReach=1./dp.lamp.reach;
-  for(int i=0;i<${lampSlots};i++){
-    if(lamps[i].w==0.) continue;
+  float reach=9./dp.lamp.reach;
+  float spread=dp.lamp.spread/.14;
+  float breath=.78+.22*cos(4.*time+1.8);
+  for(int i=0;i<lampCount;i++){
     vec3 delta=lamps[i].xyz-world;
-    float r=length(delta);
+    float rr=dot(delta,delta);
     float power=lamps[i].w;
-    if(power<0.)power*=.78+.22*cos(4.*time+1.8);
-    vec3 col=power<0.?signal:vec3(.93,1.,.98);
-    float pulse=min(dp.lamp.cap,abs(power)*pow(max(0.,1.-r*inverseReach),2.)/(1.+dp.lamp.spread*r*r));
-    float lit=dp.lamp.wrap+(1.-dp.lamp.wrap)*max(0.,dot(n,normalize(delta)));
-    if(power>0.)light+=pulse*lit;
-    else bounce+=col*pulse*lit;
+    float pulse=power<0.?breath:1.;
+    vec3 col=tint[i];
+    if(col.b==1. && col.r<.8) pulse*=step(.58,sin(time*5.1)+.45*sin(time*37.));
+    vec4 shape=falloff[i];
+    float cone=max(0.,1.-rr*shape.x*reach*reach);
+    float direct=shape.y*cone*cone/(1.+spread*shape.z*rr);
+    float wrap=dp.lamp.wrap+.21;
+    if(dp.interior) {
+      float f=max(0.,1.-sqrt(rr)/dp.lamp.reach);
+      direct=abs(power)*f*f/(1.+dp.lamp.spread*rr);
+      wrap=dp.lamp.wrap;
+    }
+    float cosine=max(0.,dot(n,delta)*inversesqrt(max(.0001,rr)));
+    float lit=min(dp.lamp.cap,direct*pulse)*mix(wrap,1.,cosine);
+    // Preserve the modelling of the weapon and fingers right at the lens.
+    if(distanceToEye<.71 && rr<1.) lit*=.26;
+    if(col.b==1. && col.r==1.) light+=lit;
+    else bounce+=col*lit;
+    glow+=vapour(i,eye,distanceToEye)*pulse;
     // Pools of water break the long vertical reflection of each fixture.
     // Follow the far bank beyond the wet walk reflection, broken by wavelets.
-    if(kind==${tile.water} && r<32. && dot(delta.xz,eye.xz)>0.) {
+    if((kind==${tile.water} || kind==${tile.pond}) && rr<1024. && dot(delta.xz,eye.xz)>0.) {
       vec2 dir=eye.xz/max(length(eye.xz),.001);
       float across=dot(delta.xz,vec2(-dir.y,dir.x));
       float range=dot(delta.xz,dir);
@@ -133,18 +184,21 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
       float sparkle=smoothstep(-.22,.82,crest);
       shine+=col*(.145*abs(power)*sparkle)*exp(-column*column-band*band);
     }
-    if(wet>0. && r<dp.wet.within) {
+    if(wet>0. && cone>0. && rr<dp.wet.within*dp.wet.within) {
       vec3 h=normalize(normalize(delta)-eye);
-      shine+=col*wet*pow(max(h.y,0.),dp.wet.exponent)*abs(power)*dp.wet.strength/(1.+.025*r*r);
+      shine+=col*wet*pow(max(h.y,0.),dp.wet.exponent)*min(3.,abs(power))*dp.wet.strength*cone;
     }
-    vec3 lamp=lamps[i].xyz-cameraPosition;
-    float along=dot(lamp,eye);
-    float offset=length(lamp-eye*along);
-    if(along>0. && along<distanceToEye+.32)
-      glow+=col*(dp.glow.strength*abs(power))*exp(-offset*(power<0.?dp.glow.red:dp.glow.white))*(1.-smoothstep(dp.glow.from,dp.glow.by,along));
   }
   spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
   float torch=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(max(0.,dot(-eye,n))+reflective)*(1.-smoothstep(dp.eye.from,dp.eye.by,distanceToEye));
+  if(!dp.interior && distanceToEye>.71) {
+    // The low edge of the existing eye light returns from paving and mud.
+    // Keep it attached to the sight, even where a run has no working lamp.
+    vec2 aim=spot+vec2(.035,.195);
+    float pool=max(0.,1.-dot(aim,aim)*dp.eye.spread*.45);
+    float fill=dp.eye.power*pool*pool*(.39+.72*max(0.,dot(-eye,n))+reflective);
+    torch=max(torch*.72,fill*(1.-smoothstep(dp.eye.from,min(10.,dp.eye.by),distanceToEye)));
+  }
   light+=torch+dp.feet*max(n.y,0.)*(1.-smoothstep(0.,4.,distanceToEye));
 }
 `

@@ -16,7 +16,7 @@ export default define('prop.ices', press => {
   // Stripe continues over the ridge and ends in a scalloped fringe.
   for (let i = 0; i < 7; i++) {
     const x = (i - 3) * .71, col = i % 2 ? paper : red
-    m.surface = m.night && i % 2 ? tile.leaflet : tile.enamel
+    m.surface = m.night ? tile.awning : tile.enamel
     for (const s of [-1, 1]) {
       const a: V = [x - .355, 2.866, s * 1.765], b: V = [x + .355, 2.866, s * 1.765]
       m.quad(col, [a[0], 3.67, 0], [b[0], 3.67, 0], b, a)
@@ -30,10 +30,12 @@ export default define('prop.ices', press => {
   m.lathe('#ff6191', [[4.314, .378, .378], [4.524, .554, .554], [4.888, .34, .34]], 8)
   m.post(paper, 0, 5.03, 0, .378, .481, .277, 8)
   m.post(red, .081, 5.286, 0, .112, .18, .093, 6)
-  m.surface = m.night ? tile.enamel : tile.lit
-  m.box(m.night ? ink : paper, 0, 2.827, .775, 2.82, .133, .18)
+  m.surface = tile.lit
+  if (m.night) m.box('#ffcd6f', .22, 2.505, 1.44, 2.27, .093, .12)
+  else m.box(paper, 0, 2.827, .775, 2.82, .133, .18)
   m.surface = tile.enamel
   if (m.night) {
+    m.surface = tile.shutter
     m.box('#899795', 0, 2.331, 1.152, 3.8, 1.15, .082)
     m.surface = tile.leaflet
     for (let i = 0; i < 6; i++) m.panel(ink, 0, 1.81 + i * .162, 1.203, 3.8, .035)
@@ -48,4 +50,4 @@ export default define('prop.ices', press => {
   }
   m.shadowShape(a => a.box(ink, 0, 1.61, 0, 4.65, 3.22, 3.11))
   return instance(m.finish())
-})
+}, () => [[.22, 2.5, 1.73, 3.6, undefined, 'sodium']])

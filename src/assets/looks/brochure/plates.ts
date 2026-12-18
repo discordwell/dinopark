@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { enamel, meadow, paving } from './weathering.ts'
 import { foliage } from './foliage.ts'
 import {
   blue,
@@ -173,6 +174,12 @@ export function plates(night: boolean) {
         c.translate(1, 9)
         c.scale(0.35, 0.35)
         dino(c)
+        if (night) {
+          mark(c,182,162,26,'#172328')
+          mark(c,197,154,5,paper)
+          c.fillStyle = '#452c25'
+          c.fill(new Path2D('M166 170l11 3-6 46ZM190 169l6 1-2 25ZM295 239l22-7-8 34Z'))
+        }
         c.restore()
         lettering(c, 'CALDERA', 6, 198, 144, 30, paper)
         lettering(c, 'RESERVE', 24, 221, 108, 17, lemon)
@@ -217,6 +224,9 @@ export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) 
     n,
     (c) => {
       c.scale(n / 128, n / 128)
+      if (night && which === 'wall') return enamel(c)
+      if (night && which === 'path') return paving(c)
+      if (night && which === 'grass') return meadow(c)
       const wall = which === 'wall'
       c.fillStyle =
         which === 'grass' ? '#addb5b' : which === 'path' ? '#ffdfa2' : wall ? '#d4d4d4' : '#a3a3a3'
@@ -246,14 +256,7 @@ export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) 
             c.fillStyle = ['#ffe2ad', '#ffe9b7', '#ffdead', '#ffe3b0'][Math.floor(rng() * 4)]!
             c.fillRect(x + 0.65, y + 0.8, 30.85, 14.7)
           }
-        if (!night) return
-        for (let i = 0; i < 8; i++) {
-          const x = rng() * 128,
-            y = rng() * 128
-          c.strokeStyle = '#675d4f'
-          c.lineWidth = 0.7
-          c.stroke(new Path2D(`M${x} ${y}l5 -8l-1 -6l12 -4l8 -10m-8 10l12 3`))
-        }
+        return
       }
       if (which === 'skin') {
         for (let j = 0; j < 32; j++)

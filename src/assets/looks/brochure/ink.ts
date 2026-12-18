@@ -72,6 +72,12 @@ export const tile = {
   slope: 43,
   gateSign: 44,
   outcrop: 45,
+  pond: 46,
+  security: 47,
+  shutter: 48,
+  awning: 49,
+  conduit: 50,
+  hatch: 51,
 }
 export interface Press {
   night: boolean
