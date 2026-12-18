@@ -99,7 +99,7 @@ function printShop(night: boolean) {
             vec4 foot=viewMatrix*transform*vec4(0.,3.1,0.,1.);
             float scale=clamp(.0095/projectionMatrix[1][1],1.,2.6);
             foot.xy+=vec2(position.x,position.y-3.1)*scale;
-            foot.z+=2.1;
+            foot.z+=4.6;
             gl_Position=projectionMatrix*foot;
           }
         #endif
@@ -332,6 +332,11 @@ function printShop(night: boolean) {
             float amount=1.-smoothstep(2.6,5.,distanceToEye);
             stock=mix(stock,coat,amount);
             light+=amount*.13;
+          }
+          // The same grazing key across foliage, stone and stripped wood.
+          if(kind==${tile.outcrop}) {
+            scarlet=0.;
+            light+=.19+.28*max(0.,dot(n,normalize(vec3(.4,.87,-.57))));
           }
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;

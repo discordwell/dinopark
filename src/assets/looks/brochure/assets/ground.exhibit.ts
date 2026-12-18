@@ -37,8 +37,8 @@ function site(species: Resident, layout: number): Plan {
       stone: a ? [41,34] : b ? [62,17] : [14,16], food: a ? [70,16] : b ? [20,44] : [52,43],
     }
     case 'velociraptor': return {
-      water: a ? [[72,28,14,13,0,-4]] : b ? [[30,24,21,7,5,-2],[59,35,9,6,1,0]] : [],
-      stands: a ? [[57,17],[80,39]] : b ? [[16,33],[52,17]] : [[28,33],[71,16]],
+      water: a ? [[68,29,20,12,4,-3]] : b ? [] : [[30,24,21,7,5,-2],[59,35,9,6,1,0]],
+      stands: a ? [[57,17],[80,39]] : b ? [[28,23],[45,31],[53,17]] : [[28,33],[71,16]],
       stone: a ? [28,26] : b ? [77,24] : [51,18], food: a ? [48,42] : b ? [22,42] : [82,36],
     }
     case 'tyrannosaurus': return {
@@ -63,6 +63,7 @@ export default define('ground.exhibit', (press, variant) => {
   const apex = species === 'tyrannosaurus', runner = species === 'gallimimus'
   const marsh = species === 'diplodocus' || species === 'dilophosaurus'
   const hunter = apex || species === 'velociraptor' || species === 'dilophosaurus' || species === 'compy'
+  const mesa = species === 'velociraptor' && layout === 1
   const shadows: [V,number,number][] = []
   const pos = (x: number,z: number,y = 0): V => [(x-50)*unit,y,(z-50)*unit]
   const low = (x: number,z: number,y: number,draw: () => void,angle = 0,scale: number | V = 1) =>
@@ -74,11 +75,22 @@ export default define('ground.exhibit', (press, variant) => {
   }
   // Tapered, worn runs. The two edges share the same centre line and joints.
   function track(points: Point[], width: number, color: string, y: number) {
+    // Round the individual changes of direction, then vary both lips.
+    for (let pass=0; pass<2; pass++) {
+      const curve: Point[] = [points[0]!]
+      for (let j=1; j<points.length; j++) {
+        const [ax,az] = points[j-1]!, [bx,bz] = points[j]!
+        for (const t of [.26,.74]) curve.push([ax+t*(bx-ax),az+t*(bz-az)])
+      }
+      curve.push(points.at(-1)!)
+      points = curve
+    }
     let prev: [V,V] | undefined
     points.forEach(([x,z],i) => {
       const a = points[Math.max(i-1,0)]!, b = points[Math.min(i+1,points.length-1)]!
       const dx = b[0]-a[0], dz = b[1]-a[1]
-      const w = width * (i && i < points.length-1 ? .85 + .26*Math.sin(2*i+id) : .06) / Math.hypot(dx,dz)
+      const t = Math.sin(Math.PI*i/(points.length-1))
+      const w = width * (.17 + Math.sqrt(t)*(.72+.23*Math.sin(i*.53+id)+.21*r())) / Math.hypot(dx,dz)
       const next: [V,V] = [pos(x-dz*w,z+dx*w,y),pos(x+dz*w,z-dx*w,y)]
       if (prev) m.quad(color,prev[0],prev[1],next[1],next[0])
       prev = next
@@ -91,25 +103,45 @@ export default define('ground.exhibit', (press, variant) => {
       patch(14+r()*72,14+r()*72,4+8*r(),3+5*r(),.003,p.bed,r()*3)
     }
     const [fx,fz] = plan.food
-    const runs: Point[][] = [
-      [[fx,fz],[47,50],[30,55],[19,63],[17,72],[25,79],[43,82],[57,78],[68,65],[86,59],[93,61]],
-      [[fx,fz],[27,52],[46,58],[58,67],[66,80],[78,85],[86,80],[87,70],[78,56],[70,47]],
-      [[fx,fz],[56,46],[62,56],[57,64],[42,77],[28,83],[17,79],[15,68],[24,60],[48,58],[78,66],[91,75]],
-    ]
-    const run = runs[(layout+['gallimimus','diplodocus','tyrannosaurus'].indexOf(species)+3)%3]!
+    const runs: Record<Resident, Point[]> = {
+      gallimimus: [],
+      stegosaurus: [[fx,fz],[28,48],[42,63],[66,56],[75,62],[75,76],[51,85],[28,76],[17,87]],
+      diplodocus: [[fx,fz],[46,53],[54,68],[80,69],[88,86]],
+      triceratops: [[fx,fz],[31,59],[31,72],[64,79],[79,75],[82,53]],
+      dilophosaurus: [[fx,fz],[48,51],[28,56],[19,66],[31,81],[48,76],[71,54],[81,62],[77,85]],
+      velociraptor: mesa ? [[fx,fz],[37,60],[66,57],[81,71],[62,83]] :
+        [[fx,fz],[50,58],[33,71],[22,66],[23,54],[39,54],[64,75],[87,68]],
+      tyrannosaurus: [[fx,fz],[67,54],[62,74],[38,80],[18,68],[16,47]],
+      compy: [[fx,fz],[44,53],[37,71],[24,69],[19,61],[24,50],[49,56],[65,53],[75,73],[50,87]],
+    }
+    const run = runs[species]
     if (runner) {
       const points: Point[] = Array.from({length: 28},(_,i) => {
         const [s,c] = arc(i-1,24)
         return [50 + 37*s + 4*c,53 + (layout === 1 ? 35 : 30)*c + 6*Math.sin(i*.5)]
       })
-      track(points,7,p.trail,.007)
-      track(points,4,p.dust,.011)
-      track([plan.food,[35,51],[46,58],[74,66],[86,64]],2.6,p.dust,.012)
+      track(points,5,p.trail,.007)
+      track(points,2.7,p.dust,.011)
+      patch(47,57,16,13,.012,p.bed)
+      patch(61,44,10,8,.012,p.trail)
     } else {
-      const w = apex ? 11 : marsh ? 7 : species === 'compy' ? 2.4 : 5.4
+      const w = apex ? 8 : marsh ? 6 : species === 'compy' ? 2.4 : mesa ? 3.1 : 4.8
       track(run,w,p.trail,.007)
       track(run,w*.58,p.dust,.011)
-      patch(fx,fz,8,5,.012,p.dust)
+      patch(fx,fz,6,4,.012,p.dust)
+      for (let j=1;j<run.length;j+=2) {
+        const [a,b] = run[j]!
+        patch(a,b,w*1.36,w*.78,.008,p.trail,j)
+      }
+      if (species === 'diplodocus') {
+        patch(27,74,15,10,.008,p.trail,-.6)
+        patch(25,73,11,6,.012,p.dust,-.6)
+      }
+      if (mesa) {
+        patch(68,26,22,14,.007,p.bed)
+        patch(22,67,10,16,.007,p.trail)
+        patch(19,66,8,12,.009,p.dust)
+      }
     }
     if (species === 'triceratops' || apex) {
       const x = layout === 0 ? 34 : layout === 1 ? 39 : 68
@@ -122,10 +154,10 @@ export default define('ground.exhibit', (press, variant) => {
     if (species === 'velociraptor' || species === 'compy') {
       // Parallel scrapes down the dunes and shallow scraped nests.
       for (let i=0; i<(species === 'compy' ? 6 : 3); i++) {
-        const x = 18 + r()*62, z = 51+r()*32
+        const x = 23 + i%3*25 + r()*6, z = 56+r()*28
         patch(x,z,7,4.2,.013,p.dust)
         patch(x+1,z,5.4,3,.015,p.trail)
-        for (let j=0;j<3;j++) patch(x-2+j*2,z,1.8,.33,.017,p.bed,-.76)
+        for (let j=0;j<3;j++) patch(x-2+j,z,1.9,.19,.017,p.bed,-.94)
       }
     }
     m.surface = tile.enamel
@@ -152,7 +184,7 @@ export default define('ground.exhibit', (press, variant) => {
     }
     for (let i=0; i<w*d*.1+3; i++) {
       const [x,y,z] = point((r()-.5)*1.23,(r()-.5)*.68,.025)
-      m.at([x,y,z],-.78,()=>flat(m,i%4 ? '#72e3e2' : paper,0,0,0,.53+1.87*r(),.09+.13*r()))
+      m.at([x,y,z],.78,()=>flat(m,i%4 ? '#72e3e2' : paper,0,0,0,.53+1.87*r(),.09+.13*r()))
     }
     if (marsh) for (const s of [-.55,.3,.48]) {
       const [x,y,z] = point(s,.37,.029)
@@ -193,11 +225,16 @@ export default define('ground.exhibit', (press, variant) => {
   m.at([0,0,0],0,()=> {
     ground()
     for (const pool of plan.water) water(pool)
+    m.surface = m.night ? tile.outcrop : tile.enamel
     const [x,z] = plan.stone
     outcrop(x,z,apex ? 2.12 : species === 'velociraptor' ? 1.62 : 1.2)
     if (apex || species === 'velociraptor' || species === 'stegosaurus') {
-      outcrop(x+8,z+4,.84)
-      outcrop(x-7,z+6,.71)
+      if (mesa) {
+        for (let j=1;j<=4;j++) outcrop(x-4*j,z+4*j,1.39-j*.18)
+      } else {
+        outcrop(x+8,z+4,.84)
+        outcrop(x-7,z+6,.71)
+      }
     }
     for (const [a,b] of plan.stands) {
       stand(a,b)
@@ -223,22 +260,53 @@ export default define('ground.exhibit', (press, variant) => {
       low(a+6,b+4+i,0,()=>snag(m,i%2===0),i+layout,u)
       cast(a+6,b+4+i,.59*u,u,u)
     }
+    // Near the north boundary a second feeding or rubbing site survives
+    // even the narrow night sight distance. Leave all gate axes clear.
+    const edge = Math.min(27,19/unit)
+    const landmark = (draw: () => void, scale = 1) => {
+      low(edge,10,0,draw,-.7,size*scale)
+      cast(edge,10,1.1*scale*size,2.2*scale*size,1.09*size)
+    }
+    if (runner) landmark(()=>feeder(m,species))
+    else if (species === 'triceratops') landmark(()=>snag(m,false))
+    else if (species === 'diplodocus') landmark(()=>feeder(m,species),.85)
+    else if (species === 'stegosaurus') {
+      landmark(()=>tree(m,p,1),.68)
+      garden(edge+3,12,1.14)
+    } else if (species === 'dilophosaurus') {
+      landmark(()=>tree(m,p,2),.7)
+      garden(edge+3,13,1.4)
+    } else if (species === 'compy') {
+      garden(edge-2,11,1.22)
+      landmark(()=>ribs(m),.7)
+    } else {
+      landmark(()=>ribs(m),apex ? 1.7 : 1.13)
+      if (apex) outcrop(edge+3,14,.92)
+    }
     // Short clumps and grazed swaths follow the edges at cell spacing.
     // Below the treeline only flat leaf litter crosses the figure of eight.
     for (let i=0; i<side; i++) {
       const a = 100*(i+.45+r()*.1)/side
-      garden(a,8+r()*3,.76)
-      garden(8+r()*2,a,.63)
-      garden(90+r()*2,a,.52)
-      garden(a,91,.39)
+      garden(a+2,9+r()*3,.96)
+      garden(8+r()*2,a,1.09)
+      garden(90+r()*2,a,.87)
+      garden(a,92,.61)
       if (i%2===0) outcrop(a,13,.44)
+      garden(a+4,92,.47)
+      if (i%2) outcrop(a-4,91,.31)
       for (let j=0;j<side;j++) {
         const u = 100*(i+.24+r()*.48)/side, v = 100*(j+.24+r()*.48)/side
         if (v<50) continue
-        for (let k=0;k<5;k++) {
+        // Grass blades, fruit and fallen flowers on the packed ground.
+        const bloom = j%2 === i%2
+        for (let k=0;k<8;k++) {
           const sx = u+r()*6-3, sz = v+r()*5-2
-          patch(sx,sz,1.5,.41,.026,k%2 ? p.bed : p.dust,r()*3)
-          if (k%2) patch(sx,sz,.77,.28,.029,p.floor,r()*3)
+          low(sx,sz,.03,()=> {
+            for (const s of [-1,1]) {
+              m.tri(s>0 ? p.leaves[1]! : p.leaves[2]!,[-.21,0,.14],[.28,0,-.1],[s*.68,.24,.56])
+            }
+            if (bloom && k%2) m.disc(p.flower,0,.15,0,.32,.28,5)
+          },r()*6,size)
         }
       }
     }

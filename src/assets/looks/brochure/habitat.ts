@@ -82,6 +82,11 @@ export function tree(m: Cut, p: Palette, n: number) {
     }
   } else if (fan) {
     m.at([lean,h,0], n, () => {
+      if (p.crown === 'fern') {
+        leaves(m,p,13,3.3,.52,1.27)
+        leaves(m,p,11,2.28,1.54,.53)
+        return
+      }
       leaves(m,p,9,3.73,1.08,2.48)
       leaves(m,p,6,2.52,1.77,1.06)
     })
@@ -97,13 +102,14 @@ export function tree(m: Cut, p: Palette, n: number) {
 }
 
 export function rosette(m: Cut, p: Palette, bloom: boolean) {
+  const before = m.surface
   m.surface = tile.brush
   leaves(m,p,7,1.7,1.13,.57)
   if (bloom) for (let i = 0; i < 3; i++) {
     const [s,c] = arc(i,3)
     m.tri(p.flower, [0,.58,0], [s*.48+.21,1.77+i*.15,c*.53], [s*.42-.21,1.52,c*.42])
   }
-  m.surface = tile.enamel
+  m.surface = before
 }
 
 export function snag(m: Cut, fallen: boolean) {
