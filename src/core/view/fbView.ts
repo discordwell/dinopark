@@ -130,13 +130,19 @@ export const SECTION_PART: Readonly<Record<SectionId, 'control' | 'station' | 's
 export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
 
 /**
- * The owner's moment this park is at, the latest first: a beat after the first large predator arrives
- * ("Underwhelmed?"); the first hunters on sale ("Personally I recommend..."); the animals the lab can
- * make opened for the first time, before the first pen (the cloning line). The screen says each once.
+ * The owner's moment a change of the park brings, the latest first: the first tyrannosaurus put in its pen
+ * ("Underwhelmed?", a beat after it arrives; the owner: "there has to be a scene where you get like a T-Rex
+ * and the game asks you"); the first hunters on sale ("Personally I recommend..."); the animals the lab
+ * can make opened for the first time, before the first pen (the cloning line). `before` is the park the
+ * screen drew until now, null on its first frame: a moment is an arrival, so a screen opened on a park
+ * where the tyrannosaurus already stands (a reload, the morning after) says none of it (stranger L: the
+ * line came on a click on a dilophosaurus in compact's morning). The screen says each once.
  */
-export function ownerMoment(park: FbPark): OwnerMoment | null {
-  if (park.pens.some((p) => FB_SPECIES[p.species].large)) return 'underwhelmed'
-  if (palette(park).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))) return 'expect'
+export function ownerMoment(park: FbPark, before: FbPark | null): OwnerMoment | null {
+  const rex = (p: FbPark) => p.pens.some((x) => x.species === 'tyrannosaurus')
+  if (rex(park)) return before !== null && !rex(before) ? 'underwhelmed' : null
+  const hunters = (p: FbPark) => palette(p).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))
+  if (hunters(park)) return before !== null && !hunters(before) ? 'expect' : null
   if (park.round === 0 && park.pens.length === 0) return 'clone'
   return null
 }

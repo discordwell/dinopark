@@ -677,6 +677,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let lanesLaidFor = -1
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
+  /** The park the last frame drew: the owner's moments are arrivals, read against it. */
+  let ownerPark: FbPark | null = null
   return {
     draw(m, seconds) {
       clock += seconds
@@ -723,7 +725,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // The advisor's one line in the build, the first that applies: the owner's line where R118 (5) puts it;
       // the held part fitting nowhere on our land, with the way out; a lack's first time on a sign, named with
       // its pennant and what mends it, until the next part goes down; else the one need.
-      const moment = ownerMoment(m.park)
+      const moment = ownerMoment(m.park, ownerPark)
+      ownerPark = m.park
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock }
       // It leaves at the first part taken in hand (the coordinator, 08:58Z (d): the clone line covered the map while the player worked).
       if (owner && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
