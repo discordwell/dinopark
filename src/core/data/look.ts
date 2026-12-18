@@ -761,12 +761,12 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
  * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
  * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to
- * your own aim over `turnSeconds`: the first second of waking. A station's lit window stands `window` metres
+ * your own aim over `turnSeconds`: the first second of waking. A station's lit window stands `litPane` metres
  * off its middle (station.security's front, +z: the kit's staffed light), `lookHeight` up; a door at
  * `lookHeight`. R129 (2): a night begun again at the door holds on the bunker door for `againSeconds` while it
  * swings shut behind you, as it did in the opening: again, not a fault.
  */
-export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, window: { x: 0.85, z: 2.19 } } as const
+export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
 
 export const WITNESS = {
   inSeconds: 0.35,

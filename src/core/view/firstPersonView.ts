@@ -766,7 +766,7 @@ function wakeAtOf(level: BreachLevel, b: BreachState): Vec3 {
   if (at === 'door') return bunkerDoorAt(level, WAKE_TURN.lookHeight)
   const c = centreOf(at, level.cellWorldMetres)
   if (at === level.strongpoint) return v3(c.x, WAKE_TURN.lookHeight, c.z)
-  return v3(c.x + WAKE_TURN.window.x, WAKE_TURN.lookHeight, c.z + WAKE_TURN.window.z)
+  return v3(c.x + WAKE_TURN.litPane.x, WAKE_TURN.lookHeight, c.z + WAKE_TURN.litPane.z)
 }
 
 /**
