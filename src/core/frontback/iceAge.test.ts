@@ -5,7 +5,7 @@ import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
 import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
 import { morningAfter } from './morning.ts'
-import { KIND, W, occupiedRoom, squareCells, xOf, type FbPark } from './park.ts'
+import { KIND, W, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { PLAYER, advice, advise, newMemo, stakeClick, zonePlan } from './players.ts'
 import { mendedReading, preview } from './hand.ts'
@@ -257,6 +257,31 @@ describe('the morning after (04 8.5)', () => {
     expect(a.need.kind).toBe('bowl')
     expect(lacking).toContain((a.need as { pen: number }).pen)
     expect(preview(starved!, a.click!)).toMatchObject({ ok: true, feeds: expect.arrayContaining([(a.need as { pen: number }).pen]) })
+  })
+
+  it('names a broken pen with no path to its front first, with a move that gives it one (builder, round fourteen (b))', () => {
+    const cut = playGame(1, 'follower').park
+    const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })
+    // Cut one broken pen's front off the path: its sign lacks the path, and the advisor names it.
+    const pen = readPark(m).pens.find((p) => p.broken && p.seen)!.pen
+    const kind = m.kind.slice()
+    kind[penEnds(pen).front] = KIND.free
+    const cutOff = { ...m, kind, cashM: 200 }
+    expect(readPark(cutOff).pens.find((p) => p.pen.id === pen.id)!.lack).toBe('path')
+    const a = advice(cutOff)
+    expect(a.need).toEqual({ kind: 'path', pen: pen.id })
+    expect(a.click).toMatchObject({ type: 'move', id: pen.id })
+    expect(readPark(ok(cutOff, a.click!)).pens.find((p) => p.pen.id === pen.id)!.seen).toBe(true)
+  })
+
+  it('stays open to build in after the night, even when the cut came at the bell (builder, round fourteen (a))', () => {
+    let p = ipo()
+    for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
+    expect(p.over).toBe(true)
+    expect(act(p, { type: 'pickUp' })).toMatchObject({ ok: false, refusal: { code: 'over' } })
+    const m = morningAfter(p, { ending: 'escape', broken: [], fallen: [] })
+    expect(act(m, { type: 'pickUp' }).ok).toBe(true)
+    expect(act({ ...m, attack: null }, { type: 'pickUp' })).toMatchObject({ ok: false, refusal: { code: 'over' } })
   })
 
   it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {

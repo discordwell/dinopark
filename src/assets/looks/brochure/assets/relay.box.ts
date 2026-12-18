@@ -1,8 +1,10 @@
+import { lever } from '../lever.ts'
 import { highVoltage, pilot, windowsLit, withHold } from '../power.ts'
 import { define, Cut, gold, ink, switchPose, paper, red, sea, tile, stripe } from '../kit.ts'
 
-export default define('relay.box', (press) => {
+export default define('relay.box', (press, variant) => {
   const m = new Cut(press)
+  if (press.night && variant >= 10 && variant <= 14) return lever(m, variant - 10)
   if (press.night) return breaker(m)
   m.box(ink, 0, 0.14, 0, 1.22, 0.28, 0.84)
   m.box(sea, 0, 0.47, -0.07, 0.86, 0.54, 0.53)

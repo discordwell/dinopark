@@ -13,6 +13,7 @@ function local(e: EntityView, x: number, y: number, z: number) {
 export function repairPieces(
   run: EntityView,
   first = Math.floor(((run.length ?? 8) / 8 - 3) / 2),
+  mending = false,
 ): EntityView[] {
   const n = (run.length ?? 8) / 8
   const variant = ['fence.wire', 'fence.electric', 'fence.heavy'].indexOf(run.asset)
@@ -30,11 +31,23 @@ export function repairPieces(
       ...part(first, first + 3),
       key: run.key + ':repair',
       asset: 'prop.repair',
-      variant,
+      variant: variant + (mending ? 3 : 0),
       length: null,
       clip: null,
     },
     ...(first + 3 < n ? [part(first + 3, n)] : []),
+  ]
+}
+
+/** One camera-side tear and the tracks leading to it. Move the east
+ * cut towards the dry south end, clear of the pools in the north. */
+export function brokenRun(run: EntityView, mending: boolean): EntityView[] {
+  const parts = repairPieces(run, Math.sin(run.facing) > 0.99 ? 1 : undefined, mending)
+  const tear = parts.find(p => p.asset === 'prop.repair')!
+  // Seat the soil above the 0.285 m flower heads in a day exhibit.
+  return [
+    ...parts,
+    { ...tear, asset: 'prop.trample', key: run.key + ':tracks', variant: 0, at: local(tear, 0, 0.25, -16) },
   ]
 }
 
@@ -73,6 +86,27 @@ export function wreathPieces(building: EntityView, fallen: readonly string[]): E
       tint: 'none',
     }
   })
+}
+
+/** One half-staff flag per occupied memorial, regardless of the number
+ * of names. Seat the socket on the right shoulder of the roof,
+ * clear of the names in every orientation. */
+export function memorialPieces(building: EntityView, fallen: readonly string[]): EntityView[] {
+  const flowers = wreathPieces(building, fallen)
+  if (!flowers.length) return []
+  const { x, y, z } = building.at
+  const seat = building.asset === 'station.security' ? 3.36 : building.asset === 'building.lab' ? 3.9 : 3.64
+  return [
+    ...flowers,
+    {
+      ...flowers[0]!,
+      key: building.key + ':flag',
+      asset: 'prop.half-mast',
+      variant: 0,
+      scale: 1,
+      at: { x: x + 13, y: y + seat * building.scale, z: z - 11 },
+    },
+  ]
 }
 
 /** Supply only once the member's death pose has settled. */
