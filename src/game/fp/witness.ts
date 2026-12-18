@@ -1,46 +1,33 @@
 /**
  * Lane/actors round two and three (R108: a member of the detail is seen only in the moment of taking a
  * hit for you; R123: a life is spent in front of you, one at a time). He steps in toward what struck,
- * often off to the side or behind you; for the scene (WITNESS) the drawn eye is turned to his face and
- * shoulders and back, as the death beat turns it to what killed you (death.ts). The scene's clock is the
- * rules' (`intercept.seconds`), so at 8 frames a second it is as long as at 60, and a later hit inside it
- * does not restart it.
+ * often off to the side or behind you. The scene's clock is the rules' (`intercept.seconds`), so at 8 frames
+ * a second it is as long as at 60, and a later hit inside it does not restart it.
  *
- * Round five, step 2 (the owner: "you don't see the security team unless they're taking a hit for you"): the
- * aim follows the eye. When his scene begins the player's own look is turned to him (`createWitness`, one turn
- * held for the next tick, as a turn of the mouse is), so when the eye is given back it is given back facing him
- * and the animal busy on him (R123: "time to shoot it, or run"), not where you looked before. The eye still
- * turns over WITNESS.inSeconds from where you looked; your own turns during the scene are kept on top.
+ * Round eight (R132 (2): "The game cut to each as they died, with no hands on screen. I took each cut for my
+ * own death"): the view stays the player's own. Until now the drawn eye was taken for the scene: thrown back
+ * from him as the death beat throws it back from what kills you (death.ts), held on his face for two seconds
+ * whatever the mouse did, then turned away again, with the hands sunk out of the frame. Now nothing draws the
+ * eye anywhere the player's own look is not. When he falls inside the middle of what you look at
+ * (WITNESS.inViewDegrees) nothing turns: he runs in from your side into it (actors.ts stepIn). When he falls
+ * off it, behind you at a relay with the pack at your back, your own look is turned to him as a shout at your
+ * shoulder turns a person: a turn of the aim, fed to the rules a share each frame over WITNESS's turn time, so
+ * the frame drawn is always the rules' own eye, your hands and rifle in it, and every move of the mouse counts
+ * from the first frame. Nothing is turned back: when the turn is done you face him and what is on him (R123:
+ * "time to shoot it, or run").
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView, Vec3 } from '../../contract/view.ts'
-import { DEATH_BEAT, NIGHT_PRINT, WITNESS } from '../../core/data/look.ts'
+import { WITNESS } from '../../core/data/look.ts'
 
 const smooth = (t: number): number => {
   const c = Math.min(1, Math.max(0, t))
   return c * c * (3 - 2 * c)
 }
 
-/** The view with the eye turned toward the member spent for you, while his scene runs; the view as it is otherwise. */
-/**
- * `from`: the yaw the eye turns in from (where you looked when the scene began, once the aim has been turned
- * to him); the view's own yaw when absent.
- */
-export function witnessed(view: FirstPersonView, from?: number): FirstPersonView {
-  const scene = view.intercept
-  const member = scene && view.entities.find((e) => e.key === scene.member)
-  if (!scene || !member) return view
-  const s = scene.seconds
-  const share = s < WITNESS.inSeconds ? smooth(s / WITNESS.inSeconds) : 1 - smooth((s - WITNESS.holdUntilSeconds) / WITNESS.outSeconds)
-  if (share <= 0) return view
-  const eye = drawnBack(view, member, scene.by, share)
-  const { yaw, pitch } = toward(eye, member)
-  const base = s < WITNESS.inSeconds && from !== undefined ? from : view.camera.yaw
-  const dyaw = Math.atan2(Math.sin(yaw - base), Math.cos(yaw - base))
-  return { ...view, camera: { ...view.camera, at: eye, yaw: base + dyaw * share, pitch: view.camera.pitch + (pitch - view.camera.pitch) * share } }
-}
+const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** The yaw and pitch that put `aimHeight` of the member at the middle of the frame from `eye`. */
+/** The yaw and pitch that put `aimHeight` of the member's height at the middle of the frame from `eye`. */
 function toward(eye: Vec3, member: EntityView): { yaw: number; pitch: number } {
   const dx = member.at.x - eye.x
   const dz = member.at.z - eye.z
@@ -49,47 +36,68 @@ function toward(eye: Vec3, member: EntityView): { yaw: number; pitch: number } {
 }
 
 /**
- * Round five, step 2: the screen's witness. Each frame it draws `witnessed`, and on the first frame of a member's
- * scene it asks `turn` (the screen's held input) to turn your look by the angle to him, so the rules' aim faces
- * him from the next tick (and down to him, so he and what is on him stand clear of the hands after); the eye
- * still comes round from where you looked.
+ * The turn a member's scene asks of your look as it begins, from the camera of `view`: none (null) while he falls
+ * within WITNESS.inViewDegrees and inViewPitchDegrees of where you look; else the yaw to face him, the pitch to his
+ * middle (WITNESS.aimHeight, so he stays clear of the hands as he goes down), and the seconds
+ * it takes at WITNESS.turnDegreesPerSecond (never under WITNESS.turnMinSeconds).
  */
-export function createWitness(turn: (yawDelta: number, pitchDelta: number) => void): (view: FirstPersonView) => FirstPersonView {
-  let scene: { member: string; from: number } | null = null
-  return (view) => {
-    const now = view.intercept
-    const member = now && view.entities.find((e) => e.key === now.member)
-    if (!now || !member) {
-      scene = null
-      return view
-    }
-    if (scene?.member !== now.member) {
-      scene = { member: now.member, from: view.camera.yaw }
-      const { yaw, pitch } = toward(view.camera.at, member)
-      const delta = Math.atan2(Math.sin(yaw - view.camera.yaw), Math.cos(yaw - view.camera.yaw))
-      if (now.seconds < WITNESS.holdUntilSeconds) turn(delta, pitch - view.camera.pitch)
-    }
-    return witnessed(view, scene.from)
-  }
+export function sceneTurn(view: FirstPersonView): { readonly yaw: number; readonly pitch: number; readonly seconds: number } | null {
+  const scene = view.intercept
+  const member = scene && view.entities.find((e) => e.key === scene.member)
+  if (!scene || !member) return null
+  const aim = toward(view.camera.at, member)
+  const off = wrap(aim.yaw - view.camera.yaw)
+  // In the middle half of the frame's width he is not swung to; a look too high or low for him is still lowered or raised.
+  const yaw = Math.abs(off) * (180 / Math.PI) <= WITNESS.inViewDegrees ? 0 : off
+  const pitch = aim.pitch - view.camera.pitch
+  if (yaw === 0 && Math.abs(pitch) * (180 / Math.PI) <= WITNESS.inViewPitchDegrees) return null
+  const degrees = (Math.hypot(yaw, pitch) * 180) / Math.PI
+  return { yaw, pitch, seconds: Math.max(WITNESS.turnMinSeconds, degrees / WITNESS.turnDegreesPerSecond) }
+}
+
+/** The share of a scene's turn done `seconds` into it. */
+export const turnShare = (seconds: number, turnSeconds: number): number => smooth(seconds / turnSeconds)
+
+/**
+ * For a tool that plays the night without the screen's input (tools/actors/seen.ts): the view as the turn leaves it
+ * `intercept.seconds` into his scene, for a player who has not touched the mouse since it began, when `from` is where
+ * they looked then. Without `from`, the view as it is.
+ */
+export function witnessed(view: FirstPersonView, from?: { readonly yaw: number; readonly pitch: number }): FirstPersonView {
+  const scene = view.intercept
+  if (!scene || from === undefined) return view
+  const turn = sceneTurn({ ...view, camera: { ...view.camera, ...from } })
+  if (turn === null) return { ...view, camera: { ...view.camera, ...from } }
+  const k = turnShare(scene.seconds, turn.seconds)
+  return { ...view, camera: { ...view.camera, yaw: from.yaw + turn.yaw * k, pitch: from.pitch + turn.pitch * k } }
 }
 
 /**
- * A large one that struck from arm's length is a wall in front of the eye (a triceratops at 0.7 m, found
- * on the built page): the eye is drawn back from the member along his line to you, by `share`, until the
- * animal fits the frame as the death beat fits it (DEATH_BEAT.fill, death.ts thrownTo).
+ * The screen's witness. On the first frame of a member's scene it works out the turn (sceneTurn); each frame after,
+ * it feeds `turn` (the screen's held input, added to the next tick's look as the mouse's is) the share of it that
+ * frame's clock has reached, until the whole turn is given. The view it returns is the one it was given: the eye
+ * drawn is always the rules' own.
  */
-function drawnBack(view: FirstPersonView, member: EntityView, by: string | null, share: number): Vec3 {
-  const eye = view.camera.at
-  const animal = by === null ? undefined : view.entities.find((e) => e.key === by)
-  if (!animal) return eye
-  const height = assetSpec(animal.asset).size[1] * animal.scale
-  const need = height / DEATH_BEAT.fill / (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360))
-  const short = need - Math.hypot(animal.at.x - eye.x, animal.at.z - eye.z)
-  const dx = eye.x - member.at.x
-  const dz = eye.z - member.at.z
-  const d = Math.hypot(dx, dz)
-  if (short <= 0 || d < 1e-6) return eye
-  return { x: eye.x + (dx / d) * short * share, y: eye.y, z: eye.z + (dz / d) * short * share }
+export function createWitness(turn: (yawDelta: number, pitchDelta: number) => void): (view: FirstPersonView) => FirstPersonView {
+  let scene: { member: string; turn: ReturnType<typeof sceneTurn>; given: number } | null = null
+  return (view) => {
+    const now = view.intercept
+    if (!now || !view.entities.some((e) => e.key === now.member)) {
+      scene = null
+      return view
+    }
+    if (scene?.member !== now.member) scene = { member: now.member, turn: now.seconds < WITNESS.holdUntilSeconds ? sceneTurn(view) : null, given: 0 }
+    const asked = scene.turn
+    if (asked !== null && scene.given < 1) {
+      const share = turnShare(now.seconds, asked.seconds)
+      const step = share - scene.given
+      if (step > 0) {
+        turn(asked.yaw * step, asked.pitch * step)
+        scene.given = share
+      }
+    }
+    return view
+  }
 }
 
 /** R123: the share of his death clip played `seconds` into the scene (WITNESS.fall). */

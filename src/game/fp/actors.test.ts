@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, HIT_READ, NOTICE, RISE, STEP_IN, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, STEP_IN, WITNESS } from '../../core/data/look.ts'
 import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -343,6 +343,34 @@ describe('the night animals', () => {
     const after = stage(WITNESS.holdUntilSeconds)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
+  })
+
+  // Round seven's own frames (r7/03, 28 to 56) and round eight's before-frames (compact 5502, 46 to 70): a second raptor
+  // warning close in your face hid the man dying for you for most of his scene.
+  it('moves any other animal out of the line to the man for his scene, and leaves the one on him where it is', () => {
+    const actors = createActors()
+    const man = animal('member:2', 'person.detail', 0, -3.5, 0, 'death')
+    const other = animal('actor:3', 'animal.velociraptor', 0.1, -1.2, 0, 'warn')
+    const on = animal('actor:7', 'animal.velociraptor', 0, -4.5, 0, 'eat')
+    const offLine = (seconds: number | null) => {
+      const v = { ...view([]), entities: [man, other, on], ...(seconds === null ? {} : { intercept: { member: 'member:2', by: 'actor:7', seconds } }) }
+      actors.begin(v, seconds ?? 0)
+      const a = place(actors, other)
+      const b = place(actors, on)
+      const angle = (p: { x: number; z: number }) => Math.abs(Math.atan2(p.x, -p.z))
+      return { other: angle(a.root.position), gap: Math.hypot(a.root.position.x, a.root.position.z), on: b.root.position.clone() }
+    }
+    const none = offLine(null)
+    expect(none.other).toBeLessThan(0.1)
+    const during = offLine(1)
+    const half = Math.atan2(assetSpec('animal.velociraptor').size[2] / 2, during.gap)
+    expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
+    // At the gap it is drawn at without him (it has given ground from the eye), stepping to no other.
+    expect(during.gap).toBeCloseTo(none.gap)
+    expect(during.on.x).toBeCloseTo(0)
+    expect(during.on.z).toBeCloseTo(-4.5)
+    // Back where the rules stand it once his scene is over.
+    expect(offLine(WITNESS.holdUntilSeconds + WITNESS.outSeconds).other).toBeLessThan(0.1)
   })
 
   // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already

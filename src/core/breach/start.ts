@@ -1,4 +1,5 @@
 /** Unit `breach-core`. The breach's first tick (r61 to r67). */
+import { HELD_05 } from '../data/held.ts'
 import type { BreachSnapshot, BreachState, PlayerState } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -23,20 +24,32 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
 }
 
 /**
- * R51, R116, R129 (2): the night as it is when the map is taken at the door: the park as at the cut (it
- * waits through the opening), you where you took the map, and every member who waited at a station with
- * you. Where the door's save stands and where a lost night begins again.
+ * R51, R129 (2): the night as it is when the map is taken at the door: the park as at the cut (it waits
+ * through the opening), you where you took the map, and the detail as `detailAtDoor` has it. Where the door's save stands and where a lost night begins again.
  */
 export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick): BreachSnapshot {
   const start = startSnapshot(level)
-  return { ...start, tick, player, withYou: start.waiting.flatMap((w) => w.members), waiting: start.waiting.map((w) => ({ ...w, members: [] })) }
+  // 05 rule 1 (held decision 8): armed from the door.
+  return { ...start, tick, player, armed: (level.held05 ?? HELD_05).rifleAtDoor, ...detailAtDoor(level, start.waiting) }
+}
+
+/**
+ * 05 rule 3 (over R116): at the door the detail is with you, but a man the cut cut off (`level.detail.scattered`),
+ * who waits, undrawn, at the station the cut left him at, until you enter it.
+ */
+export function detailAtDoor(level: BreachLevel, waiting: BreachSnapshot['waiting']): Pick<BreachSnapshot, 'withYou' | 'waiting'> {
+  const cutOff = new Set(level.detail.scattered.map((s) => s.member))
+  return {
+    withYou: waiting.flatMap((w) => w.members.filter((m) => !cutOff.has(m))),
+    waiting: waiting.map((w) => ({ ...w, members: w.members.filter((m) => cutOff.has(m)) })),
+  }
 }
 
 function startSnapshot(level: BreachLevel): BreachSnapshot {
   return {
     tick: tickOf(0),
     player: openingPlayer(level),
-    // r67, R53: unarmed
+    // 05 rule 1: unarmed in the opening; the rifle lies by the map (acts/breach.ts startSneak)
     armed: false,
     rounds: level.start.rounds,
     flares: level.start.flares,
