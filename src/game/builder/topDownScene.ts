@@ -14,7 +14,7 @@ import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { createIsoCamera, fitIso, halfHeight, isoScreenAt, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, halfHeight, isoScreenAt, openingIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -79,8 +79,10 @@ export interface PlanFrame {
   readonly pointing?: boolean
   /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
   readonly wayIn?: boolean
-  /** The park is open: guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
+  /** Guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
   readonly arriving?: boolean
+  /** Of the guests on the way in, one in this many (a few early arrivals before the park opens). */
+  readonly arrivingEvery?: number
 }
 
 export interface TopDownScene {
@@ -242,6 +244,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         label.y = hit.y + (hit.h + label.h) / 2 + 1
       }
       placed.push(label)
+      // A label whose point is on screen is read whole: it stays inside the window's edges (the console's '$41,589 of the day's takings' was cut at the left).
+      label.x = Math.min(innerWidth - label.w / 2 - 4, Math.max(label.w / 2 + 4, label.x))
       label.el.style.transform = `translate(${label.x}px, ${label.y}px) translate(-50%, -50%)`
     }
   }
@@ -384,7 +388,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       // The first frame: the way in, the hall and the lab together, wider only on a narrow window.
       const { right, step, halfWide } = PLAN_LOOK.firstFrame
       to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
-    } else to = fitIso(ground, aspect, PLAN_LOOK.openingRoom, { x: W / 2, z: D / 2 })
+    } else to = openingIso(ground, aspect, { x: W / 2, z: D / 2 })
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
     else glideTo(to, PLAN_LOOK.reframeSeconds)
@@ -397,7 +401,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, reach = null, coverage = null }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null }) {
       const entities = litSeat(placedEntities, commandCenters)
       time += seconds
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
@@ -429,7 +433,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       island.sync(day.island)
       movers.sync(moving)
       const flagsChanged = flutter.draw(day.flags, time)
-      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
+      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [])
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])

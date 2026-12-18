@@ -995,6 +995,25 @@ export function advanceWhy(park: ParkState, refusal: Refusal): string {
   }
 }
 
+/** R98: the part in the palette that answers a refusal of the main button, or null when none does (the walk lays itself). */
+function lacksFor(refusal: Refusal | undefined, palette: readonly PaletteEntry[]): BuilderTool | null {
+  if (!refusal) return null
+  // The demo waits for an animal: the first one the palette shows is the one it lights (the seed's palette is the demo's animals).
+  if (refusal.code === 'missing' && refusal.what === 'demoPen') return palette.find((e) => e.shown && e.tool.tool === 'pen')?.tool ?? null
+  if (refusal.code === 'regulation') return { tool: 'station' }
+  if (refusal.code !== 'missing') return null
+  switch (refusal.what) {
+    case 'bunker':
+    case 'strongpoint':
+      return { tool: 'building', building: refusal.what }
+    case 'demoMoment':
+    case 'view':
+      return { tool: 'view', kind: 'platform' }
+    default:
+      return null
+  }
+}
+
 function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): { label: string; refusals: readonly Refusal[] } {
   if (round === 'betweenDays') return { label: 'Back to the console', refusals: [] }
   const command: BuilderCommand = round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' }
@@ -1023,6 +1042,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
   const demo = round === 'seed' ? demoOf(park, risk) : null
   const checked = advanceOf(park, risk, round)
   const advance = checked
+  const shownPalette = palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') }))
   return {
     act: state.act,
     round,
@@ -1032,11 +1052,11 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     pens: penPlans(park, risk, daysAheadOf(state)),
     opening: openingGround(park),
     meadow: meadowOf(park),
-    plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
+    plaza: buildingCells('lab', park.lab),
     commandCenters: commandCenters(park),
     staff: allStationStaff(park),
     cashM: cashOf(park),
-    palette: palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
+    palette: shownPalette,
     ghost: ghostOf(park, risk, round, cursor),
     route: park.walk,
     walkState: walkStateOf(park),
@@ -1047,7 +1067,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     ratings,
     gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,
-    advance: { label: advance.label, refusals: advance.refusals.map((r) => advanceWhy(park, r)) },
+    advance: { label: advance.label, refusals: advance.refusals.map((r) => advanceWhy(park, r)), lacks: lacksFor(advance.refusals[0], shownPalette) },
     advice: builderAdvice(state, advance.refusals, demo),
     hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),

@@ -40,6 +40,12 @@ export const PLAN_LOOK = {
   openingRoomCells: { beforePens: 3, withPens: 0 },
   /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
   openingRoom: { top: 0.09, bottom: 0.15 },
+  /**
+   * The builder opens and glides this many zoom steps nearer than the view that fits the outline, so the
+   * park is most of the frame (round seven's judge: "fill the frame"); one wheel notch out from there
+   * (with the pointer at the window's middle, or the minus key) shows the whole outline again.
+   */
+  openingNearer: 1,
   /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
   reframeSeconds: 1,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
@@ -65,8 +71,18 @@ export const PLAN_LOOK = {
   maxGuests: 200,
   /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */
   keepersOnWalkEvery: 8,
-  /** The lab's keepers round the visitor center and the lab, drawn only: how many, how fast, how far out from the buildings' cells. */
+  /**
+   * The lab's keepers round the lab, drawn only: how many, how fast, how far out from its cells. Not round the
+   * visitor center: a keeper walking behind its arch stood on screen on top of a pillar (blind judge, round seven).
+   */
   keepers: { count: 5, speed: 1.6, beyondMetres: 2 },
+  /**
+   * Staff at the entrance from the first frame, drawn only: standing in a row `out` metres beyond the site's
+   * south edge at the gate, `apart` metres from one another, facing the way in; the middle one waves.
+   */
+  entranceStaff: { count: 3, apart: 4.6, out: 9 },
+  /** Once the demo is presented (Series A, before opening) one in this many of the way in's guests arrives early. */
+  earlyArrivalsEvery: 3,
   /**
    * The picked look's day shading (brochure.md, "Printing and projection") made of two lights: tops
    * print at full ink (ambient plus the sun's share on a flat top comes to one), a side facing the sun

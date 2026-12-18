@@ -416,7 +416,7 @@ export interface BuilderView {
   readonly opening: GroundBox | GroundOutline
   /** Where the island's meadow flowers grow. */
   readonly meadow: MeadowView
-  /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
+  /** The lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
   readonly commandCenters: readonly CommandCenterView[]
@@ -438,8 +438,11 @@ export interface BuilderView {
   readonly gauge: ValueGauge
   /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
-  /** Why the main button (present the demo, open the park) is refused, if it is. */
-  readonly advance: { readonly label: string; readonly refusals: readonly string[] }
+  /**
+   * Why the main button (present the demo, open the park) is refused, if it is, and R98: the part that its
+   * first refusal waits for (a command center, a viewing point), drawn on the button and lit in the palette; null when nothing in hand would answer it.
+   */
+  readonly advance: { readonly label: string; readonly refusals: readonly string[]; readonly lacks: BuilderTool | null }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
   /** What stands under the pointer, in a word or two, when no part is in hand. */

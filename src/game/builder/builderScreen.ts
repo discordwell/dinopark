@@ -15,7 +15,7 @@ import { VALUE_CAUSES } from '../../core/data/economy.ts'
 import { PARTS } from '../../core/data/parts.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
-import { keepers, walkers } from '../../core/view/guests.ts'
+import { entranceStaff, keepers, walkers } from '../../core/view/guests.ts'
 import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
 import { drawnWalk, ghostCommand, penLabel } from '../../core/view/builderView.ts'
 import { HOW, shortWhy } from '../../core/view/why.ts'
@@ -33,13 +33,17 @@ import { createPick } from './pick.ts'
 import { tipAt } from './tipAt.ts'
 import { createTopDownScene, type CellMark, type PlanFrame, type TopDownScene } from './topDownScene.ts'
 
-const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: string }[] = [
-  { key: 'pens', name: 'Animals' },
-  { key: 'walk', name: 'Walk and viewing' },
-  { key: 'fences', name: 'Fences' },
-  { key: 'security', name: 'Security' },
-  { key: 'buildings', name: 'Buildings' },
-  { key: 'tools', name: 'Tools' },
+/**
+ * The palette's groups, each named in a word with Astra's icon of what it holds (blind judge, round seven: six
+ * text-only rows, and "Walk and viewing" unclear: since R78 the walk lays itself, and the group is where guests see from).
+ */
+const GROUPS: readonly { readonly key: PaletteEntry['group']; readonly name: string; readonly icon: BuilderTool }[] = [
+  { key: 'pens', name: 'Animals', icon: { tool: 'pen', species: 'stegosaurus' } },
+  { key: 'walk', name: 'Viewing', icon: { tool: 'view', kind: 'platform' } },
+  { key: 'fences', name: 'Fences', icon: { tool: 'tier', tier: 2 } },
+  { key: 'security', name: 'Security', icon: { tool: 'station' } },
+  { key: 'buildings', name: 'Buildings', icon: { tool: 'building', building: 'bunker' } },
+  { key: 'tools', name: 'Tools', icon: { tool: 'remove' } },
 ]
 
 /** The palette group the advisor's instruction points at: its header glows (no words needed). */
@@ -318,24 +322,29 @@ export const mountBuilder: MountBuilder = (host) => {
       `<span class="round">${esc(v.roundName)}</span>`,
       cash,
       score,
-      // Shut, it still takes a click and says why (R78); the reason is also its tip.
-      `<button data-action="advance" class="go${blocked ? ' shut' : ''}" aria-disabled="${blocked}" title="${esc(v.advance.refusals[0] ?? '')}">${esc(v.advance.label)}</button>`,
+      // R98: the next thing the player can do is the brightest thing on the bar. Shut, it is neither the next
+      // action nor dead: it shows what it waits for as a small picture, still takes a click and says why (R78).
+      `<button data-action="advance" class="go${blocked ? ' shut' : ''}" aria-disabled="${blocked}" title="${esc(v.advance.refusals[0] ?? '')}">${blocked && v.advance.lacks ? `<span class="lacks">${glyph(v.advance.lacks)}</span>` : ''}${esc(v.advance.label)}</button>`,
       '</div>',
     ].join('')
   }
 
   // ------------------------------------------------------------ left: the palette
 
-  const tileHtml = (e: PaletteEntry) => {
+  const tileHtml = (e: PaletteEntry, lacks: BuilderTool | null) => {
     const on = sameEntry(e.tool, cursor.tool)
-    const cls = ['dp-tile', on ? 'on' : '', e.affordable ? '' : 'poor'].join(' ')
+    // R98: the part the main button waits for is the lit row until it is in hand.
+    const wanted = !on && lacks !== null && sameEntry(e.tool, lacks)
+    const cls = ['dp-tile', on ? 'on' : '', wanted ? 'wanted' : '', e.affordable ? '' : 'poor'].join(' ')
     const price = e.costM > 0 ? money(e.costM) : ''
     // An animal says what it is for without words: two pips, wonder and fear (first-timer, 2026-12-17: "which one is the right one?").
     const s = e.tool.tool === 'pen' ? SPECIES[e.tool.species] : null
     const pip = (cls: string, of: number) => `<i class="${cls}" style="width:${PIP_PX}px"><b style="width:${Math.round((Math.min(10, of) / 10) * PIP_PX)}px"></b></i>`
-    const name = s ? `<span class="nm">${esc(shortName(e))}<span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span></span>` : `<span class="nm">${esc(shortName(e))}</span>`
+    // The price under the name, so a long name is never cut ("Velocirapt...", "Security s...": round eight).
+    const bars = s ? `<span class="mt">${pip('aw', s.builder.awe)}${pip('me', s.builder.menace)}</span>` : ''
+    const name = `<span class="nm"><b>${esc(shortName(e))}</b><span class="sub">${bars}<span class="pr">${price}</span></span></span>`
     const title = s ? `${e.label}. ${s.builder.meaning} ${ANIMAL_BARS.awe} ${s.builder.awe}, ${ANIMAL_BARS.menace.toLowerCase()} ${s.builder.menace}.` : e.label
-    return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(title)}">${glyph(e.tool)}${name}<span class="pr">${price}</span></button>`
+    return `<button data-action="tool" data-key="${entryKey(e.tool)}" class="${cls}" title="${esc(title)}">${glyph(e.tool)}${name}</button>`
   }
 
   const toolCardHtml = (v: BuilderView) => {
@@ -351,15 +360,17 @@ export const mountBuilder: MountBuilder = (host) => {
   const leftHtml = (v: BuilderView) => {
     const held = v.palette.find((e) => sameEntry(e.tool, cursor.tool))
     const open = openGroup ?? held?.group ?? null
+    const lacks = v.advance.lacks
     const head = `<div class="dp-head" data-action="fold" data-fold="left"><b>Build</b><button class="fold" data-action="fold" data-fold="left" aria-label="${folded.left ? 'Open' : 'Close'} the palette">${folded.left ? '&#9656;' : '&#9666;'}</button></div>`
     const groups = GROUPS.map((g) => {
       const entries = v.palette.filter((e) => e.group === g.key && e.shown)
       if (entries.length === 0) return ''
       const isOpen = open === g.key
-      const hint = HINT[v.advice.key.split(':')[0] ?? ''] === g.key && !isOpen && held?.group !== g.key
+      // R98: the group of what the main button waits for carries the light, as does the advisor's.
+      const hint = (HINT[v.advice.key.split(':')[0] ?? ''] === g.key || entries.some((e) => lacks !== null && sameEntry(e.tool, lacks))) && !isOpen && held?.group !== g.key
       // The animals' two bars say what they are the first time they are seen, before any pen stands (fourth stranger, R94).
       const legend = g.key === 'pens' && v.pens.length === 0 ? barLegend() : ''
-      return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}"><span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${legend}${entries.map(tileHtml).join('')}</div>` : ''}</div>`
+      return `<div class="dp-group${hint ? ' hint' : ''}"><button class="gh" data-action="group" data-group="${g.key}" aria-expanded="${isOpen}">${glyph(g.icon)}<span>${g.name}</span>${isOpen ? '&#9662;' : '&#9656;'}</button>${isOpen ? `<div class="dp-tiles">${legend}${entries.map((e) => tileHtml(e, lacks)).join('')}</div>` : ''}</div>`
     }).join('')
     return head + `<div class="dp-body">${groups}${toolCardHtml(v)}</div>`
   }
@@ -675,10 +686,16 @@ export const mountBuilder: MountBuilder = (host) => {
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
       const walking = looped ? walkers(route, M, time, view.stops.map((s) => s.cell)) : []
       const guests = opened ? walking : []
-      const staff = [...keepers(view.plaza, M, time), ...(opened ? [] : walking.filter((_, i) => i % PLAN_LOOK.keepersOnWalkEvery === 0))]
+      const hall = view.entities.find((e) => e.key === 'building:visitorCenter')
+      // Staff at the gate from the first frame, so the way in has people who read as people (blind judge, round seven).
+      const atGate = hall ? entranceStaff(hall.at.x, view.site.height * M) : []
+      const staff = [...keepers(view.plaza, M, time), ...atGate, ...(opened ? [] : walking.filter((_, i) => i % PLAN_LOOK.keepersOnWalkEvery === 0))]
+      // Guests come in by the way in once the park is open, and a few early ones once the demo is presented.
+      const arriving = opened || view.round === 'seriesA'
+      const arrivingEvery = opened ? 1 : PLAN_LOOK.earlyArrivalsEvery
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving: opened, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff, reach: beat ? null : (view.ghost?.seat ?? seatReach(view, pinned)), coverage: beat ? null : (view.regulation?.cells ?? null) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving, arrivingEvery, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff, reach: beat ? null : (view.ghost?.seat ?? seatReach(view, pinned)), coverage: beat ? null : (view.regulation?.cells ?? null) })
       redraw()
       drawTip(view)
       drawCard(view)
