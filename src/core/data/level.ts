@@ -79,6 +79,13 @@ export const PACK_SPAWNS = {
    */
   routeSeeCells: 1.5,
   routeGapCells: 5,
+  /**
+   * Round ten, step 7 (core's wide check: follower seeds 30 and 60 at the end of the game, five packs and
+   * four on one relay; a first-timer hid 47 minutes in the station beside one): no relay feeds more than
+   * `perRelayMax` hunter packs; one more goes to the relay with the fewest, the nearest on a tie, and with
+   * none left to its own pen's broken gate.
+   */
+  perRelayMax: 2,
 } as const
 
 /**
