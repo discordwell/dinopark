@@ -20,6 +20,12 @@ export function doorRelaysOf(level: BreachLevel): readonly RelayId[] {
   return level.doorRelays ?? level.relays.map((r) => r.id)
 }
 
+/** R114: a relay's lamp on the strongpoint's board, 1-based in the order the way out needs them; null for one it does not need (the lead). */
+export function boardNumberOf(level: BreachLevel, relay: RelayId): number | null {
+  const at = doorRelaysOf(level).indexOf(relay)
+  return at < 0 ? null : at + 1
+}
+
 /** R90: the strongpoint's door is open once every relay the way out needs is on. */
 export function doorOpen(level: BreachLevel, relaysOn: readonly boolean[]): boolean {
   return doorRelaysOf(level).every((id) => relaysOn[id] === true)

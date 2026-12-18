@@ -1,4 +1,6 @@
-// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all> [skilled|firstTimer|screen|all] [every-seconds] [quiet]
+// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
+// A scripted park is `careful:1-10` (a persona of src/core/scripted/personas.ts and its seeds, played to
+// the breach by its scripted builder). `json` adds one JSON line of the counts per night (for tables).
 // Round eight (R113, R115): one night on a reference park (public/test/parks/, cut to the attack),
 // played by a scripted night player, printed every `every` seconds (10): where the player is, what
 // it walks at, the nearest animal (metres, kind, mode, attention), what is in view; and each loud
@@ -22,13 +24,41 @@ import { cutAt } from '../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { REFERENCE_PARK_NAMES, referenceParkFile } from '../src/core/testing/referenceParks.ts'
 import { levelColliders, levelNav } from '../src/level/geometry.ts'
+import { seedOf } from '../src/core/ids.ts'
+import type { Persona } from '../src/core/scripted/personas.ts'
+import { runToBreach } from '../src/core/scripted/run.ts'
 import { refugeDark } from '../src/core/breach/power.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const args = process.argv.slice(2)
-const quiet = args.includes('quiet')
-const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet')
-const parks = which === 'all' ? REFERENCE_PARK_NAMES : [which as (typeof REFERENCE_PARK_NAMES)[number]]
+const quiet = args.includes('quiet') || args.includes('json')
+const json = args.includes('json')
+const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet' && a !== 'json')
+
+/** The nights to play: a reference park cut to the attack, or a persona's park played to its breach. */
+function starts(spec: string): { readonly name: string; readonly start: () => BreachAct }[] {
+  if (spec === 'all') return REFERENCE_PARK_NAMES.flatMap(starts)
+  const persona = /^([a-zA-Z]+):(\d+)-(\d+)$/.exec(spec)
+  if (persona) {
+    const [, who, from, to] = persona as unknown as [string, Persona, string, string]
+    return Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => Number(from) + i).map((seed) => ({
+      name: `${who}:${seed}`,
+      start: () => {
+        const run = runToBreach({ seed: seedOf(seed), persona: who, maxInputs: 2_000_000 })
+        if (run.final.act !== 'breach') throw new Error(`${who} seed ${seed} never reached the breach`)
+        return run.final
+      },
+    }))
+  }
+  return [{
+    name: spec,
+    start: () => {
+      const save = decodeSave(readFileSync(join(root, 'public', referenceParkFile(spec as never)), 'utf8'))
+      if (!save.ok) throw new Error(`${spec}: ${save.reason}`)
+      return cutAt(save.game).act
+    },
+  }]
+}
 const profiles: BreachProfile[] = who === 'all' ? ['skilled', 'firstTimer', 'screen'] : [who as BreachProfile]
 const every = Number(everyArg) * TICK_HZ
 
@@ -53,10 +83,7 @@ interface Loud {
   came: boolean
 }
 
-function trace(name: string, profile: BreachProfile): string {
-  const save = decodeSave(readFileSync(join(root, 'public', referenceParkFile(name as never)), 'utf8'))
-  if (!save.ok) throw new Error(`${name}: ${save.reason}`)
-  const start = cutAt(save.game).act
+function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   const level = start.level
   const colliders = levelColliders(level)
   levelNav(level)
@@ -190,9 +217,20 @@ function trace(name: string, profile: BreachProfile): string {
   const card = state.act === 'ending' ? state.card : null
   out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${lastRounds ?? 'never armed'}`)
   out.push(`  refuge: farthest point of the walk from a refuge ${fmt(refugeGap)} s at a walk; walks back after deaths [${deathWalks.map((x) => fmt(x)).join(', ')}] s; R115: holds ${holds}, let go ${letGo}, shots ${shots}, at stands ${shotsHolding}`)
+  if (json) {
+    const horns = louds.filter((l) => l.what === 'relay')
+    out.push(`JSON ${JSON.stringify({
+      park: name, profile, ending: ended, minutes: seconds(tick) / 60, metres, deaths: card?.reloads ?? deaths, detailDead: card ? card.fates.filter((f) => f.fate === 'died').length : null, detailHits,
+      a: firstNear === null ? null : seconds(firstNear), b: seconds(longestQuiet), horns: horns.length, hornsWoke: horns.filter((l) => l.woke.size > 0).length, hornsCame: horns.filter((l) => l.came).length,
+      roundsLeft: lastRounds, refugeGap, deathWalks, holds, letGo, shots, shotsAtStands: shotsHolding, strikes: strikes.length,
+    })}`)
+  }
   if (!quiet) out.push(...lines)
   for (const l of louds) if (!quiet && l.woke.size > 0) out.push(`  loud ${l.what} at ${fmt(seconds(l.t))} s ${cellName(start, l.at)}: woke ${l.woke.size} (${[...l.woke].map((id) => start.breach.actors[id]?.kind ?? id).join(', ')})${l.came ? ', came within 30 m' : ''}`)
   return out.join('\n')
 }
 
-for (const name of parks) for (const profile of profiles) console.log(trace(name, profile))
+for (const { name, start } of starts(which)) {
+  const act = start()
+  for (const profile of profiles) console.log(trace(name, act, profile))
+}
