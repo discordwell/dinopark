@@ -922,6 +922,15 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
 export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond: 150, headDegrees: 45, staleSeconds: 0.25 } as const
 
 /**
+ * Lane/actors round eight, step 3 (src/game/fp/actors.ts `giveWay`; brief: "whatever else is on screen gives way for
+ * that second"): while a member's scene runs, any other animal drawn between the eye and him (nearer than he is plus
+ * `beyondMetres`) steps out of the line to him until it stands `degrees` (his and his leaper's half width at 3.5 m,
+ * with room) past its own half width off it, coming over `inSeconds` from the hit and going back over the scene's last
+ * `outSeconds`.
+ */
+export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45 } as const
+
+/**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
  * head"): until the rules give an animal's body room, the drawn animal gives ground: its box, widened by
  * `marginMetres`, is moved straight away from the eye until the eye stands outside it.
