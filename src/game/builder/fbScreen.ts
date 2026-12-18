@@ -198,6 +198,7 @@ const CSS = `
 .fb-cash button.go .of{font-weight:600;opacity:.75}
 /* R137: the lost, on a sign the size of a gate board at the building they fell at, at every zoom. */
 .fb-lost{position:absolute;display:flex;align-items:center;gap:.25em;padding:.12em .4em .12em .2em;border:2px solid #fff5d5;border-radius:4px;background:#231d32;color:#fff5d5;font:800 12px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:1px 3px 0 #03263355;transform:translate(-50%,-100%)}
+.fb-lost[hidden]{display:none}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
 @media (max-width:1100px){.fb-strip{transform:translateX(-50%) scale(.8);transform-origin:top center}.fb-pal{width:170px}}
 @media (max-width:820px){.fb-strip{left:214px;transform:scale(.62);transform-origin:top left}}

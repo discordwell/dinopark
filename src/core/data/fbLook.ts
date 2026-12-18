@@ -56,6 +56,6 @@ export const FB_VIEW = {
    * R137: the lost's sign over a building's half-mast flag is lettered at this share of a gate board's drawn
    * height (the median board as the view draws them), and never smaller than this many CSS pixels.
    */
-  lostOfBoard: 0.42,
+  lostOfBoard: 0.3,
   lostMinPixels: 11,
 } as const
