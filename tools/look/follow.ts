@@ -24,6 +24,8 @@ import { parkAtRound } from '../../src/core/frontback/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { outside } from './outside.ts'
+import { cellX, cellY } from '../../src/core/ids.ts'
+import { assetSpec } from '../../src/contract/asset-names.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -59,6 +61,8 @@ export interface Followed {
   readonly far: number
   readonly ended: boolean
   readonly seconds: number
+  /** Round twelve: each save (the door's, and each station's as you step in), with where in the frame you would wake facing the thing you woke at. */
+  readonly wakes: readonly string[]
 }
 
 export async function follow(name: string): Promise<Followed> {
@@ -77,6 +81,7 @@ export async function follow(name: string): Promise<Followed> {
   let history: { x: number; z: number }[] = []
   let blockedSince = 0
   const saved = new Set<string>()
+  const wakes: string[] = [wakeOf(s as BreachAct)]
   let tick = 0
   const clock = () => (tick / TICK_HZ).toFixed(0)
   for (let t = 0; t < minutes * 60 * TICK_HZ; t++) {
@@ -155,9 +160,29 @@ export async function follow(name: string): Promise<Followed> {
     })
     if (after.player.inside !== null && after.player.inside !== before.player.inside) reached.push(`in ${after.player.inside} t=${clock()}`)
     if (after.reloads > before.reloads) reached.push(`died t=${clock()}`)
+    if (after.save.at !== before.save.at) wakes.push(wakeOf(s))
   }
   const ended = s.act !== 'breach' || s.breach.phase === 'ended'
-  return { name, reached, under, stuck, flips, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ }
+  return { name, reached, under, stuck, flips, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ, wakes }
+}
+
+/**
+ * Where a reload of this save puts you, and where in the frame what you woke at stands: a station's lit window (the
+ * kit's staffed light on its front, station.security +z) and the regulation sign beside it, or the bunker's door.
+ * Bearings in degrees from straight ahead, positive to the right; the frame shows about ±53°.
+ */
+function wakeOf(act: BreachAct): string {
+  const { breach: b, level } = act
+  const m = level.cellWorldMetres
+  const eye = b.save.snapshot.player.at
+  const yaw = b.save.snapshot.player.yaw
+  const deg = (to: { x: number; z: number }) => Math.round((bearingOf(yaw, eye, to) * 180) / Math.PI)
+  if (b.save.at === 'door') {
+    return `door: ${deg(level.opening.door)}°`
+  }
+  const c = { x: (cellX(b.save.at) + 0.5) * m, z: (cellY(b.save.at) + 0.5) * m }
+  const [w, , l] = assetSpec('station.security').size
+  return `${b.save.at === level.strongpoint ? 'strongpoint' : `station ${b.save.at}`}: window ${deg({ x: c.x + 0.85, z: c.z + l / 2 })}°, sign ${deg({ x: c.x + w, z: c.z + w / 2 })}°, ${eye.z > c.z ? 'front' : 'back'} side, ${Math.hypot(eye.x - c.x, eye.z - c.z).toFixed(1)} m out`
 }
 
 const bearingOf = (yaw: number, eye: { x: number; z: number }, to: { x: number; z: number }): number => {
@@ -174,5 +199,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const name of names.length ? names : ['compact', 'exposed', 'sprawling', 'cut']) {
     const f = await follow(name)
     console.log(`${f.name}: under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
+    console.log(`  wakes: ${f.wakes.join('; ')}`)
   }
 }
