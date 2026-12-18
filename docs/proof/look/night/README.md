@@ -1,3 +1,60 @@
+# The second stranger's two parks, played again (round eight)
+
+The same seed-2 parks (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`, map and frame only. Build: lane/look 1bd401f, then 20c5fbd from the thrill park's return to its first relay on (the rim fix below). The clock is the breach's (tick / 30). Frames are in `r8/`.
+
+## Counts beside round seven's
+
+| | careful r7 | careful r8 | thrill r7 | thrill r8 |
+|---|---|---|---|---|
+| catches in the opening | 0 | 0 | 0 | 0 |
+| first relay on, alive | relay 0 at 1:57 | the lead relay at about 0:58, 34 m from the map, under 10 s of E | relay 0 at 2:12 | the lead relay at about 0:50, 8 m from the map, under 10 s of E |
+| deaths on the way | 1 | 0 | 0 | 1, at about 1:55: hisses, then dead 5 s later, after I left the line to pass a stegosaurus (my script walked on through the hisses) |
+| first rifle | 4:05, 4 members | 2:02, 4 members | 2:44, 3 members | 2:55, 3 members |
+| the strongpoint's door | 5:53 | 4:56, the step saves. Three members died in a fight where I ran off the line through the claws (2:20) | 7:59 | 7:51; one white lamp and five red on the door |
+| needs a stranger lacks | 4 | 2 episodes, 5 prints and a collider listing (below) | 5 | 2 episodes, 12 prints (below) |
+
+## Where I used what a stranger does not have
+
+Thrill:
+1. At 4:11 I printed the route and the positions (`.audit/route.ts`, `.audit/where.ts`). I had walked from the station back to the relay I had already woken, because the circle's rim drew a woken relay as the same solid blot as one still to wake. Fixed (20c5fbd, `rimStops`, regression test). The print also showed that leg two goes north and east round the packs.
+2. From 5:49 to the door I printed my bearing to the strongpoint and its step eleven times. A glass tunnel lay across the way with no way through that I could see, the field south of it was black (`r8/14-thrill-black-field-south-of-the-tunnel.png`), and I turned the wrong way twice on my own (my slips, not the frame's).
+
+Careful:
+1. At 4:02 I printed the strongpoint's door step: I had run into the visitor centre through its door gap and could not get out. From inside, the building is not drawn, so the frame showed an open paved walk to the strongpoint's lit door that I could not walk down (`r8/17-careful-inside-the-visitor-centre.png`).
+2. I listed the colliders round me to learn why, and walked out by the walls I found (four more prints of the step).
+
+## What a stranger meets from the map to the strongpoint's door
+
+1. The map lies at the door. Raised, its circle opens on you: the red dot with its needle, the blot of the first relay a few metres off, the line on to the station's ring and the double ring (`r8/05-thrill-map-at-pickup.png`).
+2. Turn until the needle lies on the blot (`r8/06-thrill-map-needle-on-the-blot.png`). In both parks the relay is the stacked red pair straight ahead.
+3. HOLD E at the box (`r8/07-thrill-relay-hold-e.png`). The lead relay wakes in under 10 s; its lamp goes white, and on the map the blot gives way to a navy tick.
+4. The line to the station's ring: a white pair stands over the dark ahead (`r8/08-thrill-walk-stegosaurus-hands-up.png`). The hands come up when an animal is near, and go down when nothing is.
+5. Walking into the station gives the rifle, the flare and the members, with the save (`r8/10-thrill-station-armed.png`).
+6. The line to the double ring bends round claw marks where the packs lie. Leaving it cost me three members in the careful park (`r8/11-careful-animal-warning-members-lost.png`).
+7. The pens on the way are their exhibits now: rocks, conifers, palms and a rock arch where the plain floor was (`r8/09-thrill-pen-diplodocus-exhibit.png`, `r8/pens-before-left-after-right.png`).
+8. Between landmarks the field is still black but for red dashes (step 3, below).
+9. The strongpoint shows its ring of red deck lamps from about 80 m, and its door's ^H^, bar and row of relay lamps from about 40 m (`r8/12-thrill-strongpoint-door.png`, `r8/13-careful-strongpoint-door.png`).
+10. At the careful door the step saves. At the thrill door I heard no save and no clunk.
+
+## Step 3: the black field, counted
+
+`node tools/look/route-frames.ts <state> <out>`, a frame every 20 m along the map's line, over `r8-t4` (thrill) and `r8-c2` (careful), counting frames with under 40 lit pixels and under 2000 shape pixels that are not red. Before is 5b9d639 (round eight before the exhibits); after is 1bd401f.
+
+| | before | after |
+|---|---|---|
+| thrill, by the count | 8 of 44 | 7 of 44 |
+| careful, by the count | 0 of 24 | 0 of 24 |
+| careful, by eye (frames 002 to 005, the first leg west) | 4 near black | 4 near black |
+
+The exhibits light one thrill frame. Cat's eyes on pen fences gave nothing: every pen in both seed-2 parks is loose by the breach, so no fence stands. A skyline that stays black against the mist needs the stock's fog (asked of art, 03:45Z). Not done.
+
+## Still wrong
+
+- The navy tick on a woken relay is shaped like an arrow and reads as a second needle beside the red one (`r8/15-thrill-done-tick-reads-as-a-second-needle.png`, `r8/16-thrill-back-at-the-woken-relay.png`).
+- In the careful park the lead relay's enlarged mark floated a few metres beside the relay's post, not on it.
+- Buildings you can walk into are not drawn from inside, so a stranger inside one sees a way out that is not there.
+- The thrill walk south of the glass tunnel made about 2 m/s with the run key held, and I could not see why.
+
 # The second stranger's two parks, played again (round seven)
 
 The same seed-2 parks as round six (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`, map and frame only. Build: lane/look 847d1db (round seven steps 1 to 5, carrying main 9fb1768). The clock is the breach's (tick / 30). Frames are in `r7/`.
