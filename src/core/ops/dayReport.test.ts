@@ -9,6 +9,7 @@ import type { OpenPark } from '../../contract/park.ts'
 import { SITE } from '../data/scale.ts'
 import { cellX, cellY, seedOf } from '../ids.ts'
 import { penFacts } from '../park/facts.ts'
+import { ratePark } from '../ratings/rate.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceOperations, startOperations } from '../acts/operations.ts'
 import { consoleView } from '../view/consoleView.ts'
@@ -74,6 +75,17 @@ describe('R68: a day ends with something that happened', () => {
     if (!pen) return
     expect(breachDay.ops.report.cell).toBe(penFacts(breachDay.park, breachDay.risk, pen).gate)
     expect(breachDay.ops.report.moved.unit).toBe('seconds')
+  })
+
+  it("a day guests loved shows its takings in $M, like every other sum on the screen (the builder's 03:10Z ask: '$41,589' beside a bar in $M)", () => {
+    const loved = [1, 2, 3, 4, 5, 6].flatMap(daysOf).flatMap((a) => (a.ops.report?.kind === 'loved' ? [a.ops.report] : []))
+    expect(loved.length).toBeGreaterThan(0)
+    const revenueM = ratePark(thrill, risk).revenueM
+    for (const report of loved) {
+      expect(report.moved.unit).toBe('millions')
+      expect(report.moved.value).toBeGreaterThan(0)
+      expect(report.moved.value).toBeLessThanOrEqual(revenueM + 1e-9)
+    }
   })
 
   it('R93: the report stays up while the next day runs, until that day ends', () => {

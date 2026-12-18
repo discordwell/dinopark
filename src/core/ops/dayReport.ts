@@ -88,7 +88,9 @@ export function dayReport(seed: Seed, park: OpenPark, risk: RiskRecord, day: num
     kind: 'loved',
     line: fill(DAY_LINES.loved, { species: moment ? SPECIES[moment.species].name.toLowerCase() : 'park', place: moment ? PLACE[moment.kind] : 'walk' }),
     cell,
-    // r31, r32: the gate's takings for the day, in the share this moment's thrill carries of the walk's.
-    moved: { label: 'of the day’s takings', value: ratings.guestsPerDay * ratings.ticketDollars * (moment ? moment.thrill / Math.max(1e-9, thrill) : 1), unit: 'dollars' },
+    // r31, r32: the gate's takings a year, in the share this moment's thrill carries of the walk's, in
+    // $M like every other sum on the screen (the builder's 03:10Z ask: "$41,589 of the day's takings"
+    // beside a bar in $M; a day's share in $M rounds to $0.0M, so the figure is the year's).
+    moved: { label: 'of the year’s takings', value: ratings.revenueM * (moment ? moment.thrill / Math.max(1e-9, thrill) : 1), unit: 'millions' },
   }
 }

@@ -26,7 +26,8 @@ const M = CELL_WORLD_METRES
 function seriesBMoment(act: OperationsAct): ConsoleView['seriesB'] {
   if (!seriesBToSpend(act)) return null
   const amountM = act.park.rounds.find((r) => r.kind === 'seriesB')?.amountM ?? 0
-  const line = SERIES_B_MOMENT.line.replace('{amount}', `$${Math.round(amountM)}M`).replace('{next}', String(act.ops.day + 1))
+  // One number for the round, written as the screens write money ($35.6M), the same as its move of the value.
+  const line = SERIES_B_MOMENT.line.replace('{amount}', `$${amountM.toFixed(1)}M`).replace('{next}', String(act.ops.day + 1))
   return { amountM, title: SERIES_B_MOMENT.title, line }
 }
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ

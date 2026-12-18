@@ -12,6 +12,8 @@ interface Moment {
   readonly act: GameState['act']
   readonly line: string
   readonly said: number
+  /** A day after the first running with no siren up: nothing to do but watch, so nothing need be said (R93; the builder's 03:10Z ask). */
+  readonly quiet: boolean
 }
 
 /** What the tests below read from the thrill-seeker's whole run on seed 1. */
@@ -50,7 +52,8 @@ function watch(): Watched {
       const view = viewOf(state, IDLE_UI, [])
       const advice = view.screen === 'builder' || view.screen === 'console' ? view.view.advice.text : ''
       const said = [line.length > 5, advice.length > 10, view.screen === 'card'].filter(Boolean).length
-      moments.push({ act: state.act, line, said })
+      const quiet = state.act === 'operations' && state.ops.phase.phase === 'day' && state.ops.day > 1 && state.ops.alarms.length === 0
+      moments.push({ act: state.act, line, said, quiet })
       if (state.act === 'breach' && state.breach.opening === null) breachLines.push(line)
     }
     const result = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
@@ -77,7 +80,8 @@ describe('helpLine', () => {
     // The breach after it says what the world cannot, so it may say nothing too (R35, R57: a relay is
     // found by its light), and only briefly.
     for (const m of moments) {
-      if (m.act === 'breach') expect(m.said, m.line).toBeLessThanOrEqual(1)
+      // A quiet day after the first says nothing: the player has read 'Guests in' and the day passes by itself (R93).
+      if (m.act === 'breach' || m.quiet) expect(m.said, m.line).toBeLessThanOrEqual(1)
       else expect(m.said, `${m.act}: ${m.line}`).toBe(1)
     }
     expect(final.act).toBe('ending')

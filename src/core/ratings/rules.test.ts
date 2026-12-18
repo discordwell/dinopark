@@ -10,6 +10,7 @@ import { SEAT } from '../data/risk.ts'
 import { SITE } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { watchedPens } from '../park/facts.ts'
+import { cashOf } from '../park/footprint.ts'
 import { penId } from '../ids.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { demoDay, drill, gateReport, ipoValuation, isBoltHole, seatSeesHeadline } from './funding.ts'
@@ -178,19 +179,19 @@ describe('the bunker, the drill and the IPO (r40, r51, r52, r57 to r59)', () => 
     expect(drill(corner, thrillRisk).lossShare).toBe(FUNDING.drillMaxShare)
   })
 
-  it('r52: a lethal response costs 2% of valuation and half the animal\'s price', () => {
+  it('r52: a lethal response costs 2% of the park\'s valuation (its cash counts at face value, r8) and half the animal\'s price', () => {
     const v = ipoValuation(careful, carefulRisk)
-    expect(v.killsM).toBeCloseTo(-(0.02 * v.ratingM + SPECIES.triceratops.builder.priceM / 2), 9)
+    expect(v.killsM).toBeCloseTo(-(0.02 * (v.ratingM - cashOf(careful)) + SPECIES.triceratops.builder.priceM / 2), 9)
     expect(v.incidentsM).toBe(0)
   })
 
-  it('r51 (R86): each incident costs 10% of valuation, and a keeper injured stunning is one', () => {
+  it('r51 (R86): each incident costs 10% of the park\'s valuation (its cash counts at face value, r8), and a keeper injured stunning is one', () => {
     const v = ipoValuation(thrill, thrillRisk)
     const events = thrill.operations?.events ?? []
     // Section 9's week: guests hurt twice (T. rex deck, dilophosaurus platform) and Reyes injured stunning the T. rex.
     expect(events.filter((e) => e.incident !== null)).toHaveLength(2)
     expect(events.filter((e) => e.injured !== null)).toHaveLength(1)
-    expect(v.incidentsM).toBeCloseTo(-0.3 * v.ratingM, 9)
+    expect(v.incidentsM).toBeCloseTo(-0.3 * (v.ratingM - cashOf(thrill)), 9)
   })
 
   it('r58, R39: a seat that does not watch the headline adds nothing', () => {

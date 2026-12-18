@@ -147,7 +147,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 ### 2.8 The IPO
 
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
-58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
+58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed. **(Round six, rule 8 at the bell.)** Unspent cash counts at face value at the bell too: the shares for incidents, kills, the drill and the seat are of the park's valuation less its cash, and the IPO valuation is never below its cash (R69). So a round's money moves the value by exactly its amount, and the screens show one number for it (R93): at Series B the builder saw the board's $35.6M move the value by +$31.4M, the week's incident share and the drill taken off the money too. The careful park, which banks its Series B, rings its first bell at 0.99 gates instead of 0.95 (median, seeds 1 to 30).
 59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day. **(R67: the board card's levers include another animal, named, worth the most a new exhibit adds with the bridge round's money; the IPO valuation is never below zero, R69.)**
 60. An IPO valuation of $1,000M or more (R24, re-measured for R67 and R83) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
@@ -298,7 +298,7 @@ Part and building costs are in table 3.6.
 | Ticket | $88, one price (R83, R86; was $30 + $1 × appeal) | J |
 | Operating cost a year | $1M + $1M per station (R67) + $1M per pen + 10% of animal prices (the base was $4M: a lone gallimimus's first view read as a loss) | J, play |
 | Multiple | 6 + headline menace × closeness (0.5 / 0.3 / 0.15 / 0) | J |
-| Incident / kill | −10% of valuation / −2% and half the animal's price | J |
+| Incident / kill | −10% of valuation / −2% and half the animal's price; of the park less its cash, which counts at face value (round six) | J |
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
