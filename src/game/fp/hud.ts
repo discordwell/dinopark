@@ -4,7 +4,7 @@
  * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
  * the world says. Each element is small and separate, built from the view model's facts:
  *
- * - the ammunition, a mark a round in fives, bright when it changes or a dry trigger is pulled, and dim the rest of the time while armed (R121);
+ * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed (brass.ts);
  * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed): your lives (R116).
  *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
  *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
@@ -20,16 +20,20 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BREACH_HUD, RELAY_LOOK, WITNESS } from '../../core/data/look.ts'
+import { BRASS, BREACH_HUD, NIGHT_PRINT, RELAY_LOOK, WITNESS } from '../../core/data/look.ts'
+import { brassRow } from './brass.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
 
+/** Round fifteen: the help line stands clear above two rows of brass, in print rows from the frame's bottom. */
+const HELP_ABOVE = BRASS.bottom + 2 * (BRASS.pad + BRASS.height) + BRASS.rowGap + BRASS.pad
+
 /** The look's night palette (NIGHT_PRINT.paper at full and dim value, and signal red) and its type. */
 const CSS = `
 .fp-hud{--copy:#dce4e2;--dim:rgba(220,228,226,.28);--red:#ff1506;position:absolute;inset:0;pointer-events:none;font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--copy);text-shadow:0 0 2px #000,0 1px 0 #000}
-body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:5px 12px;border-radius:2px;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:18px}
+body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:5px 12px;border-radius:2px;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:${(100 * HELP_ABOVE) / NIGHT_PRINT.rows}vh}
 .fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
 .fp-hud .fade.shown{transition:none;opacity:1}
 .fp-hud .corner{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
@@ -48,13 +52,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .board .done::before,.fp-hud .board .done::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:125%;background:var(--copy);box-shadow:0 0 0 1px #000;transform-origin:50% 50%}
 .fp-hud .board .done::before{transform:translate(-50%,-50%) rotate(35deg)}
 .fp-hud .board .done::after{transform:translate(-50%,-50%) rotate(-35deg)}
-.fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
-.fp-hud .rounds{display:flex;gap:2px}
-.fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
-.fp-hud .rounds i.spent{background:var(--dim);box-shadow:none}
-/* Round ten (R121, ammunition counted out): the rounds stay in view while armed, at rest dimmer, in fives so a count reads at a glance. */
-.fp-hud .rounds i:nth-child(5n){margin-right:4px}
-.fp-hud .fade.rest:not(.shown){opacity:${BREACH_HUD.ammoRest}}
+.fp-hud .ammo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
+/* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
+.fp-hud .rounds svg{display:block;image-rendering:pixelated}
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
 .fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
@@ -96,7 +96,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
     <div class="corner"><div class="members fade"><b></b><div class="faces"></div><u></u></div><div class="board" hidden></div></div>
-    <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
+    <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
     <div class="choose" hidden></div>`
@@ -162,9 +162,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // R116: the one spent, by the name the row has; no other word.
       set(el.who, hud.detail.filter((d) => now.changed.has(d.member)).map((d) => d.name).join(' '))
 
-      shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
-      if (el.ammo.classList.contains('rest') !== hud.roundsMax > 0) el.ammo.classList.toggle('rest', hud.roundsMax > 0)
-      set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
+      // Round fifteen (05): the brass row, in print pixels, up while armed; a dry trigger rings its empty places red.
+      const px = root.clientHeight / NIGHT_PRINT.rows
+      const brass = brassRow(hud.rounds, hud.roundsMax, now.dry)
+      show(el.ammo, brass !== null || hud.flares > 0)
+      const bottom = `${Math.round(BRASS.bottom * px)}px`
+      if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
+      set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
       set(el.flares, '<i></i>'.repeat(hud.flares))
 
       show(el.hold, hud.hold !== null)
@@ -203,7 +207,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
 /** What the fading marks show this frame. */
 export interface MarksNow {
-  readonly ammo: boolean
+  /** A dry trigger was pulled within BREACH_HUD.ammoSeconds: the brass row's empty places ring red. */
+  readonly dry: boolean
   readonly members: boolean
   /** The members whose state just changed, outlined while the marks show. */
   readonly changed: ReadonlySet<number>
@@ -217,8 +222,7 @@ export interface MarksNow {
 }
 
 /**
- * When the marks show: the ammunition for BREACH_HUD.ammoSeconds after the rounds or flares change
- * or a dry trigger; the detail, your lives (R116), while the map is up in your hands, and for
+ * When the marks show: the brass row's dry ring for BREACH_HUD.ammoSeconds after a dry trigger; the detail, your lives (R116), while the map is up in your hands, and for
  * BREACH_HUD.detailSeconds when a member is lost (R80: a stranger tied every face that showed
  * unasked to the death before it), that one outlined. A member spent for you keeps his living face
  * while the eye is turned to him (witness.ts) and is crossed as it turns back. R129 (6): the view's rows
@@ -230,9 +234,8 @@ export interface MarksNow {
  * Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number, woke?: boolean): MarksNow } {
-  let ammoLeft = 0
+  let dryLeft = 0
   let membersLeft = 0
-  let lastAmmo: string | null = null
   let lastStates: Map<number, string> | null = null
   let lastReloads = 0
   let changed = new Set<number>()
@@ -243,11 +246,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   return {
     frame(view, frameSeconds, woke = false) {
       const hud = view.hud
-      ammoLeft -= frameSeconds
+      dryLeft -= frameSeconds
       membersLeft -= frameSeconds
-      const ammo = `${hud.rounds}/${hud.flares}`
-      if ((lastAmmo !== null && ammo !== lastAmmo) || view.sounds.some((s) => s.sound === 'rifle.dry')) ammoLeft = BREACH_HUD.ammoSeconds
-      lastAmmo = ammo
+      if (view.sounds.some((s) => s.sound === 'rifle.dry')) dryLeft = BREACH_HUD.ammoSeconds
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
       spentAgo += frameSeconds
@@ -280,7 +281,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       }
       const untold = new Set(spentAgo < WITNESS.holdUntilSeconds ? spent : [])
       const mapUp = view.entities.some((e) => e.key === 'held:map')
-      return { ammo: ammoLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold, again }
+      return { dry: dryLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold, again }
     },
   }
 }
