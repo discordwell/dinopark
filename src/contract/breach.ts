@@ -196,6 +196,11 @@ export interface Hit {
    * fatal hit.
    */
   readonly fell?: { readonly at: Vec2; readonly yaw: number }
+  /**
+   * Asked by actors (2026-12-18 05:28Z): what struck, the landing's `by`, written by `resolveHits` on
+   * every hit (member's or yours, died or not). Optional only because saves from before it lack it.
+   */
+  readonly by?: ActorId | 'headline'
 }
 
 /**

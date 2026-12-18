@@ -30,7 +30,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const member = spurned ? undefined : next.withYou.find((m) => !hitThisTick.has(m))
     // R77: at the first break the member who steps in front of you takes the leap as a life.
     if (landing.stepIn !== undefined && member !== undefined) {
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true, fell: fellAt(level, next, landing.at, next.companion.fallOn?.at) }
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell: fellAt(level, next, landing.at, next.companion.fallOn?.at) }
       if (landing.by !== 'headline') events.push({ kind: 'steppedIn', member, at: landing.stepIn, by: landing.by })
       events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       hitThisTick.add(member)
@@ -40,7 +40,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     }
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
       events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       // R91: what killed you and where you stood, for the reload.
       const death: PlayerDeath = { by: landing.by, at: next.player.at, tick: next.tick }
@@ -51,7 +51,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, ...(died ? { fell: fellAt(level, next, landing.at) } : {}) }
+    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell: fellAt(level, next, landing.at) } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
     next = {

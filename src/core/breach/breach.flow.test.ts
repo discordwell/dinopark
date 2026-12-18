@@ -206,7 +206,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
 
   // Asked by actors (2026-12-18 05:20Z): a member who dies for you lies where he fell, facing where you
   // stood, for the walk back (the fifth stranger never knew three of the detail had died).
-  it('a member who dies taking a hit fell 3.5 m toward what struck, facing you; one who lives has no fall', () => {
+  it('a member who dies taking a hit fell 3.5 m toward what struck (kept as by), facing you; one who lives has no fall', () => {
     const dies: BreachLevel = { ...level, memberRolls: [0] }
     const met = startAct(dies, { withYou: [memberId(0)] })
     const you = met.breach.player.at
@@ -214,6 +214,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
     const hit = breachOf(step(met, IDLE_INPUT).state).breach.hits[0]
     expect(hit?.died).toBe(true)
+    expect(hit?.by).toBe(actorId(4))
     expect(hit?.fell?.at.x).toBeCloseTo(you.x + COMPANION.stepInMetres, 6)
     expect(hit?.fell?.at.z).toBeCloseTo(you.z, 6)
     // Facing back to you: yaw pi/2 looks toward -x.
@@ -228,7 +229,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     const met = startAct(level, { withYou: [memberId(0)] })
     const hit = step(met, IDLE_INPUT)
     const b = breachOf(hit.state).breach
-    expect(b.hits).toEqual([{ tick: tickOf(met.breach.tick + 1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: false }])
+    expect(b.hits).toEqual([{ tick: tickOf(met.breach.tick + 1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: false, by: actorId(4) }])
     expect(b.reloads).toBe(0)
   })
 })
