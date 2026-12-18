@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { stakeCorners } from '../../core/frontback/actions.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
-import { flowAct, flowAt } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAt, flowRead } from '../../core/view/fbFlow.ts'
+import { reading } from '../../core/frontback/hand.ts'
 import { REFERENCE_PARK_NAMES } from '../../core/testing/referenceParks.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
@@ -81,5 +82,18 @@ describe('the test door', () => {
     expect(gateSigns(park).filter((s) => s.broken).map((s) => s.pen).sort((a, b) => a - b)).toEqual(named)
     const cells = park.pens.filter((p) => named.includes(p.id)).flatMap((p) => squareCells(p.corner, sideOf(p.species)) ?? [])
     expect(brokenWash(park).map((w) => w.cell).sort((a, b) => a - b)).toEqual(cells.sort((a, b) => a - b))
+  })
+
+  // R133: a morning cut at the bell opens on the last card and then the open park, where no day runs: its broken
+  // pens that are seen and kept mend at once, not boarded for good.
+  it('mends the seen and kept pens of a bell-cut morning when its last card is put away (R133)', () => {
+    const f = door('park=exposed&morning=1').morning!
+    expect(f.beat.kind).toBe('last')
+    expect(f.park.broken.length).toBeGreaterThan(0)
+    const open = flowRead(f)
+    expect(open.beat.kind).toBe('build')
+    const left = reading(open.park).pens.filter((r) => r.broken)
+    expect(left.length).toBeLessThan(f.park.broken.length)
+    for (const r of left) expect(r.seen && r.kept, `${r.pen.name}`).toBe(false)
   })
 })

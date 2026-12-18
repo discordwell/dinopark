@@ -108,6 +108,17 @@ export const nightBehind = (park: FbPark): boolean => park.attack !== null && pa
 /** After the bell, with the night behind it: the park is open, no party asks and no day runs. */
 export const parkOpen = (park: FbPark): boolean => park.over && nightBehind(park)
 
+/**
+ * R133: in the open park (after the last card) no day's end comes, so a broken pen mends the moment it is
+ * seen and kept. Asked of core as a rule of `act` (asks/core.md, round fifteen); until then the flow mends
+ * after each click on the open park and when the last card is put away.
+ */
+export function mendOpen(park: FbPark): FbPark {
+  if (!parkOpen(park) || park.broken.length === 0) return park
+  const mended = new Set(reading(park).pens.filter((r) => r.broken && r.seen && r.kept).map((r) => r.pen.id))
+  return mended.size === 0 ? park : { ...park, broken: park.broken.filter((id) => !mended.has(id)) }
+}
+
 /** A click as the rules take it, in the build only; null when it is refused or it is not the build. */
 export function flowAct(f: Flow, action: Action): Flow | null {
   if (f.beat.kind !== 'build') return null
@@ -118,13 +129,14 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   const earned = reading(out.park).pens.find((r) => before.has(r.pen.id) && r.stars > before.get(r.pen.id)!)
   // 04 8.3, 8.4: the click that brings the attack is the cut, there and then.
   if (nightAhead(out.park)) return recorded(f, { kind: 'act', action }, { park: out.park, beat: { kind: 'end' }, said: null })
-  return recorded(f, { kind: 'act', action }, { park: out.park, said: earned && earned.stars > 0 ? { text: STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name), seconds: FB_VIEW.reactSeconds } : null })
+  return recorded(f, { kind: 'act', action }, { park: mendOpen(out.park), said: earned && earned.stars > 0 ? { text: STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name), seconds: FB_VIEW.reactSeconds } : null })
 }
 
 /** The letter or the verdict put away: the build, the next letter, the cut, or (the night behind) the last card; the last card put away: the open park. */
 export function flowRead(f: Flow): Flow {
   const b = f.beat
-  if (b.kind === 'letter' || b.kind === 'last') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
+  if (b.kind === 'letter') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
+  if (b.kind === 'last') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' }, park: mendOpen(f.park) })
   if (b.kind === 'verdict') {
     const after: Beat = b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round < CUT_AFTER_ROUND ? { kind: 'letter' } : nightBehind(f.park) ? { kind: 'last' } : { kind: 'end' }
     return recorded(f, { kind: 'read' }, { beat: after })
@@ -212,7 +224,7 @@ export function flowReplay(run: FbRun): Flow {
   for (const step of run.steps) {
     if (step.kind === 'act') {
       const out = act(f.park, step.action)
-      f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step], ...(out.ok && nightAhead(out.park) ? { beat: { kind: 'end' } as const } : {}) }
+      f = { ...f, park: out.ok ? mendOpen(out.park) : f.park, steps: [...f.steps, step], ...(out.ok && nightAhead(out.park) ? { beat: { kind: 'end' } as const } : {}) }
     } else if (step.kind === 'read') f = flowRead(f)
     else if (step.kind === 'night') f = flowMorning(f, step.report) ?? { ...f, steps: [...f.steps, step] }
     else {
