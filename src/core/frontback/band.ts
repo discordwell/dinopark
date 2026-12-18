@@ -87,6 +87,16 @@ export interface BandPack {
   /** Held asleep all night by the band (only the park's own). */
   readonly held: boolean
   readonly pen: number | null
+  /** How far its nearest animal stands from the way beside it, metres (the band's draw; the night's rules read it). */
+  readonly nearM: number
+}
+
+/** A large animal out, other than the big one: it stands by its pen's front (05 rule 9). */
+export interface BandLarge {
+  readonly pen: number
+  readonly node: number
+  /** How far it stands from the front, metres (the band's draw). */
+  readonly nearM: number
 }
 
 export interface Band {
@@ -103,6 +113,7 @@ export interface Band {
   /** The raptors served: in play, the door's pair aside. */
   readonly served: number
   readonly packs: readonly BandPack[]
+  readonly larges: readonly BandLarge[]
   /** Rounds in the night, the rifle's included, and each station's rack. */
   readonly rounds: number
   readonly racks: ReadonlyMap<number, number>
@@ -231,16 +242,15 @@ export function bandOf(site: BandSite, seed: number): Band {
     ? site.pens.filter((p) => loose(p) && p.large).sort((a, b) => b.strength - a.strength || metres(a.front, start) - metres(b.front, start))[0] ?? null
     : head0
   const larges = site.pens.filter((p) => loose(p) && p.large && p !== bigOne)
-    .map((p) => ({ node: p.front, d: B.largeBesideM[0] + R() * (B.largeBesideM[1] - B.largeBesideM[0]) }))
+    .map((p) => ({ pen: p.id, node: p.front, nearM: B.largeBesideM[0] + R() * (B.largeBesideM[1] - B.largeBesideM[0]) }))
     .filter((l) => nodeSet.has(l.node))
 
-  type Pack = { node: number; size: number; kind: BandPack['kind']; held: boolean; pen: number | null; job?: number }
+  type Pack = { node: number; size: number; kind: BandPack['kind']; held: boolean; pen: number | null; nearM: number; job?: number }
   const packs: Pack[] = []
   const free = (n: number): boolean => nodeSet.has(n) && !refuges.has(n) && !jobNodes.has(n) && n !== start && n !== exit && n !== wayOut &&
     !larges.some((l) => l.node === n) && cheb(n, start) > 1
   const addPack = (node: number, size: number, kind: Pack['kind'], pen: number | null = null): void => {
-    R() // how far its nearest animal stands from the way: drawn here, read by the night's rules
-    packs.push({ node, size, kind, held: false, pen })
+    packs.push({ node, size, kind, held: false, pen, nearM: B.besideM[0] + R() * (B.besideM[1] - B.besideM[0]) })
   }
   const lit = (n: number): number => (site.lit.has(n) ? 1 : 0)
 
@@ -327,7 +337,7 @@ export function bandOf(site: BandSite, seed: number): Band {
 
   return {
     jobs, k: chosen.k, tourM: chosen.tour, tour: chosen.cells, own, middle, served: count,
-    packs: packs.map(({ node, size, kind, held, pen }) => ({ node, size, kind, held, pen })),
+    packs: packs.map(({ node, size, kind, held, pen, nearM }) => ({ node, size, kind, held, pen, nearM })), larges,
     rounds: total, racks, bigOne: bigOne?.id ?? null, gapS: gap, men: ROSTER - site.culled, posted,
   }
 }
