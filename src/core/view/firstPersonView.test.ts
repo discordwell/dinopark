@@ -305,6 +305,18 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
   })
 
+  // Found reading the view in round eight: the screen's event filter dropped doorBarred, so a barred
+  // door never pulsed its dead relays on the map (only its sound played); stationDead is R95(d)'s other refusal.
+  test('R95(d): a refused use press says what it waits for: the barred door its dead relays, a dead station its relay and its blinking lamp', () => {
+    const barred = breachView(withBreach({ relaysOn: act.breach.relaysOn.map(() => false) }), [{ kind: 'doorBarred' }])
+    expect(barred.refused?.waitingFor.length).toBeGreaterThan(0)
+    const r = level.relays[0]!
+    const station = level.stations[0]!.cell
+    const dead = breachView(act, [{ kind: 'stationDead', station, relay: r.id }])
+    expect(dead.refused).toEqual({ waitingFor: [{ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }], lamp: `lamp:station:${station}` })
+    expect(breachView(act, []).refused).toBeUndefined()
+  })
+
   test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {
     const member = memberId(0)
     const trail = [{ seq: 5, at: at(10, 10) }]

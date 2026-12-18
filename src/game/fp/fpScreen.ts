@@ -25,6 +25,7 @@ import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
 import { deckLamps, doorLamps } from '../scene/door.ts'
+import { createRefusalBlink } from '../scene/blink.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -143,6 +144,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const death = createDeathBeat()
   // R87: the lamps a relay feeds come on one after another away from you (wave.ts).
   const wave = createLampWave()
+  // R95(d): a dead station blinks its dead lamp when E is refused there (blink.ts).
+  const blink = createRefusalBlink()
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
@@ -153,7 +156,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   return {
     draw(live, frameSeconds) {
       time += frameSeconds
-      const dying = death.frame(wave(live, time), frameSeconds)
+      const dying = death.frame(blink(wave(live, time), time), frameSeconds)
       const view = dying.view
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()

@@ -437,12 +437,6 @@ export const MAN_ROUTE = {
 } as const
 
 /**
- * R95(c): a relay's lamps light along the man's way to the station it wakes first; a lamp within
- * `besideCells` site cells of that way counts as on it (firstPersonView.ts `withLeads`).
- */
-export const LAMP_LEAD = { besideCells: 0.75 } as const
-
-/**
  * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
  * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
  * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
@@ -494,6 +488,9 @@ export const DECK_LAMPS = {
  * `seconds` (the screen eases them).
  */
 export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35 } as const
+
+/** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
+export const BLINK = { seconds: 0.9, hz: 2.5 } as const
 
 /** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
 export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
