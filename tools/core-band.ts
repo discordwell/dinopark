@@ -321,7 +321,7 @@ if (mode === 'port') {
   type Row = { park: string; builder: string; seed: number; served: number; servedMin: number; own: number; want: number; tour: number; gapS: number
     skilled: { cost: number; lost: number; quiet: number; idle: number; men: number; min: number }; first: Row['skilled'] }
   // First nights lost are counted out of 100 (a file of 50 nights a park counts each twice).
-  const rows: Row[] = argv.slice(1).filter((a) => !a.startsWith('--')).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Row & { nights?: number }))
+  const rows: Row[] = argv.slice(1).filter((a) => a.endsWith('.jsonl')).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Row & { nights?: number }))
     .map((r) => { const k = 100 / (r.nights ?? Number(opt('--nights', '100'))); return { ...r, skilled: { ...r.skilled, lost: r.skilled.lost * k }, first: { ...r.first, lost: r.first.lost * k } } })
   const of = (b: string): Row[] => rows.filter((r) => r.builder === b).sort((x, y) => x.seed - y.seed)
   const [fol, opt_, car] = [of('follower'), of('optimiser'), of('careful')]
