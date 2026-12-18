@@ -51,3 +51,48 @@ Findings as met:
 
 - Sprawling, 2 min: use the thing the chevron and edge arrow point at; I knew it from the chevron. 5 min: walk to the next chevron, toward the H building's three red lights; I knew it from the chevron and the three dots. 10 min: get past the raptor pack to the chevron with no weapon; I knew it from the chevron only, and I had no idea where a rifle was.
 - Exposed, 2 min: switch on the "3" post by me; I knew it from the map mark and the chevron. 5 min: find a weapon before passing the three raptors; I knew it only from having none. 10 min: switch on relay 1; I knew it from the map zoom.
+
+## Read after the verdict: strangers E and F, and rulings R121 to R126
+
+I wrote everything above before reading these files. Afterwards I read the ten lines and five changes of `docs/play/breach-e/README.md` and `docs/play/breach-f/README.md` (build of 09:12Z), and R121 to R126 in `docs/design/03-rulings-from-the-owner.md` as they stand on main at e983fa16. That copy includes the 12:46Z addition to R126, which quotes my park-1 notes. Their builds were not mine, and their machines ran at 10 to 28 fps where mine ran at 1 to 8.
+
+### Stranger E's findings
+
+- **Not yet good:** met.
+- **Never short of anything; lives lost by the script at relay ambushes:** half met. I was never short of rounds, but I was short of a weapon: none in sprawling, 6.5 minutes without one in exposed. Guards died to the pack in both my parks. In exposed that happened at a relay hold, and in both it also happened on the road out of the start.
+- **Horror from the relay ambush: rising hiss, then raptors with lit eyes:** met. The hiss ladder was my only warning, and the lit-eyed trio was my best picture.
+- **Dread between ambushes with no threat in it:** met the opposite. My walks were where the pack killed me, twice while walking.
+- **Rifle late (16 and 12 min); a shot made things worse:** met. I had no rifle at all in sprawling and got it at 6.5 min in exposed. My shots drew hissing and never killed anything I saw.
+- **B 35% and 23%:** met the opposite. I had no B at all, because I was always lost or fleeing.
+- **L from an invisible wall the chevron pointed through:** partly met. My L came from a look-alike relay, a relay with one live face, and a chevron over open ground. The chevron once sat behind the start building's wall (`s-057.jpg`), but nothing invisible stopped me for long.
+- **Best: lit-eyed raptors round a relay; a T. rex taking a small dino at the door:** met both. Exposed's door chomp was my best frame.
+- **Worst: the same ambush whatever I do; a station that saved and gave nothing:** met both. In sprawling the stations were dead, and E did nothing.
+- **Their five changes:** I met the need for (1) see the pack and let shots decide, (2) the rifle before the first relay, and (4) say what killed me and which relays are done. (3), invisible blocks, I met only lightly. (5), fill the walks, I met as the opposite: my walks were full of the pack.
+- **Layout did not make the nights different:** met. My two parks were the same night twice.
+
+### Stranger F's findings
+
+- **Never in danger, nothing ever hit me:** met the opposite. I died six times. The cause is likely my 1-4 fps and 8-15 s reading gaps against a tell-to-kill of 1.3 s.
+- **Guards died off-screen while I held E:** met, at exposed's relay 1, with the hold broken by `member.hit`.
+- **Fear from sound; seen raptors stood like statues:** met. The trio in a row never moved while I watched.
+- **No rifle in sprawling because the station was dead; one shot at the dark; the rifle for nothing:** met exactly in sprawling. In exposed, 12 shots never killed anything I saw.
+- **L 20% and 35%:** met, at 34% and 31%. **B 10% and 6%:** met the opposite, at 0.
+- **Best: red-eyed raptor in red light while holding; three open-mouthed raptors under the relay mark; heavy unseen steps:** met the first two (`e-116.jpg`, `s-037.jpg`). I never heard heavy steps.
+- **Worst: HOLD E only from one side at a metre; five lamps lit and still not done:** met both, at exposed's relay 1 (`e-155.jpg`, `e-159.jpg`).
+- **Worst: hands up against fences and walls nothing names:** met, and I misread it. My hands rose against a kiosk wall and when hisses began, and I took both as fear.
+- **Their five changes:** I would order them almost the same. My (1) is their (1) and my (2) is their (3). Their (2), a line of words at each mark's first showing, would have saved me the red-diamond misreading. Their (4), fill the walks, is the one I met as the opposite.
+- **Sprawling as the same night spread wider; harder meaning more confusing:** met.
+
+### R121 to R126
+
+- **R121, ammunition counted out:** I never noticed it. I fired 12 shots and the tick bar barely moved. I heard `rack.empty` once on waking at the station and did not know what it meant. Each wake played `rifle.reload` and showed a full-looking bar, which read to me as a top-up.
+- **R122, the rifle on the way to the second errand:** not met in sprawling. After my first relay the chevron led down the pack's road, and every station there was dead. In exposed I misread it. At t~350 the chevron and the station's white icon stood together (`e-113.jpg`), and I took the icon for a separate thing beside the lead. I reached the rifle by running through, not by following.
+- **R123, a life spent in front of you, one at a time:** never noticed it. Guards died as portraits crossing out, with `member.hit`/`member.die` sounds: three in ~20 s in exposed, four in ~40 s in sprawling. I never saw one step in, and the view never turned to a guard. My gaps between frames (8-15 game s) could hide a 2-s moment, so I cannot rule it out. I did meet the hold letting go by itself at `member.hit`, but nothing told me the progress was kept.
+- **R124, core rules:** builder-side. Not met at night, as expected.
+- **R125 (not built), what jumps at you is seen jumping:** in its place, raptors stood still in view and the kill came from off-screen ~1.3 s after `animal.tell`. I never saw the striker. The warning hiss usually came from ahead or left. Once it came from behind while I held E.
+- **R126 (a), one lead:** mostly met. There was one white chevron plus edge arrows, and no command-center bracket. But red diamonds still hang over relays, a white bar-over-two-squares icon hangs near stations, and a red ring sits on the STAFF door. I read the diamonds as animal markers at first. I met the chevron over open ground and a kiosk, which the 12:46Z addition now rules out.
+- **R126 (b) (not built), a dead station points to its relay:** in its place, E at a dead station did nothing and `station.dead` played (`s-081.jpg`).
+- **R126 (c) (not built), nothing unseen blocks a walk:** in its place, my hands rose against a kiosk wall I could see (`s-040`, shot 040, not copied). Nothing invisible held me for long.
+- **R126 (d), the hold prompt from every side:** met the opposite on this build. Both exposed relays showed "HOLD E" only from the lever face. I checked the other faces many times, stepping in close (`e-099.jpg`, `e-155.jpg`).
+- **R126 (e) (not built), quiet stretches end with a seen animal:** in their place, my quiet stretches (~200 s each) ended by sound or by a distant silhouette. No animal crossed my walk in the light.
+- **R126 (f), your death seen as a member's is:** never noticed it. In each of six deaths, the first frame I caught after `player.die` was already the wake point or an empty red road (`s-026.jpg`). At my frame rate and reading gaps, a short hold could have passed unseen.
