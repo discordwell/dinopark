@@ -90,6 +90,7 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
       if (e.kind === 'reloaded' && e.lost !== undefined) menLost++
       if (e.kind === 'reloaded' && e.nightLost === true) nightsLost++
     }
+    if (next.state.act !== 'breach' && roundsLeft === null) roundsLeft = b.rounds
     if (next.state.act === 'breach') {
       const nb = next.state.breach
       if (mapAt === null && nb.opening === null) mapAt = tick
