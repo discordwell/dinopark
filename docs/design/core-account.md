@@ -142,7 +142,7 @@ next grant, 2 columns), the round table's grants, demands, days and parcels (tun
 5. A pen lacks the bowl (its back is beyond the lab's reach): the advisor names a yard, $6M with its lane; both pens are Kept, +96: 224.
 6. It names the diplodocus: facing west, $20.5M with path and lane, +196: 420.
 7. Then the gallimimus, $10.0M, +48: 468.
-8. Day 2: the siren on Series A's first day; the diplodocus is out, the lab's team walks 23 steps, stun, $5.9M.
+8. Day 2: the siren on Series A's first day; the gallimimus, just placed and beyond any keeper's reach, is out; the lab's team walks 23 steps, stun, $5.9M.
 9. Day 2 ends: 468 of 440, met.
 10. Series B opens with the hunters and guests' sight.
 
