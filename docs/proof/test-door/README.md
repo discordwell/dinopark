@@ -1,6 +1,6 @@
 # The test door, played from the built page
 
-Made by `node tools/test-door-proof.ts` after `pnpm build` (the built page under `vite preview`, headless Chromium at 960x540, the frame loop held so the night moves only by `window.__dino.step`). Real clicks on the links of /test/ and on the view, real keys (W, A, S, D, Shift, E, M, B) and mouse travel; in the opening the keys are the skilled scripted runner's wishes. 4.5 minutes.
+Made by `node tools/test-door-proof.ts` after `pnpm build` (the built page under `vite preview`, headless Chromium at 960x540, the frame loop held so the night moves only by `window.__dino.step`). Real clicks on the links of /test/ and on the view, real keys (W, A, S, D, Shift, E, M, B) and mouse travel; in the opening the keys are the skilled scripted runner's wishes. 4.1 minutes.
 
 ## The attack on the compact park, from the cut
 
