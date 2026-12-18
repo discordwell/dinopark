@@ -165,9 +165,9 @@ export const ASSETS = [
   { name: 'fx.stun', size: [2, 2, 2], pivot: 'centre', clips: ['fire'], what: 'Stun-round burst on the console map.' },
 
   // Markers drawn in the builder and on the console.
-  // Builder team 1–4 = caught, first aid, loss, early dispatch.
+  // Builder team 1–4 = caught, first aid, loss, early dispatch. 6–11 staff, 12–17 off duty.
   { name: 'marker.team', size: [3, 0.7, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
-  // Builder incident 1–4 = alarm, safe, tracks, transport.
+  // Builder incident 1–5 = alarm, safe, tracks, transport, cot.
   { name: 'marker.incident', size: [6, 0.8, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
   { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
 

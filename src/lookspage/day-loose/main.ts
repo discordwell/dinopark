@@ -14,8 +14,12 @@ function gallery() {
   const select = document.querySelector('select')!
   const old = document.querySelector<HTMLImageElement>('#old')!
   const revised = document.querySelector<HTMLImageElement>('#new')!
+  const path = '../../../docs/art/looks/brochure/day-loose/'
+  for (const pass of ['first', 'final']) {
+    document.querySelector<HTMLAnchorElement>('#' + pass)!.href = pictures[path + pass + '-quarters.jpg']!
+  }
   const modes = ['both', 'before', 'after']
-  let index = Math.max(0, views.indexOf(params.get('view') ?? ''))
+  let index = Math.max(0, views.indexOf(params.get('view') ?? 'velociraptor-40'))
   let mode = 'both'
   function compare(value: string) {
     mode = value
@@ -27,27 +31,61 @@ function gallery() {
     index = (i + views.length) % views.length
     select.selectedIndex = index
     const name = views[index]!
-    const paired = pairs.includes(name)
-    const path = '../../../docs/art/looks/brochure/day-loose/' + name
+    const reach = name === 'watched'
+    const paired = pairs.includes(name) || reach
+    const legacy = name === 'river-legacy'
+    document.getElementById('before')!.textContent = reach ? 'Outside' : 'Control'
+    document.getElementById('after')!.textContent = reach ? 'Inside' : 'Revision'
+    old.closest('figure')!.querySelector('figcaption')!.textContent = reach
+      ? 'Outside reach · at the station'
+      : legacy
+        ? 'Original lawn depth · ac17c7b'
+        : 'Console · 923827a'
+    revised.closest('figure')!.querySelector('figcaption')!.textContent = reach
+      ? 'Inside reach · three cells ahead'
+      : legacy
+        ? 'Current lawn depth · 923827a'
+        : 'Day response'
     for (const img of [old, revised]) {
       if (!paired && img === old) continue
       const suffix = img === old ? 'before' : 'after'
-      img.src = pictures[path + '-' + suffix + '.jpg']!
+      const file = reach && img === old ? 'unwatched-after' : name + '-' + suffix
+      img.src = pictures[path + file + '.jpg']!
       img.closest('a')!.href = img.src
-      img.alt = name + ' ' + suffix
+      img.alt = file.replaceAll('-', ' ')
     }
-    for (const m of ['before', 'both']) document.querySelector<HTMLButtonElement>('#'+m)!.disabled = !paired
+    for (const m of ['before', 'both']) document.querySelector<HTMLButtonElement>('#' + m)!.disabled = !paired
     document.querySelector<HTMLAnchorElement>('#live')!.href = '?print=' + name
     history.replaceState(null, '', '?view=' + name)
-    compare(paired ? mode : 'after')
+    compare(!paired ? 'after' : reach ? 'both' : mode)
   }
-  for (const v of views) select.add(new Option(v.replace(/-(\d+)/, ' · $1 m').replace(/^./, m=>m.toUpperCase()),v))
+  const titles: Record<string, string> = {
+    'river-legacy': 'River depth · 273 m',
+    'river-273': 'Response · 273 m',
+    gate: 'Through the gate',
+    bay: 'Through a broken bay',
+    scatter: 'Guests scatter',
+    leaving: 'Leaving the station',
+    crossing: 'Crossing the park',
+    arriving: 'Team arrives',
+    stun: 'Stun',
+    home: 'Back inside',
+    injured: 'Member off duty',
+    lethal: 'Lethal',
+    watched: 'Command reach',
+    unwatched: 'Outside reach',
+  }
+  for (const v of views)
+    select.add(
+      new Option(titles[v] ?? v.replace(/-(\d+)/, ' · $1 m').replace(/^./, (m) => m.toUpperCase()), v),
+    )
   select.onchange = () => show(select.selectedIndex)
-  modes.forEach(m => (document.getElementById(m)!.onclick = () => compare(m)))
+  modes.forEach((m) => (document.getElementById(m)!.onclick = () => compare(m)))
   document.getElementById('prev')!.onclick = () => show(index - 1)
   document.getElementById('next')!.onclick = () => show(index + 1)
-  addEventListener('keydown', e => {
-    if (e.key.toLowerCase() === 'b' && pairs.includes(views[index]!)) compare(mode === 'before' ? 'after' : 'before')
+  addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'b' && !document.querySelector<HTMLButtonElement>('#before')!.disabled)
+      compare(mode === 'before' ? 'after' : 'before')
     if (e.target === select) return
     if (e.key === 'ArrowLeft') show(index - 1)
     if (e.key === 'ArrowRight') show(index + 1)

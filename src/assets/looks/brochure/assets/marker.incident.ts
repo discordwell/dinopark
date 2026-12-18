@@ -1,4 +1,4 @@
-import { cordon, exitTrail, carry } from '../day-marks.ts'
+import { cordon, exitTrail, carry, stretcher } from '../day-marks.ts'
 import { define, mapFace, stamp, Cut, arc, ink, instance, paper, red, tile } from '../kit.ts'
 
 // A round callout with one blunt point. The tail leads back to the loose animal.
@@ -13,6 +13,7 @@ export default define('marker.incident', (press, variant) => {
     if (variant === 1 || variant === 2) return cordon(m, variant === 2)
     if (variant === 3) return exitTrail(m)
     if (variant === 4) return carry(m)
+    if (variant === 5) return stretcher(m)
   }
   stamp(m, bubble, ink, 1, 0.16, 0)
   stamp(m, bubble, paper, 0.944, 0.26, 0.16)

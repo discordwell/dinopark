@@ -330,16 +330,17 @@ function tyrant(press: Press) {
     display?.(warn)
     trunk.rotation.x = 0
     trunk.position.z = 0
-    trunk.position.y = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
+    const heave = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
+    trunk.position.y = heave
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
     head.rotation.order = 'XYZ'
+    head.rotation.z = 0
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
-    const heave = trunk.position.y
     if (clip === 'seize') {
       // The subject stays broadside. Hoist by the saddle, let go and
       // swivel just the head toward the witness before feeding.
@@ -401,13 +402,14 @@ function tyrant(press: Press) {
         tail.rotation.x = 0.2
       }
     }
+    const hipY = 3.26 + (clip === 'stunned' ? trunk.position.y : heave)
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
       const { forward, lift } = step(phase / tau + (s > 0 ? 0.34 : 0.84), 0.5)
       const foot = shadow && shadowStep(shadow, 2.58, s > 0 ? 0.5 : 0)
       const reach = foot?.reach ?? (walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44)
       const raise = foot?.lift ?? (walk ? lift : 0)
-      hip.position.set(s * 0.87, 3.26 + heave, 0)
+      hip.position.set(s * 0.87, hipY, 0)
       knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - 0.37 * raise, 0.14 * raise, 0.72, -0.78)
     })
   })

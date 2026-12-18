@@ -17,6 +17,9 @@ await driveBuild(1800, async (page, url) => {
     const path = join(out, name + (control ? '-before.jpg' : '-after.jpg'))
     const image = await page.screenshot({ path, type: 'jpeg', quality: 95 })
     if (image.length < 40000) throw Error('Empty ' + name)
-    console.log(name, await page.evaluate(() => window.looseCount))
+    const cost = await page.evaluate(() => window.looseCount)
+    console.log(name, cost)
+    if (name.startsWith('river') && !control && (cost.leaks || cost.probes !== 351))
+      throw Error('River samples: ' + cost.probes + ' tested, ' + cost.leaks + ' dry')
   }
 })

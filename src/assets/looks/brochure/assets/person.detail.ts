@@ -23,19 +23,22 @@ export default define('person.detail', (press, variant) => {
   const metal = '#282839',
     steel = '#697983'
   const dispatch = !press.night && variant >= 6 && variant < 12
-  const gun = new Cut(press)
-  gun.box(metal, 0, 0, 0.077, 0.078, 0.099, 0.31)
-  gun.box(steel, 0, 0.034, 0.058, 0.08, 0.023, 0.336)
-  if (!press.night) gun.box(metal, 0, 0.064, 0.04, 0.039, 0.029, 0.159)
-  gun.box(ink, 0, -0.015, -0.146, 0.073, 0.079, 0.173)
-  if (!press.night) gun.box(metal, 0, -0.015, -0.219, 0.082, 0.14, 0.054)
-  gun.box(metal, 0, 0.003, 0.314, 0.066, 0.074, 0.195)
-  gun.beam(metal, [0, -0.029, 0.096], [0, -0.201, 0.141], 0.067, 0.083)
-  gun.box(steel, 0, 0.003, 0.428, 0.041, 0.042, 0.148)
-  gun.box(metal, 0, 0.005, 0.486, 0.061, 0.06, 0.058)
-  if (!press.night) gun.box(metal, 0, 0.058, 0.378, 0.028, 0.063, 0.03)
-  gun.box(accent, 0, 0.003, 0.351, 0.069, 0.078, 0.022)
-  gun.shadowShape((m) => m.box(ink, 0, 0, 0.13, 0.09, 0.133, 0.75))
+  function rifle() {
+    const gun = new Cut(press)
+    gun.box(metal, 0, 0, 0.077, 0.078, 0.099, 0.31)
+    gun.box(steel, 0, 0.034, 0.058, 0.08, 0.023, 0.336)
+    if (!press.night) gun.box(metal, 0, 0.064, 0.04, 0.039, 0.029, 0.159)
+    gun.box(ink, 0, -0.015, -0.146, 0.073, 0.079, 0.173)
+    if (!press.night) gun.box(metal, 0, -0.015, -0.219, 0.082, 0.14, 0.054)
+    gun.box(metal, 0, 0.003, 0.314, 0.066, 0.074, 0.195)
+    gun.beam(metal, [0, -0.029, 0.096], [0, -0.201, 0.141], 0.067, 0.083)
+    gun.box(steel, 0, 0.003, 0.428, 0.041, 0.042, 0.148)
+    gun.box(metal, 0, 0.005, 0.486, 0.061, 0.06, 0.058)
+    if (!press.night) gun.box(metal, 0, 0.058, 0.378, 0.028, 0.063, 0.03)
+    gun.box(accent, 0, 0.003, 0.351, 0.069, 0.078, 0.022)
+    gun.shadowShape((m) => m.box(ink, 0, 0, 0.13, 0.09, 0.133, 0.75))
+    return gun.finish()
+  }
   return staff(press, {
     size: [width, height, 1],
     skin,
@@ -45,7 +48,7 @@ export default define('person.detail', (press, variant) => {
     trousers: ink,
     beard: v === 3 || v === 5,
     dispatch,
-    rifle: dispatch ? undefined : gun.finish(),
+    rifle: dispatch ? undefined : rifle(),
     hat(m) {
       if (v === 0) {
         m.post(hair, 0, 0.1, 0, 0.148, 0.092, 0.13)

@@ -227,6 +227,12 @@ export function staff(press: Press, kit: Staff) {
         0.16 * lean,
       0.043 * Math.sin(2 * a) + 0.18 * lean,
     )
+    const seated = kit.dispatch && waiting
+    if (seated) {
+      pelvis.position.y = .16
+      body.rotation.x = -.12
+      head.rotation.x = .13
+    }
     if (intercept) {
       body.rotation.z += 0.34 * Math.sin(stepIn * PI) + 0.56 * blow
       body.rotation.x -= 0.66 * blow
@@ -261,6 +267,11 @@ export function staff(press: Press, kit: Staff) {
       hip.rotation.x *= 1 - drop
       knot.rotation.x *= 1 - drop
       hip.rotation.z = s * (0.058 + lunge * 0.14 + 0.068 * drop)
+      if (seated) {
+        hip.rotation.x = -1.58
+        knot.rotation.x = .19
+        ankle.rotation.x = 1.29
+      }
       if (panic) {
         const flail = struggle * (0.5 + s * 0.5 * Math.sin(7 * a))
         hip.rotation.x -= flail * 1.29
@@ -303,6 +314,7 @@ export function staff(press: Press, kit: Staff) {
       upper.position.set(s * (keeper ? 0.19 : 0.211), 0.392, 0)
       if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.241 - aim * 0.074).applyMatrix4(rifle.matrix)
       else wrist.set(s * 0.211, 0.392 - Math.sqrt(0.576 ** 2 - (feet * 0.298) ** 2), -s * feet * 0.298 + 0.058)
+      if (seated) wrist.set(-s*.11,.27,.27)
       if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
       if (s > 0 && reach) wrist.lerp(target.set(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
       if (s < 0 && lean) wrist.lerp(target.set(-0.253, 0.438, 0.572), lean)
