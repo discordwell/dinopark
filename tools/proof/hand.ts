@@ -8,8 +8,9 @@
 //                                                         keydown keyup type wait shot reload close
 //   curl 'localhost:47811/?op=goto&u=?state=ops.json'    goto opens a URL relative to the first one
 //   curl 'localhost:47811/?op=heard'                     the sounds started since the last call, one a line
-//   curl 'localhost:47811/?op=turn&dx=200&dy=0'          moves the mouse by that much from where it is, so a
-//                                                         first-person look turns without ever coming back
+//   curl 'localhost:47811/?op=turn&dx=200&dy=0'          turns a first-person look by that much mouse travel,
+//                                                         as drags that stay on the page however long the turn
+//   curl 'localhost:47811/?op=clock'                     the game's clock in seconds and its act
 //   curl 'localhost:47811/?op=text'                      the words on screen
 //   curl 'localhost:47811/?op=fps'                       frames the page drew in the last two seconds, per second
 //   curl 'localhost:47811/?op=until&re=HOLD%20E&ms=20000' waits, keys held as they are, until words on
@@ -77,9 +78,9 @@ await page.goto(url)
 // A driver restarted on the same folder numbers its frames on from the last one.
 let shots = readdirSync(out).filter((name) => /^\d{3}/.test(name)).length
 
-// Where the mouse is: a turn is a move relative to it, unbounded by the window, since a look under
-// pointer lock reads only how far the mouse moved.
-let mouse = { x: 640, y: 400 }
+const CENTRE = { x: 640, y: 400 }
+// The longest drag that stays on the 1280x800 page from its middle.
+const TURN_DRAG_PX = 320
 
 async function run(op: string, q: URLSearchParams): Promise<string> {
   const n = (name: string) => Number(q.get(name) ?? 0)
@@ -89,13 +90,31 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
     case 'click': await m.click(n('x'), n('y'), { delay: 60 }); break
     case 'dbl': await m.dblclick(n('x'), n('y')); break
     case 'move':
-      mouse = { x: n('x'), y: n('y') }
-      await m.move(mouse.x, mouse.y, { steps: Math.max(1, n('steps')) })
+      await m.move(n('x'), n('y'), { steps: Math.max(1, n('steps')) })
       break
-    case 'turn':
-      mouse = { x: mouse.x + n('dx'), y: mouse.y + n('dy') }
-      await m.move(mouse.x, mouse.y, { steps: Math.max(4, Math.round(Math.hypot(n('dx'), n('dy')) / 25)) })
-      break
+    case 'turn': {
+      // A move that leaves the page is lost past its edge (+1100 px turned about 45 degrees on the
+      // fourth night), so a turn goes as drags from the page's middle that each stay on the page.
+      // A drag looks only while the pointer is free, so each starts by letting the pointer go.
+      const [dx, dy] = [n('dx'), n('dy')]
+      const drags = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / TURN_DRAG_PX))
+      for (let i = 0; i < drags; i++) {
+        await page.evaluate(() => document.exitPointerLock())
+        await m.move(CENTRE.x, CENTRE.y)
+        await m.down()
+        await m.move(CENTRE.x + dx / drags, CENTRE.y + dy / drags, { steps: Math.max(4, Math.round(Math.hypot(dx, dy) / drags / 25)) })
+        await m.up()
+      }
+      return `ok ${drags} drag${drags > 1 ? 's' : ''}`
+    }
+    case 'clock':
+      // The game's own clock and act, nothing else of its state: a stranger counts time, not positions.
+      return page.evaluate(() => {
+        const dino = (window as unknown as { __dino?: { state(): { time: number; game: { act: string } } } }).__dino
+        if (!dino) return 'no clock'
+        const { time, game } = dino.state()
+        return `${time.toFixed(1)} ${game.act}`
+      })
     case 'down': await m.down(); break
     case 'up': await m.up(); break
     case 'wheel': await m.wheel(n('dx'), n('dy')); break
