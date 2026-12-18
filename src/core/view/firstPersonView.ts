@@ -153,7 +153,8 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
       // art/doors: not the bay across the open gate, which hid it (the stranger's frame 08, a lone post with a hanging red arm).
       for (let i = 0; i < side; i++) {
         if (edge === gateEdge && Math.abs(from + (i + 0.5) * m - gateAlong) < gateWidth / 2) continue
-        out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))
+        // Reading the night: the broken bay carries its pen's number as the gate does (variants 101 to 199).
+        out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing, variant: PEN_GATE.nightVariant + penNumber(pen.id) }))
       }
       continue
     }

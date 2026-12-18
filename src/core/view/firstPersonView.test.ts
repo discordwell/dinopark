@@ -556,6 +556,8 @@ describe("the pen's number", () => {
       // art/doors: the night gate carries the same number on its posts.
       const gate = s.entities.find((e) => e.key === `pen:${pen.id}:gate`)
       if (gate) expect(gate.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
+      // Reading the night: a loose pen's broken bays carry the same number as its gate.
+      for (const bay of s.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:broken:`))) expect(bay.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
     }
   })
 })

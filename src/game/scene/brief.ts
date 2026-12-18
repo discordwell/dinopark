@@ -59,9 +59,9 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
           const r = NIGHT_LIGHTS.relayOn
           if (since < r.seconds) out.push({ what: 'relayOn', at: new T.Vector3(e.at.x, e.at.y + 2.5, e.at.z), power: r.power * (1 - since / r.seconds) ** 2 })
         }
-        // A dead relay's lantern lights its beacon's top, on with the upper lens of its mark; the lens is where the posed beacon carries it.
+        // A dead relay's lantern (and, reading the night, a held one's) lights its beacon's top, on with the upper lens of its mark; the lens is where the posed beacon carries it.
         const l = NIGHT_LIGHTS.relayLantern
-        if (e.asset === 'marker.relay' && e.clip === 'dead' && time % l.blinkSeconds < l.onShare * l.blinkSeconds) {
+        if (e.asset === 'marker.relay' && (e.clip === 'dead' || e.clip === 'hold') && time % l.blinkSeconds < l.onShare * l.blinkSeconds) {
           const [lens] = entityLights(e)
           const at = lens ? new T.Vector3(lens[0], lens[1], lens[2]) : null
           if (at && at.distanceTo(eye) < l.within) out.push({ what: 'relayLantern', at, power: l.power })
