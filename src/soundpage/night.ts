@@ -175,7 +175,8 @@ export function job(packs: number, letGoAt: number | null = null): Timeline {
 const jobRows: readonly NightSound[] = [
   { id: 'job:letGo', sound: 'held', tells: 'Let go: the pull kept, stopped', event: 'the scene: a hold that stops short (holding null, no jobPulled)', reach: 'at the lever', deserves: 4, metres: LEVER_METRES, make: () => job(0, NIGHT_PROOF.startSeconds + JOB.pullSeconds / 2) },
   ...[0, 1, 2, 3].map((packs): NightSound => ({
-    id: `job:${packs}`, sound: 'held', tells: packs === 0 ? 'Pulled home, and nothing heard the horn' : `Pulled home; ${packs === 1 ? 'one pack' : `${packs} packs`} called, each answering`,
+    // One sound told by its count (tools/sound/count.ts), so the job rows are not compared with each other or the horn.
+    id: `job:${packs}`, sound: 'job.horn', tells: packs === 0 ? 'Pulled home, and nothing heard the horn' : `Pulled home; ${packs === 1 ? 'one pack' : `${packs} packs`} called, each answering`,
     event: 'the scene: a 3 s hold; jobPulled; noise (relay) a blast', reach: `the horn calls packs within ${JOB.earshotMetres} m (JOB.earshotMetres)`, deserves: packs === 0 ? 3 : 2, metres: LEVER_METRES, make: () => job(packs),
   })),
 ]

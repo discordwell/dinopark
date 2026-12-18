@@ -229,9 +229,9 @@ export const VOICES = {
    * high (nothing of it under `highPassHz`) and steps down `duckDb` under the big one's call, so the
    * call is heard through it. Round six (`lastSocket`): it sounds from the shelter by its own `law`, whole
    * within `nearMetres` and falling as distance to the `power`, gently, so it is heard across the park and
-   * from the side home is.
+   * from the side home is; `level` set so that 60 m off it is no louder than your death (docs/proof/sound/jobs.md).
    */
-  siren: { level: 0.32, law: { nearMetres: 40, power: 0.5 }, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25, duck: { to: 0.25, downSeconds: 0.08, holdSeconds: 2.4, backSeconds: 1.2 } },
+  siren: { level: 0.14, law: { nearMetres: 40, power: 0.5 }, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25, duck: { to: 0.25, downSeconds: 0.08, holdSeconds: 2.4, backSeconds: 1.2 } },
   /**
    * 05 rules 10 and 1, round four: rounds taken from a rack, heard counted into the rifle: one brass
    * round pressed home a click and a ping (`hz`) each, `everySeconds` apart, as many as taken up to
