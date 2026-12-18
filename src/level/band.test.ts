@@ -20,7 +20,7 @@ describe('05 rule 12: the band in the night', () => {
         if (SPECIES[pen.species].breach.strength <= FENCES[pen.tier].ties) continue
         expect(level.animals.find((a) => a.pen === pen.id)?.state, `follower ${seed}: pen ${pen.id}`).not.toBe('held')
       }
-      const inPlay = level.packs.filter((p) => p.species !== 'compy' && p.at === undefined).reduce((n, p) => n + p.count, 0)
+      const inPlay = level.packs.filter((p) => p.species !== 'compy').reduce((n, p) => n + p.count, 0)
       expect(inPlay, `follower ${seed}`).toBe(band.served)
     }
   }, 120_000)

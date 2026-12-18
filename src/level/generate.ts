@@ -543,20 +543,39 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   // 05 rule 12: the park's own loose hunters at their back gates, a guard at each job but the first, one beside
   // every stretch of a likely walk; two to a pack at most. The park's packs the band keeps asleep all night are
   // not placed (they never wake), and the door's pair is rule 1's, placed below with the rifle at the door.
+  const cellsApart = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
+  // The band's draw of how far a pack's nearest animal stands from the way beside it (BandPack.nearM): from the
+  // middle of the nearest cell of the band's walk beside the pack's cell (else of the paving), toward the pack's
+  // cell, that far; at its cell's middle where the way is not beside it or something solid stands between.
+  const bandWalk = new Set<number>(band.tour)
+  const besideTheWay = (node: SiteCell, nearM: number): { cell: SiteCell; at: Vec2 | null } => {
+    const around = ALL_SITE_CELLS.filter((c) => c !== node && Math.max(Math.abs(cellX(c) - cellX(node)), Math.abs(cellY(c) - cellY(node))) === 1)
+    const centre = cellCentreWorld(node, m)
+    const way = [...around.filter((c) => bandWalk.has(c)), ...around.filter((c) => grid[c] === 'path')]
+      .sort((a, b) => Number(bandWalk.has(b)) - Number(bandWalk.has(a)) || cellsApart(a, node) - cellsApart(b, node) || a - b)[0]
+    if (way === undefined) return { cell: node, at: null }
+    const from = cellCentreWorld(way, m)
+    const d = Math.hypot(centre.x - from.x, centre.z - from.z)
+    const at = { x: from.x + ((centre.x - from.x) * nearM) / d, z: from.z + ((centre.z - from.z) * nearM) / d }
+    const cell = cellOfWorld(at, m)
+    const byDoor = cell !== null && Math.max(Math.abs(cellX(cell) - cellX(restart)), Math.abs(cellY(cell) - cellY(restart))) <= 1
+    if (cell === null || byDoor || grid[cell] === 'blocked' || !lineOfSight(colliders, from, at)) return { cell: node, at: null }
+    return { cell, at }
+  }
   for (const p of band.packs) {
     if (p.held || p.kind === 'door') continue
     const pen = p.pen === null ? undefined : ctx.pens.find((x) => x.id === p.pen)
     const species: PackSpecies = (pen && packSpecies(pen.species)) || 'velociraptor'
     const hungry = pen !== undefined && ctx.facts.get(pen.id)?.hungry === true
     const cause: Cause = pen === undefined ? { kind: 'feeding', site: 'lab', view: null } : (animals.find((a) => a.pen === pen.id)?.cause ?? { kind: 'fence', pen: pen.id })
-    packs.push({ id: packId(packs.length), cell: p.node as SiteCell, species, behaviour: 'feeding', strength: clampStrength(PACKS[species].strength + (hungry ? PEN_FACTS.hungryStrength : 0)), count: p.size, cause })
+    const { cell, at } = besideTheWay(p.node as SiteCell, p.nearM)
+    packs.push({ id: packId(packs.length), cell, ...(at === null ? {} : { at }), species, behaviour: 'feeding', strength: clampStrength(PACKS[species].strength + (hungry ? PEN_FACTS.hungryStrength : 0)), count: p.size, cause })
   }
   // R129 (5) (2026-12-18), held decision 8 off: nobody waits on the way to the first rifle. Until the player
   // holds a rifle no hunter pack feeds within its own warning distance of the lead's way from the door
   // through the lead job to the first rifle's station: each one there feeds at the nearest cell out of it,
   // the walk first, and out of earshot of every other hunter pack where it can be.
   const firstLines = firstRifle === null ? [] : wayLines(leadRelay === undefined ? [door, firstRifle] : [door, leadRelay.cell, firstRifle])
-  const cellsApart = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
   const hunterKinds: readonly PackSpecies[] = ['velociraptor', 'dilophosaurus']
   /** A pack's warning distance plus the way's slack; small ones never warn or come for noise (R72). */
   const keepOff = (species: PackSpecies): number => (hunterKinds.includes(species) ? Math.max(HUNTER_SIGHT.litMetres, TRUCE.noise.sprint.cells * m) + BAND.firstWaySlackMetres : 0)
@@ -566,7 +585,10 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const crowded = (c: SiteCell): number => Number(packs.some((q) => q !== p && q.species !== 'compy' && cellsApart(q.cell, c) <= BAND.earshotCells))
     const spot = ALL_SITE_CELLS.filter((c) => grid[c] !== 'blocked' && clear(c) && offFirstWay(c, p.species))
       .sort((a, b) => crowded(a) - crowded(b) || Number(grid[b] === 'path') - Number(grid[a] === 'path') || cellsApart(a, p.cell) - cellsApart(b, p.cell) || a - b)[0]
-    if (spot !== undefined) packs[i] = { ...p, cell: spot }
+    if (spot !== undefined) {
+      const { at: _was, ...rest } = p
+      packs[i] = { ...rest, cell: spot }
+    }
   })
 
   // R57: the lamps, each walk cell under the job nearest it (05 step 5: lit all night).

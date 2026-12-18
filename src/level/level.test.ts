@@ -200,13 +200,15 @@ describe("section 9's level", () => {
   test('05 rule 12: the band\'s raptors and rounds, the rifle at the door or at the first rifle\'s station', () => {
     for (const held of [HELD_05, ALL_05]) {
       const { level: l, band } = generateWithBand(thrill, risk, seedOf(941131843), held)
-      const raptors = l.packs.filter((p) => p.species !== 'compy' && p.at === undefined)
+      // The door's pair, with the rifle at the door, is the last pack the generator places.
+      const pair = held.rifleAtDoor ? l.packs.at(-1) : undefined
+      const raptors = l.packs.filter((p) => p.species !== 'compy' && p !== pair)
       expect(raptors.reduce((n, p) => n + p.count, 0)).toBe(band.served)
       expect(l.stations.reduce((n, x) => n + x.rounds, 0) + l.start.rounds).toBe(band.rounds)
       if (held.rifleAtDoor) {
         expect(l.firstRifle).toBeUndefined()
         expect(l.start.rounds).toBe(AMMO.doorRifle.rounds)
-        expect(l.packs.filter((p) => p.at !== undefined).map((p) => [p.species, p.count])).toEqual([['velociraptor', DOOR.pair.count]])
+        expect([pair?.species, pair?.count, pair?.at !== undefined]).toEqual(['velociraptor', DOOR.pair.count, true])
         continue
       }
       expect(l.firstRifle).toBeDefined()
@@ -395,8 +397,8 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
         // R89 over R30 (round seven): the compies spread along the route may feed nearer, never within
         // DOOR.feedingClearCells; they do not hunt (R72).
         const spread = (p: (typeof level.packs)[number]): boolean => p.species === 'compy' && p.cause.kind === 'feeding'
-        // 05 rule 1: but the door's pair, which feeds just past the door (its own test below).
-        const pair = (p: (typeof level.packs)[number]): boolean => p.at !== undefined
+        // (Held decision 8 off: no door's pair.)
+        const pair = (_p: (typeof level.packs)[number]): boolean => false
         for (const p of level.packs.filter((x) => !pair(x) && x.species === 'compy')) expect(cells(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBeGreaterThan(spread(p) ? DOOR.feedingClearCells : DOOR.clearCells)
         const cheb = (c: SiteCell): number => Math.max(Math.abs(cellX(c) - cellX(level.door)), Math.abs(cellY(c) - cellY(level.door)))
         for (const p of level.packs.filter((x) => !pair(x) && x.species !== 'compy')) expect(cheb(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBeGreaterThan(1)
@@ -409,10 +411,12 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
   test('05 rule 1: the door\'s pair feeds beside the walk just past the door, seen upright and not crouched', () => {
     each((name, park, risk) => {
       for (const s of seeds) {
-        // Held decision 8 off: no pair.
-        expect(generateBreachLevel(park, risk, s).packs.filter((p) => p.at !== undefined), name).toEqual([])
+        // Held decision 8 off: no pair, every raptor is the band's.
+        const off = generateWithBand(park, risk, s)
+        expect(off.level.packs.filter((p) => p.species !== 'compy').reduce((n, p) => n + p.count, 0), name).toBe(off.band.served)
         const level = generateBreachLevel(park, risk, s, ALL_05)
-        const pairs = level.packs.filter((p) => p.at !== undefined)
+        // The pair is the last pack the generator places.
+        const pairs = level.packs.slice(-1)
         expect(pairs.map((p) => [p.species, p.count]), name).toEqual([['velociraptor', DOOR.pair.count]])
         const at = pairs[0]?.at as { x: number; z: number }
         const walk = level.tour.cells.map((c) => cellCentre(level, c))
