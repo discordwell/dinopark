@@ -13,7 +13,7 @@
 //      builder's run stays saved at the cut while the night is played.
 //   3b. The morning after (round fourteen): the builder's run with the night's report in it and no night
 //      saved, as the page leaves them when the night ends: reload, Continue: the morning after, the
-//      same park as Node's morning, in its build.
+//      same park as Node's morning, where it stands (seed 1's follower is cut at the bell: the last card).
 //   4. A save from the old rules (a run in the old builder): refused in plain words and discarded,
 //      and a new run starts.
 //   5. Storage blocked: the game plays, says once that it cannot save, and asks before a reload.
@@ -28,6 +28,7 @@ import type { Seed } from '../src/contract/ids.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import { flowMorning, type FbRun } from '../src/core/view/fbFlow.ts'
 import { encodeFbRun } from '../src/game/app/fbSaving.ts'
+import { whereBuilt } from '../src/core/view/fbWords.ts'
 import { driveBuild } from './drive.ts'
 import { feedRun } from './fb-drive.ts'
 import { proofPlayer } from './proof/player.ts'
@@ -249,10 +250,11 @@ await driveBuild(3600, async (page, url) => {
   await page.goto(plain)
   const morningOffer = await firstScreen(page)
   log(`  first screen: ${JSON.stringify(morningOffer)}`)
-  check(/The morning after\./.test(morningOffer ?? ''), 'the first screen offers to continue the morning after')
+  // Seed 1's follower stakes nothing and is cut at the bell (04 8.4): its morning is the last card, after the bell.
+  check((morningOffer ?? '').includes(whereBuilt(theMorning)) && /(The morning after|After the bell)\./.test(morningOffer ?? ''), `the first screen offers to continue it: ${JSON.stringify(whereBuilt(theMorning))}`)
   await page.getByRole('button', { name: 'Continue' }).click()
   await builderReady(page)
-  check((await phase(page)) === 'build', 'the morning opens in its build')
+  check((await phase(page)) === theMorning.beat.kind, `it opens where the night left it: ${theMorning.beat.kind === 'last' ? 'the last card' : 'the build'}`)
   const morningPark = await builderPark(page)
   const nodeMorning = JSON.parse(JSON.stringify(theMorning.park, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)))
   check(jsonDiff(nodeMorning, morningPark) === null, `the morning is Node's morning (${jsonDiff(nodeMorning, morningPark) ?? 'no difference'}): ${theMorning.park.broken.length} pens broken, ${theMorning.park.fallen.map((f) => f.name).join(', ')} lost`)
