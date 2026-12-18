@@ -196,7 +196,8 @@ went back to a save N times" (`cardView.ts`) and the fates of the living are del
     walk is long enough. Raptors: the park's own loose hunters moved halfway to a middle set by the
     walk; a guard at each job but the first; one beside every stretch of a likely walk, spaced wider
     until the count fits; two to a pack at most; over the count, the park's packs farthest from the
-    walk sleep all night. Rounds follow the raptors, on racks away from the door, an armoury's
+    walk sleep all night, and then the walk's raptors farthest from it are not placed (section 9,
+    item 11). Rounds follow the raptors, on racks away from the door, an armoury's
     doubled. The cut supplies stations only to a park that built none.
 
 Contain stays as built (inventory part 17), with a shell for the flare. It is not simulated, and the
@@ -215,7 +216,7 @@ Series-A night never offers it.
 | Armoury | 3 shells, 1 carried | *guess* |
 | Detail | 6 less the cull: 4 on the reference parks | *built* |
 | Band: walk; jobs; middle; pull | 1,500 to 2,100 m (R99); 5 to 7; a raptor per 40 m; half | *guess* |
-| Band: pacing; packs; rounds | 30 s, widening to 45 s; 2; 1.1 a raptor, 14 at least | *sim*; *guess* |
+| Band: pacing; packs; rounds | 30 s, widening to 45 s; 2; 1.6 a raptor, 14 at least | *sim*; 1.6 *core* (section 9, item 12) |
 
 ## 8. How it is tuned and proved
 
@@ -301,7 +302,7 @@ Parts as numbered in `round-3/research/inventory.md` section 1.
    powers a station, scenes' wiring and the cells a job lit are deleted.
 7. **Stations alive and dark.** Reworked: every station lit. Dark stations, the power chain, station
    saves and R126 (b) deleted.
-8. **Racks.** Reworked: 1.1 rounds a raptor, the rifle holds 12, a rack gives once. The 1.5 times the
+8. **Racks.** Reworked: 1.6 rounds a raptor (1.1 until section 9 item 12), the rifle holds 12, a rack gives once. The 1.5 times the
    need, the rifle's 24 and R121's first load deleted.
 9. **Flares.** Deleted in step 7, with the headline's strike. Contain takes a shell.
 10. **The detail.** Reworked: rule 3. The 65 and 85 percent rolls deleted.

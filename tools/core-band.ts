@@ -277,7 +277,7 @@ if (mode === 'port') {
     const site = siteOf(cut)
     const G = S.load(fileOf(x.park, cut) as object)
     const rows = { served: [] as number[], own: [] as number[], want: [] as number[], tour: [] as number[], gapS: [] as number[], jobs: [] as number[], rounds: [] as number[] }
-    const fresh = () => ({ cost: [] as number[], lost: 0, dry: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[], causes: {} as Record<string, number> })
+    const fresh = () => ({ cost: [] as number[], lost: 0, dry: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[], left: [] as number[], causes: {} as Record<string, number> })
     const per = { skilled: fresh(), first: fresh() }
     for (let seed = 1; seed <= nights; seed++) {
       const b = bandOf(site, seed)
@@ -294,10 +294,11 @@ if (mode === 'port') {
         r.min.push(E.tries.reduce((t, y) => t + y.t, 0) / 60)
         for (const e of E.first.events) for (const [cause, text] of CAUSES) if (e.text?.includes(text)) r.causes[cause] = (r.causes[cause] ?? 0) + 1
         if (E.first.dry > 0) r.dry++
+        if (!E.last.lost) r.left.push(E.last.rounds)
       }
     }
     const mean = (xs: readonly number[]): number => Math.round((1000 * xs.reduce((a, b) => a + b, 0)) / Math.max(1, xs.length)) / 1000
-    const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, dry: r.dry, quiet: Math.round(median(r.quiet)), idle: mean(r.idle), men: median(r.men), min: Math.round(10 * median(r.min)) / 10, causes: r.causes })
+    const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, dry: r.dry, quiet: Math.round(median(r.quiet)), idle: mean(r.idle), men: median(r.men), min: Math.round(10 * median(r.min)) / 10, left: r.left.length ? median(r.left) : null, causes: r.causes })
     console.log(JSON.stringify({
       park: x.park, builder: x.builder, seed: x.seed, nights, served: median(rows.served), servedMin: Math.min(...rows.served), own: median(rows.own), want: median(rows.want),
       tour: median(rows.tour), gapS: median(rows.gapS), jobs: median(rows.jobs), rounds: median(rows.rounds), skilled: pl(per.skilled), first: pl(per.first),
