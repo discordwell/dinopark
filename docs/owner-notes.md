@@ -16,10 +16,19 @@ it when it is needed. Do not design for it or guess at it.
 
 ## The three challenges, 2026-12-17
 
-Sent after the art restart and the first-half fixes reached the site (it served
-`bda009f` at the time). A passage about build machines came first; it is not about
-the game and is not kept here. The bracketed lines mark where he pasted from his
-own notes.
+Sent at about 05:30Z on 2026-12-18 (the evening of the 17th where he is), after the
+art restart and the first-half fixes reached the site (it served `4ba0ceb` or a
+build shortly before it). A passage about build machines came first; it is not
+about the game and is not kept here. The bracketed lines mark where he pasted from
+his own notes.
+
+A few minutes later he added:
+
+> Essentially I did not get to try, at least for testing. I would like options to just Trigger the attack early and do the attack with some prebuilt park so we have a save park. If I want to test the first-person part then I don't have to build a park every fucking time.
+>
+> The problem is that it felt like it didn't have a clear sense of direction or objective or gameplay mechanics and it's not a city builder. It's just a bunch of shit. It does look better than the first version but it does just feel like a pile of stuff. For part one right now I did not get to test part two.
+
+The longer note, which came first:
 
 > As I see it there are three challenges here:
 > 1. We need the city builder to function as a full game in its own right. And not just function, it has to have Core city builder mechanics. I'm going to make a decision I might want to change later on, which is that the game should be playable quickly. This is actually something where I have some difficulty deciding because I think that there's a lot of advantage in having players really get emotionally invested in their dinoparks and then they get to see them in, shall we say, a whole new light? This is going to require more build capacity to add more customization options and I'm not sure if we should be doing this right now before we have the core gameplay loop. But if players want to name their dinosaurs, we should let them do that. If they want to paint their pen, even if they want to paint their dinosaurs, we can have genetics research for dinosaur coloring!
