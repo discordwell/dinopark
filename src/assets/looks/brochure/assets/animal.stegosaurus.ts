@@ -216,14 +216,15 @@ export default define('animal.stegosaurus', (press) => {
         return
       }
       const brace = clip === 'attack' ? Math.sin(hit * Math.PI) : 0
-      const display = !press.night && (clip === 'idle' || clip === 'walk')
+      // Return to the native stance at the end of each idle breath.
+      const display = press.night ? 0 : clip === 'idle' ? 0.5 - 0.5 * Math.cos(phase) : Number(clip === 'walk')
       stance.rotation.y = hit * 1.56
       trunk.rotation.y += 0.22 * brace
       trunk.rotation.x += 0.071 * eat + 0.074 * brace
       trunk.position.y -= 0.13 * brace
       neck.rotation.set(
         0.046 + 0.094 * wave - 0.39 * alert + 0.145 * eat + 0.078 * dazed - 0.17 * Number(run) - 0.23 * brace,
-        0.23 * wave * (1 - alert) - 0.32 * hit + (display ? .29 : 0),
+        0.23 * wave * (1 - alert) - 0.32 * hit + 0.29 * display,
         0,
       )
       head.rotation.set(
@@ -233,7 +234,7 @@ export default define('animal.stegosaurus', (press) => {
       )
       tail.rotation.set(
         0.044 * pulse + 0.19 * alert + 0.127 * hit + 0.17 * brace + 0.085 * Number(run),
-        0.285 * wave + 1.56 * hit * hit - 0.3 * brace + (display ? .38 : 0),
+        0.285 * wave + 1.56 * hit * hit - 0.3 * brace + 0.38 * display,
         0.12 * wave - 0.31 * hit,
       )
     },
