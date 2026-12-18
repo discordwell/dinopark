@@ -1,0 +1,22 @@
+export const views = {
+  park: 'Six pens • the crossing',
+  far: 'The whole island',
+  north: 'View north',
+  east: 'View east',
+  south: 'View south',
+  west: 'View west',
+  front: 'Viewing platform',
+  back: 'Feed gate',
+  lanes: 'Junctions and crossings',
+  error: 'A lane in plain sight',
+  yard: 'Loading dock',
+  turn: 'The other gate',
+  'night-lane': 'On the lane',
+  'night-cross': 'Off the walk',
+  'night-gate': 'At the shutter',
+  'night-open': 'Through the lifting gate',
+  'night-yard': 'The larder',
+  'night-dock': 'From the yard',
+  control: 'Control • old service roads',
+}
+export type View = keyof typeof views
