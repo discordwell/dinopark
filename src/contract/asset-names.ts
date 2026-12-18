@@ -50,6 +50,8 @@ export const ASSETS = [
   { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
   { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
   { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
+  // Day 0 adult, 1 calf. Add 81 for the distant plan.
+  { name: 'animal.mammoth', size: [2.4, 3.7, 6.4], pivot: 'base', clips: ['idle', 'walk', 'eat'], what: 'Woolly mammoth, 3.2 m at the shoulder. Builder only, on the staked ground after landing. The night is over and it never appears there.' },
   { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
   { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Velociraptor, the clever pack runner: two fodder packs that jump at you in the breach.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },

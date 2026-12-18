@@ -7,14 +7,16 @@ import { distant, distantResident } from './distant.ts'
 import { nightCoat } from './living.ts'
 import { lookStock } from './press.ts'
 
-/** No model or draw in the builder. Retain the catalogue pivot and clip contract. */
-export function nightOnly(press: Press, lengths: Record<string,number> = {}) {
+/** Retain the catalogue pivot and clip contract in the unused look. */
+export function invisiblePivot(press: Press, lengths: Record<string,number> = {}) {
   const point = new BufferGeometry()
   point.setAttribute('position',new Float32BufferAttribute([0,0,0],3))
   const root = new Mesh(point,press.stock)
   root.visible = false
   return instance(root,lengths)
 }
+
+export const nightOnly = invisiblePivot
 
 /** Keep the public dimensions in the contract and the ink supply at scene scope. */
 export function define(name: AssetName, build: (press: Press, variant: number) => AssetInstance, lights?: Fixtures): LitDef {
@@ -24,7 +26,7 @@ export function define(name: AssetName, build: (press: Press, variant: number) =
     make(variant = 0, look = 'builder') {
       const asset = build(lookStock(look), variant)
       if (look === 'builder' && variant === distantResident && name.startsWith('animal.')) return distant(asset)
-      if (look === 'breach') {
+      if (look === 'breach' && asset.root.visible) {
         if (name.startsWith('animal.')) nightCoat(asset.root, tile.pelt)
         if (name === 'person.detail' || name === 'person.keeper')
           nightCoat(asset.root, tile.uniform, name === 'person.detail' && variant >= 12 && variant < 18)
