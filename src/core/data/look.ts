@@ -852,11 +852,11 @@ export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.
 /**
  * Lane/actors round nine, step 4 (the coordinator: "the opening's men are crossed in the row with no body in the park"):
  * each man the cut takes outside the door (cuts.ts, the `outside` beat) lies by the big one's kill, `acrossMetres` across
- * the door's line from the mark on the side away from its lamp post and `backMetres` from it toward the door, the
- * next `spreadMetres` further across, from the moment the view turns to the kill for the rest of the night. The man the
- * claw takes in the room has none: it lifts him out through the tear.
+ * the door's line from the mark on the lamp post's side (the large one stands on the other, its body beyond the kill) and
+ * `backMetres` from it toward the door, the next `spreadMetres` nearer the door, from the moment the view turns to the
+ * kill for the rest of the night. The man the claw takes in the room has none: it lifts him out through the tear.
  */
-export const CUT_BODIES = { acrossMetres: 2.1, backMetres: 1.2, spreadMetres: 1.3 } as const
+export const CUT_BODIES = { acrossMetres: 1.6, backMetres: 1.5, spreadMetres: 1.2 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its

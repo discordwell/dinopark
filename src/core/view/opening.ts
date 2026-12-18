@@ -302,16 +302,16 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
 export function cutBodies(level: BreachLevel): EntityView[] {
   const out = forward(level.opening.outward)
   const mark = add(openingPoint(level, OPENING_PLAN.outside), scale(out, level.opening.pair.small === 'compy' ? BITE_STAGE.compyMarkMetres : BITE_STAGE.markMetres))
-  // Facing back in to the door from the mark, as the bite is staged: `f` toward the door, `r` across it, the side away from
-  // the lamp post (bitePost stands it at -r).
+  // Facing back in to the door from the mark, as the bite is staged: `f` toward the door, `r` across it. The kit stands the
+  // large one at +r from the mark, its head over the kill and its body beyond (stageBite), so the men lie at -r, the lamp
+  // post's side, nearer the door, the next one nearer still.
   const facing = facingToward(scale(out, -1))
   const f = { x: Math.sin(facing), z: Math.cos(facing) }
   const r = { x: Math.cos(facing), z: -Math.sin(facing) }
   return cutsOf(level)
     .filter((c) => c.beat === 'outside')
     .map((c, k) => {
-      const across = CUT_BODIES.acrossMetres + k * CUT_BODIES.spreadMetres
-      const p = add(add(mark, scale(r, across)), scale(f, CUT_BODIES.backMetres))
+      const p = add(add(mark, scale(r, -CUT_BODIES.acrossMetres)), scale(f, CUT_BODIES.backMetres + k * CUT_BODIES.spreadMetres))
       return entity(`cut:${c.member}`, 'person.detail', on(p), { facing, clip: 'death', clipTime: FALLEN.settleSeconds, variant: c.member })
     })
 }
