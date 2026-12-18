@@ -6,7 +6,8 @@
  *
  * What maps and what does not:
  * - pens keep their id, species and corner; wire, electric and moat are fence tiers 1, 2 and 3;
- * - each seen pen gets a viewing platform on its front, the cell where guests stand (04 3.1);
+ * - each seen pen gets a deck on its front, the cell where guests stand (04 3.1; R118 (3): the deck is
+ *   the spot's picture); the old platform's stairs stand across a path that runs along the pen's side;
  * - the guest path and the keeper lane become the ordered walk, a tour from the visitor center's
  *   door out along every branch and back (the order means nothing now; the night has no lane yet,
  *   so the lane is walked like the path, or a station across the river would be cut off);
@@ -16,7 +17,8 @@
  * - the yards are not carried, and the lane only as walk: gameplay's 07:50Z ask names the lane as one
  *   more kind of way and the yards as errand sites (`cutOf` gives them as data).
  * - a park with no control room or no shelter (any before the licence) gets each on the free open
- *   cell nearest the visitor center's door, unpaid, as the cut supplies what the night needs;
+ *   cell beside the walk nearest the visitor center's door, unpaid, as the cut supplies what the night needs;
+ * - a path or lane over water is written as dry ground (a bridge), which the old rules never had;
  * - cash is the one funding round; the detail is the roster.
  */
 import type { BuildAct, GameState } from '../../contract/game.ts'
@@ -152,7 +154,7 @@ export function parkStateOf(park: FbPark): ParkState {
   const views: ViewState[] = []
   for (const r of reading(park).pens) {
     if (!r.seen) continue
-    views.push({ id: viewId(nextId++), pen: penId(r.pen.id), kind: 'platform', cells: [cell(penEnds(r.pen).front)], dve: 0 })
+    views.push({ id: viewId(nextId++), pen: penId(r.pen.id), kind: 'deck', cells: [cell(penEnds(r.pen).front)], dve: 0 })
   }
   const spots = new Map<number, number>()
   for (const v of views) spots.set(v.cells[0]!, (spots.get(v.cells[0]!) ?? 0) + 1)
