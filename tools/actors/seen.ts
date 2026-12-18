@@ -23,7 +23,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView, LampView } from '../../src/contract/view.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
-import { EYES, FAR_SHAPES, HUNTER_EDGE, NIGHT_PRINT } from '../../src/core/data/look.ts'
+import { EYES, FAR_SHAPES, NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -175,12 +175,9 @@ const strikes: Strike[] = []
 const measureStrikes = args.includes('--strikes')
 
 /** How the striker `key` stood in the view of a state before its strike: drawable (seen, a far shape, or its eyes), or only in the frame's cone. */
-/** --no-edge: judge as the renderer before HUNTER_EDGE (round three's "before"). */
-const edgeOn = !args.includes('--no-edge')
-
 /**
  * How the striker `key` stood in the view of a state before its strike: its body drawable (seen, a far
- * shape against the band, or the hunter's pale edge shape), its eyes on the print, in the frame's cone at
+ * shape against the band), its eyes on the print, in the frame's cone at
  * all; and its body drawable had the eye been turned to face it (a stranger turning at the hiss).
  */
 function strikerIn(state: BreachAct, key: string): { body: boolean; eyes: boolean; cone: boolean; turned: boolean; trace: string } {
@@ -188,13 +185,10 @@ function strikerIn(state: BreachAct, key: string): { body: boolean; eyes: boolea
   const e = view.entities.find((x) => x.key === key)
   if (!e) return { body: false, eyes: false, cone: false, turned: false, trace: '-' }
   const lit = poolsOf(view)
-  const marked = view.glints.some((g) => g.key === key && g.kind === 'marked')
-  // HUNTER_EDGE outlines a dark one whose eyes are on you; a lit one is seen anyway.
-  const edge = (j: Judged) => edgeOn && marked && j.verdict === 'dark' && j.metres >= HUNTER_EDGE.fromMetres
   const bodyIn = (eye: Eye) => {
     const j = judge(eye, e, lit, new Set())
     const shape = j.verdict === 'far' && j.metres <= FAR_SHAPES.toMetres && (j.band ?? 0) >= SEEN_PIXELS
-    return { j, body: j.verdict === 'seen' || shape || edge(j) }
+    return { j, body: j.verdict === 'seen' || shape }
   }
   const eye = eyeOf(view)
   const { j, body } = bodyIn(eye)

@@ -4,12 +4,12 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Vector3, type Mesh, type MeshBasicMaterial } from 'three'
+import { Vector3 } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { HUNTER_EDGE, WITNESS } from '../../core/data/look.ts'
+import { WITNESS } from '../../core/data/look.ts'
 import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -173,33 +173,6 @@ describe('the night animals', () => {
     const after = stage(WITNESS.holdUntilSeconds)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
-  })
-
-  // Round three, step 2 (strangers C and D: "raptor packs were never seen alive before they hit"): the
-  // striker waited 8 to 12 m off in the dark, eyes only. The body under the eyes is outlined; its own colours stay.
-  it('outlines an animal whose eyes are on you at the edge of the light, keeping its own colours, and not close in or calm', () => {
-    const actors = createActors()
-    const hulls = (a: AssetInstance) => {
-      const out: boolean[] = []
-      a.root.traverse((o) => o.name === 'hunter-edge' && out.push(o.visible))
-      return out
-    }
-    const raptor = animal('actor:3', 'animal.velociraptor', 0, 10, Math.PI, 'attack')
-    actors.begin(view([{ key: 'actor:3', kind: 'marked' }]))
-    const a = place(actors, raptor)
-    const parts: Mesh[] = []
-    a.root.traverse((o) => (o as Mesh).isMesh && o.name !== 'hunter-edge' && parts.push(o as Mesh))
-    expect(hulls(a)).toHaveLength(parts.length)
-    expect(hulls(a).every(Boolean)).toBe(true)
-    for (const part of parts) expect(((part.material as MeshBasicMaterial).color?.getHex?.() ?? 0) === HUNTER_EDGE.colour).toBe(false)
-    // In the eye's own light, and calm: no outline.
-    a.root.position.set(0, 0, 4)
-    actors.placed({ ...raptor, at: { x: 0, y: 0, z: 4 } }, a)
-    expect(hulls(a).some(Boolean)).toBe(false)
-    a.root.position.set(0, 0, 10)
-    actors.begin(view([]))
-    actors.placed(raptor, a)
-    expect(hulls(a).some(Boolean)).toBe(false)
   })
 
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {

@@ -11,12 +11,12 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { BackSide, Mesh as ThreeMesh, MeshBasicMaterial, type Material, type Mesh } from 'three'
+import { MeshBasicMaterial, type Material, type Mesh } from 'three'
 import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { EYES, FAR_SHAPES, HUNTER_EDGE } from '../../core/data/look.ts'
+import { EYES, FAR_SHAPES } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -119,8 +119,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
       }
+      shapes.place(e, instance, eye)
       const kind = looking.get(e.key)
-      shapes.place(e, instance, eye, kind === 'marked' && e.clip !== 'death')
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
     pairs: () => (bare ? [] : pairs),
@@ -132,44 +132,24 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
  * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
  * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
- * no longer swallows it. Its own materials come back when it comes in. Round three (HUNTER_EDGE): nearer,
- * one `hunting` you is outlined by a pale hull behind each of its parts.
+ * no longer swallows it. Its own materials come back when it comes in.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, hunting?: boolean): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
-  // HUNTER_EDGE: each part's pale hull, drawn behind it and a little larger, so a lit body keeps its own colours and a dark one is outlined.
-  const hulls = new WeakMap<AssetInstance, Mesh[]>()
-  const rim = new MeshBasicMaterial({ color: HUNTER_EDGE.colour, side: BackSide })
-  const rims = (instance: AssetInstance, on: boolean): void => {
-    let made = hulls.get(instance)
-    if (!made && !on) return
-    if (!made) {
-      made = meshes(instance).map((mesh) => {
-        const hull = new ThreeMesh(mesh.geometry, rim)
-        hull.name = 'hunter-edge'
-        hull.scale.setScalar(HUNTER_EDGE.hull)
-        mesh.add(hull)
-        return hull
-      })
-      hulls.set(instance, made)
-    }
-    for (const hull of made) hull.visible = on
-  }
   const meshes = (instance: AssetInstance): Mesh[] => {
     const out: Mesh[] = []
-    instance.root.traverse((o) => (o as Mesh).isMesh && o.name !== 'hunter-edge' && out.push(o as Mesh))
+    instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
     return out
   }
   return {
-    place(e, instance, eye, hunting = false) {
+    place(e, instance, eye) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
       // stands out of the band, and the more so crossing a lit pool.
       const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
-      rims(instance, !far && hunting && metres >= HUNTER_EDGE.fromMetres)
       if (!far) {
         for (const mesh of meshes(instance)) {
           const was = own.get(mesh)
