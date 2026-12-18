@@ -55,13 +55,16 @@ await driveBuild(3600, async (page, url) => {
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
   // The map down: the walk is looked at, not the paper.
-  const down = game.breach.map ? { ...game.breach, map: { ...game.breach.map, raisedSeconds: 0, circle: null } } : game.breach
+  // Round nine: and not knocked into the frame by a warning (R81), which hung it in the top three quarters counted here.
+  const { knocked: _, ...held } = game.breach.map ?? { raisedSeconds: 0, circle: null, notes: [] }
+  const down = game.breach.map ? { ...game.breach, map: { ...held, raisedSeconds: 0, circle: null } } : game.breach
   await writeFile(join(served, 'route.json'), JSON.stringify({ ...game, breach: down }))
   const size = flag('--size')?.split('x').map(Number)
   if (size) await page.setViewportSize({ width: size[0]!, height: size[1]! })
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/route.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   let empty = 0
+  let dark = 0
   for (const [i, eye] of eyes.entries()) {
     // Lit pixels that are not the night's red, above the hands, read back from the frame as drawn.
     const lit = await page.evaluate((e) => {
@@ -95,8 +98,11 @@ await driveBuild(3600, async (page, url) => {
     const name = `${String(i).padStart(3, '0')}-leg${eye.leg}.png`
     await page.screenshot({ path: join(out, name) })
     const blank = lit.lit < 40 && lit.shape < 2000
+    // Round nine: mist's banded edge alone passes the shape count, so a frame with nothing lit the size of a lamp counts dark too.
+    const unlit = lit.lit < 200
     if (blank) empty++
-    console.log(`${name}  ${eye.x.toFixed(0)},${eye.z.toFixed(0)}  yaw ${((eye.yaw * 180) / Math.PI).toFixed(0)}  lit ${lit.lit.toFixed(0)}  shape ${lit.shape.toFixed(0)}${blank ? '  EMPTY?' : ''}`)
+    if (unlit) dark++
+    console.log(`${name}  ${eye.x.toFixed(0)},${eye.z.toFixed(0)}  yaw ${((eye.yaw * 180) / Math.PI).toFixed(0)}  lit ${lit.lit.toFixed(0)}  shape ${lit.shape.toFixed(0)}${blank ? '  EMPTY?' : unlit ? '  DARK' : ''}`)
   }
-  console.log(`${eyes.length} frames, ${empty} with under 40 lit pixels and under 2000 shape pixels that are not red (nothing but ground and red dashes)`)
+  console.log(`${eyes.length} frames, ${empty} with under 40 lit pixels and under 2000 shape pixels that are not red (nothing but ground and red dashes), ${dark} with under 200 lit pixels`)
 })
