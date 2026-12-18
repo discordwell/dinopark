@@ -8,6 +8,8 @@ import { act, type Action } from './actions.ts'
 import { runDay, type DayReport } from './day.ts'
 import { reading } from './hand.ts'
 import { TURNS, W, newFbPark, xOf, type FbPark } from './park.ts'
+import { nightAhead, pickUpCuts } from './iceAge.ts'
+import { morningAfter, type NightReport } from './morning.ts'
 import { PLAYER, PLAYERS, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
 
 /** Clicks one build phase may take before the day is opened anyway. */
@@ -42,6 +44,8 @@ export interface GameLog {
   readonly clicks: readonly Action['type'][]
   /** Clicks the rules refused; a scripted player that clicks blind is a bug in the player. */
   readonly refused: number
+  /** The park as it stood at the cut (04 8.3: the staked part included), or null when the game ended before it. */
+  readonly cut: FbPark | null
 }
 
 export interface PlayOptions {
@@ -53,6 +57,11 @@ export interface PlayOptions {
    * the map seed, the player and the click, so a game with slips is as repeatable as one without.
    */
   readonly slipShare?: number
+  /**
+   * What the night did, asked at the cut (04 8): the game goes on from the morning after to the bell.
+   * Without it the game stops at the cut and the log's park is the park then, the night ahead.
+   */
+  readonly night?: (park: FbPark) => NightReport
 }
 
 /** One game; the scripted players never slip unless `options.slipShare` says so. */
@@ -62,7 +71,7 @@ export function playGame(
   onClick?: (park: FbPark, action: Action, after: FbPark) => void,
   options: PlayOptions = {},
 ): GameLog {
-  const { stopAtRound, slipShare = 0 } = options
+  const { stopAtRound, slipShare = 0, night } = options
   const roll = seeded(seed * 7919 + PLAYERS.indexOf(player) * 104729 + 1)
   let park = newFbPark(seed)
   const memo = newMemo()
@@ -70,20 +79,38 @@ export function playGame(
   const days: DayReport[] = []
   const clicks: Action['type'][] = []
   let refused = 0
+  let cut: FbPark | null = null
   const decide = PLAYER[player]
+  /** The morning after, when the night is told; false when the game stops at the cut. */
+  const morning = (): boolean => {
+    if (!nightAhead(park)) return true
+    cut ??= park
+    if (!night) return false
+    park = morningAfter(park, night(park))
+    return true
+  }
   for (let guard = 0; !park.over && guard < 80; guard++) {
     if (stopAtRound !== undefined && park.round >= stopAtRound) break
     let n = 0
     for (; n < MAX_CLICKS_PER_PHASE; n++) {
       const chosen = decide(park, memo)
       if (!chosen) break
+      // 04 8.4: a part picked up on the project round's last day, with nothing staked, is the cut.
+      if (PLACING.has(chosen.type) && pickUpCuts(park)) {
+        park = (act(park, { type: 'pickUp' }) as { park: FbPark }).park
+        clicks.push('pickUp')
+        if (!morning()) break
+        continue
+      }
       const action = slipShare > 0 && roll() < slipShare ? slipOf(park, chosen, roll) : chosen
       const out = act(park, action)
       if (!out.ok) { refused++; break }
       onClick?.(park, action, out.park)
       clicks.push(action.type)
       park = out.park
+      if (nightAhead(park) && !morning()) break
     }
+    if (nightAhead(park)) break
     const r = reading(park)
     const unmet = r.counted < ROUNDS[park.round]!.guests
     const idle = unmet && n === 0
@@ -95,10 +122,15 @@ export function playGame(
     days.push(ran.report)
     park = ran.park
   }
-  return { seed, player, park, phases, days, clicks, refused }
+  // A cut at the bell: the morning only records the night.
+  morning()
+  return { seed, player, park, phases, days, clicks, refused, cut }
 }
 
-/** The park when round `round` opens, before its first click (0 is Seed; 6 or more, the park at the end). */
+/** The clicks that lift a part into the hand. */
+const PLACING: ReadonlySet<Action['type']> = new Set(['pen', 'building', 'move', 'stake'])
+
+/** The park when round `round` opens, before its first click (0 is Seed; 6 or more, the park at the cut, its night ahead). */
 export const parkAtRound = (seed: number, player: PlayerName, round: number): FbPark => playGame(seed, player, undefined, { stopAtRound: round }).park
 
 /** A small seeded generator (mulberry32): the same seed gives the same slips on every machine. */

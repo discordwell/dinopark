@@ -16,7 +16,7 @@ import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGra
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { BODY_ROOM, EYES, FAR_SHAPES, NOTICE, WATCH } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FAR_SHAPES, LIFE, MANTLE, NOTICE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -55,17 +55,21 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let posted = false
   let intercept: FirstPersonView['intercept']
   const animals = new Map<string, AssetInstance>()
+  /** Where the fallen members lie, this frame's and last frame's (the entity layer may place him after his animal). */
+  let men: Vec3[] = []
+  let menBefore: Vec3[] = []
   /** Each corpse's gap from you when it fell on you (Infinity: it was not falling on you), kept for the night. */
   const fallen = new Map<string, number>()
   const charted = new WeakSet<AssetInstance>()
   let dome: AssetInstance | null = null
   let claw: { instance: AssetInstance; sweep: number } | null = null
-  // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are; play never sets it.
-  let bare: 'eyes' | 'animals' | undefined
+  // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are,
+  // or (tools/actors/edge.ts) with every animal flat magenta, to find its whole outline; play never sets it.
+  let bare: 'eyes' | 'animals' | 'mask' | undefined
   return {
     begin(view, seconds) {
       now = seconds
-      bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
+      bare = (globalThis as { __fpBare?: 'eyes' | 'animals' | 'mask' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
@@ -75,6 +79,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       posted = false
       intercept = view.intercept
       animals.clear()
+      menBefore = men
+      men = []
       dome = null
       claw = null
     },
@@ -101,6 +107,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
       // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
+      if (e.asset === 'person.detail' && e.clip === 'death') men.push(e.at)
       if (intercept && e.key === intercept.member && e.clip === 'death') {
         const by = intercept.by === null ? undefined : animals.get(intercept.by)
         stageHit(instance, e.at, e.facing, fallShare(intercept.seconds) * instance.clipLength('death'), by?.clips.includes('leap') ? by : undefined)
@@ -108,11 +115,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals') return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
+      // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
+      instance.root.userData.lifeSeed ??= seedOf(e.key)
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
       const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
       turns.place(e, instance, you, now)
+      mantleOver(e, instance, [...men, ...menBefore])
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -127,6 +137,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       watchYou(e, instance, you)
       shapes.place(e, instance, eye)
+      // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
+      if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
@@ -136,6 +148,29 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+
+/** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
+const seedOf = (key: string): number => {
+  let h = 2166136261
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
+  // Mixed, so keys a character apart (actor:12, actor:13) land far apart.
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  h ^= h >>> 16
+  return ((h >>> 0) / 4294967296) * LIFE.seedSeconds
+}
+
+/**
+ * Round four, step 3 (MANTLE): a fodder animal eating beside a fallen member is the one R123 keeps busy on him;
+ * it is posed again mantling over him (runners.ts reads `mantle` on its root), and one that has left him is not.
+ */
+export function mantleOver(e: EntityView, instance: AssetInstance, men: readonly Vec3[]): void {
+  if (!PACK.has(e.asset)) return
+  const over = e.clip === 'eat' && men.some((m) => Math.hypot(m.x - e.at.x, m.z - e.at.z) <= MANTLE.metres)
+  if (over === (instance.root.userData.mantle === true)) return
+  instance.root.userData.mantle = over
+  if (e.clip) instance.setPose(e.clip, e.clipTime)
+}
 
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
 const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
@@ -274,6 +309,8 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     },
   }
 }
+
+const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
 
 /** Flat ground a drag may cross; water is blocked ground and stops it. */
 const CROSSABLE = (asset: string): boolean => asset.startsWith('ground.') && asset !== 'ground.water'

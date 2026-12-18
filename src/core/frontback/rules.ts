@@ -32,6 +32,8 @@ export interface PenReading {
   readonly nth: number
   readonly guests: number
   readonly lack: Lack
+  /** Broken in the night (04 8.5): no stars until it mends, at the end of a day it is seen and kept. */
+  readonly broken: boolean
 }
 
 export interface ParkReading {
@@ -171,10 +173,11 @@ export function readPark(park: FbPark): ParkReading {
     const kept = seen && ks >= 0 && ks <= FB_SPECIES[pen.species].reach
     const spoiledBy = works ? spoilersOf(works, front) : []
     const unspoilt = kept && works !== null && spoiledBy.length === 0
-    const stars = (!seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
-    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars }
+    const broken = park.broken.includes(pen.id)
+    const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
+    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken }
   })
-  const scenes = park.round >= STAR_ROUND.scenes ? scenesOf(park.pens, base.map((b) => b.seen)) : park.pens.map(() => [] as Tag[])
+  const scenes = park.round >= STAR_ROUND.scenes ? scenesOf(park.pens, base.map((b) => b.seen && !b.broken)) : park.pens.map(() => [] as Tag[])
   const count = new Map<SpeciesId, number>()
   let guests = 0
   const pens = base.map((b, i): PenReading => {

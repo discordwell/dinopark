@@ -4,7 +4,7 @@
  * known before the click because the hand runs the same function on a copy.
  */
 import { LAY } from '../data/frontBack.ts'
-import { H, KIND, N, W, doorOf, inParcel, isLane, isPath, penEnds, xOf, yOf, type Draft, type FbPark } from './park.ts'
+import { H, KIND, N, W, doorOf, inParcel, isLane, isPath, isSolid, penEnds, xOf, yOf, type Draft, type FbPark, type ParcelOf } from './park.ts'
 
 export type Mode = 'path' | 'lane'
 
@@ -19,11 +19,11 @@ const heapD = new Float64Array(N * 4)
 const heapI = new Int32Array(N * 4)
 
 /** What entering a cell costs a route of `mode`, Infinity where it cannot go. */
-export function enterCost(park: Pick<FbPark, 'kind' | 'terrain' | 'round' | 'bridged'>, mode: Mode, c: number): number {
+export function enterCost(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, c: number): number {
   if (!inParcel(park, c)) return Infinity
   const t = park.terrain[c], k = park.kind[c]!
   if (t === 'ridge') return Infinity
-  if (k === KIND.pen || k === KIND.building) return Infinity
+  if (isSolid(k)) return Infinity
   const own = mode === 'path' ? isPath(k) : isLane(k)
   if (own) return 0
   if (k !== KIND.free) return LAY.underpass
@@ -32,7 +32,7 @@ export function enterCost(park: Pick<FbPark, 'kind' | 'terrain' | 'round' | 'bri
 }
 
 /** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). */
-export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'round' | 'bridged'>, mode: Mode): Field {
+export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Field {
   const dist = new Float64Array(N).fill(Infinity)
   const prev = new Int32Array(N).fill(-1)
   let n = 0
@@ -80,7 +80,7 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'round' | 'bridg
 }
 
 /** The new cells a route to `target` would lay, target first, and their price; null when none can reach it. */
-export function routeTo(park: Pick<FbPark, 'kind' | 'terrain' | 'round' | 'bridged'>, mode: Mode, field: Field, target: number): { cells: number[]; priceM: number } | null {
+export function routeTo(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode, field: Field, target: number): { cells: number[]; priceM: number } | null {
   if (target < 0 || field.dist[target] === Infinity) return null
   const own = mode === 'path' ? isPath : isLane
   const cells: number[] = []

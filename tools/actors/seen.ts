@@ -248,7 +248,20 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
           last.crouch = { seconds: crouch.length * every, seen: verdicts.filter((v) => v === 'seen').length * every, hands: verdicts.filter((v) => v === 'hands').length * every, eyes: eyed * every }
           last.leap = { draws: Math.round(leap.length * every * 8), inFrame: Math.round(leapIn * every * 8) }
           console.log(`    crouch ${last.crouch.seconds.toFixed(1)} s: clear in the frame ${last.crouch.seen.toFixed(1)} s, under the hands ${last.crouch.hands.toFixed(1)} s, eyes on you ${last.crouch.eyes.toFixed(1)} s; leap ${last.leap.draws} draws at 8 fps, ${last.leap.inFrame} in the frame`)
-          if (strikeStates) writeFileSync(`${strikeStates}/strike-${name}-${profile}-${b.tick}.json`, JSON.stringify(ring[Math.max(0, ring.length - Math.round((2.5 * TICK_HZ) / STRIKE_SAMPLE_TICKS))]))
+          if (strikeStates) {
+            writeFileSync(`${strikeStates}/strike-${name}-${profile}-${b.tick}.json`, JSON.stringify(ring[Math.max(0, ring.length - Math.round((2.5 * TICK_HZ) / STRIKE_SAMPLE_TICKS))]))
+            // R125's leap as gameplay is making it come: the same moment, half a second before its last crouch, with
+            // the player turned to face the striker, to photograph the crouch and the leap in the frame.
+            let first = own.length
+            while (first > 0 && (modes[first - 1] === 'crouch' || modes[first - 1] === 'leap')) first--
+            const before = own[Math.max(0, first - Math.round((0.5 * TICK_HZ) / STRIKE_SAMPLE_TICKS))]
+            const a = before?.breach.actors[h.by as number]
+            if (before && a && first < own.length) {
+              const p = before.breach.player.at
+              const yaw = Math.atan2(-(a.at.x - p.x), -(a.at.z - p.z))
+              writeFileSync(`${strikeStates}/faced-${name}-${profile}-${b.tick}.json`, JSON.stringify({ ...before, breach: { ...before.breach, player: { ...before.breach.player, yaw, pitch: 0 } } }))
+            }
+          }
         }
         // Where it stood 8, 6, 4, 3, 2, 1 and 0.5 s before.
         const at = (sec: number) => looks[looks.length - Math.round((sec * TICK_HZ) / STRIKE_SAMPLE_TICKS)]?.trace ?? '-'

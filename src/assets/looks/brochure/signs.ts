@@ -21,14 +21,19 @@ export function signName(text: string) {
       .replace(/[^ A-Z0-9'.?-]/gu, '?') || 'PIP'
   return name.length > 8 ? name.slice(0, 7) + '…' : name
 }
-export function gateSign(animal: Resident, name: string, stars: Stars) {
+/**
+ * The board's variant. `pennant` false draws the board with its stars and no need pennant: a pen whose
+ * round asks nothing more of it (the builder lane, round thirteen: in Seed a seen pen lacks nothing, and
+ * the bowl it hung was read as "unfed"). The pennant, when drawn, is the one the stars name.
+ */
+export function gateSign(animal: Resident, name: string, stars: Stars, pennant = true) {
   let type = 0
   for (const c of signName(name)) type = type * sorts.length + sorts.indexOf(c)
-  return type * 32 + residentOrder.indexOf(animal) * 4 + stars
+  return type * 64 + (pennant ? 0 : 32) + residentOrder.indexOf(animal) * 4 + stars
 }
 export function readGate(variant: number) {
   const v = Math.abs(variant)
-  let type = Math.floor(v / 32),
+  let type = Math.floor(v / 64),
     name = ''
   while (type && name.length < 8) {
     name = sorts[type % sorts.length] + name
@@ -38,6 +43,7 @@ export function readGate(variant: number) {
     name: name.trim() || 'PIP',
     animal: residentOrder[Math.floor((v % 32) / 4)]!,
     stars: (v % 4) as Stars,
+    pennant: v % 64 < 32,
   }
 }
 
@@ -102,9 +108,9 @@ function pennant(m: Cut, stars: number) {
 }
 
 export function namedBoard(press: Press, variant: number) {
-  const { name, animal, stars } = readGate(variant)
+  const { name, animal, stars, pennant: flag } = readGate(variant)
   const m = new Cut(press)
-  const shift = !m.night && stars < 3 ? -1.2 : 0
+  const shift = !m.night && stars < 3 && flag ? -1.2 : 0
   m.surface = m.night ? tile.leaflet : tile.lit
   if (!m.night)
     for (const side of [-1, 1]) {
@@ -137,7 +143,7 @@ export function namedBoard(press: Press, variant: number) {
       }
     }
     profile(m, animal, -2.39, 1.68, 0.26, 0.092, 0.106)
-    if (!m.night && stars < 3) m.at([1.15, 0, 0], 0, () => pennant(m, stars))
+    if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, stars))
   }
   m.at([shift, 0, 0], 0, print)
   if (m.night) m.at([0, 0, 0], PI, print)
@@ -147,7 +153,7 @@ export function namedBoard(press: Press, variant: number) {
   // restores the resting cut, even on a released or skipped award.
   const clips = { idle: 1, earn: 0.58 }
   if (m.night || !stars) {
-    if (!m.night) planPrint(board, 5.55, supports)
+    if (!m.night) planPrint(board, flag ? 5.55 : 4.2, supports)
     return instance(board, clips)
   }
   const pop = new Cut(press)
@@ -163,7 +169,7 @@ export function namedBoard(press: Press, variant: number) {
   const flash = pop.finish(false)
   flash.visible = false
   board.add(flash)
-  planPrint(board, stars < 3 ? 5.55 : 4.2, supports)
+  planPrint(board, stars < 3 && flag ? 5.55 : 4.2, supports)
   const p = flash.geometry.getAttribute('position')
   const rest = p.array.slice()
   return instance(board, clips, (clip, t) => {

@@ -49,12 +49,14 @@ it('keeps every resident, letter, space, final star and overflow mark through a 
         '????????',
         'Dandelion',
       ]) {
-        const v = gateSign(animal, name, stars)
-        expect(Number.isSafeInteger(v)).toBe(true)
-        expect(readGate(v)).toEqual({ animal, name: signName(name), stars })
-        ids.add(v)
+        for (const pennant of [true, false]) {
+          const v = gateSign(animal, name, stars, pennant)
+          expect(Number.isSafeInteger(v)).toBe(true)
+          expect(readGate(v)).toEqual({ animal, name: signName(name), stars, pennant })
+          ids.add(v)
+        }
       }
-  expect(ids.size).toBe(8 * 4 * 8)
+  expect(ids.size).toBe(8 * 4 * 8 * 2)
 })
 
 it('adds just one star flourish and seeks it from either end', () => {

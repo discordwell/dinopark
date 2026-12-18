@@ -6,7 +6,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { PartyId, SectionId } from '../data/frontBack.ts'
-import { FB_SPECIES, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, FB_SPECIES, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { DayReport } from '../frontback/day.ts'
@@ -51,6 +51,36 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   open: () => 'That should do. Run the day.',
 }
 
+/**
+ * The advisor's line the first time each lack hangs on a sign, after the pennant's picture: what it is
+ * and what mends it (round thirteen: stranger G "acted on the man's sentences and the +N on the ghost"
+ * and never on a sign, and read the crossed eye as "unfed" for a round).
+ */
+export const LACK_FIRST: Readonly<Record<Exclude<Lack, null>, (penName: string) => string>> = {
+  path: (name) => `On ${name}’s sign: no path to its front. Turn or move the pen.`,
+  bowl: (name) => `On ${name}’s sign: hungry. Put a keeper yard beside its lane.`,
+  eye: (name) => `On ${name}’s sign: guests see the works. Keep lanes and yards two cells off its front.`,
+}
+
+/** The advisor's word when a standing pen earns a star: what the star is for (stranger G could not tell "Bramble: ★★" was a pen's). */
+export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string>> = {
+  1: (name) => `${name} is seen ★`,
+  2: (name) => `${name} is fed ★★`,
+  3: (name) => `${name}’s view is clear ★★★`,
+}
+
+/** The advisor's line while the held part fits nowhere on our land, and the way out. */
+export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+
+/** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
+export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS` }
+
+/** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
+export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
+
+/** Under the strip's guests while the build goes on: what the next day will bring, not what it brought. */
+export const FORECAST = 'expected'
+
 /** The gate sign's pennant, as its accessible label and the pen card's one line (the picture says it on the plan). */
 export const LACK_LABEL: Readonly<Record<Exclude<Lack, null>, string>> = {
   path: 'No path to its front',
@@ -72,7 +102,7 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
 export const DAY_END: Readonly<Record<DayReport['verdict'], (r: DayReport, demand: number) => string>> = {
   running: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}.`,
   met: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}. Done.`,
-  bridge: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Two more days, less money.`,
+  bridge: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. ${BRIDGE.days} more days, and less money next round.`,
   missed: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Missed; on to the next.`,
 }
 

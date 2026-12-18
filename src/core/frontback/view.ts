@@ -6,12 +6,13 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  FB_BUILDING, FB_FENCE, FB_SPECIES, ROUNDS, SECTIONS,
+  FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS,
   type FenceKind, type PartyId, type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { REFUSAL_CODES, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
 import { reading, preview, type Preview } from './hand.ts'
-import type { FbPark, Turn } from './park.ts'
+import type { Attack, FbPark, Turn } from './park.ts'
+import { nextPart, nightAhead } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
 import type { Lack } from './rules.ts'
 
@@ -28,6 +29,8 @@ export interface GateSign {
   readonly lack: Lack
   readonly scenes: readonly Tag[]
   readonly guests: number
+  /** Broken in the night (04 8.5): no stars until it mends at the end of a day it is seen and kept. */
+  readonly broken: boolean
 }
 
 export function gateSigns(park: FbPark): GateSign[] {
@@ -39,6 +42,7 @@ export function gateSigns(park: FbPark): GateSign[] {
     lack: r.lack,
     scenes: r.scenes,
     guests: r.guests,
+    broken: r.broken,
   }))
 }
 
@@ -157,3 +161,28 @@ export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
 export const NEED_KINDS: readonly Need['kind'][] = ['section', 'bowl', 'animal', 'no-room', 'save', 'eye', 'open']
 export { REFUSAL_CODES }
 export type { Refusal, Need, Lack }
+
+// ------------------------------------------------------------------ the Ice Age (04 8)
+
+/**
+ * The project as the screen shows it: whether it is open, the parts it asks for and how many are
+ * staked, the side of the next. Never N: "nothing counts down". The click that stakes the next part is
+ * `{ type: 'stake', corner }`; lifting any part into the hand is `{ type: 'pickUp' }` (on the round's
+ * last day it can be the cut). After a click, `nightAhead` says the cut has come: hand `cutOf` (or the
+ * test door's `nightOf`) the park, and after the night `morningAfter` with what it reports.
+ */
+export interface IceAgeView {
+  readonly open: boolean
+  /** Each part's side, in the order asked (art's prop.plot). */
+  readonly parts: readonly number[]
+  readonly staked: number
+  /** The next part's side, or null when it is not open or all are staked. */
+  readonly next: number | null
+  readonly nightAhead: boolean
+  /** When the cut came and how the night ended; null before the cut. */
+  readonly attack: Attack | null
+}
+
+export function iceAge(park: FbPark): IceAgeView {
+  return { open: park.project, parts: ICE_AGE.parts, staked: park.plots.length, next: nextPart(park), nightAhead: nightAhead(park), attack: park.attack }
+}

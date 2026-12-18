@@ -122,8 +122,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
       return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
+    // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well.
     case 'refilled':
-      return [cue('station.refill')]
+      return [cue('station.refill'), ...(hearing?.armed ? [cue('rifle.reload')] : [])]
     case 'holdProgress':
       return []
     // R101, R115: a relay comes on at the end of its hold: its breaker thrown home and its lamps' hum, at the box,

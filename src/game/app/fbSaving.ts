@@ -9,7 +9,8 @@ import { FB_RULES_STAMP, sameRules } from '../../core/frontback/stamp.ts'
 import type { FbRun } from '../../core/view/fbFlow.ts'
 
 const KEY = 'dinopark.builder'
-const FORMAT = 1
+/** 2 since round thirteen: a bridge is a card put away like a verdict, one more step in the run. */
+const FORMAT = 2
 
 export type FbFound = { readonly ok: true; readonly run: FbRun; readonly savedAt: number } | { readonly ok: false }
 

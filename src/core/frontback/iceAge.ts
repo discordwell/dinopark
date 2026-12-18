@@ -1,0 +1,71 @@
+/**
+ * 04 8: the Ice Age project and the cut inside it. In the IPO round, once the park has six pens, the
+ * project opens on the last parcel and asks for parts, each a plot the player stakes. The animals wait
+ * N parts, N = ICE_AGE.wait plus one for each kind of security done well; the click that would place
+ * the Nth part is the cut, and the part stays staked. A player not yet cut is cut at the first part
+ * picked up on the round's last day, and failing that at the bell. Nothing counts down:
+ * the screen shows the parts asked and staked, never N.
+ */
+import { FB_SPECIES, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
+import { buildingsOf, doorOf, inParcel, isLane, isPath, xOf, type Attack, type FbPark, type ParcelOf, type Security } from './park.ts'
+import { readPark } from './rules.ts'
+import { stepsFrom } from './ways.ts'
+
+/** The last parcel: the columns the project's round opens beyond the round before. */
+export const ICE_AGE_FROM = ROUNDS[ICE_AGE.round - 1]!.maxX + 1
+/** Where a part may be staked: the last parcel, or (ICE_AGE.lastParcelOnly off) the whole open site. */
+export const onProjectGround = (park: ParcelOf, c: number): boolean => c >= 0 && inParcel(park, c) && (!ICE_AGE.lastParcelOnly || xOf(c) >= ICE_AGE_FROM)
+
+/** 04 8.1: the project opens in its round once the park has ICE_AGE.pens pens, and stays open. */
+export const projectOpens = (park: FbPark): boolean => park.project || (park.round === ICE_AGE.round && park.pens.length >= ICE_AGE.pens)
+
+/** The side of the next part the project asks for, or null when it is not open or every part is staked. */
+export function nextPart(park: FbPark): number | null {
+  if (!park.project) return null
+  return ICE_AGE.parts[park.plots.length] ?? null
+}
+
+/**
+ * 04 8.2's four kinds of security done well, as the park stands: a station within a short walk of
+ * every path cell, two armouries, every hunter behind a moat (none is a park with no hunter), every
+ * pen kept.
+ */
+export function securityOf(park: FbPark): Security[] {
+  const out: Security[] = []
+  const doors = buildingsOf(park, 'station').map(doorOf)
+  if (doors.length) {
+    const steps = stepsFrom(park, doors, (k) => isPath(k) || isLane(k))
+    let near = true
+    for (let c = 0; c < park.kind.length && near; c++) if (isPath(park.kind[c]!) && (steps[c]! < 0 || steps[c]! > ICE_AGE.shortWalkSteps)) near = false
+    if (near) out.push('stations')
+  }
+  if (buildingsOf(park, 'station').filter((b) => b.armoury).length >= ICE_AGE.armouries) out.push('armouries')
+  if (park.pens.every((p) => !FB_SPECIES[p.species].tags.includes('hunter') || p.fence === 'moat')) out.push('moats')
+  const r = readPark(park)
+  if (r.pens.length && r.pens.every((p) => p.kept)) out.push('kept')
+  return out
+}
+
+/** N (04 8.2): how many parts the animals wait, as the park stands now. */
+export const waitOf = (park: FbPark): number => ICE_AGE.wait + securityOf(park).length
+
+/** The build phase of the project round's last day: the day about to run is its deadline. */
+export const onLastDay = (park: FbPark): boolean => park.round === ICE_AGE.round && park.day + 1 >= park.deadline
+
+/**
+ * 04 8.4: picking up a part now brings the cut: the project is open and the round's last day has come
+ * with the cut not yet come. 04 says it of a player who never built on the project; of one who staked
+ * fewer than N parts it is silent, and I read it the same (core-account.md's rule list), so the cut
+ * comes before the bell whenever the player still builds on the last day.
+ */
+export const pickUpCuts = (park: FbPark): boolean =>
+  !park.over && park.attack === null && park.project && onLastDay(park)
+
+/** True while the night is ahead: the cut has come and the morning has not. */
+export const nightAhead = (park: FbPark): boolean => park.attack !== null && park.attack.ending === null
+
+/** The attack, as it comes on `park` (the park as it stood at that click, the staked part included). */
+export function attackOn(park: FbPark, by: Attack['by'], day: number): Attack {
+  const security = securityOf(park)
+  return { by, round: park.round, day, parts: park.plots.length, wait: ICE_AGE.wait + security.length, security, pens: park.pens.length, ending: null }
+}

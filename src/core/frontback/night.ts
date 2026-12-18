@@ -21,7 +21,7 @@
  * - a path or lane over water is written as dry ground (a bridge), which the old rules never had;
  * - cash is the one funding round; the detail is the roster.
  */
-import type { BuildAct, GameState } from '../../contract/game.ts'
+import type { BreachLevel, BuildAct, EndingCard, GameState } from '../../contract/game.ts'
 import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, PenState, Terrain, ViewState } from '../../contract/park.ts'
 import { ROSTER } from '../data/risk.ts'
@@ -31,6 +31,7 @@ import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
 import { reading } from './hand.ts'
+import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
@@ -200,4 +201,22 @@ export function parkStateOf(park: FbPark): ParkState {
 export function nightOf(park: FbPark, seed: Seed): Cut {
   const state: BuildAct = { version: 1, act: 'build', seed, park: parkStateOf(park), risk: newRisk(), round: 'seriesA' }
   return cutAt(state as GameState)
+}
+
+/**
+ * What the night reports back to the morning (morning.ts), read from the night as it is today: the
+ * level's animals that were out (loose, or the headline's), by pen, and the detail the ending card
+ * says died or were culled, each at the station they waited in (the level's stations stand on a cell
+ * of their building's footprint) or -1 when they were with the player.
+ */
+export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard): NightReport {
+  const broken = [...new Set(level.animals.filter((a) => a.state !== 'held').map((a) => a.pen as number))]
+  const buildingAt = (c: number): number => park.buildings.find((b) => squareCells(b.corner, BUILDING_SIDE)!.includes(c))?.id ?? -1
+  const fallen = card.fates
+    .filter((f) => f.fate === 'died' || f.fate === 'culled')
+    .map((f) => {
+      const station = level.stations.find((s) => s.waiting.includes(f.member))
+      return { name: f.name, building: station ? buildingAt(station.cell) : -1 }
+    })
+  return { ending: card.ending, broken, fallen }
 }

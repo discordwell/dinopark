@@ -9,15 +9,16 @@
  * two laying fields narrows the cells worth asking about.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { ACT, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
+import { ACT, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, groundTakes, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { preview, reading } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, buildingsOf, cheb, doorOf, endsOf, inParcel, isLane, maxXOf, penEnds, ringOf, sideOf, xOf, yOf,
+  H, KIND, N, TURNS, W, buildingsOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
+import { ICE_AGE_FROM, nextPart } from './iceAge.ts'
 import type { SectionId } from '../data/frontBack.ts'
 
 export type PlayerName = 'follower' | 'optimiser' | 'careful'
@@ -60,17 +61,47 @@ export interface Advice {
   readonly need: Need
   /** The click the follower makes for it; null for 'save', 'open' and a section or 'no-room' nothing can meet. */
   readonly click: Action | null
+  /**
+   * 04 8: the Ice Age project's next part where it fits, which the advisor names once the project is
+   * open and nothing presses: the need has no click ('open', 'save', 'no-room'), or it is only a view
+   * to mend ('eye') with the round's demand met. Null otherwise.
+   */
+  readonly project: Action | null
 }
 
 const advices = new WeakMap<FbPark, Advice>()
 export function advice(park: FbPark): Advice {
   let a = advices.get(park)
-  if (!a) { a = adviceFor(park); advices.set(park, a) }
+  if (!a) {
+    const base = adviceFor(park)
+    const kind = base.need.kind
+    const idle = base.click === null && (kind === 'open' || kind === 'save' || kind === 'no-room')
+    const met = kind === 'eye' && reading(park).counted >= ROUNDS[park.round]!.guests
+    a = { ...base, project: park.project && (idle || met) ? stakeClick(park) : null }
+    advices.set(park, a)
+  }
   return a
+}
+
+/**
+ * The Ice Age's next part at the first spot it fits from the site's east edge, north first, so the
+ * stakes leave the ground nearest the park for pens; null when the project is not open, every part is
+ * staked, or none fits or the cash cannot pay.
+ */
+export function stakeClick(park: FbPark): Action | null {
+  const side = nextPart(park)
+  if (side === null || park.cashM < ICE_AGE.stakeM) return null
+  for (let x = W - side; x >= (ICE_AGE.lastParcelOnly ? ICE_AGE_FROM : 0); x--) {
+    for (let y = 0; y + side <= H; y++) {
+      const a: Action = { type: 'stake', corner: y * W + x }
+      if (act(park, a).ok) return a
+    }
+  }
+  return null
 }
 export const advise = (park: FbPark): Need => advice(park).need
 
-function adviceFor(park: FbPark): Advice {
+function adviceFor(park: FbPark): Omit<Advice, 'project'> {
   const r = reading(park)
   if (r.breaches.length) {
     const section = r.breaches[0]!
@@ -134,7 +165,7 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1): Spot
   const keeper = lanes ? keeperSteps(park) : null
   const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
   const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && groundTakes(park.terrain[c]!, isPen) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
-  const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && park.terrain[c] !== 'ridge' && park.kind[c] !== KIND.pen && park.kind[c] !== KIND.building
+  const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && park.terrain[c] !== 'ridge' && !isSolid(park.kind[c]!)
   const r = STARS.unspoiltCells
   const out: Spot[] = []
   for (let y = 0; y + side <= H; y++) {
@@ -373,7 +404,7 @@ function meetSection(park: FbPark, section: SectionId, style: Style, fallback = 
 function sellToMeet(park: FbPark, section: SectionId, style: Style, memo: Memo): Action | null {
   const r = reading(park)
   let top: { sale: Action; place: Action; loss: number } | null = null
-  for (const pen of [...r.pens].sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id)) {
+  for (const pen of r.pens.filter((p) => !p.broken).sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id)) {
     if (top && pen.guests >= top.loss) break
     const sale: Action = { type: 'sell', id: pen.pen.id }
     const sold = act(park, sale)
@@ -437,14 +468,15 @@ function follower(park: FbPark, memo: Memo): Action | null {
     memo.tried.add(k)
     return true
   }
+  const { project } = advice(park)
   switch (need.kind) {
     case 'section': return key(need.section) ? click ?? sellToMeet(park, need.section, 'follower', memo) : null
     case 'bowl': return key(`bowl${need.pen}`) ? click : null
-    case 'eye': return key(`eye${need.pen}`) ? click : null
+    case 'eye': return project ?? (key(`eye${need.pen}`) ? click : null)
     case 'animal': return click
-    // "Nothing fits. Sell the pen that draws least to make room": only when the room pays.
-    case 'no-room': return makeRoom(park, memo)
-    case 'save': case 'open': return null
+    // "Nothing fits. Sell the pen that draws least to make room": only when the room pays; else the Ice Age's next part.
+    case 'no-room': return makeRoom(park, memo) ?? project
+    case 'save': case 'open': return project
   }
 }
 
@@ -480,8 +512,9 @@ function optimiser(park: FbPark, memo: Memo): Action | null {
     best(park, yards, ratio),
   ])
   if (top && top.gain > 0 && (short || top.score >= FB_PLAYERS.optimiserMinRatio)) return top.action
-  if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo)
-  return null
+  // With nothing better to buy, the Ice Age's next part (04 8).
+  if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo) ?? stakeClick(park)
+  return stakeClick(park)
 }
 
 /** When nothing fits: sell the pen that draws least, once a round (04 3.9). */
@@ -507,7 +540,8 @@ function planned(park: FbPark, memo: Memo): Action | null {
 export function replan(park: FbPark): { sale: Action; place: Action } | null {
   const r = reading(park)
   if (r.pens.length < 3) return null
-  for (const weak of [...r.pens].sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id).slice(0, 3)) {
+  // A pen broken in the night draws nothing today and mends by itself once kept (04 8.5): not a pen to sell.
+  for (const weak of r.pens.filter((p) => !p.broken).sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id).slice(0, 3)) {
     const sale: Action = { type: 'sell', id: weak.pen.id }
     const sold = act(park, sale)
     if (!sold.ok) continue
@@ -555,7 +589,7 @@ function careful(park: FbPark, memo: Memo): Action | null {
   if (park.round >= 3 && park.cashM >= 18 && buildingsOf(park, 'station').length < 5 && !memo.tried.has(`st:${park.pens.length}`)) {
     memo.tried.add(`st:${park.pens.length}`)
     const doors = buildingsOf(park, 'station').map(doorOf)
-    const steps = stepsFrom(park, doors, (k) => k !== KIND.free && k !== KIND.pen && k !== KIND.building)
+    const steps = stepsFrom(park, doors, (k) => k !== KIND.free && !isSolid(k))
     let far = -1
     for (let c = 0; c < N; c++) if ((park.kind[c] === KIND.path || park.kind[c] === KIND.under) && (steps[c]! < 0 || steps[c]! > 12) && (far < 0 || steps[c]! > steps[far]!)) far = c
     if (far >= 0) {
@@ -563,8 +597,8 @@ function careful(park: FbPark, memo: Memo): Action | null {
       if (a) return a.action
     }
   }
-  if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo)
-  return null
+  if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo) ?? stakeClick(park)
+  return stakeClick(park)
 }
 
 export const PLAYER: Readonly<Record<PlayerName, (park: FbPark, memo: Memo) => Action | null>> = { follower, optimiser, careful }
