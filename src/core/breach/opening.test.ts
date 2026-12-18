@@ -338,6 +338,20 @@ describe('R51 outside and map', () => {
     expect(taken.act.breach.save.at).toBe('door')
     expect(taken.act.breach.save.snapshot.player.at).toEqual(taken.act.breach.player.at)
   })
+
+  // Stranger F (round ten, both parks, breach-f 015 to 016): "just after taking the map, the view pointed
+  // at the sky". Looking down at the map at your feet, the take snapped your look level.
+  test('the map is taken with the look you have: looking down at it, you still look down after', () => {
+    let act = outside
+    while (act.breach.opening?.beat !== 'map' || OPENING.viewTurnSeconds + act.breach.opening.beatSeconds < mapReadyAt()) act = step(act, IDLE_INPUT).act
+    for (let i = 0; i < 10; i++) act = step(act, { ...IDLE_INPUT, pitchDelta: -0.06 }).act
+    const down = act.breach.player.pitch
+    expect(down).toBeLessThan(-0.5)
+    const taken = step(act, { ...IDLE_INPUT, use: true }).act
+    expect(taken.breach.opening).toBeNull()
+    expect(taken.breach.player.pitch).toBeCloseTo(down, 6)
+    expect(step(taken, IDLE_INPUT).act.breach.player.pitch).toBeCloseTo(down, 6)
+  })
 })
 
 describe("R100: the truce's first scene cannot be skipped", () => {
