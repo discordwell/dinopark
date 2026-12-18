@@ -196,50 +196,62 @@ The helper adds .021 m to Y, keeps scale 1 and supplies the `spoor:${key}` still
 
 ### Inside the fence
 
-[Review and photographs](brochure/exhibits/review.md) · [Night changes and costs](brochure/exhibits/frames.md) · [Example caller](../../../src/lookspage/exhibits/photo.ts) · [Checks](../../../src/assets/looks/brochure/exhibits.test.ts)
+[Day photographs and measurements](brochure/day-pens/review.md) · [Before and after](../../../look-day-pens.html) · [Example placement](../../../src/lookspage/day-pens/photo.ts) · [Bounds and costs](../../../src/assets/looks/brochure/day-pen.test.ts) · [Original exhibit surveys](brochure/exhibits/review.md)
 
-The photographs use the following placements. The game lanes still need to connect them. Import the helpers from `src/assets/looks/brochure/index.ts` on the renderer side. Keep core independent of the kit.
+Import the three new helpers from `src/assets/looks/brochure/index.ts` on the renderer side. The animal sizes below are **builder illustration only**, including the same daytime pen in the operations console. They never apply to the paper map, siren actors outside the pen, breach, night opening or any collision or sight calculation. Keep all existing asset sizes, pivots, poses, clips and actor counts. A compy in a three-cell square is a proof subject only.
 
-**Builder, console and paper map.** Carry the square from each `PenPlan` through all three views. For the paper map and level, include the same `{ pen, species, x, z, span, feeding }` records in the scenery data, even after a loss. The held plan at this checkout only carries the site and entities. Take the metadata from `penPlans(park, risk)` or the equivalent park records, since neither the visible actor nor its clip is a reliable source of occupancy. Use the original numeric pen id for layout and the existing builder `penNumber` for display.
-
-In `topDownScene.ts` and both orientations of `parkPicture.ts`, replace the old floor before `splitStill` and `islandForms`. Start from the original plan, including all road cells, walks and buildings, before `wayIn`. Cache the decoration until the survey, pen, deck, tunnel or path layout changes. Keep live poses and guest movement on the current frame. Here `insidePen` tests the XZ centre against all half-open pen squares.
+**Resident.** In `src/game/builder/topDownScene.ts` replace `grown` for pen animals in `amble`. Keep the paused clock, `roam` and the existing order of held, stunned, hand-fed and free cases. For the last case use the original entity scale on every frame. Here `h` is a half-height in world metres, independent of canvas size. The parameter called `step` in `amble` is elapsed time.
 
 ```ts
-const plan = entities.filter(e =>
-  e.asset !== 'ground.pen' &&
-  !(/^terrain:\d+:tree:/.test(e.key) && insidePen(e.at.x, e.at.z)))
-for (const p of pens) {
-  const floor = exhibitPieces(p.species, p, p.pen, entities)
-  const tint = entities.find(e => e.key === 'pen:' + p.pen + ':ground')?.tint ?? 'none'
-  for (const e of floor) plan.push({ ...e, tint })
+const h = halfHeight(pointer.view().step)
+const pose = roam(pen, time - (paused.get(e.key) ?? 0))
+const d = penDisplay(pen.species, pen, pose, h)
+fedAt.delete(e.key)
+return {
+  ...e, at: { x: pose.x, y: e.at.y, z: pose.z },
+  scale: e.scale * d.scale, variant: d.variant, facing: d.facing, clip: pose.clip,
+  clipTime: pose.clip === 'walk' ? time * d.walkRate : time,
 }
-const dressed = serviceApproaches(plan)
 ```
 
-* `exhibitPieces(species, penCells(pen), pen.id)` also accepts unordered survey cells for a plain square. The plan form uses the low XZ corner and span in metres and reads `feeding` for the hand-fed animal. The optional fourth argument is the original entity list. It reserves cells containing glass spans or keeper hatches. The feeding lane runs from the deck to half the pen depth, allowing for the widest animal scale. Reservations omit raised details and their shadows, preserving ground contours. The helper returns one still, or none for an empty cell list. Keep all fences, platforms, hatches and actors.
-* `ground.exhibit` has a 24 × 10 × 24 m base, placed at the square centre, Y .02, zero yaw, uniform scale equal to cells per side, length and clip null. Preserve its full numeric variant and returned key. The low three bits select the species in the table below, then five bits for side and eight for the seed. Above bit 15 is the row-major reservation mask. Avoid 32-bit truncation. The seed cycles at 252, with three bank plans and alternate east–west reflections. The other details use the whole seed. Trees grow in groups, borders repeat by cell and worn patches increase with area. Use ordinary shared stills and the kit stencil. One mesh keeps the largest pen to one opaque submission.
-* Keep the existing figure of eight at X .18–.82 and Z .56–.88 of the pen. Only low litter crosses it. The north half takes water, canopy and tall rocks so the near side stays open. Preserve `roam`, `feedingPose`, collision, all walking surfaces, sight rules and animal counts. The kit feeders, water and bones have no gameplay effects. The compy cut demonstrates a three-cell square for the eighth animal. It creates no new purchase.
+* The two columns are target multipliers at half-heights 22 m and 80 m. The curve eases between them and holds beyond. A projected half-length and half-width on each survey axis reduce the multiplier near a fence, leaving .65 m spare. Long sections present the flank to the camera and the shoulder leads through turns. A fixed gait rate per species keeps the step clock independent of zoom. Keep the ordinary moving stencil shadow. The stegosaurus also swings its neck and spiked tail during day `walk` and `idle`.
+* Apply `d.variant` in each pen branch. Below 135 m it is 0. At 135 m and above it is 81 for all eight. Variant 81 poses the same joints, simplifies small faces and draws them in one moving mesh per resident. The thin ends of the tails and both long spines stay whole. Allow the entity layer to replace that instance on a zoom change. Include both key and variant in `movingKey` for the shadow pass, e.g. `moving.map(e => [e.key, e.variant ?? 0].join('@')).join('|')`. Do not put variant 81 in a shared pack batch. Its vertices belong to this pose. Night ignores 81.
+* For a held arrival use the same call with `{ ...pose, facing: hold.facing }` and final argument `true`. Retain hold clip, time and pause accumulation. For stunned use `{ ...e.at, facing: e.facing }` with `true` and keep the original position, clip and clock. For R50 use `penDisplay(pen.species, pen, { x: pen.x + pen.span/2, z: pen.z + pen.span/2, facing: 0 }, h, true)` to get a steady scale independent of the hidden walk. Feed `assetSpec(e.asset).size[2] * e.scale * d.scale` to `feedingPose`. Use its position, yaw, `eat`, `fedAt` and existing clock. Its deliberate reach over the fence is the exception to the roaming clearance.
+* Preserve the figure of eight at X .18–.82 and Z .56–.88. The foreground carries flat plants, tracks, nests and wear under .30 m. The back bank takes the water, tall vegetation, food and rock. Nothing in the cut changes walking surfaces or adds a collider.
 
-| Resident | Ground, shelter and evidence of use |
-|---|---|
-| Gallimimus | Dry straw, flat thorn crowns, running circuit and hay |
-| Stegosaurus | Fern green, pines, sheltered pools and worn grazing beds |
-| Triceratops | Olive pasture, thorn shade, clay wallow, stripped wood and rubbed furrows |
-| Diplodocus | Mint floodplain, broad lily lagoons, palms, stripped trunks and a high browse rack |
-| Dilophosaurus | Deep green fern banks, split channels, winding runs and meat |
-| Velociraptor | Apricot dunes, palm oasis or dry ridge, parallel scrapes and white ribs |
-| Tyrannosaurus | Sage, dark tors, pines, long gouges, heavy wear and a large rib cage |
-| Compy | Pale orchard, small pools, scattered nests and scraps |
+| Resident in variant order | Near | Opening and far | Survey and reason for the open ground |
+|---|---:|---:|---|
+| Gallimimus | 3.9 | 5.9 | Sun-yellow savanna, windblown grass and flat thorns around a broken running circuit |
+| Stegosaurus | 3 | 5.3 | Fern fans, pine stands and sheltered pools around a grazed clearing |
+| Triceratops | 3 | 5.2 | Lime pasture around a stepped clay wallow with muddy prints and rubbing posts |
+| Diplodocus | 1.46 | 2.48 | Jade floodplain, broad lily channels, palm groups and a diagonal swath below a high browse rack |
+| Dilophosaurus | 3.65 | 5.25 | Emerald fern banks, sedges and channels with a winding gap through the cover |
+| Velociraptor | 6 | 9.6 | Tangerine dunes with paired runs, a palm oasis, a dry sandstone ridge or twin pools |
+| Tyrannosaurus | 2.35 | 4.35 | Green pine country beneath dark tors, heavy three-toed tracks in churned red earth |
+| Compy | 14 | 24 | Citrus orchard, small pools and a scatter of straw nests with eggs |
 
-**Numbers.** Stop drawing `pen:${id}:ground`, its footprint motif and any repeat of the id as permanent map text. Keep hover information, the selected card and the existing species signs. The gate alone carries the number. Use `gate.pen` with `closed` and `(pen.id % 99) + 1` on the plan. Its upright cream sign faces the plan camera and grows up to 2.6× to keep the two digits legible. Teal, red, gold and blue trims separate nearby gates. The old `ground.pen` remains an unnumbered fallback for older callers. It has plain turf by day and retains the unmarked background of the older night studies.
+**Floor.** Continue using `dayPlanner` → `penExhibits` → `exhibitPieces(p.species, p, p.pen, all)` in the day plan. Keep the old ground tint and filter out `ground.pen` and meadow trees inside the square exactly once. Keep `serviceApproaches` after the substitution. The placement API and encoded variant are unchanged. Preserve the original id through a loss. Use the same records on paper and on foot.
 
-**Paving.** The brown squares are `road:${cell}` service cells. Call `serviceApproaches` once per fresh plan as above. It returns a new list, resets the service arms to yaw zero, joins adjacent roads, walks and aprons using N 1, E 2, S 4, W 8, and opens the matching walk branches. Leave its changed keys intact for still batching. Keep the existing clearance at junctions in `walkPieces`. Variant 0 is a straight local Z approach. Variant 16 is the 24 m court, one per `station.security`, `building.strongpoint` and `building.bunker`. It snaps back to the survey centre despite the station's jeep offset. The hall and lab already own their aprons. Where a road or walk touches their footprint, the helper slips a short 8 m wide strip under the inset edge at Y .015. No adjacent route means no extra strip. The three inlays are integral to the normal hall and `ground.forecourt` in both looks. Keep the existing bus loop and place no decals.
+* The plan form takes the low XZ corner, span in metres and `feeding`. The original entities reserve glass and keeper hatch cells. The hand-feeding lane extends from the deck to half the survey depth. Omit raised details and their shadows in those cells. Include glass and hatch XZ positions in both `dayPlanner` and `penExhibits` cache keys so moving a structure with unchanged entity count refreshes the mask. For a plain square `exhibitPieces(species, penCells(pen), pen.id)` also accepts unordered cells, returning no pieces for an empty list.
+* The single `ground.exhibit` still is 24 × 10 × 24 m at the square centre, Y .02, zero yaw, uniform scale equal to cells per side and null length and clip. Use the full returned key and numeric variant. The low three bits select species, then five for side and eight for the seed. Above bit 15 sits the row-major reservation mask. Avoid 32-bit truncation. The seed cycles at 252, with three plans per species and alternate east–west reflections. The whole seed drives smaller details. Beds increase with area up to the five-cell survey. Water stays north of halfway. Fallen trunks are checked along their length against the bent shoreline.
+
+**Gate and labels.** In the builder and operations pictures, before `splitStill`, pair the existing `pen:${p.pen}:gate` entity with its pen and pass `variant: penPlaque(p.species, (p.pen % 99) + 1, p.unseen && !view.demo)`. Do this where the demo flag is available, before `scene.frame` and any siren substitution. On the operations console the demo is over, so use `p.unseen` directly. Preserve the entity key, yaw, tint and clip for `escapeBay`. Include the variant in the moving shadow cache key so the pass follows a replaced instance. In `builderScreen.ts` remove the two label generators for `kind: 'unseen'` and `kind: 'pen'` and remove `.dp-label.unseen` in `panels.ts`. Keep R78 visibility, the inspection card, hover names, defect and incident marks. The enamel sign carries the species in profile and the painted two-digit number. A hanging gold closed-eye pennant comes off when a viewing point can see the animal.
+
+The new day `gate.pen` variants are 200 + 100 × zero-based species index + display number 1–99, plus 800 for the pennant. Use the helper, preserving the last two digits. For `parkPicture` or `exhibitsOnPaper` set the final argument to false in both orientations. Legacy day numbers still work. On foot keep 101–199, the existing leaves and matching broken span.
+
+**Feeding deck.** Where `builderView.ts` resolves the target pen of each view, supply `platform.deck` variant 1 for `SPECIES[pen.species].builder.diet === 'herb'` and 0 for predators or no target. Include the deck variant in the still cache key. Keep local +Z toward the pen, the current cell, stairs and scale. The day counter holds browse or a bone-in haunch. Leave the damaged night derrick and fixtures alone.
+
+For the open park reuse guests returned by `walkers` with `idle` or `wave`. From the centre of each stopped guest's walk cell, step one cell along their stop yaw to match the deck cell. In stable guest order replace up to four entries per deck with `{ ...guest, ...deckPlace(deckEntity, slot) }` for slots 0, 1, 2, 3. The returned X, Y, Z and yaw are world coordinates. Pass these straight to the existing `guestCrowd.draw` in the same order. Its `Walker` already supports Y. Keep other guests, keepers, sirens and all gameplay counts untouched. The proof stages four existing guests at the rail to show all slots.
+
+**Paving.** The brown squares are `road:${cell}` service cells. Call `serviceApproaches` once per fresh plan in `dayPlanner`. It returns a new list, resets the service arms to yaw zero, joins adjacent roads, walks and aprons using N 1, E 2, S 4, W 8, and opens the matching walk branches. Leave its changed keys intact for still batching. Keep the existing clearance at junctions in `walkPieces`. Variant 0 is a straight local Z approach. Variant 16 is the 24 m court, one per `station.security`, `building.strongpoint` and `building.bunker`. It snaps back to the survey centre despite the station's jeep offset. The hall and lab already own their aprons. Where a road or walk touches their footprint, the helper slips a short 8 m wide strip under the inset edge at Y .015. No adjacent route means no extra strip. The three inlays are integral to the normal hall and `ground.forecourt` in both looks. Keep the existing bus loop and place no decals.
 
 **Occupied centre.** For the live plan and console, find `c = commandCenters.find(c => c.occupied)`. Match the intact `building.bunker` by centre coordinates, set variant 1 there and 0 elsewhere, and invalidate any cached instance on transfer. Keep the existing clips. Replace the old canvas pool and watch textures, `glowImage`, `frameImage`, `drawGlows` and `drawWatched` in `topDownScene.ts`. Make one `const ring = commandGlow()`, add it directly to the plan scene outside the stencil, set `ring.visible = !!c` and, when occupied, `ring.position.set(c.x, .09, c.z)`. Leave scale 1. The light fits one cell at every zoom. The normal `lookStock('builder').setLights({ time })` clock supplies the 2.4 s pulse. Preserve the camera glide on transfer and switch the local light to the new seat, keeping its whole journey off the river. Dispose the ring geometry and material on closing. Use variant 0 and omit live light and reach on the printed map and in the breach.
 
 **Reach.** In ordinary play show just the occupied light. While placing or inspecting a command centre, show `commandReach(c, clear, watched)`. For the occupied seat supply `pens.filter(p => p.watched)`. For a preview supply that candidate's watched list from the game. The amber dashes edged in teal follow the outside cells at Euclidean range `(c.watchMetres - c.span / 2) / 24`. Return true from `clear(x, z, radius)` only for a full dry 2 m disc inside the site, clear of river, walk, road, buildings, ridge, moats and pens. The watched corners lie just inside their fences. Keep the existing defect indicator. When `v.regulation` is present (station tool or R), use `stationReach(v.regulation.cells)` in place of the coverage fills in `builderScreen.ts`. A pale cross on teal or a short stroke on coral identifies each checked cell. Both reach helpers return a world-space mesh or null. Rebuild only on layout, selection or coverage changes. Remove and dispose the geometry when dismissed, retaining the shared stock material. Neither helper changes the rules.
 
-**Breach.** In the renderer before `fpScreen.ts` syncs stills, replace each old pen floor with the same `exhibitPieces(p.species, p, p.pen, entities)`, using the day records and reservations. Keep the id even when the animal is loose. Suppress the old `PEN_KINDS` scatter from `dressLevel` by filtering only plant entities keyed `pen:${cell}:tree` or `pen:${cell}:${k}` after the seeded draws. Leave gate, fence and debris entities alone. Use the full mesh bounds for culling because a 120 m pen's centre can be well beyond the 34 m fog limit. The same geometry takes the stock night print, with a little grazing light on the bank. There are no new lamps. Use the [night gate placements](#doors-at-night) including the open gate's muddy escape trail on the paving.
+**Breach.** Keep `exhibitsAtNight` in `src/game/scene/exhibits.ts`. Before `fpScreen.ts` syncs stills it replaces each old pen floor with the same `exhibitPieces(p.species, p, p.pen, entities)`, using the day records and reservations. Keep the id even when the animal is loose. Suppress the old `PEN_KINDS` scatter from `dressLevel` by filtering only plant entities keyed `pen:${cell}:tree` or `pen:${cell}:${k}` after the seeded draws. Leave gate, fence and debris entities alone. Use the full mesh bounds for culling because a 120 m pen's centre can be well beyond the 34 m fog limit. The same geometry takes the stock night print, with a little grazing light on the bank. There are no new lamps. Use the [night gate placements](#doors-at-night) including the open gate's muddy escape trail on the paving.
+
+The [R102 comparison](brochure/day-pens/night-changes.png) shows the five changed light studies in order from top to bottom. The electric feed, flare fence, open gate and number see the new turf or bank through the rails. The floodplain follows the revised lily channel and palms. The other 15 light, 230 night-read and 182 night-life photographs match the pre-change control byte for byte. Keep the existing fog, fixture slots, light ranges and night animals. See [the measurements](brochure/day-pens/review.md) for the comparison method.
 
 In `pavedLayout` the building squares already exist. Replace each `pave:square:${cell}` walk square with `servicePad(square)` once, preserving the narrow strips, kerb openings and door positions. The helper needs only the square entity and produces variant 16 at Y .014. Retain the opening set's exclusions. Give `createKerb` and `reflectorPoints` the original layout so these courts continue to count as plain squares. Existing night service strips keep variant 0, length 6 and local Z stretch. Never run the plan join helper on these merged strips.
 
@@ -424,6 +436,8 @@ The forecourt occupies columns g and g + 1 in the first two rows beyond the site
 
 ### Native sizes and poses
 
+Animal scale stays 1 in every walked scene including all of [Night life](#night-life). The [builder-only multipliers](#inside-the-fence) belong to day pen placement. Never bake them into a rig, an asset specification, a night batch or a radius.
+
 Measured unrotated bounds in metres at scale 1, across variants. The existing contract envelopes and pivots stay fixed. Lifting the almond's branches and drawing its crown in clears the animal's back. The areca keeps its height and sheds lateral reach. Shorter leaves keep the heliconia within its own clump.
 
 | Plant | Width | Height | Depth |
@@ -552,7 +566,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 
 ### Pens and passages
 
-* Use [`exhibitPieces`](#inside-the-fence) for each pen. Give `gate.pen` the display number 1–99. On foot add 100 and give the same variant to `fence.broken`. Zero gives gate 07 and an unnumbered broken span. The queue parasols, pennants and dropped maps remain part of their parent assets.
+* Use [`exhibitPieces`](#inside-the-fence) for each pen. Give `gate.pen` the day variant from `penPlaque(species, displayNumber, unseen)`. On foot use 100 + display number (1–99) for both it and `fence.broken`. Zero gives gate 07 and an unnumbered broken span. The queue parasols, pennants and dropped maps remain part of their parent assets.
 * Three 8 m bays fill one cell edge. Point +Z out. Replace one with an 8.12 m gate, overlapping each neighbour by 6 cm. Set the gate open or closed and electric wire on or dead. Use `fence.wire` for the teal survey line and `fence.broken` for a failed bay. `ground.moat` shares the heavy wall's pivot and occupies local Z −3.84 to −0.84 on the pen side. The opaque meadow covers a true excavation, so narrowing courses suggest the 2.5 m drop.
 * Variant 1 leaves `fence.heavy` unscored and `tunnel.glass` intact. Use it on just one `fence.light` to show a lost scarf. The ordinary rail buckles at night. Variant 2 breaks through it. Repeat glass and keeper spans along X, three per cell. The keeper variant changes dust. Bury its first metre on the plan. Place `tunnel.keeper.hatch` on dry ground and drive open/closed independently.
 * Put `prop.sign.regulation` and `prop.sign.exhibit` clear of moving guests. The regulation comes from game data. The two-faced exhibit takes the one-based index in `SPECIES_IDS`, with zero for Tyrannosaurus. The type is sized to read on foot.
@@ -748,7 +762,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
 | `ground.coast` | 37,276 | 32,383 | 1/1 | 0 |
 | `ground.drive` | 450 | 454 | 1/1 | 0 |
-| `ground.exhibit` | 9008 | 9008 | 1/1 | 420 |
+| `ground.exhibit` | 8967 | 8967 | 1/1 | 324 |
 | `ground.forecourt` | 520 | 635 | 1/1 | 0 |
 | `ground.forest` | 134 | 279 | 1/1 | 0 |
 | `ground.moat` | 198 | 222 | 1/1 | 0 |
@@ -775,7 +789,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `plant.meadow` | 212 | 224 | 1/1 | 0 |
 | `plant.rosette` | 60 | 60 | 1/1 | 8 |
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
-| `platform.deck` | 2444 | 2008 | 1/1 | 144 |
+| `platform.deck` | 2219 | 2008 | 1/1 | 132 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
 | `prop.balloons` | 224 | 127 | 1/1 | 8 |
 | `prop.bench` | 210 | 284 | 1/1 | 14 |
@@ -807,7 +821,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `vehicle.helicopter` | 1536 | 1484 | 3/3 | 88 |
 | `vehicle.shuttle` | 912 | 936 | 1/1 | 12 |
 
-The exhibit row also samples all eight residents at their survey sizes with ids 0–5. Include `src/assets/looks/brochure/exhibits.test.ts` in the cost run to see those rows. The road row includes all masks through 15 and the court at 16. The occupied ring costs two triangles and one transparent call without a texture. The [widest six-pen photograph](brochure/exhibits/frames.md) moves from 364,332 triangles and 577 calls to 398,115 and 572.
+The exhibit row covers all 252 seeds of all eight unreserved surveys. Run `node src/lookspage/day-pens/surveys.ts` to repeat it. The former high mark was 9,008 faces and 420 stencil triangles. Include `src/assets/looks/brochure/exhibits.test.ts` for the six placements per resident and `src/assets/looks/brochure/day-pen.test.ts` for both menus, pennants, clearance and variant 81. The busiest painted 88 with its pennant costs 538 triangles, three calls and 60 stencil triangles. The two day counters cost 2,219 and 2,131 triangles with 132 stencil triangles each. The native animal rows above remain the maxima. At 135 m half-height or beyond, a single builder resident costs at most 900 faces, one call and 128 stencil triangles.
+
+In the [new day comparison](brochure/day-pens/review.md) the staffed seed-1 builder at 273 m goes from **430,399 triangles in 327 calls to 419,600 in 303**. The separate six-pen frame goes from 289,931 in 300 to 271,419 in 264. Both revised frames meet the 420,000 and 313 limits. Both include the moving crowd and the stencil passes. The [original exhibit study](brochure/exhibits/frames.md) predates this renderer. The road row includes all masks through 15 and the court at 16. The occupied ring costs two triangles and one transparent call without a texture.
 
 The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,408 triangles. The broken span row includes numbered 105. The unnumbered fallback uses 209. Numbered gate 105 uses 560 open and 520 shut. The [door comparison](brochure/doors/frames.md) lists the new variants.
 
@@ -816,6 +832,8 @@ The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,20
 ## Photographs
 
 [The island in daylight](brochure/day-ground/review.md) uses [look-day-ground.html](../../../look-day-ground.html). Compare the seven matching cameras, the two seeds, the first pass and the final quarter-size sheet. B flips the print and the arrows step through the views. Run `node src/lookspage/day-ground/shots.ts --publish` for the day photographs and append `pools` for the R102 swatches.
+
+[The residents and their habitats](brochure/day-pens/review.md) use [look-day-pens.html](../../../look-day-pens.html). Step with the arrows, flip with B, restore the revised still with A or pair with Space. The [review](brochure/day-pens/review.md) includes both camera runs, the second pass, night comparisons and frame costs.
 
 [The daytime siren](brochure/day-loose/review.md) uses `look-day-loose.html`. Step with the arrows, flip with B or compare side by side. The two quarter-size sheets show the first and second pass.
 [Night walk](brochure/night-read/review.md) uses [look-night-read.html](../../../look-night-read.html). Select the distance and light for each pair. T switches to thumbnails. Run `node src/lookspage/night-read/shots.ts` to renew the revised photographs.

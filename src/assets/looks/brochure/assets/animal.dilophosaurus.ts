@@ -4,7 +4,7 @@ import { define, brick, cream, gold, lemon, paper, red, dark, loft, runner, side
 // A third colour between them keeps the trough visible from the map camera.
 export default define('animal.dilophosaurus', (press) => {
   const azure = '#14bdc4',
-    flank = '#f7811c'
+    flank = press.night ? '#f7811c' : '#ff9115'
   const ember = press.night ? '#ea4735' : red
   return runner(press, {
     hip: 0.825,
@@ -39,7 +39,7 @@ export default define('animal.dilophosaurus', (press) => {
               ? i === 3 || i === 6
                 ? azure
                 : dark
-              : j % 2 === 0 && (i < 3 || i > 6)
+              : j % 2 === 0 && (press.night ? i < 3 || i > 6 : i < 2 || i > 7)
                 ? dark
                 : i === 0 || i === 9
                   ? gold

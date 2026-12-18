@@ -1,13 +1,14 @@
 import { define, animal, loft, ease, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
 import * as T from 'three'
 
-const lagoon = '#369ed5',
-  deep = '#29428a',
+const lagoonOf = (night: boolean) => night ? '#369ed5' : '#258cf6'
+const deep = '#29428a',
   surf = '#64ebed'
 
 // Each ring travels with a vertebra, at constant spacing. Re-solve from
 // the base on each sample so even a seek straight to the rail is repeatable.
 function spine(cut: Cut, spacing: number, radii: number[]) {
+  const lagoon = lagoonOf(cut.night)
   loft(
     cut,
     radii.map((r, i) => [spacing * i, 0, r, r * 1.07]),
@@ -55,6 +56,7 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
 }
 
 export default define('animal.diplodocus', (press) => {
+  const lagoon = lagoonOf(press.night)
   const trunk = hide(press),
     tail = hide(press),
     neck = hide(press),
