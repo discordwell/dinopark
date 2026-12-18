@@ -337,3 +337,27 @@ describe('R62: the companion closes up', () => {
     expect(r.events.some((e) => e.kind === 'memberWaits')).toBe(false)
   })
 })
+
+describe('round six, step 7: holding a relay does not run the companion clock', () => {
+  // The relay's box a metre ahead of you (you face +x), the pack watching, Okafor standing on you.
+  const relayHere: BreachLevel = { ...level, relays: level.relays.map((r) => ({ ...r, box: { x: near.x + 1, z: near.z } })) }
+  const holding = () => {
+    const a = closeAct()
+    return { ...a, level: relayHere }
+  }
+  const hold: FirstPersonInput = { ...IDLE_INPUT, use: true }
+
+  test('while you hold use at the breaker Okafor steps back to keep watch, and the watched pack is never warned', () => {
+    const held = play(holding(), COMPANION.breakSeconds + 3, () => hold)
+    expect(held.act.breach.relayProgress[0]).toBeGreaterThan(COMPANION.breakSeconds)
+    expect(held.act.breach.companion.stage).toBe('quiet')
+    expect(held.act.breach.companion.seconds).toBe(0)
+    expect(held.act.breach.companion.breaks).toBe(0)
+    expect(distance(held.act.breach.party[0]!.at, held.act.breach.player.at)).toBeGreaterThanOrEqual(COMPANION.followMetres - 1e-6)
+  })
+
+  test('standing with him at the same spot without holding still runs it', () => {
+    const stood = play(holding(), COMPANION.warnSeconds + 0.5)
+    expect(stood.act.breach.companion.stage).toBe('warning')
+  })
+})

@@ -68,7 +68,7 @@ export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
   const cell = cellOfWorld(at, level.cellWorldMetres)
   if (cell === null) return null
   const kind = level.grid[cell]
-  if (kind === 'strongpoint') return level.strongpoint
+  // The strongpoint is inside its drawn walls, its safe zone; a station is its whole cell.
   if (kind === 'station') return cell
   return null
 }

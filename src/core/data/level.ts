@@ -59,6 +59,14 @@ export const PACK_SPAWNS = {
   valuationPerCrowdPackM: 150,
   riskPerHuntingPack: 20,
   perIncident: 1,
+  /**
+   * R89 (2026-12-17): "A park's night is never empty ... a big park spreads its animals along that
+   * route." A tour cell has life in view when a pack or a pen with its animal in it lies within
+   * `routeSeeCells` (the 40 m a sighting counts, ROUTE_LIFE); the crowd's packs after the first go,
+   * one at a time, to the middle of the longest run of `routeGapCells` or more tour cells with none.
+   */
+  routeSeeCells: 1.5,
+  routeGapCells: 5,
 } as const
 
 /**
@@ -73,6 +81,31 @@ export const LEVEL_WORLD = {
   gateWidth: 6,
   /** The doorway in a building's wall. */
   doorWidth: 6,
+  /**
+   * Walls where the building is drawn (look's asks of 2026-12-17 22:50Z, 22:52Z, 2026-12-18 00:20Z;
+   * docs/art/looks/brochure.md "Doors at night"). A command center you did not sit in is walled by its
+   * dome (building.bunker's radius) in `domeSegments` straight pieces, open where its doorway is drawn,
+   * |X| < `centerDoorHalfWidth` m on the side toward its door; the strongpoint by its drawn square
+   * (building.strongpoint), its doorway `doorWidth` wide toward its door. An open pen gate (gate.pen,
+   * `open`) collides its two leaves and hanging arm: its full span less the passage |X| <
+   * `openGate.passageHalfWidth` m, from `openGate.fromMetres` inside the fence to `toMetres` outside it.
+   */
+  domeSegments: 24,
+  centerDoorHalfWidth: 1.7,
+  openGate: { passageHalfWidth: 0.85, fromMetres: 3.1, toMetres: 3 },
+  /**
+   * Look's ask of 2026-12-18 01:06Z: what stands at a viewing point is solid where it is drawn. A
+   * relay's case (relay.box, 1.4 by 0.9 m) is a circle of `relayCaseRadius` at its box point. A
+   * platform stands at its view's first cell's middle, its local +Z toward the pen's middle (as the
+   * view draws it); its legs are circles of `legRadius` at (+-x, z) for each x and z listed (a deck
+   * has no leg at +x, -z), and a viewing platform's two return stairs are walls along local Z at
+   * +-`stairs.x`, `stairs.width` thick (src/assets/looks/brochure/assets/platform.*.ts).
+   */
+  relayCaseRadius: 0.7,
+  platforms: {
+    viewing: { legXs: [1.57, 5.84], legZs: [-1.64, 1.64], legRadius: 0.32, stairs: { x: 7.04, fromZ: -2.15, toZ: 1.62, width: 1.68 } },
+    deck: { legXs: [1.59, 4.83], legZs: [-2.22, 2.22], legRadius: 0.39, stairs: null },
+  },
   /** r74: tree trunks in a forest cell, at these fractions of the cell. */
   trunkRadius: 0.5,
   trunkSpots: [
@@ -105,6 +138,27 @@ export const LEVEL_WORLD = {
  */
 export const STRONGPOINT = {
   doorRelaysMax: 6,
+} as const
+
+/**
+ * R95(a) (2026-12-17): "The first relay is seen from where the map is picked up: within about 40 m of
+ * the door, in the open on its own pad beside a walk, its red light in plain view, never under or among
+ * another structure." Every relay's box stands on such a pad (look's asks of 18:20Z and 22:04Z): in a
+ * corner of its cell `cornerMetres` from the cell's middle along both axes, so 3.5 m off the 8 m walk's
+ * paving and clear of a viewing platform (8 m by 2.4 m each way from the middle), with nothing that
+ * blocks within `clearMetres`; the corner away from the moment's pen, then toward open ground. The lead
+ * relay is a walk cell's corner (open ground beside a walk, or the door's own cell, where no walk has
+ * one) within `leadReachMetres` of the map's spot with a clear line of sight from it, in front of the
+ * player as the map is picked up where one is, never within `pairClearMetres` of where the pair feeds.
+ */
+export const RELAY_PAD = {
+  cornerMetres: 7.5,
+  clearMetres: 2.5,
+  leadReachMetres: 40,
+  /** No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open. */
+  pairClearMetres: 10,
+  /** In front: within this many degrees of the way out of the door. */
+  leadFrontDegrees: 70,
 } as const
 
 export const FIRST_RIFLE = {
