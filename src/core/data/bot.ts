@@ -97,6 +97,54 @@ export const BREACH_PROFILES = {
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
   },
+  /**
+   * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
+   * knows only what the screen shows. It fights, aims and learns as the first-timer does, but its goal
+   * is never read from the rules: it walks at the nearest dead relay beacon, lit station or lit lamp
+   * in view, reads the map only as the view draws it, and holds use only where the prompt shows
+   * (SCREEN_PLAYER). It reads the map its own way, so it never stops at a waypoint to read it.
+   */
+  screen: {
+    reactionSeconds: 1.2,
+    waypointPauseSeconds: 0,
+    fightPauseSeconds: 5,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: true,
+    offWalkCost: 2.5,
+    learnPerDeath: 0.34,
+    drySeconds: 1,
+    retreatAfterDeaths: 1,
+    sneaksAfterDeaths: 1,
+    gawkSeconds: 8,
+    openFireAfterDeaths: 1,
+  },
+} as const
+
+/**
+ * The screen-only player's eye (BREACH_PROFILES.screen), judgments about a person, not rules. A dead
+ * relay's beacon is seen this far where nothing that blocks sight stands between (the strangers ran
+ * 25 s, about 100 m, at a diamond); a lit station as far as its lamp's glow carries (MOVING_REACH), a lit lamp within `lampMetres`.
+ * It looks round (`scanSeconds`, standing) when it reaches what it walked at or gives up on it after
+ * `giveUpSeconds`; walking, it sees `fovDegrees` ahead every `glanceSeconds`. A lamp or station within
+ * `visitedMetres` of where it has stood counts as seen to and is not walked at again. With nothing in
+ * view it raises the map for `mapSeconds` and walks `mapLegMetres` at the nearest relay still dark the
+ * map draws, off by up to `mapErrorDegrees` (the strangers took minutes to read which way the arrow
+ * faced); with no relay left on the map, at the strongpoint the map draws.
+ */
+export const SCREEN_PLAYER = {
+  beaconMetres: 110,
+  scanSeconds: 4,
+  giveUpSeconds: 60,
+  glanceSeconds: 2,
+  fovDegrees: 85,
+  reachedMetres: 4,
+  lampMetres: 48,
+  visitedMetres: 12,
+  mapSeconds: 4,
+  mapLegMetres: 72,
+  mapErrorDegrees: 35,
 } as const
 
 export type BreachProfile = keyof typeof BREACH_PROFILES

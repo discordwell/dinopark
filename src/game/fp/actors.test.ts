@@ -9,7 +9,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { createActors, followsYou, spoorStills } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -68,6 +68,59 @@ describe('the night animals', () => {
     // Found playing (seed 2 careful, r8-p-c14): a leaper a member shot lay dead at 1.2 m, facing you, the eye inside its head.
     const shot = place(actors, { ...animal('actor:3', 'animal.dilophosaurus', 0, 1.2, Math.PI, 'death'), clipTime: 0 })
     expect(shot.root.position.z).toBeGreaterThan(1.2 + 2.5)
+  })
+
+  // Lane/actors round two: a corpse eased back from the lens as it fell on you slid on along the ground as
+  // you walked up to it again, since the ease followed your gap.
+  it('keeps a corpse where it was drawn as it fell, however you pass it again, and leaves one first seen lying where it lies', () => {
+    const actors = createActors()
+    const at = (you: { x: number; z: number }, key: string, z: number, clipTime: number) => {
+      actors.begin({ ...view([]), camera: { ...view([]).camera, at: { x: you.x, y: 1.65, z: you.z } } })
+      return place(actors, { ...animal(key, 'animal.dilophosaurus', 0, z, Math.PI, 'death'), clipTime }).root.position.clone()
+    }
+    const fell = at({ x: 0, z: 0 }, 'actor:3', 1.2, 0)
+    for (const you of [{ x: 0, z: -5 }, { x: 3, z: 0 }, { x: 0, z: 0.5 }, { x: -2, z: 4 }]) expect(at(you, 'actor:3', 1.2, 30).distanceTo(fell)).toBeLessThan(1e-9)
+    // First seen lying, ten seconds after it died: it stays where the rules lay it as you walk right up to it.
+    for (const z of [-20, -3, 0.2]) expect(at({ x: 0, z }, 'actor:4', 1.2, 10).distanceTo(new Vector3(0, 0, 1.2))).toBeLessThan(1e-9)
+  })
+
+  // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
+  // past the 34 m far plane, so a whole night showed one in a few dozen of its seconds.
+  it('draws an animal past the fog\'s first metres as a shape, past the far plane on its own line of sight, and gives its colours back when it comes in', () => {
+    const actors = createActors()
+    const eye = new Vector3(0, 1.65, 0)
+    const mats = (a: AssetInstance) => {
+      const out: unknown[] = []
+      a.root.traverse((o) => 'material' in o && out.push(o.material))
+      return out
+    }
+    actors.begin(view([]))
+    const e = animal('actor:0', 'animal.stegosaurus', 30, 70, 0, 'walk')
+    const steg = getAsset(e.asset, assetSpec(e.asset).size, 0, 'breach')
+    made.push(steg)
+    const own = mats(steg)
+    const at = (x: number, z: number) => {
+      steg.root.position.set(x, 0, z)
+      steg.root.scale.setScalar(1)
+      actors.placed({ ...e, at: { x, y: 0, z } }, steg)
+    }
+    at(30, 70)
+    const where = steg.root.position.clone()
+    // Inside the far plane, on the line from the eye to where the rules stand it, scaled to cover what it would there.
+    expect(where.distanceTo(eye)).toBeLessThan(34)
+    const along = new Vector3(30, 0, 70).sub(eye).normalize()
+    expect(where.clone().sub(eye).normalize().distanceTo(along)).toBeLessThan(1e-9)
+    expect(steg.root.scale.x).toBeCloseTo(where.distanceTo(eye) / new Vector3(30, 0, 70).distanceTo(eye), 9)
+    expect(mats(steg)).not.toEqual(own)
+    // Come in to 12 m: where the rules stand it, at its own size, in its own colours.
+    at(0, 12)
+    expect(steg.root.position.distanceTo(new Vector3(0, 0, 12))).toBeLessThan(1e-9)
+    expect(mats(steg)).toEqual(own)
+    // At 28 m, where the fog has begun to eat it, it is a shape where it stands, lit pool or not.
+    actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] })
+    at(0, 28)
+    expect(steg.root.position.distanceTo(new Vector3(0, 0, 28))).toBeLessThan(1e-9)
+    expect(mats(steg)).not.toEqual(own)
   })
 
   it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {
@@ -143,11 +196,4 @@ describe('the night animals', () => {
     expect(spoorStills(stills, pens('velociraptor', 'held')).some((e) => e.asset === 'prop.spoor')).toBe(false)
   })
 
-  it('draws no one of the detail following you, only one waiting, taking a hit or fallen (R108)', () => {
-    const member = (clip: string, key = 'member:2'): EntityView => ({ key, asset: 'person.detail', at: { x: 0, y: 0, z: 0 }, facing: 0, scale: 1, length: null, clip: clip as EntityView['clip'], clipTime: 0, tint: 'none', variant: 2 })
-    expect(followsYou(member('walk'))).toBe(true)
-    expect(followsYou(member('idle'))).toBe(true)
-    for (const clip of ['wait', 'death', 'tackle', 'fire']) expect(followsYou(member(clip))).toBe(false)
-    expect(followsYou(member('idle', 'opening:member:0'))).toBe(false)
-  })
 })

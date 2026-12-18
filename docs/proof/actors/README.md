@@ -110,8 +110,65 @@ hide them. The dilophosaurus has no spoor in the kit, so its pen leaves none.
 ## R108: the detail is not drawn following you
 
 The owner's ruling R108: nobody of the detail is drawn following you. A member is seen waiting at a
-station, taking a hit for you, or where he fell. Until the view stops sending the party walking your
-trail, the screen leaves those entities out (`followsYou` in src/game/fp/actors.ts).
+station, taking a hit for you, or where he fell. Rule 139 now keeps the party empty, and the view draws
+none (round two removed the screen's `followsYou` filter).
 
 - [17, behind you](17-r108-behind-you-game.png). Seed 2, careful park, four members on your trail at
   1.8 to 10.2 m. You turn round and see the trees and no one.
+
+## Round two: how much animal a player sees
+
+Measured on the three reference parks (public/test/parks/), skilled and first-timer scripted nights,
+on the print itself: `tools/actors/seen.ts --every 5 --states dir` keeps the state every 5 s of each
+night, and `tools/actors/seen-frames.ts out dir` draws each one three times (as it is, without eyes,
+without animals) and counts the print pixels that differ. An animal counts at 12 or more of the
+320 x 180 print's pixels. Share of samples with an animal or a pair of eyes, and the longest stretch
+with neither:
+
+| Night | Before | After | Longest neither, before | After |
+|---|---:|---:|---:|---:|
+| compact, first-timer | 11% | 27% | 210 s | 150 s |
+| compact, skilled | 8% | 31% | 265 s | 170 s |
+| sprawling, first-timer | 11% | 22% | 220 s | 220 s |
+| sprawling, skilled | 6% | 21% | 215 s | 185 s |
+| exposed, first-timer | 19% | 25% | 145 s | 125 s |
+| exposed, skilled | 5% | 18% | 165 s | 165 s |
+
+What limited it (`tools/actors/seen.ts`, by the view, every second): in the seconds nothing was seen,
+the nearest animal stood past the night eye's 34 m far plane in 54 to 76% and within it but behind or
+beside you in 19 to 33%. The renderer now draws an animal from 24 to 110 m as a flat dark shape
+against the fog's lit band, scaled about the eye onto its own line of sight (FAR_SHAPES, `farShapes`
+in src/game/fp/actors.ts); in a lit pool within the far plane it keeps its own colours (R102). The
+rest is the rules' (asked of gameplay with these numbers, R113).
+
+- [21, a shape in the fog](21-far-shape-in-the-fog-game.png). Compact park, skilled night, 40 s: a
+  stegosaurus past the far plane against the band.
+- [22, dilophosaurs](22-far-shapes-dilophosaurs-game.png). The same night at 360 s: four shapes past
+  the walk.
+
+## Round two: the man who took the hit stays, and is seen
+
+- [18, he stays](18-fallen-stays-game.png). Sprawling park, first-timer night: a member who died
+  taking a hit lies where `Hit.fell` put him, here 20 and 27 s after their hits; you walk back past them.
+- For the hit's window the drawn eye turns to the member falling (src/game/fp/witness.ts), since the
+  hit lands toward what struck, often behind you. Sprawling park, first-timer night under rule 139, the
+  headline striking from behind while you face the strongpoint:
+  [25, before](25-hit-before-facing-the-strongpoint-game.png),
+  [26, 0.3 s: turned to him stepping in](26-hit-turned-to-him-stepping-in-game.png),
+  [27, 0.7 s: he falls](27-hit-he-falls-game.png),
+  [28, 2.2 s: the eye given back, YOUR DETAIL 4/6 ALIVE](28-hit-the-eye-given-back-game.png). The
+  hands are out of the frame while it plays.
+
+## Round two: the staged moments are seen
+
+The hands sink out of the frame (HANDS.stagedDrop) while the grab and the bite play and while a member
+takes a hit; the map's words wait until the drawn look-up is over (BITE_STAGE.lookEndsAfterSeconds).
+
+- [19, compact](19-bite-compact-dilophosaurus-compy-hands-out-game.png) and
+  [20, exposed](20-bite-exposed-tyrannosaurus-hands-out-game.png): the bite at contact with nothing in
+  the hands' place (the compact frame is from a trial with the mark at 4.4 m, put back to 5.6 m since
+  the head left the frame at the look-up).
+- [23](23-held-e-through-the-door-the-bite-plays-game.png) and [24](24-held-e-the-lunge-game.png):
+  E held from the door on the built page (compact park): the game turns the view, the lunge and the
+  bite play, and the map is not taken until E is let go (R100). The compy lies in the middle of the
+  frame after the bite.

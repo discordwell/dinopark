@@ -12,9 +12,9 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { GRAB_AT, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
+import { GRAB_AT, mapReadyAt, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, HANDS, MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -338,6 +338,18 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   return out
 }
 
+/** The scene's clock once the door is shut: the view's turn, then the map beat (the rules' `pairAt` clock). */
+const sceneSeconds = (o: OpeningState): number => (o.beat === 'outside' ? o.beatSeconds : OPENING.viewTurnSeconds + o.beatSeconds)
+
+/** Whether the drawn bite, the large one's look at you included, is still playing (BITE_STAGE.lookEndsAfterSeconds). */
+export const biting = (o: OpeningState): boolean => o.beat === 'outside' || (o.beat === 'map' && sceneSeconds(o) < mapReadyAt() + BITE_STAGE.lookEndsAfterSeconds)
+
+/**
+ * Lane/actors round two: the grab (in the dome until the raptor drops in) and the bite play in the
+ * bottom middle of the frame, where the hands hang; the hands sink out of it while they play.
+ */
+const staged = (o: OpeningState | null): boolean => o !== null && ((o.beat === 'dome' && o.raptor === null) || biting(o))
+
 /** Hands only: the breach starts unarmed (R53). They work the door while it is being shut, and hold the map up once it is picked up. */
 function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null): EntityView[] {
   const kept = base.filter((e) => e.key !== 'held:rifle' && e.key !== 'held:flare' && (raisedFor === null || e.key !== 'held:map'))
@@ -345,6 +357,7 @@ function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFo
     if (e.key !== 'held:hands') return [e]
     if (raisedFor !== null) return [{ ...e, clip: 'interact' as ClipName, clipTime: 0.6 }, entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raisedFor })]
     if (o?.beat === 'door' && o.doorShut > 0) return [{ ...e, clip: 'interact' as ClipName, clipTime: o.doorShut * OPENING.doorShutSeconds }]
+    if (staged(o)) return [{ ...e, at: { ...e.at, y: -HANDS.stagedDrop } }]
     return [e]
   })
 }
@@ -445,7 +458,8 @@ export function openingLine(act: BreachAct, controls: Controls): string {
     // The proof lane's first night (F5) and round four: the words showed while the map lay out of reach, and E did nothing.
     // Only where use would take it (the rules' own test); until then the map's own light draws the eye.
     case 'map':
-      // R100: and only once the scene has played and use was let go since the door.
-      return mapTakeable(level, o, b.player.at) ? words.map : ''
+      // R100: and only once the scene has played and use was let go since the door. Lane/actors round
+    // two: and not under the large one's look at you, which the screen draws a little past the rules'.
+      return mapTakeable(level, o, b.player.at) && !biting(o) ? words.map : ''
   }
 }

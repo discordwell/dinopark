@@ -268,9 +268,12 @@ export const MOVING_REACH = {
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
- * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce).
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). At the
+ * claw's grab the row tells the cull one face every `cullTellSeconds`, the claw's man first (lane/actors).
+ * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
+ * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -526,9 +529,11 @@ export const DECK_LAMPS = {
  * rifle and the flare hang `drop` metres lower (camera space) while nothing is near, so the frame is
  * the park; they come up when an animal pays you attention or one that could hurt you is within
  * `nearMetres`, when you fire, throw, hold E or the headline comes. They move there over about
- * `seconds` (the screen eases them).
+ * `seconds` (the screen eases them). Lane/actors round two ("the rifle and flare cover the bottom middle
+ * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
+ * takes a hit for you, they sink `stagedDrop` metres, out of the frame.
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const
@@ -610,9 +615,10 @@ export const STAMP = { clipSeconds: 0.6 } as const
  * on a ground mark fixed `markMetres` out along the door's outward axis from where you stand outside
  * (`compyMarkMetres` for compy prey, so the little body clears the jaws in the print), facing back at
  * the door; one walk lamp lights it, `postAcross` to its right of the door's line and `postBack`
- * toward the door.
+ * toward the door. The drawn look-up ends `lookEndsAfterSeconds` after the rules' (the kit turns the
+ * head back over 0.41 s; the apex's seize runs 0.6 s past it): the map's words wait for it.
  */
-export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35 } as const
+export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
@@ -625,6 +631,11 @@ export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.
  */
 export const EYES = {
   facingDegrees: 70,
+  /**
+   * Lane/actors round two (the coordinator: a flare's light turned the dilophosaurus' amber warning into a
+   * hunter's red): a warning pair takes at most this share of the red of signal light (a look takes .94).
+   */
+  markedRedMax: 0.3,
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
   nearPixels: 2,
   nearMetres: 12,
@@ -639,6 +650,24 @@ export const EYES = {
     'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75, warn: [0, 4.58, 3.48, 0.92] },
   },
 } as const
+
+/**
+ * R102 ("an animal near the player can be seen as an outline"), lane/actors round two: the rules keep
+ * most animals 50 to 150 m off the route, past the night eye's far plane, so the print showed one in a
+ * night's seconds only now and then (tools/actors/seen.ts). From `fromMetres` (where the fog starts to
+ * eat a shape) to `toMetres` an animal is drawn as a flat `colour` shape against the fog's lit band; past
+ * `depthMetres` it is scaled about the eye to stand there, on its own line of sight, so it covers just
+ * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
+ * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
+ */
+export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
+
+/**
+ * Lane/actors round two (src/game/fp/witness.ts): while a member falls taking a hit for you, the drawn eye
+ * turns to him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over
+ * `outSeconds`, inside the hit's 1.6 s window.
+ */
+export const WITNESS = { inSeconds: 0.3, holdUntilSeconds: 1.1, outSeconds: 0.45 } as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

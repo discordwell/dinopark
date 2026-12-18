@@ -45,7 +45,7 @@ const runs: Run[] = []
 
 const game = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
 const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => window.__dino!.step(s), seconds)
-const statusLine = (page: Page): Promise<string> => page.evaluate(() => document.getElementById('status')?.textContent ?? '')
+const statusLine = (page: Page): Promise<string> => page.evaluate(() => document.getElementById('test-door-note')?.textContent ?? '')
 const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
 
 async function shot(page: Page, run: Run, name: string, caption: string): Promise<void> {
@@ -208,11 +208,11 @@ try {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 
-  /** Opens the test page and clicks the link with this text, as a person does. */
-  const follow = async (run: Run, link: string, first = false): Promise<void> => {
+  /** Opens the test page and clicks the link to this address (`park=compact&attack=1`), as a person does. */
+  const follow = async (run: Run, address: string, first = false): Promise<void> => {
     await page.goto(new URL('test/', base).href)
     if (first) await shot(page, run, 'test-page', 'The test page at /test/, which nothing in the game links to')
-    await page.getByRole('link', { name: link, exact: true }).click()
+    await page.locator(`a[href="../?${address}"]`).click()
     await ready(page)
     await step(page, 0)
   }
@@ -242,10 +242,31 @@ try {
     await placeByClick(page, stationCell(g))
     await shot(page, run, 'station', 'A station placed by its tile and a click')
     const stations = g.park.stations.length + 1
+    // A browser with a window grants the mouse a moment after it is asked: so here, for this one key
+    // (stranger B, round seven: B took the mouse, and the opening ran unseen with no word on screen).
+    await page.evaluate(() => {
+      const ask = HTMLCanvasElement.prototype.requestPointerLock
+      ;(window as unknown as { askLock: typeof ask }).askLock = ask
+      HTMLCanvasElement.prototype.requestPointerLock = function (this: HTMLCanvasElement) {
+        setTimeout(() => {
+          Object.defineProperty(document, 'pointerLockElement', { value: this, configurable: true })
+          document.dispatchEvent(new Event('pointerlockchange'))
+        }, 200)
+        return Promise.resolve()
+      }
+    })
     await page.keyboard.press('KeyB')
     await step(page, 0)
+    await page.waitForTimeout(600)
+    await step(page, 2)
     g = await game(page)
+    const paused = await page.evaluate(() => document.body.innerText.includes('Paused. Click the view to go on.'))
     check(g.act === 'breach' && g.park.stations.length === stations && g.breach.opening?.beat === 'dome', 'B cuts to the attack on the park as changed, the new station in it')
+    check(g.act === 'breach' && g.breach.opening?.sinceCut === 0 && paused, `B opens the attack paused until a click, saying so, as the links do (${g.act === 'breach' ? g.breach.opening?.sinceCut : g.act} s since the cut)`)
+    await page.evaluate(() => {
+      HTMLCanvasElement.prototype.requestPointerLock = (window as unknown as { askLock: HTMLCanvasElement['requestPointerLock'] }).askLock
+      delete (document as unknown as { pointerLockElement?: unknown }).pointerLockElement
+    })
     await shot(page, run, 'cut-paused', 'B pressed: the dome, paused until a click')
     await clickView(page)
     await play(page, run, mapTaken, OPENING_BEATS.slice(0, 1))

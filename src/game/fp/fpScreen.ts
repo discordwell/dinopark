@@ -25,7 +25,8 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, followsYou, spoorStills } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
+import { witnessed } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -168,7 +169,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      const view = dying.view
+      // A member falling for you is turned to for the moment he falls (witness.ts).
+      const view = witnessed(dying.view)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
@@ -192,8 +194,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
-      // R108: the detail is not drawn following you (actors.ts).
-      for (const e of view.entities) if (!followsYou(e)) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view)
       moving.sync(inWorld, frameSeconds)
       held.sync(inEye.map((e) => eased(e, frameSeconds)))
