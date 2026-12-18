@@ -1,0 +1,107 @@
+/**
+ * Unit `soundpage`. Round five: every sound the first half can make, one row each, as night.ts lists the
+ * night's: the cue as the builder plays it (src/core/view/sounds.ts fbSoundsFor, fbHandSounds), what a
+ * player who has read nothing should take from it, the moment of the first half that raises it, and how
+ * loud it deserves to be; and the day's bed, from the bare island to the park in full voice.
+ * `node tools/sound/table.ts day` renders and measures each (docs/proof/sound/day.md); the test page plays each.
+ */
+import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
+import { FB_SOUND } from '../core/data/sound.ts'
+import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
+import type { AnimalKind } from '../game/sound/voices.ts'
+import type { Deserves, NightSound } from './night.ts'
+import { EAR } from './scenes.ts'
+import type { Timeline } from './timeline.ts'
+
+export type { Deserves }
+
+/** A row of the day's table: the same shape as the night's. */
+export type DaySound = NightSound
+
+const v3 = (x: number, z: number): Vec3 => ({ x, y: 0, z })
+const one = (sound: SoundName, volume = 1, count?: number): SoundCue => ({ sound, at: null, volume, ...(count !== undefined ? { count } : {}) })
+
+/** One cue alone in the day's space, its animal standing where it sounds. */
+function alone(cue: SoundCue, kind: AnimalKind | null, seconds: number): Timeline {
+  const at = cue.at ?? v3(0, -6)
+  const animals: HeardAnimal[] = kind ? [{ at: { x: at.x, z: at.z }, kind, hunts: false }] : []
+  const scene: SoundScene = { kind: 'quiet', space: 'day', animals }
+  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: kind ? { ...cue, at } : cue }] }
+}
+
+type Row = Omit<DaySound, 'metres' | 'make' | 'reach'> & { readonly cue: SoundCue; readonly kind?: AnimalKind; readonly seconds?: number }
+
+const SPECIES: readonly AnimalKind[] = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus']
+
+const cueRows: readonly Row[] = [
+  // The hand: barely there, and never alike
+  { id: 'hand.ok', sound: 'hand.ok', cue: one('hand.ok'), tells: 'It would go here', event: 'the hand onto ground it takes', deserves: 5 },
+  { id: 'hand.no', sound: 'hand.no', cue: one('hand.no'), tells: 'Not here', event: 'the hand onto ground it refuses', deserves: 5 },
+  { id: 'ui.pick', sound: 'ui.pick', cue: one('ui.pick'), tells: 'In hand', event: 'a card picked from the palette, or a pen lifted to move', deserves: 4 },
+  { id: 'ui.turn', sound: 'ui.turn', cue: one('ui.turn'), tells: 'Turned a quarter', event: 'R, or the Turn button, with something in hand', deserves: 4 },
+  { id: 'ui.refuse', sound: 'ui.refuse', cue: one('ui.refuse'), tells: 'Refused', event: 'a click the rules refuse', deserves: 4 },
+  { id: 'ui.click', sound: 'ui.click', cue: one('ui.click'), tells: 'Opened, or put back', event: "a pen's card opened; a part put back unplaced", deserves: 4 },
+  { id: 'ui.card', sound: 'ui.card', cue: one('ui.card'), tells: 'To work', event: 'a letter or a verdict put away', deserves: 4 },
+  { id: 'advisor.say', sound: 'advisor.say', cue: one('advisor.say'), tells: 'He has something to say', event: "the advisor's line changes", deserves: 4 },
+  { id: 'build.path', sound: 'build.path', cue: one('build.path', 1, 2), tells: 'A path laid', event: 'a placement that lays a path or a lane', deserves: 4 },
+  { id: 'ui.place', sound: 'ui.place', cue: one('ui.place'), tells: 'Changed', event: "a pen's fence changed", deserves: 4 },
+  // A thing built: each its own
+  ...SPECIES.map((kind): Row => ({ id: `build.pen:${kind}`, sound: 'build.pen', cue: { sound: 'build.pen', at: v3(0, -6), volume: 1 }, kind, tells: `A pen built, and its ${kind} in it`, event: 'a pen placed', deserves: 3 })),
+  { id: 'build.yard', sound: 'build.yard', cue: one('build.yard'), tells: 'Feed for the keepers', event: 'a keeper yard placed', deserves: 3 },
+  { id: 'build.station', sound: 'build.station', cue: one('build.station'), tells: 'A post, switched on', event: 'a security station placed', deserves: 3 },
+  { id: 'build.control', sound: 'build.control', cue: one('build.control'), tells: 'The consoles come on', event: 'the control room placed', deserves: 3 },
+  { id: 'build.shelter', sound: 'build.shelter', cue: one('build.shelter'), tells: 'A flag up', event: 'the staff shelter placed', deserves: 3 },
+  { id: 'build.stake', sound: 'build.stake', cue: one('build.stake'), tells: 'Ground marked out', event: "a part of the Ice Age's ground staked", deserves: 3 },
+  { id: 'build.armoury', sound: 'build.armoury', cue: one('build.armoury'), tells: 'Certified, locked', event: 'a station certified as the armoury', deserves: 3 },
+  { id: 'build.move', sound: 'build.move', cue: one('build.move'), tells: 'Moved', event: 'a pen or building moved or turned in place', deserves: 3 },
+  { id: 'park.star:1', sound: 'park.star', cue: one('park.star', 1, 1), tells: 'A star', event: "a pen's star gained", deserves: 3 },
+  { id: 'park.star:3', sound: 'park.star', cue: one('park.star', 1, 3), tells: 'Stars', event: 'three stars gained by one click', deserves: 3 },
+  { id: 'park.starLost', sound: 'park.starLost', cue: one('park.starLost', 1, 1), tells: 'A star lost', event: "a pen's star lost", deserves: 3 },
+  { id: 'ui.letter', sound: 'ui.letter', cue: one('ui.letter'), tells: 'A letter', event: "a new round's letter", deserves: 3 },
+  { id: 'park.chime', sound: 'park.chime', cue: one('park.chime'), tells: 'The park opens', event: 'a day run', deserves: 3 },
+  { id: 'park.crowd', sound: 'park.crowd', cue: one('park.crowd', 0.5), tells: 'They are coming in', event: 'a day run', deserves: 4 },
+  { id: 'ui.cash', sound: 'ui.cash', cue: one('ui.cash', 0.8), tells: "The day's takings", event: "a day's end", deserves: 3 },
+  // A breakout: a park's bad afternoon
+  { id: 'park.siren', sound: 'park.siren', cue: one('park.siren'), tells: 'Something is out', event: 'a breakout stops the day', deserves: 2 },
+  { id: 'park.gasp', sound: 'park.gasp', cue: one('park.gasp'), tells: 'The crowd saw it', event: 'a breakout stops the day', deserves: 2 },
+  { id: 'day.stun', sound: 'day.stun', cue: one('day.stun'), tells: 'Darted; they are relieved', event: 'a breakout answered with Stun', deserves: 2 },
+  { id: 'day.lethal', sound: 'day.lethal', cue: one('day.lethal'), tells: 'Shot, far off; they are hushed', event: 'a breakout answered with Lethal', deserves: 2 },
+  // The verdicts: the round's moment
+  { id: 'verdict.met', sound: 'verdict.met', cue: one('verdict.met'), tells: 'Done', event: 'a round met', deserves: 1, seconds: 4 },
+  { id: 'verdict.metLate', sound: 'verdict.metLate', cue: one('verdict.metLate'), tells: 'Done, a day late', event: 'a round met a day late, for the fee', deserves: 1, seconds: 4 },
+  { id: 'verdict.late', sound: 'verdict.late', cue: one('verdict.late'), tells: 'Not yet: one more day', event: 'a round short by a little on its day', deserves: 1, seconds: 4 },
+  { id: 'verdict.bridge', sound: 'verdict.bridge', cue: one('verdict.bridge'), tells: 'Not yet: more days', event: 'a round missed, bridged', deserves: 1, seconds: 4 },
+  { id: 'verdict.missed', sound: 'verdict.missed', cue: one('verdict.missed'), tells: 'Missed, on to the next', event: 'a round missed', deserves: 1, seconds: 4 },
+  { id: 'verdict.last', sound: 'verdict.last', cue: one('verdict.last'), tells: 'The end of it', event: 'the last card', deserves: 1, seconds: 4 },
+]
+
+/** A park for the bed: pens spread over the view, the river at its side. */
+const PENS: readonly HeardAnimal[] = SPECIES.slice(0, 6).map((kind, i) => ({ at: { x: -90 + i * 36, z: (i % 2 ? -1 : 1) * 40 }, kind, hunts: kind === 'velociraptor' || kind === 'tyrannosaurus' || kind === 'dilophosaurus' }))
+const WATER = [{ x: 100, z: -20 }, { x: 110, z: 10 }]
+
+/** The day's bed as the builder hears its park (dayScene.ts): `walkers` on the walk, `pens` of them, the round's growth. */
+function dayBed(pens: number, walkers: number, round: number, extra: Partial<Extract<SoundScene, { kind: 'day' }>>, seconds: number): Timeline {
+  const G = FB_SOUND.growth
+  const scene: SoundScene = { kind: 'day', growth: Math.min(1, G.base + G.perRound * round + G.perPen * pens), guests: walkers, pens: PENS.slice(0, pens), centre: { x: 0, z: 0 }, span: 240, coast: 0.4, tune: pens > 0, water: WATER, ...extra }
+  return { seconds, slices: [{ t: 0, scene, listener: null }], cues: [] }
+}
+
+/** The bed is measured over this long, past its first rise. */
+export const BED_SECONDS = 60
+
+const bedRows: readonly DaySound[] = [
+  { id: 'bed:island', sound: 'bed', tells: 'Before the first pen: wind, sea, birds', event: 'the first letter put away', reach: 'everywhere', deserves: 5, metres: 0, make: () => dayBed(0, 0, 0, {}, BED_SECONDS) },
+  { id: 'bed:first-pens', sound: 'bed', tells: 'Two pens, a few guests, the tune begins', event: "the founders' round", reach: 'everywhere', deserves: 5, metres: 0, make: () => dayBed(2, 8, 0, {}, BED_SECONDS) },
+  { id: 'bed:park', sound: 'bed', tells: 'The park in full voice', event: "the underwriters' round, 1500 a day", reach: 'everywhere', deserves: 5, metres: 0, make: () => dayBed(6, 90, 5, {}, BED_SECONDS) },
+  { id: 'bed:day-running', sound: 'bed', tells: 'A day running: the turnstiles', event: 'a day run', reach: 'everywhere', deserves: 5, metres: 0, make: () => dayBed(6, 110, 5, { turnstiles: 0.8 }, BED_SECONDS) },
+  { id: 'bed:morning', sound: 'bed', tells: 'The morning after: quiet, hammers', event: 'the morning after the night', reach: 'everywhere', deserves: 5, metres: 0, make: () => dayBed(6, 0, 5, { morning: true, tune: false, mending: [PENS[1]!.at, PENS[4]!.at] }, BED_SECONDS) },
+  ...(['tune', 'crowd', 'birds', 'calls', 'river', 'turnstiles', 'hammers'] as const).map((part): DaySound => ({
+    id: `bed:${part}`, sound: 'bed', tells: `The day's ${part}`, event: 'by day', reach: 'everywhere', deserves: 5, metres: 0,
+    make: () => dayBed(6, 110, 5, { solo: part, ...(part === 'turnstiles' ? { turnstiles: 0.8 } : {}), ...(part === 'hammers' ? { mending: [PENS[1]!.at] } : {}) }, BED_SECONDS),
+  })),
+]
+
+export const DAY_SOUNDS: readonly DaySound[] = [
+  ...cueRows.map(({ cue, kind, seconds, ...row }): DaySound => ({ ...row, reach: 'the builder', metres: 0, make: () => alone(cue, kind ?? null, seconds ?? 3) })),
+  ...bedRows,
+]

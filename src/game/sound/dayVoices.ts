@@ -281,19 +281,20 @@ const lethal: DayVoice = (s) => {
 }
 
 /** A verdict: the card's stamp, then its phrase on a mallet with a soft reed under it. */
-function verdictOf(notes: readonly (readonly [number, number])[]): DayVoice {
-  return (s) => {
+function verdictOf(phrase: { readonly notes: readonly (readonly [number, number])[]; readonly noteSeconds: number; readonly reed: number; readonly gain: number }): DayVoice {
+  return (whole) => {
     const v = D.verdict
+    const s = into(whole, phrase.gain)
     thump(s, v.stampHz, v.stampHz * 0.7, 0.16, 0.9)
     tick(s, 900, 0.03, 0.5, 2)
-    notes.forEach(([at, hz], i) => {
+    const lastAt = phrase.notes[phrase.notes.length - 1]![0]
+    phrase.notes.forEach(([at, hz]) => {
       const n = later(s, at)
-      const last = i === notes.length - 1
-      const seconds = v.noteSeconds * (last ? 1.6 : 1)
+      const seconds = phrase.noteSeconds * (at === lastAt ? 1.6 : 1)
       bar(n, hz, [[1, 1, seconds], [4, 0.12, seconds / 4]], 0.7)
       const reed = osc(n, 'triangle', hz / 2, n.t, seconds)
       const e = envelope(s.ctx)
-      swell(e.gain, n.t, v.reed, 0.03, seconds, seconds * 0.5)
+      swell(e.gain, n.t, phrase.reed, 0.03, seconds, seconds * 0.5)
       reed.connect(filter(s.ctx, 'lowpass', hz * 1.5)).connect(e).connect(s.out)
     })
   }

@@ -1,0 +1,131 @@
+# The first half's sounds (round five)
+
+Stranger I played the rebuilt first half cold for 2 h 24 min and heard nothing: "`op=heard` returned nothing from the first screen to the cut, through 14 days, four breakouts and every verdict stamp. The night had sound at once" ([docs/play/first-half-i](../../play/first-half-i/README.md), finding 4).
+
+## Why it was silent
+
+The builder of 04 (`src/game/app/fbGame.ts`) never made a sound player. The only one on the page was the night's (`src/game/app/hooks.ts`, `createSoundPlayer`), so the engine, the day's bed, the tune and every builder cue in `src/core/view/sounds.ts` (`placed`, `dayStarted`, `dayEnded`) were reached by nothing: those cases are the old builder's events, and the new builder's flow (`src/core/view/fbFlow.ts`) raises no `GameEvent`.
+
+The fix, in order:
+
+- `src/game/sound/sound.ts`: one AudioContext and one engine for the page, shared by the builder, the night and the morning after. The night no longer waits for a key to be heard, and the cut is the frame the night is drawn, not the gap while it is made.
+- `src/core/view/sounds.ts` `fbSoundsFor(before, after)`: what the builder's flow sounds from one frame to the next, read only from what the flow already returns (the park, the beat, the steps). `fbHandSounds` does the same for the hand and the advisor's line.
+- `src/game/sound/dayScene.ts`: the builder's park as the day's bed hears it.
+- `src/game/sound/builderSound.ts`: the builder's frame, heard. The builder lane's `fbGame.ts` calls it in five lines (asked in `asks/builder.md`, 20:55Z).
+
+Regression test: `src/core/view/fbSounds.test.ts` plays the follower's first half through the flow and requires a sound at each moment below that the follower meets.
+
+## Every moment that should sound (step 1)
+
+Every row was silent on `f4e069f9`, the build stranger I played. "Cue" is what plays now. The frames are the stranger's.
+
+| moment (frame) | before | what it should be | cue now |
+|---|---|---|---|
+| The first screen (001) | silent | Nothing can play before the first click: a browser refuses sound until the player acts. | none (the browser's rule) |
+| "To work" (003) | silent | The letter put away, and the island coming up: wind, sea, birds. | `ui.card`, the day's bed begins |
+| Picking a card from the palette (008) | silent | A light paper flick and a tap: in hand. | `ui.pick` |
+| The hand over good ground and over refused ground (009 to 012) | silent | Barely there: a high round tock onto ground it takes, a low dull thup onto ground it refuses, only when that changes. | `hand.ok`, `hand.no` |
+| Turning a pen (065 to 067) | silent | A ratchet's three teeth and the catch. | `ui.turn` |
+| A click refused | silent | Two soft low wood taps, falling. | `ui.refuse` |
+| Placing a pen (013) | silent | Its posts knocked in, its wire drawn, then its animal's own voice from inside. | `build.pen` |
+| Placing a keeper yard (025) | silent | Two feed sacks dropped and a pail's clank. | `build.yard` |
+| Placing a station (155) | silent | Set down, and its two-tone bleep coming on. | `build.station` |
+| The control room (148) | silent | A heavier set-down and its consoles powering up. | `build.control` |
+| The shelter (167) | silent | Set down, a flag shaken out. | `build.shelter` |
+| A path or lane laid (010, 027) | silent | Gravel raked, longer for a longer path. | `build.path` |
+| A move (079, 083) | silent | Slid along the ground, then set down. | `build.move` |
+| A star gained (025, 079, 083) | silent | A glockenspiel's quick rise, a note for each star. | `park.star` |
+| A star lost (070, 096) | silent | One soft bar note bending down. | `park.starLost` |
+| A pen's card opened (047) | silent | A click. | `ui.click` |
+| The park opening for a day (018) | silent | The tannoy's three-note chime and the crowd coming in. | `park.chime`, `park.crowd` |
+| Guests arriving, the count rising (018, 037) | silent | Turnstiles clicking as they come through, the murmur growing with them. | the bed's turnstiles and crowd |
+| The till (019) | silent | The drawer, its bell and a coin. | `ui.cash` |
+| A breakout and its card (039, 221) | silent | A park's klaxon, two honks, and the crowd's gasp at the pen. No siren of the night, no roar. | `park.siren`, `park.gasp` |
+| Stun (041) | silent | The dart's puff, its hit, and the crowd's relieved aah. | `day.stun` |
+| Lethal | silent | One report far off, muffled, and the crowd hushed. | `day.lethal` |
+| A verdict: met (020, 043) | silent | The card's stamp and the mallet alone up the major chord quickly, home high and bright. | `verdict.met` |
+| A verdict: a day late (126, 298) | silent | Two knocks on one note: not yet. | `verdict.late` |
+| A verdict: met a day late, for the fee (135) | silent | Done (a fifth up), then a low reed's shrug. | `verdict.metLate` |
+| A verdict: two more days (226) | silent | Three knocks lower and a step up: a question. | `verdict.bridge` |
+| A verdict: missed (255) | silent | Down the major scale, low and slowly, home on the low note: oh well, not doom. | `verdict.missed` |
+| A new round's letter (021, 044, 136, 176, 256) | silent | The paper slid out and the party's stamp. | `ui.letter` |
+| The advisor speaking (003 on) | silent | A soft bubble's bloop a moment after, never over himself. | `advisor.say` |
+| The Ice Age's part staked (259) | silent | A mallet on three stakes and the rope pulled taut. | `build.stake` |
+| An armoury certified (280) | silent | The certificate's stamp and a padlock. | `build.armoury` |
+| The morning after | silent | A different morning: the bed rises from quiet, no tune and no crowd until the player acts, hammers where a pen mends. | the bed's morning |
+| The last card | silent | A full close: the low chord rolled, a high bell over it. | `verdict.last` |
+| The cut (300) | silence to noise | The day in full voice cut off the frame the night begins, its echo too; the room comes up from a hush. | (step 4) |
+
+<!-- day table -->
+
+Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, unplaced (as the builder plays it at the middle of the screen), a pen with its animal; each bed for its first 60 s as the builder's park makes it, at 44100 Hz. "deserves" is 1 (a verdict, the round's moment) to 5 (the hand's ticks, the bed) (src/soundpage/day.ts).
+
+| row | tells | raised by | reach in the rules | deserves | length s | peak dBFS | RMS dB | LUFS | max | laptop max | band Hz | centre Hz | attack ms | nearest other (colour + shape dB) | picture |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hand.ok` | It would go here | the hand onto ground it takes | the builder | 5 | 0.34 | -26.9 | -38.9 | -37.3 | -37.3 | -37.4 | 1000 | 1315 | 0 | `advisor.say` 6.4 + 4.9 | [png](day/hand.ok.png) |
+| `hand.no` | Not here | the hand onto ground it refuses | the builder | 5 | 0.17 | -27.7 | -40.9 | -44.7 | -44.7 | -51.8 | 125 | 163 | 0 | `ui.click` 12.9 + 4.4 | [png](day/hand.no.png) |
+| `ui.pick` | In hand | a card picked from the palette, or a pen lifted to move | the builder | 4 | 0.27 | -19.6 | -33.3 | -32.8 | -32.8 | -32.9 | 1000 | 946 | 20 | `advisor.say` 4.9 + 5.7 | [png](day/ui.pick.png) |
+| `ui.turn` | Turned a quarter | R, or the Turn button, with something in hand | the builder | 4 | 0.38 | -24.0 | -36.5 | -35.3 | -35.0 | -35.4 | 250 | 314 | 85 | `ui.refuse` 4.6 + 10.5 | [png](day/ui.turn.png) |
+| `ui.refuse` | Refused | a click the rules refuse | the builder | 4 | 0.41 | -15.1 | -27.2 | -25.6 | -25.0 | -25.1 | 500 | 364 | 95 | `build.shelter` 7.9 + 4.5 | [png](day/ui.refuse.png) |
+| `ui.click` | Opened, or put back | a pen's card opened; a part put back unplaced | the builder | 4 | 0.18 | -11.1 | -27.5 | -28.0 | -28.0 | -28.1 | 500 | 827 | 0 | `hand.ok` 6.3 + 9.2 | [png](day/ui.click.png) |
+| `ui.card` | To work | a letter or a verdict put away | the builder | 4 | 1.23 | -16.9 | -25.7 | -23.0 | -21.8 | -21.9 | 500 | 649 | 125 | `park.star:1` 6.1 + 1.5 | [png](day/ui.card.png) |
+| `advisor.say` | He has something to say | the advisor's line changes | the builder | 4 | 0.33 | -27.6 | -39.2 | -38.7 | -38.7 | -38.7 | 500 | 642 | 5 | `ui.pick` 4.9 + 5.7 | [png](day/advisor.say.png) |
+| `build.path` | A path laid | a placement that lays a path or a lane | the builder | 4 | 0.58 | -19.8 | -38.5 | -34.5 | -31.9 | -32.4 | 4000 | 3281 | 65 | `park.starLost` 11.8 + 11.4 | [png](day/build.path.png) |
+| `ui.place` | Changed | a pen's fence changed | the builder | 4 | 0.29 | -10.2 | -24.4 | -26.6 | -25.1 | -28.7 | 125 | 218 | 35 | `ui.turn` 5.5 + 10.2 | [png](day/ui.place.png) |
+| `build.pen:gallimimus` | A pen built, and its gallimimus in it | a pen placed | the builder | 3 | 0.96 | -11.2 | -25.1 | -21.5 | -20.0 | -23.4 | 125 | 165 | 5 | `build.station` 3.9 + 6.0 | [png](day/build.pen_gallimimus.png) |
+| `build.pen:stegosaurus` | A pen built, and its stegosaurus in it | a pen placed | the builder | 3 | 2.11 | -11.2 | -28.4 | -26.1 | -20.0 | -23.4 | 125 | 168 | 5 | `build.station` 4.1 + 4.8 | [png](day/build.pen_stegosaurus.png) |
+| `build.pen:triceratops` | A pen built, and its triceratops in it | a pen placed | the builder | 3 | 1.76 | -11.2 | -27.7 | -23.8 | -20.0 | -23.4 | 125 | 167 | 5 | `build.station` 4.1 + 4.8 | [png](day/build.pen_triceratops.png) |
+| `build.pen:diplodocus` | A pen built, and its diplodocus in it | a pen placed | the builder | 3 | 2.90 | -11.2 | -29.5 | -27.8 | -20.0 | -23.4 | 125 | 158 | 5 | `build.control` 2.9 + 9.5 | [png](day/build.pen_diplodocus.png) |
+| `build.pen:dilophosaurus` | A pen built, and its dilophosaurus in it | a pen placed | the builder | 3 | 1.41 | -11.2 | -25.7 | -21.5 | -20.0 | -23.4 | 125 | 164 | 5 | `build.station` 4.2 + 4.8 | [png](day/build.pen_dilophosaurus.png) |
+| `build.pen:velociraptor` | A pen built, and its velociraptor in it | a pen placed | the builder | 3 | 0.90 | -11.2 | -24.7 | -21.5 | -20.0 | -23.4 | 125 | 167 | 5 | `build.station` 4.0 + 6.3 | [png](day/build.pen_velociraptor.png) |
+| `build.pen:tyrannosaurus` | A pen built, and its tyrannosaurus in it | a pen placed | the builder | 3 | 2.38 | -11.2 | -28.7 | -27.0 | -20.0 | -23.4 | 125 | 163 | 5 | `build.control` 3.1 + 10.4 | [png](day/build.pen_tyrannosaurus.png) |
+| `build.yard` | Feed for the keepers | a keeper yard placed | the builder | 3 | 0.90 | -10.6 | -23.0 | -21.3 | -19.6 | -20.8 | 63 | 228 | 301 | `day.lethal` 4.6 + 4.6 | [png](day/build.yard.png) |
+| `build.station` | A post, switched on | a security station placed | the builder | 3 | 0.57 | -15.5 | -23.5 | -23.6 | -21.1 | -29.0 | 125 | 121 | 5 | `build.shelter` 3.1 + 5.1 | [png](day/build.station.png) |
+| `build.control` | The consoles come on | the control room placed | the builder | 3 | 0.60 | -11.8 | -22.0 | -21.4 | -19.6 | -25.3 | 63 | 121 | 185 | `build.pen:dilophosaurus` 3.1 + 6.3 | [png](day/build.control.png) |
+| `build.shelter` | A flag up | the staff shelter placed | the builder | 3 | 0.60 | -14.5 | -23.3 | -23.0 | -21.1 | -37.9 | 125 | 95 | 5 | `build.station` 3.1 + 5.1 | [png](day/build.shelter.png) |
+| `build.stake` | Ground marked out | a part of the Ice Age's ground staked | the builder | 3 | 0.91 | -14.1 | -23.6 | -20.6 | -19.3 | -19.3 | 1000 | 728 | 0 | `park.gasp` 4.6 + 7.9 | [png](day/build.stake.png) |
+| `build.armoury` | Certified, locked | a station certified as the armoury | the builder | 3 | 0.49 | -14.1 | -22.4 | -22.6 | -21.5 | -40.1 | 125 | 94 | 5 | `build.shelter` 1.2 + 8.5 | [png](day/build.armoury.png) |
+| `build.move` | Moved | a pen or building moved or turned in place | the builder | 3 | 0.76 | -15.5 | -25.2 | -22.7 | -21.7 | -39.0 | 125 | 95 | 291 | `ui.letter` 2.9 + 5.7 | [png](day/build.move.png) |
+| `park.star:1` | A star | a pen's star gained | the builder | 3 | 1.17 | -17.7 | -27.0 | -23.7 | -22.4 | -22.5 | 1000 | 1190 | 80 | `ui.card` 6.1 + 1.5 | [png](day/park.star_1.png) |
+| `park.star:3` | Stars | three stars gained by one click | the builder | 3 | 1.27 | -13.4 | -24.4 | -20.3 | -18.9 | -19.1 | 2000 | 1466 | 150 | `ui.card` 7.9 + 2.7 | [png](day/park.star_3.png) |
+| `park.starLost` | A star lost | a pen's star lost | the builder | 3 | 0.64 | -18.5 | -25.7 | -23.5 | -21.6 | -21.6 | 1000 | 718 | 15 | `build.control` 7.7 + 2.7 | [png](day/park.starLost.png) |
+| `ui.letter` | A letter | a new round's letter | the builder | 3 | 0.78 | -15.0 | -26.4 | -25.2 | -22.9 | -35.5 | 125 | 100 | 361 | `build.move` 2.9 + 5.7 | [png](day/ui.letter.png) |
+| `park.chime` | The park opens | a day run | the builder | 3 | 2.13 | -12.8 | -24.5 | -21.7 | -19.7 | -19.7 | 500 | 730 | 331 | `verdict.metLate` 7.7 + 3.3 | [png](day/park.chime.png) |
+| `park.crowd` | They are coming in | a day run | the builder | 4 | 1.69 | -20.6 | -36.1 | -33.1 | -30.2 | -30.3 | 500 | 572 | 496 | `verdict.met` 5.0 + 5.7 | [png](day/park.crowd.png) |
+| `ui.cash` | The day's takings | a day's end | the builder | 3 | 0.97 | -20.7 | -30.1 | -24.7 | -23.1 | -23.5 | 2000 | 2284 | 120 | `park.star:1` 6.4 + 7.6 | [png](day/ui.cash.png) |
+| `park.siren` | Something is out | a breakout stops the day | the builder | 2 | 0.98 | -11.1 | -21.4 | -18.8 | -18.1 | -18.5 | 250 | 448 | 15 | `park.gasp` 4.8 + 9.6 | [png](day/park.siren.png) |
+| `park.gasp` | The crowd saw it | a breakout stops the day | the builder | 2 | 0.80 | -11.4 | -26.0 | -23.2 | -21.1 | -21.1 | 500 | 683 | 70 | `build.stake` 4.6 + 7.9 | [png](day/park.gasp.png) |
+| `day.stun` | Darted; they are relieved | a breakout answered with Stun | the builder | 2 | 1.85 | -11.1 | -27.4 | -24.5 | -19.2 | -23.1 | 125 | 256 | 55 | `build.pen:tyrannosaurus` 7.4 + 10.4 | [png](day/day.stun.png) |
+| `day.lethal` | Shot, far off; they are hushed | a breakout answered with Lethal | the builder | 2 | 1.67 | -10.7 | -25.3 | -23.2 | -19.7 | -25.6 | 63 | 141 | 40 | `build.yard` 4.6 + 4.6 | [png](day/day.lethal.png) |
+| `verdict.met` | Done | a round met | the builder | 1 | 1.49 | -9.7 | -22.3 | -19.6 | -16.8 | -16.8 | 1000 | 759 | 476 | `park.crowd` 5.0 + 5.7 | [png](day/verdict.met.png) |
+| `verdict.metLate` | Done, a day late | a round met a day late, for the fee | the builder | 1 | 2.00 | -10.9 | -22.8 | -20.7 | -17.9 | -18.0 | 500 | 355 | 421 | `verdict.missed` 3.9 + 5.4 | [png](day/verdict.metLate.png) |
+| `verdict.late` | Not yet: one more day | a round short by a little on its day | the builder | 1 | 1.06 | -11.2 | -20.8 | -18.7 | -17.1 | -17.2 | 500 | 359 | 226 | `day.lethal` 3.5 + 5.9 | [png](day/verdict.late.png) |
+| `verdict.bridge` | Not yet: more days | a round missed, bridged | the builder | 1 | 1.52 | -12.5 | -20.8 | -18.6 | -16.7 | -17.5 | 500 | 279 | 210 | `verdict.met` 7.8 + 3.7 | [png](day/verdict.bridge.png) |
+| `verdict.missed` | Missed, on to the next | a round missed | the builder | 1 | 2.41 | -9.8 | -21.1 | -19.2 | -17.5 | -18.7 | 250 | 239 | 501 | `verdict.metLate` 3.9 + 5.4 | [png](day/verdict.missed.png) |
+| `verdict.last` | The end of it | the last card | the builder | 1 | 2.84 | -9.2 | -22.1 | -19.5 | -16.6 | -17.3 | 250 | 459 | 877 | `verdict.missed` 6.3 + 4.6 | [png](day/verdict.last.png) |
+| `bed:island` | Before the first pen: wind, sea, birds | the first letter put away | everywhere | 5 | 59.84 | -15.9 | -39.5 | -35.4 | -27.1 | -27.3 | 1000 | 1332 | 13355 |  | [png](day/bed_island.png) |
+| `bed:first-pens` | Two pens, a few guests, the tune begins | the founders' round | everywhere | 5 | 59.84 | -16.6 | -35.2 | -32.4 | -26.6 | -26.7 | 500 | 507 | 14187 |  | [png](day/bed_first-pens.png) |
+| `bed:park` | The park in full voice | the underwriters' round, 1500 a day | everywhere | 5 | 59.81 | -13.6 | -32.6 | -29.7 | -24.7 | -25.1 | 250 | 436 | 13330 |  | [png](day/bed_park.png) |
+| `bed:day-running` | A day running: the turnstiles | a day run | everywhere | 5 | 59.91 | -16.2 | -32.5 | -29.7 | -25.1 | -25.6 | 250 | 415 | 13150 |  | [png](day/bed_day-running.png) |
+| `bed:morning` | The morning after: quiet, hammers | the morning after the night | everywhere | 5 | 59.42 | -15.9 | -38.6 | -34.5 | -26.3 | -26.5 | 1000 | 1163 | 12934 |  | [png](day/bed_morning.png) |
+| `bed:tune` | The day's tune | by day | everywhere | 5 | 57.93 | -20.0 | -33.5 | -31.3 | -27.9 | -28.9 | 250 | 323 | 1012 |  | [png](day/bed_tune.png) |
+| `bed:crowd` | The day's crowd | by day | everywhere | 5 | 59.88 | -22.7 | -42.7 | -38.3 | -33.6 | -34.8 | 2000 | 1384 | 17710 |  | [png](day/bed_crowd.png) |
+| `bed:birds` | The day's birds | by day | everywhere | 5 | 58.85 | -24.5 | -48.0 | -40.8 | -35.0 | -35.5 | 4000 | 2044 | 1498 |  | [png](day/bed_birds.png) |
+| `bed:calls` | The day's calls | by day | everywhere | 5 | 26.63 | -21.9 | -47.6 | -38.1 | -34.7 | -35.0 | 63 | 168 | 25748 |  | [png](day/bed_calls.png) |
+| `bed:river` | The day's river | by day | everywhere | 5 | 59.79 | -24.6 | -48.2 | -44.4 | -36.3 | -36.4 | 2000 | 1102 | 17660 |  | [png](day/bed_river.png) |
+| `bed:turnstiles` | The day's turnstiles | by day | everywhere | 5 | 59.81 | -18.4 | -45.8 | -40.9 | -28.8 | -28.9 | 500 | 498 | 14187 |  | [png](day/bed_turnstiles.png) |
+| `bed:hammers` | The day's hammers | by day | everywhere | 5 | 56.41 | -20.4 | -45.4 | -39.1 | -29.8 | -29.8 | 250 | 371 | 54589 |  | [png](day/bed_hammers.png) |
+
+### Pairs a person could confuse (0)
+
+Two rows whose third-octave profiles differ by less than 4 dB on average (colour) and whose loudness every 20 ms from their starts differs by less than 5 dB on average (shape) over the 20 ms steps where either is within 20 dB of its loudest (the sound, not the night's reverb after it), both floored at -30 dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss) are not compared.
+
+- none
+
+### Louder than they deserve (0)
+
+A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
+
+- none
+
+<!-- /day table -->

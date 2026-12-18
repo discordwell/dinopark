@@ -694,7 +694,7 @@ export const DAY_VOICES = {
   /** The staff shelter: set down, a flag shaken out on its pole. */
   shelter: { level: 0.26, flagAt: 0.15, flagSeconds: 0.45, flagHz: 900, flagFlapHz: 14 },
   /** The Ice Age's ground: a mallet on three stakes, the last lower, and the rope pulled taut. */
-  stake: { level: 0.28, knocks: [[0, 760], [0.22, 760], [0.44, 640]], knockSeconds: 0.07, ropeAt: 0.6, ropeHz: 196, ropeSeconds: 0.35 },
+  stake: { level: 0.22, knocks: [[0, 760], [0.22, 760], [0.44, 640]], knockSeconds: 0.07, ropeAt: 0.6, ropeHz: 196, ropeSeconds: 0.35 },
   /** A station certified as the armoury: the certificate's stamp and a padlock's click. */
   armoury: { level: 0.24, lockAt: 0.22, lockHz: 3100 },
   /** A pen or building moved: slid along the ground, then set down. */
@@ -702,35 +702,37 @@ export const DAY_VOICES = {
   /** A path or a lane laid: gravel raked, as many grains as `grains` for a short one, up to twice for a long one. */
   path: { level: 0.16, at: 0.25, grains: 7, cells: 8, seconds: 0.45, grainHz: [2200, 4200], grainSeconds: 0.03 },
   /** A star gained: a glockenspiel's quick rising arpeggio, a note for each star and one over, and a shimmer. */
-  star: { level: 0.12, notes: [1046.5, 1318.5, 1568, 2093], gapSeconds: 0.075, seconds: 0.9, shimmerHz: 6272 },
+  star: { level: 0.08, notes: [1046.5, 1318.5, 1568, 2093], gapSeconds: 0.075, seconds: 0.9, shimmerHz: 6272 },
   /** A star lost: one soft bar note bending down, the air let out. */
-  starLost: { level: 0.12, fromHz: 783.99, toHz: 587.33, seconds: 0.55, lowpassHz: 1600 },
+  starLost: { level: 0.16, fromHz: 783.99, toHz: 587.33, seconds: 0.55, lowpassHz: 1600 },
   /** The crowd's gasp at a breakout: many mouths, a sharp intake. */
   gasp: { level: 0.3, mouths: 10, hz: [220, 380], seconds: 0.75, formants: [700, 1250, 2700] },
   /** The park's klaxon at a breakout: two honks of a horn, a park's, not a siren. */
-  klaxon: { level: 0.16, honks: [0, 0.42], hz: [233, 349], seconds: 0.3, lowpassHz: 1900 },
+  klaxon: { level: 0.9, honks: [0, 0.42], hz: [233, 349], seconds: 0.3, lowpassHz: 1900 },
   /** A stun: the dart's puff, its hit, and the crowd's relieved aah. */
-  stun: { level: 0.26, puffHz: 2400, puffSeconds: 0.07, hitAt: 0.32, hitHz: 210, aahAt: 0.6, aah: 0.5 },
+  stun: { level: 0.42, puffHz: 2400, puffSeconds: 0.07, hitAt: 0.32, hitHz: 210, aahAt: 0.6, aah: 0.5 },
   /** A lethal answer: one report far off over the park, muffled, and the crowd hushed. */
   lethal: { level: 0.24, lowpassHz: 900, seconds: 0.9, hushAt: 0.35, hush: 0.4 },
-  /** The verdicts: a short phrase each on a mallet and a soft reed, after the card's stamp. */
+  /**
+   * The verdicts: a short phrase each on a mallet and a soft reed, after the card's stamp. Each has its own
+   * register and rhythm, so that none is taken for another: `notes` as [at, hz], each note `noteSeconds`
+   * (the last held half as long again), the reed under it at `reed`, the whole at `gain`.
+   */
   verdict: {
     level: 0.15,
     stampHz: 96,
-    /** Met: up the major chord, home. */
-    met: [[0.2, 523.25], [0.32, 659.25], [0.44, 783.99], [0.62, 1046.5]],
-    /** Met a day late: the same climb, then a step down and home, a shrug. */
-    metLate: [[0.2, 523.25], [0.32, 659.25], [0.44, 783.99], [0.62, 698.46], [0.8, 659.25]],
-    /** A day more (a near miss): a climb that stops on the second, a question. */
-    late: [[0.2, 523.25], [0.36, 587.33], [0.52, 659.25], [0.72, 587.33]],
-    /** More days (the bridge): a question asked twice. */
-    bridge: [[0.2, 523.25], [0.36, 587.33], [0.6, 523.25], [0.76, 587.33]],
-    /** Missed: down the major scale, slowly, and home on the low note: oh well, not doom. */
-    missed: [[0.2, 783.99], [0.42, 698.46], [0.64, 659.25], [0.86, 587.33], [1.12, 523.25]],
-    /** The last card: a full close, the chord rolled. */
-    last: [[0.2, 349.23], [0.3, 440], [0.4, 523.25], [0.5, 698.46], [0.9, 880]],
-    noteSeconds: 0.7,
-    reed: 0.35,
+    /** Met: up the major chord quickly and home high, bright, the mallet alone. */
+    met: { notes: [[0.2, 523.25], [0.29, 659.25], [0.38, 783.99], [0.47, 1046.5], [0.47, 1318.5]], noteSeconds: 0.55, reed: 0.1, gain: 0.85 },
+    /** Met a day late: done (a fifth up), then a low reed's shrug. */
+    metLate: { notes: [[0.2, 523.25], [0.42, 783.99], [0.95, 293.66]], noteSeconds: 0.6, reed: 0.6, gain: 1 },
+    /** A day more (a near miss): two knocks on the one note, not yet. */
+    late: { notes: [[0.2, 587.33], [0.42, 587.33]], noteSeconds: 0.3, reed: 0.45, gain: 1.5 },
+    /** More days (the bridge): three knocks lower, and a step up, a question. */
+    bridge: { notes: [[0.2, 392], [0.36, 392], [0.52, 392], [0.85, 440]], noteSeconds: 0.28, reed: 0.7, gain: 1.4 },
+    /** Missed: down the major scale low and slowly, home on the low note: oh well, not doom. */
+    missed: { notes: [[0.2, 392], [0.5, 349.23], [0.8, 329.63], [1.1, 293.66], [1.45, 261.63]], noteSeconds: 0.55, reed: 0.7, gain: 1.1 },
+    /** The last card: a full close, the low chord rolled and a high bell over it. */
+    last: { notes: [[0.2, 174.61], [0.3, 220], [0.4, 261.63], [0.5, 349.23], [0.95, 880], [0.95, 1396.9]], noteSeconds: 1.1, reed: 0.3, gain: 0.8 },
   },
 } as const
 
