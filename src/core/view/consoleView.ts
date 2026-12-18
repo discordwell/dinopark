@@ -1,4 +1,5 @@
 /** Unit `park-screens`. The console's view model (R9): a small live map, alarms with their options, teams. */
+import { opsDaysAhead, type DaysAhead } from '../ops/weekRisk.ts'
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Alarm, DayReport } from '../../contract/operations.ts'
@@ -12,12 +13,22 @@ import { SPECIES } from '../data/species.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { atRisk, hurtChance, injuryChance, looseCell, teamRoute } from '../ops/response.ts'
 import { buildingCells, cashOf, penCells, penSide } from '../park/footprint.ts'
-import { drill, gateReport, isBoltHole, sirenCostsM } from '../ratings/funding.ts'
+import { drill, gateReport, isBoltHole, seriesBToSpend, sirenCostsM, weekMoves } from '../ratings/funding.ts'
+import { SERIES_B_MOMENT } from '../data/advisor.ts'
+import { VALUE_CAUSES } from '../data/economy.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
 import { commandCenters, meadowOf, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
+
+/** R93: Series B while it waits to be spent: what the board paid and what it is for. */
+function seriesBMoment(act: OperationsAct): ConsoleView['seriesB'] {
+  if (!seriesBToSpend(act)) return null
+  const amountM = act.park.rounds.find((r) => r.kind === 'seriesB')?.amountM ?? 0
+  const line = SERIES_B_MOMENT.line.replace('{amount}', `$${Math.round(amountM)}M`).replace('{next}', String(act.ops.day + 1))
+  return { amountM, title: SERIES_B_MOMENT.title, line }
+}
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
 
 /** A point along a route of cells, `progress` cells from its start, as fractional cell coordinates (centres at +0.5). */
@@ -60,11 +71,12 @@ interface ParkParts {
   readonly drill: ConsoleView['drill']
   readonly log: readonly ConsoleLogLine[]
 }
-const PARTS_OF = new WeakMap<OpenPark, { readonly risk: RiskRecord; readonly parts: ParkParts }>()
+const PARTS_OF = new WeakMap<OpenPark, { readonly risk: RiskRecord; readonly ahead: DaysAhead; readonly parts: ParkParts }>()
 
-function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
+/** `ahead`: the days left this week, for each pen's chance of getting out (R94). */
+function parkParts(park: OpenPark, risk: RiskRecord, ahead: DaysAhead): ParkParts {
   const hit = PARTS_OF.get(park)
-  if (hit && hit.risk === risk) return hit.parts
+  if (hit && hit.risk === risk && hit.ahead.days === ahead.days && hit.ahead.forced === ahead.forced) return hit.parts
   const speciesOf = (pen: number) => {
     const p = park.pens.find((q) => q.id === pen)
     return p ? SPECIES[p.species].name : `pen ${pen}`
@@ -81,7 +93,7 @@ function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
   const drilled = drill(park, risk)
   const parts: ParkParts = {
     entities: parkEntities(park, risk, 'dim'),
-    pens: penPlans(park, risk),
+    pens: penPlans(park, risk, ahead),
     opening: openingGround(park),
     meadow: meadowOf(park),
     commandCenters: commandCenters(park),
@@ -89,13 +101,13 @@ function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
     log,
   }
-  PARTS_OF.set(park, { risk, parts })
+  PARTS_OF.set(park, { risk, ahead, parts })
   return parts
 }
 
 export function consoleView(act: OperationsAct, events: readonly GameEvent[]): ConsoleView {
   const { park, risk, ops } = act
-  const made = parkParts(park, risk)
+  const made = parkParts(park, risk, opsDaysAhead(act))
   const tickInDay = ops.phase.phase === 'day' ? ops.phase.tickInDay : null
   const betweenDays = ops.phase.phase === 'betweenDays'
   const busy = new Set(ops.alarms.flatMap((a) => (a.state.phase === 'responding' ? [a.state.team.station] : [])))
@@ -190,8 +202,10 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRingBell: lastDayDone,
     drill: made.drill,
     advice: consoleAdvice(act),
-    dayReport: betweenDays && ops.report ? ops.report : null,
-    alsoOut: betweenDays ? alsoOut(ops.report ?? null, park) : [],
+    dayReport: ops.report ?? null,
+    alsoOut: alsoOut(ops.report ?? null, park),
+    seriesB: seriesBMoment(act),
+    moves: weekMoves(park, act.risk).map((m) => ({ day: m.day, deltaM: m.deltaM, word: VALUE_CAUSES[m.cause] })),
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ, park.views.filter((v) => v.kind !== 'glass').flatMap((v) => v.cells.slice(0, 1))),
     sounds: soundsOf(events),
   }

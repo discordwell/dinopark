@@ -19,6 +19,8 @@ export type PlanStep = (ids: PlanIds) => BuilderCommand
 export interface PlanIds {
   pen(i: number): PenId
   view(i: number): ViewId
+  /** The cells of walk the park has now. */
+  readonly walk: number
 }
 
 type XY = readonly [number, number]
@@ -59,7 +61,8 @@ const seedView = (plan: ParkPlan): number => plan.views.findIndex((v) => v.kind 
  * `viewIds[i]` is the id the park gave plan view i; the runner fills it as views are placed.
  */
 export function seriesASteps(plan: ParkPlan = THRILL_SEEKER): PlanStep[] {
-  const steps: PlanStep[] = []
+  // R78: Series A opens with the demo platform's path laid; the plan's walk takes its place.
+  const steps: PlanStep[] = [(ids) => ({ kind: 'trimWalk', count: ids.walk })]
   plan.pens.forEach((pen, i) => {
     if (i === 0) return
     steps.push(() => ({ kind: 'placePen', species: pen.species, corner: at(pen.corner) }))
@@ -120,6 +123,7 @@ export function viewOrder(plan: ParkPlan = THRILL_SEEKER): number[] {
 export function idsOf(park: ParkState, plan: ParkPlan = THRILL_SEEKER): PlanIds {
   const order = viewOrder(plan)
   return {
+    walk: park.walk.length,
     pen(i) {
       const pen = park.pens[i]
       if (!pen) throw new Error(`plan pen ${i} is not placed yet`)

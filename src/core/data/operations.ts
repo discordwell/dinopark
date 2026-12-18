@@ -3,21 +3,40 @@
  * points a day.
  */
 export const OPERATIONS = {
-  /** r46 */
-  days: 6,
-  secondsPerDay: 30,
-  /** r48 */
-  minBreaches: 2,
+  /**
+   * r46 as amended (R93): the fewest opening days in which a park's danger can show itself and
+   * Series B can land: two days of takings and sirens before the board pays (FUNDING.seriesB), two
+   * after to show what it bought. It was six, which a stranger spent watching.
+   */
+  days: 4,
+  /**
+   * R93: a day nothing asks the player about passes by itself in seconds. It was 30, and a fourth
+   * stranger spent 13 minutes watching six days go by with nothing to do in them. A siren stops the
+   * clock from inside the day whatever its length, and teams walk by their own clock.
+   */
+  secondsPerDay: 10,
+  /**
+   * r48 as amended (R94): the week shows the console at least once, on its likeliest pen. It was
+   * two, so a park of gentle animals met two sirens whatever its owner chose; past the first, the
+   * sirens a week brings are the park's own.
+   */
+  minBreaches: 1,
   maxConsoleBreaches: 4,
   /** r49: the team walks one cell a second. */
   teamCellsPerSecond: 1,
 } as const
 
-/** Table 3.4 and r47 */
+/**
+ * Table 3.4 and r47 as amended (R94). A pen's chance a day starts from its animal's menace, the red
+ * bar the player chooses by, behind its fence: points = perMenace * menace * fence[tier]. It was
+ * perPoint 3 * (strength - tier + 2), so a stegosaurus got out as often as a velociraptor and a
+ * careful park of plant-eaters saw more sirens than the thrill-seeker's: the bar the player read
+ * said nothing about the week. Now a gallimimus behind wire is 2 points, a velociraptor 14, a
+ * tyrannosaurus 18, and each heavier fence halves it.
+ */
 export const SMALL_BREACH = {
-  perPoint: 3,
-  /** base points = perPoint * (strength - tier + offset) */
-  offset: 2,
+  perMenace: 2,
+  fence: { 1: 1, 2: 0.5, 3: 0.25 } as Readonly<Record<number, number>>,
   hungry: 4,
   deck: 4,
   defect: 6,

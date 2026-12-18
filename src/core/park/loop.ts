@@ -41,14 +41,21 @@ function shortest(edges: ReadonlyMap<SiteCell, readonly SiteCell[]>, from: SiteC
   return null
 }
 
-/**
- * R85: the walk with `cells` laid between two of its cells, when that is a join: the walk is
- * finished, `cells` are off it, joined end to end, and both ends touch the walk. The new walk visits
- * the stops in their order the shortest way over the old walk's steps and the new cells, glass
- * tunnels end to end, and comes home; null when `cells` are no join, or when the new walk would leave
- * out a cell of the old one or of the join (the path laid is walked, and nothing is left off it).
- */
+/** R85: the walk with `cells` laid between two of its cells, when that is a join (`joinedRoute`). */
 export function joinedWalk(park: ParkState, cells: readonly SiteCell[]): SiteCell[] | null {
+  return joinedRoute(park, cells)?.walk ?? null
+}
+
+/**
+ * R85: the walk and stops with `cells` laid between two of its cells, when that is a join: the walk
+ * is finished, `cells` are off it, joined end to end, and both ends touch the walk. The new walk
+ * visits the stops the shortest way over the old walk's steps and the new cells, glass tunnels end to
+ * end, and comes home: in their order when that walks every cell, else in the first order with one
+ * stop moved that does (R78: the stops' order follows the path; two spurs joined at their tips are
+ * walked one after the other); null when `cells` are no join, or when no such walk takes in every
+ * cell of the old walk and of the join (the path laid is walked, and nothing is left off it).
+ */
+export function joinedRoute(park: ParkState, cells: readonly SiteCell[]): { walk: SiteCell[]; stops: ViewId[] } | null {
   const walk = park.walk
   const first = cells[0]
   const last = cells[cells.length - 1]
@@ -86,23 +93,42 @@ export function joinedWalk(park: ParkState, cells: readonly SiteCell[]): SiteCel
     while (end + 1 < walk.length && own.has(walk[end + 1] as SiteCell)) end++
     runs.set(stop.view, walk.slice(stop.at, end + 1))
   }
-  const out: SiteCell[] = [start]
-  let at = start
-  for (const stop of park.stops) {
-    const run = runs.get(stop)
-    const head = run?.[0]
-    if (run === undefined || head === undefined) return null
-    const way = shortest(edges, at, (c) => c === head)
-    if (way === null) return null
-    out.push(...way, ...run.slice(1))
-    at = run[run.length - 1] as SiteCell
-  }
   const vc = visitorCenterCells(park)
-  const home = shortest(edges, at, (c) => neighbours(c).some((n) => vc.includes(n)))
-  if (home === null) return null
-  out.push(...home)
+  const route = (stops: readonly ViewId[]): SiteCell[] | null => {
+    const out: SiteCell[] = [start]
+    let at = start
+    for (const stop of stops) {
+      const run = runs.get(stop)
+      const head = run?.[0]
+      if (run === undefined || head === undefined) return null
+      const way = shortest(edges, at, (c) => c === head)
+      if (way === null) return null
+      out.push(...way, ...run.slice(1))
+      at = run[run.length - 1] as SiteCell
+    }
+    const home = shortest(edges, at, (c) => neighbours(c).some((n) => vc.includes(n)))
+    if (home === null) return null
+    out.push(...home)
+    const walked = new Set(out)
+    if (walk.some((c) => !walked.has(c)) || cells.some((c) => !walked.has(c))) return null
+    return walkCheck({ ...park, walk: out, stops: [...stops] }).ok ? out : null
+  }
+  for (const stops of stopOrders(park.stops)) {
+    const out = route(stops)
+    if (out !== null) return { walk: out, stops: [...stops] }
+  }
+  return null
+}
 
-  const walked = new Set(out)
-  if (walk.some((c) => !walked.has(c)) || cells.some((c) => !walked.has(c))) return null
-  return walkCheck({ ...park, walk: out }).ok ? out : null
+/** The stops in their order, then each order with one stop moved to another place. */
+function* stopOrders(stops: readonly ViewId[]): Generator<readonly ViewId[]> {
+  yield stops
+  for (let from = 0; from < stops.length; from++) {
+    const rest = stops.filter((_, i) => i !== from)
+    for (let to = 0; to < stops.length; to++) {
+      if (to === from || to === from + 1) continue
+      const at = to > from ? to - 1 : to
+      yield [...rest.slice(0, at), stops[from] as ViewId, ...rest.slice(at)]
+    }
+  }
 }

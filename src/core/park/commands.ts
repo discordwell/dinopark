@@ -14,7 +14,7 @@ import { SPECIES } from '../data/species.ts'
 import { cellX, cellY, penId, viewId } from '../ids.ts'
 import { commandCenterCorners, dryReach, gapBetween, occupancy, visitorCenterCells, walkCheck } from './facts.ts'
 import { buildingCells, cashOf, keeperHatch, neighbours, penCells, penSide, straightCells } from './footprint.ts'
-import { joinedWalk } from './loop.ts'
+import { joinedRoute, joinedWalk } from './loop.ts'
 import { regulationOverlay } from './regulation.ts'
 
 export interface Applied {
@@ -444,6 +444,14 @@ export function checkCommand(park: ParkState, risk: RiskRecord, command: Builder
 }
 
 /**
+ * Pens are numbered among pens, in the order placed (a pen's number on the map, its gate and its
+ * card is its id plus one): they took the next id of every part, so a fourth stranger's three pens
+ * read 01, 03 and 06. A pen the week has a record of keeps its number from a new one.
+ */
+const nextPenId = (park: ParkState): PenId =>
+  penId(1 + Math.max(-1, ...park.pens.map((p) => p.id), ...(park.operations?.events ?? []).map((e) => e.pen)))
+
+/**
  * Applies a command that `checkCommand` accepts: charges its cost, assigns ids from `park.nextId`,
  * moves the player between command centers (R39). `presentDemo` and `openPark` are the act's
  * business (src/core/acts) and are refused here.
@@ -482,13 +490,15 @@ function applyChecked(park: ParkState, risk: RiskRecord, command: BuilderCommand
     case 'occupy':
       return placed({ ...charged, bunker: command.corner, otherCenters: [...park.otherCenters.filter((c) => c !== command.corner), ...(park.bunker === null ? [] : [park.bunker])] })
     case 'placePen': {
-      const pen: PenState = { id: penId(id), species: command.species, corner: command.corner, tier: 1, dve: 0 }
-      return placed({ ...charged, pens: [...park.pens, pen], nextId: id + 1 })
+      const pen: PenState = { id: nextPenId(park), species: command.species, corner: command.corner, tier: 1, dve: 0 }
+      return placed({ ...charged, pens: [...park.pens, pen] })
     }
     case 'setTier':
       return placed({ ...charged, pens: park.pens.map((p) => (p.id === command.pen ? { ...p, tier: command.tier } : p)) })
-    case 'extendWalk':
-      return placed({ ...charged, walk: joinedWalk(park, command.cells) ?? [...park.walk, ...command.cells] })
+    case 'extendWalk': {
+      const joined = joinedRoute(park, command.cells)
+      return placed({ ...charged, walk: joined?.walk ?? [...park.walk, ...command.cells], stops: joined?.stops ?? park.stops })
+    }
     case 'trimWalk':
       return { park: { ...charged, walk: park.walk.slice(0, park.walk.length - command.count) }, risk, events: [{ kind: 'removed', refundM: -check.costM }] }
     case 'orderStops':
@@ -658,8 +668,9 @@ function stopsIn(park: ParkState, views: readonly ViewState[], walk: readonly Si
 
 /**
  * R78: the seed round's demo platform gets the path every other viewing point brings, out of the
- * visitor center and back, paid by the cell, when the first viewing point after it is placed with
- * no walk yet, so that walk is finished. A park with a walk, or a demo platform no free ground
+ * visitor center and back, paid by the cell, as Series A opens (a fourth stranger's demo pen read
+ * "unseen" beside its own platform until a later platform laid it), and failing that when the
+ * first viewing point after it is placed with no walk yet, so that walk is finished. A park with a walk, or a demo platform no free ground
  * reaches, is left as it is.
  */
 export function withDemoPath(park: ParkState): ParkState {

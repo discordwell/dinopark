@@ -1,4 +1,5 @@
-import { Cut, PI, cream, define, flat, footprint, gold, green, ink, instance, paper, red, sea, tile, type V } from '../kit.ts'
+import { mosaic } from '../approach.ts'
+import { Cut, PI, cream, define, flat, gold, green, ink, instance, paper, red, sea, tile, type V } from '../kit.ts'
 import { asphalt, courtTop, shoulder } from '../arrival.ts'
 
 // Coordinates below are from the survey line. Keep all the inlay below Y .074
@@ -23,13 +24,10 @@ function apron(m: Cut) {
         () => flat(m, i % 2 ? gold : red, 0, 0, 0, 0.93, 0.93))
     m.surface = tile.walk
   }
-  // Two prints stepping up to the round print already on the hall floor.
+  // Carry the hall mosaic down the two brass lines.
   m.surface = tile.enamel
-  for (const [x, z, angle] of [[-1.14, 10.7, 0.18], [1.06, 15.91, -0.21]] as const) {
-    m.disc(cream, x, 0.006, z, 2.25, 2.25)
-    m.disc(gold, x, 0.009, z, 1.94, 1.94)
-    m.at([x, 0.014, z], angle, () => m.label(footprint, 0, 0, 0, 2.46, 2.61), 1, 0, -PI / 2)
-  }
+  for (const [x,z,angle] of [[-1.14,10.7,.18],[1.06,15.91,-.21]] as const)
+    m.at([x,.006,z],angle,()=>mosaic(m,2.25))
   flat(m, sea, 0, 0.009, 20.35, 30.3, 0.9)
   for (let x = -14; x <= 14; x += 2) flat(m, paper, x, 0.013, 20.35, 1, 0.9)
 }

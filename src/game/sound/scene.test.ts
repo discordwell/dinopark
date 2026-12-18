@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import { OPENING } from '../../core/data/opening.ts'
-import { TUNE } from '../../core/data/sound.ts'
+import { DAY_BED, TUNE } from '../../core/data/sound.ts'
 import { advanceGame, newGame } from '../../core/game.ts'
 import { seedOf } from '../../core/ids.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import { admitHiss, repeatKey } from './engine.ts'
-import { growthOf, kindAt, sceneOf } from './scene.ts'
+import { growthOf, kindAt, onScreen, sceneOf } from './scene.ts'
 
 /** A real run's first moment of the breach: the careful player's park, seed 1. */
 let cut: BreachAct
@@ -32,6 +32,10 @@ describe('what the beds hear of the game', () => {
     if (scene.kind !== 'day') return
     expect(scene.guests).toBe(0)
     expect(scene.growth).toBeLessThan(TUNE.layers.melody)
+    // Heard from the ground the builder's camera frames, the sea never out of earshot.
+    expect(scene.span).toBeGreaterThan(0)
+    expect(scene.coast).toBeGreaterThanOrEqual(DAY_BED.shore.nearest)
+    expect(scene.coast).toBeLessThanOrEqual(1)
   })
 
   it('grows the tune to its full band only in an open park with a crowd', () => {
@@ -95,5 +99,19 @@ describe('the same sound started again', () => {
     expect(admitHiss(two, 7, now)).toBe(false)
     expect(admitHiss(two, 5, now)).toBe(true)
     expect(admitHiss(two, 30, 10.6)).toBe(true)
+  })
+})
+
+describe('the day by the screen', () => {
+  const day = (centre: { x: number; z: number }, span: number) => ({ kind: 'day', growth: 1, guests: 0, pens: [], centre, span, coast: 0 }) as const
+  it('hears a pen in a close view louder, a pen off screen fainter and to its side', () => {
+    const pen = { x: 100, z: 50 }
+    const whole = onScreen(day({ x: 100, z: 100 }, 240), pen)
+    const close = onScreen(day({ x: 100, z: 50 }, 60), pen)
+    const off = onScreen(day({ x: -100, z: 50 }, 60), pen)
+    expect(close.gain).toBeGreaterThan(whole.gain)
+    expect(off.gain).toBeLessThan(whole.gain)
+    expect(off.inView).toBe(false)
+    expect(off.pan).toBe(1)
   })
 })

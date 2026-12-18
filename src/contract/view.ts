@@ -287,6 +287,15 @@ export interface GhostView {
    * would lay for it, from the walk outward, to draw as part of the ghost. Absent or empty otherwise.
    */
   readonly spur?: readonly SiteCell[]
+  /**
+   * R94: what the part risks, beside what it adds (`value`): how much more the opening week's
+   * breakouts are expected to cost once it is placed (`weekCostM`, millions; negative when it takes
+   * risk off, as a station or a seat does), and for the pen it is about, that animal's chance of
+   * getting out this week after it (`chance`, 0 to 1). E.g. a velociraptor pen behind wire:
+   * { weekCostM: 21.4, pen: 4, chance: 0.47 }; a station: { weekCostM: -9.8, pen: null, chance: null }.
+   * Null when refused or in the seed round.
+   */
+  readonly risk?: { readonly weekCostM: number; readonly pen: PenId | null; readonly chance: number | null } | null
 }
 
 export interface PaletteEntry {
@@ -342,6 +351,17 @@ export interface PenPlan {
   readonly animal: string
   /** R50: the middle of the feeding deck where guests feed this animal by hand, in world metres; null when none. */
   readonly feeding: { readonly x: number; readonly z: number } | null
+  /**
+   * R94: for the pen's card, 0 to 1, how likely its animal is to get out in the opening days still to
+   * come as the pen stands (its fence, deck, hunger and the seat's watch; r48's forced siren included),
+   * e.g. 0.45 for a velociraptor behind wire for four days. 0 once the week is over.
+   */
+  readonly weekChance: number
+  /**
+   * R94: what one breakout of it costs the value, answered with the console's cheapest button as the
+   * park stands (R86), in millions, e.g. 38.2. With no station yet, a team that comes too late.
+   */
+  readonly breakoutCostM: number
 }
 
 export interface WalkMarker {
@@ -542,10 +562,22 @@ export interface ConsoleView {
   readonly drill: { readonly cells: number; readonly lossPercent: number; readonly boltHole: boolean }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
-  /** R68: between days, what the day that ended came to: one line, one number, one cell; null while a day runs and before the first. */
+  /** R68: what the last day that ended came to: one line, one number, one cell; R93: it stays up while the next day runs. Null before the first. */
   readonly dayReport: DayReport | null
   /** The other animals that got out on the report's day, a few words each, said after its line; empty otherwise. */
   readonly alsoOut: readonly string[]
+  /**
+   * R93: Series B as a moment, while it waits to be spent after day three: its money and what it is
+   * for, e.g. { amountM: 73, title: 'Series B', line: '$73M from the board. Build with it before day 4.' }.
+   * The clock waits for it: the next day starts when the player says. Null otherwise.
+   */
+  readonly seriesB: { readonly amountM: number; readonly title: string; readonly line: string } | null
+  /**
+   * R93: every move of the value this week, oldest first, with its cause in a word (VALUE_CAUSES):
+   * e.g. { day: 3, deltaM: 72.7, word: 'Series B' }, { day: 5, deltaM: -95.3, word: 'guests hurt' }.
+   * The value never moves during the week without one of these.
+   */
+  readonly moves: readonly { readonly day: number; readonly deltaM: number; readonly word: string }[]
   readonly sounds: readonly SoundCue[]
 }
 

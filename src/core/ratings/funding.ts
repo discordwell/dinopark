@@ -4,7 +4,7 @@
  */
 import type { DemoDayResult, OperationsAct } from '../../contract/game.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
-import type { OpenPark, ParkState, RiskRecord } from '../../contract/park.ts'
+import type { OpenPark, OperationsEvent, ParkState, RiskRecord } from '../../contract/park.ts'
 import type { BreakdownLine, Gate, GapToGate, GateReport, IpoValuation } from '../../contract/ratings.ts'
 import { BOARD, CITE, FUNDING, MISS_WHY, MONEY } from '../data/economy.ts'
 import { PARTS, VIEWS } from '../data/parts.ts'
@@ -145,13 +145,68 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
  * comes too late hurts guests (an incident), lethal rounds kill the animal.
  */
 export function sirenCostsM(park: OpenPark, risk: RiskRecord, pen: PenId): { readonly incidentM: number; readonly killM: number } {
-  const ipo = ipoOf(park, risk)
   const animal = park.pens.find((p) => p.id === pen)
-  const priceM = animal ? SPECIES[animal.species].builder.priceM * FUNDING.killAnimalPriceShare : 0
-  return {
-    incidentM: FUNDING.incidentValuationShare * ipo.ratingM * ipo.perAfterOperationsM,
-    killM: (FUNDING.killValuationShare * ipo.ratingM + priceM) * ipo.perAfterOperationsM,
+  return sirenCostBasis(park, risk)(animal ? SPECIES[animal.species].builder.priceM : 0)
+}
+
+/**
+ * R86, R94: what an incident and the kill of an animal of `priceM` take off the value, from one
+ * valuation of the park (an open park's IPO valuation, or the rating while it is being built).
+ */
+export function sirenCostBasis(park: ParkState, risk: RiskRecord): (priceM: number) => { readonly incidentM: number; readonly killM: number } {
+  const ipo = isOpen(park) ? ipoOf(park, risk) : null
+  const ratingM = Math.max(0, ipo?.ratingM ?? ratePark(park, risk).valuationM)
+  const per = ipo?.perAfterOperationsM ?? 1
+  return (priceM) => ({
+    incidentM: FUNDING.incidentValuationShare * ratingM * per,
+    killM: (FUNDING.killValuationShare * ratingM + priceM * FUNDING.killAnimalPriceShare) * per,
+  })
+}
+
+/** R93: one move of the value during the opening week and what made it, in VALUE_CAUSES' words. */
+export interface WeekMove {
+  readonly day: number
+  readonly deltaM: number
+  readonly cause: 'seriesB' | 'guestsHurt' | 'keeperHurt' | 'animalShot'
+}
+
+/**
+ * R93: every move of the value the console shows during the week, in order, each with its cause: a
+ * breach that hurt guests, a keeper a stun hurt, an animal shot (r51, r52, R86), and Series B's money
+ * (r8: cash counts at face value). Each is measured on the park as it stands, one cost at a time, so
+ * the moves add up to what the week has done to the value. What a rebuild does is the player's own
+ * click, shown in the hand before it is made.
+ */
+export function weekMoves(park: OpenPark, risk: RiskRecord): readonly WeekMove[] {
+  const events = park.operations?.events ?? []
+  const seriesB = park.rounds.find((r) => r.kind === 'seriesB')
+  const withoutB = park.rounds.filter((r) => r.kind !== 'seriesB')
+  const quiet = (e: OperationsEvent): OperationsEvent => ({ ...e, incident: null, injured: null, rounds: 'stun' })
+  const valueWith = (record: readonly OperationsEvent[], paid: boolean): number =>
+    ipoOf({ ...park, rounds: paid ? park.rounds : withoutB, operations: { ...(park.operations ?? { bridgeRounds: 0 }), events: record } }, risk).totalM
+  const out: WeekMove[] = []
+  const record: OperationsEvent[] = []
+  let paid = false
+  const pay = (): void => {
+    if (!seriesB || paid) return
+    out.push({ day: FUNDING.seriesB.afterDay, deltaM: valueWith(record, true) - valueWith(record, false), cause: 'seriesB' })
+    paid = true
   }
+  for (const e of events) {
+    if (e.day > FUNDING.seriesB.afterDay) pay()
+    const steps: [WeekMove['cause'], Partial<OperationsEvent>][] = []
+    if (e.incident !== null) steps.push(['guestsHurt', { incident: e.incident }])
+    if (e.injured !== null) steps.push(['keeperHurt', { injured: e.injured }])
+    if (e.rounds === 'lethal') steps.push(['animalShot', { rounds: 'lethal' }])
+    record.push(quiet(e))
+    for (const [cause, change] of steps) {
+      const before = valueWith(record, paid)
+      record[record.length - 1] = { ...(record[record.length - 1] as OperationsEvent), ...change }
+      out.push({ day: e.day, deltaM: valueWith(record, paid) - before, cause })
+    }
+  }
+  pay()
+  return out
 }
 
 /** r51, r52, r57, r58: the rating less incidents and kills, less the drill, plus the seat by the headline (R39). */

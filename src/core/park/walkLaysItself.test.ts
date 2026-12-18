@@ -41,10 +41,10 @@ const ringOf = (pen: Pick<PenState, 'species' | 'corner'>): SiteCell[] => {
 }
 
 describe('R78: the walk lays itself', () => {
-  it('the first platform placed with no walk lays the demo platform\'s path too: the walk is finished', () => {
+  it('Series A opens with the demo platform\'s path laid, and a second platform keeps the walk finished', () => {
     for (const seed of [1, 2, 3, 4]) {
       const act = seriesA(seed)
-      expect(act.park.walk).toEqual([])
+      expect(walkCheck(act.park).ok).toBe(true)
       const pen = act.park.pens[0]
       if (!pen) throw new Error('no demo pen')
       const taken = act.park.views.flatMap((v) => v.cells)
