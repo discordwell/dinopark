@@ -256,6 +256,16 @@ export const ANIMAL_NAMES: readonly string[] = [
 /** Longest name the gate sign takes: art/signs draws up to eight characters (coordinator, 07:08Z). A longer name is refused with the code 'name'. [art] */
 export const NAME_MAX = 8
 
+/** What the advisor names (players.ts `advice`): a rule the screen shows, so it is part of the rules' stamp. */
+export const ADVISOR = {
+  /**
+   * When nothing on offer fits anywhere, name the pen to sell whose freed ground takes the animal for
+   * more guests (round three, step 5; measured in core-account.md). Off: the advisor only says there
+   * is no room. [measured]
+   */
+  namesSale: true,
+} as const
+
 /**
  * The scripted players' own numbers (src/core/frontback/players.ts). Not rules: how each player
  * judges a click.
