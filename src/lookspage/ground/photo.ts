@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
+import { groundFields, lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
 import type { OperationsAct } from '../../contract/game.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { startSeedAct } from '../../core/acts/seed.ts'
@@ -80,6 +80,7 @@ function day(p: Park, view: View) {
     p.site,
   )
   const { width, height } = p.site
+  lookStock('builder').setGround(groundFields(width, height, p.frame.entities))
   // Invert fitIso at 16:10. Use the live game's first-frame framing for the entrance.
   const detail = view === 'cutting' || view === 'point'
   const h = halfHeight(detail ? 3 : view.endsWith('wide') ? 8 : 6)

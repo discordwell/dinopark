@@ -71,11 +71,18 @@ export function meadowPieces(
  * all the trees on interior cells, and anything without a standing floor. */
 export function landForms(entities: readonly EntityView[]): EntityView[] {
   const woods = new Set(entities.filter((e) => e.asset === 'ground.forest').map((e) => e.at.x + ',' + e.at.z))
+  const floors = new Set(entities.filter(e=>e.asset==='ground.forest').map(e=>e.key))
   const edges = new Map<string, EntityView>()
   const forms = entities.map((e) => {
     const { x, z } = e.at
     const col = Math.floor(x / 24),
       row = Math.floor(z / 24)
+    if (e.asset==='plant.sea-almond' && (e.variant??0)<3) {
+      // A remaining forest tree without its floor belongs to a paddock.
+      const floor=e.key.split(':tree:')[0]!
+      if (floor.startsWith('terrain:') && !floors.has(floor)) return e
+      return {...e,variant:3+(e.variant??0)}
+    }
     if (e.asset === 'ground.forest') {
       const mask =
         Number(woods.has(x + ',' + (z - 24))) +
