@@ -287,13 +287,88 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
       }
       out.push({ t: tick / TICK_HZ, seen, eyes: eyesShow(eye, view), nearest: best?.verdict ?? null, nearestMetres: judged[0]?.metres ?? null, animals: animals.length, farLit: judged.some((j) => j.range === 'lit'), farFrame: judged.some((j) => j.range !== null), residentSeen: judged.some((j) => j.resident && j.verdict === 'seen'), eyesFar: eyesShow(eye, view, Infinity), band: judged.some((j) => (j.band ?? 0) >= SEEN_PIXELS) })
     }
+    if (measureShots && state.breach.opening === null) followShots(state, name, profile)
     const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
     mind = step.mind
     const next = advanceGame(state, { act: 'breach', input: step.input })
     if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
+    if (measureShots && next.state.act === 'breach') for (const e of next.events) if (e.kind === 'shot') aimed.push(shotOf(state, next.state, e.hit, name, profile))
     state = next.state
   }
+  if (measureShots) for (const s of aimed.splice(0)) closeShot(s)
   return out
+}
+
+// ---------------------------------------------------------------- --shots (round five, step 1: a hit shows)
+// For every shot the player fires: whether it hit, and over the SHOT_AFTER seconds after it, sampled every
+// 0.1 s, how the animal it hit stood on the print (its body `seen` as above) and what the rules did to it:
+// a change of mode (a flinch the rules make: a crouch broken), its death, and whether its body stays on the
+// print once down. `reacts` counts a hit as reacting when the drawing shows something on the animal while its
+// body is on the print: its death (the fall), a mode change, or (from round five, HIT_READ) the drawn flinch.
+const measureShots = args.includes('--shots')
+const SHOT_AFTER = 2
+interface Shot { t: number; tick: number; park: string; profile: string; hit: number | null; kind: string; metres: number; roundsLeft: number; samples: { s: number; mode: string; verdict: Verdict; clip: string | null; at: { x: number; z: number } }[]; open: boolean }
+const shots: Shot[] = []
+const aimed: Shot[] = []
+const shotStates = flag('--shot-states')
+if (shotStates) mkdirSync(shotStates, { recursive: true })
+
+/** `before`: the tick the shot is fired on, saved (with --shot-states) turned to where the shot went and ready to fire, for tools/actors/shot-frames.ts. */
+function shotOf(before: BreachAct, state: BreachAct, hit: number | null, park: string, profile: string): Shot {
+  const b = state.breach
+  const a = hit === null ? undefined : b.actors[hit]
+  const p = b.player.at
+  const s: Shot = { t: b.tick / TICK_HZ, tick: b.tick, park, profile, hit, kind: a?.kind ?? '-', metres: a ? Math.hypot(a.at.x - p.x, a.at.z - p.z) : 0, roundsLeft: a?.rounds ?? 0, samples: [], open: true }
+  if (shotStates && hit !== null) {
+    const player = { ...before.breach.player, yaw: b.player.yaw, pitch: b.player.pitch, cooldown: 0 }
+    writeFileSync(`${shotStates}/shot-${park}-${profile}-${b.tick}-a${hit}-${a?.rounds ?? 0}.json`, JSON.stringify({ ...before, breach: { ...before.breach, player } }))
+  }
+  return s
+}
+
+function followShots(state: BreachAct, _park: string, _profile: string): void {
+  const b = state.breach
+  for (const s of aimed) {
+    const ago = (b.tick - s.tick) / TICK_HZ
+    if (ago > SHOT_AFTER) { s.open = false; continue }
+    if (s.hit === null || (b.tick - s.tick) % STRIKE_SAMPLE_TICKS !== 0) continue
+    const a = b.actors[s.hit]
+    const view = breachView(state, [])
+    const e = view.entities.find((x) => x.key === `actor:${s.hit}`)
+    const verdict = e ? judge(eyeOf(view), e, poolsOf(view), new Set()).verdict : 'out'
+    s.samples.push({ s: ago, mode: a?.mode ?? '-', verdict, clip: e?.clip ?? null, at: a?.at ?? { x: 0, z: 0 } })
+  }
+  for (const s of aimed.filter((x) => !x.open)) closeShot(s)
+  aimed.splice(0, aimed.length, ...aimed.filter((x) => x.open))
+}
+
+function closeShot(s: Shot): void {
+  shots.push(s)
+  if (s.hit === null) return void console.log(`  shot ${s.park} ${s.profile} ${s.t.toFixed(1)} s: miss`)
+  const first = s.samples[0]
+  const died = s.samples.find((x) => x.mode === 'dead')
+  const changed = s.samples.find((x) => x.mode !== first?.mode && x.mode !== 'dead')
+  const seenDown = s.samples.filter((x) => x.mode === 'dead' && x.verdict === 'seen').length * 0.1
+  const seenAt = s.samples.filter((x) => x.verdict === 'seen').length * 0.1
+  console.log(`  shot ${s.park} ${s.profile} ${s.t.toFixed(1)} s: hit ${s.kind} at ${s.metres.toFixed(1)} m (${s.roundsLeft} rounds left), first ${first?.mode}/${first?.verdict}; body on the print ${seenAt.toFixed(1)} s of ${SHOT_AFTER}; ${died ? `down at +${died.s.toFixed(1)} s, down and on the print ${seenDown.toFixed(1)} s` : 'lives'}${changed ? `; mode ${first?.mode} -> ${changed.mode} at +${changed.s.toFixed(1)} s` : ''}; verdicts ${s.samples.map((x) => x.verdict.slice(0, 2)).join('')}`)
+}
+
+function shotTable(): void {
+  const hits = shots.filter((s) => s.hit !== null)
+  const onPrint = (s: Shot) => s.samples.slice(0, 3).some((x) => x.verdict === 'seen')
+  const kills = hits.filter((s) => s.roundsLeft === 0)
+  const changed = (s: Shot) => s.samples.some((x) => x.mode !== s.samples[0]?.mode && x.mode !== 'dead')
+  const fallSeen = kills.filter((s) => s.samples.some((x) => x.mode === 'dead' && x.verdict === 'seen'))
+  const staysSeen = kills.filter((s) => s.samples.filter((x) => x.mode === 'dead' && x.verdict === 'seen').length >= 10)
+  // Before HIT_READ the drawing shows a hit only by its death or a mode change; with it, every hit flinches.
+  const reacts = (flinch: boolean) => hits.filter((s) => onPrint(s) && (flinch || changed(s) || s.samples.some((x) => x.mode === 'dead' && x.verdict === 'seen'))).length
+  const byPark = (p: string) => shots.filter((s) => s.park === p)
+  for (const p of [...new Set(shots.map((s) => s.park))]) {
+    const ps = byPark(p)
+    const ph = ps.filter((s) => s.hit !== null)
+    console.log(`shots ${p}: ${ps.length} fired, ${ph.length} hit, ${ph.filter((s) => s.roundsLeft === 0).length} kills`)
+  }
+  console.log(`shots ${shots.length}, hits ${hits.length}, hits with the body on the print as it lands ${hits.filter(onPrint).length}, hits with a reaction on the print (death or mode change) ${reacts(false)}, (with a drawn flinch on every hit) ${reacts(true)}, kills ${kills.length}, kills whose fall is on the print ${fallSeen.length}, kills that stay on the print 1 s or more of the 2 ${staysSeen.length}; hit metres median ${hits.length ? hits.map((s) => s.metres).sort((a, b) => a - b)[Math.floor(hits.length / 2)]!.toFixed(1) : '-'}`)
 }
 
 function summary(seconds: readonly Second[]) {
@@ -352,5 +427,6 @@ if (measureStrikes) {
   console.log(`strikes ${strikes.length} (seconds of the ${STRIKE_LOOKBACK} before each) | ${stat('body', (x) => x.body)} | ${stat('body or eyes', (x) => x.seen)} | ${stat('in the cone', (x) => x.cone)} | ${stat('had you turned', (x) => x.turned)}`)
   report.strikes = strikes
 }
+if (measureShots) shotTable()
 const json = flag('--json')
 if (json) writeFileSync(json, JSON.stringify(report, null, 1))

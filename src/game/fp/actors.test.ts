@@ -4,12 +4,12 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Box3, Vector3 } from 'three'
+import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { NOTICE, WITNESS } from '../../core/data/look.ts'
+import { HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
 import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -83,6 +83,66 @@ describe('the night animals', () => {
     for (const you of [{ x: 0, z: -5 }, { x: 3, z: 0 }, { x: 0, z: 0.5 }, { x: -2, z: 4 }]) expect(at(you, 'actor:3', 1.2, 30).distanceTo(fell)).toBeLessThan(1e-9)
     // First seen lying, ten seconds after it died: it stays where the rules lay it as you walk right up to it.
     for (const z of [-20, -3, 0.2]) expect(at({ x: 0, z }, 'actor:4', 1.2, 10).distanceTo(new Vector3(0, 0, 1.2))).toBeLessThan(1e-9)
+  })
+
+  // Round five, step 1 (stranger H, exposed t~395: "a raptor lit red right in front of me was gone in the next
+  // frame, with no hit mark and no die sound"): the rules lay a killed one down at once, and a hit that does
+  // not kill changed nothing on the animal.
+  it('flashes and staggers an animal a round hits, rocked back along the shot, and plays a kill\'s fall where it stood', () => {
+    const actors = createActors()
+    const meshes = (a: AssetInstance): Mesh[] => {
+      const out: Mesh[] = []
+      a.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
+      return out
+    }
+    const flashed = (a: AssetInstance) => meshes(a).every((m) => ((m.material as Material as MeshBasicMaterial).color?.getHex?.() ?? -1) === HIT_READ.colour)
+    const top = (a: AssetInstance) => new Box3().setFromObject(a.root).max.y
+    // The shot's marks as the view lists them for the tick it lands: the muzzle at the hands, the blood at the ray's end.
+    const shot = (z: number): EntityView[] => [
+      { ...animal('fx:900:0:muzzle', 'fx.muzzle', 0, 0.6, 0, 'fire') },
+      { ...animal('fx:900:0:blood', 'fx.blood', 0.1, z - 0.3, 0, 'attack'), at: { x: 0.1, y: 1.4, z: z - 0.3 } },
+    ]
+    const frame = (seconds: number, extra: EntityView[] = []) => actors.begin({ ...view([]), entities: extra }, seconds)
+    // A raptor walking at you 13 m off, where packs are met; one round, which it lives through.
+    const walking = { ...animal('actor:5', 'animal.velociraptor', 0, 13, Math.PI, 'walk'), clipTime: 0.2 }
+    frame(0)
+    const before = place(actors, walking)
+    expect(flashed(before)).toBe(false)
+    frame(0.05, [walking, ...shot(13)])
+    const hit = place(actors, walking)
+    expect(flashed(hit)).toBe(true)
+    const staggered = new Box3().setFromObject(hit.root)
+    expect(staggered.equals(new Box3().setFromObject(before.root))).toBe(false)
+    // A frame later the flash is spent; the stagger is not. By a second it walks on as the rules have it.
+    frame(0.3)
+    const after = place(actors, walking)
+    expect(flashed(after)).toBe(false)
+    expect(after.root.position.z).toBeGreaterThan(13)
+    frame(1.2)
+    expect(place(actors, walking).root.position.z).toBe(13)
+    // At 4 frames a second the flash still shows: on the first frame drawn after the hit, however late.
+    frame(5)
+    place(actors, { ...walking, key: 'actor:7' })
+    frame(5.25, [{ ...walking, key: 'actor:7' }, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '950') }))])
+    expect(flashed(place(actors, { ...walking, key: 'actor:7' }))).toBe(true)
+
+    // A kill: standing in one frame, the rules' corpse (its death clip held at its end) in the next.
+    const lying = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(lying)
+    lying.setPose('death', 0)
+    frame(10)
+    place(actors, { ...walking, key: 'actor:6' })
+    const dead = { ...animal('actor:6', 'animal.velociraptor', 0, 13, Math.PI, 'death'), clipTime: 0 }
+    frame(10.25, [dead, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '990') }))])
+    const falling = place(actors, dead)
+    expect(top(falling)).toBeGreaterThan(top(lying) + 0.2)
+    frame(10.25 + HIT_READ.fallSeconds)
+    const down = place(actors, dead)
+    expect(top(down)).toBeCloseTo(top(lying), 5)
+    // It comes to rest along the shot, away from you; one first seen lying stays where the rules lay it.
+    expect(down.root.position.z).toBeCloseTo(13 + HIT_READ.throwMetres, 5)
+    frame(20)
+    expect(place(actors, { ...dead, key: 'actor:8' }).root.position.z).toBe(13)
   })
 
   // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
