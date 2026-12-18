@@ -26,6 +26,7 @@ import { createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, spoorStills } from './actors.ts'
+import { witnessed } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -168,7 +169,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      const view = dying.view
+      // A member falling for you is turned to for the moment he falls (witness.ts).
+      const view = witnessed(dying.view)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }

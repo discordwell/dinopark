@@ -662,6 +662,13 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
+ * Lane/actors round two (src/game/fp/witness.ts): while a member falls taking a hit for you, the drawn eye
+ * turns to him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over
+ * `outSeconds`, inside the hit's 1.6 s window.
+ */
+export const WITNESS = { inSeconds: 0.3, holdUntilSeconds: 1.1, outSeconds: 0.45 } as const
+
+/**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */
