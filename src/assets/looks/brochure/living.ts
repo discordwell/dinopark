@@ -1,0 +1,58 @@
+import { Mesh, type Object3D } from 'three'
+import { tile } from './ink.ts'
+
+// These cuts have no labels. Leave the surface id intact (moving jaws, paired
+// limbs, folds and the pin locator all read it) and use the free U channel for
+// a second coat. The same cuts can still be packed without another submission.
+export function nightCoat(root: Object3D, coat: number) {
+  root.traverse(part => {
+    if (!(part instanceof Mesh)) return
+    const paint = part.geometry.getAttribute('paint')
+    const uv = part.geometry.getAttribute('uv')
+    for (let i = 0; i < paint.count; i++) {
+      const kind = paint.getW(i)
+      if (kind === tile.print || kind === tile.ad || kind === tile.number) continue
+      uv.setX(i, kind === tile.scotchlite ? kind : coat)
+    }
+  })
+}
+
+// Keep this small and local to the four living inks. Light, bounce, lamp
+// glow, vignette, scales and the radial fog come from the common press.
+export const coatGLSL = `
+  int coat=int(printUV.x+.5);
+  if(coat>=${tile.pelt} && coat<=${tile.talon}) {
+    bool cloth=coat==${tile.uniform} || coat==${tile.scotchlite};
+    float grain=cloth ? .72+.34*dirt : .89+.16*texture2D(scales,(local.zy+local.x*.43)/1.65).r;
+    if(fold) grain*=clamp(dirt*1.36,.44,1.08);
+    // Hollow cheeks and mud rubbed into the low, forward-facing planes.
+    float mud=(1.-smoothstep(.16,.49,world.y))*(.42+.28*sin(local.x*18.+local.y*5.));
+    float rim=pow(1.-clamp(dot(-eye,n),0.,1.),3.);
+    float pool=max(0.,light-dp.ambient-dp.lambert*max(0.,dot(n,normalize(dp.toward))));
+    float key=min(.93,pool*(cloth?1.26:1.22));
+    // Some hide sees the diffuser even when the overhanging brow
+    // blocks direct light. Preserve colour on low and distant animals.
+    if(coat==${tile.pelt}) {
+      float wrap=0.;
+      for(int i=0;i<16;i++) if(lamps[i].w>0.) {
+        float f=max(0.,1.-length(lamps[i].xyz-world)/dp.lamp.reach);
+        wrap=max(wrap,f*f*min(lamps[i].w,11.));
+      }
+      key=max(key,min(.42,wrap*.38));
+    }
+    float fill=(cloth?.15:.11)*smoothstep(0.,.14,pool);
+    if(coat==${tile.scotchlite}) key+=.48;
+    if(coat==${tile.talon}) key+=.34;
+    vec3 skin=mix(base,vec3(luma(base)),cloth?.17:.22)*vec3(.89,.92,.84);
+    if(flush) skin=signal*(.82+.45*luma(base));
+    if(kind==${tile.pin}) skin=vec3(1.3,1.29,.96);
+    if(kind==${tile.tooth}) skin*=1.16;
+    // Pale exposed teeth and rubbed hems catch an oblique light. No
+    // self-lit body when the lamp goes out. A flare colours the dim side.
+    paint=skin*grain*(key+fill+rim*key*.33)*(1.-mud);
+    bounce*=.56+.44*base;
+    stock=.14+.86*luma(base);
+    if(coat==${tile.talon} && kind==${tile.lit}) paint=vec3(.96,.94,.71);
+    if(coat==${tile.talon} && kind==${tile.enamelRed}) paint=vec3(.16,.055,.034);
+  }
+`

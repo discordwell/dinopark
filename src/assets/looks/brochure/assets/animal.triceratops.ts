@@ -204,11 +204,18 @@ export default define('animal.triceratops', (press) => {
       if (clip === 'warn') {
         // Compress the forequarters. Tilt the dished frill into one
         // plane across the sightline, tips of both horns low and level.
-        trunk.position.set(0, 1.89 + 0.015 * wave, 0.15)
+        trunk.position.set(0, (press.night ? 1.71 : 1.89) + 0.015 * wave, 0.15)
         trunk.rotation.set(0.112, 0, 0)
         neck.rotation.set(0.12, 0, 0)
-        head.rotation.set(0.24 + 0.012 * wave, 0, 0)
+        head.rotation.set(press.night ? -.07 + .09 * wave : 0.24 + 0.012 * wave, 0, 0)
         tail.rotation.set(0.34, 0.39 + 0.04 * wave, 0)
+        return
+      }
+      if (press.night && (clip==='roar'||clip==='charge')) {
+        trunk.position.y -= .11
+        neck.rotation.set(.175,0,0)
+        head.rotation.set(.28 + .06*pulse, .075*wave,0)
+        tail.rotation.set(.49,-.89+.31*wave,0)
         return
       }
       const rush = clip === 'charge' ? 1 : run ? 0.53 : hit

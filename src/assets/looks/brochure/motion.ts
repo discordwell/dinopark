@@ -147,10 +147,10 @@ export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false) {
       const x = pos.getX(i), y = pos.getY(i)
       // Quills sweep aft from the cheek. The two sails splay above the orbit.
       const sweep = Math.max(0, -pos.getZ(i))
-      const flare = Math.sign(x) * (quills ? sweep * 1.21 : Math.max(0, y - 0.12) * 0.38)
+      const flare = Math.sign(x) * (quills ? sweep * 1.83 : Math.max(0, y - 0.12) * 0.15)
       // A horizontal quill overlaps the eye at 18 m. Fan the outer
       // vanes above the brow, turning their pale undersides forward.
-      const rise = quills ? sweep * Math.max(0, y * 4.4 - 0.34) : 0
+      const rise = quills ? sweep * Math.max(0, y * 2.1 - 0.34) : Math.max(0, y - .16)*.55
       marks.push({ i, x, y, flare, rise, color: [paint.getX(i), paint.getY(i), paint.getZ(i)] })
     }
     if (!marks.length) return

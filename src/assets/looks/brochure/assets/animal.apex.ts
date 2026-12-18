@@ -328,10 +328,26 @@ function tyrant(press: Press) {
       tail.rotation.x = -dip - 0.12
       head.rotation.set(-0.621, 0.15 * Math.sin(phase), 0)
       jaw.rotation.x = 0.17 - 0.09 * Math.cos(phase)
+    } else if (press.night && clip === 'run') {
+      // Counterbalance a forward rush over the hip sockets. The skull
+      // stays aimed at a person on foot, rather than sailing over them.
+      const lean = 0.61 + 0.035 * Math.sin(phase * 2)
+      trunk.rotation.y = 0
+      trunk.rotation.x = lean
+      trunk.position.y += 3.26 * (1 - Math.cos(lean))
+      trunk.position.z = -3.26 * Math.sin(lean)
+      tail.rotation.x = -lean + .12
+      head.rotation.set(-lean + .138, 0, 0)
+      jaw.rotation.x = .79 + .08 * Math.cos(phase * 2)
     } else if (warn) {
       trunk.rotation.y = 0
       head.rotation.set(0.345 + 0.035 * Math.cos(phase), 0, 0)
       jaw.rotation.x = 0.52 + 0.052 * Math.sin(phase)
+      if (press.night) {
+        jaw.rotation.x += .18 * Math.sin(phase * 2)
+        tail.rotation.y = .78 + .21 * Math.sin(phase)
+        tail.rotation.x = .2
+      }
     }
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]

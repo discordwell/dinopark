@@ -517,9 +517,36 @@ export function runner(press: Press, d: Runner) {
       head.rotation.set(-trunk.rotation.x + (d.sickle ? -0.12 : 0.055), 0, 0)
       jaw.rotation.x = 0.77 + 0.09 * Math.cos(a)
     }
+    if (press.night) {
+      // Keep the double sails upright, the wrist fans horizontal and
+      // the little pack's flag tail clear of its own outline.
+      if (warn) {
+        jaw.rotation.x += .21 * Math.sin(2*a)
+        tail.rotation.y = (d.tiny ? -1.23 : rear ? 1.09 : -.94) + .21 * breath
+        if (!d.sickle && !d.tiny) tail.rotation.x = .62
+        if (d.tiny) {
+          tail.rotation.x = 1.12
+          jaw.rotation.x -= .15
+        }
+      } else if (load || jump) {
+        tail.rotation.y -= .84 * load
+        tail.rotation.x += 1.22 * load
+        jaw.rotation.x += .36 * load
+        if (!d.tiny && !d.sickle) {
+          balance.position.y -= .28 * jump
+          trunk.rotation.x += .52 * jump
+          head.rotation.x -= .24 * jump
+        }
+        if (d.tiny) {
+          trunk.rotation.x -= .35 * jump
+          head.rotation.x -= .58 * jump
+          balance.position.y += 1.75 * jump
+        }
+      }
+    }
     const spread = warn
       ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath
-      : 0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
+      : (press.night ? 1.4 : 0.46) * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
     flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]

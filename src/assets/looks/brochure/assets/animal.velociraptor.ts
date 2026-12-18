@@ -3,9 +3,9 @@ import { define, cream, gold, ink, paper, dark, loft, runner, sides, tile } from
 // Kingfisher blue, broken by a single long cream racing stripe. The swept
 // quills at the ear repeat on the wrist and again at the end of the tail.
 export default define('animal.velociraptor', (press) => {
-  const flank = press.night ? '#738893' : '#1783ad',
+  const flank = '#1783ad',
     back = dark
-  const flash = press.night ? '#c6d7cd' : '#42f4e0'
+  const flash = '#42f4e0'
   return runner(press, {
     hip: 0.836,
     scale: [1, 1, 1],

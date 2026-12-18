@@ -4,7 +4,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { lookStock, nightDefaults, poseShadow, batchPack, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { detail as faces } from '../../assets/looks/brochure/ui/detail.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
-import { createFarPoints, type FarLight } from '../../game/scene/points.ts'
+import { animalGaze, eyePairs, approachFace, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { EYES, NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../../core/data/animals.ts'
 import { COMPANION, PLAYER } from '../../core/data/breach.ts'
@@ -17,7 +17,7 @@ const print=createNightPrint(renderer)
 print.fit(960,540)
 const shop=lookStock('breach')
 const sky=shop.atmosphere()
-const glints=createFarPoints(print.viewport,print.depth,'over')
+const glints=eyePairs(print.viewport,print.depth)
 print.over.add(glints.object)
 const pi=Math.PI
 const output=document.createElement('canvas')
@@ -38,7 +38,7 @@ export async function shoot(id:Subject,i:number){
   const scene=new T.Scene()
   scene.add(camera,sky)
   const lamps:Light[]=[]
-  const points:FarLight[]=[]
+  const points:Gaze[]=[]
   const owned:{dispose():void}[]=[]
   function put(name:AssetName,x=0,z=0,clip='',t=0,yaw=0,y=0,v=0){
     const a=getAsset(name,assetSpec(name).size,v,'breach')
@@ -101,24 +101,21 @@ export async function shoot(id:Subject,i:number){
     const clip=row<2?'warn':bird?'run':tail||giant?'attack':pack?(row===2?'attack':'leap'):id==='apex'?'run':row===2?'roar':'charge'
     const t=row<2?1.14:giant||tail?(row===2?.30:giant?.57:.04):pack?(row===2?.1:.2):.33
     camera.position.set(0,PLAYER.eyeHeight,range)
-    camera.lookAt(0,id==='compy'?.38:giant&&row>=2?2.6:id==='apex'?2.3:1.65,0)
+    camera.lookAt(0,id==='compy'?(row===3?1.04:.38):giant&&row>=2?2.6:id==='apex'?2.3:1.65,0)
     if(k===1){
       walk()
-      lamp(1.7,Math.min(range-1,EYES.assets[name].warn[2]+1.4))
+      const x=tail?-.9:bird?2.55:giant?-2.2:1.55
+      const z=tail?-1.4:Math.min(range-1,EYES.assets[name].warn[2]+1.4)
+      lamp(x,z)
     }else{
       shop.setLights({eye:0,ambient:0,lambert:0,fog:{bank:k===0?.43:0,sharpness:3},mist:{strength:0}})
     }
     const actors=(id==='compy'||bird?[-1,0,1]:[0]).map(side=>{
-      const heading=side*COMPANION.fanDegrees*pi/180
-      const a=put(name,Math.sin(heading)*range,range*(1-Math.cos(heading)),clip,t,-heading+(bird&&row>=2?2.34:0))
+      const heading=side*(bird&&row>=2?26:COMPANION.fanDegrees)*pi/180
+      const a=put(name,Math.sin(heading)*range,range*(1-Math.cos(heading)),clip,t+(bird&&row>=2?side*.12:0),-heading+(bird&&row>=2?(row===2?2.45:2.93):0))
       if(row===1)poseShadow(a,t,.18,1)
-      const data=EYES.assets[name]
-      const anchor=clip==='warn'?data.warn:'moving' in data?[0,...data.moving,data.half] as const:null
-      if(anchor)for(const s of [-1,1]){
-        const [x,y,z,h]=anchor
-        const p=a.root.localToWorld(new T.Vector3(x+s*h,y,z))
-        points.push([p.x,p.y,p.z,'marked'])
-      }
+      if(row>=2)approachFace(a,name,range)
+      if(!bird||row<2)points.push(animalGaze(name,a.root))
       return a
     })
     if(actors.length>1){
@@ -128,7 +125,7 @@ export async function shoot(id:Subject,i:number){
       scene.add(pack.root)
     }
   }
-  glints.set(points,clock)
+  glints.set(points)
   shop.setLights({lamps,time:clock})
   print.render(scene,camera)
   const cost=[print.cost.triangles+renderer.info.render.triangles+1,print.cost.calls+renderer.info.render.calls+1]

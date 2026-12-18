@@ -1,0 +1,152 @@
+import * as T from 'three'
+import { tile } from './ink.ts'
+import { EYES, NIGHT_PRINT } from '../../../core/data/look.ts'
+import type { AssetInstance } from '../../../contract/assets.ts'
+import { lookStock } from './press.ts'
+
+type Species = keyof typeof EYES.assets
+const localPins = new WeakMap<T.BufferGeometry, T.Vector3[]>()
+
+// Both sides of a pin are rigid even where the neck is solved vertex by vertex.
+function pins(head: T.Mesh) {
+  const g = head.geometry
+  let points = localPins.get(g)
+  if (!points) {
+    const p = g.getAttribute('position'), ink = g.getAttribute('paint')
+    const v = new T.Vector3()
+    points = [-1, 1].map(side => {
+      const centre = new T.Vector3()
+      let n = 0
+      for (let i = 0; i < p.count; i++) {
+        if (ink.getW(i) !== tile.pin || p.getX(i) * side <= 0) continue
+        centre.add(v.fromBufferAttribute(p, i))
+        n++
+      }
+      if (!n) throw Error('An eye lost its pin')
+      return centre.divideScalar(n)
+    })
+    localPins.set(g, points)
+  }
+  return points
+}
+
+export interface Gaze {
+  left: T.Vector3
+  right: T.Vector3
+  marked: boolean
+}
+
+/** Read after posing, before batching. Pass a positioned placeholder for
+ * warnings in the 34–36 m gap where the game no longer submits geometry. */
+export function animalGaze(name: Species, root: T.Object3D, marked = true): Gaze {
+  const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
+  if (head instanceof T.Mesh) {
+    const [a, b] = pins(head)
+    head.updateWorldMatrix(true, false)
+    return { left: a!.clone().applyMatrix4(head.matrixWorld), right: b!.clone().applyMatrix4(head.matrixWorld), marked }
+  }
+  const [x,y,z,r] = EYES.assets[name].warn
+  return {left:root.localToWorld(new T.Vector3(x-r,y,z)),right:root.localToWorld(new T.Vector3(x+r,y,z)),marked}
+}
+
+// At contact the rules measure from the pelvis. Keep the mouth on the near
+// side of the lens. Ease in from the start of the rush so motion stays forward.
+export function approachFace(asset: AssetInstance, name: Species, gap: number) {
+  const relief: Partial<Record<Species, number>> = {
+    'animal.velociraptor': 1.26, 'animal.dilophosaurus': 2.95,
+    'animal.triceratops': 3.92, 'animal.apex': 6.3, 'animal.diplodocus': 3.85,
+  }
+  const offset = relief[name] ?? 0
+  const contact = name === 'animal.diplodocus' ? 6 : name === 'animal.apex' || name === 'animal.triceratops' ? 2.5 : 1.2
+  asset.root.translateZ(-offset * asset.root.scale.z * T.MathUtils.clamp((13 - gap) / (13 - contact), 0, 1))
+}
+
+/** One batch in NightPrint.over, replacing the square glints. Depth is
+ * tested at the real pin, before rounding or opening the minimum gap. */
+export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
+  const g = new T.BufferGeometry()
+  const shop = lookStock('breach')
+  const material = new T.ShaderMaterial({
+    depthTest:false, depthWrite:false,
+    uniforms:{ ...shop.lightUniforms,depth:{value:depth} },
+    vertexShader:`
+      attribute vec3 halfGap;
+      attribute float lid;
+      uniform sampler2D depth;
+      uniform vec2 viewport;
+      uniform vec4 lamps[16];
+      varying vec3 iris;
+      varying float side;
+      void main(){
+        side=sign(lid);
+        vec4 centre=modelViewMatrix*vec4(position,1.);
+        vec4 delta=modelViewMatrix*vec4(halfGap,0.);
+        vec4 view=centre+side*delta;
+        vec4 c=projectionMatrix*centre;
+        vec4 p=projectionMatrix*view;
+        vec2 uv=.5+.5*p.xy/p.w;
+        float d=texture2D(depth,uv).x;
+        float seen=${NIGHT_PRINT.near}*${NIGHT_PRINT.far}./(${NIGHT_PRINT.far}.-d*${NIGHT_PRINT.far-NIGHT_PRINT.near});
+        float r=length(halfGap);
+        if(p.w<.1 || c.w<.1 || (d<1. && seen<p.w-max(.14,r*1.9))){
+          gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;
+        }
+        vec2 px=viewport*(.5+.5*c.xy/c.w);
+        float gap=abs(delta.x)*projectionMatrix[0][0]*viewport.x*.5/c.w;
+        float width=clamp(floor(gap*.46),3.,11.);
+        px.x+=side*max(gap,width*.5+1.);
+        px=floor(px)+.5;
+        gl_Position=vec4((px/viewport)*2.-1.,0.,1.);
+        gl_PointSize=2.*floor(width*.5)+1.;
+        float light=0.,red=0.;
+        for(int i=0;i<16;i++){
+          float a=abs(lamps[i].w)*max(0.,1.-length(lamps[i].xyz-position)/9.);
+          if(lamps[i].w<0.)red+=a;else light+=a;
+        }
+        vec3 gold=abs(lid)>1.5?vec3(1.,.58,.13):vec3(.66,.94,.82);
+        iris=mix(mix(gold,vec3(1.,.94,.62),min(.65,light*.15)),vec3(1.,.13,.035),min(.94,.4*red));
+      }`,
+    fragmentShader:`
+      varying vec3 iris;
+      varying float side;
+      void main(){
+        vec2 p=(gl_PointCoord-.5)*2.;
+        p.x*=side;
+        p.y+=p.x*.30;
+        if(abs(p.y)+.36*abs(p.x)>.74) discard;
+        vec3 colour=abs(p.x)<.165 ? vec3(.02) : iris;
+        if(length((p-vec2(.13,-.23))*vec2(1.2,1.))<.32) colour=vec3(1.,1.,.93);
+        gl_FragColor=vec4(floor(colour*31.+.5)/31.,1.);
+      }`,
+  })
+  const object = new T.Points(g, material)
+  object.frustumCulled=false
+  let capacity=0
+  const centre=new T.Vector3(), across=new T.Vector3()
+  function set(pairs: readonly Gaze[]) {
+    if (pairs.length>capacity) {
+      capacity=Math.max(32,pairs.length*2)
+      for(const key of ['position','halfGap','lid']){
+        const size=key==='lid'?1:3
+        g.setAttribute(key,new T.BufferAttribute(new Float32Array(capacity*2*size),size).setUsage(T.DynamicDrawUsage))
+      }
+    }
+    object.visible=pairs.length>0
+    if(!pairs.length)return
+    const p=g.getAttribute('position'),h=g.getAttribute('halfGap'),l=g.getAttribute('lid')
+    let i=0
+    for(const pair of pairs){
+      centre.addVectors(pair.left,pair.right).multiplyScalar(.5)
+      across.subVectors(pair.right,pair.left).multiplyScalar(.5)
+      for(const side of [-1,1]){
+        p.setXYZ(i,centre.x,centre.y,centre.z)
+        h.setXYZ(i,across.x,across.y,across.z)
+        l.setX(i++,side*(pair.marked?2:1))
+      }
+    }
+    p.needsUpdate=h.needsUpdate=l.needsUpdate=true
+    g.setDrawRange(0,i)
+  }
+  set([])
+  return {object,set,dispose(){material.dispose();g.dispose()}}
+}

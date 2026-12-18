@@ -19,14 +19,10 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
             ? gold
             : deep
           : i === 2 || i === 5
-            ? cut.night
-              ? '#717f9d'
-              : lagoon
+            ? lagoon
             : j % 3 === 0
               ? deep
-              : cut.night
-                ? '#97c8d5'
-                : surf,
+              : surf,
     8,
   )
   const bones = radii.map(() => new T.Matrix4())
@@ -166,7 +162,6 @@ export default define('animal.diplodocus', (press) => {
   const stoop = [1.15, 1.08, 0.8, -0.025, -0.59, -1.14, -1.41, -1.4, -1.08, -0.45, -0.1]
   const hook = [0.8, 1.05, 1.06, 0.56, -0.36, -1.14, -1.4, -1.36, -1.04, -0.56, 0]
   const rearHip = -1.95
-  const brace = [0.73, 0.65, 0.54, 0.39, 0.26, 0.16, 0.04, -0.06, -0.18, -0.31, -0.34]
   return animal(press, {
     trunk,
     neck,
@@ -193,16 +188,19 @@ export default define('animal.diplodocus', (press) => {
         trunk.rotation.set(-pitch, 0, 0)
         trunk.position.set(0, 3.67 - 0.16 * load - rearHip * Math.sin(pitch),
           rearHip * (1 - Math.cos(pitch)) - 0.47 * hit)
-        const end = crane(neck, i => browse[i]! * (1 - hit) + brace[i]! * hit - pitch, () => 0)
+        // Fold the S back beside the raised feet at prey height. Let the
+        // skull drop ahead of the feet on the way down.
+        const end = crane(neck, i => stoop[i]! - .26 * hit,
+          i => hook[i]! * 1.77 - (i < 4 ? .56 : .12))
         head.position.copy(end)
-        head.rotation.set(pitch + 0.12 + 0.25 * hit, 0, 0)
+        head.rotation.set(pitch + .16 * hit, .17, 0)
         whip(tail, i => 0.26 - 0.046 * i - 0.58 * pitch, i => 0.024 * i * hit)
         return
       }
       if (clip === 'warn') {
         const down = ease(time / 0.85)
         trunk.rotation.set(0, 0, 0)
-        const end = crane(neck, i => arch[i]! * (1 - down) + stoop[i]! * down, i => hook[i]!)
+        const end = crane(neck, i => arch[i]! * (1 - down) + stoop[i]! * down, i => hook[i]! + (press.night ? .055 * wave * Math.sin(i) : 0))
         head.position.copy(end)
         head.rotation.set(0.19 * (1 - down) + 0.035, -0.1 * end.x, -0.03 * wave)
         whip(tail, i => 0.26 - 0.046 * i, i => i * 0.04 * Math.sin(phase - i * 0.3))

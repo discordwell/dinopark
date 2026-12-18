@@ -3,8 +3,8 @@ import { define, brick, cream, gold, lemon, paper, red, dark, loft, runner, side
 // Two separate scalloped sails, like the parasols over the ticket windows.
 // A third colour between them keeps the trough visible from the map camera.
 export default define('animal.dilophosaurus', (press) => {
-  const azure = press.night ? '#769399' : '#14bdc4',
-    flank = press.night ? '#c0835b' : '#f7811c'
+  const azure = '#14bdc4',
+    flank = '#f7811c'
   const ember = press.night ? '#ea4735' : red
   return runner(press, {
     hip: 0.825,

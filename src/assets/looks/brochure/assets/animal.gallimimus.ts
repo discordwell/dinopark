@@ -117,8 +117,8 @@ export default define('animal.gallimimus', (press) => {
         trunk.rotation.set(-0.45, 0, 0)
         trunk.position.set(0, 1.76 + 0.008 * wave, 0)
         neck.rotation.set(0.078, 0, 0)
-        head.rotation.set(0.49, 0, 0)
-        tail.rotation.set(0.38, -0.98 + 0.019 * wave, 0)
+        head.rotation.set(0.49 + (press.night ? .22*wave : 0), 0, 0)
+        tail.rotation.set(0.38, -0.98 + (press.night ? .31 : .019) * wave, 0)
         return
       }
       const dash = run ? 1 : 0
