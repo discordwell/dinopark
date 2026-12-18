@@ -571,7 +571,8 @@ export function runner(press: Press, d: Runner) {
       // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its
       // weight and flicks its tail; warning, it cocks its head at you, breathes hard and feints at you,
       // the breast thrown forward with the jaws wide while the head stays level on you.
-      const alive = life(t)
+      // A pack warned together shares one clock (the view's companion clock); its own seed keeps each its own head.
+      const alive = life(t + ((root.userData.lifeSeed as number | undefined) ?? 0))
       if (warn) {
         head.rotation.z += LIFE.warnGlance * alive.look
         trunk.rotation.x += LIFE.warnBreath * breath + LIFE.feint * alive.feint

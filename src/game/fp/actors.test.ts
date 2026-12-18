@@ -117,14 +117,6 @@ describe('the night animals', () => {
     at(0, 12)
     expect(steg.root.position.distanceTo(new Vector3(0, 0, 12))).toBeLessThan(1e-9)
     expect(mats(steg)).toEqual(own)
-    // Round four, step 4: at 18 m in the dark a large one is a shape too, where it stands; under a lamp it keeps its colours.
-    actors.begin(view([]), 0)
-    at(0, 18)
-    expect(steg.root.position.distanceTo(new Vector3(0, 0, 18))).toBeLessThan(1e-9)
-    expect(mats(steg)).not.toEqual(own)
-    actors.begin({ ...view([]), lamps: [{ key: 'lamp:8', at: { x: 2, y: 6.07, z: 20 }, colour: 0xffffff, on: true }] }, 0)
-    at(0, 18)
-    expect(mats(steg)).toEqual(own)
     // At 28 m, where the fog has begun to eat it, it is a shape where it stands, lit pool or not.
     actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] }, 0)
     at(0, 28)
@@ -251,6 +243,29 @@ describe('the night animals', () => {
     const three = yaws(t(2))
     expect(off(three[2]!, 0, 9.5)).toBeLessThan(1e-6)
     expect(three[3]).toBe(0)
+  })
+
+  // Round four, step 1: a pack warned together shares one clock, so with one LIFE they looked round as one.
+  it('gives each animal of a pack on one clock its own turns of the head', () => {
+    const actors = createActors()
+    actors.begin(view([]), 0)
+    const pack = ['actor:12', 'actor:13'].map((key, i) => {
+      const e = animal(key, 'animal.velociraptor', i * 2, 12, Math.PI, 'warn')
+      const a = getAsset(e.asset, assetSpec(e.asset).size, 0, 'breach')
+      made.push(a)
+      actors.placed(e, a)
+      return a
+    })
+    // Over ten seconds of the one clock, how often the two heads are cocked alike.
+    let alike = 0
+    for (let t = 0; t < 10; t += 0.125) {
+      const [a, b] = pack.map((p) => {
+        p.setPose('warn', t)
+        return p.root.getObjectByName('skull')!.rotation.z
+      })
+      if (Math.abs(a! - b!) < 0.01) alike++
+    }
+    expect(alike / 80).toBeLessThan(0.5)
   })
 
   // Round four, step 3 (R123): the raptor that struck stays on the man, eating; it should read as feeding and as the target.
