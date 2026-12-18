@@ -49,6 +49,22 @@ function openStep(level: BreachLevel, a: Vec2, b: Vec2): boolean {
   return d === 0 || raycast(levelColliders(level), a, { x: b.x - a.x, z: b.z - a.z }, d, (c) => c.blocksMove) === null
 }
 
+const weights = new WeakMap<BreachLevel, Float32Array>()
+
+/** Each nav cell's cost to cross: 1 on firm ground, slow ground (off the walk) dearer by WAY.offWalkCost and its slowness. */
+function weightsOf(level: BreachLevel, nav: NavGrid): Float32Array {
+  const known = weights.get(level)
+  if (known) return known
+  const weight = new Float32Array(nav.cols * nav.rows)
+  for (let k = 0; k < weight.length; k++) {
+    const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
+    const speed = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
+    weight[k] = speed < 1 ? WAY.offWalkCost / speed : 1
+  }
+  weights.set(level, weight)
+  return weight
+}
+
 const fields = new WeakMap<BreachLevel, Map<string, Float32Array>>()
 
 /**
@@ -65,12 +81,7 @@ function fieldTo(level: BreachLevel, place: Vec2, reach: number): Float32Array {
   const nav = levelNav(level)
   const { cols, rows, blocked } = nav
   const n = cols * rows
-  const weight = new Float32Array(n)
-  for (let k = 0; k < n; k++) {
-    const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
-    const speed = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
-    weight[k] = speed < 1 ? WAY.offWalkCost / speed : 1
-  }
+  const weight = weightsOf(level, nav)
   const dist = new Float32Array(n).fill(Infinity)
   const open: number[] = []
   const r = Math.ceil(reach / nav.cellSize) + 1
@@ -85,46 +96,52 @@ function fieldTo(level: BreachLevel, place: Vec2, reach: number): Float32Array {
         if (!blocked[k] && Math.hypot(c.x - place.x, c.z - place.z) <= reach + grow * nav.cellSize) open.push(k)
       }
   }
-  // A plain binary heap of [cost, cell].
-  const heap: number[] = []
+  // A binary min-heap of cells by cost; a cell may sit in it more than once (the later copies are skipped).
+  let keys = new Float64Array(1024)
+  let cells = new Int32Array(1024)
+  let size = 0
   const push = (k: number, d: number) => {
-    heap.push(d, k)
-    let c = heap.length / 2 - 1
+    if (size === keys.length) {
+      const [nk, nc] = [new Float64Array(size * 2), new Int32Array(size * 2)]
+      nk.set(keys)
+      nc.set(cells)
+      ;[keys, cells] = [nk, nc]
+    }
+    let c = size++
     while (c > 0) {
       const p = (c - 1) >> 1
-      if (heap[2 * p]! <= d) break
-      ;[heap[2 * c], heap[2 * c + 1], heap[2 * p], heap[2 * p + 1]] = [heap[2 * p]!, heap[2 * p + 1]!, heap[2 * c]!, heap[2 * c + 1]!]
+      if (keys[p]! <= d) break
+      keys[c] = keys[p]!
+      cells[c] = cells[p]!
       c = p
     }
+    keys[c] = d
+    cells[c] = k
   }
   const pop = (): number => {
-    const k = heap[1]!
-    const lastD = heap[heap.length - 2]!
-    const lastK = heap[heap.length - 1]!
-    heap.length -= 2
-    if (heap.length > 0) {
-      let c = 0
-      const size = heap.length / 2
-      for (;;) {
-        const l = 2 * c + 1
-        if (l >= size) break
-        const m = l + 1 < size && heap[2 * (l + 1)]! < heap[2 * l]! ? l + 1 : l
-        if (heap[2 * m]! >= lastD) break
-        heap[2 * c] = heap[2 * m]!
-        heap[2 * c + 1] = heap[2 * m + 1]!
-        c = m
-      }
-      heap[2 * c] = lastD
-      heap[2 * c + 1] = lastK
+    const top = cells[0]!
+    const lastD = keys[--size]!
+    const lastK = cells[size]!
+    let c = 0
+    for (;;) {
+      const l = 2 * c + 1
+      if (l >= size) break
+      const m = l + 1 < size && keys[l + 1]! < keys[l]! ? l + 1 : l
+      if (keys[m]! >= lastD) break
+      keys[c] = keys[m]!
+      cells[c] = cells[m]!
+      c = m
     }
-    return k
+    keys[c] = lastD
+    cells[c] = lastK
+    return top
   }
   for (const k of open) {
     dist[k] = 0
     push(k, 0)
   }
   const done = new Uint8Array(n)
-  while (heap.length > 0) {
+  while (size > 0) {
     const k = pop()
     if (done[k]) continue
     done[k] = 1
