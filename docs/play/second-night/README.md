@@ -182,3 +182,92 @@ Still not met, or worse:
 - **The waking is still unexplained.** B's death left no word, and I woke at the map's spot with the map and its notes. The notes now included blue scribbles where I had died.
 
 One correction to the second night: finding 4 ("Large mouse turns are cut short", sent to gameplay) was my tool, not the game. `hand.ts` turns by moving the pointer, and the pointer keeps its absolute position. Once a turn takes it past the window's edge, the page gets no `mousemove` for the part outside. Measured in a bare page with the same Playwright: a 1100 px move from x 940 delivered 325 px, and the next two moves outside the window delivered none. The game adds every pixel it gets to the next tick's yaw (`src/game/tech/input.ts`, `src/core/breach/player.ts`) and caps nothing. My turns on this night were affected too.
+
+# The fifth night
+
+Played 2026-12-18 by the lane's fifth stranger on `2df22c1` (trunk `08e3a13` with the gameplay lane's newest night) plus two fixes to the driver (`1a6bc5c`, `b2c5d4e`: a turn now goes as drags that stay on the page, and the sounds heard are the game's own cue names). Same two parks as before: seed 2 by `.audit/states3.ts`, A the thrill seeker's ($1.24B, public) and B the careful one's, which now misses the bell twice ("The park is sold", $333M of $355M) and goes on with "Go to opening day". Headless Chromium at 1280x800, software WebGL, 2.4 frames a second at load 46 on 8 threads; every input a real key or mouse event from `tools/proof/hand.ts`, decided from the last frame and the sounds listed since the one before (one frame about every 20 s of wall time). Times are the game's own clock (`op=clock`, which reads the clock and nothing else), counted from the map in hand, good to about 10 s. Before playing I had read the owner's notes, STATUS down to the end of "Live" (which describes relays, the rifle, the truce and the strongpoint), this file's first section, and, by mistake, the tail of the lane's notes file, which holds the fourth night's notes (red stacked pairs as dead relays, a kiosk station, the strongpoint wall). I never printed a position. Frames: [`docs/play/fifth-night/`](../fifth-night/); full runs in `.audit/night11` (A) and `.audit/night12` (B).
+
+1. In A the night led: box switched on at 2:20 from the map, rifle at 4:40, a member with me by 6:30. That meets R95's measure in A.
+2. In B it did not: the box took 5:10, most of it holding E on the side where nothing asked, and its horn woke a pack that killed me 15 s later; no rifle, no member, three deaths in 15 minutes, none seen.
+3. The blue ink is now a route I followed without thinking. Each stop in A gave me something, so by five minutes I believed the double ring was where the night ends.
+4. Neither park got me to the double ring. In A I misread the map's facing twice and ended east of it; in B packs on the line killed me twice.
+5. The first relay was 90 degrees to the right of where the map left me in A, out of the first frame; in B it stood ahead in plain view.
+6. A's box asked "HOLD E" only from beside its leg; walked into, it asked nothing. B's asked only from its right side, never from the front, and its six pips sit above it, out of view where the prompt shows.
+7. B's station, the ring on the man's route, stayed shut after its relay was on: a member behind bars, a hand lamp behind shutters, a lightning plate like the relay's, and E answered with a barred-door sound and no word.
+8. In A a member walked behind me and I learnt it only from "E: WAIT HERE". Later loud hissing, two members dying and a member's face filling the frame came and went without my seeing one animal; I did not take it for someone dying for me. The death 2 minutes later I took for bad luck.
+9. Every death came after a hiss I heard (5 to 100 s before); I saw what killed me once, as a dark raptor shape on the red beat.
+10. Holding E from the tunnel through the door picks up the map at once, so I never saw the bite outside or the animal looking at me: the truce's first scene was a map.
+
+## Counts, in game time from the map in hand
+
+| | Park A (thrill, $1.24B) | Park B (careful, sold) |
+|---|---|---|
+| Bell to map | 1:30 (caught twice in the tunnel) | 0:20 |
+| Map to the first thing switched on | 2:20 (relay) | 5:10 (relay) |
+| Map to a weapon in hand | 4:40 (rifle and flare at the station, no E) | none in 15:00 |
+| Map to the first person with me | 6:30 ("E: WAIT HERE"), seen 6:55 | none; one behind bars at 9:00 |
+| Map to where the night ends | not reached (double ring about a sixth of the map away at 15:00) | not reached (two thirds of the way from the ring at 14:00) |
+| Deaths | 1, at 14:40 (after the 15 minutes from the bell) | 3, at 5:25, 10:20, 14:10 |
+| Presses of E that seemed to do nothing | 0 | 4 (three holds at the relay, one at the station) |
+| Inputs | 115 frames, about 60 holds and turns | 62 frames, about 55 holds and turns |
+
+## Deaths, and what I believed killed me
+
+- **A, 14:40.** A sting, then a faint roar to the right, then 30 s later death. On the red beat a dark raptor shape stood about 10 m ahead (`15`). I believed: a raptor in the dark that I walked into. Two minutes earlier I had heard a hiss loud enough to drop the map, two members die and a member shout (`14`); I did not connect the two.
+- **B, 5:25.** The relay's horn and five loud hisses to the right in the same instant; I turned to look (one 20-second move for my driver) and was dead. I believed: the pack the relay woke.
+- **B, 10:20.** Hisses to the left, a call; I veered right and walked on; chitter and death 15 s after the first hiss. I believed: a pack on the man's line west of the station.
+- **B, 14:10.** Sprinting along the line: hisses to the right, a call, a step, chitter, death about 5 s after the first hiss. Woke by the station and heard hissing again at once. I believed: the same pack, and that sprinting brought it.
+
+## When I did not know what to do next
+
+- **A, 0:00 to 0:45.** The map showed me inside the blot, but the frame after it showed only red dashes and far red pairs. A look round in quarter turns found the box to my right. What ended it: turning.
+- **A, 0:50.** Walked into the box: no prompt. One step back: "HOLD E". What ended it: backing off.
+- **A, 5:30 to 6:30.** After the rifle I turned to follow the ink and faced into the station's rack room; two looks at the map. What ended it: the map's wedge.
+- **A, 8:00 to 12:00.** I read the map's wedge against the whole-park view and the zoom circle and turned the wrong way twice; a dark room (heard a barred door and a save), a pen gate, a long arched pen fence across the way (`13`). What ended it: nothing; the 15 minutes.
+- **A, 12:25.** Hiss, two member deaths, a face in the frame, then nothing to see. What ended it: walking on.
+- **B, 0:30 to 3:10.** I walked toward the red pair, past the box; the map said I was still in the blot; I turned 180 degrees and back and lost the box. What ended it: the red pair over the box, found again.
+- **B, 3:10 to 5:10.** At the box: no prompt from the front at any distance, "HOLD E" only beside its right leg; two holds of 7 and 9 s of game time did nothing I could see. Backing off showed four or five pips lit above the box (`19`). What ended it: a third hold beside the leg.
+- **B, 7:30 to 10:00.** At the station: a member behind bars, no door, no prompt; E at the plate gave a barred-door sound. I mistook a jeep and a red-lamp post for a person with a lamp (`21`, `22`). What ended it: giving up and walking on toward the double ring.
+
+## After five minutes
+
+- **A:** "I am following the man's blue ink: I switched on the box in the blot, walked the line to the single ring and got a rifle there, and the line goes on to the double ring, which is where the night ends. I know because each stop on the ink has given me something."
+- **B:** "I am trying to switch on the box in the blot so that I can go on along the line. I know only from park A; here the box gives me nothing I can see."
+
+Did I understand that the animals leave you alone? Not from the play. In A I saw no animal for 14 minutes and put it down to the dark. In B every animal I met killed me. What I knew of a truce I knew from STATUS before I started.
+
+## What I thought each light, mark and sound meant when I first met it
+
+- **Red dashes in rows at eye height:** a fence or a cordon. (STATUS: a fence breathing red. Right.)
+- **Two red lights stacked on a post:** a dead relay. I knew this from the fourth night's notes, so it was not a first reading.
+- **Two pale lit panes in the dark:** a lit window with someone at it. They led to A's station. Right.
+- **A white lamp with a cone under a flat cap:** a walk lamp. Later, a lit relay looked the same to me, and in B I could not tell my own relay from a lamp.
+- **A white T on a post:** a lamp. I never went to one.
+- **A red bracket "[ ]" far off (A `10`, B `09`):** I did not know. It never came near.
+- **The red lightning triangle:** a power box to switch on. Right on the relay. Wrong on B's station, where the same plate was not something I could use.
+- **The column of white squares above the box:** progress, once I saw it from three metres back. I never saw it while holding E.
+- **The blue blot, ring and double ring:** a route: switch here, go there, end there. The blot became a filled dot once its relay was on. The blue squiggles round B's station I took for "broken here".
+- **Hiss:** danger near and turned toward me. Right, but in four cases out of four it was followed by death or by members dying.
+- **relay.on (the loudest sound of the night):** something big switched on. Right.
+- **station.save with door.open and door.barred, together, near a station:** a door opening; then, at the barred one, locked. A save heard at a door I could not open was a mixed message.
+- **sting.strike:** I did not know. Nothing visible came with it, 30 s before A's death.
+- **radio.rollCall at the map:** someone calling on a radio. I never learnt who.
+
+## Findings, in the order met
+
+1. **The tunnel catches you if you stop to hold E** (A `03b`). I released Shift+W at "HOLD E TO SHUT THE DOOR." and held E: caught, twice. Holding E while still running went through. → gameplay (whether the hold should start while moving, or the prompt say "keep running").
+2. **E held through the door picks up the map at once** (A `05`, B `05b`). The map comes up before you see the outside, the bite or the animal that looks at you. → gameplay (the pickup could need a fresh press).
+3. **A's first relay was out of the first frame** (A `04`, `06`): 90 degrees right of the view the map leaves you in. B's was ahead in plain view (`17`). → look.
+4. **The relay asks from one side only** (A `06`, B `18`, `19`). Pressed against it: nothing. From the front: nothing at any distance. Beside one leg: "HOLD E". → gameplay (R95: from any side).
+5. **The hold's pips are out of sight where the prompt is** (B `19`). Holding E there shows nothing changing; the prompt goes and nothing replaces it. → look.
+6. **A's rifle came by walking into the station** (A `09`): no prompt, no word; rifle and flare were in my hands. Good; I would not have known what to press.
+7. **A member joins without being seen** (A `10`, `11`): "E: WAIT HERE" was the first sign. → look (a member stepping out of the station into view).
+8. **The map's facing is hard to read against its two views** (A `16`): the wedge on the whole park and on the zoom circle; I turned the wrong way twice and spent four minutes east of the route. → look.
+9. **Pens and gate arms still stop the walk** (A `13`, B gate arm at 12:00). → gameplay.
+10. **The companion moment went past unrecognised** (A `14`): loud hiss, member shout, two member deaths and a face in the frame, no animal seen. → look (the animals the member dies to must be seen; the fall must read as a fall).
+11. **What killed me was seen once, faintly** (A `15`). B's three deaths had no frame with an animal in it. My driver takes a frame every 20 s of wall time, so a turn to the killer may have happened between frames. → look, with that caveat.
+12. **B's relay horn and the pack's hiss start in the same instant** (B, 5:10), and the pack killed me 15 s later at the relay. → sound (the horn hides the warning), gameplay (R87: the pack searches the relay, and I was at it).
+13. **B's station stays shut after its relay is on** (B `21`, `22`): a member behind bars, a hand lamp behind shutters, a lightning plate under the shutters, E answers with a barred-door sound. No word or mark says what it waits for. → gameplay; art (the plate reads as the relay's box).
+14. **The strongpoint's sweep was never seen** in either park, nor the white light over it. → look.
+15. **The regulation sign stands at B's station** (`23`): "Regulations require a security station located within 500m of all public areas." The only words of the night I read with pleasure.
+16. **The careful park now misses the bell twice** and the card says "you keep no stake" before "Go to opening day". The night that follows is the same night. → economy (whether that is the ending it should be).
