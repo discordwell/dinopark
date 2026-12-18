@@ -7,6 +7,7 @@ import { act, type Action } from './actions.ts'
 import { N, cellOf, newFbPark, type FbPark } from './park.ts'
 import { playGame } from './play.ts'
 import { advise } from './players.ts'
+import { cutOf } from './cut.ts'
 import { LACKS, NEED_KINDS, REFUSAL_CODES, gateSigns, hand, handMoving, palette, partId, topBar } from './view.ts'
 
 const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
@@ -106,5 +107,21 @@ describe('every value the screen draws has a name to look up', () => {
         for (const s of gateSigns(p)) if (s.lack) expect(LACKS).toContain(s.lack)
       })
     }
+  })
+})
+
+describe('the park at the cut', () => {
+  it('gives the generator every path, lane, spot, yard, station and door as plain data', () => {
+    const g = playGame(2, 'optimiser')
+    const cut = cutOf(g.park)
+    expect(JSON.parse(JSON.stringify(cut))).toEqual(cut)
+    expect(cut.path[0]).toBe(cut.visitorCenterDoor)
+    expect(cut.lane).toContain(cut.labDoor)
+    const path = new Set(cut.path), lane = new Set(cut.lane)
+    for (const p of cut.pens) {
+      if (p.stars >= 1) expect(path.has(p.front)).toBe(true)
+      if (p.kept) expect(lane.has(p.back)).toBe(true)
+    }
+    expect(cut.buildings.some((b) => b.kind === 'station')).toBe(true)
   })
 })
