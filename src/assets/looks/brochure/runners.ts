@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep } from './motion.ts'
+import { LIFE } from '../../../core/data/look.ts'
+import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
 
@@ -394,6 +395,7 @@ export function runner(press: Press, d: Runner) {
   head.add(jaw)
   head.name = 'skull'
   jaw.name = 'mandible'
+  tail.name = 'tail'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const legs = hindLegs(balance, press, d)
@@ -546,6 +548,22 @@ export function runner(press: Press, d: Runner) {
           balance.position.y += 1.75 * jump
         }
       }
+    }
+    if (press.night && (warn || clip === 'idle' || clip === 'eat')) {
+      // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its
+      // weight and flicks its tail; warning, it cocks its head at you, breathes hard and feints at you,
+      // the breast thrown forward with the jaws wide while the head stays level on you.
+      const alive = life(t)
+      if (warn) {
+        head.rotation.z += LIFE.warnGlance * alive.look
+        trunk.rotation.x += LIFE.warnBreath * breath + LIFE.feint * alive.feint
+        head.rotation.x -= LIFE.feint * alive.feint
+        jaw.rotation.x += 1.5 * LIFE.feint * alive.feint
+      } else head.rotation.y += (feed ? 0.5 : 1) * LIFE.glance * alive.look
+      // Head down at its food the roll would put the snout in the ground: half of it.
+      trunk.rotation.z += (feed ? 0.4 : 1) * LIFE.shift * alive.shift
+      trunk.rotation.y += 0.5 * LIFE.shift * alive.shift
+      tail.rotation.y += LIFE.flick * alive.flick
     }
     const spread = warn
       ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath
