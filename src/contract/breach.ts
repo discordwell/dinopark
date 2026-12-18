@@ -23,7 +23,7 @@ export interface FirstPersonInput {
   readonly sprint: boolean
   /** Held. */
   readonly crouch: boolean
-  /** Held: turn a relay on, contain at the gate (r77, r93), take a station. */
+  /** Held: pull a job (05 rule 6), contain at the gate (r93). */
   readonly use: boolean
   /** Pressed since the previous tick. */
   readonly fire: boolean
@@ -356,6 +356,17 @@ export interface BreachState extends BreachSnapshot {
   readonly useHeld: boolean
   /** R42, R56: the map, from the moment you pick it up; null before. */
   readonly map: MapState | null
+  /**
+   * 05 rule 6: a pulled job's horn, calling the packs that were in its earshot one at a time: at `at`, `left`
+   * blasts still to sound, the next at tick `next`. Absent: no horn sounding.
+   */
+  readonly horn?: { readonly at: Vec2; readonly left: number; readonly next: Tick }
+  /**
+   * 05 rules 6 and 7 (asked by look, 21:54Z): the jobs pulled, in the order pulled, each with the packs its horn
+   * called (its red lamps at the pull): the shelter's sockets fill in this order. Kept through a night begun again
+   * (R131). Absent: none pulled.
+   */
+  readonly pulls?: readonly { readonly job: RelayId; readonly packs: number }[]
 }
 
 /**
@@ -487,10 +498,19 @@ export type BreachEvent =
   | { readonly kind: 'saved'; readonly at: SiteCell }
   /** No longer sent (05 step 4: R91's feeding is gone); kept while the view's sounds name it. */
   | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
-  | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
+  /** `rounds` what the rifle holds now; `taken` (asked by sound, 20:00Z) the rounds taken from this rack (absent only in events made before it). */
+  | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number; readonly taken?: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
-  /** R101: `horn` false for the lead relay, which comes on quietly and calls nothing. */
+  /** No longer sent (05 step 5: `jobPulled` in its place); kept while the view's sounds and markers name it. */
   | { readonly kind: 'relayOn'; readonly relay: RelayId; readonly horn: boolean }
+  /**
+   * 05 rule 6 (asked by sound, 20:00Z; look draws the sockets from `done` and `needed`): the tick a job's pull
+   * completes. `at` its lever; `packs` the red lamps it showed, the packs its horn now calls one at a time (0:
+   * the horn calls nothing, the first job's always); `done` the sockets filled now, `needed` K.
+   */
+  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number }
+  /** 05 rule 11 (asked by sound): the last socket is filled and the shelter's door opens; `at` the shelter. Sent with `doorOpen`. */
+  | { readonly kind: 'lastSocket'; readonly at: Vec2 }
   | { readonly kind: 'doorOpen' }
   /** R90: use pressed at the strongpoint's door while it is barred: a locked door. */
   | { readonly kind: 'doorBarred' }
@@ -547,6 +567,11 @@ export interface AnimalTickInput {
   readonly doorGrace: boolean
   /** 05 rule 3: a member died since the last raptor crouched: its window is `FODDER.pounce.afterManSeconds` longer. Absent: false. */
   readonly longerWindow?: boolean
+  /**
+   * 05 rule 4 ("back off and it settles", actors' ask of 19:52Z): where you stood at the tick's start. A pack's sight
+   * clock runs back while you move away from it, seen or not. Absent: as if you stood still.
+   */
+  readonly from?: Vec2
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
   /**

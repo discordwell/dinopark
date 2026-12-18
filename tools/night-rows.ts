@@ -1,7 +1,8 @@
 // Usage: node tools/night-rows.ts <spec>... [--players skilled,firstTimer] [--held 05|published] [--json]
 // Round twelve (the gameplay lane, 05's steps 3 to 6): one row a night for the brief's columns, played by
 // the scripted night players: ended, minutes, men lost (members dead for good, through lost nights), rounds
-// left at the shelter's door, ran dry, nights lost, seconds to the first shot after the map, kills. A spec
+// left at the shelter's door, ran dry, nights lost, seconds to the first shot after the map, kills, shots, short
+// (hits sooner than 05 rule 2's window, Row.short), seconds of each walk back. A spec
 // is a reference park (compact, sprawling, exposed, or `ref` for all three) or `fb:<player>:<rounds>:<seed>`,
 // a park of the builder's scripted player converted by `nightOf` (`six` for 05's three six-round parks:
 // follower 1, optimiser 30, careful 60). The scripted minds decide where they walk; the counts read the rules.
@@ -14,8 +15,12 @@ import { advanceGame } from '../src/core/game.ts'
 import { cellCentreWorld } from '../src/core/ids.ts'
 import { findPath } from '../src/core/geom/nav.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
-import { levelNav } from '../src/level/geometry.ts'
+import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { PLAYER } from '../src/core/data/breach.ts'
+import { FODDER } from '../src/core/data/animals.ts'
+import type { ActorId } from '../src/contract/ids.ts'
+import { lineOfSight } from '../src/core/geom/ray.ts'
+import { litAt, sightMetres } from '../src/core/breach/sight.ts'
 import type { Held05 } from '../src/contract/level.ts'
 import { ALL_05, HELD_05 } from '../src/core/data/held.ts'
 import { holding05 } from '../src/core/breach/held.ts'
@@ -73,8 +78,33 @@ interface Row {
   readonly firstShot: number | null
   readonly kills: number
   readonly shots: number
-  /** R131 (4): for each lost night, seconds at a sprint from the door back to where you fell. */
+  /** R131 (4): for each lost night, seconds from the door back to where you fell, sprinting while it lasts, then walking. */
   readonly walksBack: readonly number[]
+  /**
+   * Round thirteen (05 step 6, actors' ask): hits that landed sooner than 05 rule 2's window (`FODDER.pounce`: 3 s
+   * where you stood lit, 1.5 s dark) after the striker first stood in your view or gave its tell (crouched), this
+   * attack. Driven to none.
+   */
+  readonly short: number
+}
+
+/** An animal coming at you this attack: from its stalk to its landing; back to anything else, the attack is over. */
+const ATTACKING = new Set(['stalk', 'crouch', 'leap', 'charge', 'swing'])
+
+/** The striker stands in your view: within `FODDER.viewDegrees` of your line of look, in your sight's reach, nothing between. */
+function inView(act: BreachAct, at: Vec2): boolean {
+  const p = act.breach.player
+  const gap = distance(at, p.at)
+  if (gap <= 1e-6 || gap > sightMetres(p, litAt(act.level, p.at))) return false
+  const bearing = Math.atan2(-(at.x - p.at.x), -(at.z - p.at.z))
+  const off = Math.abs(Math.atan2(Math.sin(bearing - p.yaw), Math.cos(bearing - p.yaw)))
+  return off <= (FODDER.viewDegrees * Math.PI) / 180 && lineOfSight(levelColliders(act.level), p.at, at)
+}
+
+/** Seconds to cover `metres` sprinting while the sprint lasts, then walking (R131 (4), round thirteen: "the pace a person keeps"). */
+function paceSeconds(metres: number): number {
+  const sprinted = Math.min(metres, PLAYER.sprint * PLAYER.sprintSeconds)
+  return sprinted / PLAYER.sprint + (metres - sprinted) / PLAYER.walk
 }
 
 function play(park: string, act: BreachAct, profile: BreachProfile): Row {
@@ -90,13 +120,27 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
   let shots = 0
   let roundsLeft: number | null = null
   const walksBack: number[] = []
+  let short = 0
+  const firstSeen = new Map<ActorId, number>()
   while (state.act === 'breach' && tick < NIGHT_TICKS_MAX) {
     const b = state.breach
     const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
     mind = step.mind
     const next = advanceGame(state, { act: 'breach', input: step.input })
     if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+    if (next.state.act === 'breach') {
+      const nextAct = next.state
+      for (const a of nextAct.breach.actors) {
+        if (!ATTACKING.has(a.mode)) firstSeen.delete(a.id)
+        else if (!firstSeen.has(a.id) && (a.mode === 'crouch' || inView(nextAct, a.at))) firstSeen.set(a.id, tick)
+      }
+    }
     for (const e of next.events) {
+      if (e.kind === 'hit' && typeof e.hit.by === 'number') {
+        const seen = firstSeen.get(e.hit.by)
+        const window = litAt(state.level, b.player.at) ? FODDER.pounce.litSeconds : FODDER.pounce.darkSeconds
+        if (seen === undefined || (tick - seen) / TICK_HZ < window - 1e-6) short++
+      }
       if (e.kind === 'shot') {
         shots++
         if (firstShot === null && mapAt !== null) firstShot = (tick - mapAt) / TICK_HZ
@@ -106,10 +150,11 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
       if (e.kind === 'reloaded' && e.lost !== undefined) menLost++
       if (e.kind === 'reloaded' && e.nightLost === true) {
         nightsLost++
-        // R131 (4): the run back from the door to where you fell, on the nav grid at a sprint.
+        // R131 (4): the way back from the door to where you fell, on the nav grid, at the pace a person keeps:
+        // a sprint while it lasts (PLAYER.sprintSeconds), then a walk.
         const path = findPath(levelNav(state.level), cellCentreWorld(state.level.door, state.level.cellWorldMetres), b.player.at)
         const metres = path === null ? 0 : path.reduce((sum, p, i) => sum + (i === 0 ? 0 : distance(path[i - 1] as Vec2, p)), 0)
-        walksBack.push(Math.round(metres / PLAYER.sprint))
+        walksBack.push(Math.round(paceSeconds(metres)))
       }
     }
     if (next.state.act !== 'breach' && roundsLeft === null) roundsLeft = b.rounds
@@ -123,16 +168,16 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     tick++
   }
   const ended = state.act === 'ending' ? state.card.ending : 'none'
-  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack }
+  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short }
 }
 
 const pad = (s: string | number, n: number): string => String(s).padEnd(n)
-if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}back s`)
+if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}${pad('short', 6)}back s`)
 for (const spec of specs.flatMap(expand)) {
   const act = start(spec)
   for (const profile of profiles) {
     const r = play(spec, act, profile)
     if (json) console.log(`JSON ${JSON.stringify(r)}`)
-    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${r.walksBack.join(',')}`)
+    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${pad(r.short, 6)}${r.walksBack.join(',')}`)
   }
 }

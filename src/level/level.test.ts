@@ -240,12 +240,13 @@ describe("section 9's level", () => {
   // from the lead relay to the west station, the first rifle's, so it holds no relay: three errands.
   // Held decision 8 on (05 rule 1: the rifle is at the door, so R129 (5)'s clear first way is gone): R60's
   // dilophosaurus pack feeds three steps out on the leg after the west station, at (10,11); the spread
-  // compy pack at (15,11); four packs at the T. rex deck. Three raptor packs from the lab, under the truce,
+  // compy pack at (13,11); four packs at the T. rex deck. Three raptor packs from the lab, under the truce,
   // beside the errands, and the door's pair (two raptors, 36 m down the walk and 12 m aside, by (15,10)).
   test('05 rule 1: with the rifle at the door, the packs of section 9 stand where the first way no longer moves them, and the door\'s pair feeds', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9, ALL_05)
     expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 4, 5])
-    expect(l.packs.filter((p) => p.cell === cell(15, 11)).map((p) => p.species)).toEqual(['compy'])
+    // 05 step 5: a pull counts 3 s in the quiet stretches (no 45 s hold), so the spread compy pack feeds at (13,11).
+    expect(l.packs.filter((p) => p.cell === cell(13, 11)).map((p) => p.species)).toEqual(['compy'])
     expect(l.packs.filter((p) => p.cell === cell(10, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
     expect(l.packs.filter((p) => p.species === 'velociraptor' && p.truce).map((p) => p.cell)).toEqual([cell(13, 13), cell(17, 14), cell(19, 11)])
     expect(l.packs.filter((p) => p.at !== undefined).map((p) => [p.species, p.count, p.cell])).toEqual([['velociraptor', 2, cell(15, 10)]])
@@ -253,7 +254,7 @@ describe("section 9's level", () => {
     expect(l.start.rounds).toBe(AMMO.doorRifle.rounds)
   })
 
-  test('relays in tour order, the west station after its power, packs by r78 and r79 (round nine: three errands, none on the way to the rifle)', () => {
+  test('relays in tour order, the west station after the lead, packs by r78 and r79 (round nine: three errands, none on the way to the rifle)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
     expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(15, 12), cell(15, 14), cell(21, 12)])
@@ -275,13 +276,12 @@ describe("section 9's level", () => {
     // pack leaves the way from the door to the west station for the leg after it, to the first errand
     // (15,12); that leg runs back beside the first way, so it feeds beside the errand, at (15,13). Within
     // earshot of it, (15,12) and (15,14) are no longer deaf: one raptor pack, beside (21,12). The spread
-    // compy packs feed at (13,11) and (9,10). (Held decision 8 off; 05's level is the test after this.)
+    // compy packs feed at (13,11) and (9,9) (05 step 5: a pull counts 3 s in the quiet stretches). (Held decision 8 off; 05's level is the test after this.)
     expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 3, 5])
-    expect(l.packs.filter((p) => p.cell === cell(13, 11) || p.cell === cell(9, 10)).map((p) => p.species)).toEqual(['compy', 'compy'])
+    expect(l.packs.filter((p) => p.cell === cell(13, 11) || p.cell === cell(9, 9)).map((p) => p.species)).toEqual(['compy', 'compy'])
     expect(l.packs.filter((p) => p.cell === cell(15, 13)).map((p) => p.species)).toEqual(['dilophosaurus'])
     expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(19, 11)])
-    expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
-    // R74: the tour reaches a powered station only after the relay that powers it.
+    // The tour calls at the west station, the first rifle's, after the lead relay (05 rule 10: it waits for no power).
     expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
     expect(l.packs).toHaveLength(12)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
@@ -595,52 +595,27 @@ describe('R90: the relays the way out needs', () => {
   })
 })
 
-describe('R57: the lamps a relay powers', () => {
-  it('every walk and road cell is lit by exactly one relay: R95(c) the one whose walk to its station it is, else the one nearest it', () => {
+describe('R57: the lamps of the walk', () => {
+  // 05 step 5: a job lights nothing; every lamp burns all night. Each walk and glass cell has its lamp, under one relay
+  // (look's waves still run along `lamps`).
+  it('every walk and road cell has a lamp, each under exactly one relay', () => {
     each((name, park, risk) => {
       const level = generateBreachLevel(park, risk, seedOf(1))
-      const lit = level.relays.flatMap((r) => r.lamps.map((c) => ({ c, r })))
+      const lit = level.relays.flatMap((r) => r.lamps)
       const paved = level.grid.flatMap((k, i) => (k === 'path' || k === 'glass' ? [i as SiteCell] : []))
-      expect(lit.map((x) => x.c).sort((a, b) => a - b), name).toEqual(paved)
-      const cheb = (a: SiteCell, b: SiteCell) => Math.max(Math.abs(cellX(a) - cellX(b)), Math.abs(cellY(a) - cellY(b)))
-      const led = new Set(level.stations.flatMap((s) => (s.poweredBy === undefined ? [] : (level.relays.find((r) => r.id === s.poweredBy)?.lamps ?? []))))
-      for (const { c, r } of lit) {
-        if (led.has(c)) continue
-        for (const other of level.relays) expect(cheb(c, r.cell), name).toBeLessThanOrEqual(cheb(c, other.cell))
-      }
-    })
-  })
-
-  // R95(c) (look's ask of 2026-12-17 23:58Z (2)): the lead relay lit only its own stretch, so the walk
-  // from it to the station it wakes was lit by two or three relays and look's wave could not run along it.
-  it('R95(c): a relay that powers a station lights the walk to it, in walk order from the relay, before its other lamps', () => {
-    each((name, park, risk) => {
-      const level = generateBreachLevel(park, risk, seedOf(1))
-      for (const s of level.stations) {
-        const relay = level.relays.find((r) => r.id === s.poweredBy)
-        if (!relay) continue
-        // Its lamps (with the stations the walk passes through, and the walks of relays before it on the
-        // tour that power theirs, lit by then) join it to the station's door.
-        const earlier = level.stations.flatMap((x) => (x.poweredBy !== undefined && x.poweredBy < relay.id ? (level.relays.find((r) => r.id === x.poweredBy)?.lamps ?? []) : []))
-        const through = new Set<SiteCell>([relay.cell, ...relay.lamps, ...earlier, ...level.stations.map((x) => x.cell)])
-        const seen = new Set<SiteCell>([relay.cell])
-        const queue = [relay.cell]
-        for (let c = queue.shift(); c !== undefined; c = queue.shift()) for (const n of neighbours(c)) if (through.has(n) && !seen.has(n)) (seen.add(n), queue.push(n))
-        expect(seen.has(s.cell), `${name}: relay ${relay.id} to (${cellX(s.cell)}, ${cellY(s.cell)})`).toBe(true)
-        // The first to light is at the relay or beside it.
-        expect([relay.cell, ...neighbours(relay.cell)], name).toContain(relay.lamps[0])
-      }
+      expect([...lit].sort((a, b) => a - b), name).toEqual(paved)
     })
   })
 })
 
 // R60 (2026-12-17): the first rifle is not at the door.
 describe('R60: the first rifle is not at the door', () => {
-  test('the station by the door is a dark refuge; the detail waits beyond it', () => {
+  // 05 rule 10: every station is lit; the one by the door holds nobody and no rack (rule 12's racks lie away from the door).
+  test('the station by the door is lit, its rack bare; the detail waits beyond it', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     const byDoor = l.stations.find((s) => s.cell === cell(14, 10))
     const west = l.stations.find((s) => s.cell === cell(9, 8))
-    expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: true, rounds: 0 })
+    expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: false, rounds: 0 })
     expect(west?.dark).toBe(false)
     expect(west?.waiting.length).toBeGreaterThan(0)
     // Nobody is said to wait there. (The lead relay stands at its corner, ahead of the map: the roll call names that relay by its cell.)
