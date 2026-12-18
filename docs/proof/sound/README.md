@@ -12,6 +12,63 @@ Open `sounds.html` (built with the game, linked from nowhere). Its first row, "L
 4. **"4 · the diplodocus walking"**. A blow the ground takes, with stones skittering and trees shaking after it. On a laptop the sub thump is gone, so check whether what is left still reads as enormous.
 5. **"5 · a stegosaurus dying"**. The animal's own groan, drawn out and falling, then its body coming down. Every animal now has its own hurt and its own death. The rows `animal.hurt` and `animal.die` have all eight, and `animal.step` has all eight footfalls. Check whether each one fits how the animal looks (`docs/art/looks/brochure/herd/`, `pack/`).
 
+## The night, sound by sound (round three)
+
+Every event of the night that makes a sound, what a player who has read nothing should take from it, and how loud it is at the listener: the loudest 400 ms in LUFS, as it is / through a laptop's speakers, with the sound 10 m and 40 m ahead and nothing else playing (the night's own bed is about -36 LUFS integrated and -28 at its loudest moment, far calls included). Sounds from your own body, hands and radio, and your death and waking, have no place: one reading, at you. Rendered with `node tools/sound/render.ts scene $(node -e "import('./src/soundpage/scenes.ts').then(m=>console.log(Object.keys(m.MEASURES).filter(k=>k.startsWith('table:')).join(' ')))")`; the rows are `MEASURES` `table:*` in `src/soundpage/scenes.ts`, played at the volume the event plays them.
+
+| Event (rules or view) | Sound | What it tells you | 10 m | 40 m |
+| --- | --- | --- | --- | --- |
+| an animal eating with its head down (scene, round three) | `animal.feed`, held while it eats | Something is eating over there | -23.9 / -24.3 | -37.2 / -37.4 |
+| its head comes up (its sight clock runs) | the eating stops dead | It has looked up at you | silence | silence |
+| `attention` warning, and the view's re-hiss while it shadows you | `animal.hiss` at 2, drawn per pack: hiss, rattle, huff, clack (roused: yips, an alarm first) | It has seen you. Freeze | -12.1 / -13.7 | -21.1 / -21.8 |
+| a raptor crouched to leap (scene, round three) | the tell: an intake, clicks quickening, a snap | It leaps this very second | -19.5 / -19.9 | -25.4 / -25.7 |
+| `attention` hostile | `animal.call` at 0.6 | It is coming for you | -26.3 / -26.4 | -31.9 / -32.0 |
+| `packAlerted` | `pack.chitter` at 1 | The whole pack has turned | -23.7 / -24.1 | -30.4 / -30.7 |
+| `leap` | `pack.chitter` at 0.8 | It is in the air | -25.6 / -26.0 | -32.3 / -32.7 |
+| `headlineCall` | `animal.call`, the tyrannosaurus | The big one is out | -17.5 / -21.0 | -22.5 / -26.1 |
+| `strikeStart` | `animal.roar`, the tyrannosaurus (no sting now) | The big one hunts you | -13.5 / -17.2 | -18.5 / -21.8 |
+| `windup` (a charge) | `animal.roar` at 0.8, the triceratops | It is about to charge | -20.3 / -20.6 | -25.1 / -25.4 |
+| `charge` | `animal.charge` | It is running at you | -19.1 / -20.9 | -24.7 / -26.2 |
+| `actorDown` | `animal.die`, in its own voice where it fell | That one is dead now | -19.8 / -19.8 | -25.9 / -26.0 |
+| the view's footfalls | `animal.step`, the diplodocus | Something huge walks there | -20.4 / -24.1 | -26.8 / -30.3 |
+| `scatter` | `step.sprint` at 0.3, where each stood | Small things fled your noise | -43.3 / -44.5 | -51.1 / -52.2 |
+| `noise` of kind relay (R115: the hold begins) | `relay.on` at 2.5, the horn on the box | Everything heard that. Get ready | -11.4 / -11.7 | -16.4 / -16.7 |
+| a hold counting (scene, round three) | the box's motor winding, ratchet, hum, by the share held (half held here) | Keep holding: it is working | -24.3 / -29.5 | -35.4 / -40.7 |
+| the hold stops counting | the ratchet stops, the motor runs down | You let go: it stopped | silence | silence |
+| `relayOn` (every relay, the lead too) | `relay.breaker` | The power is on now | -22.1 / -24.6 | -28.1 / -30.4 |
+| `relayAlreadyOn` | `relay.already` | This one is already on | -24.9 / -28.1 | -30.2 / -34.2 |
+| `stationDead` | `station.dead` | No power here yet | -27.3 / -27.8 | -34.7 / -35.2 |
+| `rackEmpty` | `rack.empty` | Nothing left to take here | -25.5 / -26.0 | -33.3 / -33.8 |
+| `saved` | `door.open` at 0.5 and `station.save` | Safe here; you will wake here | -27.3 / -31.3 and -26.0 / -31.8 | -33.1 / -37.3 and -31.0 / -37.8 |
+| `flareThrown` | `flare.throw` (at you) and `flare.burn` at 0.7 where it lands | Your flare burns over there | -30.0 / -32.4 | -41.8 / -43.7 |
+
+| Event (at you) | Sound | What it tells you | At you |
+| --- | --- | --- | --- |
+| `hit` taken by you | `player.die`, the same every time | You are dead | -15.9 / -19.2 |
+| `reloaded` (at the red beat, 1.1 s after) | `player.wake`, the same every time, and `rifle.reload` if armed | You are back. Again | -19.1 / -21.5 and -23.9 / -24.2 |
+| `hit` taken by a member (R108, R116) | `member.hit`, and `member.die` if it killed them | Someone paid for you | -17.0 / -21.1 and -19.1 / -19.2 |
+| `containFailed` (at the red beat) | `contain.failed` | The contain has failed | -20.3 / -20.4 |
+| `shot` | `rifle.shot` | You fired. Everything heard | -10.6 / -15.5 |
+| `dryFire` | `rifle.dry` | Empty. Reload or run | -26.6 / -27.1 |
+| `flareThrown` | `flare.throw` | You threw a flare | -24.0 / -24.2 |
+| `footstep` (walk; a crouch is silent) | `step.walk` at 0.4 | You are walking, and heard | -36.7 / -41.5 |
+| `refilled` | `station.refill` | Rounds and flares topped up | -25.4 / -25.8 |
+| `doorOpen` | `door.open` | The strongpoint door is open | -19.2 / -23.0 |
+| `doorBarred` | `door.barred` | Locked. Not yet | -19.5 / -19.8 |
+| `rollCall` | `radio.rollCall` | Your detail answering you | -21.7 / -21.7 |
+| `ended` | `sting.ending` | It is over | -20.0 / -20.4 |
+
+Silent on purpose: `animalLooks` and `pairLooks` (the eating stopping is the look), `riskTaken` (R39's seat; it played the refusal with every day's chime until round three), `noise` of any kind but a relay's (its sound is the act's own), `strikeEnd`, `keepersCaught`, `holdProgress` (the hold is heard from the scene).
+
+### Round three, measured
+
+- **Eating is a place.** A tyrannosaurus eating, alone, loudest moment / integrated: 10 m -20.5 / -32.2, 20 m -27.5 / -39.1, 40 m -34.0 / -45.5, 60 m -37.5 / -49.2, 80 m -39.8 / -51.5 LUFS (`render.ts scene eat:10m eat:20m eat:40m eat:60m eat:80m`). Until round three it was the same three-second sample every three seconds, cut off past 25 m: 10 m -26.4 / -30.7, 20 m -30.5 / -34.7, nothing at 40 m. Three minutes at 20 m (`node tools/sound/repeat.ts`): no period (most alike at 41.9 s, r 0.14), the longest stretch that comes back exactly 0.32 s, its 1 s levels from -63.6 to -39.7 dB (10th to 90th percentile); before, a wall from -42.0 to -38.6. Its head coming up (`eat:up`): the voice is cut in 30 ms, the night's reverb rings about a second.
+- **A pack is never twice the same.** The same recorded night (`record.ts hit careful 1 firstTimer`, `render.ts timeline --played`), seeds 1, 2, 3, its first four warnings: huff, hiss, rattle, hiss / huff, rattle, huff, clack / huff, hiss, hiss, hiss; before round three every one was the hiss. Two packs on the same seed (`pack:found:1`, `pack:found:2`): hiss, rattle, rattle, clack / hiss, rattle, hiss, hiss, each pack a different pitch (up to 260 cents) and rattle.
+- **The horn no longer masks the warning.** Horn and a roused pack's first warnings in the same instant, the warning against the horn by octave in the first second (`band.ts`, `.audit` smr): 1 kHz -14.1 dB before, -1.8 after; 2 kHz -4.1, +1.8; 4 kHz +7.6, +13.3. The horn ducks by 16 dB under any warning, call, chitter or tell and comes back over 0.8 s.
+- **Hands at work.** Holding E 1.5 m from a box on a 45 s hold (`hold:relay`, 0.5 s steps): -30 LUFS at the start, rising to -24 by a share of 0.49; let go and it is back to the night's -36 within one step.
+- **A death is a death.** `player.die` rendered on two seeds: its 10 ms envelope differs by at most 0.79 dB (mean 0.17): the same sound. The scripted death (`scene death`, 0.2 s steps): the bite at -17 to -14, the ears ringing under the duck at -31, the waking at the red beat at -25 to -19 over the ducked night.
+- **By day**, a day begun in a seat no longer plays the refusal with the chime (regression test in `src/game/sound/sound.test.ts`).
+
 ## How to hear it without ears
 
 ```
@@ -23,6 +80,11 @@ node tools/sound/render.ts timeline .audit/sound/play/<recording>.json --cues
 node tools/sound/compare.ts <before dir> <after dir> [--markdown]   # the sounds that carry meaning, both readings
 node tools/sound/tune-report.ts [minutes] [growth] [seed]           # the tune read as music
 node tools/sound/events.ts <name.meter.json> [rise]                 # what stands out of a bed, and how often
+node tools/sound/record.ts hit [persona] [seed] [profile]           # the 20 s before the night's first blow, whoever takes it
+node tools/sound/render.ts scene eat:20m eat:3min eat:up hold:relay pack:found:1 ... --played   # round three's scenes (MEASURES), and what the engine played
+node tools/sound/repeat.ts <file.wav>...                            # how much a long render repeats itself
+node tools/sound/band.ts <from s> <to s> <file.wav>...              # octave levels in a window (one sound heard through another)
+node tools/sound/scene-json.ts <scene> <out.json>                   # a scene as a timeline file, to render the same scene on an older build
 ```
 
 `render.ts` runs the game's own engine (`src/game/sound/engine.ts`) through an OfflineAudioContext in headless Chromium. It advances the engine in 50 ms slices, the same way the frames drive it live, and writes `<name>.wav` and `<name>.meter.json` under `.audit/sound/` (git-ignored). `record.ts` plays the real rules in Node with the scripted players. For each advance it records the cues the screen would start, the scene the beds hear and where you stand. The page `sounds.html` (built with the game, linked from nowhere) plays the same samples and scenes in a browser.
