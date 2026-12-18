@@ -216,6 +216,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
     // R97: a failed contain is not offered again.
+    // R97: escaping after contain was chosen is the contain failed too (walked back with the detail
+    // gone, r92), one event as a death on the walk is; once failed it is not said again.
+    if (input.choose === 'escape' && b.containFrom !== undefined && b.containFailed === undefined) {
+      events.push({ kind: 'containFailed', at: b.player.at })
+      b = { ...b, containFailed: b.tick }
+    }
     if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') return end(act, b, 'escape', events)
     if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {

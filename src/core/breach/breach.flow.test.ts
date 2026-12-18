@@ -400,6 +400,20 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(out.events.filter((e) => e.kind === 'containFailed')).toEqual([])
   })
 
+  it('R97: choosing escape after contain was chosen (walked back, r92) is the contain failed, said once', () => {
+    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
+    const chose = breachOf(step(inside, { ...IDLE_INPUT, choose: 'contain' }).state)
+    const back = { ...chose, breach: { ...chose.breach, phase: 'atStrongpoint' as const } }
+    const out = step(back, { ...IDLE_INPUT, choose: 'escape' })
+    if (out.state.act !== 'ending') throw new Error('did not end')
+    expect(out.state.card.ending).toBe('escape')
+    expect(out.events.filter((e) => e.kind === 'containFailed')).toEqual([{ kind: 'containFailed', at: chose.breach.player.at }])
+    // Never chosen, an escape is only an escape.
+    const plain = step(inside, { ...IDLE_INPUT, choose: 'escape' })
+    expect(plain.events.filter((e) => e.kind === 'containFailed')).toEqual([])
+  })
+
   it('R97: a death on the way to the strongpoint is not a failed contain', () => {
     const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 12, 10)
     animals.queued = [[{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }]]
