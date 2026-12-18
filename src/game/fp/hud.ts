@@ -45,9 +45,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .board.big{gap:12px;font-size:13px}
 .fp-hud .board.big i{width:${BREACH_HUD.boardBigPixels}px;height:${BREACH_HUD.boardBigPixels}px}
 .fp-hud .board .done i{background:var(--dim)}
-.fp-hud .board .done::before,.fp-hud .board .done::after{content:"";position:absolute;left:50%;top:0;width:2px;height:140%;background:var(--copy);box-shadow:0 0 0 1px #000;transform-origin:50% 0}
-.fp-hud .board .done::before{transform:translateX(-50%) rotate(40deg) translateY(-10%)}
-.fp-hud .board .done::after{transform:translateX(-50%) rotate(-40deg) translateY(-10%)}
+.fp-hud .board .done::before,.fp-hud .board .done::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:125%;background:var(--copy);box-shadow:0 0 0 1px #000;transform-origin:50% 50%}
+.fp-hud .board .done::before{transform:translate(-50%,-50%) rotate(35deg)}
+.fp-hud .board .done::after{transform:translate(-50%,-50%) rotate(-35deg)}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
