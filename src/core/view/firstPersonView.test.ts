@@ -175,11 +175,18 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
   })
 
-  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named', () => {
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named as their gates are', () => {
     const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
     expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
     expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
-    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => SPECIES[p.species].name).sort())
+    // Round fourteen (stranger J could not tell the pens apart at night): the name on the map is the number on the gate.
+    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => String(penNumber(p.id)).padStart(2, '0')).sort())
+    // Written just inside its gate: the gate's night entity stands on that cell's edge.
+    const scenery = breachScenery(level, park).entities
+    for (const [i, p] of (map?.pens ?? []).entries()) {
+      const gate = scenery.find((e) => e.key === `pen:${park.pens[i]!.id}:gate`)!
+      expect(Math.hypot(gate.at.x / level.cellWorldMetres - p.gate.x, gate.at.z / level.cellWorldMetres - p.gate.y)).toBeCloseTo(0.5, 5)
+    }
   })
 })
 
@@ -330,6 +337,29 @@ describe('the breach world', () => {
     expect(keyed(lit, `station:${st}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
+  })
+
+  // Round fourteen, step 5 (stranger J walked into a dead station taking it for live, and heard station.save by the H
+  // door with nothing there): a dead station is shut and dark until you are at its door; the lead never stands over
+  // one; the strongpoint's barred step saves the night without the sound of a station door.
+  test('a dead station is shut from the path and opens only at its door; the lead and the save sound skip it', () => {
+    const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
+    const relay = level.relays[level.relays.length - 1]!
+    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
+    const c = cellCentreWorld(st.cell, level.cellWorldMetres)
+    const [w, , l] = assetSpec('station.security').size
+    const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    const standing = (at: Vec2, relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, armed: false, relaysOn: act.breach.relaysOn.map(() => relayOn), player: { ...act.breach.player, at, inside: null } }, powered), [])
+    const far = { x: door.x, z: door.z + 20 }
+    expect(keyed(standing(far, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: 0 })
+    expect(keyed(standing({ x: door.x, z: door.z + STATION_ROOM.openMetres - 0.5 }, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: STATION_ROOM.open })
+    expect(keyed(standing(far, true), `station:${st.cell}`)?.clip).toBe('staffed')
+    const kinds = (v: ReturnType<typeof breachView>) => v.hud.map?.leads?.map((p) => p.kind) ?? []
+    expect(kinds(standing(far, false))).not.toContain('station')
+    expect(kinds(standing(far, true))).toContain('station')
+    const saved = (at: SiteCell, relaysOn: boolean) => breachView(withBreach({ relaysOn: act.breach.relaysOn.map(() => relaysOn) }), [{ kind: 'saved', at }]).sounds.map((s) => s.sound)
+    expect(saved(level.strongpoint, false)).not.toContain('station.save')
+    expect(saved(st.cell, false)).toContain('station.save')
   })
 
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
@@ -846,5 +876,37 @@ describe('dark stations', () => {
     expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
     const v = breachView(withBreach({}), [])
     expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
+  })
+
+  // Round fourteen (stranger J, compact 15:45: "ten rounds at three raptors walking at me and hit none; the muzzle flash
+  // showed well to the right of the small centre dot, and nothing marked a hit or a miss"). The tracer ran from under
+  // the eye at 1.4 m, a short upright stroke under the dot on the print, and a miss left no mark.
+  test('a shot is drawn from the muzzle to where the dot is, and a round that ends on a wall or the ground strikes a spark', () => {
+    const p = act.breach.player
+    const range = AMMO.rangeCells * level.cellWorldMetres
+    const dir = forward(p.yaw)
+    const shot = (metres: number, hit: ActorId | null) => ({ kind: 'shot', from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }) as const
+    const fx = (v: ReturnType<typeof breachView>, part: string) => v.entities.find((e) => e.key.startsWith('fx:') && e.key.endsWith(`:${part}`))
+    // Level: the tracer's far end is on the line of sight at the round's distance, the centre of the frame.
+    const level0 = breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, null)])
+    const tracer = fx(level0, 'tracer')!
+    const muzzle = fx(level0, 'muzzle')!
+    const far = { x: 2 * tracer.at.x - muzzle.at.x, z: 2 * tracer.at.z - muzzle.at.z }
+    expect(Math.hypot(far.x - (p.at.x + dir.x * 20), far.z - (p.at.z + dir.z * 20))).toBeLessThan(1e-6)
+    expect(tracer.at.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    // A wall at 20 m: a spark where it struck; a hit: none (the animal's own mark); out to the range in the open: none.
+    expect(fx(level0, 'spark')?.at).toMatchObject({ x: expect.closeTo(far.x, 6), z: expect.closeTo(far.z, 6) })
+    expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, actorId(1))]), 'spark')).toBeUndefined()
+    expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(range, null)]), 'spark')).toBeUndefined()
+    // Looking down at 10 degrees, the line of sight meets the ground first: the round is drawn landing there.
+    const down = breachView(withBreach({ player: { ...p, pitch: -0.1745 } }), [shot(range, null)])
+    const hitsGround = (PLAYER.eyeHeight - 0.05) / Math.tan(0.1745)
+    const spark = fx(down, 'spark')!
+    expect(Math.hypot(spark.at.x - p.at.x, spark.at.z - p.at.z)).toBeCloseTo(hitsGround, 4)
+    expect(spark.at.y).toBeCloseTo(0.05, 6)
+    // The flash stays at the muzzle, under the line of sight, when you look down (it stood level ahead, over the rifle).
+    const flash = fx(down, 'muzzle')!
+    const ahead = (flash.at.x - p.at.x) * dir.x + (flash.at.z - p.at.z) * dir.z
+    expect(Math.atan2(flash.at.y - PLAYER.eyeHeight, ahead)).toBeLessThan(-0.1745)
   })
 })

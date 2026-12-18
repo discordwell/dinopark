@@ -9,7 +9,11 @@
 //   2. ?headless=1 with that save in storage: no Continue, a new run, and not one storage access.
 //   3. New run (discarding the save), through the cut round's verdict to the cut, into the night and past
 //      its first moves; reload, Continue: the same state, the pointer free, the paused sign, and no
-//      tick until the view is clicked; the look speed slider keeps the pause and is stored.
+//      tick until the view is clicked; the look speed slider keeps the pause and is stored. The
+//      builder's run stays saved at the cut while the night is played.
+//   3b. The morning after (round fourteen): the builder's run with the night's report in it and no night
+//      saved, as the page leaves them when the night ends: reload, Continue: the morning after, the
+//      same park as Node's morning, where it stands (seed 1's follower is cut at the bell: the last card).
 //   4. A save from the old rules (a run in the old builder): refused in plain words and discarded,
 //      and a new run starts.
 //   5. Storage blocked: the game plays, says once that it cannot save, and asks before a reload.
@@ -20,7 +24,11 @@ import { newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { encodeSave } from '../src/core/save.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import type { FbRun } from '../src/core/view/fbFlow.ts'
+import type { Seed } from '../src/contract/ids.ts'
+import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
+import { flowMorning, type FbRun } from '../src/core/view/fbFlow.ts'
+import { encodeFbRun } from '../src/game/app/fbSaving.ts'
+import { whereBuilt } from '../src/core/view/fbWords.ts'
 import { driveBuild } from './drive.ts'
 import { feedRun } from './fb-drive.ts'
 import { proofPlayer } from './proof/player.ts'
@@ -91,6 +99,16 @@ const toTheCut = playFollower(SEED, (f) => f.beat.kind === 'end')
 const runOf = (steps: FbRun['steps']): FbRun => ({ seed: SEED, steps })
 // From the IPO the cut is inside the round (04 8), so the flow's end is the cut, not a round passed.
 if (toTheCut.beat.kind !== 'end') throw new Error('the follower did not reach the cut on seed 1')
+// The morning after that cut, on a night as the night reports it: the first member waiting at a station lost.
+const theNight = nightOf(toTheCut.park, SEED as Seed).act
+if (theNight.act !== 'breach') throw new Error('no breach')
+const lost = theNight.park.detail.find((m) => theNight.level.stations.some((st) => st.waiting.includes(m.id))) ?? theNight.park.detail[0]!
+const report = nightReportOf(toTheCut.park, theNight.level, {
+  ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+  fates: theNight.park.detail.map((m) => ({ member: m.id, name: m.name, fate: m.id === lost.id ? 'died' as const : 'survived' as const })),
+})
+const theMorning = flowMorning(toTheCut, report)
+if (!theMorning) throw new Error('no morning after the cut on seed 1')
 
 await driveBuild(3600, async (page, url) => {
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))
@@ -198,7 +216,7 @@ await driveBuild(3600, async (page, url) => {
   await feedRun(page, runOf(toTheCut.steps))
   await ready(page)
   check((await game(page)).act === 'breach', "the cut round's verdict, put away, is the cut to the night")
-  check(await page.evaluate((key) => window.localStorage.getItem(key) === null, BUILDER_KEY), "the cut cleared the builder's save")
+  check(await page.evaluate((key) => window.localStorage.getItem(key) !== null, BUILDER_KEY), "the builder's run stays saved at the cut, for the morning after")
   let breachMoves = 0
   const breach = await playUntil(page, (s) => s.act === 'breach' && s.breach.phase === 'crossing' && ++breachMoves > 24)
   await flag(page, 'probe.freeze', false)
@@ -225,6 +243,22 @@ await driveBuild(3600, async (page, url) => {
   await frames(page, 3)
   const resumed = await game(page)
   check(resumed.act === 'breach' && breach.act === 'breach' && resumed.breach.tick > breach.breach.tick, 'a click on the view starts the night')
+
+  log('3b. The morning after, reload, Continue')
+  await page.goto(url('index.html?headless=1'))
+  await page.evaluate(([nightKey, builderKey, text]) => { window.localStorage.removeItem(nightKey!); window.localStorage.setItem(builderKey!, text!) }, [RUN_KEY, BUILDER_KEY, encodeFbRun({ seed: SEED, steps: theMorning.steps }, Date.now())] as const)
+  await page.goto(plain)
+  const morningOffer = await firstScreen(page)
+  log(`  first screen: ${JSON.stringify(morningOffer)}`)
+  // Seed 1's follower stakes nothing and is cut at the bell (04 8.4): its morning is the last card, after the bell.
+  check((morningOffer ?? '').includes(whereBuilt(theMorning)) && /(The morning after|After the bell)\./.test(morningOffer ?? ''), `the first screen offers to continue it: ${JSON.stringify(whereBuilt(theMorning))}`)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await builderReady(page)
+  check((await phase(page)) === theMorning.beat.kind, `it opens where the night left it: ${theMorning.beat.kind === 'last' ? 'the last card' : 'the build'}`)
+  const morningPark = await builderPark(page)
+  const nodeMorning = JSON.parse(JSON.stringify(theMorning.park, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)))
+  check(jsonDiff(nodeMorning, morningPark) === null, `the morning is Node's morning (${jsonDiff(nodeMorning, morningPark) ?? 'no difference'}): ${theMorning.park.broken.length} pens broken, ${theMorning.park.fallen.map((f) => f.name).join(', ')} lost`)
+  check(await page.evaluate(() => window.__dino === undefined), 'and no night on the page')
 
   log('4. A save from the old rules')
   // A run in the old builder, as the page before round twelve saved it: refused, not converted.

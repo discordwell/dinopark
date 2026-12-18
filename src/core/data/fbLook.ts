@@ -9,6 +9,9 @@ export const FB_VIEW = {
   signLift: 5.15,
   /** art/signs: on the plan the front gate is `gate.pen` variant 1800 + its number, the bare lintel under the sign. */
   bareLintel: 1800,
+  /** art/morning's day `prop.plot` for a three-cell part: the first part's variant, and the step per part after it (brochure.md, "Project"). */
+  plotFirstVariant: 13,
+  plotVariantStep: 10,
   /** art/back: a certified armoury is its station's variant plus 24. */
   armouryVariant: 24,
   /** Cells of ground the opening view keeps round what is built, once a pen stands. */

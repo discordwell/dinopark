@@ -12,7 +12,7 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, HUNTER_SIGHT, LARGE, TRUCE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
+import { BAND, DANGER, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
@@ -394,6 +394,33 @@ function estimateMinutes(tourCells: number, packs: number, relays: number): numb
   return e.scale * (e.opening + e.perCell * tourCells + e.perPack * packs + e.perRelay * relays + (e.perStationStop * tourCells) / e.cellsPerStationStop)
 }
 
+/**
+ * 04 section 7 (2), DANGER: the packs a fence let out, as many as the band allows; every fence that
+ * let one out beyond them held, nearest to holding first (a tie's roll, then the smallest margin).
+ */
+function heldForDanger(ctx: ParkRead, animals: readonly LevelAnimal[]): LevelAnimal[] {
+  const packsOf = (a: LevelAnimal): number => {
+    const role = SPECIES[a.species].breach.role
+    return role.kind === 'fodder' && a.state === 'loose' && a.cause?.kind === 'fence' ? role.packsWhenLoose : 0
+  }
+  const out = animals.filter((a) => packsOf(a) > 0)
+  const own = out.reduce((s, a) => s + packsOf(a), 0)
+  const [lo, hi] = DANGER.loosePacks
+  const most = Math.round(own + DANGER.pull * ((lo + hi) / 2 - own))
+  const margin = (a: LevelAnimal): number => {
+    const pen = ctx.pens.find((p) => p.id === a.pen) as PenState
+    return breachStrength(ctx, pen) - FENCES[pen.tier].ties
+  }
+  const holding = new Set<LevelAnimal>()
+  let left = own
+  for (const a of [...out].sort((x, y) => margin(x) - margin(y) || y.pen - x.pen)) {
+    if (left <= most) break
+    holding.add(a)
+    left -= packsOf(a)
+  }
+  return animals.map((a) => (holding.has(a) ? { ...a, state: 'held' } : a))
+}
+
 // ---------------------------------------------------------------- the level
 
 function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
@@ -403,13 +430,13 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Step 2: the animals.
   let tie = 0
-  const animals: LevelAnimal[] = ctx.pens.map((pen) => {
+  const animals = heldForDanger(ctx, ctx.pens.map((pen): LevelAnimal => {
     const d = decide(ctx, pen)
     if (d !== 'roll') return d
     const roll = draws.ties[tie++] ?? LEVEL.tieLooseBelow
     const base = { pen: pen.id, species: pen.species, cells: penCells(pen), cause: { kind: 'fence', pen: pen.id } } as const
     return roll < LEVEL.tieLooseBelow ? { ...base, state: 'loose' } : { ...base, state: 'held' }
-  })
+  }))
   const headlineSpec = SPECIES[headline.species].breach
   const alpha = headlineSpec.role.kind === 'fodder'
 
@@ -850,14 +877,16 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (spot !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: spot, truce: true }
   }
   // R129 (5): every other hunter pack the night put within its reach of the first way feeds at the nearest
-  // cell out of it (a relay's, a gate's, the lab's), the walk first.
-  const moveOff = (p: LevelPack): LevelPack => {
-    if (offFirstWay(p.cell, p.species)) return p
+  // cell out of it (a relay's, a gate's, the lab's), the walk first, and out of earshot of every other
+  // hunter pack where it can be (round eleven: follower seed 3 at round six moved two packs onto the
+  // sentry's cell beside the first errand, five hunter packs at one relay, and the night never ended).
+  packs.forEach((p, i) => {
+    if (offFirstWay(p.cell, p.species)) return
+    const crowded = (c: SiteCell): number => Number(packs.some((q) => q !== p && q.species !== 'compy' && cellsApart(q.cell, c) <= BAND.earshotCells))
     const spot = ALL_SITE_CELLS.filter((c) => grid[c] !== 'blocked' && clear(c) && offFirstWay(c, p.species))
-      .sort((a, b) => Number(grid[b] === 'path') - Number(grid[a] === 'path') || cellsApart(a, p.cell) - cellsApart(b, p.cell) || a - b)[0]
-    return spot === undefined ? p : { ...p, cell: spot }
-  }
-  packs.splice(0, packs.length, ...packs.map(moveOff))
+      .sort((a, b) => crowded(a) - crowded(b) || Number(grid[b] === 'path') - Number(grid[a] === 'path') || cellsApart(a, p.cell) - cellsApart(b, p.cell) || a - b)[0]
+    if (spot !== undefined) packs[i] = { ...p, cell: spot }
+  })
 
   // Round eight (BAND, R113 (c), R117 2026-12-18: the raptor in the tunnel was not alone): a raptor pack
   // woken from the lab's hold beside the leg to every errand no hunter hears, so every horn after the
