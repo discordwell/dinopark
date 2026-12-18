@@ -279,6 +279,17 @@ function makeNight(G, seed) {
     left -= racks.get(s.node)
   }
   if (left > 0 && stations.length) racks.set(stations[0].node, racks.get(stations[0].node) + left)
+  // no rack gives more than the rifle holds: what is over goes on to the next rack along the walk (after the last,
+  // the first), then to the stations by the door; past those it is not placed (core round seven, 05 section 9 item 14)
+  const along = (n) => best.cells.reduce((b, c, i) => (cheb(c, n) < cheb(best.cells[b], n) ? i : b), 0)
+  const byWalk = (xs) => [...xs].sort((a, b) => along(a.node) - along(b.node))
+  const holders = racked.length ? racked : stations
+  let over = 0
+  for (const s of [...byWalk(holders), ...byWalk(holders), ...byWalk(stations.filter((x) => !holders.includes(x)))]) {
+    const n = racks.get(s.node) + over
+    racks.set(s.node, Math.min(n, RULE.rifle.holds))
+    over = n - racks.get(s.node)
+  }
 
   // the detail (rule 3): the roster's six less the cut's cull; the man in the room is dead, and each other culled man
   // is cut off at a station the player built, the nearest the control room first, one a station
@@ -289,7 +300,7 @@ function makeNight(G, seed) {
 
   return {
     G, seed, jobs, K, job1, packs, larges, stations, racks, bigHome, headName: headPen?.name ?? 'nothing', headSpecies: headPen?.species ?? 'none',
-    men, posted, tour: best.tour, raw: own, middle, served: count, rounds: total, gap,
+    men, posted, tour: best.tour, raw: own, middle, served: count, rounds: total - over, gap,
   }
 }
 

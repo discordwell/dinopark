@@ -67,6 +67,29 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     const a = bandOf(withArmoury, 1)
     const armouryCell = withArmoury.stations.find((s) => s.armoury)!.node
     const plain = far.find((s) => s.cell !== armouryCell)
-    if (plain) expect(a.racks.get(armouryCell)!).toBeGreaterThanOrEqual(2 * a.racks.get(plain.cell)! - 1)
+    if (plain) expect(a.racks.get(armouryCell)!).toBeGreaterThanOrEqual(Math.min(BAND_05.rifleHolds, 2 * a.racks.get(plain.cell)! - 1))
+  })
+
+  // Round six's finding: racks held more than the rifle's 12, and a player picking one up saw the rest
+  // spent (the follower's seed 33: "+10 rounds, 3 left spent"); 45 of the follower's 60 parks had such a rack.
+  it('puts no more on a rack than the rifle holds: the rest goes on along the walk, and by the door only when every rack is full', () => {
+    let spread = 0
+    for (const seed of [33, 1, 2, 3, 4, 5]) {
+      const c = cutOf(playGame(seed, 'follower').park)
+      const b = bandOf(siteOf(c), seed)
+      const inPlay = b.packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)
+      const total = Math.max(BAND_05.minRounds, Math.round(BAND_05.roundsPerRaptor * inPlay))
+      const racks = [...b.racks.values()]
+      for (const n of racks) expect(n).toBeLessThanOrEqual(BAND_05.rifleHolds)
+      expect(racks.reduce((s, n) => s + n, 0)).toBe(b.rounds - BAND_05.rifleStart)
+      const start = c.controlRoom!.door
+      const far = c.stations.filter((s) => cheb(s.cell, start) >= BAND_05.rackFromDoorCells)
+      const byDoor = c.stations.filter((s) => !far.includes(s)).reduce((n, s) => n + b.racks.get(s.cell)!, 0)
+      // By the door only once every rack away from it is full; rounds are dropped only once every station is.
+      if (byDoor > 0) for (const s of far) expect(b.racks.get(s.cell)).toBe(BAND_05.rifleHolds)
+      if (b.rounds < total) expect(racks.every((n) => n === BAND_05.rifleHolds)).toBe(true)
+      else spread++
+    }
+    expect(spread).toBeGreaterThan(0)
   })
 })

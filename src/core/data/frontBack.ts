@@ -363,6 +363,8 @@ export const BAND_05 = {
   roundsPerRaptor: 1.6,
   minRounds: 14,
   rifleStart: 6,
+  /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */
+  rifleHolds: 12,
   /** A rack stands at a station this many cells or more from the door (the larger axis). [guess] */
   rackFromDoorCells: 4,
   /** An armoury's rack holds this many shares. [guess] */
