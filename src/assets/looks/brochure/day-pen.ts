@@ -35,7 +35,7 @@ export function penDisplay(
   const axis = Math.PI / 4
   const angle = pose.facing - axis
   const c = Math.cos(angle)
-  const facing = held ? pose.facing : axis + Math.atan2(3.8 * Math.sin(angle) + 1.65 * Math.max(0, c) ** 3, c)
+  const facing = held ? pose.facing : axis + Math.atan2(3.8 * Math.sin(angle) + 1.65 * c ** 3, c)
   const x = Math.abs(Math.sin(facing))
   const z = Math.abs(Math.cos(facing))
   const room = (d: number) => Math.min(d, pen.span - d) - 0.65
