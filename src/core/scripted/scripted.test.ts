@@ -97,7 +97,7 @@ function sectionNine() {
     act,
     [
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves, says so (R95 d) and gives nothing
-      { kind: 'restore', relay: relayAt(14, 9) }, // beat 2, R95(a): the lead relay beside the door, 10 s, wakes the west station
+      { kind: 'restore', relay: relayAt(14, 10) }, // beat 2, R95(a): the lead relay at the dark station's corner, ahead of the map (round seven), 10 s, wakes the west station
       { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen
       { kind: 'goTo', cell: cell(11, 7) }, // round the dilophosaurus pack feeding at (9,11): it looks and lets you pass (R89)
       { kind: 'goTo', cell: cell(9, 7) },
@@ -122,7 +122,8 @@ describe("section 9's paper playtest", () => {
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
   // station by the door is dark. R95(a) (round six): the west station's power is the lead relay at
-  // (14,9), beside the door, a 10 s hold; the pack on the way is R89's that looks and lets you pass.
+  // (14,9), beside the door, a 10 s hold (round seven: at (14,10), the dark station's corner, ahead of
+  // the map's spot); the pack on the way is R89's that looks and lets you pass.
   // (It was: relay (12,11) held unarmed, then round the pack in the dark as R59 allows.)
   // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
