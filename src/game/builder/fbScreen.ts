@@ -18,6 +18,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, Siren } from '../../core/frontback/day.ts'
+import type { Stamp } from '../../core/view/fbFlow.ts'
 import { enterCost } from '../../core/frontback/ways.ts'
 import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
@@ -25,7 +26,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BUTTON, MET_LATE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, MOVE, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -42,7 +43,7 @@ export type FbPhase =
   | { readonly kind: 'build' }
   | { readonly kind: 'day'; readonly t: number }
   | { readonly kind: 'siren'; readonly siren: Siren }
-  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: 'met' | 'missed' | 'bridge'; readonly counted: number; readonly demand: number; readonly byDay: number }
+  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
 
 export interface FbModel {
@@ -146,6 +147,8 @@ const CSS = `
 .fb-letter .stamp.met{color:#148363}
 .fb-letter .stamp.missed{color:#ed4034}
 .fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
+.fb-letter .stamp.late{color:#c86a00;font-size:20px}
+.fb-letter .stamp small{display:block;font:700 12px Arial,sans-serif;letter-spacing:0;text-align:center}
 .fb-letter .secs{left:14px;right:14px;top:178px;display:flex;flex-direction:column;gap:5px;white-space:normal;background:#fff5d5;border:2px solid #123849;border-radius:4px;padding:7px 9px;box-shadow:1px 3px 0 #03263355}
 .fb-letter .sec{display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:1.25;white-space:normal}
 .fb-letter .sec svg{width:34px;height:26px;flex:none}
@@ -439,9 +442,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const L = LETTER[party]
     // The ask's number with its unit (stranger G read the bare 440 as guests in all, and as a second goal).
     const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand} ${esc(PER_DAY)}</span>` : `${m.frame.letter.guests} <em>${esc(GUESTS_A_DAY)}</em>`
-    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}</div>` : ''
+    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}${p.late ? `<small>${esc(MET_LATE)}</small>` : ''}</div>` : ''
     // A bridge's card carries the round's new date: the change of the date is seen on it, never only on the strip.
-    const byDay = p.kind === 'verdict' ? (p.stamp === 'bridge' ? p.byDay : null) : m.frame.letter.byDay
+    const byDay = p.kind === 'verdict' ? (p.stamp === 'bridge' || p.stamp === 'late' ? p.byDay : null) : m.frame.letter.byDay
     const day = byDay === null ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>`
     // The Ministry's letter carries the Act's sections that come in with it, each stamped (04 6: "notices arrive
     // as stamped letters"; no letter gives a reason). s.7 is the owner's sentence, word for word.

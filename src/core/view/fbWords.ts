@@ -6,7 +6,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { PartyId, SectionId } from '../data/frontBack.ts'
-import { BRIDGE, FB_SPECIES, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, FB_SPECIES, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { DayReport } from '../frontback/day.ts'
@@ -48,6 +48,7 @@ export const TAKEN_BY: Readonly<Record<Kind, string>> = {
   [KIND.under]: 'PATH HERE',
   [KIND.pen]: 'PEN HERE',
   [KIND.building]: 'BUILDING HERE',
+  [KIND.plot]: 'STAKED HERE',
 }
 
 export const ticketOf = (r: Refusal, park: FbPark): string =>
@@ -88,7 +89,18 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
-export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS` }
+export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'A DAY LATE' }
+
+/**
+ * R127 (1), core's words for the card: a deadline short by under NEAR_MISS.share runs one day more, met
+ * then for the fee, with the bridge's columns open for that day.
+ */
+export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string =>
+  `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Met tomorrow, a day late, for $${NEAR_MISS.feeM}M; ${BRIDGE.columns} more columns are ours for the day.`
+
+/** Under MET on the card the day after a near miss, and the day's line. */
+export const MET_LATE = `a day late, $${NEAR_MISS.feeM}M`
+export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. Done, ${MET_LATE}.`
 
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'

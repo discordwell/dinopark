@@ -3,7 +3,9 @@ import { advice } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
 import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Flow } from './fbFlow.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
-import { ROUNDS } from '../data/frontBack.ts'
+import { BRIDGE, ROUNDS } from '../data/frontBack.ts'
+import { maxXOf } from '../frontback/park.ts'
+import { playFollower } from '../testing/fbPlay.ts'
 
 /** Builds as the follower would until the advisor says the park is ready, then stops. */
 function buildToOpen(f: Flow): Flow {
@@ -118,6 +120,24 @@ describe('the builder flow', () => {
     const after = flowRead(f)
     expect(after.beat.kind).toBe('build')
     expect(flowReplay({ seed: after.seed, steps: after.steps }).beat).toEqual(after.beat)
+  })
+
+  // R127 (1), core's ask: a deadline short by under a tenth is a card of its own, and the next day's MET says "a day late".
+  it('gives a near miss its own card, A DAY LATE, with the bridge\'s columns open; the next day is met a day late', () => {
+    const late = [16, 1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playFollower(seed, (f) => f.beat.kind === 'verdict' && f.beat.stamp === 'late')).find((f) => f.beat.kind === 'verdict')
+    expect(late).toBeDefined()
+    const f = late!
+    if (f.beat.kind !== 'verdict') return
+    expect(f.park.late).toBe(true)
+    expect(f.beat.byDay).toBe(f.park.deadline)
+    expect(maxXOf(f.park)).toBe(ROUNDS[f.park.round]!.maxX + BRIDGE.columns)
+    const round = f.park.round
+    const next = playFollower(f.seed, (g) => g.beat.kind === 'verdict' && g.steps.length > f.steps.length, f)
+    expect(next.beat.kind).toBe('verdict')
+    if (next.beat.kind !== 'verdict') return
+    expect(next.beat.round).toBe(round)
+    if (next.beat.stamp === 'met') expect(next.beat.late).toBe(true)
+    else expect(next.beat.stamp).toBe('bridge')
   })
 
   it('a reload replays the run to the same park and beat', () => {

@@ -23,7 +23,7 @@ import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
-import { LANES_LAID, LETTER, STAMP } from '../src/core/view/fbWords.ts'
+import { LANES_LAID, LETTER, MET_LATE, STAMP } from '../src/core/view/fbWords.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
@@ -256,7 +256,9 @@ await driveBuild(3600, async (page, url) => {
     else {
       const p = await phase(page)
       // A verdict is the round just decided; the park has already moved to the next, unless it is a bridge.
-      const bridge = p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0
+      // A bridge and a near miss (A DAY LATE) keep the round: the park has not moved on.
+      const late = p === 'verdict' && (await page.locator('.fb-letter .stamp.late').count()) > 0
+      const bridge = (p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0) || late
       const of = p === 'verdict' && !bridge ? `r${round - 1}` : label
       const text = await read(page, `${of}: the ${p}`)
       if (p === 'verdict') {
@@ -264,11 +266,12 @@ await driveBuild(3600, async (page, url) => {
         const party = ROUNDS[bridge ? round : round - 1]!.partyId
         const next = ROUNDS[round]!.partyId
         check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
-        if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
+        if (late) check(text.includes(STAMP.late) && text.includes(MET_LATE.split(',')[0]!), `${of}: a near miss is a card (${STAMP.late}) that says it is met tomorrow, a day late`)
+        else if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
       }
       // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
       if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
-      await shot(page, `${of}-${p}`)
+      await shot(page, `${of}-${late ? 'late' : p}`)
       if (p === 'verdict') {
         // The day's line goes after its seconds, by the same clock the page's frames run (round twelve: the
         // hooks' step drew the screen at no time at all, and the page's own frames at the time since it loaded).

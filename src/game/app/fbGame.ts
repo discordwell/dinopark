@@ -158,7 +158,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       case 'closing':
         return { kind: 'day', t: 1 }
       case 'verdict': {
-        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
+        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, late: beat.late, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
       }
     }
   }
