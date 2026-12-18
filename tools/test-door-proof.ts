@@ -46,7 +46,7 @@ const runs: Run[] = []
 const game = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
 const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => window.__dino!.step(s), seconds)
 const statusLine = (page: Page): Promise<string> => page.evaluate(() => document.getElementById('status')?.textContent ?? '')
-const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
 
 async function shot(page: Page, run: Run, name: string, caption: string): Promise<void> {
   const file = `${String(runs.indexOf(run) + 1).padStart(2, '0')}-${name}.png`
@@ -197,7 +197,7 @@ if (!base) throw new Error('vite preview gave no address')
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
   const context = await browser.newContext({ viewport: { width: 960, height: 540 } })
-  // The frame loop held: the night moves only by step. sessionStorage, so a reload keeps it.
+  // The frame loop held on every page: the night moves only by step (so waits poll by time, not by frame).
   await context.addInitScript(() => {
     window.requestAnimationFrame = () => 0
   })
