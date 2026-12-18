@@ -247,6 +247,15 @@ follow it). Moving the cut back to the IPO needs the rounds below on screen. Sho
    and shelter from the conversion; once the licence plays, they come from the player's park.
    The largest: two days, and an art ask.
 
-Also before the cut moves back: 3 of 24 nights from the scripted players' parks after Series A
-stay in the breach (asked of core and gameplay, 2026-12-18), and breakouts by day are rare
-(2 or 3 in 60 seeds in Series A), so most players never see the siren card in this build.
+Before those, from step 4's frames (docs/play/builder/13-seed-a/README.md), shortest first, each
+under an hour:
+
+- The breakout is not drawn: during a siren the animal stands in its pen, so a stranger cannot tell
+  why they must choose Stun or Lethal. Draw it at its fence or outside its gate while the card is up.
+- "Bramble: ★★" (a star earned) does not say it is a pen's name: put the species' picture before it.
+- The strip's guests before a day are a forecast, and a stranger reads 128/100 as already met.
+- The R tile (the turn picture) does not say "turn".
+
+The stuck nights are fixed: core's 434ea2fb ends all 24 of the scripted players' nights after
+Series A (the coordinator's gate of 8731e47d: batch 24 of 24). Core's 005ad657 sounds a siren on
+Series A's first day when no die did, so every player now meets the card.

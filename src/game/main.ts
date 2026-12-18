@@ -181,7 +181,8 @@ try {
         // The verdict's click is the cut, as the IPO card's was: it holds the mouse, and the night starts
         // at once. Asked first, while the click's gesture lasts: making the night takes a while.
         if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
-        builderSaving?.clear()
+        // The cut clears the builder's save; a test door's B leaves the player's own run as it was before it.
+        if (!door) builderSaving?.clear()
         game.dispose()
         const act = door ? door.cut(park, parkSeed, atDoor) : nightOf(park, parkSeed as Seed).act
         playNight(act, act.seed, nightSaving, byClick)

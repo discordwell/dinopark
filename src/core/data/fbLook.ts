@@ -26,6 +26,8 @@ export const FB_VIEW = {
   reactSeconds: 4,
   /** Seconds after the first large predator arrives before the owner's "Underwhelmed?" (R118 (5): "a beat after"). */
   ownerBeatSeconds: 2,
+  /** How strongly the cells a held part fits on are lit (the advisor's one spot is 0.35). */
+  fitsOpacity: 0.35,
   /** Pixels from the window's edge inside which the advisor's spot counts as in view. */
   spotMarginPixels: 160,
   /** Seconds the view takes to glide to the advisor's spot. */
