@@ -1,6 +1,36 @@
 # Breach, stranger A (proof round 7)
 
-The verdict comes here after the second park.
+Two prebuilt parks played cold from `/test/` on 2026-12-18, 20 game minutes each, knowing only the test page.
+
+1. **Not yet a good survival horror shooter.** In 40 game minutes I reached no ending, never learned what opens the strongpoint door, and carried the rifle without needing it.
+2. **Survival: I was never short of anything.** A death cost a minute's walk back from the door. The detail counter never moved (5/6 in one park, 3/6 in the other), and nothing ran low.
+3. **Horror: 5 A marks in 40 minutes.** All five came from sound or from a mark in the distance. I saw a killer once, a raptor already in the air, a moment before I died.
+4. **Shooter: one shot in two parks**, at fence lamps I took for eyes. The rifle came at minute 15 in compact and minute 19 in exposed, and nothing came at me after that.
+5. **Bored (B) and lost (L), as shares of each night:** compact B 17 percent, L 46 percent; exposed B 10 percent, L 29 percent.
+6. **Three best moments:** the T. rex biting a raptor over the map at my feet (`exposed-095.jpg`); a raptor leaping out of the dark at my face (`exposed-114.jpg`); the relay lever swinging up with a loud `relay.on` after a long hold (`exposed-143.jpg`).
+7. **Three worst moments:** six red lamps on the strongpoint door that never changed (`compact-061.jpg`, `exposed-146.jpg`); death with no screen, no word and no detail member, just the door plaza again (`compact-034.jpg`); holding E at a relay while nothing on screen moved (`exposed-137.jpg`).
+8. **Change 1:** when the map comes up, say the night's goal once in words, and turn one door lamp green for each relay switched on. **Change 2:** while E is held at a relay, fill a bar and make the relay loud, so the 30 seconds play as a standoff and not as a fault.
+9. **Change 3:** when an animal would kill you, have a detail member appear, take the hit, cross out their portrait and say so, so that each death costs something. **Change 4:** after you have the rifle, send raptors at you across open ground where you can see them coming and have to shoot them.
+10. **Change 5:** light the walk: lit paths and landmarks you can steer by, and red diamonds drawn as relays (a lightning mark), so they are not read as animals, people or goals.
+
+My instrument has a caveat. Each move went to a browser on a worker over ssh and cost 2 to 5 game seconds, so every stretch here runs longer than a person at the keys would take. Both deaths in exposed came after hisses I heard only when a batch of moves had finished. A person would have had 7 seconds to react.
+
+Findings, in the order I met them:
+
+1. The "from the cut" link opened paused at game clock 7.7 with one detail portrait already crossed out. By my first look after clicking (22.8) the claw had come and gone, so I never saw the claw.
+2. "THE TUNNEL IS AHEAD" while the tunnel was behind me; the prompt then said left and right as I overshot the turn.
+3. My first "HOLD E TO SHUT THE DOOR" put me back in the dome under the EXIT sign with no word. I believe the raptor caught me.
+4. The map is a bright postcard with blue ink. I read the filled blob as my position, the rings as places to go and the triple ring as the goal. I never learned what the blob meant. I read the red wedge backwards twice.
+5. Red diamonds in the sky: I took them for goals, then for animals (one rode on the T. rex's back), then for people (one stood over the guard). In exposed one turned out to mark a relay and went white once the relay was on.
+6. Small blue rings and scribbles appeared on the map as I walked. I never learned what they marked; one sat by a broken fence.
+7. The raptor pack kills in the meadow 7 seconds after its first hiss, with the same sounds in the same order every time. No death screen. You restart at the door with the map, and the clock runs on.
+8. The big animal's feeding sound plays every 3 seconds at full volume for minutes, and the animal never comes at you.
+9. The strongpoint (a building with a big H) has a barred door with six numbered red lamps. E there does nothing. The lamps stayed red after a relay came on.
+10. "E: COME WITH ME" recruits a guard with a rifle, who stays at your shoulder.
+11. Walking into a SECURITY building's door hands you a rifle and a lit flare, with no word on screen. The flare lights everything red from then on.
+12. A relay's "HOLD E" vanishes as you press. Nothing shows while you hold. `relay.on` comes about 30 seconds later.
+13. The white "eyes" in the dark are a station's two lit windows.
+14. One regulation board stands by a path: "Regulations require a security station located within 500m of all public areas."
 
 ## Park 1: compact, from the cut
 
