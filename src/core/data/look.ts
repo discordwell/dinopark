@@ -792,6 +792,14 @@ export const LIFE = {
 } as const
 
 /**
+ * Lane/actors round four, step 2 (R125, "what jumps at you is seen jumping"; src/assets/looks/brochure/
+ * runners.ts): at night a raptor's or dilophosaur's crouch begins as its warning, reared up with its eyes on
+ * you, for `rearShare` of the windup, and coils over the next `coilShare`; a raptor's leap rises `lift`
+ * metres higher at its top than by day, so the top shows over the hands.
+ */
+export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as const
+
+/**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `notice`): a fodder animal standing (its idle clip)
  * turns its body to you when you come within `metres`, over `turnSeconds`; the first of those near it
  * turns at once and each other within `packMetres` of one already turning follows `followSeconds` after

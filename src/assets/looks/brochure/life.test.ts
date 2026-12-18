@@ -50,3 +50,20 @@ it.each([
   expect(went.head).toBeGreaterThan(head)
   expect(went.tail).toBeGreaterThan(tail)
 })
+
+// Round four, step 2 (R125, "what jumps at you is seen jumping"): before, a raptor's crouch sank its head from
+// 1.2 m to 0.85 m in its first half, under the rifle at 8 m, and its leap topped out at 1.95 m.
+it('rears a raptor up with its head high for the first half of its crouch, then coils it, and carries its leap high', () => {
+  const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+  made.push(a)
+  const skull = a.root.getObjectByName('skull')!
+  // The crouch's clock is the time it has left (0.8 s of windup); the leap's too (0.625 s of flight).
+  const height = (clip: string, t: number) => {
+    a.setPose(clip, t)
+    a.root.updateMatrixWorld(true)
+    return skull.getWorldPosition(new Vector3()).y
+  }
+  for (const left of [0.8, 0.6, 0.4]) expect(height('attack', left)).toBeGreaterThan(1.6)
+  expect(height('attack', 0.05)).toBeLessThan(1)
+  expect(height('leap', 0.3125)).toBeGreaterThan(2.2)
+})

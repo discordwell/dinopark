@@ -170,9 +170,12 @@ const every = Number(flag('--every') ?? 0)
 const statesDir = flag('--states')
 if (statesDir) mkdirSync(statesDir, { recursive: true })
 
-interface Strike { t: number; by: string; on: string; body: number; seen: number; cone: number; turned: number; kind: string }
+interface Strike { t: number; by: string; on: string; body: number; seen: number; cone: number; turned: number; kind: string; crouch?: { seconds: number; seen: number; hands: number; eyes: number }; leap?: { draws: number; inFrame: number } }
 const strikes: Strike[] = []
 const measureStrikes = args.includes('--strikes')
+/** `--strike-states dir`: with --strikes, the state 2.5 s before each pack animal's strike, for tools/actors/scene-frames.ts. */
+const strikeStates = flag('--strike-states')
+if (strikeStates) mkdirSync(strikeStates, { recursive: true })
 
 /** How the striker `key` stood in the view of a state before its strike: drawable (seen, a far shape, or its eyes), or only in the frame's cone. */
 /**
@@ -223,6 +226,30 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
         const secs = (f: (l: (typeof looks)[number]) => boolean) => looks.filter(f).length * every
         strikes.push({ t: b.tick / TICK_HZ, by: key, kind, on: h.takenBy === 'player' ? 'you' : `member ${h.takenBy}`, body: secs((l) => l.body), seen: secs((l) => l.body || l.eyes), cone: secs((l) => l.cone), turned: secs((l) => l.turned) })
         const last = strikes[strikes.length - 1]!
+        // Round four, step 2 (R125, the leap read): of the striker's crouch, the share in the frame clear of the
+        // hands (`seen`), under them, and with its eyes listed; of its leap, the 1/8 s draws, and those in the frame.
+        if (h.by !== 'headline') {
+          const own = ring.filter((r) => r.breach.tick < b.tick)
+          const modes = own.map((r) => r.breach.actors[h.by as number]?.mode)
+          const crouch = own.filter((_, i) => modes[i] === 'crouch')
+          const leap = own.filter((_, i) => modes[i] === 'leap')
+          const verdicts = crouch.map((r) => {
+            const view = breachView(r, [])
+            const e = view.entities.find((x) => x.key === key)
+            return e ? judge(eyeOf(view), e, poolsOf(view), new Set()).verdict : 'out'
+          })
+          const eyed = crouch.filter((r) => breachView(r, []).glints.some((g) => g.key === key)).length
+          const leapIn = leap.filter((r) => {
+            const view = breachView(r, [])
+            const e = view.entities.find((x) => x.key === key)
+            return e !== undefined && framed(eyeOf(view), e) !== null
+          }).length
+          const every = STRIKE_SAMPLE_TICKS / TICK_HZ
+          last.crouch = { seconds: crouch.length * every, seen: verdicts.filter((v) => v === 'seen').length * every, hands: verdicts.filter((v) => v === 'hands').length * every, eyes: eyed * every }
+          last.leap = { draws: Math.round(leap.length * every * 8), inFrame: Math.round(leapIn * every * 8) }
+          console.log(`    crouch ${last.crouch.seconds.toFixed(1)} s: clear in the frame ${last.crouch.seen.toFixed(1)} s, under the hands ${last.crouch.hands.toFixed(1)} s, eyes on you ${last.crouch.eyes.toFixed(1)} s; leap ${last.leap.draws} draws at 8 fps, ${last.leap.inFrame} in the frame`)
+          if (strikeStates) writeFileSync(`${strikeStates}/strike-${name}-${profile}-${b.tick}.json`, JSON.stringify(ring[Math.max(0, ring.length - Math.round((2.5 * TICK_HZ) / STRIKE_SAMPLE_TICKS))]))
+        }
         // Where it stood 8, 6, 4, 3, 2, 1 and 0.5 s before.
         const at = (sec: number) => looks[looks.length - Math.round((sec * TICK_HZ) / STRIKE_SAMPLE_TICKS)]?.trace ?? '-'
         console.log(`  strike ${name} ${profile} ${last.t.toFixed(1)} s ${last.kind} (${key}) on ${last.on}: body ${last.body.toFixed(1)} s, body or eyes ${last.seen.toFixed(1)} s, in the cone ${last.cone.toFixed(1)} s, had you turned to it ${last.turned.toFixed(1)} s, of the ${STRIKE_LOOKBACK} s before; -8 ${at(8)} -6 ${at(6)} -4 ${at(4)} -3 ${at(3)} -2 ${at(2)} -1 ${at(1)} -0.5 ${at(0.5)}`)
@@ -306,6 +333,9 @@ if (measureStrikes) {
     const under2 = strikes.filter((x) => f(x) < 2).length
     return `${name}: none ${none} (${pct(none)}), under 2 s ${under2} (${pct(under2)}), median ${median(strikes.map(f)).toFixed(1)} s`
   }
+  const packs = strikes.filter((x) => x.crouch && x.crouch.seconds > 0)
+  const total = (f: (x: (typeof packs)[number]) => number) => packs.reduce((a, x) => a + f(x), 0)
+  console.log(`pack strikes with a crouch ${packs.length}: crouch ${total((x) => x.crouch!.seconds).toFixed(1)} s in all, clear in the frame ${total((x) => x.crouch!.seen).toFixed(1)} s, under the hands ${total((x) => x.crouch!.hands).toFixed(1)} s, eyes ${total((x) => x.crouch!.eyes).toFixed(1)} s; crouch clear in the frame at all ${packs.filter((x) => x.crouch!.seen > 0).length}; leap draws median ${median(packs.map((x) => x.leap!.draws))}, leaps with a draw in the frame ${packs.filter((x) => x.leap!.inFrame > 0).length}`)
   console.log(`strikes ${strikes.length} (seconds of the ${STRIKE_LOOKBACK} before each) | ${stat('body', (x) => x.body)} | ${stat('body or eyes', (x) => x.seen)} | ${stat('in the cone', (x) => x.cone)} | ${stat('had you turned', (x) => x.turned)}`)
   report.strikes = strikes
 }
