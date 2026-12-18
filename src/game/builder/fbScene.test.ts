@@ -8,7 +8,7 @@ import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontba
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo, routePriceM, sceneBanners } from './fbScene.ts'
+import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo, plotEntity, routePriceM, sceneBanners } from './fbScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -209,6 +209,18 @@ describe('the scene banner on the plan', () => {
     const drawn = parent.children.filter((o) => o.name === 'prop.sign.scene')
     expect(drawn).toHaveLength(1)
     expect(Object.hasOwn(drawn[0]!, 'onBeforeRender')).toBe(true)
+    layer.dispose()
+  })
+
+  it("and the Ice Age's stake keeps the hook on its board too", () => {
+    const parent = new Group()
+    const layer = createEntityLayer(parent, { shareStill: true })
+    layer.sync([plotEntity({ id: 1 as never, corner: 30, side: 3, part: 0 })])
+    const drawn = parent.children.filter((o) => o.name === 'prop.plot')
+    expect(drawn).toHaveLength(1)
+    let hooked = false
+    drawn[0]!.traverse((o) => (hooked ||= Object.hasOwn(o, 'onBeforeRender')))
+    expect(hooked).toBe(true)
     layer.dispose()
   })
 })

@@ -122,7 +122,8 @@ export function routePriceM(park: FbPark, mode: 'path' | 'lane', cells: readonly
  */
 export function plotEntity(p: Pick<FbPlot, 'id' | 'corner' | 'side' | 'part'>): EntityView {
   const variant = p.side === 3 ? FB_VIEW.plotFirstVariant + FB_VIEW.plotVariantStep * p.part : p.side
-  return entity(`plot:${p.id}`, 'prop.plot', v3((xOf(p.corner) + p.side / 2) * M, 0, (yOf(p.corner) + p.side / 2) * M), { variant })
+  // A live instance, as the scene banner: a still clone would lose the hook that grows its board with the view.
+  return entity(`plot:${p.id}`, 'prop.plot', v3((xOf(p.corner) + p.side / 2) * M, 0, (yOf(p.corner) + p.side / 2) * M), { clip: 'idle', variant })
 }
 
 /** The core's scene marks (R120 (8)) as art/signs' banner tags. */
