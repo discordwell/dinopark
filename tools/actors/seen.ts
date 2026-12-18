@@ -181,7 +181,7 @@ const edgeOn = !args.includes('--no-edge')
 /**
  * How the striker `key` stood in the view of a state before its strike: its body drawable (seen, a far
  * shape against the band, or the hunter's pale edge shape), its eyes on the print, in the frame's cone at
- * all; and its body or eyes drawable had the eye been turned to face it (a stranger turning at the hiss).
+ * all; and its body drawable had the eye been turned to face it (a stranger turning at the hiss).
  */
 function strikerIn(state: BreachAct, key: string): { body: boolean; eyes: boolean; cone: boolean; turned: boolean; trace: string } {
   const view = breachView(state, [])
@@ -201,7 +201,7 @@ function strikerIn(state: BreachAct, key: string): { body: boolean; eyes: boolea
   const { j, body } = bodyIn(eye)
   const cone = framed(eye, e) !== null && j.metres <= FAR_SHAPES.toMetres
   const facing = { ...eye, yaw: Math.atan2(-(e.at.x - eye.x), -(e.at.z - eye.z)) }
-  const turned = bodyIn(facing).body || eyesShow(facing, view, FAR_SHAPES.toMetres, key)
+  const turned = bodyIn(facing).body
   // Where it stands from you: metres, degrees off where you look, and the verdict's first letters.
   const off = facing.yaw - eye.yaw
   const deg = Math.round((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI)
