@@ -10,7 +10,7 @@ import { nightAhead } from '../frontback/iceAge.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
-import { mendOpen, morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
+import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { sirenTimes } from './fbView.ts'
 import { DAY_END, DAY_LATE, MENDED, MET_LATE_LINE, STAR_EARNED } from './fbWords.ts'
@@ -126,7 +126,7 @@ export function flowRead(f: Flow): Flow {
   const b = f.beat
   if (b.kind === 'letter') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
   // R133, core's: the last card put away, a broken pen seen and kept mends (the core's `act` mends after each click from then).
-  if (b.kind === 'last') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' }, park: mendOpen(f.park) })
+  if (b.kind === 'last') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
   if (b.kind === 'verdict') {
     const after: Beat = b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round < CUT_AFTER_ROUND ? { kind: 'letter' } : nightBehind(f.park) ? { kind: 'last' } : { kind: 'end' }
     return recorded(f, { kind: 'read' }, { beat: after })
