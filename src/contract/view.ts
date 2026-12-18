@@ -61,10 +61,10 @@ export type SoundName =
   | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
-  | 'relay.on' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill'
+  | 'relay.on' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill' | 'station.dead' | 'rack.empty'
   | 'step.walk' | 'step.sprint'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
-  | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
+  | 'member.shout' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -152,7 +152,7 @@ export interface MapView {
    * `via`: the bends of the line from the stop before to this one, in site cells (along the walk, round
    * where packs lie); empty for a straight line and for the first stop. `shuns`: the packs the line from
    * the stop before bends round, where they lay when the night began, in site cells (round eight: the
-   * reason for a bend is on the paper). `done`: the relay is on, the station woken (its relay is on).
+   * reason for a bend is on the paper). `done`: the relay is on; the station is where you will wake (round ten).
    */
   readonly route: readonly {
     readonly kind: 'relay' | 'station' | 'goal'
@@ -162,6 +162,11 @@ export interface MapView {
     readonly shuns: readonly { readonly x: number; readonly y: number }[]
     readonly done: boolean
   }[]
+  /**
+   * Round ten (R80, R119): the station where a death now wakes you, the last you entered, at its site cell
+   * centre, ticked in blue ink while it is; null while you would wake at the door.
+   */
+  readonly wake: { readonly x: number; readonly y: number } | null
 }
 
 export interface HudView {

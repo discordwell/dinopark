@@ -31,7 +31,7 @@ export interface Sample {
 
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
-  'relay.on', 'player.die', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'relay.on', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
   'flare.throw', 'flare.burn', 'station.save', 'station.refill', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]
@@ -184,6 +184,9 @@ export const SCENES: Readonly<Record<string, () => Timeline>> = {
         { t: 7.2, cue: cue('animal.call', at(7.2), 0.6) },
         { t: 7.6, cue: cue('pack.chitter', at(7.6)) },
         { t: 9, cue: cue('player.die') },
+        // R80, R119: the waking comes with the death, and is heard at the red beat after the held last sight.
+        { t: 9, cue: cue('player.wake') },
+        { t: 9, cue: cue('rifle.reload') },
       ],
     }
   },
@@ -211,6 +214,18 @@ function eatingWasAt(metres: number, seconds: number, kind: AnimalKind): Timelin
  * Walking away from a raptor eating 8 m off to 80 m and back, in the night; halfway back it looks up
  * at you for 4 s (its head up: the eating stops dead) and eats on.
  */
+/** A relay's hold, half held, `metres` ahead, alone in the night's space. */
+function holdAt(metres: number): Timeline {
+  const box = { x: 0, z: -metres }
+  return still(8, { ...nightScene({ x: 0, z: 0 }, 'grass', [], null, 'feeding'), hold: { at: box, share: 0.5 } } as SoundScene)
+}
+
+/** A raptor crouching to leap `metres` ahead: its tell, alone. */
+function tellAt(metres: number): Timeline {
+  const raptor = { ...beast(0, -metres, 'velociraptor'), key: 'actor:0', voice: 0.5, crouching: true }
+  return still(3, nightScene({ x: 0, z: 0 }, 'grass', [raptor], null, 'feeding'))
+}
+
 function eatingWalk(): Timeline {
   const at = { x: 6, z: -5 }
   const slices: Timeline['slices'][number][] = []
@@ -224,6 +239,81 @@ function eatingWalk(): Timeline {
   return { seconds: 120, slices, cues: [] }
 }
 
+/**
+ * Round three, step 2: a pack of five raptors 12 to 20 m off on your left notices you and comes, as the
+ * rules and the view time it (the first warning of each, then the pack's hiss every 1.2 s in turn,
+ * the call at 4.6 s, the crouch, the leap at 5.4 s). `stirred` is what woke it; with `horn` the
+ * relay's horn sounds 8 m off in the same instant as the first warnings (proof, the fifth night).
+ */
+function packWarns(stirred: 'found' | 'roused', pack: number, horn: boolean, warns = true): Timeline {
+  const voice = [0.18, 0.77][pack - 1] ?? 0.5
+  const start = (i: number) => ({ x: -12 - i * 2, z: -4 + i * 2.5 })
+  const near = (i: number, t: number) => ({ x: start(i).x * (1 - Math.min(1, t / 6) * 0.7), z: start(i).z * (1 - Math.min(1, t / 6) * 0.7) })
+  const raptors = (t: number): HeardAnimal[] =>
+    [0, 1, 2, 3, 4].map((i) => ({ ...beast(near(i, t).x, near(i, t).z, 'velociraptor'), key: `actor:${i}`, voice, stirred, ...(t >= 4.6 && t < 5.4 && i === 0 ? { crouching: true } : {}) }))
+  const slices: Timeline['slices'][number][] = []
+  for (let t = 0; t < 8; t += 0.1) slices.push({ t, scene: nightScene({ x: 0, z: 0 }, 'grass', warns ? raptors(t) : []), listener: EAR })
+  const at = (i: number, t: number) => v3(near(i, t).x, near(i, t).z)
+  const cues: Timeline['cues'][number][] = []
+  if (horn) cues.push({ t: 0.5, cue: cue('relay.on', v3(3, -7), 2.5) })
+  if (warns) {
+    for (let i = 0; i < 5; i++) cues.push({ t: 0.5, cue: cue('animal.hiss', at(i, 0.5), 2) })
+    for (let k = 1; 0.5 + k * 1.2 < 4.6; k++) cues.push({ t: 0.5 + k * 1.2, cue: cue('animal.hiss', at(k % 5, 0.5 + k * 1.2), 2) })
+    cues.push({ t: 4.6, cue: cue('animal.call', at(0, 4.6), 0.6) }, { t: 4.6, cue: cue('pack.chitter', at(0, 4.6)) }, { t: 5.4, cue: cue('pack.chitter', at(0, 5.4), 0.8) })
+  }
+  return { seconds: 8, slices, cues: sorted(cues) }
+}
+
+/**
+ * Round three, step 6: every sound a night event makes, as the event plays it (its volume, its animal),
+ * placed `metres` ahead in the night's space with nothing else, to read its level at the listener.
+ * Sounds from your own hands and body (unplaced) are the same at any distance.
+ */
+export const NIGHT_TABLE: readonly { readonly sound: SoundName; readonly volume: number; readonly kind: AnimalKind | null; readonly placed: boolean }[] = [
+  { sound: 'animal.hiss', volume: 2, kind: 'velociraptor', placed: true },
+  { sound: 'animal.call', volume: 0.6, kind: 'velociraptor', placed: true },
+  { sound: 'pack.chitter', volume: 1, kind: 'velociraptor', placed: true },
+  { sound: 'pack.chitter', volume: 0.8, kind: 'velociraptor', placed: true },
+  { sound: 'animal.call', volume: 1, kind: 'tyrannosaurus', placed: true },
+  { sound: 'animal.roar', volume: 1, kind: 'tyrannosaurus', placed: true },
+  { sound: 'animal.roar', volume: 0.8, kind: 'triceratops', placed: true },
+  { sound: 'animal.charge', volume: 1, kind: 'triceratops', placed: true },
+  { sound: 'animal.die', volume: 1, kind: 'velociraptor', placed: true },
+  { sound: 'animal.step', volume: 1, kind: 'diplodocus', placed: true },
+  { sound: 'step.sprint', volume: 0.3, kind: 'compy', placed: true },
+  { sound: 'relay.on', volume: 2.5, kind: null, placed: true },
+  { sound: 'relay.breaker', volume: 1, kind: null, placed: true },
+  { sound: 'relay.already', volume: 1, kind: null, placed: true },
+  { sound: 'station.dead', volume: 1, kind: null, placed: true },
+  { sound: 'rack.empty', volume: 1, kind: null, placed: true },
+  { sound: 'door.open', volume: 0.5, kind: null, placed: true },
+  { sound: 'station.save', volume: 1, kind: null, placed: true },
+  { sound: 'flare.burn', volume: 0.7, kind: null, placed: true },
+  { sound: 'rifle.shot', volume: 1, kind: null, placed: false },
+  { sound: 'rifle.dry', volume: 1, kind: null, placed: false },
+  { sound: 'rifle.reload', volume: 1, kind: null, placed: false },
+  { sound: 'flare.throw', volume: 1, kind: null, placed: false },
+  { sound: 'step.walk', volume: 0.4, kind: null, placed: false },
+  { sound: 'station.refill', volume: 1, kind: null, placed: false },
+  { sound: 'door.open', volume: 1, kind: null, placed: false },
+  { sound: 'door.barred', volume: 1, kind: null, placed: false },
+  { sound: 'radio.rollCall', volume: 1, kind: null, placed: false },
+  { sound: 'player.die', volume: 1, kind: null, placed: false },
+  { sound: 'player.wake', volume: 1, kind: null, placed: false },
+  { sound: 'member.hit', volume: 1, kind: null, placed: false },
+  { sound: 'member.die', volume: 1, kind: null, placed: false },
+  { sound: 'contain.failed', volume: 1, kind: null, placed: false },
+  { sound: 'sting.ending', volume: 1, kind: null, placed: false },
+]
+
+const tableName = (r: (typeof NIGHT_TABLE)[number]): string => `${r.sound}${r.kind ? `:${r.kind}` : ''}@${r.volume}`
+
+function tableAt(r: (typeof NIGHT_TABLE)[number], metres: number): Timeline {
+  const at = r.placed ? v3(0, -metres) : null
+  const scene: SoundScene = { kind: 'quiet', space: 'night', animals: r.kind && at ? [beast(at.x, at.z, r.kind)] : [] }
+  return { seconds: r.sound === 'relay.on' || r.sound.startsWith('flare') || r.sound === 'sting.ending' || r.sound === 'contain.failed' ? 5 : 3, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: cue(r.sound, at, r.volume) }] }
+}
+
 /** Scenes made to be measured (round three), rendered by name with `render.ts scene` and not on the page. */
 export const MEASURES: Readonly<Record<string, () => Timeline>> = {
   ...Object.fromEntries([10, 20, 40, 60, 80].flatMap((m) => [
@@ -232,8 +322,29 @@ export const MEASURES: Readonly<Record<string, () => Timeline>> = {
     [`eat-was:${m}m`, () => eatingWasAt(m, 30, 'tyrannosaurus')],
   ])),
   'eat:3min': () => eatingAt(20, 180, 'tyrannosaurus', true),
+  ...Object.fromEntries(NIGHT_TABLE.flatMap((r) => (r.placed ? [10, 40] : [0]).map((m) => [`table:${tableName(r)}:${m}m`, () => tableAt(r, m)]))),
+  ...Object.fromEntries([10, 40].map((m) => [`table:animal.feed:tyrannosaurus:${m}m`, () => eatingAt(m, 20, 'tyrannosaurus', true)])),
+  ...Object.fromEntries([10, 40].map((m) => [`table:relay.hold:${m}m`, () => holdAt(m)])),
+  ...Object.fromEntries([10, 40].map((m) => [`table:animal.tell:velociraptor:${m}m`, () => tellAt(m)])),
   'eat-was:3min': () => eatingWasAt(20, 180, 'tyrannosaurus'),
   'eat:walk': eatingWalk,
+  ...Object.fromEntries((['found', 'roused'] as const).flatMap((stirred) => [1, 2].map((pack) => [`pack:${stirred}:${pack}`, () => packWarns(stirred, pack, stirred === 'roused')]))),
+  'horn:alone': () => packWarns('roused', 1, true, false),
+  'pack:roused-unheard:1': () => packWarns('roused', 1, false),
+  /**
+   * Round three, step 3: holding E at a relay 1.5 m off on a 45 s hold: 10 s held (to 0.22), let go for
+   * 3 s, held again from there for 12 s, let go; the night around it.
+   */
+  'hold:relay': () => {
+    const box = { x: 0.5, z: -1.4 }
+    const slices: Timeline['slices'][number][] = []
+    for (let t = 0; t < 30; t += 0.1) {
+      const held = (t >= 1 && t < 11) || (t >= 14 && t < 26)
+      const share = t < 11 ? (t - 1) / 45 : 10 / 45 + Math.max(0, Math.min(t, 26) - 14) / 45
+      slices.push({ t, scene: { ...nightScene({ x: 0, z: 0 }, 'grass', []), ...(held ? { hold: { at: box, share } } : {}) } as SoundScene, listener: EAR })
+    }
+    return { seconds: 30, slices, cues: [] }
+  },
   /** 10 m off, alone: eating for 10 s, its head up for 4 s, eating again. */
   'eat:up': () => {
     const at = { x: 2.6, z: -9.7 }

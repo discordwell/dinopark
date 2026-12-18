@@ -148,3 +148,33 @@ describe('an animal eating is a place (R89, R91)', () => {
     expect(feeding(night([lying], [], [{ by: [0 as never], untilTick: (b().tick + 1000) as never }]))).toHaveLength(1)
   })
 })
+
+describe('a pack that has noticed you (round three)', () => {
+  const b = () => cut.breach
+  const raptor = (id: number, pack: number, over: Partial<(typeof cut.breach.actors)[number]> = {}) =>
+    ({ ...b().actors[0]!, id, kind: 'velociraptor', mode: 'stalk', pack, at: { x: b().player.at.x + 10 + id, z: b().player.at.z }, ...over }) as unknown as (typeof cut.breach.actors)[number]
+  const heard = (actors: typeof cut.breach.actors, attention: typeof cut.breach.attention) => {
+    const scene = sceneOf({ ...cut, breach: { ...b(), opening: null, actors, attention, headline: { ...b().headline, phase: 'away' } } }, null)
+    return scene.kind === 'night' ? scene.animals : []
+  }
+  const warning = (by: 'sight' | 'relay' | 'shot') => ({ state: 'warning', seconds: 3, by, noticed: 2 }) as const
+
+  it('gives each pack its own voice, the same for all of a pack', () => {
+    const [a, b2, c] = heard([raptor(0, 1), raptor(1, 1), raptor(2, 2)], [])
+    expect(a!.voice).toBe(b2!.voice)
+    expect(a!.voice).not.toBe(c!.voice)
+  })
+
+  it('hears a pack woken by a horn or a shot as roused, and one that saw you as having found you', () => {
+    const [byHorn, byShot, bySight] = heard([raptor(0, 1), raptor(1, 2), raptor(2, 3)], [warning('relay'), warning('shot'), warning('sight')])
+    expect(byHorn!.stirred).toBe('roused')
+    expect(byShot!.stirred).toBe('roused')
+    expect(bySight!.stirred).toBe('found')
+    expect(heard([raptor(0, 1)], [])[0]!.stirred).toBeUndefined()
+  })
+
+  it('hears the crouch before the leap', () => {
+    expect(heard([raptor(0, 1, { mode: 'crouch' })], [])[0]!.crouching).toBe(true)
+    expect(heard([raptor(0, 1)], [])[0]!.crouching).toBeUndefined()
+  })
+})

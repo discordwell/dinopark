@@ -13,6 +13,10 @@ export interface Strike {
   readonly rng: () => number
   /** A pitch bend in cents every oscillator of the sound follows (an animal hurt or dying), if any. */
   readonly bend?: AudioNode
+  /** Round three: whose voice, 0 to 1 (a pack's own, scene.ts `voice`); its noises' bands follow it as `bend` moves the oscillators. */
+  readonly who?: number
+  /** Round three: what stirred the animal against you, for the warnings it gives (PACK_VOICE). */
+  readonly stir?: 'found' | 'roused'
 }
 
 /** A seeded random number generator (mulberry32): the same seed rolls the same sounds. */

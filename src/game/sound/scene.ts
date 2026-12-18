@@ -4,7 +4,7 @@
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
 import type { Actor, ActorAttention } from '../../contract/breach.ts'
-import type { GameState } from '../../contract/game.ts'
+import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { HUNTER_SIGHT } from '../../core/data/animals.ts'
 import { OPENING } from '../../core/data/opening.ts'
@@ -13,6 +13,8 @@ import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { fedAt } from '../../core/breach/hits.ts'
+import { holdSecondsOf } from '../../core/breach/power.ts'
+import { HOLDS } from '../../core/data/breach.ts'
 import type { Eating } from './feeding.ts'
 import type { AnimalKind } from './voices.ts'
 
@@ -21,6 +23,17 @@ export interface HeardAnimal {
   readonly at: Vec2
   readonly kind: AnimalKind
   readonly hunts: boolean
+  /** Which animal (`actor:<id>`), so a sound it starts can follow it from frame to frame; absent for the pens and the opening's. */
+  readonly key?: string
+  /** 0 to 1, the same for a whole pack all night: its own voice, a little higher or lower, rougher or smoother than another pack's. */
+  readonly voice?: number
+  /**
+   * Round three: what has stirred it against you, while it warns or comes: `found` you by its own
+   * sight (R59), or `roused` by a loud act (a shot, a horn, a flare, a sprint: R61, R73).
+   */
+  readonly stirred?: 'found' | 'roused'
+  /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
+  readonly crouching?: boolean
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -61,6 +74,8 @@ export type SoundScene =
       readonly fallen?: readonly HeardAnimal[]
       /** R89, R91: the animals eating with their heads down, a pack as one (feeding.ts). */
       readonly feeding?: readonly Eating[]
+      /** Round three, R115: a hold counting (a relay's, or the headline's gate), where its box is and the share held (hold.ts). */
+      readonly hold?: { readonly at: Vec2; readonly share: number }
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
@@ -139,7 +154,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     if (o.raptor) inside.push(animal(o.raptor.at, o.raptor.kind))
     return { kind: 'room', animals: inside }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => animal(a.at, a.kind))
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id]))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   if (hl.phase !== 'away' || o) animals.push(animal(hl.at, level.headline.species))
@@ -165,6 +180,36 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     fallen,
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
+    ...holdOf(game),
+  }
+}
+
+/** Round three, R115: the hold counting this tick, if any: at a relay its box and its progress over its whole hold. */
+function holdOf(game: BreachAct): { readonly hold?: { readonly at: Vec2; readonly share: number } } {
+  const { breach: b, level } = game
+  const h = b.holding
+  if (!h) return {}
+  if ('relay' in h.target) {
+    const relay = level.relays[h.target.relay]
+    return relay ? { hold: { at: relay.box, share: Math.min(1, h.seconds / holdSecondsOf(relay)) } } : {}
+  }
+  return { hold: { at: cellCentreWorld(h.target.gate, level.cellWorldMetres), share: Math.min(1, h.seconds / HOLDS.containSeconds) } }
+}
+
+/** A number from 0 to 1 fixed by `n`, the same every night (a hash, not the dice). */
+export const voiceOf = (n: number): number => (Math.imul(n + 1, 0x9e3779b1) >>> 0) / 4294967296
+
+const ROUSED: ReadonlySet<ActorAttention['by']> = new Set(['shot', 'sprint', 'flare', 'relay'])
+
+/** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap. */
+function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnimal {
+  const stirred = attention && attention.state !== 'ignoring' ? (ROUSED.has(attention.by) ? 'roused' : 'found') : undefined
+  return {
+    ...animal(a.at, a.kind),
+    key: `actor:${a.id}`,
+    voice: voiceOf(a.pack === null ? 1000 + a.id : a.pack),
+    ...(stirred ? { stirred } : {}),
+    ...(a.mode === 'crouch' ? { crouching: true } : {}),
   }
 }
 
@@ -182,6 +227,11 @@ export function eatingNow(mode: Actor['mode'], attention: ActorAttention | undef
 
 /** The animal a placed cue comes from: the nearest one heard within a few metres of where it plays. */
 export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): AnimalKind | null {
+  return animalAt(scene, at)?.kind ?? null
+}
+
+/** The nearest animal heard within a few metres of `at`, with its voice and what stirred it. */
+export function animalAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): HeardAnimal | null {
   const animals = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : [])]
   if (!at) return null
   let best: HeardAnimal | null = null
@@ -190,7 +240,7 @@ export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: 
     const d = Math.hypot(a.at.x - at.x, a.at.z - at.z)
     if (d < bestMetres) [best, bestMetres] = [a, d]
   }
-  return best?.kind ?? null
+  return best
 }
 
 /**

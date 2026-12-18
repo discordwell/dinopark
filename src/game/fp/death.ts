@@ -4,7 +4,8 @@
  * screen and drawn again for the rules' WAKE.holdSeconds: the eye is thrown back until the animal that hit
  * it (the rules' `by`, FirstPersonView.killedBy) fits the frame and turns to it over DEATH_BEAT.turnSeconds, and the animals' clips run on, so
  * the leap lands in view. Then one short
- * red beat, the same every time, over the restart. The opening's catch (o.caught) is its own red.
+ * red beat, the same every time, over the restart. The tunnel's catch is held and reddened the same way,
+ * its own red (o.caught) gone under the held sight by the time the beat's starts.
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
@@ -108,6 +109,8 @@ export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: 
     frame(view, frameSeconds) {
       // A reload is a death in the breach (the opening's catch keeps reloads at 0).
       if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption) }
+      // Round ten (gameplay's 07:50Z ask, R119): the tunnel's catch is a death too, the raptor's lunge kept as the last sight.
+      else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) beat = { from: last, killer: killerOf(last, 'opening:raptor'), seconds: 0, line: WAKE_LINES.caught }
       else if (beat) beat.seconds += frameSeconds
       last = view
       if (!beat) return { view, red: 0, beat: false, line: null }

@@ -4,8 +4,8 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CALLS, DAY_CUES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
-import { between, filter, formantVoice, envelope, gain, noise, osc, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
+import { CALLS, DAY_CUES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
+import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
 export type AnimalKind = keyof typeof KINDS
@@ -210,8 +210,8 @@ const sizeOf = (kind: AnimalKind | null): number => (kind ? KINDS[kind].size : K
 const hiss: Voice = (s, kind) => {
   const v = VOICES.hiss
   const size = sizeOf(kind)
-  const seconds = v.seconds * (0.85 + size * 0.3)
-  const band = v.bandHz + (1 - size) * v.smallHz
+  const seconds = v.seconds * (0.85 + size * 0.3) * (0.9 + s.rng() * 0.25)
+  const band = (v.bandHz + (1 - size) * v.smallHz) * higher(s)
   const rise = seconds * v.riseShare
   const out = envelope(s.ctx)
   out.connect(s.out)
@@ -229,8 +229,113 @@ const hiss: Voice = (s, kind) => {
   teeth.connect(filter(s.ctx, 'highpass', v.airHz)).connect(gain(s.ctx, v.air)).connect(out)
   // The rattle in the throat: a lower band trembling fast, the thing a person comes to know.
   const throat = noise(s, s.t, seconds)
-  const shake = tremolo(s, v.rattleHz * (1.3 - size * 0.4), 0.9, seconds, 'square')
-  throat.connect(filter(s.ctx, 'bandpass', v.throatHz * (1.4 - size * 0.5), v.throatQ)).connect(shake).connect(gain(s.ctx, v.throat * 2)).connect(out)
+  const shake = tremolo(s, v.rattleHz * (1.3 - size * 0.4) * rougher(s), 0.9, seconds, 'square')
+  throat.connect(filter(s.ctx, 'bandpass', v.throatHz * (1.4 - size * 0.5) * higher(s), v.throatQ)).connect(shake).connect(gain(s.ctx, v.throat * 2)).connect(out)
+}
+
+/** Round three: how much higher a pack's own voice is (its `bend`, in cents, as a ratio for its noises' bands). */
+const higher = (s: Strike): number => 2 ** ((((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.cents) / 1200)
+/** And how much faster its throat rattles. */
+const rougher = (s: Strike): number => 1 + ((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.rattleShare
+
+/** A pack's breath forced out through the nose, two or three short huffs. */
+const huff: Voice = (s, kind) => {
+  const v = PACK_VOICE.huff
+  const low = 1.3 - sizeOf(kind) * 0.5
+  let t = s.t
+  for (let i = Math.round(between(s.rng, v.count)); i > 0; i--) {
+    const n = noise(s, t, v.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.level * (0.7 + s.rng() * 0.3), 0.008, v.seconds)
+    n.connect(filter(s.ctx, 'bandpass', v.hz * low * higher(s), v.q)).connect(e).connect(s.out)
+    t += v.seconds + between(s.rng, v.gapSeconds)
+  }
+}
+
+/** The jaws: two to four hard clacks of teeth, close together. */
+const clack: Voice = (s) => {
+  const v = PACK_VOICE.clack
+  let t = s.t
+  for (let i = Math.round(between(s.rng, v.count)); i > 0; i--) {
+    tick({ ...s, t }, v.hz * higher(s) * (0.9 + s.rng() * 0.2), v.seconds, v.level, v.q)
+    t += between(s.rng, v.gapSeconds)
+  }
+}
+
+/** The throat's rattle alone, low, without the hiss: a purr that is not friendly. */
+const rattle: Voice = (s, kind) => {
+  const v = PACK_VOICE.rattle
+  const seconds = between(s.rng, v.seconds)
+  const n = noise(s, s.t, seconds)
+  const shake = tremolo(s, v.hz * rougher(s) * (1.2 - sizeOf(kind) * 0.4), 0.95, seconds, 'square')
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.level, seconds * 0.3, seconds, seconds * 0.25)
+  n.connect(filter(s.ctx, 'bandpass', v.bandHz * higher(s), v.q)).connect(shake).connect(e).connect(s.out)
+}
+
+/** A yip: its own call, angry and cut short. */
+const yip: Voice = (s, kind) => {
+  const cut = envelope(s.ctx)
+  cut.connect(s.out)
+  cut.gain.setValueAtTime(1, s.t)
+  cut.gain.setValueAtTime(1, s.t + 0.16)
+  cut.gain.linearRampToValueAtTime(0, s.t + 0.2)
+  callOf({ ...s, out: cut }, kind ?? 'velociraptor', ANGRY)
+}
+
+const WARNINGS = { hiss, huff, clack, rattle, yip } as const
+type Warning = keyof typeof WARNINGS
+
+/**
+ * Round three: one warning of a pack that has noticed you (PACK_VOICE), drawn by what stirred it, in
+ * its own voice. Returns which, for the log.
+ */
+export function warningOf(s: Strike, kind: AnimalKind | null): Warning {
+  const weights: Readonly<Partial<Record<Warning, number>>> = s.stir === 'roused' ? PACK_VOICE.roused : PACK_VOICE.found
+  const names = Object.keys(weights) as Warning[]
+  let r = s.rng() * names.reduce((n, w) => n + (weights[w] ?? 0), 0)
+  const which = names.find((w) => (r -= weights[w] ?? 0) <= 0) ?? 'hiss'
+  WARNINGS[which](into(s, VOICES.hiss.level), kind)
+  return which
+}
+
+/** Round three: a pack roused by a loud act, the first time it is heard: its hiss, and a burst of yelps high over it, rising. */
+export function alarmOf(s: Strike, kind: AnimalKind | null): void {
+  const v = PACK_VOICE.alarm
+  hiss(into(s, VOICES.hiss.level), kind)
+  let t = s.t
+  const n = Math.round(between(s.rng, v.yelps))
+  for (let i = 0; i < n; i++) {
+    yip(bent(into({ ...s, t }, v.level), v.cents + i * 60, v.cents + i * 60 + 150, 0.2), kind)
+    t += between(s.rng, v.gapSeconds)
+  }
+}
+
+/**
+ * Round three: the tell, the last moment before a leap (PACK_VOICE.tell): a sharp intake, then a
+ * throat click quickening, cut by a snap as it leaves the ground. Its own dice, so it never varies.
+ */
+export function tellOf(s: Strike, kind: AnimalKind | null): void {
+  const v = PACK_VOICE.tell
+  const t0 = s.t
+  const own: Strike = { ...into(s, v.level), rng: seeded(v.seed) }
+  const low = 1.3 - sizeOf(kind) * 0.5
+  const intake = noise(own, t0, v.intakeSeconds)
+  const band = filter(s.ctx, 'bandpass', v.intakeHz[0], 2)
+  band.frequency.setValueAtTime(v.intakeHz[0] * low, t0)
+  band.frequency.exponentialRampToValueAtTime(v.intakeHz[1] * low, t0 + v.intakeSeconds)
+  const ie = envelope(s.ctx)
+  swell(ie.gain, t0, 0.9, v.intakeSeconds * 0.7, v.intakeSeconds, 0.02)
+  intake.connect(band).connect(ie).connect(own.out)
+  // The clicks quicken: at `fromHz` as the intake ends, `toHz` at the snap.
+  let t = t0 + v.intakeSeconds
+  const end = t0 + v.seconds
+  while (t < end - 0.02) {
+    const share = (t - t0 - v.intakeSeconds) / (v.seconds - v.intakeSeconds)
+    tick({ ...own, t }, v.clickHz * low * (1 + share * 0.4), 0.012, v.click[0] + share * (v.click[1] - v.click[0]), v.clickQ)
+    t += 1 / (v.fromHz + (v.toHz - v.fromHz) * share)
+  }
+  tick({ ...own, t: end }, v.snapHz * low, 0.03, v.snap, 2)
 }
 
 const chitter: Voice = (s, kind) => {
@@ -335,6 +440,8 @@ const roar: Voice = (s, kind) => {
 /** A bend in cents for every oscillator of a sound, from `from` to `to` over `seconds`. */
 function bent(s: Strike, from: number, to: number, seconds: number): Strike {
   const bend = new ConstantSourceNode(s.ctx, { offset: from })
+  // On top of the pack's own voice.
+  s.bend?.connect(bend.offset)
   bend.offset.setValueAtTime(from, s.t)
   bend.offset.linearRampToValueAtTime(to, s.t + seconds)
   bend.start(s.t)
@@ -412,6 +519,76 @@ const door: Voice = (s) => {
   const pe = envelope(s.ctx)
   strike(pe.gain, t, v.body, 0.002, v.bodySeconds)
   panel.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(pe).connect(s.out)
+}
+
+/** A mains hum: `hz` and two harmonics, in and held and out over `seconds`. */
+function hum(s: Strike, hz: number, seconds: number, peak: number): void {
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, peak, seconds * 0.25, seconds, seconds * 0.4)
+  e.connect(s.out)
+  for (const [k, type] of [[1, 'sine'], [2, 'triangle'], [3, 'sine']] as const) osc(s, type, hz * k, s.t, seconds).connect(gain(s.ctx, 1 / k)).connect(e)
+}
+
+/** Round three, R101, R115: a relay on: the breaker thrown home, its arm settling, the lamps' hum coming in. */
+const breaker: Voice = (s) => {
+  const v = VOICES.breaker
+  const knock = osc(s, 'sine', v.knockHz, s.t, v.knockSeconds)
+  knock.frequency.setValueAtTime(v.knockHz, s.t)
+  knock.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.knockSeconds)
+  const ke = envelope(s.ctx)
+  strike(ke.gain, s.t, v.knock, 0.002, v.knockSeconds)
+  knock.connect(ke).connect(s.out)
+  // The knock's body, so a laptop plays it.
+  const body = noise(s, s.t, 0.12)
+  const be = envelope(s.ctx)
+  strike(be.gain, s.t, v.body, 0.001, 0.12)
+  body.connect(filter(s.ctx, 'bandpass', v.bodyHz, 1.5)).connect(be).connect(s.out)
+  v.clatters.forEach((at, i) => tick(later(s, at), v.clatterHz * (1 + i * 0.13), 0.02, v.clatter * (1 - i * 0.25), 6))
+  hum(later(s, 0.08), v.humHz, v.humSeconds, v.hum)
+  const buzz = noise(s, s.t + 0.08, v.humSeconds)
+  const ze = envelope(s.ctx)
+  swell(ze.gain, s.t + 0.08, v.buzz, v.humSeconds * 0.25, v.humSeconds, v.humSeconds * 0.4)
+  buzz.connect(filter(s.ctx, 'bandpass', v.buzzHz, 3)).connect(tremolo(later(s, 0.08), v.humHz, 0.8, v.humSeconds)).connect(ze).connect(s.out)
+}
+
+/** R95(d), round three: a relay already on: its lever knocked dry against the stop, over the hum it already makes. */
+const already: Voice = (s) => {
+  const v = VOICES.already
+  tick(s, v.stopHz, v.stopSeconds, v.stop, v.stopQ)
+  const b = noise(s, s.t, v.bodySeconds)
+  const be = envelope(s.ctx)
+  strike(be.gain, s.t, v.body, 0.001, v.bodySeconds)
+  b.connect(filter(s.ctx, 'bandpass', v.bodyHz, 2)).connect(be).connect(s.out)
+  hum(s, v.humHz, v.humSeconds, v.hum)
+}
+
+/** R95(d), round three: a refuge without power: a switch that does not catch, twice, and a dead tube ticking. */
+const dead: Voice = (s) => {
+  const v = VOICES.dead
+  for (const at of v.clicks) tick(later(s, at), v.clickHz, 0.008, v.click, v.clickQ)
+  for (let i = 0; i < v.ticks; i++) tick(later(s, v.tickAt + i * v.tickEvery * (1 + i * 0.3)), v.tickHz, 0.004, v.tick * (1 - i * 0.2), 3)
+  const t = s.t + v.tickAt
+  const buzz = osc(s, 'sawtooth', v.buzzHz, t, v.buzzSeconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, t, v.buzz, 0.01, v.buzzSeconds)
+  buzz.connect(filter(s.ctx, 'bandpass', v.buzzHz * 8, 2)).connect(e).connect(s.out)
+}
+
+/** R95(d), round three: an empty rack: a hand along bare hooks, and the hollow sheet behind them. */
+const rack: Voice = (s) => {
+  const v = VOICES.rack
+  v.clinks.forEach((at, i) => {
+    const t = s.t + at
+    const n = noise(s, t, v.clinkSeconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.clink, 0.0008, v.clinkSeconds)
+    n.connect(filter(s.ctx, 'bandpass', v.clinkHz[i] ?? v.clinkHz[0], v.clinkQ)).connect(gain(s.ctx, 6)).connect(e).connect(s.out)
+  })
+  const t = s.t + v.hollowAt
+  const h = noise(s, t, v.hollowSeconds)
+  const he = envelope(s.ctx)
+  strike(he.gain, t, v.hollow, 0.002, v.hollowSeconds)
+  h.connect(filter(s.ctx, 'bandpass', v.hollowHz, v.hollowQ)).connect(gain(s.ctx, 3)).connect(he).connect(s.out)
 }
 
 /** R90: the barred door tried: the handle, the bar knocking in its brackets, the door not moving. */
@@ -526,8 +703,15 @@ const memberDie: Voice = (s) => {
 }
 
 /** R80: the bite: a crunch with bone cracking in it, the weight landing, your gasp cut off. */
-const playerDie: Voice = (s) => {
+const playerDie: Voice = (given) => {
   const v = VOICES.playerDie
+  // Round three: the same every time, so a death is known as one.
+  const s: Strike = { ...given, rng: seeded(VOICES.death.seed) }
+  const d = VOICES.death
+  const ring = osc(s, 'sine', d.ringHz, s.t + d.ringAt, d.ringSeconds)
+  const re = envelope(s.ctx)
+  swell(re.gain, s.t + d.ringAt, d.ring, 0.15, d.ringSeconds, d.ringSeconds * 0.7)
+  ring.connect(re).connect(s.out)
   const gasp = noise(s, s.t, v.gaspSeconds)
   const ge = envelope(s.ctx)
   swell(ge.gain, s.t, 0.5, v.gaspSeconds * 0.8, v.gaspSeconds, 0.01)
@@ -551,6 +735,87 @@ const playerDie: Voice = (s) => {
   thud.connect(te).connect(s.out)
 }
 
+/** Round three, R80, R119: the waking at the red beat: a breath dragged in, the heart twice. Its own dice. */
+const wake: Voice = (given) => {
+  const v = VOICES.wake
+  const s: Strike = { ...given, rng: seeded(v.seed) }
+  const breath = noise(s, s.t, v.breathSeconds)
+  const band = filter(s.ctx, 'bandpass', v.breathHz[0], v.breathQ)
+  band.frequency.setValueAtTime(v.breathHz[0], s.t)
+  band.frequency.exponentialRampToValueAtTime(v.breathHz[1], s.t + v.breathSeconds)
+  const be = envelope(s.ctx)
+  swell(be.gain, s.t, 1, v.breathSeconds * 0.75, v.breathSeconds, 0.05)
+  breath.connect(band).connect(be).connect(s.out)
+  for (const at of v.beats) {
+    const t = s.t + at
+    const b = osc(s, 'sine', v.beatHz * 1.6, t, v.beatSeconds)
+    b.frequency.exponentialRampToValueAtTime(v.beatHz, t + v.beatSeconds * 0.5)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.beat, 0.004, v.beatSeconds)
+    b.connect(e).connect(s.out)
+    // Its knock in the chest, for a laptop.
+    const k = noise(s, t, 0.06)
+    const ke = envelope(s.ctx)
+    strike(ke.gain, t, v.knock, 0.002, 0.06)
+    k.connect(filter(s.ctx, 'bandpass', v.knockHz, 1.4)).connect(ke).connect(s.out)
+  }
+}
+
+/** Round three, R108, R116: a member takes the blow meant for you: their body hit, their cry cut, their radio dead. */
+const memberHit: Voice = (s) => {
+  const v = VOICES.memberHit
+  const thud = osc(s, 'sine', v.thudHz * 1.8, s.t, v.thudSeconds)
+  thud.frequency.exponentialRampToValueAtTime(v.thudHz, s.t + v.thudSeconds * 0.4)
+  const te = envelope(s.ctx)
+  strike(te.gain, s.t, v.thud, 0.002, v.thudSeconds)
+  thud.connect(te).connect(s.out)
+  const body = noise(s, s.t, 0.1)
+  const bo = envelope(s.ctx)
+  strike(bo.gain, s.t, v.thud * 1.5, 0.001, 0.1)
+  body.connect(filter(s.ctx, 'bandpass', v.thudHz * 5, 1.2)).connect(bo).connect(s.out)
+  v.gears.forEach((at, i) => tick(later(s, at), v.gearHz * (1 + i * 0.21), 0.02, v.gear, 5))
+  // The cry, cut off.
+  const c = VOICES.shout
+  const t = s.t + v.cryAt
+  const { source, level } = formantVoice(s, c.hz * 1.3, c.syllables[0][2], 6, t, v.crySeconds)
+  source.frequency.setValueAtTime(c.hz * 1.5, t)
+  source.frequency.linearRampToValueAtTime(c.hz * 1.1, t + v.crySeconds)
+  level.gain.setValueAtTime(0, t)
+  level.gain.linearRampToValueAtTime(2.6, t + 0.02)
+  level.gain.setValueAtTime(2.6, t + v.crySeconds - 0.02)
+  level.gain.linearRampToValueAtTime(0, t + v.crySeconds)
+  // Their radio: one burst of static, then nothing.
+  const bt = s.t + v.burstAt
+  tick(later(s, v.burstAt), VOICES.radio.squelchHz, VOICES.radio.squelchSeconds, 0.6, 0.5)
+  const st = noise(s, bt, v.burstSeconds)
+  const se = envelope(s.ctx)
+  swell(se.gain, bt, v.burst, 0.01, v.burstSeconds, 0.005)
+  st.connect(filter(s.ctx, 'highpass', VOICES.radio.bandLowHz)).connect(filter(s.ctx, 'lowpass', VOICES.radio.bandHighHz)).connect(shaper(s.ctx, 3)).connect(se).connect(s.out)
+}
+
+/** Round three, R97: the contain failed: the pen's gate swinging off its lock, groaning, and coming to rest. */
+const containFailed: Voice = (s) => {
+  const v = VOICES.containFailed
+  const n = noise(s, s.t, v.seconds)
+  const band = filter(s.ctx, 'bandpass', v.fromHz, v.q)
+  band.frequency.setValueAtTime(v.fromHz, s.t)
+  band.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
+  const shudder = tremolo(s, 11, 0.7, v.seconds, 'sawtooth')
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 3, 0.3, v.seconds, 0.4)
+  n.connect(band).connect(shudder).connect(e).connect(s.out)
+  for (const hz of v.ringHz) {
+    const r = noise(s, s.t, v.seconds)
+    const re = envelope(s.ctx)
+    swell(re.gain, s.t, v.ring, 0.5, v.seconds, 1)
+    r.connect(filter(s.ctx, 'bandpass', hz, 40)).connect(gain(s.ctx, 4)).connect(re).connect(s.out)
+  }
+  const k = noise(s, s.t + v.knockAt, 0.25)
+  const ke = envelope(s.ctx)
+  strike(ke.gain, s.t + v.knockAt, v.knock, 0.002, 0.25)
+  k.connect(filter(s.ctx, 'bandpass', 180, 2)).connect(ke).connect(s.out)
+}
+
 const shot: Voice = (s) => {
   const v = VOICES.shot
   const crack = noise(s, s.t, v.crackSeconds * 3)
@@ -568,7 +833,7 @@ const shot: Voice = (s) => {
   boom.connect(filter(s.ctx, 'lowpass', v.boomHz)).connect(bo).connect(s.out)
 }
 
-const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
+export const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
   const n = noise(s, s.t, seconds)
   const e = envelope(s.ctx)
   strike(e.gain, s.t, peak, 0.0005, seconds)
@@ -796,6 +1061,10 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'relay.on': (s) => horn(into(s, VOICES.horn.level), null),
   'door.open': (s) => door(into(s, VOICES.door.level), null),
   'door.barred': (s) => barred(into(s, VOICES.barred.level), null),
+  'relay.breaker': (s) => breaker(into(s, VOICES.breaker.level), null),
+  'relay.already': (s) => already(into(s, VOICES.already.level), null),
+  'station.dead': (s) => dead(into(s, VOICES.dead.level), null),
+  'rack.empty': (s) => rack(into(s, VOICES.rack.level), null),
   'station.save': (s) => save(into(s, VOICES.save.level), null),
   'station.refill': (s) => refill(into(s, VOICES.refill.level), null),
   // Your own steps go through stepOn with the ground under you; these are a placed animal's or a stranger's feet.
@@ -806,13 +1075,18 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
-  'animal.hiss': (s, kind) => hiss(into(s, VOICES.hiss.level), kind),
+  'animal.hiss': (s, kind) => {
+    warningOf(s, kind)
+  },
   'animal.step': footfall,
   'animal.feed': (s, kind) => feed(into(s, VOICES.feed.level), kind),
   'pack.chitter': (s, kind) => chitter(into(s, VOICES.chitter.level), kind),
   'member.shout': (s) => shout(into(s, VOICES.shout.level), null),
   'member.die': (s) => memberDie(into(s, VOICES.memberDie.level), null),
   'player.die': (s) => playerDie(into(s, VOICES.playerDie.level), null),
+  'player.wake': (s) => wake(into(s, VOICES.wake.level), null),
+  'member.hit': (s) => memberHit(into(s, VOICES.memberHit.level), null),
+  'contain.failed': (s) => containFailed(into(s, VOICES.containFailed.level), null),
   'sting.strike': (s) => sting(into(s, VOICES.strike.level), null),
   'sting.ending': (s) => ending(into(s, VOICES.ending.level), null),
 }

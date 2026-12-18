@@ -7,6 +7,7 @@
 //   node tools/sound/render.ts timeline <file.json>   a recording of real play (tools/sound/record.ts)
 //   options: --out <dir> (default .audit/sound)  --rate <Hz> (44100)  --seed <n> (1)  --step <s> (loudness every, 1)
 //            --cues (each cue of a timeline: its loudest moment against the second before it, and its side)
+//            --played (what the engine played and when: each warning as which, each held sound starting and stopping)
 // Every reading is given twice: as it is, and through a laptop's speakers (meter.ts smallSpeaker).
 //
 // Each sound gets <out>/<name>.wav and <out>/<name>.meter.json (the meter, with loudness over time).
@@ -69,6 +70,7 @@ try {
       console.log(`  loudness every ${m.stepSeconds}s: ${m.momentary.map((x) => x.toFixed(0)).join(' ')}`)
       console.log(`  small speaker every ${m.stepSeconds}s: ${m.small.momentary.map((x) => x.toFixed(0)).join(' ')}`)
     }
+    if (args.includes('--played')) console.log(`  played: ${rendered.played.filter((p) => !p.key.startsWith('step.')).map((p) => `${p.t.toFixed(2)} ${p.key}`).join(', ')}`)
     // Each cue in its place: its loudest 400 ms in the second after it starts, and which side, against the second before.
     const timeline = 'timeline' in job.spec && job.spec.timeline ? job.spec.timeline : null
     if (timeline && args.includes('--cues')) {
