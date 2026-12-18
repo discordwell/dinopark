@@ -12,7 +12,8 @@ import { tick } from './voices.ts'
 
 export interface Hold {
   update(hold: { readonly at: Vec2; readonly share: number } | undefined, ear: Ear | null, now: number, until: number): HeldStart[]
-  stop(now: number): void
+  /** Stopped at once (the night left); returns its stop for the log. */
+  stop(now: number): HeldStart[]
 }
 
 /** The cue's own law: whole within PLACE.nearMetres, then 1 / distance. */
@@ -73,6 +74,10 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
       }
       return started
     },
-    stop: end,
+    stop(now) {
+      const was = on !== null
+      end(now)
+      return was ? [{ key: 'relay.hold:stop', gain: 0, pan: 0 }] : []
+    },
   }
 }
