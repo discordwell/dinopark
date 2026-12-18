@@ -16,7 +16,7 @@ import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGra
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { EYES, FAR_SHAPES } from '../../core/data/look.ts'
+import { EYES, FAR_SHAPES, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -119,6 +119,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
       }
+      watchYou(e, instance, you)
       shapes.place(e, instance, eye)
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
@@ -126,6 +127,28 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     pairs: () => (bare ? [] : pairs),
     lights: () => (posted && post ? post.lights : []),
   }
+}
+
+/**
+ * Round three, step 5 (WATCH): a large plant-eater near you that is not charging, striking or down turns
+ * its neck and head to follow you, so going round it is a decision. Its body keeps the rules' heading.
+ * The turn is set, not added, over what the clip posed, so a frame drawn twice turns once.
+ */
+export function watchYou(e: EntityView, instance: AssetInstance, you: { x: number; z: number }): void {
+  if (!(WATCH.assets as readonly string[]).includes(e.asset) || !(WATCH.clips as readonly (string | null)[]).includes(e.clip)) return
+  const neck = instance.root.getObjectByName('neck')
+  const head = instance.root.getObjectByName('head')
+  if (!neck || !head) return
+  const to = { x: you.x - e.at.x, z: you.z - e.at.z }
+  const share = Math.min(1, Math.max(0, (WATCH.metres - Math.hypot(to.x, to.z)) / WATCH.fadeMetres))
+  if (share === 0) return
+  // Its front is +Z turned by its facing; the turn about Y that brings +Z onto you, in its own frame.
+  const across = to.x * Math.cos(e.facing) - to.z * Math.sin(e.facing)
+  const along = to.x * Math.sin(e.facing) + to.z * Math.cos(e.facing)
+  const most = (WATCH.maxDegrees * Math.PI) / 180
+  const turn = share * Math.min(most, Math.max(-most, Math.atan2(across, along)))
+  neck.rotation.y = turn * WATCH.neckShare
+  head.rotation.y = turn * (1 - WATCH.neckShare)
 }
 
 /**

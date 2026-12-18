@@ -175,6 +175,28 @@ describe('the night animals', () => {
     expect(after.z).toBeGreaterThan(2)
   })
 
+  // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.
+  it('turns a large plant-eater\'s head to follow you when you come near, and not when it charges or is far off', () => {
+    const offYou = (x: number, z: number, facing: number, clip: EntityView['clip'], asset: AssetName = 'animal.triceratops') => {
+      const actors = createActors()
+      actors.begin(view([]))
+      const a = place(actors, animal('actor:3', asset, x, z, facing, clip))
+      a.root.updateMatrixWorld(true)
+      // Which way its neck carries its head, from the withers, against the way to you.
+      const withers = a.root.getObjectByName('neck')!.getWorldPosition(new Vector3())
+      const head = a.root.getObjectByName('head')!.getWorldPosition(new Vector3())
+      const d = Math.atan2(head.x - withers.x, head.z - withers.z) - Math.atan2(-withers.x, -withers.z)
+      return Math.abs((Math.atan2(Math.sin(d), Math.cos(d)) * 180) / Math.PI)
+    }
+    // Side on to you 12 m off, its body facing +Z, its neck carried 90 degrees or more off you: it comes
+    // round toward you (WATCH.maxDegrees between neck and head; the neck carries a part of it).
+    for (const clip of ['idle', 'walk', 'warn'] as const) expect(offYou(12, 0, 0, clip)).toBeLessThan(offYou(45, 0, 0, clip) - 30)
+    for (const asset of ['animal.stegosaurus', 'animal.diplodocus'] as const) expect(offYou(-12, 0, 0, 'idle', asset)).toBeLessThan(offYou(-45, 0, 0, 'idle', asset) - 30)
+    // Far off, or charging, it keeps its own heading.
+    expect(offYou(45, 0, 0, 'idle')).toBeGreaterThan(80)
+    expect(offYou(12, 0, 0, 'charge')).toBeGreaterThan(80)
+  })
+
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {
     const still = (key: string, asset: AssetName, x: number, z: number, facing = 0): EntityView => ({ ...animal(key, asset, x, z, facing, null) })
     // A pen from x 0 to 24, z 0 to 24: gate and a broken bay on the south edge (+Z out), broken bays north and east.
