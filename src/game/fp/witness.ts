@@ -27,7 +27,7 @@ const smooth = (t: number): number => {
 
 const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle))
 
-/** The yaw and pitch that put `aimHeight` of the member at the middle of the frame from `eye`. */
+/** The yaw and pitch that put `aimHeight` of the member's height at the middle of the frame from `eye`. */
 function toward(eye: Vec3, member: EntityView): { yaw: number; pitch: number } {
   const dx = member.at.x - eye.x
   const dz = member.at.z - eye.z
@@ -37,7 +37,8 @@ function toward(eye: Vec3, member: EntityView): { yaw: number; pitch: number } {
 
 /**
  * The turn a member's scene asks of your look as it begins, from the camera of `view`: none (null) while he falls
- * within WITNESS.inViewDegrees of where you look; else the yaw to face him, the pitch to his face, and the seconds
+ * within WITNESS.inViewDegrees and inViewPitchDegrees of where you look; else the yaw to face him, the pitch to his
+ * middle (WITNESS.aimHeight, so he stays clear of the hands as he goes down), and the seconds
  * it takes at WITNESS.turnDegreesPerSecond (never under WITNESS.turnMinSeconds).
  */
 export function sceneTurn(view: FirstPersonView): { readonly yaw: number; readonly pitch: number; readonly seconds: number } | null {
@@ -45,10 +46,13 @@ export function sceneTurn(view: FirstPersonView): { readonly yaw: number; readon
   const member = scene && view.entities.find((e) => e.key === scene.member)
   if (!scene || !member) return null
   const aim = toward(view.camera.at, member)
-  const yaw = wrap(aim.yaw - view.camera.yaw)
-  const degrees = (Math.abs(yaw) * 180) / Math.PI
-  if (degrees <= WITNESS.inViewDegrees) return null
-  return { yaw, pitch: aim.pitch - view.camera.pitch, seconds: Math.max(WITNESS.turnMinSeconds, degrees / WITNESS.turnDegreesPerSecond) }
+  const off = wrap(aim.yaw - view.camera.yaw)
+  // In the middle half of the frame's width he is not swung to; a look too high or low for him is still lowered or raised.
+  const yaw = Math.abs(off) * (180 / Math.PI) <= WITNESS.inViewDegrees ? 0 : off
+  const pitch = aim.pitch - view.camera.pitch
+  if (yaw === 0 && Math.abs(pitch) * (180 / Math.PI) <= WITNESS.inViewPitchDegrees) return null
+  const degrees = (Math.hypot(yaw, pitch) * 180) / Math.PI
+  return { yaw, pitch, seconds: Math.max(WITNESS.turnMinSeconds, degrees / WITNESS.turnDegreesPerSecond) }
 }
 
 /** The share of a scene's turn done `seconds` into it. */

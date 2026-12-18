@@ -829,19 +829,22 @@ export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as
  * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
  * stands under it with the animal on him, then goes down by `holdUntilSeconds`.
  * Round eight (R132 (2): the view stays the player's own): nothing draws the eye for him. When he falls more than
- * `inViewDegrees` off where you look (outside the middle half of the print, 82 degrees wide at 16:9, so he and what
- * is on him stand well inside it), your own look is turned to put `aimHeight` of his height (his face and shoulders) in the middle, at
+ * `inViewDegrees` to the side of where you look (outside the middle half of the print, 82 degrees wide at 16:9) or
+ * more than `inViewPitchDegrees` above or below it, your own look is turned to put `aimHeight` of his height (his
+ * middle: standing, his head is above the middle, and as he goes down 3.5 m off he stays clear of the hands, which
+ * hang low for him, HANDS) in the middle of the frame, at
  * `turnDegreesPerSecond` and in no less than `turnMinSeconds`: a half turn in 0.4 s, as a shout at your shoulder
  * turns a person, quick enough that he is in view before he is down (the fall reaches the ground at 2 s) and
  * slow enough that ten frames at 24 a second show it as a turn, not a cut. The mouse is yours throughout.
  */
 export const WITNESS = {
   inViewDegrees: 20,
+  inViewPitchDegrees: 8,
   turnDegreesPerSecond: 450,
   turnMinSeconds: 0.2,
   holdUntilSeconds: 2,
   outSeconds: 0.45,
-  aimHeight: 0.62,
+  aimHeight: 0.35,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
 } as const
 

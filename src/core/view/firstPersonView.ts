@@ -1397,12 +1397,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
+    const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
     // Lane/actors round eight (R132 (2): "The game cut to each as they died, with no hands on screen"): a member taking a
-    // hit for you comes up in front of your hands, which come up at the ready; they no longer sink out of the frame for him.
+    // hit for you goes down in the bottom middle, where the hands hold the rifle up; they hang low there, as on the long
+    // walk, in the frame and clear of him, unless you fire or throw. Until round eight they sank out of the frame.
     const hit = lastHit(b)
     const defended = scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null)
-    const ready = defended || firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, ready ? 0 : HANDS.drop))
+    const acting = firing !== null || thrownAgo !== null
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, (defended && !acting) || !ready ? HANDS.drop : 0))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else

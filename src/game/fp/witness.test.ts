@@ -36,11 +36,15 @@ function played(fps: number, start: number, at = member.at) {
 }
 
 describe('a man spent for you is seen with your own eyes', () => {
-  it('turns nothing when he falls in the middle of what you look at', () => {
-    // He fell 3.5 m ahead (-Z) while you looked along -Z.
+  it('swings nothing when he falls in the middle of what you look at, and only lowers a look that is over him', () => {
+    // He fell 3.5 m ahead (-Z), a little to the right, while you looked level along -Z.
     const ahead = { x: 0.5, y: 0, z: -3.5 }
-    expect(sceneTurn(view(0, 0, ahead))).toBeNull()
-    expect(played(24, 0, ahead).asked).toHaveLength(0)
+    const lowered = sceneTurn(view(0, 0, ahead))!
+    expect(lowered.yaw).toBe(0)
+    expect(lowered.pitch).toBeCloseTo(Math.atan2(1.8 * WITNESS.aimHeight - 1.65, Math.hypot(0.5, 3.5)))
+    // Already looking down at him: nothing.
+    const down = { ...view(0, 0, ahead), camera: { ...view(0, 0, ahead).camera, pitch: lowered.pitch } }
+    expect(sceneTurn(down)).toBeNull()
   })
 
   // night-local-2 (relay 2): "every time one of my detail died my hold broke and my view was swung away"; -3: "the detail were
@@ -48,6 +52,7 @@ describe('a man spent for you is seen with your own eyes', () => {
   it('turns your own look to him when he falls behind you, as a turn, not a cut, and gives every degree of it to the rules', () => {
     const turn = sceneTurn(view(0))!
     expect(Math.abs(Math.abs(turn.yaw) - Math.PI)).toBeLessThan(1e-9)
+    // Down to his middle, so as he goes down he stays above the hands.
     expect(turn.pitch).toBeCloseTo(Math.atan2(1.8 * WITNESS.aimHeight - 1.65, 3.5))
     // A half turn takes long enough to be seen as one at 24 frames a second, and is done well before he is down.
     expect(turn.seconds * 24).toBeGreaterThanOrEqual(8)
