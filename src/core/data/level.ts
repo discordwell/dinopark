@@ -59,6 +59,14 @@ export const PACK_SPAWNS = {
   valuationPerCrowdPackM: 150,
   riskPerHuntingPack: 20,
   perIncident: 1,
+  /**
+   * R89 (2026-12-17): "A park's night is never empty ... a big park spreads its animals along that
+   * route." A tour cell has life in view when a pack or a pen with its animal in it lies within
+   * `routeSeeCells` (the 40 m a sighting counts, ROUTE_LIFE); the crowd's packs after the first go,
+   * one at a time, to the middle of the longest run of `routeGapCells` or more tour cells with none.
+   */
+  routeSeeCells: 1.5,
+  routeGapCells: 5,
 } as const
 
 /**

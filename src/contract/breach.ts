@@ -409,6 +409,8 @@ export type BreachEvent =
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
+  /** R89: a truce pack (`LevelPack.truce`) on the route has noticed you: it lifts its head and looks at you for `seconds` from `at` toward `toward`, then eats. */
+  | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
   | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R91: the second death the same way: what did it is fed and lets you be for `seconds`. */

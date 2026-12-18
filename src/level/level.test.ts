@@ -560,9 +560,12 @@ describe('R60: the first rifle is not at the door', () => {
     each((name, park, risk) => {
       for (const s of seeds) {
         const l = generateBreachLevel(park, risk, s)
-        const off = l.packs.filter((p) => !l.relays.some((r) => r.cell === p.cell))
+        // R89: the crowd's packs spread along the tour are off the relays too.
+        const off = l.packs.filter((p) => !l.relays.some((r) => r.cell === p.cell) && !(p.cause.kind === 'feeding' && p.cause.site === 'crowd'))
         expect(off.length, name).toBeLessThanOrEqual(1)
         for (const p of off) {
+          // R89: it looks, and lets you pass.
+          expect(p.truce, name).toBe(true)
           expect(['velociraptor', 'dilophosaurus'], name).toContain(p.species)
           expect(['path', 'glass', 'gate'], `${name}: ${cellX(p.cell)},${cellY(p.cell)}`).toContain(l.grid[p.cell])
           const d = Math.hypot(cellX(p.cell) - cellX(l.door), cellY(p.cell) - cellY(l.door))

@@ -135,6 +135,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('door.barred', where(hearing?.relayAt?.(event.relay)), 0.4)]
     case 'rackEmpty':
       return [cue('door.barred', atCell(event.station), 0.4)]
+    case 'animalLooks':
+      // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
+      return []
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []

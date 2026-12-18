@@ -71,6 +71,13 @@ export interface LevelPack {
   /** Three animals a pack (r81). */
   readonly count: number
   readonly cause: Cause
+  /**
+   * R89 (2026-12-17): "passes one feeding animal near enough to see whole, in the light of something,
+   * that does the same: looks, and lets you pass." By sight it only looks: it lifts its head once as it
+   * notices you (event `animalLooks`) and goes back to eating; it never turns on you for being seen.
+   * What it hears and the companion's break move it as any pack. Absent: an ordinary pack.
+   */
+  readonly truce?: true
 }
 
 export interface LevelRelay {

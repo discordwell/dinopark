@@ -692,7 +692,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const middle = out[Math.floor((out.length - 1) / 2)] ?? door
     const beside = grid.flatMap((_, i) => (fits(i as SiteCell) ? [i as SiteCell] : [])).sort((a, b) => cellsApart(a, middle) - cellsApart(b, middle) || a - b)
     const mid = way[Math.floor((way.length - 1) / 2)] ?? beside[0]
-    if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid }
+    // R89: it looks, and lets you pass.
+    if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid, truce: true }
   }
 
   // R57, R95(c): the lamps, the walk from each powering relay to its station first.
@@ -723,6 +724,34 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     from = stop
   }
   const touredPublic = coveredBy(walked)
+
+  // R89: the crowd's packs after the first spread along the tour, each to the middle of the longest
+  // stretch with no life in view, on the walk and clear of the door.
+  const crowd = packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === 'crowd').slice(1)
+  for (const moving of crowd) {
+    const others = packs.filter((p) => p !== moving)
+    const alive = (c: SiteCell): boolean =>
+      others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) ||
+      animals.some((a) => a.state !== 'headline' && a.cells.some((pc) => cellsApart(pc, c) <= PACK_SPAWNS.routeSeeCells))
+    let best: SiteCell[] = []
+    let run: SiteCell[] = []
+    for (const c of [...walked, strongpoint]) {
+      if (c !== strongpoint && !alive(c)) {
+        run.push(c)
+        continue
+      }
+      if (run.length > best.length) best = run
+      run = []
+    }
+    if (best.length < PACK_SPAWNS.routeGapCells) break
+    const middle = (best.length - 1) / 2
+    const spot = best
+      .map((c, i) => ({ c, i }))
+      .filter(({ c }) => grid[c] === 'path' && clear(c))
+      .sort((a, b) => Math.abs(a.i - middle) - Math.abs(b.i - middle) || a.i - b.i)[0]
+    if (spot === undefined) break
+    packs[packs.indexOf(moving)] = { ...moving, cell: spot.c }
+  }
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
   // R90: the way out needs the first relays on the tour, then any the tour does not list, at most six.
   const toured = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
