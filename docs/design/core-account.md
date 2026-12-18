@@ -591,3 +591,78 @@ Numbered on from 28.
 35. The advisor names at most three of the Ice Age's parts a day.
 36. 04 9's judge of idle and stuck counts a pen that mends by itself as mended, and the ground a player
     keeps for the zone as free.
+
+## Round six (2026-12-18): the hand-over, for the night lanes
+
+What the core hands the night, field by field, as the code stands at the end of round six, for the
+lanes that read it instead of the code. Each line: the field, what it is, who reads it. "Gameplay at
+05 step 6" means the night's generator once it reads the cut (05 section 11); until then today's night
+is `nightOf(park, seed)` (night.ts: the park written as the old ParkState and cut by the old `cutAt`),
+which reads none of this. Every number is in `src/core/data/frontBack.ts` (`BAND_05` for the band).
+
+### `cutOf(park): CutPark` (src/core/frontback/cut.ts), the park at the cut as plain JSON
+
+Read by `siteOf` (the band), the core's tools (core-band, core-cut, core-names) and gameplay at 05 step 6.
+
+- `mapSeed`, `width`, `height`, `terrain[]`: the map, 30 by 30 cells of 24 m. Gameplay (the ground).
+- `path[]`: guest path cells, the visitor center's door first: the lit way (05 section 5). Gameplay (lights only these), `siteOf` (`lit`).
+- `lane[]`: keeper lane cells: the dark way past the back gates; an underpass is in both lists. Gameplay, `siteOf`.
+- `bridges[]`: path or lane cells over water. Gameplay (a crossing, not a wall), `siteOf` (water is solid elsewhere).
+- `pens[]`: each pen. Gameplay (PenState), `siteOf`, the morning (by id):
+  - `id`, `species`, `name` (the pen's name), `named` (true only when the player renamed it): the job's words and the map's ink. Look, gameplay.
+  - `count` (animals: packs times the pack's size, or 1), `packs` (the packs a hunter comes out as), `hunter`, `large`: who the night spawns. Gameplay, `siteOf`.
+  - `fence` and `out` ('out', 'held' or 'tie': a moat holds all night, electric is open, wire against strength, one stronger when hungry; 'tie' is the night's seed to roll; a pen broken in an earlier night and not mended is out): who is loose. Gameplay, `siteOf` (a tie counts held).
+  - `breakouts[]` (that pen's day breakouts and their answer): the record only; a day breakout does not make the pen loose at night. The screen, if it shows the day's history.
+  - `turn`, `cells`, `front` (the viewing spot: a job place), `back` (the keeper gate: a job place, and where its own packs sleep). Gameplay, `siteOf`.
+  - `stars`, `seen`, `kept`, `hungry`, `scenes`, `guests`, `broken`: the day's reading, kept for the night's words and the morning. The morning, look.
+- `buildings[]`: id, kind, cells, door, armoury, weapons, `occupied` (the room the player sits in: where the claw comes), `fallen` (the detail lost in an earlier night, named there). Gameplay (the geometry), the morning.
+- `headline`: the pen of the most menacing species (rule 34). Gameplay (the big one, unless a moat holds it), `siteOf`.
+- `spots[]`: each front on the path, the pens it shows and the hunters that can see you there (04 7). Gameplay (where eyes show from the lit way).
+- `yards[]`: each yard's door and the back gates its keepers reach in lane steps (a job place each). `siteOf`, gameplay.
+- `scenes[]`: each scene's mark and its pens. The night's words, if any.
+- `stations[]`: every refuge: the player's own (`building` its id) or, only when the player built none, the cut's (`building` null, placed by the old Act's reach); `cell` (the night's cell beside the door), `door` (the job place), `armoury`, `weapons`, `hidden` (door off the path). Gameplay (refuges, racks), `siteOf`.
+- `controlRoom`, `shelter`: the player's, or the cell the cut stands one on; each with its cell and door. Gameplay (the start and the way out), `siteOf`.
+- `visitorCenterDoor`, `labDoor` (a job place), `guests`, `demand`, `cashM`, `day`, `round`, `breakouts[]` (the run's), `plots[]` (the Ice Age's staked parts), `attack` (when the cut came, or null for a test-door cut). The morning and the screen.
+
+### `siteOf(cut, culled = 2, inRoom = true): BandSite` (band.ts), the walk graph
+
+Read by `bandOf`. Gameplay need not read it; it is the design round's park-file reading of the cut
+(their README.md), so that the band here and `sim.mjs` agree on the same park.
+
+- `nodes[]`, `next`: every cell you can stand on and its open steps, each with its seconds at a walk and its kind ('path', 'lane', 'ground', 'door', 'gate', 'fence', 'pen'). Water is solid but where a way crosses it; a building is solid but a refuge's one cell, entered only by its door; a pen is walkable through its back gate or, when its animal is out, across its fence.
+- `lit`: the path's cells. `start` (outside the control room's door), `controlRoom`, `wayOut` (the shelter's cell), `exit` (outside its door), `labDoor`.
+- `pens[]`: id, name, species, front, back, `state` ('loose', 'held' or 'headline'), moat, hunter, large, packs, strength.
+- `yards[]` (their doors), `stations[]` (node, door, built, armoury), `culled` and `inRoom` (the night's cull, which the cut does not decide).
+
+### `bandOf(site, nightSeed): Band` (band.ts), 05 rule 12
+
+Read by gameplay at 05 step 8 (the band in generate.ts) and by `postedOf` for the morning. A pure
+function of the cut and the night's seed.
+
+- `jobs[]`: id, `node` (a pen's front or back gate, a yard's door, the lab's door or a station's door), `name` ("<pen>'s front", "<pen>'s back gate", "a yard", "the lab", "station n"), `pen` (or null). The first is the place nearest the door, then each farthest from those chosen, 5 to 7, until the walk is 1,500 to 2,100 m. Gameplay (the levers), look (the ink).
+- `k`: the sockets, K of the M jobs (K = M − 2). Gameplay, look.
+- `tourM`, `tour[]`: the walk from the door through K jobs to the way out, metres and cells. The checks (05 step 8: tours within 10 percent of the sim's).
+- `own`: the park's own loose raptors, two to a pack. `middle`: one raptor a `metresPerRaptor` of the walk. The amount is `own` pulled halfway to `middle`. The checks.
+- `served`: raptors in play, the door's pair aside: the amount. Since round six it never exceeds the amount where pacing alone would (see below). The checks.
+- `packs[]`: each pack's `node`, `size` (1 or 2), `kind` ('door' the pair by the door, 'own' a loose hunter's at its back gate, 'guard' one by a job, 'walk' the pacing), `held` (one of the park's own the band keeps asleep all night), `pen` (an own pack's pen), `nearM` (how far its nearest animal stands from the way beside it: the band's draw, for the night to place it). Gameplay (spawns).
+- `larges[]`: each large animal out but the big one: `pen`, `node` (its front), `nearM` (how far it stands from it). Gameplay.
+- `rounds`: rounds in the night, the rifle's included; `racks` (station cell to rounds; none within `rackFromDoorCells` of the door when another station is farther; an armoury a double share). Gameplay (racks), look (brass through the glass).
+- `bigOne`: the big one's pen (the headline if large and not moated, else the strongest large animal out), or null. Gameplay.
+- `gapS`: the pacing spacing the count fitted at (30 to 45 s). The checks.
+- `men`: the detail, the roster's six less the cull. `posted[]`: the built station cells where a cut-off man waits (rule 3), nearest the door first. Gameplay (rule 3), the morning (`postedOf`).
+
+The band's pacing places a raptor beside every 30 s of each likely walk (between the door, the jobs,
+the stations and the way out), widening by 5 s to 45 s while that is more than the amount; then the
+park's own packs farthest from the walk sleep all night while still over; then, since round six,
+the pacing raptors farthest from the walk are not placed until the count fits. The last step is why
+a careful park, which moats its hunters and builds more stations, is now served its amount and not
+more (05 section 9).
+
+### `nightReportOf(park, level, card): NightReport` (night.ts), the night back to the morning
+
+Read by src/game/main.ts and src/game/app/testDoor.ts, which hand it to `morningAfter` (morning.ts).
+It reads the night as built today (the level and the ending card), not the band.
+
+- `ending`: 'contain' or 'escape'. The morning keeps it on the attack for the screen.
+- `broken[]`: the pens whose animals were out (loose, or the headline's), but a moat's pen, which held all night. The morning marks them broken (no stars until mended).
+- `fallen[]`: the detail who died or were culled, each with `building` (the station building they waited in, or -1 for those with the player or culled, whom the morning names at the control room: R130). The morning names them.

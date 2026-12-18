@@ -14,6 +14,7 @@ import {
   type Section,
   carry,
   equipment,
+  leverHand,
   flareGrip,
   flesh,
   skinLight,
@@ -137,7 +138,11 @@ export default define('fp.hands', (press,variant) => {
       } else {
         flareGrip(palm, t)
         palm.rotation.set(-0.18, -0.36, 0.34)
-        if (clip === 'interact') {
+        if (clip === 'hold') {
+          // Round sixteen (look): closed on the lever's handle and down with it, a fist and a sleeve, not open fingers.
+          leverHand(palm.position, t)
+          palm.rotation.set(1.7, -0.2, 1.4)
+        } else if (clip === 'interact') {
           palm.position.lerp(new Vector3(0.191, -0.175, -0.68), action)
           palm.rotation.set(0.12 + action * 1.02, -0.41, 0.31 - action * 1.56)
         } else if (clip === 'throw') {

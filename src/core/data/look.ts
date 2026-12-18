@@ -138,6 +138,19 @@ export const FAR_LIGHTS = {
 export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
 
 /**
+ * Round sixteen (the kit's night core, "Door and corner", src/assets/looks/brochure/jobs.ts socketVariant): the
+ * shelter's sockets as the kit draws them on its door, in place of STRONGPOINT_DOOR's lamps: `shapes` in the kit's
+ * order (a slot's number is its place here plus one, 0 a socket still needed), digits in `base` after a leading 1,
+ * plus `bias` (above every lamp variant); one to `most` sockets.
+ */
+export const SHELTER_SOCKETS = {
+  bias: 1024,
+  base: 11,
+  most: 6,
+  shapes: ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus', 'station', 'lab', 'yard'],
+} as const
+
+/**
  * art/doors: a command center you did not sit in (R39) is `closed` until you come to its door, and
  * `open` while you stand within `openMetres` of its doorway or inside it.
  */
@@ -150,14 +163,28 @@ export const SPARE_CENTER = { openMetres: 4 } as const
 export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
- * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
- * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121). Round fourteen
+ * art/left: the station room's variants. Lit, nobody on watch (R108, R116: no member is drawn waiting): `brass` + the
+ * rack's rounds, up to `brassMost`, the rack at `rack` (station-local metres, facing out through the window) (round sixteen, the kit's night core: the brass on the rack through the window, which
+ * replaced the rifle `stocked` and the empty hook `taken`, R121). Round fourteen
  * (stranger J: "a SECURITY building, door open, nothing inside, and E does nothing"; eleven more minutes unarmed): a
  * station without power is dark, no lamp over its door and its door shut (clip 'empty'), and `open` (added to the
  * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
  * through a shut door into it.
  */
-export const STATION_ROOM = { stocked: 18, taken: 6, open: 48, openMetres: 4 } as const
+export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
+
+/** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
+export const LEVER = {
+  variant: 10,
+  lenses: 4,
+  /**
+   * The E on its lit face (the kit's "Grip and keys": leverGrip(share) plus [0, -.104, .009]): the keycap's base in the
+   * case's frame, `keyY` up and `keyZ` out with the handle up, sliding down `travel` as the hold's share goes 0 to 1.
+   */
+  keyY: 1.416,
+  keyZ: 0.452,
+  travel: 0.78,
+} as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
@@ -271,6 +298,25 @@ export const MOVING_REACH = {
 } as const
 
 /**
+ * Round sixteen (stranger local-3 at 35 to 60 frames a second: "A crosshair I could see. There is a tiny white dot at the
+ * centre and nothing else"; it was 3 screen pixels at .55): the sight is four ticks round an open middle, in the night
+ * print's own pixels so it reads at 320 x 180. Each tick `tick` long and `width` wide, `gap` from the middle, paper
+ * (`ink`) inside a dark rim `rim` print pixels thick (`rimInk`), so it holds on the black meadow, the lit station's
+ * front, the flare's red and the map's paper alike. No dot: the middle stays open on what you aim at.
+ */
+export const SIGHT = { gap: 1.5, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
+
+/**
+ * Round sixteen (strangers local-1, -2 and -4: "Regulations requ... a security stati... located within 5... of all public
+ * are...", "cut off by its frame"): the regulation sentence on its sign. `measure`: the share of the paper's width the
+ * longest line takes (it was 0.95, the line's last letters against the frame, eaten from an angle). `nightWeight`: the
+ * outline, in the sheet's full-size pixels, that thickens each letter of the night sheet's type (half size, sampled
+ * nearest, so a bare bold stem was two texels and fell between the print's pixels from 5 m). `margin`: the least gap
+ * left between the type and the paper's edge, as a share of the paper's width, which the sign's test holds.
+ */
+export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as const
+
+/**
  * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
@@ -296,16 +342,16 @@ export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, boardSeconds: 3.5
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
  * (src/game/fp/brass.ts), the only ammunition display, up in full while armed. Drawn in the night print's own pixels
- * (NIGHT_PRINT.rows high) so it reads at 320 x 180: each cartridge `width` by `height` (a copper tip of `tip` rows over
- * a brass case and a dark rim), `gap` apart, in groups of `group` set `groupGap` apart so twelve count at a glance as
- * four threes; a row holds `perRow` and a rifle that holds more stacks rows `rowGap` apart. A spent round leaves its
- * place as a dim outline. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it reads in the dark
- * and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the empty places red
- * for BREACH_HUD.ammoSeconds.
+ * (NIGHT_PRINT.rows high) so it reads at 320 x 180. Round sixteen: each place is the kit's rifleRound, `width` by
+ * `height` (pointed brass for a round, a hollow spent case for one gone), `gap` apart, in groups of `group` set
+ * `groupGap` apart as the kit's proof and the rack's shelf count them, fours; a row holds `perRow` and a rifle that
+ * holds more stacks rows `rowGap` apart. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it
+ * reads in the dark and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the
+ * spent cases red (`dry`) for BREACH_HUD.ammoSeconds; `case` is the kit's dark case behind every round, left dark.
  */
 export const BRASS = {
-  perRow: 12, group: 3, width: 3, height: 9, tip: 2, gap: 2, groupGap: 5, rowGap: 3, pad: 2, plate: 0.72, bottom: 5,
-  tipColour: '#c0703a', caseColour: '#e0b040', shineColour: '#fbe08a', rimColour: '#7a5418', emptyColour: 'rgba(220,228,226,.3)',
+  perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5,
+  dry: '#ff1506', case: '#091217',
 } as const
 
 /**
@@ -316,9 +362,41 @@ export const BRASS = {
  * the world door's dead-lamp red, a filled one is lit white with its job's shape.
  */
 export const JOB_PLACE = { nearCells: 1.5 } as const
+
+/**
+ * Round fifteen (05 section 6): where a keycap stands on what it works, metres above the ground: the tunnel's mouth at
+ * eye height, the map where it lies, a relay's lever over its box's top, a pen's gate. In the
+ * frame (src/game/fp/keycaps.ts) each key is `key` print pixels square (Shift `shift` wide), `gap` apart, a held key
+ * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
+ * the frame stands at its edge, `edge` print pixels in, on the side it lies.
+ */
+export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as const
+
+/**
+ * The bunker door's wheel, where its E stands, as src/assets/looks/brochure/assets/opening.door.ts builds it, in the
+ * door's own metres (x to the right seen from outside, z out of the doorway): on the leaf at `onLeaf` from the leaf's
+ * hinge pin, the pin at `hinge`, the leaf swung `openDegrees` about it while the door stands open and back to 0 as use
+ * is held (the clip's smoothstep). The round's first frames had the E floating in the empty doorway.
+ */
+export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
+export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1 } as const
+
+/**
+ * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
+ * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
+ * gameplay's rule gives its own count. Round sixteen: the count lights the kit's lever's lenses (LEVER); the red
+ * lamps over the box and the brass ticks through a station's glass that stood in for the kit went with it.
+ */
+export const JOB_LAMPS = { earshotMetres: 48 } as const
 export const SOCKETS = {
   socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
   door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',
+  /**
+   * The siren as a picture (05 section 7.11: the last socket sounds it): a beacon `beacon` print pixels wide on the
+   * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
+   * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
+   */
+  beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
 } as const
 
 /**
@@ -485,6 +563,15 @@ export const MAP_FACE = {
   tickGap: 0.3,
   /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
   shapeCells: 2.6,
+  /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
+  shapeApart: 1.4,
+  /**
+   * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
+   * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
+   */
+  refugeCells: 4.5,
+  refugeRays: 8,
+  refugeReach: 1,
   /**
    * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
    * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is
@@ -825,14 +912,6 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
- * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
- * he was and what took him, about two seconds"): while a member is spent for you the drawn eye turns to
- * him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over `outSeconds`;
- * it puts `aimHeight` of his height (his face and shoulders) at the middle of the frame. His death clip
- * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
- * stands under it with the animal on him, then goes down by the end of the hold.
- */
-/**
  * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
  * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
  * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to
@@ -847,16 +926,34 @@ export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2
  * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
  * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
  * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
- * you stood when it began) to the rules' place, as the eye turns to him (WITNESS.inSeconds), and only then takes it and
+ * you stood when it began) to the rules' place, while a turn of your look to him (WITNESS) runs, and only then takes it and
  * goes down, his fall played over the rest of the scene.
  */
 export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
 
+/**
+ * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
+ * he was and what took him, about two seconds"): a member spent for you is his scene until `holdUntilSeconds`
+ * and `outSeconds` after it, his face in the row drawn living until `holdUntilSeconds` (hud.ts). His death clip
+ * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
+ * stands under it with the animal on him, then goes down by `holdUntilSeconds`.
+ * Round eight (R132 (2): the view stays the player's own): nothing draws the eye for him. When he falls more than
+ * `inViewDegrees` to the side of where you look (outside the middle half of the print, 82 degrees wide at 16:9) or
+ * more than `inViewPitchDegrees` above or below it, your own look is turned to put `aimHeight` of his height (his
+ * middle: standing, his head is above the middle, and as he goes down 3.5 m off he stays clear of the hands, which
+ * hang low for him, HANDS) in the middle of the frame, at
+ * `turnDegreesPerSecond` and in no less than `turnMinSeconds`: a half turn in 0.4 s, as a shout at your shoulder
+ * turns a person, quick enough that he is in view before he is down (the fall reaches the ground at 2 s) and
+ * slow enough that ten frames at 24 a second show it as a turn, not a cut. The mouse is yours throughout.
+ */
 export const WITNESS = {
-  inSeconds: 0.35,
+  inViewDegrees: 20,
+  inViewPitchDegrees: 8,
+  turnDegreesPerSecond: 450,
+  turnMinSeconds: 0.2,
   holdUntilSeconds: 2,
   outSeconds: 0.45,
-  aimHeight: 0.62,
+  aimHeight: 0.35,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
 } as const
 
@@ -935,6 +1032,15 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
  * turn back to its food.
  */
 export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond: 150, headDegrees: 45, staleSeconds: 0.25 } as const
+
+/**
+ * Lane/actors round eight, step 3 (src/game/fp/actors.ts `giveWay`; brief: "whatever else is on screen gives way for
+ * that second"): while a member's scene runs, any other animal drawn between the eye and him (nearer than he is plus
+ * `beyondMetres`) steps out of the line to him until it stands `degrees` (his and his leaper's half width at 3.5 m,
+ * with room) past its own half width off it, coming over `inSeconds` from the hit and going back over the scene's last
+ * `outSeconds`.
+ */
+export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's

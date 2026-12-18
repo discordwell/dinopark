@@ -279,17 +279,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     heard.delete(a.id)
     search.delete(a.id)
   }
-  // R91: an animal fed by a second death the same way lets you be: it hears, sees and comes for nothing.
-  const fed = input.fed
-  if (fed !== undefined) {
-    for (const a of input.actors) {
-      if (!fed.has(a.id)) continue
-      attention[a.id] = IGNORING
-      heard.delete(a.id)
-      search.delete(a.id)
-    }
-  }
-  return { attention: input.actors.map((a) => (fed?.has(a.id) ? IGNORING : warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING))), heard, scatter, search }
+  return { attention: input.actors.map((a) => warnFirst(input.attention[a.id] ?? IGNORING, attention[a.id] ?? IGNORING)), heard, scatter, search }
 }
 
 /**
@@ -390,6 +380,9 @@ function packsAlerted(t: Tick): PackId[] {
   for (const a of t.input.actors) {
     // R81: only a pack that has turned (its warning shown) comes, so its chitter means they are coming.
     if (a.pack === null || (a.mode !== 'feeding' && a.mode !== 'search') || attentionOf(t, a).state !== 'hostile') continue
+    // Found by sound (2026-12-18 20:12Z): one busy over a member (R123) or giving up a standoff stays
+    // feeding and cannot come, so it alerts nobody; counted, its pack was alerted every tick it stood there.
+    if (a.busy !== undefined || (a.standoff ?? 0) < 0) continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
     if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || noticesYou(t, a)) out.add(a.pack)
   }
@@ -442,7 +435,7 @@ function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   if (seconds > EPSILON) return { ...a, busy: { ...busy, seconds } }
   const { busy: _done, ...free } = a
   if (!busy.dies) return { ...free, mode: 'stalk', timer: 0, facing: yawTo(a.at, t.player.at) }
-  t.events.push({ kind: 'actorDown', actor: a.id })
+  t.events.push({ kind: 'actorDown', actor: a.id, by: 'member' })
   return { ...free, mode: 'dead', timer: 0 }
 }
 
@@ -527,7 +520,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const shown = inView(t, a.at) ? (a.shown ?? 0) + dt : 0
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
       if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank || shown >= FODDER.showSeconds - EPSILON)) {
-        return { ...a, shown, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
+        return { ...a, shown, mode: 'crouch', timer: crouchFor(t, a), facing: yawTo(a.at, t.player.at) }
       }
       if (t.packSafe) return { ...a, shown, timer: unseen }
       if (flank) return { ...walkTo(t, a, t.player.at, speedOf(a.kind)), shown, timer: unseen }
@@ -556,6 +549,17 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     default:
       return a
   }
+}
+
+/**
+ * 05 rule 2: how long it crouches at its leap's distance, so that from now to its leap's landing is the
+ * window, `FODDER.pounce`'s light or dark one by where you stand now.
+ */
+function crouchFor(t: Tick, a: Actor): number {
+  // 05 rule 3: the first window after a man stepped in is longer.
+  const span = (t.input.lit ? FODDER.pounce.litSeconds : FODDER.pounce.darkSeconds) + (t.input.longerWindow === true ? FODDER.pounce.afterManSeconds : 0)
+  const flight = Math.max(0, distance(a.at, t.player.at) - REACH.fodderMetres) / FODDER.leapSpeed
+  return Math.max(0, span - flight)
 }
 
 /** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */
@@ -759,7 +763,7 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
     if (rounds === 0) {
-      t.events.push({ kind: 'actorDown', actor: a.id })
+      t.events.push({ kind: 'actorDown', actor: a.id, by: 'you' })
       return { ...a, rounds, mode: 'dead', timer: 0 }
     }
     const shot = { ...a, rounds }
@@ -790,8 +794,7 @@ function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
   const moved = { ...h, ...walkPoint(t, h.at, target, headlineSpeed(t)) }
   // r89: only walking above ground outside stations counts; R74 (a reading): and only once you have
   // the rifle: the walk to the first rifle is the sneaking, under the truce.
-  // R91: fed by a second death the same way, it does not come for you.
-  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true || t.input.fed?.has('headline') === true ? 0 : t.input.walkedCells)
+  const walkedCells = h.walkedCells + (t.safe || t.input.unarmed === true ? 0 : t.input.walkedCells)
   const due = strikeDistance(t.level, h.strikeIndex)
   let phase = h.phase
   if (phase === 'away' && walkedCells >= due - HEADLINE.callCells - EPSILON) {

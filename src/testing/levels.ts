@@ -62,7 +62,7 @@ export function corridorLevel(): BreachLevel {
       scattered: [{ member: memberId(2), station, act: riskActIndex(0) }],
     },
     rollCall: ['Okafor, with you.', 'Dana, at the east station, covering your inspection.', 'Reyes, injured.', 'Marsh, Abara, Lindqvist: no answer.'],
-    start: { rounds: 0, flares: 0 },
+    start: { rounds: AMMO.startRounds, flares: AMMO.startFlares },
     estimate: { minutes: 10, tourCells: tour.length, packs: 1, relays: 1 },
     coverage: { publicCells: tour.length, touredPublicCells: tour.length, share: 1 },
     ending: { containOffered: true, headlineGate: cell(10, 7) },

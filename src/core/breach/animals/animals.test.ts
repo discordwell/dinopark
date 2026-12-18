@@ -11,7 +11,7 @@ import type { SpeciesId } from '../../../contract/park.ts'
 import type { Collider } from '../../geom/shapes.ts'
 import { lineOfSight } from '../../geom/ray.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { FLARE, HEADLINE, LARGE } from '../../data/animals.ts'
+import { FLARE, FODDER, HEADLINE, LARGE } from '../../data/animals.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { flareId, penId, relayId, tickOf, viewId } from '../../ids.ts'
 import { pending } from '../../../testing/pending.ts'
@@ -170,17 +170,15 @@ const penMiddle = { x: 22 * m, z: 14 * m }
 const at = (x: number, z: number) => ({ ...player, at: { x, z } })
 
 describe('rifle and packs (r81)', () => {
-  it('r81: a pack animal falls to as many rounds as its strength', () => {
+  // 05 rule 2 (round twelve, over r81's strength in rounds): one hit, one raptor.
+  it('05 rule 2: a pack animal falls to one hit, whatever its strength', () => {
     const lvl = withPack({ species: 'velociraptor', strength: 2 })
     const [first] = spawnActors(lvl)
     if (!first) throw new Error('no actors')
-    expect(first.rounds).toBe(2)
+    expect(first.rounds).toBe(FODDER.roundsToDrop)
     const once = stepAnimals(lvl, input({ actors: spawnActors(lvl), shotHit: first.id, shotFrom: player.at }))
-    expect(once.actors[0]).toMatchObject({ rounds: 1 })
-    expect(once.actors[0]?.mode).not.toBe('dead')
-    const twice = stepAnimals(lvl, input({ actors: once.actors, shotHit: first.id, shotFrom: player.at }))
-    expect(twice.actors[0]).toMatchObject({ rounds: 0, mode: 'dead' })
-    expect(twice.events).toContainEqual({ kind: 'actorDown', actor: first.id })
+    expect(once.actors[0]).toMatchObject({ rounds: 0, mode: 'dead' })
+    expect(once.events).toContainEqual({ kind: 'actorDown', actor: first.id, by: 'you' })
   })
 
   it('r81: rifle fire does not stop a large animal', () => {
@@ -193,7 +191,7 @@ describe('rifle and packs (r81)', () => {
     expect(r.actors[0]?.rounds).toBe(-1)
   })
 
-  it('r81, section 5: a round during the crouch cancels the leap', () => {
+  it('r81, section 5, 05 rule 2: a round during the crouch drops it, and its leap never comes', () => {
     const lvl = withPack({ species: 'velociraptor', strength: 2 })
     const r = run(lvl, { actors: spawnActors(lvl), player: at(corridorPoint(11, 10).x, corridorPoint(11, 10).z) }, 10 * TICK_HZ)
     const crouchTick = r.results.findIndex((x) => x.actors.some((a) => a.mode === 'crouch'))
@@ -202,7 +200,7 @@ describe('rifle and packs (r81)', () => {
     const crouched = r.results[crouchTick]?.actors.find((a) => a.mode === 'crouch')
     if (!before || !crouched) throw new Error('no crouch')
     const shot = stepAnimals(lvl, input({ actors: r.results[crouchTick]?.actors, shotHit: crouched.id, shotFrom: player.at, player: at(corridorPoint(11, 10).x, corridorPoint(11, 10).z) }))
-    expect(shot.actors.find((a) => a.id === crouched.id)).toMatchObject({ mode: 'stalk', rounds: 1 })
+    expect(shot.actors.find((a) => a.id === crouched.id)).toMatchObject({ mode: 'dead', rounds: 0 })
   })
 })
 
@@ -210,6 +208,18 @@ describe('fodder notices (table 3.7)', () => {
   const pack = corridorPoint(12, 10)
   const alerts = (lvl: BreachLevel, p: PlayerState, shot: boolean) =>
     stepAnimals(lvl, input({ actors: spawnActors(lvl), player: p, shotFrom: shot ? p.at : null })).events.some((e) => e.kind === 'packAlerted')
+
+  // Found by sound (2026-12-18 20:12Z, careful seed 1, first-timer): a raptor feeding and hostile 4 m off,
+  // busy over a member or in its standoff's cooldown, sent packAlerted every tick, a wall of chitter.
+  it('one that cannot come (busy over a member, or giving up a standoff) alerts nobody', () => {
+    const near = at(pack.x - 1.5 * m, pack.z)
+    const [first, ...rest] = spawnActors(level)
+    if (first === undefined) throw new Error('fixture changed')
+    const only = (a: Actor) => stepAnimals(level, input({ actors: [a, ...rest.map((x) => ({ ...x, mode: 'dead' as const }))], player: near })).events.filter((e) => e.kind === 'packAlerted')
+    expect(only(first)).toHaveLength(1)
+    expect(only({ ...first, busy: { seconds: 1, dies: true } })).toEqual([])
+    expect(only({ ...first, standoff: -5 })).toEqual([])
+  })
 
   it('table 3.7: 2 cells in sight walking, 1 crouched, 3 after a shot', () => {
     const at15 = at(pack.x - 1.5 * m, pack.z)

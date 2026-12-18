@@ -23,6 +23,7 @@ import type { GameState } from '../src/contract/game.ts'
 import { newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { encodeSave } from '../src/core/save.ts'
+import { atTheDoorAgain } from '../src/core/breach/hits.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
@@ -234,21 +235,23 @@ await driveBuild(3600, async (page, url) => {
   await page.getByRole('button', { name: 'Continue' }).click()
   await ready(page)
   const sign = () => page.evaluate(() => ({ text: document.querySelector<HTMLElement>('.lock')?.innerText ?? '', shown: document.querySelector<HTMLElement>('.lock')?.hidden === false }))
-  check(jsonDiff(breach, await game(page)) === null, `the continued breach is the state before the reload (${jsonDiff(breach, await game(page)) ?? 'no difference'})`)
+  // Gameplay twelve (05 step 4, R131): a night reloaded in the browser begins again at the door, keeping what was pulled.
+  const atDoor = breach.act === 'breach' ? { ...breach, breach: atTheDoorAgain(breach.breach, breach.level) } : breach
+  check(jsonDiff(atDoor, await game(page)) === null, `the continued breach is the night before the reload, begun again at the door (${jsonDiff(atDoor, await game(page)) ?? 'no difference'})`)
   check(await page.evaluate(() => document.pointerLockElement === null), 'the pointer is free')
   const paused = await sign()
   check(paused.shown && paused.text.startsWith('Paused. Click the view to go on.'), `the sign says so: ${JSON.stringify(paused.text)}`)
   await frames(page, 5)
-  check(jsonDiff(breach, await game(page)) === null, 'five frames later not one tick has run')
+  check(jsonDiff(atDoor, await game(page)) === null, 'five frames later not one tick has run')
   await page.locator('.lock .speed input').click()
   await frames(page, 2)
   const stored = await page.evaluate(() => window.localStorage.getItem('dinopark.lookSpeed'))
   check(stored !== null && Number(stored) !== 1, `the look speed slider set and stored a speed (${stored})`)
-  check(jsonDiff(breach, await game(page)) === null && (await sign()).text.startsWith('Paused'), 'and the night is still paused')
+  check(jsonDiff(atDoor, await game(page)) === null && (await sign()).text.startsWith('Paused'), 'and the night is still paused')
   await page.mouse.click(200, 200)
   await frames(page, 3)
   const resumed = await game(page)
-  check(resumed.act === 'breach' && breach.act === 'breach' && resumed.breach.tick > breach.breach.tick, 'a click on the view starts the night')
+  check(resumed.act === 'breach' && atDoor.act === 'breach' && resumed.breach.tick > atDoor.breach.tick, 'a click on the view starts the night')
 
   log('3b. The morning after, reload, Continue')
   await page.goto(url('index.html?headless=1'))

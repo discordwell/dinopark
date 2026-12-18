@@ -10,6 +10,7 @@ import { describe, expect, test } from 'vitest'
 import type { BreachLevel } from '../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../contract/park.ts'
 import { AMMO } from '../core/data/breach.ts'
+import { FODDER } from '../core/data/animals.ts'
 import { BAND, STRONGPOINT } from '../core/data/level.ts'
 import { cellCentreWorld, seedOf } from '../core/ids.ts'
 import { runToBreach } from '../core/scripted/run.ts'
@@ -66,7 +67,7 @@ function checkFirstRifle(n: Night): void {
   // R121 (2026-12-18): the first rifle's rack holds the first load; a dark station none; the racks hold
   // the band's count against what the night sends (round nine: a rack may hold more than the rifle).
   for (const st of level.stations) if (st.dark) expect(st.rounds, n.name).toBe(0)
-  const hunters = level.packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * p.strength, 0)
+  const hunters = level.packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * FODDER.roundsToDrop, 0)
   const racks = level.stations.reduce((sum, st) => sum + st.rounds, 0)
   expect(racks, n.name).toBeGreaterThanOrEqual(Math.round(hunters * BAND.ammo.perRoundNeeded) - level.stations.length)
   expect(level.stations.find((st) => st.cell === level.firstRifle)?.rounds ?? 0, n.name).toBeGreaterThanOrEqual(BAND.ammo.firstLoadMin)

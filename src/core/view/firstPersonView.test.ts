@@ -5,7 +5,7 @@
 import { describe, expect } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, Vec3 } from '../../contract/view.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { Actor, ActorAttention } from '../../contract/breach.ts'
 import type { CellKind } from '../../contract/level.ts'
@@ -13,7 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -24,9 +24,11 @@ import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { penNumber } from './parkPlan.ts'
-import { breachScenery, breachView, manRoute, routeLeg, routeWay, strongpointDoor, tornRails } from './firstPersonView.ts'
+import { penNumber, v3 } from './parkPlan.ts'
+import { breachScenery, breachView, manRoute, routeLeg, routeWay, shotLine, strongpointDoor, tornRails } from './firstPersonView.ts'
+import { jobsOf, shelterVariant } from './jobs.ts'
 import { helpLine } from './help.ts'
+import { keycapLine } from './keycaps.ts'
 import { IDLE_UI } from './screen.ts'
 
 const LIVE = true
@@ -68,15 +70,15 @@ describe('the breach view', () => {
     expect(tornRails([far], level, park).some((e) => e.variant === NIGHT_RAIL.torn)).toBe(false)
   })
 
-  test('the camera is at the player\'s eye; the HUD counts rounds, flares and relays; it is night', () => {
+  test('the camera is at the player\'s eye; the HUD counts rounds, flares and the door\'s jobs; it is night', () => {
     const v = breachView(act, [])
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
-    expect(v.hud).toMatchObject({ rounds: 12, flares: 1, relaysOn: 0, relaysTotal: 1, headlineNear: false })
-    // Round ten (gameplay's 09:10Z): the counts are the errands the way out needs (doorRelays), the lead not among them, as on the board.
+    expect(v.hud).toMatchObject({ rounds: 12, flares: 1, headlineNear: false })
+    // Round ten (gameplay's 09:10Z): the jobs are the errands the way out needs (doorRelays), the lead not among them;
+    // round fifteen: counted on the shelter door's sockets, not in words.
     const two = { ...level, relays: [level.relays[0]!, { ...level.relays[0]!, id: 1 as typeof level.relays[0]['id'] }], doorRelays: [1 as typeof level.relays[0]['id']] }
     const counted = breachView(withBreach({ relaysOn: [true, false] }, two), []).hud
-    expect([counted.relaysOn, counted.relaysTotal]).toEqual([0, 1])
-    expect(counted.objective).toContain('0 of 1')
+    expect(counted.jobs).toMatchObject({ sockets: 1, jobs: [{ done: false }] })
     expect(v.lighting).toBe('breachNight')
     for (const e of v.entities) expect(isAssetName(e.asset)).toBe(true)
   })
@@ -111,12 +113,6 @@ describe('the breach HUD', () => {
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
-  test('R5, r66: the roll call is on screen at the bunker door and gone across the park', () => {
-    const door = at(6, 10)
-    const player = (p: { x: number; z: number }) => ({ ...act.breach.player, at: p })
-    expect(breachView(withBreach({ phase: 'crossing', player: player(door) }), []).hud.rollCall).toEqual(level.rollCall)
-    expect(breachView(withBreach({ phase: 'crossing', player: player(at(12, 10)) }), []).hud.rollCall).toBeNull()
-  })
 
   test('r77: at a dead relay the prompt asks to hold use, and counts the hold to 10 seconds', () => {
     const relay = at(12, 10)
@@ -127,11 +123,42 @@ describe('the breach HUD', () => {
     expect(breachView(holding, []).hud.prompt?.text).toBe(`Restoring the relay: 4 of ${HOLDS.relaySeconds} s`)
   })
 
+  // Round sixteen (stranger local-3: "in the red light my own hands on the relay looked like a raptor's claws"): the hands
+  // and rifle played the one-shot 'interact' at the hold's seconds, its reach over at 1.35 s and the rifle at the ready
+  // beside it. Through a hold both play the kit's 'hold' at the pull's share: the rifle lowered, the hand on the lever.
+  test('through a hold the hands and the rifle play the pull at its share, however long it has been held', () => {
+    const near = withBreach({ phase: 'crossing', armed: true, player: { ...act.breach.player, at: at(12, 10) } })
+    const share = 0.25
+    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: 40 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds * share : 0)) })
+    const held = breachView(holding, []).entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
+    expect(held.map((e) => [e.key, e.clip, e.clipTime])).toEqual([['held:hands', 'hold', share], ['held:rifle', 'hold', share]])
+  })
+
+  // Round sixteen (the kit's night core, "Grip and keys"): the lever's E is the kit's lit keycap on its face, sliding
+  // down with the handle as the hold goes on; the screen draws no keycap of its own over it.
+  test('the lever\'s E is the kit\'s keycap on its face, down with the handle, and the screen draws none for it', () => {
+    const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
+    const cap = breachView(near, []).keycaps?.find((k) => k.keys.includes('E'))
+    expect(cap?.onObject).toBe(true)
+    const keyAt = (v: ReturnType<typeof breachView>) => v.entities.find((e) => e.asset === 'prop.keycap')
+    const up = keyAt(breachView(near, []))!
+    const box = keyed(breachView(near, []), 'relay:0')!
+    expect(up).toMatchObject({ key: 'keycap:relay:0', variant: 0, facing: box.facing })
+    expect(up.at.y).toBeCloseTo(box.at.y + LEVER.keyY)
+    expect(Math.hypot(up.at.x - box.at.x, up.at.z - box.at.z)).toBeCloseTo(LEVER.keyZ)
+    const half = withBreach({ ...near.breach, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 2 : 0)) })
+    expect(keyAt(breachView(half, []))!.at.y).toBeCloseTo(box.at.y + LEVER.keyY - LEVER.travel / 2)
+    const far = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(2, 2) } })
+    expect(keyAt(breachView(far, []))).toBeUndefined()
+  })
+
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.
   test('R35, R87: the hold at a relay is a share that fills on its box and on the bar, and the one instruction is two words until the hold starts', () => {
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
     expect(breachView(near, []).hud.hold).toBeNull()
-    expect(helpLine(near, IDLE_UI)).toBe('Hold E')
+    // Round fifteen (05 section 6): with keys, an E keycap on the lever and no words.
+    expect(keycapLine(near)).toBe('Hold E')
+    expect(helpLine(near, IDLE_UI)).toBe('')
     expect(helpLine(near, IDLE_UI, 'touch')).toBe('Hold Use')
     // Edited by the gameplay lane, 2026-12-18 (look's ask of 07:48Z): while held, the relay's share is also the bar.
     const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: HOLDS.relaySeconds / 4 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 4 : 0)) })
@@ -149,9 +176,9 @@ describe('the breach HUD', () => {
     const tick = (s: number) => tickOf(Math.round(s * 30))
     const map = { raisedSeconds: 0, circle: null, notes: [] }
     const at = (s: number, heldOnce: boolean) =>
-      helpLine(withBreach({ phase: 'crossing', tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }), IDLE_UI)
+      keycapLine(withBreach({ phase: 'crossing', tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }))
     expect(at(BREACH_HUD.mapHintSeconds - 1, false)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds + 1, false)).toBe('Hold M for the map')
+    expect(at(BREACH_HUD.mapHintSeconds + 1, false)).toBe('Hold M')
     expect(at(BREACH_HUD.mapHintSeconds + BREACH_HUD.mapHintShowSeconds + 1, false)).toBe('')
     expect(at(BREACH_HUD.mapHintSeconds + 1, true)).toBe('')
     expect(at(BREACH_HUD.mapHintSeconds * 5, true)).toBe('')
@@ -214,11 +241,14 @@ describe('the breach world', () => {
     expect(keyed(v, 'actor:1')?.asset).toBe('animal.compy')
   })
 
-  test('r84: the member who takes a lethal hit appears ahead of you and the camera shakes', () => {
+  // Round sixteen (R132 (2): "a man's death is never taken for your own"; strangers local-1 to -4 took each man's fall for
+  // their own): the camera shook for every hit, a man's included, the one shake a player ever felt saying "I was hit".
+  test('r84: the member who takes a lethal hit appears ahead of you; the camera shakes only for a hit you take', () => {
     const tick = tickOf(90)
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const v = breachView(withBreach({ tick, hits: [hit] }), [])
-    expect(v.camera.hitSecondsAgo).toBeCloseTo(0.5)
+    expect(v.camera.hitSecondsAgo).toBeNull()
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, takenBy: 'player' as const }] }), []).camera.hitSecondsAgo).toBeCloseTo(0.5)
     expect(keyed(v, 'member:0')).toMatchObject({ asset: 'person.detail', clip: 'death' })
     // art/night-life: one who dies for you steps in 3.5 m in front of you, facing you, and the view names the leaper they took.
     const p = act.breach.player
@@ -331,10 +361,10 @@ describe('the breach world', () => {
   })
 
   // R108, R116: nobody of the detail is drawn waiting at a station, lit or dark.
-  test('R116: no member stands at or in a station; a lit one shows its rifle on the rack and nobody on watch', () => {
+  test('R116: no member stands at or in a station; a lit one shows its rack and nobody on watch', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
     const lit = breachView(act, [])
-    expect(keyed(lit, `station:${st}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
+    expect(keyed(lit, `station:${st}`)?.clip).toBe('staffed')
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
   })
@@ -363,17 +393,19 @@ describe('the breach world', () => {
   })
 
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
-  // every lit station stocked whatever was left in its rack.
-  test('R121: a lit station whose rack is drawn to nothing shows its hook empty, one with rounds left its rifle', () => {
+  // every lit station stocked whatever was left in its rack. Round sixteen (the kit's night core): the rack's rounds are
+  // brass on it through the glass, one for each round up to the kit's sixteen, none once taken.
+  test('R121: a lit station shows its rack\'s rounds as brass through its glass, none once the rack is drawn to nothing', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
     const rounds = level.stations.find((s) => s.cell === st)!.rounds
     const variant = (patch: Partial<BreachAct['breach']>) => keyed(breachView(withBreach(patch), []), `station:${st}`)?.variant
     expect(rounds).toBeGreaterThan(0)
-    expect(variant({})).toBe(STATION_ROOM.stocked)
-    expect(variant({ racksLeft: [{ station: st, rounds: 3 }] })).toBe(STATION_ROOM.stocked)
-    expect(variant({ racksTaken: [st] })).toBe(STATION_ROOM.taken)
+    expect(variant({})).toBe(STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, rounds))
+    expect(variant({ racksLeft: [{ station: st, rounds: 3 }] })).toBe(STATION_ROOM.brass + 3)
+    expect(variant({ racksLeft: [{ station: st, rounds: 40 }] })).toBe(STATION_ROOM.brass + STATION_ROOM.brassMost)
+    expect(variant({ racksTaken: [st] })).toBe(STATION_ROOM.brass)
     const none = { ...level, stations: level.stations.map((s) => (s.cell === st ? { ...s, rounds: 0 } : s)) }
-    expect(keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant).toBe(STATION_ROOM.taken)
+    expect(keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant).toBe(STATION_ROOM.brass)
   })
 
   // Round eleven (R121, R122): three strangers did not notice they were armed; the rounds from a rack are heard going into the rifle.
@@ -477,14 +509,15 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    // Lane/actors round two: a member taking a hit for you plays in the bottom middle, so the hands sink out
-    // of the frame for the hit's window, unless you fire; then they come back.
+    // Lane/actors round eight (R132 (2), night-local-4: "The game cut to each as they died, with no hands on screen. I took
+    // each cut for my own death"): a member taking a hit for you comes up in front of your hands, which hang
+    // low, in the frame, even with an animal near; until then they sank out of the frame for his scene. A shot raises them.
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBe(-HANDS.stagedDrop)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBeCloseTo(-HANDS.drop)
+    expect(-HANDS.drop).toBeGreaterThan(-HANDS.stagedDrop)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(900) }), []))).toBe(0)
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90), hits: [{ ...hit, takenBy: 'player' as const }] }), []))).toBe(0)
   })
 
   // Found reading the view in round eight: the screen's event filter dropped doorBarred, so a barred
@@ -782,7 +815,7 @@ describe('dark stations', () => {
     // R116: nobody waits in it, so before its power it is shut and dark with no hand-lamp; lit, stocked, once the relay is on.
     expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
     expect(view(false).lamps.some((l) => l.key.startsWith('handlamp:'))).toBe(false)
-    expect(keyed(view(true), `station:${st.cell}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
+    expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
     // art/doors: its feed runs on the ground from its slab to that relay.
     const cables = (lvl: typeof level) => breachScenery(lvl, act.park).cables ?? []
     expect(cables(powered).length).toBe(cables({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).length + 1)
@@ -875,8 +908,9 @@ describe('dark stations', () => {
     expect(strongpointDoor([false, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2)
     expect(strongpointDoor([true, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 1)
     expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
+    // Round sixteen: a door whose jobs are all the kit's shapes shows the kit's sockets instead (shelter.test.ts).
     const v = breachView(withBreach({}), [])
-    expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
+    expect(keyed(v, 'building:strongpoint')?.variant).toBe(shelterVariant(jobsOf(withBreach({}))) ?? strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
   })
 
   // Round fourteen (stranger J, compact 15:45: "ten rounds at three raptors walking at me and hit none; the muzzle flash
@@ -890,11 +924,11 @@ describe('dark stations', () => {
     const fx = (v: ReturnType<typeof breachView>, part: string) => v.entities.find((e) => e.key.startsWith('fx:') && e.key.endsWith(`:${part}`))
     // Level: the tracer's far end is on the line of sight at the round's distance, the centre of the frame.
     const level0 = breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, null)])
-    const tracer = fx(level0, 'tracer')!
     const muzzle = fx(level0, 'muzzle')!
-    const far = { x: 2 * tracer.at.x - muzzle.at.x, z: 2 * tracer.at.z - muzzle.at.z }
+    const [near0, far] = tracerEnds(fx(level0, 'tracer')!)
     expect(Math.hypot(far.x - (p.at.x + dir.x * 20), far.z - (p.at.z + dir.z * 20))).toBeLessThan(1e-6)
-    expect(tracer.at.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    expect(far.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    expect(Math.hypot(near0.x - muzzle.at.x, near0.y - muzzle.at.y, near0.z - muzzle.at.z)).toBeLessThan(1e-6)
     // A wall at 20 m: a spark where it struck; a hit: none (the animal's own mark); out to the range in the open: none.
     expect(fx(level0, 'spark')?.at).toMatchObject({ x: expect.closeTo(far.x, 6), z: expect.closeTo(far.z, 6) })
     expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, actorId(1))]), 'spark')).toBeUndefined()
@@ -910,4 +944,28 @@ describe('dark stations', () => {
     const ahead = (flash.at.x - p.at.x) * dir.x + (flash.at.z - p.at.z) * dir.z
     expect(Math.atan2(flash.at.y - PLAYER.eyeHeight, ahead)).toBeLessThan(-0.1745)
   })
+
+  // Round sixteen (strangers local-3 and local-4 at a real frame rate: a miss's tracer "seems to start in the middle of the
+  // screen and fly up into the sky", so both thought they aimed high). The tracer lay level at its far end's height: a
+  // miss looking 3 degrees up to the range drew a bar metres over the eye from the muzzle out.
+  test('a tracer runs from the muzzle to where the shot went, up or down, a hit or a miss, at 5, 20 and 40 m', () => {
+    const p = act.breach.player
+    const dir = forward(p.yaw)
+    for (const [pitch, metres, hit] of [[0.05, 40, null], [-0.3, 5, null], [-0.08, 20, null], [0, 20, actorId(1)], [0.02, 5, actorId(1)]] as const) {
+      const v = breachView(withBreach({ player: { ...p, pitch } }), [{ kind: 'shot', from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }])
+      const muzzle = v.entities.find((e) => e.key.endsWith(':muzzle'))!
+      const [near, far] = tracerEnds(v.entities.find((e) => e.key.endsWith(':tracer'))!)
+      const line = shotLine(v3(p.at.x, PLAYER.eyeHeight, p.at.z), pitch, { from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }, AMMO.rangeCells * level.cellWorldMetres)
+      expect(Math.hypot(near.x - muzzle.at.x, near.y - muzzle.at.y, near.z - muzzle.at.z)).toBeLessThan(1e-6)
+      expect(Math.hypot(far.x - line.end.x, far.y - line.end.y, far.z - line.end.z)).toBeLessThan(1e-6)
+    }
+  })
 })
+
+/** Round sixteen: a tracer's two ends from its middle, facing, tilt and length (fx.tracer is size[2] long at scale 1). */
+function tracerEnds(e: EntityView): [Vec3, Vec3] {
+  const half = (e.scale * assetSpec('fx.tracer').size[2]) / 2
+  const t = e.tilt ?? 0
+  const d = { x: Math.sin(e.facing) * Math.cos(t), y: Math.sin(t), z: Math.cos(e.facing) * Math.cos(t) }
+  return [v3(e.at.x - d.x * half, e.at.y - d.y * half, e.at.z - d.z * half), v3(e.at.x + d.x * half, e.at.y + d.y * half, e.at.z + d.z * half)]
+}

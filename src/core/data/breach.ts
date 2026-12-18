@@ -12,18 +12,30 @@ export const DETAIL_BREACH = {
   boltHoleSaves: 1,
   /** R52: the claw always takes the member in the room, so the cull is never fewer than one. */
   cullAtLeast: 1,
-  /** r64: the first this many risky acts scatter a member. */
+  /** r64, 05 rule 3: the first this many risky acts cut a member off; he waits at a station the player built. */
   scatteredActs: 2,
-  /** r84 */
+  /** r84; held decision 6 off (HELD_05.everyHitKillsTheMan): a member who takes a hit dies this often. */
   dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
-/** r67, r83, R17, R53 */
+/** r67, r83, R17; 05 rules 1 and 2 */
 export const AMMO = {
   /** R53: the breach starts with no weapon and no flare; the first station gives the rifle (r67 said 12 rounds and a flare). */
   startRounds: 0,
   startFlares: 0,
+  /** What the rifle holds as published; a rack gives what it has room for. */
   stationRounds: 24,
+  /**
+   * 05 rule 1 (over R53 and R122), held decision 8 (HELD_05.rifleAtDoor): the dead man's rifle lies by the
+   * map with `rounds`, part loaded, and holds `holds`; taking the map takes it. No flare comes with it.
+   */
+  doorRifle: { rounds: 6, holds: 12 },
+  /**
+   * 05 rule 2: "a first shot at a raptor that has not seen you never misses": a shot fired within this many
+   * degrees of a one-hit animal that has not yet seen you (its sight clock at nothing, ignoring you), in
+   * the rifle's range with nothing between, drops it. [guess] About a raptor's width at 24 m.
+   */
+  sureDegrees: 2,
   /** R17: each station holds one flare, which you take the first time you come in without one. */
   stationFlares: 1,
   /** R17: you carry one flare at most. */
@@ -89,9 +101,11 @@ export const COMPANION = {
   stepInMetres: 3.5,
   /**
    * R123 (2026-12-18, the owner: "a life is spent in front of you, one at a time"): the member steps in
-   * and the moment holds `sceneSeconds` (about two: who he was and what took him); for `busySeconds`
-   * after it nothing else lands on you and the animal that struck is busy with him, `busyMetres` beyond
-   * where he falls (on his far side from you), time to shoot it or run. No second life inside that time.
+   * and the moment holds `sceneSeconds` (about two: who he was and what took him); the raptor that struck
+   * stands over him `busyMetres` beyond where he falls (on his far side from you). Held decision 6 off: for
+   * `busySeconds` after the scene nothing else lands on you and the animal is busy with him, time to shoot
+   * it or run. On (05 rule 3): it dies with him as the scene ends, and the four busy seconds become the
+   * next raptor's second, FODDER.pounce.afterManSeconds.
    */
   sceneSeconds: 2,
   busySeconds: 4,
@@ -151,6 +165,12 @@ export const PLAYER = {
   crouch: 1.5,
   /** [contract J] */
   radius: 0.35,
+  /**
+   * The feel lane, round one (strangers local-3 and local-4: "snagging on a lamp post, a palm trunk, a pillar and rope
+   * posts"): a round thing that stops you no wider than this radius (a platform's leg, a forest trunk) is a post: a step
+   * into it is turned along its edge at its full length, so a runner slides round it.
+   */
+  postMetres: 0.6,
   eyeHeight: 1.65,
   useRangeMetres: 3,
   /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
@@ -186,18 +206,16 @@ export const DOOR = {
    * seed 1, held two relays inside the door's 4 cells with nothing alive in sight for 150 s.
    */
   feedingClearCells: 2,
+  /**
+   * 05 rule 1, section 10 (2) (in place of R30's empty ground): the door's pair. `count` raptors feed
+   * just past the door: `alongMetres` down the night's walk from the door (the first of these that has
+   * room), `asideMetres` to its side, so that a player walking upright past them in the dark is seen
+   * (HUNTER_SIGHT.darkMetres 18) and one crouching is not (9): passing them is the sneaking part.
+   * [guess] 36 m: about ten seconds' walk, where 05 section 6's first-timer is seen.
+   */
+  pair: { count: 2, alongMetres: [36, 30, 42, 48, 60], asideMetres: 12 },
 } as const
 
-/** R22: a reload at a station sends every animal within this many cells of it back where the level put it. */
-export const RELOAD = {
-  homeCells: 4,
-} as const
-
-/**
- * R91 (2026-12-17, the coordinator's ruling for the owner): no death twice the same way. A second
- * death of the player to the same animal (a pack as one) within `sameSpotMetres` of where the first
- * left them leaves that animal fed and uninterested in the player for `fedSeconds` of the night.
- */
 /**
  * R89 (2026-12-17, the owner's ruling): "within any minute of walking on the plan's route a player
  * sees or hears something alive". The scripted runs measure it: once a second outside stations, a
@@ -206,24 +224,6 @@ export const RELOAD = {
 export const ROUTE_LIFE = {
   seeMetres: 40,
   emptySeconds: 60,
-} as const
-
-/**
- * R129 (2026-12-18), "going down costs a man, and the last man costs the night" (the owner's words in it:
- * "Then you fucking die"; "you don't see the security team unless they're taking a hit for you"). A
- * member with you takes every lethal hit (r84), so the player goes down only with nobody left with them
- * (or two leaps in one tick, R23): then a member waiting at the save, or still with you, is lost for good
- * (R129 (1)); with nobody left at all, the `losesNightAt`-th death since the last of the detail fell loses
- * the night (R129 (2)). R129 (3): 1, unless the scripted first-timer then loses more than one night in
- * five on the three reference parks and twenty seeds; then 2 (a man, the last one, every second death).
- */
-export const DEATH_COST = {
-  losesNightAt: 2,
-} as const
-
-export const SECOND_DEATH = {
-  fedSeconds: 180,
-  sameSpotMetres: 24,
 } as const
 
 /** r77, r93, R19 */

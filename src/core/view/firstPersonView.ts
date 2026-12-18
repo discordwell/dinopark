@@ -15,13 +15,14 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { jobShapeOf, jobsOf } from './jobs.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
+import { calledRefugeOf, jobShapeOf, jobsOf, packsInEarshot, shelterVariant } from './jobs.ts'
+import { keycapsOf } from './keycaps.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -707,24 +708,6 @@ function detailRows(act: BreachAct): HudView['detail'] {
   }))
 }
 
-function objectiveOf(act: BreachAct, relaysOn: number, total: number): string {
-  const { breach: b, level } = act
-  switch (b.phase) {
-    case 'bunker':
-      return 'Get to the bunker door.'
-    case 'crossing':
-      return relaysOn < total
-        ? `Restore the relays (${relaysOn} of ${total} on), then reach the strongpoint.`
-        : 'Every relay is on: the strongpoint door is open. Get there.'
-    case 'atStrongpoint':
-      return level.ending.containOffered ? 'Choose: contain the park or escape by helicopter.' : 'Escape by helicopter.'
-    case 'contain':
-      return `Contain it: back to the ${SPECIES[level.headline.species].name} pen, throw a flare in, hold the gate.`
-    case 'ended':
-      return 'It is over.'
-  }
-}
-
 /** How long the hold in hand takes in all: its relay's hold, or the headline gate's. */
 function holdLength({ breach: b, level }: BreachAct): number {
   const target = b.holding?.target
@@ -852,6 +835,7 @@ function mapOf(act: BreachAct): MapView | null {
     return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: penLabel(pen.id), gate: { x: cellX(gate) + 0.5, y: cellY(gate) + 0.5 }, loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
+  const refuge = calledRefugeOf(act)
   return {
     ground: mapGround(level, park),
     pens,
@@ -864,6 +848,7 @@ function mapOf(act: BreachAct): MapView | null {
     wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
     leads: leadsOf(act),
+    ...(refuge === null ? {} : { refuge: at(refuge) }),
   }
 }
 
@@ -1147,23 +1132,29 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
+  }, hornCalls: (at) => Math.min(LEVER.lenses, packsInEarshot(b, at)), ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
 }
 
-/** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
-function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, drop = 0): EntityView[] {
+/**
+ * The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. Round sixteen
+ * (stranger local-3: "in the red light my own hands on the relay looked like a raptor's claws, and I put four rounds into
+ * the box"): through a hold both play the kit's 'hold' at the pull's share, the rifle lowered to the hip in the right
+ * hand and the left closed on the handle and down with it. They played the one-shot 'interact' at the hold's seconds,
+ * whose reach was over at 1.35 s, so for the rest of a hold an open left hand pawed the air beside a rifle at the ready.
+ */
+function heldEntities(walked: number, sprinting: boolean, holding: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, drop = 0): EntityView[] {
   const at = v3(0, 0 - drop, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
   const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
   const throwing = flare.thrownAgo !== null ? { clip: 'throw' as ClipName, clipTime: flare.thrownAgo } : null
-  const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (throwing ?? fire ?? gait)
-  const out = [entity('held:hands', 'fp.hands', at, hands)]
-  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, fire ?? gait))
+  const pull = holding !== null ? { clip: 'hold' as ClipName, clipTime: holding } : null
+  const out = [entity('held:hands', 'fp.hands', at, pull ?? throwing ?? fire ?? gait)]
+  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, pull ?? fire ?? gait))
   // The flare rides in the left hand while one is carried, and leaves it in the throw.
   if (throwing) out.push(entity('held:flare', 'fp.flare', at, throwing))
-  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
+  else if (flare.carried && holding === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
   return out
 }
 
@@ -1185,6 +1176,21 @@ export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; 
   const end = { x: eye.x + (dx / along) * reach, y: Math.max(SHOT_READ.groundMetres, eye.y + slope * reach), z: eye.z + (dz / along) * reach }
   const wall = along < range - 1e-6
   return { end, struck: shot.hit === null && (ground < along || wall) }
+}
+
+/**
+ * Round sixteen (strangers local-3 and local-4 at 35 to 60 frames a second: a miss's tracer "seems to start in the
+ * middle of the screen and fly up into the sky", so both thought they aimed high): the tracer is the straight line
+ * from the muzzle to where the shot went (shotLine), tilted up or down along it. It was laid level at the end's
+ * height, so a shot looking a little up drew a bar metres above the eye from your feet out, and a level one lay
+ * along the horizon through the dot. Null when the two points meet.
+ */
+export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number; tilt: number; metres: number } | null {
+  const [dx, dy, dz] = [end.x - muzzle.x, end.y - muzzle.y, end.z - muzzle.z]
+  const level = Math.hypot(dx, dz)
+  const metres = Math.hypot(level, dy)
+  if (metres === 0) return null
+  return { at: v3((muzzle.x + end.x) / 2, (muzzle.y + end.y) / 2, (muzzle.z + end.z) / 2), facing: facingToward({ x: dx, z: dz }), tilt: Math.atan2(dy, level), metres }
 }
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
@@ -1213,14 +1219,24 @@ export function strongpointDoor(on: readonly boolean[]): number {
 }
 
 /**
- * R79, art/left: how a station's shell reads. Lit: its room with the rifle on the rack and no one on
- * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting), or, once its rack is
- * drawn to nothing, the rack's hook empty (STATION_ROOM.taken; R121, round eleven: "a rack once taken is
- * empty for the rest of the night and looks it", from the door). Otherwise shut and dark (round fourteen: no lamp,
- * its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
+ * Round sixteen (the kit's night core, "Grip and keys"): the lever's E, the kit's lit keycap (variant 0, E) on the
+ * handle's face, `LEVER.keyY` up and `LEVER.keyZ` out in the case's frame turned by its facing, sliding down with the
+ * hold's `share` as the handle does.
  */
-function stationLook(lit: boolean, empty: boolean, atDoor: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
+function leverKey(box: Vec3, facing: number, share: number, relay: RelayId): EntityView {
+  const out = LEVER.keyZ
+  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + Math.sin(facing) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + Math.cos(facing) * out), { facing, variant: 0 })
+}
+
+/**
+ * R79, art/left: how a station's shell reads. Lit: its room, no one on watch (R108, R116: nobody of the detail is drawn
+ * waiting), and (round sixteen, the kit's night core, "Window") its rack's rounds as brass inside the window,
+ * `STATION_ROOM.brass` + n for n up to `STATION_ROOM.brassMost`, the lower eight first; a rack drawn to nothing shows
+ * none (R121: "a rack once taken is empty for the rest of the night and looks it"). Otherwise shut and dark (round
+ * fourteen: no lamp, its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
+ */
+function stationLook(lit: boolean, rounds: number, atDoor: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
@@ -1294,13 +1310,24 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
 
   const rigs = relayRigs(level, park)
+  const errands = doorRelaysOf(level)
+  // Round sixteen: the relay whose E the keycaps show stands on its lever's face (keycapsOf: onObject).
+  const keyOn = (() => {
+    const cap = keycapsOf(act).find((k) => k.onObject && k.at !== null)
+    return cap?.at ? level.relays.find((r) => r.box.x === cap.at!.x && r.box.z === cap.at!.z)?.id : undefined
+  })()
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
     const at = on(r.box)
     const facing = rigs[i]?.facing ?? 0
     // R114: the beacon carries the relay's board number as its variant (0: the lead, on no board).
     const variant = boardNumberOf(level, r.id) ?? 0
-    entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing }))
+    // Round sixteen (the kit's night core, docs/art/looks/brochure.md "Lever"): the box is the lever, its red lenses lit
+    // from the left one for each pack in a job's earshot (packsInEarshot), the horn's call read before you pull; the
+    // lead and every pulled lever show none.
+    const packs = lit || !errands.includes(r.id) || !hornsWhenOn(r) ? 0 : Math.min(LEVER.lenses, packsInEarshot(b, r.box))
+    entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
+    if (keyOn === r.id) entities.push(leverKey(at, facing, Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), r.id))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
@@ -1330,7 +1357,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
-    variant: strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
+    // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
+    variant: shelterVariant(jobsOf(act)) ?? strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
     facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
@@ -1357,16 +1385,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
       entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
       const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres)
-      const dx = line.end.x - at.x
-      const dz = line.end.z - at.z
-      const along = Math.hypot(dx, dz)
-      if (along > 0) {
-        entities.push(entity(`${key}:tracer`, 'fx.tracer', v3((at.x + line.end.x) / 2, line.end.y, (at.z + line.end.z) / 2), {
-          facing: facingToward({ x: dx, z: dz }),
-          clip: 'fire',
-          scale: along / assetSpec('fx.tracer').size[2],
-        }))
-      }
+      const tracer = tracerFrom(at, line.end)
+      if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
       if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit') {
@@ -1399,10 +1419,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
     const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
-    // Lane/actors round two: a member taking a hit for you plays in the bottom middle; the hands sink out of it unless you fire.
+    // Lane/actors round eight (R132 (2): "The game cut to each as they died, with no hands on screen"): a member taking a
+    // hit for you goes down in the bottom middle, where the hands hold the rifle up; they hang low there, as on the long
+    // walk, in the frame and clear of him, unless you fire or throw. Until round eight they sank out of the frame.
     const hit = lastHit(b)
-    const staged = firing === null && (scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null))
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
+    const defended = scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null)
+    const acting = firing !== null || thrownAgo !== null
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, (defended && !acting) || !ready ? HANDS.drop : 0))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
@@ -1414,7 +1437,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
     const door = { x: c.x - w / 4, z: c.z + l / 2 }
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0, atDoor)))
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
     entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
@@ -1425,12 +1448,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
-  // Round ten (gameplay's 09:10Z, R114): the HUD's counts are the errands the way out needs, as the board and the map number them; the silent lead is none of them.
-  const errands = doorRelaysOf(level)
-  const relaysOn = errands.filter((id) => b.relaysOn[id] ?? false).length
-  const doorCentre = centreOf(level.door, m)
-  const atDoor = b.phase === 'crossing' && Math.hypot(doorCentre.x - b.player.at.x, doorCentre.z - b.player.at.z) <= m
-  const rollCallEvent = happened.find((e) => e.kind === 'rollCall')
+  // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   // R80: the animal whose hit killed you, by the key it is drawn under.
   const fatal = happened.findLast((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
   const killedBy = fatal?.kind === 'hit' ? (fatal.by === 'headline' ? 'headline' : `actor:${fatal.by}`) : undefined
@@ -1441,9 +1459,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     roundsMax: b.armed ? AMMO.stationRounds : 0,
     flares: b.flares,
     detail: detailRows(act),
-    relaysOn,
-    relaysTotal: errands.length,
-    objective: objectiveOf(act, relaysOn, errands.length),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
@@ -1452,15 +1467,16 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
-    rollCall: rollCallEvent?.kind === 'rollCall' ? rollCallEvent.lines : atDoor ? level.rollCall : null,
     caption: captionOf(act, happened),
     reloads: b.reloads,
     // Round fifteen (05 section 2): the shelter's door and its sockets.
     ...(errands.length > 0 ? { jobs: jobsOf(act) } : {}),
   }
 
+  // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
+  // camera shakes for a hit you take, never for one a man takes for you.
   return {
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: hitSecondsAgo(b) },
+    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null },
     entities,
     lamps,
     lighting: 'breachNight',
@@ -1476,6 +1492,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
+    keycaps: keycapsOf(act),
     ...(killedBy === undefined ? {} : { killedBy }),
     ...(intercept === null ? {} : { intercept }),
     ...refusedOf(act, happened),
