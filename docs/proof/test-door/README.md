@@ -1,6 +1,6 @@
 # The test door, played from the built page
 
-Made by `node tools/test-door-proof.ts` after `pnpm build` (the built page under `vite preview`, headless Chromium at 960x540, the frame loop held so the night moves only by `window.__dino.step`). Real clicks on the links of /test/ and on the view, real keys (W, A, S, D, Shift, E, M, B) and mouse travel; in the opening the keys are the skilled scripted runner's wishes. 4.1 minutes.
+Made by `node tools/test-door-proof.ts` after `pnpm build` (the built page under `vite preview`, headless Chromium at 960x540, the frame loop held so the night moves only by `window.__dino.step`). Real clicks on the links of /test/ and on the view, real keys (W, A, S, D, Shift, E, M, B) and mouse travel; in the opening the keys are the skilled scripted runner's wishes. 5.6 minutes.
 
 ## The attack on the compact park, from the cut
 
@@ -77,12 +77,12 @@ Address: `/?park=exposed&attack=door`. Pressed: the link on /test/; a click on t
 
 ## The compact park in the builder, then B
 
-Address: `/?park=compact`. Pressed: the link; the Security tile and a click on the map (a station); B; a click on the view; the opening played to the map.
+Address: `/?park=compact`. Pressed: the link; the advisor's next part by its tile, R to turn it and a click on the map; B; a click on the view; the opening played to the map.
 
 | Frame | What it shows |
 | --- | --- |
-| [07-builder.png](07-builder.png) | As the address opens: the compact park in the builder, between the last day and the bell |
-| [07-station.png](07-station.png) | A station placed by its tile and a click |
+| [07-builder.png](07-builder.png) | As the address opens: the compact park in the builder, after Series A |
+| [07-placed.png](07-placed.png) | The advisor's next part placed by its tile and a click |
 | [07-cut-paused.png](07-cut-paused.png) | B pressed: the dome, paused until a click |
 | [07-claw.png](07-claw.png) | In the dome after the click: the claw through the wall, the member taken |
 | [07-map-raised.png](07-map-raised.png) | M held two seconds: the map in the hands, the circle closing on where you stand |
@@ -98,16 +98,16 @@ Address: `/?park=exposed`. Pressed: the link; Shift+B; a click on the view; to t
 | [08-map-taken.png](08-map-taken.png) | E at the map: the map in hand, the night begun |
 | [08-map-raised.png](08-map-raised.png) | M held two seconds: the map in the hands, the circle closing on where you stand |
 
-## B in your own run, from the seed round
+## B in your own run, in Seed
 
-Address: `/?attack=key`. Pressed: the link; the demo pen by its tile and a click; B; a click on the view; the opening to the map.
+Address: `/?attack=key`. Pressed: the link; the letter's button; the advisor's first animal by its tile and a click; B; a click on the view; the opening to the map.
 
 | Frame | What it shows |
 | --- | --- |
-| [09-demo-pen.png](09-demo-pen.png) | Your run: the demo pen placed by a click, nothing else built |
+| [09-first-pen.png](09-first-pen.png) | Your run: the first animal placed by a click, nothing else built |
 | [09-cut-supplied.png](09-cut-supplied.png) | B pressed: the dome, with the line on what the door added for the night |
 | [09-door.png](09-door.png) | At the door: the park underfoot, the map at your feet, not yet taken |
-| [09-continue.png](09-continue.png) | The plain address afterwards: Continue offers the seed round as you left it |
+| [09-continue.png](09-continue.png) | The plain address afterwards: Continue offers Seed as you left it |
 
 ## The attack on the run saved in this browser
 
