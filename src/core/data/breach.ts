@@ -167,6 +167,12 @@ export const PLAYER = {
   crouch: 1.5,
   /** [contract J] */
   radius: 0.35,
+  /**
+   * The feel lane, round one (strangers local-3 and local-4: "snagging on a lamp post, a palm trunk, a pillar and rope
+   * posts"): a round thing that stops you no wider than this radius (a platform's leg, a forest trunk) is a post: a step
+   * into it is turned along its edge at its full length, so a runner slides round it.
+   */
+  postMetres: 0.6,
   eyeHeight: 1.65,
   useRangeMetres: 3,
   /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
