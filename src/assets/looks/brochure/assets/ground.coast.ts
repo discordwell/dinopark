@@ -85,6 +85,59 @@ function palm(m: Cut, x: number, z: number, h: number, y: number) {
   m.card(fan, x + lean, y + h - 2.95, z + 0.59, 11.2, 6.57, sin(z) < 0)
 }
 
+// On a coastal contact the eroded strata surface again between the
+// last survey cell and the breakers. Local +Z runs out to sea.
+function spur(m: Cut, x: number, z: number, yaw: number) {
+  m.at([x, 0, z], yaw, () => {
+    const beds: V[][] = []
+    for (const [d, u, w, h] of [
+      [0, 0, 4, 0.84],
+      [5, -1, 6, 2.5],
+      [12, -1, 9, 3.7],
+      [17, 1, 8, 2.76],
+      [25, 2.5, 7, 4.52],
+      [31, 2, 7, 4.6],
+      [39, 0, 8, 2.6],
+      [44, -1, 6, 3.28],
+      [51, -2, 5, 1.91],
+      [58, 0, 2, 0.77],
+    ] as const) {
+      const row: V[] = []
+      for (const side of [-1, 1]) {
+        const b = u + w * side
+        const v = d + side * 1.1 * sin(d)
+        const y = h * (0.95 + 0.06 * side * cos(d))
+        const face: V[] = [
+          [b, 0.72, v],
+          [b - 0.12 * w * side, y * 0.85, v],
+          [b - 0.21 * w * side, y, v],
+          [b - 0.42 * w * side, h, v],
+        ]
+        row.push(...(side < 0 ? face : face.reverse()))
+      }
+      beds.push(row)
+    }
+    for (let j = 1; j < beds.length; j++) {
+      const a = beds[j - 1]!,
+        b = beds[j]!
+      for (let k = 0; k < 7; k++) {
+        const layer = Math.min(k, 6 - k)
+        m.surface = layer > 1 ? tile.slope : tile.enamel
+        const bottom = layer === 0 ? '#a15d48' : '#ffdf90'
+        const top = layer === 0 ? '#efaa65' : '#ffdf90'
+        m.wash(k < 3 ? bottom : top, k < 3 ? top : bottom, a[k]!, b[k]!, b[k + 1]!, a[k + 1]!)
+      }
+    }
+    m.surface = tile.enamel
+    m.card(hibiscus, 2, 4.1, 28, 5.3, 2.7)
+    m.card(fern, -2, 2.44, 38, 6.8, 2.56)
+    m.card(shale, 0, 0.84, 57, 13.5, 4.2)
+    m.card(sandstone, 1, 0.78, 64, 9.55, 3.7)
+    m.card(shale, -3, 0.82, 77, 16.9, 6.4)
+    m.card(sandstone, 1, 0.78, 86, 10.9, 4.4)
+  })
+}
+
 // The cross sections match ground.drive's 16 m chords. Carry the road
 // over the reef on a pale causeway with paired abutments.
 function causeway(m: Cut, gate: number, depth: number) {
@@ -144,6 +197,22 @@ export default define('ground.coast', (press, variant) => {
     }
   }
 
+  // Short shell bars on the long, windward beaches. The broad backs
+  // follow the survey in proportion, while the crest stays 30 m wide.
+  function shell(p: Ray) {
+    const bank = (distance: number) => max(0, 1 - (distance / 15) ** 2) ** 2
+    if (p.dz < -0.999)
+      return small
+        ? 7 * bank(p.x + 0.04 * w)
+        : 8 * bank(p.x + 0.65 * w) + 7 * bank(p.x + 0.38 * w) + 8 * bank(p.x - 0.42 * w)
+    if (p.dx > 0.999)
+      return small
+        ? 6 * bank(p.z - 0.32 * d)
+        : 7 * bank(p.z + 0.34 * d) + 6 * bank(p.z - 0.42 * d) + 7 * bank(p.z - 0.79 * d)
+    if (p.dz > 0.999) return small ? 9 * bank(p.x - 0.04 * w) : 8 * bank(p.x - 0.88 * w)
+    return 0
+  }
+
   // A promontory at the entrance anchors the bus loop. Leave the first
   // two road columns and a margin beside the hedge clear of trunks.
   shore(
@@ -152,11 +221,13 @@ export default define('ground.coast', (press, variant) => {
     (p, i) => {
       const a = (tau * i) / rays.length
       const rise = gate === null || p.dz < 0.7 ? 0 : max(0, min(1, (54 - abs(p.x - gate)) / 33))
-      const inlet = gate === null || p.dz < 0.7 ? 0 : max(0, 1 - abs(p.x - gate - 36) / 10)
+      const across = gate === null || p.dz < 0.7 ? Infinity : p.x - gate
+      const notch = max(0, 1 - abs(across - 31) / 6)
+      const spit = max(0, 1 - abs(across - 42) / 8)
       const neck = rise * rise * (3 - 2 * rise)
       const rock = contacts.reduce((k, c) => max(k, 1 - Math.hypot(c.x - p.x, c.z - p.z) / 52), 0)
       const swell = small
-        ? 0.82 * sin(4 * a) + 0.54 * cos(7 * a) + 0.23 * sin(16 * a)
+        ? 0.87 * sin(4 * a) + 0.62 * cos(7 * a) + 0.28 * sin(16 * a + 0.62 * cos(13 * a))
         : sin(6 * a + 0.72 * cos(7 * a)) + 0.64 * sin(11 * a + 2) + 0.37 * sin(19 * a) + 0.19 * cos(39 * a)
       const bay = gate === null || p.dz < 0.7 ? 0 : max(0, 1 - abs(p.x - gate - 53) / 44)
       // Avoid a straight ledge even at the narrowest coves. The gate side
@@ -164,14 +235,19 @@ export default define('ground.coast', (press, variant) => {
       const trees = max(
         6 + 2 * sin(37 * a),
         34 + 28 * swell + (small ? 1 : 3) * sin(47 * a + 0.6 * cos(23 * a)) - 33 * bay,
-        neck * (66 + 7 * cos(a * 23)) - 4.7 * inlet,
-        rock * 65,
+        neck * (66 + 7 * cos(a * 23)) - 15 * notch + 21 * spit,
+        // Keep the last two groups of arrival trees on solid ground.
+        86 - 1.6 * max(0, abs(across + 15) - 3),
+        69 - 2.24 * max(0, abs(across - 14) - 3),
+        rock * 85,
       )
       const beachWidth = small
-        ? 12 + 6 * sin(8 * a + 3) + 3 * sin(17 * a)
+        ? 13 + 6 * sin(8 * a + 3) + 4 * sin(17 * a) + 4.7 * cos(28 * a + 0.44 * sin(17 * a)) + 2.4 * sin(43 * a)
         : 13 + 8 * sin(13 * a + 3) + 5 * sin(23 * a) + 4.6 * sin(58 * a + 0.81 * sin(19 * a)) + 2.15 * sin(88 * a)
       const sand =
-        trees + max(3.6, beachWidth * (1 - rock)) + (small ? 0 : 2.3 + 2.3 * cos(63 * a + 1.7 * sin(29 * a)))
+        trees +
+        max(3.6, (beachWidth + shell(p)) * (1 - rock)) +
+        (small ? 0 : 2.3 + 2.3 * cos(63 * a + 1.7 * sin(29 * a)))
       const lip = sand + 2.2 + 1.25 * sin(39 * a)
       const blue = lip + 23 + 11 * sin(9 * a) + 6 * cos(31 * a)
       const point = (distance: number) => {
@@ -182,7 +258,9 @@ export default define('ground.coast', (press, variant) => {
       const blossom = sin(11 * a) > 0.15 ? 4 : 3
       if (trees > 9 && mass > -0.74 && rock < 0.54) {
         for (let j = 0; j < (mass > 0.2 ? 3 : 1); j++) {
-          const q = point(7 + r() * (trees - 7))
+          // Leave room for the shadow of a full crown in the narrow inlet.
+          const margin = abs(across - 45) < 12 ? 21 : 12
+          const q = point(7 + r() * max(0, trees - margin))
           if (q.clear) canopy(m, q.x, q.z, 2.7 + 4.6 * r(), 1, r() < 0.16 ? blossom : (i + j) % 3)
         }
       }
@@ -204,7 +282,7 @@ export default define('ground.coast', (press, variant) => {
         if (q.clear) stone(m, q.x, q.z, 3 + 8 * r(), 1)
       }
       if (r() < 0.2 && rock < 0.45) {
-        const q = point(trees + 3 * r())
+        const q = point(max(4, trees - 6) + 2 * r())
         if (q.clear) palm(m, q.x, q.z, 6.8 + r() * 4, 1)
       }
       const land = m.night ? '#98bf66' : '#000000'
@@ -224,7 +302,19 @@ export default define('ground.coast', (press, variant) => {
     },
     true,
   )
+  for (const { x, z } of contacts) {
+    if (gate !== null && z === d && abs(x - gate) < 36) continue
+    const yaw = abs(x) === w ? (Math.sign(x) * PI) / 2 : z < 0 ? PI : 0
+    spur(m, x, z, yaw)
+  }
   if (gate !== null) {
+    // A tongue of stone and palms separates two small swimming beaches.
+    if (gate + 48 <= w) {
+      stone(m, gate + 42, d + 34, 5.3, 1)
+      stone(m, gate + 39, d + 32, 3.6, 1)
+      palm(m, gate + 42, d + 29, 9, 1)
+      canopy(m, gate + 41, d + 31, 2.8, 1, 4)
+    }
     causeway(m, gate, d)
     // Near the loop, dwarf flame trees over a loose bed of sun daisies.
     for (const s of [-1, 1]) {

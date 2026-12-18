@@ -87,8 +87,8 @@ function day(p: Park, view: View) {
   )
   const { width, height } = p.site
   // Invert fitIso at 16:10. Use the live game's first-frame framing for the entrance.
-  const detail = view === 'cutting' || view === 'point'
-  const h = halfHeight(detail ? 3 : view.endsWith('wide') ? 8 : 6)
+  const detail = view === 'cutting'
+  const h = halfHeight(detail ? 3 : view === 'point' ? 4 : view.endsWith('wide') ? 8 : 6)
   const { top, bottom } = PLAN_LOOK.openingRoom
   const side = Math.SQRT2 * h * (1 - top - bottom)
   const offset = Math.SQRT2 * h * (bottom - top)
@@ -96,7 +96,7 @@ function day(p: Park, view: View) {
     view === 'cutting'
       ? { x: 252, z: 396 }
       : view === 'point'
-        ? { x: 706, z: 204 }
+        ? { x: 720, z: 204 }
         : { x: width * 12, z: height * 12 + (width === 30 && !view.endsWith('wide') ? 60 : 0) }
   const corner = (s: number) => ({ x: aim.x - offset + s * side, z: aim.z - offset + s * side })
   plan.frame(1.14, { ...p.frame, opening: { min: corner(-1), max: corner(1) }, wayIn: view.endsWith('first') })

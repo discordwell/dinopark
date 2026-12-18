@@ -38,12 +38,16 @@ it('carries the hall and the exact survey in one unshadowed coast, including the
     const bounds = new Box3().setFromObject(a.root, true)
     expect(bounds.max.y).toBeLessThanOrEqual(assetSpec(coast.asset).size[1])
     expect(bounds.min.y).toBe(0)
-    expect(p.count / 3).toBeLessThan(75000)
+    expect(p.count / 3).toBeLessThanOrEqual(w === 12 ? 38648 : 61619)
     expect(geometry.userData.casts).toBeUndefined()
     let wetLeaves = 0
     for (let i = 0; i < p.count; i++) if (paint.getW(i) === tile.lagoon && p.getY(i) > 1) wetLeaves++
     expect(wetLeaves).toBe(0)
-    if (process.env.LOOK_COSTS) console.log('Coast', w, d, g, p.count / 3, bounds.max.y)
+    if (process.env.LOOK_COSTS) {
+      const catalogue = source(coast.asset, variant, true)
+      console.log('Coast', w, d, g, p.count / 3, catalogue.p.count / 3, bounds.max.y)
+      catalogue.a.dispose()
+    }
     a.dispose()
   }
   expect(vergeTiles(30, 20, -1).every((t) => t.variant < 2)).toBe(true)
