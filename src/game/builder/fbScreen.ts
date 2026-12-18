@@ -25,7 +25,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { brokenWash, buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -650,6 +650,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // The ground the held part fits on, worked out once per park, part and turn.
   let fits: { key: string; park: FbPark | null; cells: readonly number[] } = { key: '', park: null, cells: [] }
+  /** Whether the held part fits somewhere turned another way, worked out once per park and part. */
+  let turned: { key: string; park: FbPark | null; fits: boolean } = { key: '', park: null, fits: false }
+  const fitsTurned = (m: FbModel): boolean => {
+    if (m.phase.kind !== 'build' || m.held === null) return false
+    const key = `${heldId(m.held)}:${m.turn}`
+    if (turned.park !== m.park || turned.key !== key) turned = { key, park: m.park, fits: (['north', 'east', 'south', 'west'] as const).some((t) => t !== m.turn && fitsOf(m.park, m.held!, t).length > 0) }
+    return turned.fits
+  }
   const fitsNow = (m: FbModel): readonly number[] => {
     if (m.phase.kind !== 'build' || m.held === null) return []
     const key = `${heldId(m.held)}:${m.turn}`
@@ -728,7 +736,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
         if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
       }
-      const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0 ? FITS_NOWHERE(heldName(m.park, m.held)) : null
+      // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
+      // for a tyrannosaurus" stood while a spot fitted, turned).
+      const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
+        ? (fitsTurned(m) ? FITS_TURNED(heldName(m.park, m.held)) : FITS_NOWHERE(heldName(m.park, m.held)))
+        : null
       const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
       // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
       const need = f.need

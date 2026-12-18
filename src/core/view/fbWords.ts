@@ -104,6 +104,8 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+/** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
+export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
 export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'A DAY LATE' }
