@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
+  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MAMMOTHS, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
@@ -36,8 +36,21 @@ export interface PenReading {
   readonly broken: boolean
 }
 
+/** R138 (2): the mammoths' pen read by the same needs as any pen's stars. */
+export interface HerdReading {
+  readonly stars: 0 | 1 | 2 | 3
+  readonly seen: boolean
+  readonly kept: boolean
+  readonly unspoilt: boolean
+  readonly spoiledBy: readonly number[]
+  readonly guests: number
+  readonly lack: Lack
+}
+
 export interface ParkReading {
   readonly pens: readonly PenReading[]
+  /** The mammoths once landed (R138 (2)); null before. Their guests are in `guests`. */
+  readonly herd: HerdReading | null
   readonly guests: number
   readonly breaches: readonly SectionId[]
   /** Guests counted toward the demand: none while the Act is breached. */
@@ -189,15 +202,24 @@ export function readPark(park: FbPark): ParkReading {
     const lack: Lack = !b.seen ? 'path' : park.round >= STAR_ROUND.kept && !b.kept ? 'bowl' : park.round >= STAR_ROUND.unspoilt && !b.unspoilt ? 'eye' : null
     return { ...b, scenes: scenes[i]!, nth, guests: Math.round(g), lack }
   })
+  const herd = park.herd ? readHerd(park, steps, seenSet, works) : null
+  if (herd) guests += herd.guests
   const breaches = breachesOf(park)
   const total = Math.round(guests)
-  return { pens, guests: total, breaches, counted: breaches.length ? 0 : total }
+  return { pens, herd, guests: total, breaches, counted: breaches.length ? 0 : total }
 }
 
-/** 04 8.5: the broken pens that do not mend now; a broken pen mends by the same needs as its stars, seen and kept. */
-export function stillBroken(park: FbPark, reading: ParkReading = readPark(park)): readonly number[] {
-  if (!park.broken.length) return park.broken
-  return park.broken.filter((id) => !reading.pens.some((r) => r.pen.id === id && r.seen && r.kept))
+/** The mammoths' stars as any pen's: seen from their front, kept at their back within MAMMOTHS.reach, unspoilt at the front. */
+function readHerd(park: FbPark, steps: Int16Array | null, seenSet: Int16Array, works: Uint8Array | null): HerdReading {
+  const { front, back } = park.herd!
+  const seen = front >= 0 && seenSet[front]! >= 0
+  const ks = steps && back >= 0 ? steps[back]! : -1
+  const kept = seen && ks >= 0 && ks <= MAMMOTHS.reach
+  const spoiledBy = works ? spoilersOf(works, front) : []
+  const unspoilt = kept && works !== null && spoiledBy.length === 0
+  const stars = (!seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
+  const lack: Lack = !seen ? 'path' : !kept ? 'bowl' : !unspoilt ? 'eye' : null
+  return { stars, seen, kept, unspoilt, spoiledBy, guests: Math.round(MAMMOTHS.crowd * STAR_SHARE[stars]), lack }
 }
 
 /**

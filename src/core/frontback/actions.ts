@@ -11,9 +11,8 @@ import {
   KIND, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
-import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOpens, touchesZone, waitOf } from './iceAge.ts'
+import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOf, touchesZone, waitOf } from './iceAge.ts'
 import { STAR_ROUND, mendPriceM, mendTurns, readPark } from './rules.ts'
-import { mendOpen } from './morning.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
@@ -175,9 +174,8 @@ function vacate(draft: Draft, id: number): void {
 function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
-  draft.project = projectOpens(draft)
-  // R133: in the open park a broken pen the click has seen and kept mends at once.
-  return { ok: true, park: mendOpen(draft), priceM, laid }
+  Object.assign(draft, projectOf(draft))
+  return { ok: true, park: draft, priceM, laid }
 }
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
