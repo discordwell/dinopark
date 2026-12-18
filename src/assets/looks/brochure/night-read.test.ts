@@ -2,7 +2,8 @@ import { Box3, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { tile, worldLights } from './index.ts'
+import { Cut, lookStock, tile, worldLights } from './index.ts'
+import { habitats, rosette } from './habitat.ts'
 
 function specimen(name: AssetName, variant = 0) {
   const a = getAsset(name, assetSpec(name).size, variant, 'breach')
@@ -29,6 +30,16 @@ it('keeps the flowering silhouette low at the largest understorey scale', () => 
     expect(triangles(a.parts(''))).toBeLessThanOrEqual(name === 'plant.rosette' ? 80 : 466)
     a.dispose()
   }
+  const bed = new Cut(lookStock('breach'))
+  bed.at([0,.028,0], 0, () => rosette(bed, habitats.dilophosaurus, true), 1.4)
+  const plant = bed.finish(false)
+  const paint = plant.geometry.getAttribute('paint')
+  for (let i = 0; i < paint.count; i++) expect(paint.getW(i)).toBe(tile.garden)
+  expect(triangles([plant])).toBe(31)
+  plant.geometry.dispose()
+})
+
+it('puts the two wreck lights low and on opposite sides of the bonnet', () => {
   const car = specimen('prop.jeep')
   car.parts('wreck')
   const lights = worldLights(car.root)

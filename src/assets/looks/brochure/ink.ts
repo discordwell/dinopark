@@ -84,6 +84,7 @@ export const tile = {
   talon: 55,
   spoor: 56,
   runwaySign: 58,
+  garden: 59,
 }
 export interface Press {
   night: boolean

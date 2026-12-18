@@ -106,7 +106,10 @@ function printShop(night: boolean) {
           // Walkable undergrowth folds under the approaching player. Work
           // per vertex in world metres so a leaf can bend while its stem
           // stays put, including on instanced or scaled clumps.
-          if(paint.w==${tile.brush}.) {
+          if(paint.w==${tile.brush}. || paint.w==${tile.garden}.) {
+            // Pen gardens share the plan's surveyed vertices. Fold them
+            // below the waist before applying the usual response to a step.
+            if(paint.w==${tile.garden}.) world.y=mix(transform[3].y,world.y,.33);
             vec2 offset=world.xz-cameraPosition.xz;
             float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
             float height=world.y-transform[3].y;
