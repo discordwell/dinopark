@@ -8,9 +8,10 @@
 // steps the page's clock itself (requestAnimationFrame is stubbed, as tools/save-check.ts does), so
 // a software-drawn frame cannot make a beat pass unseen. It fails if the click does not hold the
 // mouse, if a beat is not reached, or if the player is stuck for a while in one beat.
-// Then it plays the cut again standing still: the raptor catches the player, the scene starts again
-// at the grab, the mouse is still held, and the screen is the same one (nothing remounts): frames
-// still-1-caught.png and still-2-restart.png.
+// Then it plays the cut again standing still: twenty seconds without a key and the player is not caught
+// (the feel lane, round one); then a key that moves nothing, and the raptor catches the player, the scene
+// starts again at the grab, the mouse is still held, and the screen is the same one (nothing remounts):
+// frames still-1-caught.png and still-2-restart.png.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
@@ -59,6 +60,10 @@ const look = (page: Page): Promise<Look> =>
       locked: document.pointerLockElement === document.querySelector('canvas'),
     }
   })
+// Look's round fifteen (05 section 6): with keys a prompt is a keycap on what it works, and the help line is empty.
+// What the screen tells the player is either: the line's words, or the key drawn.
+const cap = (x: Look, key: 'E' | 'W' | 'Shift'): boolean => (x.view?.keycaps ?? []).some((k) => k.keys.includes(key))
+const tells = (x: Look, words: RegExp, key: 'E' | 'W' | 'Shift'): boolean => words.test(x.help) || cap(x, key)
 const opening = (s: GameState): OpeningState | null => (s.act === 'breach' ? s.breach.opening : null)
 
 /** Advances the page's clock by `seconds` in ticks, as its frame loop would, drawing once. */
@@ -182,7 +187,7 @@ await driveBuild(3600, async (page, url) => {
   l = await until(page, 'reaching the door', (x) => opening(x.game)?.beat === 'door', 8)
   await page.keyboard.up('KeyW')
   await page.keyboard.up('ShiftLeft')
-  if (!/door/i.test(l.help)) fail(`at the door the help line says "${l.help}", not how to shut it`)
+  if (!tells(l, /door/i, 'E')) fail(`at the door the help line says "${l.help}" and no E is drawn: nothing says how to shut it`)
   await page.keyboard.down('KeyE')
   l = await until(page, 'the door a third shut', (x) => (opening(x.game)?.doorShut ?? 0) >= 0.35, 3, STEP)
   await frame(page, '05-door', 'holding E from outside: the door swinging shut on the tunnel, its bar a third full', l)
@@ -206,7 +211,7 @@ await driveBuild(3600, async (page, url) => {
     const map = openingPoint(g.level, OPENING_PLAN.map)
     return Math.hypot(map.x - g.breach.player.at.x, map.z - g.breach.player.at.z) <= OPENING.mapReachMetres
   }
-  if (!inReach(l) && l.help !== '') fail(`out of reach of the map the help line says "${l.help}"`)
+  if (!inReach(l) && (l.help !== '' || cap(l, 'E'))) fail(`out of reach of the map the help line says "${l.help}"${cap(l, 'E') ? ' and an E is drawn' : ''}`)
   await page.keyboard.down('KeyW')
   l = await until(page, 'within reach of the map', (x) => {
     const g = x.game
@@ -216,9 +221,9 @@ await driveBuild(3600, async (page, url) => {
   }, 4, STEP)
   await page.keyboard.up('KeyW')
   // R100: the words come once the bite and the look have played, E having been let go since the door.
-  if (/map/i.test(l.help) && opening(l.game)!.beatSeconds + OPENING.viewTurnSeconds < mapReadyAt()) fail(`the map's words showed before the look had played`)
-  l = await until(page, 'the map\'s words once the look has played', (x) => /map/i.test(x.help), 3, STEP)
-  if (!/map/i.test(l.help)) fail(`in reach of the map the help line says "${l.help}", not how to take it`)
+  if (tells(l, /map/i, 'E') && opening(l.game)!.beatSeconds + OPENING.viewTurnSeconds < mapReadyAt()) fail(`the map's prompt showed before the look had played`)
+  l = await until(page, 'the map\'s prompt once the look has played', (x) => tells(x, /map/i, 'E'), 3, STEP)
+  if (!tells(l, /map/i, 'E')) fail(`in reach of the map the help line says "${l.help}" and no E is drawn: nothing says how to take it`)
   await page.keyboard.down('KeyE')
   l = await until(page, 'the map in hand', (x) => x.game.act === 'breach' && x.game.breach.opening === null, 3, STEP)
   await page.keyboard.up('KeyE')
@@ -233,7 +238,17 @@ await driveBuild(3600, async (page, url) => {
   log('standing still')
   await cut(page, url, run)
   await page.evaluate(() => document.querySelector('.fp-hud')?.setAttribute('data-probe', 'first'))
-  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, GRAB_AT + OPENING.stillSeconds + 6, STEP)
+  // The feel lane, round one (strangers local-3 and local-4: caught "before I had pressed a key"): one who clicks in
+  // and reads for twenty seconds without a key is not caught; the grace counts from the first key.
+  await step(page, 20)
+  l = await look(page)
+  if ((opening(l.game)?.deaths ?? 0) > 0) fail(`a player who pressed no key for twenty seconds was caught (${where(l)})`)
+  if (opening(l.game)?.raptor === null) fail(`twenty seconds in, the raptor has not dropped (${where(l)})`)
+  log(`  ok: twenty seconds read without a key, not caught (${where(l)})`)
+  // A key that moves nothing (C, crouch), held: the grace runs from it.
+  await page.keyboard.down('KeyC')
+  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, OPENING.stillSeconds + 2, STEP)
+  await page.keyboard.up('KeyC')
   await frame(page, 'still-1-caught', 'caught: the frame goes red and the scene starts again at the grab', l)
   const o = opening(l.game)!
   if (Math.abs(o.sinceCut - GRAB_AT) > 0.2 || !o.taken?.held) fail(`the restart is not at the grab (${o.sinceCut.toFixed(2)} s, held ${o.taken?.held})`)

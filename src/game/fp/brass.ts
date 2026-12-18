@@ -5,6 +5,7 @@
  * today's 24 stand as two rows. Drawn in the night print's pixels (BRASS), so the shapes stay whole at 320 x 180.
  */
 import { BRASS } from '../../core/data/look.ts'
+import { rifleRound } from '../../assets/looks/brochure/brass.ts'
 
 export interface BrassRow {
   /** SVG markup in print pixels, its viewBox `width` by `height`. */
@@ -23,31 +24,40 @@ export function brassPlaces(max: number): { x: number; y: number }[] {
   })
 }
 
-/** The row for `rounds` in a rifle holding `max`; `dry`: the empty places ring red (a dry trigger). Null with no rifle. */
+/**
+ * The row for `rounds` in a rifle holding `max`; `dry`: the empty places ring red (a dry trigger). Null with no rifle.
+ * Round sixteen (the kit's night core, "Window"): each place is the kit's own rifleRound, pointed brass for a round in
+ * the rifle and a hollow spent case for a round gone, recorded from its canvas strokes into the row's SVG; a dry
+ * trigger reddens the spent cases' outlines.
+ */
 export function brassRow(rounds: number, max: number, dry = false): BrassRow | null {
   if (max <= 0) return null
-  const { perRow, width: w, height: h, tip, pad, plate } = BRASS
+  const { perRow, width: w, height: h, pad, plate } = BRASS
   const places = brassPlaces(max)
   const cols = Math.min(max, perRow)
   const last = brassPlaces(cols)[cols - 1]!
   const width = last.x + w + pad
   const height = places[places.length - 1]!.y + h + pad
-  const rect = (x: number, y: number, rw: number, rh: number, fill: string) => `<rect x="${x}" y="${y}" width="${rw}" height="${rh}" fill="${fill}"/>`
   const parts = [`<rect width="${width}" height="${height}" fill="rgba(3,7,7,${plate})"/>`]
   places.forEach(({ x, y }, i) => {
-    if (i < rounds) {
-      parts.push(
-        rect(x + 1, y, w - 2, 1, BRASS.tipColour),
-        rect(x, y + 1, w, tip - 1, BRASS.tipColour),
-        rect(x, y + tip, w, h - tip - 1, BRASS.caseColour),
-        rect(x, y + tip, 1, h - tip - 1, BRASS.shineColour),
-        rect(x, y + h - 1, w, 1, BRASS.rimColour),
-      )
-    } else {
-      // The empty place: the case's outline, no tip.
-      const ink = dry ? '#ff1506' : BRASS.emptyColour
-      parts.push(rect(x, y + tip, w, 1, ink), rect(x, y + h - 1, w, 1, ink), rect(x, y + tip + 1, 1, h - tip - 2, ink), rect(x + w - 1, y + tip + 1, 1, h - tip - 2, ink))
-    }
+    const live = i < rounds
+    parts.push(...strokes((ctx) => rifleRound(ctx, x, y, live)).map((r) => {
+      const fill = !live && dry && r.fill !== BRASS.case ? BRASS.dry : r.fill
+      return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}"/>`
+    }))
   })
   return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }
+}
+
+/** The rectangles a kit drawing fills on a canvas, in order, each with its fill. The kit's marks use fillRect alone. */
+function strokes(draw: (ctx: CanvasRenderingContext2D) => void): { x: number; y: number; w: number; h: number; fill: string }[] {
+  const out: { x: number; y: number; w: number; h: number; fill: string }[] = []
+  const ctx = {
+    fillStyle: '#000' as string,
+    save() {},
+    restore() {},
+    fillRect(x: number, y: number, w: number, h: number) { out.push({ x, y, w, h, fill: this.fillStyle }) },
+  }
+  draw(ctx as unknown as CanvasRenderingContext2D)
+  return out
 }

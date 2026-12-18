@@ -15,7 +15,7 @@ const W = 320
 const H = 180
 
 /** The print's pixels the held rifle and hands cover at a clip and time (camera space, the camera at the origin). */
-function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle'): Uint8Array {
+function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands']): Uint8Array {
   const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -38,7 +38,7 @@ function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.ri
       }
     }
   }
-  for (const name of [gun, 'fp.hands'] as const) {
+  for (const name of pieces as readonly ('fp.rifle' | 'fp.heavy' | 'fp.hands')[]) {
     const piece = getAsset(name, assetSpec(name).size, name === 'fp.hands' && gun === 'fp.heavy' ? 1 : 0, 'breach')
     // Hung on the camera, as the screen hangs it (the brochure's equipment drops its display stand then).
     new T.Group().add(piece.root)
@@ -99,5 +99,28 @@ describe('the fire pose', () => {
 
   it('is still in the frame: the rifle is seen to fire', () => {
     for (const t of [0.03, fpLengths.fire / 2, 0.3]) expect(heldMask('fire', t).reduce((a, b) => a + b, 0)).toBeGreaterThan(W * H * 0.03)
+  })
+})
+
+// Round sixteen (stranger local-3 at a real frame rate: "in the red light my own hands on the relay looked like a raptor's
+// claws, and I put four rounds into the box"). Through a hold the hands played the one-shot 'interact' at the hold's
+// seconds: past 1.35 s an open left hand pawed the air beside the rifle at the ready. The pull ('hold' at its share) lowers
+// the rifle out of the frame's middle and closes the left hand on the lever, in view above the brass row.
+describe('the pull', () => {
+  const rows = (mask: Uint8Array, from: number, to: number, x0 = 0, x1 = W) => {
+    let n = 0
+    for (let y = Math.floor(from * H); y < Math.floor(to * H); y++) for (let x = x0; x < x1; x++) n += mask[y * W + x]!
+    return n
+  }
+  it('lowers the rifle out of the frame but for its lowest quarter, and keeps the left hand in view on the lever', () => {
+    for (const share of [0, 0.5, 1]) {
+      const rifle = heldMask('hold', share, 'fp.rifle', ['fp.rifle'])
+      expect(rows(rifle, 0, 0.75), `rifle above the lowest quarter at ${share}`).toBe(0)
+      const hands = heldMask('hold', share, 'fp.rifle', ['fp.hands'])
+      // The left fist: in the middle band of the frame (over the brass row), left of the middle.
+      expect(rows(hands, 0.45, 0.8, 0, W / 2), `left hand at ${share}`).toBeGreaterThan(W * H * 0.005)
+    }
+    // At the ready, by contrast, the rifle stands in the frame's middle band.
+    expect(rows(heldMask('walk', 0, 'fp.rifle', ['fp.rifle']), 0, 0.75)).toBeGreaterThan(W * H * 0.02)
   })
 })

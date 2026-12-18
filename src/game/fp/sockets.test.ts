@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { JobsView } from '../../contract/view.ts'
 import { SOCKETS } from '../../core/data/look.ts'
-import { createSockets, doorPicture } from './sockets.ts'
+import { beaconAt, createSockets, doorPicture } from './sockets.ts'
 
 const lit = (svg: string) => svg.split(`fill="${SOCKETS.lit}"`).length - 1
 const empty = (svg: string) => svg.split(`fill="${SOCKETS.empty}"`).length - 1
@@ -37,5 +37,24 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     const sockets = createSockets(3)
     const door = sockets.frame(jobs([true, true, true, true, false, false, false], 5), 0.1)!
     expect(lit(door.svg) + empty(door.svg)).toBe(5)
+  })
+
+  it('the last socket sounds the siren: the beacon flashes, then stays lit; dark before', () => {
+    const siren = (svg: string) => svg.includes(`fill="${SOCKETS.siren}"`)
+    const sockets = createSockets(3)
+    expect(siren(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
+    expect(siren(sockets.frame(jobs([true, true]), 0.1)!.svg)).toBe(true)
+    expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(false)
+    expect(siren(sockets.frame(jobs([true, true]), SOCKETS.sirenSeconds)!.svg)).toBe(true)
+    expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(true)
+    // A night begun again puts it out.
+    expect(siren(sockets.frame(jobs([false, false]), 0.1)!.svg)).toBe(false)
+    expect(beaconAt(Infinity)).toBe('lit')
+  })
+
+  it('a door first seen with every socket filled shows the siren lit, not flashing', () => {
+    const sockets = createSockets(3)
+    expect(sockets.frame(jobs([true, true]), 0.1)!.svg).toContain(`fill="${SOCKETS.siren}"`)
+    expect(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg).toContain(`fill="${SOCKETS.siren}"`)
   })
 })
