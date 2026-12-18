@@ -32,14 +32,14 @@ const CSS = `
 body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:18px}
 .fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
 .fp-hud .fade.shown{transition:none;opacity:1}
-.fp-hud .members{position:absolute;top:16px;left:16px}
+.fp-hud .corner{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .fp-hud .members b{display:block;margin-bottom:6px;white-space:pre}
 .fp-hud .faces{display:flex;gap:6px}
 .fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
 .fp-hud .members i svg{display:block;width:100%;height:100%}
 .fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
 .fp-hud .members u{display:block;margin-top:6px;text-decoration:none;color:var(--red);min-height:1.3em}
-.fp-hud .board{position:absolute;top:16px;left:16px;display:flex;gap:12px}
+.fp-hud .board{display:flex;gap:12px}
 .fp-hud .board span{display:flex;flex-direction:column;align-items:center;gap:4px}
 .fp-hud .board i{display:block;width:${BREACH_HUD.boardLampPixels}px;height:${BREACH_HUD.boardLampPixels}px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000}
 .fp-hud .board i.on{background:var(--copy);box-shadow:0 0 8px 2px var(--copy),0 0 0 2px #000}
@@ -82,8 +82,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
-    <div class="board" hidden></div>
-    <div class="members fade"><b></b><div class="faces"></div><u></u></div>
+    <div class="corner"><div class="members fade"><b></b><div class="faces"></div><u></u></div><div class="board" hidden></div></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
@@ -132,11 +131,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }
       show(el.cross, hud.crosshair)
 
-      // R114: the board in the faces row's place for its moment.
+      // R114: the board in the faces row's place for its moment; under the row when the lives show too (the map's first take).
       const lamps = board.frame(view, frameSeconds)
       show(el.board, lamps !== null)
       if (lamps) set(el.board, lamps.map((l) => `<span><i${l.on ? ' class="on"' : ''}></i>${l.board}</span>`).join(''))
-      show(el.members, lamps === null)
+      show(el.members, lamps === null || now.members)
       shown(el.members, now.members)
       // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
       // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
@@ -269,8 +268,10 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
  * R114: the strongpoint's board as the HUD shows it, a lamp per errand by its number (the map's
  * `MapMarker.board`, the door's lamp order), white once its relay is on. Shown for
  * BREACH_HUD.boardSeconds from the frame an errand's relay comes on, that one still red until
- * BREACH_HUD.boardTurnSeconds in; null when it is not shown. Presentation state kept from the frames;
- * the board as it is when the map is first taken raises nothing.
+ * BREACH_HUD.boardTurnSeconds in; null when it is not shown. Presentation state kept from the frames.
+ * Round ten, stranger D ("the four-lamp board that explains the goal sits on the strongpoint's wall where I
+ * met it by chance at 17:50"): the board also shows, as it stands, for BREACH_HUD.boardSeconds from the frame
+ * the errands first appear (the map's first take at the door, or where you wake on a loaded night).
  */
 export function createBoard(): { frame(view: FirstPersonView, frameSeconds: number): { board: number; on: boolean }[] | null } {
   let last: ReadonlySet<number> | null = null
@@ -282,8 +283,13 @@ export function createBoard(): { frame(view: FirstPersonView, frameSeconds: numb
       const errands = (view.hud.map?.markers ?? []).flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, on: m.kind === 'relayOn' }])).sort((a, b) => a.board - b.board)
       if (errands.length === 0) return null
       const on = new Set(errands.filter((e) => e.on).map((e) => e.board))
-      const added = last === null ? [] : [...on].filter((n) => !last!.has(n))
+      const first = last === null
+      const added = first ? [] : [...on].filter((n) => !last!.has(n))
       last = on
+      if (first) {
+        fresh = new Set()
+        since = 0
+      }
       if (added.length > 0) {
         fresh = new Set(added)
         since = 0
