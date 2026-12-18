@@ -185,10 +185,10 @@ describe('a relay and a station answer from all four sides, as a person meets th
   })
 })
 
-describe('a hold a member stops', () => {
-  // Stranger H (breach-h): the hold "stopped and started with E still down" and read as a broken lever. R123's shield
-  // lets the hold go for the moments a member steps in, keeping what was held; the bar stays with its progress, dimmed.
-  it('keeps its bar and its words while he is in front of you, and goes on when it can', () => {
+describe('a hold through a member stepping in', () => {
+  // Stranger H (breach-h): the hold "stopped and started with E still down" and read as a broken lever. R132 (1):
+  // nothing breaks a pull but letting go or going down, so the hold runs on while a member is in front of you.
+  it('runs on with its bar and its words while he is in front of you, and ends when you let go', () => {
     const door = atTheDoor(cutAt(buildReferencePark(REFERENCE_PARK_NAMES[0]!)).act)
     const level = door.level
     const relay = level.relays.find((r) => !(door.breach.relaysOn[r.id] ?? false))!
@@ -211,10 +211,11 @@ describe('a hold a member stops', () => {
     const held = advanceBreach({ ...door, breach: b }, { ...IDLE_INPUT, use: true })
     if (!held.ok || held.state.act !== 'breach') throw new Error('the hold went wrong')
     const after = held.state
-    expect(after.breach.holding).toBeNull()
+    expect(after.breach.holding).not.toBeNull()
+    expect(after.breach.relayProgress[relay.id]).toBeGreaterThan(1.5)
     const hud = breachView(after, held.events).hud
     expect(hud.hold).toBeGreaterThan(0)
-    expect(hud.holdWaits).toBe(true)
+    expect(hud.holdWaits).toBeUndefined()
     expect(hud.prompt?.text).toMatch(/^Restoring the relay: 1 of/)
     // Let go, and it is only the relay's own words again.
     const off = advanceBreach(after, IDLE_INPUT)
