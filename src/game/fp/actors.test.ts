@@ -9,7 +9,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { WITNESS } from '../../core/data/look.ts'
+import { NOTICE, WITNESS } from '../../core/data/look.ts'
 import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -38,7 +38,7 @@ describe('the night animals', () => {
     // Two raptors side by side 10 m ahead (+Z), both facing you; only the right one has noticed you.
     const left = animal('actor:0', 'animal.velociraptor', -0.8, 10, Math.PI, 'idle')
     const right = animal('actor:1', 'animal.velociraptor', 0.8, 10, Math.PI, 'warn')
-    actors.begin(view([{ key: 'actor:1', kind: 'marked' }]))
+    actors.begin(view([{ key: 'actor:1', kind: 'marked' }]), 0)
     place(actors, left)
     place(actors, right)
     const pairs = actors.pairs()
@@ -52,20 +52,20 @@ describe('the night animals', () => {
     }
     expect(Math.abs(pair!.left.y - pair!.right.y)).toBeLessThan(0.05)
     // A new frame starts with none until the view names one again.
-    actors.begin(view([]))
+    actors.begin(view([]), 0)
     place(actors, right)
     expect(actors.pairs()).toEqual([])
   })
 
   it('draws a warning animal back from the lens close in, and leaves one far off and one turned away where the rules stand them', () => {
     const actors = createActors()
-    actors.begin(view([]))
+    actors.begin(view([]), 0)
     const near = place(actors, animal('actor:0', 'animal.dilophosaurus', 0, 3, Math.PI, 'warn'))
     expect(near.root.position.z).toBeGreaterThan(3.5)
     const far = place(actors, animal('actor:1', 'animal.dilophosaurus', 0, 20, Math.PI, 'warn'))
     expect(far.root.position.distanceTo(new Vector3(0, 0, 20))).toBeLessThan(1e-9)
-    const away = place(actors, animal('actor:2', 'animal.dilophosaurus', 0, 3, 0, 'warn'))
-    expect(away.root.position.distanceTo(new Vector3(0, 0, 3))).toBeLessThan(1e-9)
+    const away = place(actors, animal('actor:2', 'animal.dilophosaurus', 0, 5, 0, 'warn'))
+    expect(away.root.position.distanceTo(new Vector3(0, 0, 5))).toBeLessThan(1e-9)
     // Found playing (seed 2 careful, r8-p-c14): a leaper a member shot lay dead at 1.2 m, facing you, the eye inside its head.
     const shot = place(actors, { ...animal('actor:3', 'animal.dilophosaurus', 0, 1.2, Math.PI, 'death'), clipTime: 0 })
     expect(shot.root.position.z).toBeGreaterThan(1.2 + 2.5)
@@ -76,7 +76,7 @@ describe('the night animals', () => {
   it('keeps a corpse where it was drawn as it fell, however you pass it again, and leaves one first seen lying where it lies', () => {
     const actors = createActors()
     const at = (you: { x: number; z: number }, key: string, z: number, clipTime: number) => {
-      actors.begin({ ...view([]), camera: { ...view([]).camera, at: { x: you.x, y: 1.65, z: you.z } } })
+      actors.begin({ ...view([]), camera: { ...view([]).camera, at: { x: you.x, y: 1.65, z: you.z } } }, 0)
       return place(actors, { ...animal(key, 'animal.dilophosaurus', 0, z, Math.PI, 'death'), clipTime }).root.position.clone()
     }
     const fell = at({ x: 0, z: 0 }, 'actor:3', 1.2, 0)
@@ -95,7 +95,7 @@ describe('the night animals', () => {
       a.root.traverse((o) => 'material' in o && out.push(o.material))
       return out
     }
-    actors.begin(view([]))
+    actors.begin(view([]), 0)
     const e = animal('actor:0', 'animal.stegosaurus', 30, 70, 0, 'walk')
     const steg = getAsset(e.asset, assetSpec(e.asset).size, 0, 'breach')
     made.push(steg)
@@ -118,7 +118,7 @@ describe('the night animals', () => {
     expect(steg.root.position.distanceTo(new Vector3(0, 0, 12))).toBeLessThan(1e-9)
     expect(mats(steg)).toEqual(own)
     // At 28 m, where the fog has begun to eat it, it is a shape where it stands, lit pool or not.
-    actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] })
+    actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] }, 0)
     at(0, 28)
     expect(steg.root.position.distanceTo(new Vector3(0, 0, 28))).toBeLessThan(1e-9)
     expect(mats(steg)).not.toEqual(own)
@@ -128,7 +128,7 @@ describe('the night animals', () => {
     const actors = createActors()
     const mark = { x: 40, y: 0, z: 60 }
     const bite = { large: 'tyrannosaurus' as const, mark, facing: Math.PI, seconds: 3.1 + 0.62 }
-    actors.begin({ ...view([]), opening: { beat: 'outside', doorShut: null, caught: 0, mapRaised: false, moments: [], bite } })
+    actors.begin({ ...view([]), opening: { beat: 'outside', doorShut: null, caught: 0, mapRaised: false, moments: [], bite } }, 0)
     // The view's own placement (an enlarged prey far off) is replaced by the kit's.
     const large = place(actors, { ...animal('opening:large', 'animal.apex', 0, 0, 0, 'attack'), clipTime: 0.6 })
     const small = place(actors, { ...animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'), scale: 2.5 })
@@ -145,7 +145,7 @@ describe('the night animals', () => {
     expect(lights.length).toBeGreaterThan(0)
     for (const [x, , z] of lights) expect(Math.hypot(x - mark.x, z - mark.z)).toBeLessThan(5)
     // The large one looks up at you after the bite: its eyes join the batch.
-    actors.begin({ ...view([]), opening: { beat: 'map', doorShut: null, caught: 0, mapRaised: false, moments: [], bite: { ...bite, seconds: 3.1 + 1.6 } } })
+    actors.begin({ ...view([]), opening: { beat: 'map', doorShut: null, caught: 0, mapRaised: false, moments: [], bite: { ...bite, seconds: 3.1 + 1.6 } } }, 0)
     place(actors, { ...animal('opening:large', 'animal.apex', 0, 0, 0, 'eat'), clipTime: 0 })
     place(actors, animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'))
     expect(actors.pairs()).toHaveLength(1)
@@ -157,7 +157,7 @@ describe('the night animals', () => {
   it('holds the leaper at the shoulder of the guard who steps into it, off the lens, through the scene\'s hold, and lets it go after', () => {
     const actors = createActors()
     const stage = (seconds: number) => {
-      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7', seconds } })
+      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7', seconds } }, 0)
       // You at the origin looking +Z; the leaper landed dead 1.2 m ahead; the guard falls 3.5 m ahead, facing you.
       const raptor = place(actors, { ...animal('actor:7', 'animal.velociraptor', 0, 1.2, Math.PI, 'death'), clipTime: seconds })
       place(actors, { ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), asset: 'person.detail', clipTime: seconds })
@@ -179,7 +179,7 @@ describe('the night animals', () => {
   it('turns a large plant-eater\'s head to follow you when you come near, and not when it charges or is far off', () => {
     const offYou = (x: number, z: number, facing: number, clip: EntityView['clip'], asset: AssetName = 'animal.triceratops') => {
       const actors = createActors()
-      actors.begin(view([]))
+      actors.begin(view([]), 0)
       const a = place(actors, animal('actor:3', asset, x, z, facing, clip))
       a.root.updateMatrixWorld(true)
       // Which way its neck carries its head, from the withers, against the way to you.
@@ -195,6 +195,54 @@ describe('the night animals', () => {
     // Far off, or charging, it keeps its own heading.
     expect(offYou(45, 0, 0, 'idle')).toBeGreaterThan(80)
     expect(offYou(12, 0, 0, 'charge')).toBeGreaterThan(80)
+  })
+
+  // Stranger F (docs/play/breach-f/079.jpg): "I walked into one's head". The rules give an animal no room, so the drawing gives ground.
+  it('never stands the eye inside an animal: one you walk into is drawn moved straight away from you until you stand outside it', () => {
+    const actors = createActors()
+    actors.begin(view([]), 0)
+    const inside = (a: AssetInstance, asset: AssetName) => {
+      const [w, , l] = assetSpec(asset).size
+      const p = a.root.worldToLocal(new Vector3(0, 0, 0))
+      return Math.abs(p.x) < w / 2 && Math.abs(p.z) < l / 2
+    }
+    // Eating with its head toward you 0.9 m off, standing side on across your feet, its tail toward you.
+    for (const [x, z, facing, clip] of [[0, 0.9, Math.PI, 'eat'], [0.2, 0.3, Math.PI / 2, 'idle'], [0, 1.4, 0, 'walk']] as const) {
+      const a = place(actors, animal('actor:5', 'animal.velociraptor', x, z, facing, clip))
+      a.root.updateMatrixWorld(true)
+      expect(inside(a, 'animal.velociraptor')).toBe(false)
+      // Straight away from you: on the line from you through where the rules stand it.
+      expect(Math.abs(Math.atan2(a.root.position.x, a.root.position.z) - Math.atan2(x, z))).toBeLessThan(1e-6)
+    }
+    // One standing clear of you stays where the rules stand it.
+    const clear = place(actors, animal('actor:6', 'animal.velociraptor', 0, 4, Math.PI / 2, 'idle'))
+    expect(clear.root.position.distanceTo(new Vector3(0, 0, 4))).toBeLessThan(1e-9)
+  })
+
+  // Round four, step 1: "one of a waiting pack turns to you when you come inside ten metres and the others follow".
+  it('turns a standing pack to you one after another as you come within reach, and not the one beyond it', () => {
+    const actors = createActors()
+    const yaws = (seconds: number) => {
+      actors.begin(view([]), seconds)
+      // Three raptors standing 8 to 9.5 m ahead, all facing away from you (+Z); a fourth 14 m off.
+      return [[-1, 8], [1, 8.6], [0, 9.5], [3, 14]].map(([x, z], i) => place(actors, animal(`actor:${i}`, 'animal.velociraptor', x!, z!, 0, 'idle')).root.rotation.y)
+    }
+    const toYou = (x: number, z: number) => Math.atan2(-x, -z)
+    const off = (yaw: number, x: number, z: number) => Math.abs(Math.atan2(Math.sin(yaw - toYou(x, z)), Math.cos(yaw - toYou(x, z))))
+    const first = yaws(0)
+    expect(first.every((y) => y === 0)).toBe(true)
+    const t = (k: number) => k * NOTICE.followSeconds + NOTICE.turnSeconds
+    // The first to be met has turned to you; the others still face away.
+    const one = yaws(t(0))
+    expect(off(one[0]!, -1, 8)).toBeLessThan(1e-6)
+    expect(one[1]).toBe(0)
+    // Then the second, then the third; the one 14 m off never turns.
+    const two = yaws(t(1))
+    expect(off(two[1]!, 1, 8.6)).toBeLessThan(1e-6)
+    expect(two[2]).toBe(0)
+    const three = yaws(t(2))
+    expect(off(three[2]!, 0, 9.5)).toBeLessThan(1e-6)
+    expect(three[3]).toBe(0)
   })
 
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {

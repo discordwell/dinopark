@@ -16,7 +16,7 @@ import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGra
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { EYES, FAR_SHAPES, WATCH } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FAR_SHAPES, NOTICE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -31,7 +31,8 @@ const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'char
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
 export interface Actors {
-  begin(view: FirstPersonView): void
+  /** `seconds`: the screen's own clock, which only runs forward (the drawn turns of NOTICE are timed on it). */
+  begin(view: FirstPersonView, seconds: number): void
   placed(e: EntityView, instance: AssetInstance): void
   /** The eyes of every animal placed since `begin` that the view says is looking at you, and the bite's large one once it looks up. */
   pairs(): readonly Gaze[]
@@ -45,6 +46,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
   const shapes = farShapes()
+  const turns = noticeYou()
+  let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
   let large: AssetInstance | null = null
@@ -60,7 +63,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are; play never sets it.
   let bare: 'eyes' | 'animals' | undefined
   return {
-    begin(view) {
+    begin(view, seconds) {
+      now = seconds
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
@@ -108,6 +112,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
       const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
+      turns.place(e, instance, you, now)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -118,6 +123,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         // Alive again (a reload went back past its death): its next fall is a new one.
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
+        else giveGround(e, instance, eye)
       }
       watchYou(e, instance, you)
       shapes.place(e, instance, eye)
@@ -127,6 +133,73 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     pairs: () => (bare ? [] : pairs),
     lights: () => (posted && post ? post.lights : []),
   }
+}
+
+const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+
+/** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
+const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
+  const off = Math.atan2(you.x - at.x, you.z - at.z) - facing
+  return Math.atan2(Math.sin(off), Math.cos(off))
+}
+
+/**
+ * Round four, step 1 (NOTICE): a fodder animal standing in its idle clip turns its body to you as you come
+ * within reach; the first of those near it at once, each other one after the one before it. The rules'
+ * heading is unchanged; only the drawing turns, so its eyes (read from the posed head) come round with it.
+ */
+export function noticeYou(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, now: number): void } {
+  const turning = new Map<string, { x: number; z: number; from: number }>()
+  return {
+    place(e, instance, you, now) {
+      if (!PACK.has(e.asset) || e.clip !== 'idle') return void turning.delete(e.key)
+      const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
+      let turn = turning.get(e.key)
+      if (turn && gap > NOTICE.metres + NOTICE.leaveMetres) return void turning.delete(e.key)
+      if (!turn) {
+        if (gap > NOTICE.metres) return
+        let last = -Infinity
+        for (const [key, t] of turning) if (key !== e.key && Math.hypot(t.x - e.at.x, t.z - e.at.z) <= NOTICE.packMetres) last = Math.max(last, t.from)
+        turn = { x: e.at.x, z: e.at.z, from: Math.max(now, last + NOTICE.followSeconds) }
+        turning.set(e.key, turn)
+      }
+      turn.x = e.at.x
+      turn.z = e.at.z
+      const share = Math.min(1, Math.max(0, (now - turn.from) / NOTICE.turnSeconds))
+      instance.root.rotation.y = e.facing + share * share * (3 - 2 * share) * turnTo(e.at, e.facing, you)
+    },
+  }
+}
+
+/**
+ * Round four, step 1 (BODY_ROOM; stranger F walked into a raptor's head): the rules give an animal no
+ * room of its own, so when the eye stands inside an animal's box (widened by the margin, under its top)
+ * the drawn animal is moved straight away from the eye until the eye is outside it.
+ */
+export function giveGround(e: EntityView, instance: AssetInstance, eye: Vec3): void {
+  const [w, h, l] = assetSpec(e.asset).size
+  const m = BODY_ROOM.marginMetres
+  const hx = (w * e.scale) / 2 + m
+  const hz = (l * e.scale) / 2 + m
+  if (eye.y - e.at.y > h * e.scale + m) return
+  const root = instance.root
+  const dx = eye.x - root.position.x
+  const dz = eye.z - root.position.z
+  // The eye in the animal's own frame (its front is +Z turned by its yaw).
+  const yaw = root.rotation.y
+  const px = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+  const pz = dx * Math.sin(yaw) + dz * Math.cos(yaw)
+  if (Math.abs(px) >= hx || Math.abs(pz) >= hz) return
+  const length = Math.hypot(px, pz)
+  // Straight out from its middle; from the very middle, out through its front.
+  const [vx, vz] = length < 1e-6 ? [0, 1] : [px / length, pz / length]
+  const exit = (p: number, v: number, half: number) => (Math.abs(v) < 1e-9 ? Infinity : ((v > 0 ? half : -half) - p) / v)
+  const by = Math.min(exit(px, vx, hx), exit(pz, vz, hz))
+  // Back into the world: the animal moves by -by along the eye's way out.
+  const wx = vx * Math.cos(yaw) + vz * Math.sin(yaw)
+  const wz = -vx * Math.sin(yaw) + vz * Math.cos(yaw)
+  root.position.x -= wx * by
+  root.position.z -= wz * by
 }
 
 /**

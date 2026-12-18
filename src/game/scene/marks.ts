@@ -1,19 +1,17 @@
 /**
  * R57, R79: every light of the night drawn by its kind, so a person can name it from one frame
  * (docs/art/looks/brochure.md, "Finding the way at night"): a walk lamp one white point, the fence
- * breathing red dashes, a dead relay two red lights stacked with the upper blinking, a live relay a
- * white crossbar, a staffed station a pair of white panes, an empty one a short dim bar over its door
- * from near only, the torn dome a split red arch, the visitor center white wings round a red centre,
- * the strongpoint a white sweep seen from anywhere. The kit's `signalPrint` says each mark's
- * rectangles; this draws them over the printed frame (print.ts `over`) at whole frame pixels, after
- * the sight's blur, each mark whole or not at all by the scene's depth at its lens (the 1.6 m pull),
- * the strongpoint's beam by each pixel so it shows above a roof. The reference is Astra's proof
- * renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark.
- */
+ * breathing red dashes near, a dead relay two red lights stacked with the upper blinking on its beacon,
+ * a staffed station a lit window of two white panes, an empty one a short dim bar over its door from
+ * near only. R126 (a), one lead (round eleven): a place that cannot be used draws nothing (markShowsAtNight),
+ * and the one mark in the air is the lead's chevron. The kit's `signalPrint` says each mark's rectangles;
+ * this draws them over the printed frame (print.ts `over`) at whole frame pixels, after the sight's blur,
+ * each mark whole or not at all by the scene's depth at its lens (the 1.6 m pull). The reference is
+ * Astra's proof renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark. */
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, LEAD_POINTER, MARK_GLYPHS, MARK_MAST, MARK_REACH, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_POINTER, MARK_GLYPHS, MARK_MAST, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -36,14 +34,6 @@ export interface Reflector {
   readonly z: number
 }
 
-/** R87: a relay held part way (FirstPersonView.holds), at the top of its box. */
-export interface Hold {
-  readonly x: number
-  readonly y: number
-  readonly z: number
-  readonly share: number
-}
-
 /** R90: one of the strongpoint door's lamps (door.ts), red while its relay is dead. */
 export interface DoorLamp {
   readonly x: number
@@ -55,15 +45,17 @@ export interface DoorLamp {
 export interface Marks {
   /**
    * Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and
-   * the hand-lamps behind shutters, the relays' holds, the cat's eyes and the strongpoint's door lamps;
-   * the marks of `lead`'s kind at its stop draw LEAD.scale times larger.
+   * the hand-lamps behind shutters, the cat's eyes and the strongpoint's door and deck lamps; and R126's one
+   * lead, `lead`, as a chevron over its place, or at the frame's edge when its place is out of view.
    */
   set(
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null },
   ): void
+  /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
+  counted(): Readonly<Record<string, number>>
   dispose(): void
 }
 
@@ -133,11 +125,16 @@ export function createMarks(print: NightPrint): Marks {
   const white = FAR_LIGHTS.white
   const red = P.signal
   const warm = HAND_LAMP.tint
+  let counts: Record<string, number> = {}
+  const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
-    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null } = {}) {
+    counted: () => counts,
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
+      counts = {}
+      const count = (what: string) => (counts[what] = (counts[what] ?? 0) + 1)
       /** One rectangle of frame pixels, its colour, and its lens (u, v, distance, sky) for the depth test. */
       const rect = (left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], lens: readonly [number, number, number, number]) => {
         grow(n + 6)
@@ -150,12 +147,11 @@ export function createMarks(print: NightPrint): Marks {
           n++
         }
       }
-      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | DoorLamp | typeof REFLECTOR | typeof DECK])[] = [
-        ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | typeof REFLECTOR | typeof DECK])[] = [
+        ...lights.filter(([, , , , kind]) => markShowsAtNight(kind)).map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
         ...deckLamps.map((l) => [l.x, l.y, l.z, DECK] as const),
         ...handLamps.map((l) => [l.x, l.y, l.z, l] as const),
-        ...holds.map((h) => [h.x, h.y, h.z, h] as const),
         // Only the cat's eyes within the eye light's return; the rest are not looked at.
         ...reflectors.filter((r) => Math.abs(r.x - camera.position.x) < REFLECTORS.reach && Math.abs(r.z - camera.position.z) < REFLECTORS.reach).map((r) => [r.x, r.y, r.z, REFLECTOR] as const),
       ]
@@ -164,12 +160,11 @@ export function createMarks(print: NightPrint): Marks {
         if (view.z >= 0) continue
         projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
         // Off the frame by more than the widest mark: nothing of it shows.
-        if (Math.abs(projected.x) > 1.3 || (kind !== 'rescue' && Math.abs(projected.y) > 1.3)) continue
+        if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) continue
         const u = (projected.x + 1) / 2
         const v = (projected.y + 1) / 2
         const range = Math.hypot(x - camera.position.x, z - camera.position.z)
         if (typeof kind === 'string' && !markShows(kind, range)) continue
-        const sky = kind === 'rescue' ? 1 : 0
         const draw =
           typeof kind === 'string'
             ? (strike: Strike) => signalPrint(kind, range, seconds, strike)
@@ -177,28 +172,23 @@ export function createMarks(print: NightPrint): Marks {
               ? (strike: Strike) => reflectorPrint(range, strike)
               : 'deck' in kind
                 ? (strike: Strike) => deckLampPrint(range, strike)
-              : 'share' in kind
-                ? (strike: Strike) => holdPrint(range, seconds, kind.share, strike)
                 : 'on' in kind
                   ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
                   : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
-        // R95(c): the next stop of the man's route draws larger than its kind.
-        // Reading the night: a relay held part way ('holding') still leads as its dead self ('fault') did.
-        const leads = lead !== null && kind !== 'rescue' && (kind === lead.kind || (lead.kind === 'fault' && kind === 'holding'))
-        const s = leads && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
-        // Round nine: a relay's diamond and a staffed station's panes carry a glyph of what they are (glyphs).
-        // Round ten: the glyph is struck at the mark's drawn size, so a lead's bolt keeps whole squares (scaled after, its
-        // squares fell 1.7 apart at a width of 2 and the bolt broke into shards).
+        // Round eleven (R126 (a)): the lead is the chevron alone; no mark draws larger for it.
         const strokes: Parameters<Strike>[] = []
-        draw((dx, dy, width, height, value, isRed) => strokes.push([dx * s, dy * s, Math.round(width * s), Math.round(height * s), value, isRed]))
+        draw((dx, dy, width, height, value, isRed) => strokes.push([dx, dy, width, height, value, isRed]))
         if (typeof kind === 'string') strokes.push(...glyphs(kind, strokes))
+        let drawn = false
         for (const [dx, dy, width, height, value, isRed] of strokes) {
           if (value <= 0) continue
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
+          drawn ||= inFrame(left, bottom, width, height)
           const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
-          rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, sky])
+          rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
+        if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
         // Round ten (round nine's sprawling frame at 50 s): a relay's diamond rides its beacon's mast top, far over the box in
         // the dark, and read as floating; a column of dim red points down the mast ties it to the box below.
         if ((kind === 'fault' || kind === 'holding') && range <= MARK_MAST.reach && y - MARK_MAST.baseY > MARK_MAST.minDrop) {
@@ -208,38 +198,34 @@ export function createMarks(print: NightPrint): Marks {
             if (view.z >= 0) continue
             projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
             const [du, dv] = [(projected.x + 1) / 2, (projected.y + 1) / 2]
-            const size = Math.max(1, Math.round(s))
+            const size = 1
             const value = MARK_MAST.value
             rect(Math.floor(du * w - (size - 1) / 2), Math.floor(dv * h - (size - 1) / 2), size, size, [value * red[0], value * red[1], value * red[2]], [du, dv, -view.z - FAR_LIGHTS.pull, 0])
           }
         }
       }
-      // Round nine: the lead off the frame, behind you or past the marks' reach is a chevron at the frame's edge.
-      if (lead) {
-        // Round ten: it aims along the walk (lead.toward, the next bend), so walking at it keeps you on the way.
-        const bend = lead.toward.x !== lead.x || lead.toward.z !== lead.z
+      // R126 (a), one lead: one chevron of one colour over the next place to go, the same chevron at the frame's edge
+      // when that place is out of view, and gone once you are at it (ONE_LEAD.atMetres), where the place's own light
+      // and its prompt take over. Round ten: it aims along the walk (lead.toward, the next bend), so walking at it
+      // keeps you on the way.
+      if (lead && Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z) > ONE_LEAD.atMetres) {
         view.set(lead.toward.x, LEAD_POINTER.height, lead.toward.z).applyMatrix4(camera.matrixWorldInverse)
         projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-        const range = Math.hypot(lead.toward.x - camera.position.x, lead.toward.z - camera.position.z)
-        const at = edgePointer(projected.x, projected.y, view.z >= 0, range, bend)
-        if (at) {
-          const c = lead.kind === 'fault' ? red : white
-          const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
-          // Two arms meeting at the point, each a run of square pixels back and out from it. Round ten: behind you it is
-          // doubled (>>), so a player who walked past the relay is turned plainly, not left with one mark at the side, and
-          // the inner one beats so the pair reads as live, not as the frame's decoration.
-          const beat = (seconds * LEAD_POINTER.behindHz) % 1 < 0.5 ? 1 : LEAD_POINTER.behindDim
-          for (let twice = 0; twice < (at.behind ? 2 : 1); twice++) {
-            const value = twice === 1 ? beat : 1
-            for (let k = 0; k < LEAD_POINTER.arm; k++)
-              for (const side of [-1, 1]) {
-                const back = k * LEAD_POINTER.step + twice * LEAD_POINTER.behindGap
-                const qx = px - at.ux * back - at.uy * side * k * LEAD_POINTER.step
-                const qy = py - at.uy * back + at.ux * side * k * LEAD_POINTER.step
-                rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [value * c[0], value * c[1], value * c[2]], [0.5, 0.5, -1e6, 1])
-              }
+        const at = edgePointer(projected.x, projected.y, view.z >= 0)
+        count('chevron')
+        const c = ONE_LEAD.colour
+        const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
+        // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
+        // next 8 min I took it for decoration").
+        const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
+        // Two arms meeting at the point, each a run of square pixels back and out from it.
+        for (let k = 0; k < LEAD_POINTER.arm; k++)
+          for (const side of [-1, 1]) {
+            const back = k * LEAD_POINTER.step
+            const qx = px - at.ux * back - at.uy * side * k * LEAD_POINTER.step
+            const qy = py - at.uy * back + at.ux * side * k * LEAD_POINTER.step
+            rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [value * c[0], value * c[1], value * c[2]], [0.5, 0.5, -1e6, 1])
           }
-        }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
       geometry.setDrawRange(0, n)
@@ -255,59 +241,47 @@ export function createMarks(print: NightPrint): Marks {
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
 
 /**
- * Round nine (stranger B: "keep a marker for the next switch on screen at any distance"): where the
- * chevron for a lead its own mark cannot show sits, in the frame's device coordinates, and the way it
- * points (a unit step in the same coordinates). Null while the lead is in the frame and within the marks'
- * reach. Off the frame it sits on the frame's edge towards the lead; behind you, at the side you would turn
- * to (`behind`, drawn doubled); in the frame but past the marks' reach, over the lead itself, pointing down at it,
- * and over a `bend` of the walk (which has no mark of its own) at any distance.
+ * Round nine (stranger B: "keep a marker for the next switch on screen at any distance"); R126 (a): where the
+ * lead's chevron sits, in the frame's device coordinates, and the way it points (a unit step in the same
+ * coordinates). In the frame, `above` over its place, pointing down at it; off the frame, on the frame's edge
+ * towards it; behind you, at the side you would turn to (`behind`).
  */
-export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number, bend = false): { x: number; y: number; ux: number; uy: number; behind: boolean } | null {
+export function edgePointer(ndcX: number, ndcY: number, behind: boolean): { x: number; y: number; ux: number; uy: number; behind: boolean } {
   const P = LEAD_POINTER
-  const inFrame = !behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1
-  // A bend of the walk has no mark of its own, so in the frame it always has the chevron over it.
-  if (inFrame && metres <= FAR_LIGHTS.reach && !bend) return null
-  if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1, behind: false }
+  if (!behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1, behind: false }
   const [dx, dy] = behind ? [ndcX <= 0 ? 1 : -1, 0] : [ndcX, ndcY]
   const d = Math.hypot(dx, dy) || 1
   const k = 1 / Math.max(Math.abs(dx) / P.edgeX, Math.abs(dy) / P.edgeY)
   return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d, behind }
 }
 
-/** A bolt five columns by seven rows, top row first: the relay box's own lightning sign. */
-const BOLT = ['...##', '..##.', '.##..', '#####', '..##.', '.##..', '##...'] as const
-
 /**
- * Round nine, stranger A through the test door: the red diamond "read as goal, then animal (it rode the
- * T. rex), then person (it stood over the guard) before I learned it marks a relay; draw it as a relay
- * (a lightning mark)", and a staffed station's two lit panes "read as a pair of white eyes in the dark
- * for two parks". The strokes to add to a kit mark (`strokes`, as `signalPrint` struck them): beside a dead
- * or held relay's diamond a white bolt; over a staffed station's pair of panes a white lintel joining
- * them, so the pair is a lit window, not eyes. Sizes follow the mark's own.
+ * Round nine, stranger A through the test door: a staffed station's two lit panes "read as a pair of white
+ * eyes in the dark for two parks". The strokes to add to a kit mark (`strokes`, as `signalPrint` struck them):
+ * over a staffed station's pair of panes a white lintel joining them, so the pair is a lit window, not eyes.
+ * Round eleven (R126 (a), "red and white ◆⚡"): the bolt beside a relay's diamond is gone; the diamond is the
+ * relay's own beacon and the lead's chevron says which relay is next.
  */
 export function glyphs(kind: Signal, strokes: readonly Parameters<Strike>[]): Parameters<Strike>[] {
   const lit = strokes.filter((st) => st[4] > 0)
-  if (lit.length === 0 || (kind !== 'fault' && kind !== 'holding' && kind !== 'staffed')) return []
+  if (lit.length === 0 || kind !== 'staffed') return []
   const right = Math.max(...lit.map(([x, , w]) => x + w / 2))
   const left = Math.min(...lit.map(([x, , w]) => x - w / 2))
   const top = Math.max(...lit.map(([, y, , h]) => y + h / 2))
   const value = Math.max(...lit.map((st) => st[4]))
-  if (kind === 'staffed') {
-    const thick = Math.max(1, Math.round(Math.min(...lit.map(([, , , h]) => h)) / 2))
-    return [[(left + right) / 2, top + 1 + thick / 2, Math.round(right - left) + 2, thick, value * MARK_GLYPHS.lintel, false]]
-  }
-  // Round ten: no larger than `boltCellMax` a square, so up close it stays beside the diamond and inside the frame.
-  const size = Math.min(MARK_GLYPHS.boltCellMax, Math.max(1, Math.round((top - Math.min(...lit.map(([, y, , h]) => y - h / 2))) / MARK_GLYPHS.boltPerDiamond)))
-  const out: Parameters<Strike>[] = []
-  BOLT.forEach((row, r) =>
-    [...row].forEach((cell, c) => {
-      if (cell === '#') out.push([Math.round(right + MARK_GLYPHS.boltGap) + (c + 0.5) * size, (BOLT.length / 2 - r - 0.5) * size, size, size, value * MARK_GLYPHS.bolt, false])
-    }))
-  return out
+  const thick = Math.max(1, Math.round(Math.min(...lit.map(([, , , h]) => h)) / 2))
+  return [[(left + right) / 2, top + 1 + thick / 2, Math.round(right - left) + 2, thick, value * MARK_GLYPHS.lintel, false]]
 }
 
 /** Whether a light's kind shows its mark `metres` away: a fence's only within MARK_REACH (round nine), the rest as the kit prints them. */
 export const markShows = (kind: Signal, metres: number): boolean => kind !== 'fence' || metres <= MARK_REACH.fenceMetres
+
+/**
+ * R126 (a), "nothing else hangs in the air": a light whose place cannot be used draws no mark at night (a relay
+ * already on, the command center's red bracket, the shut visitor center, the strongpoint's searchlight, read as a
+ * station and as the way out). Its own lamps still light what is round it.
+ */
+export const markShowsAtNight = (kind: Signal): boolean => !(ONE_LEAD.unmarked as readonly Signal[]).includes(kind)
 
 /**
  * R88: the hand-lamp's light through the shutters' gaps, as the kit draws a mark: short warm dashes one
@@ -324,24 +298,6 @@ export function handLampPrint(metres: number, seconds: number, phase: number, st
   for (let k = 0; k < gaps; k++) {
     const flicker = 1 - L.flicker * (0.5 + 0.5 * Math.sin(seconds * L.flickerHz + k * 2.1 + phase))
     strike(0, (k - (gaps - 1) / 2) * 2, near ? 2 : 1, 1, L.value * fade * flicker, false)
-  }
-}
-
-/**
- * R87: a relay's hold as a stack of pips over its box, lit from the bottom as the share fills, the one
- * filling blinking, the rest dim so the stack's height says how far there is to go; read from a step back.
- */
-export function holdPrint(metres: number, seconds: number, share: number, strike: Strike): void {
-  const R = RELAY_LOOK
-  if (metres > R.pipsReach) return
-  const near = metres <= FAR_LIGHTS.sizes[0][0]
-  const size = near ? 2 : 1
-  const gap = near ? R.pipGapNear : R.pipGapFar
-  const filled = share * R.pips
-  const blink = Math.floor(seconds * R.blinkHz * 2) % 2 === 0
-  for (let k = 0; k < R.pips; k++) {
-    const value = k + 1 <= filled ? 1 : k < filled && blink ? 1 : R.pipUnlit
-    strike(0, k * gap, size, size, value, false)
   }
 }
 
@@ -370,7 +326,7 @@ export function deckLampPrint(metres: number, strike: Strike): void {
   const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
   const fade = smooth((D.reach - metres) / (D.reach - D.full)) * smooth((metres - D.doorMetres) / D.doorMetres)
   const size = metres <= D.nearMetres ? 2 : 1
-  strike(0, 0, size, size, D.value * fade, true)
+  strike(0, 0, size, size, D.value * fade, false)
 }
 
 /** R57: a cat's eye returning the eye's light: one frame pixel (two across within `full`), full to REFLECTORS.full metres, gone by its reach. */
