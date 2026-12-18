@@ -34,7 +34,7 @@ import { warmWay, wayTo } from './way.ts'
 import { soundsFor } from './sounds.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
-import { shielded } from '../breach/hits.ts'
+import { rifleHolds } from '../breach/held.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -1441,7 +1441,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const hud: HudView = {
     // R53: no rifle and no count of rounds until the first station gives it.
     rounds: b.armed ? b.rounds : 0,
-    roundsMax: b.armed ? AMMO.stationRounds : 0,
+    // Look round seventeen (gameplay twelve's 21:00Z (6)): what the rifle holds is the rules' (12 with 05's rifle at the door, decision 8).
+    roundsMax: b.armed ? rifleHolds(level) : 0,
     flares: b.flares,
     detail: detailRows(act),
     prompt: promptOf(act),

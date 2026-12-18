@@ -12,8 +12,9 @@ import type { CellKind } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
+import { HELD_05 } from '../data/held.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, EYES, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -92,9 +93,12 @@ const keyed = (v: { entities: readonly EntityView[] }, key: string) => v.entitie
 const at3 = corridorPoint(3, 10)
 
 describe('the breach HUD', () => {
-  test('r67, r83: rounds count against the station refill of 24', () => {
+  test('r67, r83: rounds count against what the rifle holds: 24 published, 12 with 05\'s rifle at the door (one row)', () => {
     const hud = breachView(withBreach({ rounds: 7, flares: 0 }), []).hud
     expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.stationRounds, flares: 0 })
+    const at05 = breachView(withBreach({ rounds: 7 }, { ...level, held05: { ...HELD_05, rifleAtDoor: true } }), []).hud
+    expect(at05.roundsMax).toBe(AMMO.doorRifle.holds)
+    expect(at05.roundsMax).toBeLessThanOrEqual(BRASS.perRow)
   })
 
   test('R13: the headline is near while its call has sounded and its strike has not ended', () => {
