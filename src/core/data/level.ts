@@ -233,6 +233,20 @@ export const BAND = {
 } as const
 
 /**
+ * 04 section 7 (2), round eleven step 2 (six-round parks: 10 of 60 first-timer nights never ended, and
+ * the nights that did had a median of 34 minutes; the more hunter packs out, the longer): the night's
+ * danger is the count of hunter packs out of their fences, and the generator moves it `pull` of the
+ * way to the middle of `loosePacks` by holding fences (only holding: the band's low end is not built).
+ * The fences that held nearest to holding hold first (the smallest margin of strength over the
+ * fence's ties, a tie's roll before a clear break), so a park that built stronger fences is still the
+ * better off: the order is kept. A stun (an event the player saw) is never undone.
+ */
+export const DANGER = {
+  loosePacks: [1, 3],
+  pull: 0.8,
+} as const
+
+/**
  * R95(a) (2026-12-17): "The first relay is seen from where the map is picked up: within about 40 m of
  * the door, in the open on its own pad beside a walk, its red light in plain view, never under or among
  * another structure." Every relay's box stands on such a pad (look's asks of 18:20Z and 22:04Z): in a
