@@ -258,11 +258,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     tune = null
     day = null
   }
-  const stopHeld = (now: number): void => {
-    feeding?.stop(now)
-    holding?.stop(now)
+  const stopHeld = (now: number): HeldStart[] => {
+    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? [])]
     feeding = null
     holding = null
+    return stopped
   }
 
   function effort(now: number): number {
@@ -288,7 +288,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'day':
           if (mode !== 'day') {
-            stopHeld(now)
+            started.push(...stopHeld(now))
             night?.stop(now, false)
             room?.stop(now, false)
             ;[night, room] = [null, null]
@@ -307,7 +307,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'room':
           if (mode !== 'room') {
-            stopHeld(now)
+            started.push(...stopHeld(now))
             cutDay(now)
             night?.stop(now, false)
             night = null
@@ -355,7 +355,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           if (scene.space) space(scene.space, now)
           if (scene.surface) surface = scene.surface
           if (mode !== 'quiet') {
-            stopHeld(now)
+            started.push(...stopHeld(now))
             cutDay(now)
             night?.stop(now, false)
             room?.stop(now, false)
