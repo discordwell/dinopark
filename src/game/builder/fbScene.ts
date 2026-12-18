@@ -95,12 +95,14 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * the pennant for the one thing the core says it lacks, or none when it lacks nothing (round thirteen:
  * a Seed pen hung the bowl with nothing asked of it, and a stranger read the crossed eye as "unfed").
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
- * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
+ * need that keeps it from mending, or none when it mends at the day's end (04 8.5), larger than a whole one.
  */
 export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null)
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant })
+  // Round fifteen: a broken board hangs larger, lifted with it, so it reads at the opening zoom.
+  const scale = broken ? FB_VIEW.brokenSignScale : 1
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift * scale, gate.at.z), { facing: gate.facing, clip: 'idle', variant, scale })
 }
 
 /**
