@@ -9,14 +9,15 @@ import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { FLARE, FODDER, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
-import { AMMO, DOOR, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
+import { AMMO, DOOR, GROUND, HOLDS, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { ALL_05 } from '../data/held.ts'
 import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { reload, resolveHits } from './hits.ts'
+import { nightLost, resolveHits } from './hits.ts'
 import { movePlayer } from './player.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { HOSTILE } from '../../testing/attention.ts'
@@ -137,8 +138,8 @@ describe('R17: the flare buys time; it does not end a strike', () => {
 
   // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
   // rest of the night ... A station never tops the rifle up to full."
-  it('R121: a rack gives its count once, drawn as the rifle has room, and stays drawn through a death', () => {
-    const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 10 })) }
+  it('R121: a rack gives its count once, drawn as the rifle has room', () => {
+    const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 8 })) }
     const enterIn = (b: BreachState): BreachState => {
       let state: GameState = { ...actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } }), level: racked }
       for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
@@ -146,19 +147,15 @@ describe('R17: the flare buys time; it does not end a strike', () => {
       return state.breach
     }
     const first = enterIn({ ...quiet(), rounds: 3 })
-    expect(first.rounds).toBe(13)
+    expect(first.rounds).toBe(11)
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
     // Round nine: with the rifle nearly full you draw what it has room for; the rest stays in the rack.
     const topped = enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 })
     expect(topped.rounds).toBe(AMMO.stationRounds)
     expect(topped.racksTaken).toEqual([])
-    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 9 }])
-    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(9)
-    // Died with 1 round after a save that did not have the rack (a save made dark, before its power): the rack stays empty.
-    const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, rounds: 3, racksTaken: [] } } }
-    const back = reload(died, racked)
-    expect(back.racksTaken).toEqual(first.racksTaken)
+    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 7 }])
+    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(7)
   })
 
   it('a station keeps its flare while you still carry one', () => {
@@ -304,43 +301,42 @@ describe('R21: at night you keep to the path', () => {
   })
 })
 
-describe('R22: what a reload restores', () => {
-  it('a reload at a station gives back the save, sends animals within 4 cells home, and starts the walking count again', () => {
-    const spawned = spawnActors(level)
-    const [near, ...rest] = spawned
-    if (!near) throw new Error('fixture changed')
-    // The relay's pack is 2 cells from the station: one of it was mid-leap at (11,10) when you saved.
-    const leaping: Actor = { ...near, at: corridorPoint(11, 10), mode: 'leap', timer: 0.3 }
-    const far: Actor = { id: actorId(99), kind: 'stegosaurus', at: corridorPoint(10, 3), facing: 0, mode: 'swing', timer: 0.2, rounds: -1, pack: null, pen: null, cause: { kind: 'headline' } }
-    const base = corridorBreachState(level)
-    const snapshot = { ...base, actors: [leaping, ...rest, far], rounds: 24, flares: 1, headline: { ...base.headline, walkedCells: 9 } }
-    const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
-    const dead: BreachState = { ...saved, rounds: 0, flares: 0, withYou: [], dead: [memberId(0)], hits: [{ tick: tickOf(5), cause: { kind: 'scatter' }, takenBy: memberId(0), died: true }] }
-    const back = reload(dead, level)
-    expect(back.rounds).toBe(24)
-    expect(back.flares).toBe(1)
-    expect(back.reloads).toBe(1)
-    expect(back.actors[0]).toEqual(near)
-    expect(back.actors.find((a) => a.id === far.id)).toEqual(far)
-    expect(back.headline.walkedCells).toBe(0)
-    expect(back.headline.phase).toBe('away')
-    // A member who died stays dead.
-    expect(back.dead).toEqual([memberId(0)])
-    expect(back.withYou).toEqual([])
-    expect(RELOAD.homeCells).toBe(4)
-    expect(distance(near.at, corridorPoint(10, 10)) / m).toBeLessThanOrEqual(RELOAD.homeCells)
-  })
-
+describe('R129 (2): a lost night', () => {
   // Found by play (careful seed 59, relays at 90 s): alone and out of flares, the bot died to the same
   // strike 1 cell from the station on every reload, because the reload rewound the list of strike
-  // distances to the save's place in it. The strike that killed you is spent; the list runs on.
-  it('a reload does not rewind the strike list: the next strike is the next draw, not the one that killed you', () => {
+  // distances to the save's place in it. The strike that killed you is spent; the list runs on, through
+  // a lost night as it did through a reload.
+  it('a lost night does not rewind the strike list: the next strike is the next draw, not the one that took you', () => {
     const base = corridorBreachState(level)
-    const snapshot = { ...base, headline: { ...base.headline, strikeIndex: 3 } }
-    const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
-    // The strike on draw 3 took you: it ended, and the next is draw 4.
-    const dead: BreachState = { ...saved, headline: { ...saved.headline, strikeIndex: 4 }, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
-    expect(reload(dead, level).headline.strikeIndex).toBe(4)
+    const dead: BreachState = { ...base, headline: { ...base.headline, strikeIndex: 4 }, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
+    expect(nightLost(dead, level).headline.strikeIndex).toBe(4)
+  })
+})
+
+// R131 (2026-12-18): two strangers each lost their best progress to a restart ("18 minutes undone and
+// every relay red again"). A night that begins again keeps what was pulled.
+describe('R131: a night that begins again keeps what was pulled', () => {
+  it('a relay on stays on, one held part-way is as at the door, and a rifle once held is held with its first load', () => {
+    const base = corridorBreachState(level)
+    const twoRelays = { ...base, relaysOn: [true, false], relayProgress: [HOLDS.relaySeconds, 3] }
+    const died: BreachState = { ...twoRelays, armed: true, rounds: 0, firstLoad: 17, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
+    const back = nightLost(died, level)
+    expect(back.relaysOn).toEqual([true, false])
+    expect(back.relayProgress).toEqual([HOLDS.relaySeconds, base.save.snapshot.relayProgress[1] ?? 0])
+    expect([back.armed, back.rounds]).toEqual([true, 17])
+    // Never armed: as at the door.
+    const unarmed = nightLost({ ...died, armed: false, firstLoad: undefined }, level)
+    expect([unarmed.armed, unarmed.rounds]).toEqual([base.save.snapshot.armed, base.save.snapshot.rounds])
+  })
+
+  it('the first station records the load it first gives the rifle (held decision 8 off)', () => {
+    const at = corridorBreachState(level)
+    const b: BreachState = { ...at, armed: false, rounds: 0, waiting: [], player: { ...at.player, at: { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }, yaw: -Math.PI / 2 } }
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: b }
+    const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    expect(next.state.breach.armed).toBe(true)
+    expect(next.state.breach.firstLoad).toBe(next.state.breach.rounds)
   })
 })
 
@@ -357,7 +353,13 @@ describe('R23: one hit, one member', () => {
     const one = { ...two, withYou: [memberId(0)] }
     const r = resolveHits(one, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])
     expect(r.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), 'player'])
+    // Held decision 6 off: his roll (0.9) lets him live.
     expect(r.state.withYou).toEqual([memberId(0)])
+    // On (05 rule 3): the man who stepped in dies whatever his roll.
+    const on = resolveHits(one, { ...level, memberRolls: [0.9, 0.9], held05: ALL_05 }, [landing, landing])
+    expect(on.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), 'player'])
+    expect(on.state.withYou).toEqual([])
+    expect(on.state.dead).toEqual([memberId(0)])
   })
 })
 
@@ -420,10 +422,12 @@ describe('R30: the door is not a killing floor', () => {
 
   it('a restart at the door gives the same 10 seconds', () => {
     const { act } = outside()
-    // Out of the door's cell and alone, then killed: the reload puts you back at the door.
+    // Out of the door's cell and alone, then taken: the night begins again at the door.
     const away = play(act, () => ({ ...east, sprint: true }), 15 * TICK_HZ, (a) => !inDoor(a)).act
     const died: BreachState = { ...away.breach, withYou: [], hits: [{ tick: away.breach.tick, cause: { kind: 'scatter' }, takenBy: 'player', died: true }] }
-    const back: BreachAct = { ...away, breach: { ...reload(died, hunted), tick: away.breach.tick } }
+    // The night begins whole, its truce kept again (05 rule 3); as above, every animal is made hostile.
+    const whole = nightLost(died, hunted)
+    const back: BreachAct = { ...away, breach: { ...whole, attention: whole.actors.map(() => HOSTILE), tick: away.breach.tick } }
     expect(inDoor(back)).toBe(true)
     const r = play(back, () => IDLE_INPUT, 15 * TICK_HZ)
     expect((r.alerted as number) - back.breach.tick).toBeGreaterThanOrEqual(DOOR.graceSeconds * TICK_HZ - 1)

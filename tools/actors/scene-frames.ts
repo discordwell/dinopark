@@ -1,4 +1,4 @@
-// Usage: node tools/actors/scene-frames.ts <state> [--fps 8] [--seconds 6] [--out dir] [--hold E|W] [--sheet name] [--turn deg] [--at x,z,yawDeg]
+// Usage: node tools/actors/scene-frames.ts <state> [--fps 8] [--seconds 6] [--out dir] [--hold E|W] [--sheet name] [--turn deg] [--at x,z,yawDeg] [--css 'rules']
 // The staged scenes on the built page at a laptop's frame rate (lane/actors round three): opens the built
 // game at a saved breach state (a file under .audit/look-states, or a path), lets the game clock run in
 // steps of 1/fps seconds, one draw per step as a browser at that frame rate draws, and photographs every
@@ -7,6 +7,7 @@
 // animals down as they land, and with --sheet writes every frame in a contact sheet (ImageMagick montage).
 // --turn deg turns the player by that many degrees (positive to the left) before the first frame, as a
 // stranger turns at a hiss. --at stands the player at world x, z looking along yaw (degrees), to look at a place.
+// --css adds style rules to the page (round eight: a proposal for the HUD drawn on real frames, for the lane that owns it).
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -28,6 +29,7 @@ const hold = flag('--hold')
 const sheet = flag('--sheet')
 const turn = Number(flag('--turn') ?? 0)
 const standAt = flag('--at')?.split(',').map(Number)
+const css = flag('--css')
 
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
@@ -40,6 +42,7 @@ await driveBuild(3600, async (page, url) => {
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/scene.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await page.evaluate(() => window.__dino!.step(0))
+  if (css) await page.addStyleTag({ content: css })
   // The canvas takes the keys once it has been clicked into; a press on the HUD's edge fires nothing.
   if (hold) await page.keyboard.down(`Key${hold}`)
   const names: string[] = []

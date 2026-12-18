@@ -78,6 +78,8 @@ export interface LevelPack {
    * What it hears and the companion's break move it as any pack. Absent: an ordinary pack.
    */
   readonly truce?: true
+  /** 05 rule 1 (the door's pair): where in its cell the pack feeds, when not at the cell's centre. Absent: the centre. */
+  readonly at?: Vec2
 }
 
 export interface LevelRelay {
@@ -134,8 +136,25 @@ export interface LevelDraws {
   readonly memberRolls: readonly number[]
 }
 
+/**
+ * Four of 05's decisions held for the owner (Addendum 12, 2026-12-18): each true plays 05's rule, false the
+ * published night's (73f2ef5e). `src/core/data/held.ts` holds the values the game plays.
+ */
+export interface Held05 {
+  /** 05 decision 8: the rifle at the door (6 rounds, holding 12) and the door's pair; false: R53, R122, R129 (5). */
+  readonly rifleAtDoor: boolean
+  /** 05 decision 6: every landed hit kills the man (rule 3); false: R123's rolls. */
+  readonly everyHitKillsTheMan: boolean
+  /** 05 decision 4: the band only adds raptors. Not built yet (05 step 6): no effect either way. */
+  readonly bandOnlyAdds: boolean
+  /** 05 decision 9: no flares. Not built yet (05 step 7): no effect either way. */
+  readonly noFlares: boolean
+}
+
 export interface BreachLevel {
   readonly version: 1
+  /** The held decisions this level was made with; absent (a hand-made level): HELD_05. */
+  readonly held05?: Held05
   readonly rulesVersion: string
   readonly seed: number
   readonly cellWorldMetres: number
