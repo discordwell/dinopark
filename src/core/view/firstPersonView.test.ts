@@ -541,6 +541,14 @@ describe('dark stations', () => {
     expect(handLamp(view(false))).toBe(true)
     expect(handLamp(view(true))).toBe(false)
     expect(level.stations.filter((s) => s.cell !== st.cell).some((s) => view(false).lamps.some((l) => l.key === `handlamp:${s.cell}`))).toBe(false)
+    // art/doors: its feed runs on the ground from its slab to that relay.
+    const cables = (lvl: typeof level) => breachScenery(lvl, act.park).cables ?? []
+    expect(cables(powered).length).toBe(cables({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).length + 1)
+    const feed = cables(powered).at(-1)!
+    const sc = cellCentreWorld(st.cell, level.cellWorldMetres)
+    expect(Math.hypot(feed[0]!.x - sc.x, feed[0]!.z - sc.z)).toBeLessThan(level.cellWorldMetres / 2)
+    const rc = cellCentreWorld(relay.cell, level.cellWorldMetres)
+    expect(Math.hypot(feed.at(-1)!.x - rc.x, feed.at(-1)!.z - rc.z)).toBeLessThan(level.cellWorldMetres / 2)
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])

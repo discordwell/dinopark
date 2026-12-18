@@ -450,8 +450,28 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
-  const cables = relayRigs(level, park).flatMap((r) => (r.cable ? [r.cable] : []))
+  const rigs = relayRigs(level, park)
+  const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
+}
+
+/**
+ * art/doors' cable: a station with people in it and no power (R74) has its feed run on the ground from
+ * the inlet on its slab (CABLE.inlet), down off the step, along the man's way to the relay that powers
+ * it (`routeLeg`) and back to that relay's shoe, so the dark station is seen to wait on that relay.
+ */
+function feedCables(level: BreachLevel, park: ParkState, rigs: readonly RelayRig[]): Vec3[][] {
+  const m = level.cellWorldMetres
+  const [ix, iy, iz] = CABLE.inlet
+  return level.stations.flatMap((st) => {
+    const i = level.relays.findIndex((r) => r.id === st.poweredBy)
+    const relay = level.relays[i]
+    if (st.dark || !relay) return []
+    const c = centreOf(st.cell, m)
+    const shoe = rigs[i]?.cable?.[0] ?? on(centreOf(relay.cell, m), CABLE.shoe[1])
+    const way = routeLeg(level, park, st.cell, relay.cell).slice(1, -1).map((cell) => on(centreOf(cell, m), CABLE.ground))
+    return [[v3(c.x + ix, iy, c.z + iz), v3(c.x + ix, CABLE.ground, c.z + iz + CABLE.offStep), ...way, shoe]]
+  })
 }
 
 /**
