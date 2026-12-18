@@ -405,6 +405,10 @@ export const MAP_FACE = {
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
   stationRing: 1.2,
   goalRing: 1.5,
+  /** Round eleven: the strongpoint's H inside its inner ring, this share of the ring's radius tall. */
+  goalH: 1.1,
+  /** Round eleven: a done errand crossed out, the X's arms reaching this share of its ring's radius from its centre. */
+  crossOut: 1.4,
   ringGap: 0.45,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,

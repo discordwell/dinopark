@@ -30,6 +30,8 @@ export interface MapFace {
   draw(map: MapView): void
   /** R95(d): these places (site cells) pulse once, the next time the map is up. */
   ask(waitingFor: readonly { readonly x: number; readonly y: number }[]): void
+  /** The face as drawn, before the coarser sheet, for the look tools. */
+  readonly canvas: HTMLCanvasElement
   dispose(): void
 }
 
@@ -168,6 +170,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
     ask(waitingFor) {
       if (waitingFor.length > 0) asked = { cells: waitingFor, from: null }
     },
+    canvas,
     dispose() {
       texture.dispose()
       material.dispose()
@@ -317,7 +320,17 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     const h = s * F.digitCells
     const marks = [...errands.map((e) => ({ at: e.at, r: errand })), ...stops.map((stop) => ({ at: stop.at, r: reach(stop.kind) })), ...(wake ? [{ at: wake, r: reach('station') }] : [])]
     const spots = numberSpots(errands, marks, { w: h * DIGIT_WIDTH, h }, errand + s * F.digitGap)
-    errands.forEach(({ board }, i) => digit(ctx, board, spots[i]![0], spots[i]![1], h))
+    errands.forEach(({ board, done }, i) => {
+      const [x, y] = spots[i]!
+      digit(ctx, board, x, y, h)
+      // Round eleven (stranger E, sprawling-159: "the map's printed numbers stay the same after relays are done"): a
+      // done errand's number is struck through, as he crosses off a list.
+      if (done) {
+        const w = h * DIGIT_WIDTH * (1 + 1.25 * (String(board).length - 1))
+        ctx.moveTo(x + h * DIGIT_WIDTH - w - h * 0.2, y + h * 0.6)
+        ctx.lineTo(x + h * DIGIT_WIDTH + h * 0.2, y + h * 0.4)
+      }
+    })
   }
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
@@ -325,8 +338,14 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     for (const e of errands) {
       const [x, y] = e.at
       if (e.done) {
+        // Round eleven: crossed out, an X through its hollow ring.
         ctx.moveTo(x + errand, y)
         ctx.arc(x, y, errand, 0, Math.PI * 2)
+        const d = errand * F.crossOut
+        ctx.moveTo(x - d, y - d)
+        ctx.lineTo(x + d, y + d)
+        ctx.moveTo(x + d, y - d)
+        ctx.lineTo(x - d, y + d)
       }
     }
     stops.forEach((stop, i) => {
@@ -335,6 +354,17 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
       for (const r of rings) {
         ctx.moveTo(x + s * r, y)
         ctx.arc(x, y, s * r, 0, Math.PI * 2)
+      }
+      // Round eleven (stranger F: "draw where the night ends on the map so the errands lead somewhere"): the way out
+      // is the strongpoint's H, the letter on its pad, inside its double ring.
+      if (stop.kind === 'goal') {
+        const [hw, hh] = [s * F.goalRing * F.goalH * DIGIT_WIDTH, s * F.goalRing * F.goalH]
+        ctx.moveTo(x - hw / 2, y - hh / 2)
+        ctx.lineTo(x - hw / 2, y + hh / 2)
+        ctx.moveTo(x + hw / 2, y - hh / 2)
+        ctx.lineTo(x + hw / 2, y + hh / 2)
+        ctx.moveTo(x - hw / 2, y)
+        ctx.lineTo(x + hw / 2, y)
       }
       // A relay already woken is its blot's ring, hollow: in round eight's play its solid blot read as one still to wake.
       if (stop.kind === 'relay' && stop.done) {
@@ -357,11 +387,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const asides = (): void => {
     ctx.beginPath()
     for (const stop of map.route) if (stop.done) ticked(...at(stop.x, stop.y), stop.kind)
-    for (const e of errands) {
-      if (!e.done) continue
-      const d = errand * Math.SQRT1_2 + s * F.tickGap
-      tick(ctx, e.at[0] + d, e.at[1] - d, s * F.tickCells)
-    }
+
   }
   // Round eleven (04 section 7): what the night supplied, which the player did not build, a hut in the same ink:
   // a square under a roof.
