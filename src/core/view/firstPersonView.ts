@@ -25,7 +25,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
+import { meadowOf, parkEntities, penLabel, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { warmWay, wayTo } from './way.ts'
@@ -836,7 +836,9 @@ function mapOf(act: BreachAct): MapView | null {
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
     const animal = level.animals.find((a) => a.pen === pen.id)
-    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: SPECIES[pen.species].name, loose: animal !== undefined && animal.state !== 'held' }
+    // Round fourteen: a pen is named on the map as its gate names it at night (PEN_GATE: its number), just inside the gate.
+    const gate = gateInside(park, pen).inside
+    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: penLabel(pen.id), gate: { x: cellX(gate) + 0.5, y: cellY(gate) + 0.5 }, loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
   return {

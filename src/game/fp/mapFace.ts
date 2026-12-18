@@ -143,6 +143,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       line(ctx, inked, at, ink, F.noteLine)
       if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
       open?.('over')
+      if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
         const { r, near, px0, py0, cx, cy, blot } = circleOf(at, c, grow, metres)
@@ -167,6 +168,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         line(ctx, inked, at, ink / near, F.noteLine / near)
         if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
+        pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
@@ -605,6 +607,35 @@ function digit(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, h
       stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + u * w, y + v * h) : ctx.lineTo(left + u * w, y + v * h)))
     }
   })
+}
+
+/**
+ * Round fourteen: the name of the pen whose gate you stand at (its gate's number at night; MAP_FACE.penNearCells),
+ * written under you on the paper at `x, y` (your arrow `length` long), in the line's ink on a paper halo, over
+ * everything else: the map says which pen you are at.
+ */
+export function pens(ctx: CanvasRenderingContext2D, map: MapView, x: number, y: number, length: number, s: number, line: number): void {
+  const me = map.markers.find((m) => m.kind === 'player')
+  const pen = me && [...map.pens].sort((a, b) => Math.hypot(a.gate.x - me.x, a.gate.y - me.y) - Math.hypot(b.gate.x - me.x, b.gate.y - me.y))[0]
+  if (!me || !pen || Math.hypot(pen.gate.x - me.x, pen.gate.y - me.y) > F.penNearCells) return
+  const h = s * F.penCells
+  const w = h * DIGIT_WIDTH
+  const width = line * F.routeLine * F.penLine
+  const across = (pen.name.length - 1) * w * 1.25 + w
+  const [left, top] = [x - across / 2, y + length * F.penBelow]
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  pen.name.split('').forEach((d, i) => {
+    for (const stroke of DIGITS[Number(d)] ?? []) stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + i * w * 1.25 + u * w, top + v * h) : ctx.lineTo(left + i * w * 1.25 + u * w, top + v * h)))
+  })
+  for (const [style, lineWidth] of [[F.paper, width * (1 + 2 * F.routeHalo)], [F.line, width]] as const) {
+    ctx.strokeStyle = style
+    ctx.lineWidth = lineWidth
+    ctx.stroke()
+  }
+  ctx.restore()
 }
 
 /** Done: a tick `s` wide with its corner at `x, y` (added to the open path). */
