@@ -9,6 +9,7 @@ import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { memberId, seedOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { HEADLINE } from '../data/animals.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { generateWithDraws } from '../../level/generate.ts'
 import { startBreach } from '../breach/start.ts'
@@ -128,9 +129,11 @@ describe("section 9's paper playtest", () => {
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
   // nobody dies. R62: it walks off the companion clock as the skilled player does. R87: a relay's hold
   // is quiet, so no hold starts a fight. Round six: the walked count starts with the rifle, so the call
-  // comes at 9 on the way back to the dark station and the strike at 12 at the glass relay, where it
-  // loses you; the script ends before a second (it was: strikes at 12, 15 and 17 on the old route).
-  it('the call at walked 9; the strike at 12 loses you; nobody dies', () => {
+  // comes at 9 on the way back to the dark station and the strike at 12 at the glass relay; the script
+  // ends before a second (it was: strikes at 12, 15 and 17 on the old route). R125 (2026-12-18): the
+  // strike begins where you look, so the script that walks on and holds at the glass relay is found:
+  // it lost you while section 5 began it behind you; now Lindqvist steps in and the T. rex goes.
+  it('the call at walked 9; the strike at 12 comes from where you look and costs Lindqvist; you live', () => {
     const { level, result } = sectionNine()
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
@@ -143,12 +146,17 @@ describe("section 9's paper playtest", () => {
     expect(events.some((e) => e.event.kind === 'animalLooks')).toBe(true)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)
     expect(events.filter((e) => e.event.kind === 'strikeStart').map((e) => Math.round(e.walkedCells))).toEqual([12])
-    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'lostSight' }])
+    const start = events.find((e) => e.event.kind === 'strikeStart')
+    if (start?.event.kind !== 'strikeStart') throw new Error('no strike')
+    const you = start.player
+    const bearing = Math.atan2(-(start.event.from.x - you.at.x), -(start.event.from.z - you.at.z)) - you.yaw
+    expect(Math.abs(Math.atan2(Math.sin(bearing), Math.cos(bearing)))).toBeLessThanOrEqual((HEADLINE.strikeConeDegrees * Math.PI) / 180 + 1e-9)
+    expect(events.filter((e) => e.event.kind === 'strikeEnd').map((e) => e.event)).toEqual([{ kind: 'strikeEnd', why: 'member' }])
     const b = result.act.breach
-    expect(b.hits).toEqual([])
+    expect(b.hits.map((h) => ({ by: h.by, takenBy: h.takenBy, died: h.died }))).toEqual([{ by: 'headline', takenBy: memberId(2), died: true }])
     expect(b.reloads).toBe(0)
-    // R52, R116: the claw took Okafor; Lindqvist and Dana are with you from the door.
-    expect(b.withYou).toEqual([memberId(2), memberId(5)])
+    // R52, R116: the claw took Okafor; Lindqvist and Dana are with you from the door; Lindqvist took the strike.
+    expect(b.withYou).toEqual([memberId(5)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
     expect(off).toEqual([cell(15, 14)])

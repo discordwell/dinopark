@@ -36,7 +36,7 @@ function flee(b: BreachState, sprint = true): FirstPersonInput {
 }
 
 /** Stand still for `hesitate` seconds after the grab, then run; play until the door is shut or you die. Also the raptor's last distance from the doorway. */
-function playTunnel(hesitate: number, sprint = true): BreachAct & { readonly lastGap: number; readonly events: readonly GameEvent[] } {
+function playTunnel(hesitate: number, sprint = true, twitch = false): BreachAct & { readonly lastGap: number; readonly events: readonly GameEvent[] } {
   let act = fresh()
   let lastGap = Infinity
   const events: GameEvent[] = []
@@ -44,11 +44,35 @@ function playTunnel(hesitate: number, sprint = true): BreachAct & { readonly las
     const o = act.breach.opening
     if (o === null || o.beat === 'outside' || o.deaths > 0) break
     if (o.raptor) lastGap = distance(o.raptor.at, openingPoint(level, { u: 0, v: 0 }))
-    const s = step(act, o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : flee(act.breach, sprint))
+    // `twitch`: a step at the grab, then still (round ten: the raptor stands off until you first move).
+    const still = o.sinceCut < GRAB_AT + hesitate && !(twitch && o.sinceCut < GRAB_AT + 0.2)
+    const s = step(act, still ? IDLE_INPUT : flee(act.breach, sprint))
     act = s.act
     events.push(...s.events)
   }
   return { ...act, lastGap, events }
+}
+
+/**
+ * Run for the door after `hesitate` seconds, then at the door let go of everything for `wait` seconds
+ * before holding use. Seconds from reaching the door to the catch (null: not caught), and the raptor's
+ * distance from the doorway each whole second at the door.
+ */
+function playDoor(hesitate: number, wait: number): { act: BreachAct; caughtAfter: number | null; gaps: number[] } {
+  let act = fresh()
+  let doorAt: number | null = null
+  const gaps: number[] = []
+  for (let i = 0; i < 40 * TICK_HZ; i++) {
+    const o = act.breach.opening
+    if (o === null || o.beat === 'outside') break
+    if (o.deaths > 0) return { act, caughtAfter: doorAt === null ? null : i / TICK_HZ - doorAt, gaps }
+    if (o.beat === 'door' && doorAt === null) doorAt = i / TICK_HZ
+    const at = doorAt === null ? null : i / TICK_HZ - doorAt
+    if (at !== null && i % TICK_HZ === 0 && o.raptor) gaps.push(distance(o.raptor.at, openingPoint(level, { u: 0, v: 0 })))
+    const input = o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : at === null ? flee(act.breach) : at < wait ? IDLE_INPUT : { ...IDLE_INPUT, use: true }
+    act = step(act, input).act
+  }
+  return { act, caughtAfter: null, gaps }
 }
 
 describe('R51 dome: the claw', () => {
@@ -115,12 +139,15 @@ describe('R51 tunnel and door: the raptor', () => {
     expect(act.lastGap).toBeGreaterThan(15)
   })
 
-  test('R64: hesitating three seconds still makes the door, with the raptor at your heels; a second more does not', () => {
+  test('R64: hesitating three seconds still makes the door, with the raptor close behind in the tunnel; a second more does not', () => {
     const late = playTunnel(3)
     expect(late.breach.opening?.beat).toBe('outside')
     expect(late.breach.opening?.deaths).toBe(0)
-    expect(late.lastGap).toBeLessThan(5)
-    expect(playTunnel(4).breach.opening?.deaths).toBe(1)
+    // Round ten: at your heels it was under 5 m; the door's grace slows it, so it is in the tunnel's first third.
+    expect(late.lastGap).toBeLessThan(OPENING_PLAN.tunnel.lengthMetres / 3)
+    // Round ten (OPENING.stillSeconds): standing stock still, it stands off until you move; once you
+    // have moved, a second more still costs you.
+    expect(playTunnel(4, true, true).breach.opening?.deaths).toBe(1)
   })
 
   // Round eight, the two strangers of 2026-12-18: both let go of W at the door to hold E and woke at the
@@ -130,7 +157,27 @@ describe('R51 tunnel and door: the raptor', () => {
     const atDoor = playTunnel(3.5)
     expect(atDoor.breach.opening?.deaths).toBe(0)
     expect(atDoor.breach.opening?.beat).toBe('outside')
-    expect(atDoor.lastGap).toBeLessThan(OPENING.raptorReachMetres + 0.5)
+    // Round ten: it reached the door as it shut; the door's grace now keeps it a few metres down the tunnel.
+    expect(atDoor.lastGap).toBeLessThan(OPENING.raptorSpeed * OPENING.doorShutSeconds)
+  })
+
+  // Round ten (2026-12-18, strangers D, E and F): letting go of the keys at the door's prompt and pressing
+  // E two seconds later had you caught, back at the EXIT sign with nothing seen. From reaching the door
+  // the raptor needs OPENING.doorGraceSeconds to reach its doorway, coming on down the tunnel behind you.
+  test('at the door, a player who reads the prompt for two seconds and then holds E shuts it', () => {
+    for (const hesitate of [0, 3, 3.5]) {
+      const { act, caughtAfter } = playDoor(hesitate, 2)
+      expect(caughtAfter).toBeNull()
+      expect(act.breach.opening?.beat).toBe('outside')
+    }
+  })
+
+  test('at the door, one who never presses E is caught by the raptor reaching the doorway, no sooner than the grace', () => {
+    const { caughtAfter, gaps } = playDoor(3, Infinity)
+    if (caughtAfter === null) throw new Error('never caught')
+    expect(caughtAfter).toBeGreaterThanOrEqual(OPENING.doorGraceSeconds - 0.05)
+    // It came on all the while: nearer the doorway each second, never standing.
+    for (let k = 1; k < gaps.length; k++) expect(gaps[k]!).toBeLessThan(gaps[k - 1]!)
   })
 
   test('R64: walking the tunnel never makes the door', () => {
@@ -174,6 +221,33 @@ describe('R51 tunnel and door: the raptor', () => {
     expect(idle.breach.opening?.doorShut).toBe(at)
     const held = step(idle, { ...IDLE_INPUT, use: true }).act
     expect(held.breach.opening?.doorShut).toBeCloseTo(at + 1 / (OPENING.doorShutSeconds * TICK_HZ), 6)
+  })
+})
+
+describe('Round ten, stranger G: a calm first second in the dark before anything can catch you', () => {
+  // Stranger G (docs/play/first-half-g, 068 to 070): "caught before I touched a key".
+  test('standing still after the grab, it drops, comes to OPENING.stillHoldMetres and stands; it catches you no sooner than OPENING.stillSeconds', () => {
+    let act = fresh()
+    let caughtAt: number | null = null
+    let nearest = Infinity
+    for (let i = 0; i < 30 * TICK_HZ && caughtAt === null; i++) {
+      const before = act.breach.opening!
+      act = step(act, IDLE_INPUT).act
+      const o = act.breach.opening!
+      if (o.deaths > 0) caughtAt = before.sinceCut
+      else if (o.raptor && o.sinceCut < GRAB_AT + OPENING.stillSeconds - 0.1) nearest = Math.min(nearest, distance(o.raptor.at, act.breach.player.at))
+    }
+    expect(nearest).toBeGreaterThanOrEqual(OPENING.stillHoldMetres - 0.01)
+    expect(caughtAt).toBeGreaterThanOrEqual(GRAB_AT + OPENING.stillSeconds - 0.05)
+  })
+  test('a turn of the head is not a move; one who stood four seconds then runs has it at their heels and makes the door', () => {
+    let act = fresh()
+    for (let i = 0; i < 5 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, yawDelta: 0.01 }).act
+    expect(act.breach.opening?.deaths).toBe(0)
+    expect(act.breach.opening?.raptor).not.toBeNull()
+    const late = playTunnel(4)
+    expect(late.breach.opening?.deaths).toBe(0)
+    expect(late.breach.opening?.beat).toBe('outside')
   })
 })
 
@@ -263,6 +337,20 @@ describe('R51 outside and map', () => {
     expect(taken.events.some((e) => e.kind === 'rollCall')).toBe(true)
     expect(taken.act.breach.save.at).toBe('door')
     expect(taken.act.breach.save.snapshot.player.at).toEqual(taken.act.breach.player.at)
+  })
+
+  // Stranger F (round ten, both parks, breach-f 015 to 016): "just after taking the map, the view pointed
+  // at the sky". Looking down at the map at your feet, the take snapped your look level.
+  test('the map is taken with the look you have: looking down at it, you still look down after', () => {
+    let act = outside
+    while (act.breach.opening?.beat !== 'map' || OPENING.viewTurnSeconds + act.breach.opening.beatSeconds < mapReadyAt()) act = step(act, IDLE_INPUT).act
+    for (let i = 0; i < 10; i++) act = step(act, { ...IDLE_INPUT, pitchDelta: -0.06 }).act
+    const down = act.breach.player.pitch
+    expect(down).toBeLessThan(-0.5)
+    const taken = step(act, { ...IDLE_INPUT, use: true }).act
+    expect(taken.breach.opening).toBeNull()
+    expect(taken.breach.player.pitch).toBeCloseTo(down, 6)
+    expect(step(taken, IDLE_INPUT).act.breach.player.pitch).toBeCloseTo(down, 6)
   })
 })
 

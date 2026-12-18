@@ -106,6 +106,26 @@ describe('R54: loud acts', () => {
     expect(statesOf(walked.attention).every((s) => s === 'ignoring')).toBe(true)
   })
 
+  // Round ten, stranger H (sprawling, unarmed): ran down the road as the opening taught, and a pack that
+  // was leaving H alone took four of the detail and H in 40 s, three times in twenty minutes.
+  test('unarmed, a sprint is answered by a warning you can heed: stop and it lapses; keep on past TRUCE.heedSeconds and it comes', () => {
+    expect(TRUCE.heedSeconds).toBeGreaterThanOrEqual(TRUCE.warnBeforeAttackSeconds)
+    expect(TRUCE.heedSeconds).toBeLessThan(TRUCE.wakeWarnSeconds)
+    const lapse = Math.round((TRUCE.wakeWarnSeconds + 0.5) * TICK_HZ)
+    const heeded = run(raptors, { player: at(11, 10), noises: [noise('sprint', 11, 10)], unarmed: true }, lapse)
+    expect(statesOf(heeded.attention).every((s) => s === 'ignoring')).toBe(true)
+    expect(heeded.hits).toEqual([])
+    const again = Math.round((TRUCE.heedSeconds + 0.1) * TICK_HZ)
+    const keptOn = run(raptors, { player: at(11, 10), noises: [noise('sprint', 11, 10)], unarmed: true }, again + 2, (t) => (t === again ? { noises: [noise('sprint', 11, 10)] } : {}))
+    expect(statesOf(keptOn.attention)).toEqual(['hostile', 'hostile', 'hostile'])
+    // Too soon to have heard the hiss: a second footfall inside heedSeconds does not turn it.
+    const soon = run(raptors, { player: at(11, 10), noises: [noise('sprint', 11, 10)], unarmed: true }, 12, (t) => (t === 10 ? { noises: [noise('sprint', 11, 10)] } : {}))
+    expect(statesOf(soon.attention)).toEqual(['warning', 'warning', 'warning'])
+    // Armed, the warning turns by itself, as before.
+    const armed = run(raptors, { player: at(11, 10), noises: [noise('sprint', 11, 10)] }, lapse)
+    expect(statesOf(armed.attention)).toEqual(['hostile', 'hostile', 'hostile'])
+  })
+
   // R115 (2026-12-18) amends R87: the horn sounds when the hold begins, not when the relay comes on.
   test('the tick makes the noises: a shot, a sprint, a flare, a relay\'s hold beginning (R115: the rest of the hold and its coming on are quiet); R63: a station door is quiet', () => {
     const b: BreachState = { ...corridorBreachState(level), player: at(9, 10, { yaw: -Math.PI / 2 }) }

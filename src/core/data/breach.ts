@@ -113,9 +113,11 @@ export const COMPANION = {
  * R80 (asked by look 2026-12-17 15:05Z): after a death the screen holds the last sight for
  * `holdSeconds`, turned to the animal, then a red beat of `redSeconds` over the restart. For both the
  * rules ignore move, look and use, and no pack or large animal comes for you, as in the door's grace.
+ * Round ten, asked by look (R126 (f), "your own death is seen as a member's is"): the hold lasts as
+ * long as a member's scene (COMPANION.sceneSeconds), 2 s.
  */
 export const WAKE = {
-  holdSeconds: 1.1,
+  holdSeconds: 2,
   redSeconds: 0.6,
 } as const
 
