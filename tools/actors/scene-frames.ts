@@ -1,0 +1,61 @@
+// Usage: node tools/actors/scene-frames.ts <state> [--fps 8] [--seconds 6] [--out dir] [--hold E|W] [--sheet name]
+// The staged scenes on the built page at a laptop's frame rate (lane/actors round three): opens the built
+// game at a saved breach state (a file under .audit/look-states, or a path), lets the game clock run in
+// steps of 1/fps seconds, one draw per step as a browser at that frame rate draws, and photographs every
+// draw (960x540) into --out (default .audit/scene). With --hold a key is held down the whole time (E: a
+// relay's hold, if you stand at one). It prints each frame's clock and the rules' member hits, deaths and
+// animals down as they land, and with --sheet writes every frame in a contact sheet (ImageMagick montage).
+import { execFileSync } from 'node:child_process'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { driveBuild, root } from '../drive.ts'
+
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? null) : null
+}
+const [stateArg] = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
+if (!stateArg) throw new Error('usage: node tools/actors/scene-frames.ts <state> [--fps 8] [--seconds 6]')
+const stateFile = existsSync(stateArg) ? stateArg : join(root, '.audit', 'look-states', stateArg)
+const fps = Number(flag('--fps') ?? 8)
+const seconds = Number(flag('--seconds') ?? 6)
+const out = join(root, flag('--out') ?? join('.audit', 'scene'))
+const hold = flag('--hold')
+const sheet = flag('--sheet')
+
+await mkdir(out, { recursive: true })
+await driveBuild(3600, async (page, url) => {
+  const served = join(root, 'dist', 'look-states')
+  await mkdir(served, { recursive: true })
+  await writeFile(join(served, 'scene.json'), await readFile(stateFile, 'utf8'))
+  await page.goto(url('index.html?headless=1&seed=1&state=look-states/scene.json'))
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await page.evaluate(() => window.__dino!.step(0))
+  // The canvas takes the keys once it has been clicked into; a press on the HUD's edge fires nothing.
+  if (hold) await page.keyboard.down(`Key${hold}`)
+  const names: string[] = []
+  let seen = 0
+  for (let n = 0; n * (1 / fps) <= seconds + 1e-9; n++) {
+    if (n > 0) await page.evaluate((s) => window.__dino!.step(s), 1 / fps)
+    const now = await page.evaluate((from) => {
+      const g = window.__dino!.state().game
+      if (g.act !== 'breach') return null
+      const b = g.breach
+      const hits = b.hits.slice(from).map((h) => `${h.takenBy === 'player' ? 'YOU' : `member ${h.takenBy}`}${h.died ? ' died' : ' lived'} by ${String(h.by)}`)
+      return { clock: b.tick / 30, hits, count: b.hits.length, yaw: (b.player.yaw * 180) / Math.PI, alive: b.withYou.length }
+    }, seen)
+    if (!now) break
+    seen = now.count
+    const name = `${String(n).padStart(3, '0')}.png`
+    await page.screenshot({ path: join(out, name) })
+    names.push(name)
+    console.log(`${name}  t ${now.clock.toFixed(2)} s  yaw ${now.yaw.toFixed(0)}  with you ${now.alive}${now.hits.length ? `  HIT ${now.hits.join('; ')}` : ''}`)
+  }
+  if (hold) await page.keyboard.up(`Key${hold}`)
+  if (sheet) {
+    execFileSync('montage', [...names.map((f) => join(out, f)), '-tile', '8x', '-geometry', '240x135+2+2', '-label', '%f', join(out, sheet)])
+    console.log(`sheet ${join(out, sheet)}`)
+  }
+})
