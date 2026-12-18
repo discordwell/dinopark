@@ -316,6 +316,14 @@ export function bandOf(site: BandSite, seed: number): Band {
   const nearest = (p: Pack): number => Math.min(...[...tourCells].map((c) => cheb(c, p.node)))
   // Over the amount, the park's own packs farthest from the walk sleep all night.
   for (const p of ownAll.sort((a, b) => nearest(b) - nearest(a))) if (count - p.size >= want) { p.held = true; count -= p.size }
+  // Still over at the widest spacing: the pacing raptors farthest from the walk are not placed (the count fits).
+  if ((B as { xTrim?: number }).xTrim) {
+    for (const p of packs.filter((x) => x.kind === 'walk').sort((a, b) => nearest(b) - nearest(a))) {
+      if (count <= want) break
+      count -= p.size
+      packs.splice(packs.indexOf(p), 1)
+    }
+  }
 
   // Rounds follow the raptors: the rifle's and the rest on the racks, an armoury's a double share.
   const inPlay = packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)

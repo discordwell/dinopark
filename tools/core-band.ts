@@ -26,7 +26,7 @@ const opt = (name: string, fallback: string): string => (argv.includes(name) ? a
 // --set key=value,...: try other values of the band's table (BAND_05) in this process only.
 for (const kv of opt('--set', '').split(',').filter(Boolean)) {
   const [k, v] = kv.split('=') as [keyof typeof BAND_05, string]
-  if (!(k in BAND_05)) throw new Error(`--set: BAND_05 has no ${k}`)
+  if (!(k in BAND_05) && !String(k).startsWith("x")) throw new Error(`--set: BAND_05 has no ${k}`)
   ;(BAND_05 as Record<string, unknown>)[k] = v.includes('/') ? v.split('/').map(Number) : Number(v)
 }
 const SEEDS = Number(opt('--seeds', '100'))
@@ -331,7 +331,10 @@ if (mode === 'port') {
 } else if (mode === 'why') {
   // Round six's step 1: what the band does to each builder's park on the given seeds (night seed = the
   // game's): its own raptors, the pull, the pacing's floor, and where along the walk the raptors stand.
-  for (const seed of opt('--seeds', '13,50,60').split(',').map(Number)) {
+  const spec = opt('--seeds', '13,50,60')
+  const seeds = spec.includes('-') ? Array.from({ length: Number(spec.split('-')[1]) - Number(spec.split('-')[0]) + 1 }, (_, i) => Number(spec.split('-')[0]) + i) : spec.split(',').map(Number)
+  const tally = new Map<string, number[][]>()
+  for (const seed of seeds) {
     for (const player of ['follower', 'optimiser', 'careful'] as const) {
       const cut = cutOf(playGame(seed, player).park)
       const site = siteOf(cut)
@@ -349,7 +352,14 @@ if (mode === 'port') {
         `middle ${b.middle}, pulled in ${want - b.own}, want ${want}; served ${b.served} (over ${b.served - want}): guards ${sum('guard')}, walk ${sum('walk')} in ${inPlay.filter((p) => p.kind === 'walk').length} packs, own ${sum('own')}; ` +
         `tour ${b.tourM} m, ${b.k}/${b.jobs.length} jobs, stations ${site.stations.length} (${site.stations.filter((x) => x.built).length} built), gap ${b.gapS} s; ` +
         `beside the walk by thirds ${thirds.join('/')}, off it ${off}`)
+      const t = tally.get(player) ?? []
+      t.push([b.own, want, b.served, b.served - want, sum('walk'), off, site.stations.length, b.tourM, b.served > want && b.own - b.packs.filter((p) => p.held).reduce((x, p) => x + p.size, 0) === 0 ? 1 : 0])
+      tally.set(player, t)
     }
+  }
+  if (seeds.length > 3) {
+    const cols = ['own', 'want', 'served', 'over', 'walk', 'off the walk', 'stations', 'tour m', 'over with nothing held']
+    for (const [player, t] of tally) console.log(`means ${player.padEnd(9)} ${cols.map((c, i) => `${c} ${(t.reduce((s, r) => s + r[i]!, 0) / t.length).toFixed(i === 8 ? 2 : 1)}`).join(', ')}`)
   }
 } else if (mode === 'order') {
   const n = Number(opt('--players', '60'))
