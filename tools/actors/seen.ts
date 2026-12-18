@@ -175,15 +175,18 @@ const strikes: Strike[] = []
 const measureStrikes = args.includes('--strikes')
 
 /** How the striker `key` stood in the view of a state before its strike: drawable (seen, a far shape, or its eyes), or only in the frame's cone. */
-function strikerIn(state: BreachAct, key: string): { drawable: boolean; cone: boolean } {
+function strikerIn(state: BreachAct, key: string): { drawable: boolean; cone: boolean; trace: string } {
   const view = breachView(state, [])
   const e = view.entities.find((x) => x.key === key)
-  if (!e) return { drawable: false, cone: false }
+  if (!e) return { drawable: false, cone: false, trace: '-' }
   const eye = eyeOf(view)
   const j = judge(eye, e, poolsOf(view), new Set())
   const shape = j.verdict === 'far' && j.metres <= FAR_SHAPES.toMetres && (j.band ?? 0) >= SEEN_PIXELS
   const cone = framed(eye, e) !== null && j.metres <= FAR_SHAPES.toMetres
-  return { drawable: j.verdict === 'seen' || shape || eyesShow(eye, view, FAR_SHAPES.toMetres, key), cone }
+  // Where it stands from you: metres, degrees off where you look, and the verdict's first letters.
+  const off = Math.atan2(-(e.at.x - eye.x), -(e.at.z - eye.z)) - eye.yaw
+  const deg = Math.round((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI)
+  return { drawable: j.verdict === 'seen' || shape || eyesShow(eye, view, FAR_SHAPES.toMetres, key), cone, trace: `${j.metres.toFixed(0)}m/${deg}/${j.verdict.slice(0, 2)}` }
 }
 
 function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Second[] {
@@ -207,7 +210,9 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
         const every = STRIKE_SAMPLE_TICKS / TICK_HZ
         strikes.push({ t: b.tick / TICK_HZ, by: key, kind, on: h.takenBy === 'player' ? 'you' : `member ${h.takenBy}`, seen: looks.filter((l) => l.drawable).length * every, cone: looks.filter((l) => l.cone).length * every })
         const last = strikes[strikes.length - 1]!
-        console.log(`  strike ${name} ${profile} ${last.t.toFixed(1)} s ${last.kind} (${key}) on ${last.on}: drawable ${last.seen.toFixed(1)} s, in the cone ${last.cone.toFixed(1)} s of the ${STRIKE_LOOKBACK} s before`)
+        // Where it stood 8, 6, 4, 3, 2, 1 and 0.5 s before.
+        const at = (sec: number) => looks[looks.length - Math.round((sec * TICK_HZ) / STRIKE_SAMPLE_TICKS)]?.trace ?? '-'
+        console.log(`  strike ${name} ${profile} ${last.t.toFixed(1)} s ${last.kind} (${key}) on ${last.on}: drawable ${last.seen.toFixed(1)} s, in the cone ${last.cone.toFixed(1)} s of the ${STRIKE_LOOKBACK} s before; -8 ${at(8)} -6 ${at(6)} -4 ${at(4)} -3 ${at(3)} -2 ${at(2)} -1 ${at(1)} -0.5 ${at(0.5)}`)
       }
     }
     if (tick % TICK_HZ === 0 && state.breach.opening === null) {
