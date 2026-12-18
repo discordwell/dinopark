@@ -632,6 +632,13 @@ export const WARNING = {
   packHissEverySeconds: 1.2,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
   hissStagger: 0.53,
+  /**
+   * The sound lane, round ten: every pack hissed on one clock. Each warning's beat is its own, the every
+   * above times a share in `beatShare` drawn from its pack (or lone animal) by a hash, so it keeps it; and
+   * each hiss lands up to `hissJitterSeconds` late, drawn per hiss.
+   */
+  beatShare: [0.75, 1.3],
+  hissJitterSeconds: 0.3,
   /** Seconds a keyed sound stays listed in the view, so a slow frame still plays it (FirstPersonView.moments). */
   momentWindow: 0.5,
   /** When animals turn on you together, each one's call follows the one before by this many seconds. */
