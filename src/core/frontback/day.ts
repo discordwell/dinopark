@@ -5,7 +5,7 @@
 import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, ROUNDS, STARS } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
-import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark } from './park.ts'
+import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { layLanesForStandingPens } from './actions.ts'
 import { STAR_ROUND, readPark, teamSteps } from './rules.ts'
 
@@ -79,27 +79,45 @@ function billOf(steps: number, rounds: Rounds, species: SpeciesId): number {
   return Math.min(DAY.billMaxM, DAY.billBaseM + walk) + replace
 }
 
-/** The day's breakouts, each with the answers it can be given. Breakouts draw from the map seed, the day and the pen, so every player meets the same dice. */
+/** The answers a pen's breakout can be given, cheapest first. */
+function answersFor(park: FbPark, pen: FbPen): Answer[] {
+  const answers: Answer[] = []
+  for (const b of teamsFor(park, FB_SPECIES[pen.species].large)) {
+    const s = teamSteps(park, [doorOf(b)], pen)
+    if (s < 0) continue
+    for (const rounds of ['stun', 'lethal'] as const) answers.push({ team: b.id, rounds, steps: s, billM: billOf(s, rounds, pen.species) })
+  }
+  if (!answers.length) {
+    for (const rounds of ['stun', 'lethal'] as const) {
+      answers.push({ team: -1, rounds, steps: DAY.unreachableSteps, billM: billOf(DAY.unreachableSteps, rounds, pen.species) })
+    }
+  }
+  return answers.sort((a, b) => a.billM - b.billM || a.steps - b.steps)
+}
+
+/**
+ * The day's breakouts, each with the answers it can be given. Breakouts draw from the map seed, the
+ * day and the pen, so every player meets the same dice. Rule added to 04 (builder, 08:58Z, as the old
+ * r48): the first day of DAY.firstSirenRound always sounds one siren when no die did, at the pen most
+ * likely to break out, so every player meets the siren and its answers before the cut.
+ */
 export function sirensOf(park: FbPark): Siren[] {
   const day = park.day + 1
+  const pens = readPark(park).pens
   const out: Siren[] = []
-  for (const r of readPark(park).pens) {
+  for (const r of pens) {
     const roll = createRng(park.mapSeed).fork(`day:${day}:pen:${r.pen.id}`).next()
     if (roll >= breakoutChance(park, r.pen.id, r.kept)) continue
-    const answers: Answer[] = []
-    const teams = teamsFor(park, FB_SPECIES[r.pen.species].large)
-    for (const b of teams) {
-      const s = teamSteps(park, [doorOf(b)], r.pen)
-      if (s < 0) continue
-      for (const rounds of ['stun', 'lethal'] as const) answers.push({ team: b.id, rounds, steps: s, billM: billOf(s, rounds, r.pen.species) })
+    out.push({ pen: r.pen.id, answers: answersFor(park, r.pen) })
+  }
+  const firstDay = !park.bridged && day === park.deadline - ROUNDS[park.round]!.days + 1
+  if (!out.length && pens.length && park.round === DAY.firstSirenRound && firstDay) {
+    let top = pens[0]!, topChance = -1
+    for (const r of pens) {
+      const c = breakoutChance(park, r.pen.id, r.kept)
+      if (c > topChance) { top = r; topChance = c }
     }
-    if (!answers.length) {
-      for (const rounds of ['stun', 'lethal'] as const) {
-        answers.push({ team: -1, rounds, steps: DAY.unreachableSteps, billM: billOf(DAY.unreachableSteps, rounds, r.pen.species) })
-      }
-    }
-    answers.sort((a, b) => a.billM - b.billM || a.steps - b.steps)
-    out.push({ pen: r.pen.id, answers })
+    out.push({ pen: top.pen.id, answers: answersFor(park, top.pen) })
   }
   return out
 }
