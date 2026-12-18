@@ -101,9 +101,12 @@ export function confusable(a: Reading, b: Reading): boolean {
   return bandDistance(a, b) < C.bandDb && shapeDistance(a, b) < C.shapeDb
 }
 
+/** A row that is one sound, not the night's ground (`bed`) or two at once (`mask`). */
+const isCue = (r: Row): boolean => r.sound !== 'bed' && r.sound !== 'mask' && Number.isFinite(r.reading.max)
+
 /** The rows a person could confuse, each pair once, nearest first. Beds are the ground, not a sound, and a row is never confused with another of the same sound. */
 export function confusedPairs(rows: readonly Row[]): { readonly a: string; readonly b: string; readonly band: number; readonly shape: number }[] {
-  const cues = rows.filter((r) => r.sound !== 'bed' && Number.isFinite(r.reading.max))
+  const cues = rows.filter((r) => isCue(r))
   const out: { a: string; b: string; band: number; shape: number }[] = []
   cues.forEach((a, i) => cues.slice(i + 1).forEach((b) => {
     if (a.sound === b.sound && a.sound !== 'held') return
@@ -114,8 +117,8 @@ export function confusedPairs(rows: readonly Row[]): { readonly a: string; reado
 
 /** Each row's nearest other row (by colour plus shape), for the table: how far it stands from being taken for another. */
 export function nearest(rows: readonly Row[], r: Row): { readonly id: string; readonly band: number; readonly shape: number } | null {
-  const others = rows.filter((o) => o !== r && o.sound !== 'bed' && (o.sound !== r.sound || o.sound === 'held') && Number.isFinite(o.reading.max))
-  if (r.sound === 'bed' || !others.length) return null
+  const others = rows.filter((o) => o !== r && isCue(o) && (o.sound !== r.sound || o.sound === 'held'))
+  if (!isCue(r) || !others.length) return null
   const d = (o: Row) => bandDistance(r.reading, o.reading) + shapeDistance(r.reading, o.reading)
   const o = others.reduce((best, x) => (d(x) < d(best) ? x : best))
   return { id: o.id, band: bandDistance(r.reading, o.reading), shape: shapeDistance(r.reading, o.reading) }
@@ -123,7 +126,7 @@ export function nearest(rows: readonly Row[], r: Row): { readonly id: string; re
 
 /** Each row louder (its loudest 400 ms, by more than `by` LU) than a row that deserves more, with the one it outshouts most. */
 export function louderThanDeserved(rows: readonly Row[], by = 3): { readonly id: string; readonly over: string; readonly lu: number; readonly count: number }[] {
-  const cues = rows.filter((r) => r.sound !== 'bed' && Number.isFinite(r.reading.max))
+  const cues = rows.filter((r) => isCue(r))
   return cues.flatMap((r) => {
     const beaten = cues.filter((o) => o.deserves < r.deserves && r.reading.max - o.reading.max > by)
     if (!beaten.length) return []

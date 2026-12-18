@@ -17,6 +17,10 @@ export interface Strike {
   readonly who?: number
   /** Round three: what stirred the animal against you, for the warnings it gives (PACK_VOICE). */
   readonly stir?: 'found' | 'roused'
+  /** Round four: how many (SoundCue.count): the packs a horn calls, the rounds a rack gives. */
+  readonly count?: number
+  /** Round four: how near, 1 within the near law's reach to 0 at its far end (the big one's call). */
+  readonly near?: number
 }
 
 /** A seeded random number generator (mulberry32): the same seed rolls the same sounds. */

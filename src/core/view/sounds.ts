@@ -2,7 +2,7 @@
 import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { RELAY_LOOK, WARNING } from '../data/look.ts'
+import { WARNING } from '../data/look.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -68,10 +68,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'actorDown':
       return [cue('animal.die', where(hearing?.actorAt(event.actor)))]
     // R81: the chitter is a pack that has turned on you, heard where it is.
+    // Round four: the pack turning and the leap no quieter than an animal dying (docs/proof/sound/night.md).
     case 'packAlerted':
-      return [cue('pack.chitter', where(hearing?.packAt(event.pack)))]
+      return [cue('pack.chitter', where(hearing?.packAt(event.pack)), 1.6)]
     case 'leap':
-      return [cue('pack.chitter', where(hearing?.actorAt(event.actor)), 0.8)]
+      return [cue('pack.chitter', where(hearing?.actorAt(event.actor)), 1.6)]
     case 'charge':
       return [cue('animal.charge', ground(event.at))]
     // A large animal's attack begins, heard where it stands (gameplay lane; look may pick a better sound)
@@ -102,14 +103,17 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
     case 'attention':
       if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), WARNING.hissVolume)]
-      if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 0.6)]
+      if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 1)]
       return []
-    // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box: Astra's horn, the loudest sound in the night.
+    // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box. Round four (05 rule 6,
+    // stranger J's finding 21): it is the job's horn, one blast for each pack in its earshot (the engine counts them
+    // from the scene until the rules say), so a horn that calls nothing sounds like nothing coming; no longer the
+    // night's loudest sound (a shot is).
     case 'noise':
-      return event.noise.kind === 'relay' ? [cue('relay.on', ground(event.noise.at), RELAY_LOOK.hornVolume)] : []
-    // R77: the member who steps in front of you is heard where they step (gameplay lane; look may pick a better sound)
+      return event.noise.kind === 'relay' ? [cue('job.horn', ground(event.noise.at))] : []
+    // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
-      return [cue('member.shout', ground(event.at))]
+      return [cue('member.step', ground(event.at))]
     // R72: the small ones running from a loud act, heard where each one stood. R81: not the chitter,
     // which is kept for a pack that has turned: their feet, running off.
     case 'scatter':
@@ -122,9 +126,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
       return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
-    // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well.
+    // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well. Round four
+    // (05 rule 10): one click and ping a round, then the bolt; until the event says how many it gave, as many as the rifle holds.
     case 'refilled':
-      return [cue('station.refill'), ...(hearing?.armed ? [cue('rifle.reload')] : [])]
+      return [{ ...cue('rack.take'), count: event.rounds }]
     case 'holdProgress':
       return []
     // R101, R115: a relay comes on at the end of its hold: its breaker thrown home and its lamps' hum, at the box,
@@ -157,8 +162,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'rollCall':
       return [cue('radio.rollCall')]
+    // Round four (05 rule 8): the big one's call, by its own law, so its loudness and its chest say how far.
     case 'headlineCall':
-      return [cue('animal.call', ground(event.from))]
+      return [cue('big.call', ground(event.from))]
     // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
     // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':
@@ -167,8 +173,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'flareThrown':
       return [cue('flare.throw'), cue('flare.burn', ground(event.at), 0.7)]
+    // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':
-      return event.stance === 'crouch' ? [] : [cue(event.stance === 'sprint' ? 'step.sprint' : 'step.walk', null, 0.4)]
+      return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':

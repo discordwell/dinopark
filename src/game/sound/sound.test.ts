@@ -5,7 +5,10 @@ import { seedOf } from '../../core/ids.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import { FEED } from '../../core/data/sound.ts'
+import { BIG_CALL } from '../../core/data/sound.ts'
+import { hearCue, nearOf, packsInEarshot } from './engine.ts'
 import { lawGain } from './held.ts'
+import { stirredBy, type SoundScene } from './scene.ts'
 import { placeCue } from './sound.ts'
 
 const at = (x: number, z: number) => ({ x, y: 0, z })
@@ -64,7 +67,7 @@ describe('use answered (R95(d), round three)', () => {
     expect(lead.map((c) => c.sound)).toEqual(['relay.breaker'])
     expect(lead[0]!.at).toEqual({ x: 3, y: 0, z: 3 })
     const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])
-    expect(horn.map((c) => c.sound)).toEqual(['relay.on'])
+    expect(horn.map((c) => c.sound)).toEqual(['job.horn'])
     expect(soundsFor([{ kind: 'noise', noise: { kind: 'shot', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])).toEqual([])
   })
 })
@@ -105,4 +108,41 @@ describe('the day opening (round three)', () => {
     expect(sounds).toContain('park.chime')
     expect(sounds).not.toContain('ui.refuse')
   }, 60_000)
+})
+
+describe("the night's core in sound (round four)", () => {
+  const sounds = (e: object) => soundsFor([e] as unknown as GameEvent[], { actorAt: () => ({ x: 1, z: 1 }), packAt: () => null, armed: true }).map((c) => c.sound)
+  const raptor = (x: number, z: number, voice: number) => ({ at: { x, z }, kind: 'velociraptor' as const, hunts: true, voice })
+  const night = (animals: ReturnType<typeof raptor>[]): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 10, visitorCenter: null })
+
+  // Found by stranger J (finding 21): the relay's horn at 2.5 was the loudest sound of the night on the first
+  // instant of every hold, the same whether it woke three packs or none, until it meant only "here comes death".
+  it("sounds a job's horn once for each pack in its earshot, so a horn that calls nothing is told from one that calls three", () => {
+    const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 0, z: 0 }, cells: 3 } }] as unknown as GameEvent[])
+    expect(horn).toEqual([{ sound: 'job.horn', at: { x: 0, y: 0, z: 0 }, volume: 1 }])
+    expect(packsInEarshot(night([]), { x: 0, z: 0 })).toBe(0)
+    // Two of one pack and one of another near; a third pack beyond the horn's reach.
+    expect(packsInEarshot(night([raptor(10, 0, 0.2), raptor(12, 0, 0.2), raptor(0, 30, 0.7), raptor(400, 0, 0.9)]), { x: 0, z: 0 })).toBe(2)
+  })
+
+  // Found by stranger J (finding 23): a thrown flare made the packs it drew alarm and yip as if coming for you.
+  it('hears a pack a flare draws as lured, not as roused against you', () => {
+    expect(stirredBy({ state: 'warning', by: 'flare' } as never)).toBe('lured')
+    expect(stirredBy({ state: 'warning', by: 'shot' } as never)).toBe('roused')
+    expect(stirredBy({ state: 'warning', by: 'sight' } as never)).toBe('found')
+  })
+
+  it("tells the big one 10 s off from 35 s off by at least 10 dB, and its chest goes as it is further", () => {
+    const at = (seconds: number) => hearCue({ sound: 'big.call', at: { x: 0, y: 0, z: -seconds * BIG_CALL.metresPerSecond }, volume: 1 }, { x: 0, y: 1.7, z: 0, yaw: 0 })
+    expect(20 * Math.log10(at(10).gain / at(35).gain)).toBeGreaterThanOrEqual(10)
+    expect(nearOf(at(10).metres)).toBeGreaterThan(nearOf(at(35).metres))
+  })
+
+  it('hears your feet by how you go: a crouch too, a man stepping in, rounds counted from a rack, the big one by its own call', () => {
+    expect(sounds({ kind: 'footstep', stance: 'crouch' })).toEqual(['step.crouch'])
+    expect(sounds({ kind: 'footstep', stance: 'sprint' })).toEqual(['step.sprint'])
+    expect(sounds({ kind: 'steppedIn', at: { x: 0, z: 0 } })).toEqual(['member.step'])
+    expect(soundsFor([{ kind: 'refilled', rounds: 6, flares: 0 }] as unknown as GameEvent[])).toEqual([{ sound: 'rack.take', at: null, volume: 1, count: 6 }])
+    expect(sounds({ kind: 'headlineCall', from: { x: 0, z: 0 } })).toEqual(['big.call'])
+  })
 })
