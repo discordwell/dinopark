@@ -85,6 +85,20 @@ Where the game falls short of the photographs, plainly:
 - The banner survey counts gates and stations as pools, not the walk's ice-cream kiosks (they are laid in the renderer, after the survey), so a stall may get a banner beside it.
 - The gate is the best match: numbered piers, open leaves and the exhibit sign read in both.
 
+### Frame time
+
+`.audit/r8/worst.sh`: `node tools/look/frames.ts --time 10` (ten draws with a one-pixel read back after each), before and after alternated twice, on this machine's SwiftShader with other lanes at work. Milliseconds per frame, round 1 / round 2:
+
+| view | before | after |
+|---|---|---|
+| r8-t2 (the most triangles: 54,621, 44 calls) | 318 / 290 | 307 / 400 |
+| wire, the broken gate (the slowest before) | 415 / 271 | 461 / 228 |
+| a turn | 302 / 194 | 235 / 252 |
+
+Calls and triangles are the same but for the banner posts (one to two more calls, 310 to 620 more triangles where posts stand). The spread between rounds (up to 190 ms on one view) is larger than any difference between before and after, so I read no change.
+
+The map sheet at the held pose: `r8/20-map-sheet-before-left-after-right.png`. The route, rings and claws still read on the coarser sheet. The needle inside the circle is harder to make out than before.
+
 # The second stranger's two parks, played again (round seven)
 
 The same seed-2 parks as round six (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`, map and frame only. Build: lane/look 847d1db (round seven steps 1 to 5, carrying main 9fb1768). The clock is the breach's (tick / 30). Frames are in `r7/`.
@@ -288,18 +302,3 @@ Fixed from this play: the map's plan ringed an unpowered station (cac160d, regre
 - **Staffed station (white panes):** not met in either park, because no station is staffed until relay 0.
 - **Live relay (white crossbar):** seen at the box.
 - **Visitor center wings:** not in view.
-
-### Frame time
-
-`.audit/r8/worst.sh`: `node tools/look/frames.ts --time 10` (ten draws with a one-pixel read back after each), before and after alternated twice, on this machine's SwiftShader with other lanes at work. Milliseconds per frame, round 1 / round 2:
-
-| view | before | after |
-|---|---|---|
-| r8-t2 (the most triangles: 54,621, 44 calls) | 318 / 290 | 307 / 400 |
-| wire, the broken gate (the slowest before) | 415 / 271 | 461 / 228 |
-| a turn | 302 / 194 | 235 / 252 |
-
-Calls and triangles are the same but for the banner posts (one to two more calls, 310 to 620 more triangles where posts stand). The spread between rounds (up to 190 ms on one view) is larger than any difference between before and after, so I read no change.
-
-The map sheet at the held pose: `r8/20-map-sheet-before-left-after-right.png`. The route, rings and claws still read on the coarser sheet. The needle inside the circle is harder to make out than before.
-
