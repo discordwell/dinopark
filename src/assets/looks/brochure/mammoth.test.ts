@@ -67,3 +67,41 @@ it('holds the planted rear foot fixed during contact', () => {
   expect(foot(0.05).distanceTo(foot(0.59))).toBeLessThan(1e-5)
   animal.dispose()
 })
+
+import { mammothDisplay, steppePieces } from './mammoth.ts'
+
+it('tiles the seven offset stakes or any full 9 × 3–9 survey without spilling over the fence', () => {
+  const costs = Array.from({ length: 11 }, (_, variant) => {
+    const a = make('ground.steppe', variant)
+    const box = new Box3().setFromObject(a.root, true)
+    expect(box.min.toArray()).toEqual([-36, 0, -36])
+    expect(box.max.x).toBe(36)
+    expect(box.max.z).toBe(36)
+    expect(box.max.y).toBeLessThanOrEqual(12)
+    const draw = cost(a.root)
+    expect(draw.calls).toBe(1)
+    const blank = make('ground.steppe', variant, true)
+    expect(cost(blank.root).calls).toBe(0)
+    blank.dispose()
+    a.dispose()
+    return draw
+  })
+  if (process.env.LOOK_COSTS) console.log('steppe', costs)
+  for (let h = 3; h <= 9; h++) {
+    const plots = [], edges = []
+    let j = 0
+    for (; j + 3 <= h; j += 3)
+      for (let i = 0; i < 9; i += 3) plots.push({ x: i * 24 + 36, z: j * 24 + 36 })
+    for (; j < h; j++) for (let i = 0; i < 9; i++) edges.push({ x: i * 24 + 12, z: j * 24 + 12 })
+    const pieces = steppePieces(plots, 15, edges)
+    expect(pieces.filter(p => p.variant === 8)).toHaveLength(1)
+    expect(pieces.reduce((sum, p) => sum + (p.scale * 3) ** 2, 0)).toBe(9 * h)
+    expect(pieces.reduce((sum, p) => sum + costs[p.variant!]!.faces, 0)).toBeLessThanOrEqual(8967)
+    expect(pieces.reduce((sum, p) => sum + costs[p.variant!]!.stencil, 0)).toBeLessThanOrEqual(324)
+  }
+  for (const calf of [false, true]) {
+    expect(mammothDisplay(134, calf).variant).toBe(Number(calf))
+    expect(mammothDisplay(135, calf).variant).toBe(81 + Number(calf))
+    expect(mammothDisplay(273, calf, 10).scale * (calf ? 2.3 : 3.7)).toBeLessThanOrEqual(9.35)
+  }
+})
