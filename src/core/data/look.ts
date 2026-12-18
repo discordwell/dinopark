@@ -874,8 +874,12 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as cons
  * the shot by up to `knockMetres`. The rules lay a killed one down at once; drawn, it falls over `fallSeconds`
  * from the frame it was last seen standing (if that was within `aliveWithinSeconds`) and comes to rest `throwMetres`
  * further along the shot, so it goes down where the shot sends it rather than vanishing under the hands.
+ * Round six, step 2 (stranger J: "nothing shows a hit or a miss until something dies", at four to five frames a
+ * second, the flare's red light in hand): the flash is white-hot, not red, which the flare lit every animal in already,
+ * and lasts at least half a second from the shot (`fireSeconds` + `flashSeconds`), so at 4 frames a second it is in the
+ * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it.
  */
-export const HIT_READ = { matchMetres: 1.5, colour: 0xe0242c, flashSeconds: 0.16, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
+export const HIT_READ = { matchMetres: 1.5, colour: 0xfff4e0, flashSeconds: 0.25, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

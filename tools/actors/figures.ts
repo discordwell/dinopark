@@ -9,7 +9,7 @@
 //   framed    its feet, middle or head on the print, inside the night's far plane (figures.ts onPrint)
 // It prints, per night, every stretch a figure stood (who, why the rules drew him, where, how long, how far,
 // how long in frame) and these faults, each a figure the rules did not put there:
-//   gone      a figure framed in one tick and not drawn in the next, with nobody's death to lay him down
+//   gone      a figure drawn in one tick and not in the next, where the next tick's eye has him on the print
 //   alive     a member's body drawn while the rules have him alive and with you (a night begun again)
 //   stray     a member standing with no hit of his in its window (R108: one is seen only taking a hit)
 // --lose: after the scripted player's first death it no longer fires or throws a flare until a night is lost
@@ -58,7 +58,7 @@ function play(start: GameState, profile: BreachProfile, name: string): void {
   let state = start
   let mind: BotMind = FRESH_MIND
   let events: readonly import('../../src/contract/game.ts').GameEvent[] = []
-  let last = new Map<string, boolean>()
+  let last = new Map<string, EntityView>()
   const standing = new Map<string, Stretch>()
   const stretches: Stretch[] = []
   const faults: string[] = []
@@ -72,11 +72,11 @@ function play(start: GameState, profile: BreachProfile, name: string): void {
       const view = witnessed(breachView(state, events))
       // As the screen keeps them (fpScreen.ts, figures.ts); the prone cut it lays the dead in changes no place or clip.
       const drawn = screen ? figures.sync(view.entities, view) : view.entities
-      const now = new Map<string, boolean>()
+      const now = new Map<string, EntityView>()
       for (const e of drawn) {
         if (!e.asset.startsWith('person.') || e.key.startsWith('opening:')) continue
         const inFrame = onPrint(view, e)
-        now.set(e.key, inFrame)
+        now.set(e.key, e)
         const member = e.key.startsWith('member:') ? Number(e.key.slice(7)) : null
         if (member !== null && e.clip === 'death' && b.withYou.some((m) => m === member)) faults.push(`alive ${t.toFixed(1)} s ${e.key} drawn dead while with you`)
         const share = deathShare(e, view)
@@ -97,9 +97,10 @@ function play(start: GameState, profile: BreachProfile, name: string): void {
           if (inFrame) s.framedTicks++
         } else standing.delete(e.key)
       }
-      for (const [key, wasFramed] of last) {
-        if (!wasFramed || now.has(key)) continue
-        faults.push(`gone ${t.toFixed(1)} s ${key} was on the print and is not drawn`)
+      // Gone while you look: drawn in the last tick, not in this one, where this tick's eye would still have him on the print.
+      for (const [key, e] of last) {
+        if (now.has(key) || !onPrint(view, e)) continue
+        faults.push(`gone ${t.toFixed(1)} s ${key} would be on the print and is not drawn`)
       }
       for (const key of standing.keys()) if (!now.has(key)) standing.delete(key)
       last = now
