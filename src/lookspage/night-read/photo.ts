@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { Cut, lookStock, tile, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { crag, habitats, rosette } from '../../assets/looks/brochure/habitat.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
@@ -45,6 +46,25 @@ export function photograph({id, d, pool}: Exposure) {
   let aim = 1.54, x = 0, z = 0, bearing = 0, floor = 0
   let red = false
   switch (id) {
+    case 'garden': {
+      // Isolate the two rosettes and stone from ground.exhibit's garden.
+      // The dilophosaurus stand has the largest multiplier in the park.
+      put('person.detail', 0, 0, 'idle', 1, -.25)
+      const bed = new Cut(stock)
+      bed.surface = tile.outcrop
+      for (const side of [-1, 1]) {
+        const p = side < 0 ? habitats.dilophosaurus : habitats.tyrannosaurus
+        bed.at([side*3.35,.028,0], side < 0 ? -.62 : .51, () => {
+          rosette(bed,p,true)
+          bed.at([1.44,0,.92], 1, () => rosette(bed,p,false), .68)
+          bed.at([-.78,0,1.25], 2, () => crag(bed,p,.66,.93,1))
+        }, side < 0 ? 1.4 : .96)
+      }
+      const mesh = bed.finish(false)
+      scene.add(mesh)
+      owned.push(mesh.geometry)
+      break
+    }
     case 'palms': case 'forest': case 'verge': case 'signs': case 'wreck': {
       put('person.detail', 0, 0, 'idle', 1, -.25)
       if (id === 'palms') {

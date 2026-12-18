@@ -4,7 +4,7 @@ if (location.search === '?shoot') void import('./photo.ts')
 else {
   const images = import.meta.glob<string>('../../../docs/art/looks/brochure/night-read/*.png', { eager: true, import: 'default' })
   const groups: Record<string, View[]> = {
-    '01  Verge': ['palms','forest','verge','signs','wreck'],
+    '01  Verge': ['palms','forest','garden','verge','signs','wreck'],
     '02  Gate': ['open','closed','break','loose','across'],
     '03  Relay': ['dead','held','on'],
     '03  Plate': ['switch','holding','inlet'],

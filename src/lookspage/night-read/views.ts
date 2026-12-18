@@ -3,6 +3,7 @@
 export const views = {
   palms: 'Heliconia under a palm · detail member · rosette',
   forest: 'Forest heliconia · detail member · low heliconia',
+  garden: 'Pen garden at full height · detail member · smaller pen garden',
   verge: 'Balloon · detail member · sign edge · flower bed',
   signs: 'Regulation edge · bins · detail member · rosettes',
   wreck: 'Jeep · detail member · broken alarm post',
@@ -37,7 +38,7 @@ export type View = keyof typeof views
 export const names = Object.keys(views) as View[]
 export function distances(id: View) {
   switch (id) {
-    case 'palms': case 'forest': case 'verge': case 'signs': case 'wreck': return [30, 20, 10, 8]
+    case 'palms': case 'forest': case 'garden': case 'verge': case 'signs': case 'wreck': return [30, 20, 10, 8]
     case 'open': case 'closed': case 'break': case 'loose': case 'across': return [25, 12.5, 6]
     case 'dead': case 'held': case 'on': return [40, 20, 10, 5]
     case 'switch': case 'holding': case 'inlet': return [10, 5, 2, 1]
