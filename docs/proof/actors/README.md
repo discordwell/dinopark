@@ -89,3 +89,20 @@ Seed 1, thrill park, from the IPO card.
 
 Where the game falls short: at the grab the faces row already shows three crosses, because the
 culled count as lost as well as the man in the claw. So the first loss a stranger sees reads as three.
+
+## Step 5: what the animals left
+
+Seed 2, thrill park (`r8-p-t13`), walking 90 m west to the triceratops pen's north side bay.
+`spoorStills` (src/game/fp/actors.ts) appends the kit's `spoorPieces` to the breach stills once per
+loose or headline pen. It uses the first broken side bay (never the gate's edge) whose disc is clear of
+everything standing in the stills and of the discs already taken. A triceratops' pushed-out grille
+takes that bay's place, so the bay's wreck goes.
+
+- [15, from 15 m](15-spoor-near-game.png). The two halves of the grille stand bent outward over the walk.
+- [16, at 8 m](16-spoor-grille-game.png) ([beside `tracks-after-2`](16-spoor-beside-packet.png)). The
+  same grille, closer, under the hand lamp.
+
+Where the game falls short: the heavy tracks in front of the grille are flat and lie beyond the hand
+lamp's pool, so at night you read the grille but not the prints. In seed 2's careful park the
+stegosaurus' spikes and plate lie on the far side of its exhibit, and from the near side its pieces
+hide them. The dilophosaurus has no spoor in the kit, so its pen leaves none.
