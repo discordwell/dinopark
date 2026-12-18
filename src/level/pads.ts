@@ -5,11 +5,11 @@
  * axes, and off a viewing platform, which stands across the middle.
  */
 import type { SiteCell } from '../contract/ids.ts'
-import type { CellKind } from '../contract/level.ts'
-import { RELAY_PAD } from '../core/data/level.ts'
+import type { CellKind, LevelRelay } from '../contract/level.ts'
+import { LEVEL_WORLD, RELAY_PAD } from '../core/data/level.ts'
 import { collidersIn, type ColliderSet } from '../core/geom/colliders.ts'
 import { lineOfSight } from '../core/geom/ray.ts'
-import { signedDistance } from '../core/geom/shapes.ts'
+import { signedDistance, type Collider } from '../core/geom/shapes.ts'
 import { distance, dot, forward, sub, type Vec2 } from '../core/geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
 
@@ -114,4 +114,44 @@ export function leadPlace(
       return 0
     })[0]
   return best ? { cell: best.s.cell, box: best.s.box } : null
+}
+
+/** A point of the relay's own frame (LevelRelay.facing) in the world. */
+function caseToWorld(relay: Pick<LevelRelay, 'box' | 'facing'>, x: number, z: number): Vec2 {
+  const f = relay.facing ?? 0
+  return { x: relay.box.x + x * Math.cos(f) + z * Math.sin(f), z: relay.box.z - x * Math.sin(f) + z * Math.cos(f) }
+}
+
+/**
+ * Look's ask of 2026-12-18 14:27Z: the case as drawn, the box and the two fork cabinets behind it, one
+ * rectangle in the relay's frame (LEVEL_WORLD.relayCase), its four edges walls `relayCaseSkin` thick
+ * whose outer faces are the rectangle's.
+ */
+export function relayCaseColliders(relay: Pick<LevelRelay, 'id' | 'box' | 'facing'>): Collider[] {
+  const { minX, maxX, minZ, maxZ } = LEVEL_WORLD.relayCase
+  const h = LEVEL_WORLD.relayCaseSkin / 2
+  const [x0, x1, z0, z1] = [minX + h, maxX - h, minZ + h, maxZ - h]
+  const edges: [number, number, number, number][] = [[x0, z1, x1, z1], [x1, z1, x1, z0], [x1, z0, x0, z0], [x0, z0, x0, z1]]
+  return edges.map(([ax, az, bx, bz], i) => ({
+    id: `relay:${relay.id}:case:${i}`,
+    shape: { kind: 'wall', a: caseToWorld(relay, ax, az), b: caseToWorld(relay, bx, bz), thickness: LEVEL_WORLD.relayCaseSkin },
+    blocksMove: true,
+    blocksSight: false,
+  }))
+}
+
+/** How far `at` stands from the drawn box's faces (LEVEL_WORLD.relayBox in the relay's frame); 0 on or inside it. */
+export function relayBoxGap(relay: Pick<LevelRelay, 'box' | 'facing'>, at: Vec2): number {
+  const f = relay.facing ?? 0
+  const dx = at.x - relay.box.x
+  const dz = at.z - relay.box.z
+  const lx = dx * Math.cos(f) - dz * Math.sin(f)
+  const lz = dx * Math.sin(f) + dz * Math.cos(f)
+  const { halfX, halfZ } = LEVEL_WORLD.relayBox
+  return Math.hypot(Math.max(0, Math.abs(lx) - halfX), Math.max(0, Math.abs(lz) - halfZ))
+}
+
+/** The yaw of a relay's front (LevelRelay.facing): toward the middle of the first lamp's cell, else its own cell's. */
+export function relayFacing(box: Vec2, toward: Vec2): number {
+  return Math.atan2(toward.x - box.x, toward.z - box.z)
 }

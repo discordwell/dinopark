@@ -16,7 +16,7 @@ import { openingPoint } from '../core/breach/opening.ts'
 import { holdSecondsOf } from '../core/breach/power.ts'
 import { insideOf } from '../core/breach/player.ts'
 import { HOLDS } from '../core/data/breach.ts'
-import { LEVEL_WORLD, RELAY_PAD } from '../core/data/level.ts'
+import { RELAY_PAD } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { TICK_HZ } from '../core/data/scale.ts'
 import { collidersIn } from '../core/geom/colliders.ts'
@@ -30,6 +30,7 @@ import { corridorBreachState, corridorLevel } from '../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 import { generateBreachLevel } from './generate.ts'
 import { levelColliders } from './geometry.ts'
+import { relayCaseColliders } from './pads.ts'
 import { neighbours } from '../core/park/footprint.ts'
 
 interface Night {
@@ -95,8 +96,8 @@ function checkPads(n: Night): void {
     expect([Math.abs(relay.box.x - centre.x), Math.abs(relay.box.z - centre.z)], where).toEqual([RELAY_PAD.cornerMetres, RELAY_PAD.cornerMetres])
     // Its own case stands there, solid (look's ask of 2026-12-18 01:06Z); nothing else within 2.5 m.
     const own = `relay:${relay.id}:case`
-    expect(level.geometry.colliders.find((c) => c.id === own)?.shape, where).toEqual({ kind: 'circle', center: relay.box, radius: LEVEL_WORLD.relayCaseRadius })
-    const near = collidersIn(set, { min: { x: relay.box.x - r, z: relay.box.z - r }, max: { x: relay.box.x + r, z: relay.box.z + r } }, (c) => c.blocksMove && c.id !== own)
+    expect(level.geometry.colliders.filter((c) => c.id.startsWith(`${own}:`)).map((c) => c.shape), where).toEqual(relayCaseColliders(relay).map((c) => c.shape))
+    const near = collidersIn(set, { min: { x: relay.box.x - r, z: relay.box.z - r }, max: { x: relay.box.x + r, z: relay.box.z + r } }, (c) => c.blocksMove && !c.id.startsWith(`${own}:`))
     for (const c of near) expect(signedDistance(c.shape, relay.box).distance, `${where} against ${c.id}`).toBeGreaterThanOrEqual(r)
   }
 }

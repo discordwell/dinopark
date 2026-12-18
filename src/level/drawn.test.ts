@@ -56,8 +56,20 @@ function waitingOnLook(act: BreachAct, drawn: readonly EntityView[]): string[] {
     const gate = drawn.find((e) => e.key === `pen:${m[1]}:gate`)
     if (!gate || Math.hypot(gate.at.x - mid.x, gate.at.z - mid.z) > MISPLACED_METRES) out.push(`gate:${m[1]}:a:leaf`, `gate:${m[1]}:b:leaf`)
   }
+  // Round eleven (look's ask of 14:27Z): a relay's case is the box and its forks as look measured them
+  // (LEVEL_WORLD.relayCase) in the frame the level gives it (LevelRelay.facing); until the view turns the
+  // drawn box to that facing, its case is waiting on look.
+  for (const r of act.level.relays) if (!facedAsLevel(act, drawn, r.id)) out.push(...[0, 1, 2, 3].map((k) => `relay:${r.id}:case:${k}`))
   return out.sort()
 }
+
+/** Whether the drawn relay box faces as the level says (LevelRelay.facing). */
+function facedAsLevel(act: BreachAct, drawn: readonly EntityView[], id: number): boolean {
+  const box = drawn.find((e) => e.key === `relay:${id}`)
+  const want = act.level.relays[id]?.facing ?? 0
+  return box !== undefined && Math.abs(Math.atan2(Math.sin(box.facing - want), Math.cos(box.facing - want))) <= FACING_SLACK
+}
+const FACING_SLACK = 0.02
 
 /** What the night draws that a walker could take for solid: everything but flat ground, low plants and people. */
 function drawnSolids(act: BreachAct): EntityView[] {
@@ -108,6 +120,12 @@ function undrawn(act: BreachAct): { undrawn: string[]; waiting: string[] } {
   const out: string[] = []
   for (const c of act.level.geometry.colliders) {
     if (!c.blocksMove || c.id.startsWith('site:')) continue
+    // A relay's case is look's measured footprint of the box and its forks; it is drawn where the box faces as the level says.
+    const relay = /^relay:(\d+):case:/.exec(c.id)
+    if (relay) {
+      if (!facedAsLevel(act, drawn, Number(relay[1]))) out.push(c.id)
+      continue
+    }
     const pts = faces(c)
     const open = pts.filter((p) => !drawn.some((e) => covers(e, p.x, p.z)))
     if (open.length > 0) out.push(c.id)

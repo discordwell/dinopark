@@ -186,8 +186,11 @@ describe('R91 with R74: waking in a station whose power came on since the save',
 
 describe('the detail as lives (r84 to r87, R12)', () => {
   it('r86, R12, R80: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
-    // R116: alone means the detail is spent (Dana is with you from the door).
-    const alone = startAct(level, { withYou: [] })
+    // R116: alone means the detail is spent (Dana is with you from the door). R129 (1): spent at the
+    // door's save too, or the death costs her (she would come back with the reload).
+    const opened = startAct(level)
+    const spent = [...opened.breach.dead, ...opened.breach.withYou]
+    const alone = startAct(level, { withYou: [], dead: spent, save: { ...opened.breach.save, snapshot: { ...opened.breach.save.snapshot, withYou: [], dead: spent } } })
     expect(alone.breach.withYou).toEqual([])
     const walked = breachOf(play(alone, faceEast, () => false, 2 * TICK_HZ).state)
     animals.queued = [[{ by: 'headline', at: { x: 3, z: 4 }, cause: { kind: 'headline' }, large: true }]]

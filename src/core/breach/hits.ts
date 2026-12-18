@@ -6,7 +6,7 @@
 import type { Actor, ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
-import { COMPANION, DETAIL_BREACH, PLAYER, RELOAD, SECOND_DEATH } from '../data/breach.ts'
+import { COMPANION, DEATH_COST, DETAIL_BREACH, PLAYER, RELOAD, SECOND_DEATH } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, tickOf } from '../ids.ts'
 import { distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -155,6 +155,67 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     map: state.map === null ? null : { ...state.map, raisedSeconds: 0, circle: null },
     // R30: a restart at the door gives you the door's grace again.
     doorSince: station === 'door' ? state.tick : null,
+  }
+}
+
+/**
+ * R129 (1) (2026-12-18): what going down costs, on the reload: one member of the detail for good, the one
+ * waiting at the save where you wake, or else the one who has been with you longest (r84's order).
+ * `restored` is the reload's state.
+ */
+export function memberLost(restored: BreachState): { readonly state: BreachState; readonly lost: MemberId | null } {
+  const at = restored.save.at
+  const lost = restored.waiting.find((w) => w.station === at && w.members.length > 0)?.members[0] ?? restored.withYou[0] ?? null
+  if (lost === null) return { state: restored, lost: null }
+  return {
+    state: {
+      ...restored,
+      dead: [...restored.dead, lost],
+      withYou: restored.withYou.filter((m) => m !== lost),
+      waiting: restored.waiting.map((w) => ({ ...w, members: w.members.filter((m) => m !== lost) })),
+    },
+    lost,
+  }
+}
+
+/**
+ * R129 (2): going down with nobody of the detail left (with you or waiting anywhere after the reload)
+ * loses the night on the DEATH_COST.losesNightAt-th death since the last of them fell (or since the night
+ * began again); `died` is the state the death left, `restored` the reload's.
+ */
+export function losesTheNight(died: BreachState, restored: BreachState): boolean {
+  if (restored.withYou.length > 0 || restored.waiting.some((w) => w.members.length > 0)) return false
+  const begun = died.lostNights?.at(-1) ?? -1
+  const fell = Math.max(-1, ...died.hits.filter((h) => h.takenBy !== 'player' && h.died).map((h) => h.tick))
+  const alone = (died.deaths ?? []).filter((d) => d.tick > begun && d.tick >= fell).length
+  return alone % DEATH_COST.losesNightAt === 0
+}
+
+/**
+ * R129 (2): the night lost begins again at the door, whole, as it was when the map was taken (`cut`):
+ * the detail, the relays, the racks, the animals. What runs on is what a reload keeps running: the
+ * clock, the hit log and the deaths (the card's), the headline's list of strikes, the map's notes (what
+ * you know). R30: the door's grace again.
+ */
+export function nightLost(died: BreachState): BreachState {
+  const cut = died.cut ?? died.save.snapshot
+  const { containFrom: _from, containFailed: _failed, ...rest } = died
+  return {
+    ...rest,
+    ...cut,
+    tick: died.tick,
+    save: { at: 'door', snapshot: cut },
+    phase: 'crossing',
+    holding: null,
+    headline: { ...cut.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null, strikeIndex: died.headline.strikeIndex },
+    reloads: died.reloads + 1,
+    lostNights: [...(died.lostNights ?? []), died.tick],
+    fed: [],
+    party: [],
+    trail: [],
+    map: died.map === null ? null : { ...died.map, raisedSeconds: 0, circle: null },
+    doorSince: died.tick,
+    wokeAt: died.tick,
   }
 }
 

@@ -71,11 +71,21 @@ describe('R125: what jumps at you is seen jumping', () => {
     for (let k = 1; k < path.length; k++) expect(Math.hypot(path[k]!.at.x - path[k - 1]!.at.x, path[k]!.at.z - path[k - 1]!.at.z) / TICK_SECONDS).toBeLessThanOrEqual(FODDER.showSpeed + 1e-6)
   })
 
-  it('once one of the pack has stood in view, the rest may leap from where they are (the flank)', () => {
+  // Round eleven (R125's aim, round ten: "most first strikes still come from under the hands or at a
+  // member beside you"): standing in view is not enough; the flank opens once the shown one has leapt,
+  // so the first strike of a pack is the shown one's.
+  it('once one of the pack has stood in view and leapt, the rest may leap from where they are (the flank)', () => {
+    const actors = behind(6)
+    const leapt = actors.map((a, k) => (k === 0 ? { ...a, at: { x: you.at.x, z: you.at.z - 30 }, shown: FODDER.showSeconds, struck: true as const } : a))
+    const { crouched } = hunt(leapt, 3)
+    if (crouched === null) throw new Error('nothing crouched in 3 s')
+    expect(bearing(you, crouched.at).degrees).toBeGreaterThan(90)
+  })
+
+  it('one that has stood in view but not yet leapt does not open the flank: nothing behind you crouches', () => {
     const actors = behind(6)
     const shown = actors.map((a, k) => (k === 0 ? { ...a, at: { x: you.at.x, z: you.at.z - 30 }, shown: FODDER.showSeconds } : a))
     const { crouched } = hunt(shown, 3)
-    if (crouched === null) throw new Error('nothing crouched in 3 s')
-    expect(bearing(you, crouched.at).degrees).toBeGreaterThan(90)
+    if (crouched !== null) expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(FODDER.viewDegrees)
   })
 })
