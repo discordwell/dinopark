@@ -12,7 +12,7 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
 import { shownValue, type ShownValue } from '../ratings/shown.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, MeadowView, PaletteEntry, WalkRun, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, ExhibitRecord, GhostView, GroundOutline, MeadowView, PaletteEntry, WalkRun, PenPlan, RatingsPanel, SeatReach, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { FUNDING, MONEY } from '../data/economy.ts'
@@ -180,6 +180,11 @@ export function penPlans(park: ParkState, risk: RiskRecord, ahead: DaysAhead = W
     weekChance: week.get(pen.id)?.chance ?? 0,
     breakoutCostM: week.get(pen.id)?.breakoutCostM ?? 0,
   }))
+}
+
+/** Each pen's exhibit record, for the paper map and the breach to lay the same exhibit the builder does (brochure.md "Inside the fence"). */
+export function exhibitRecords(park: ParkState): ExhibitRecord[] {
+  return park.pens.map((pen) => ({ pen: pen.id, species: pen.species, x: cellX(pen.corner) * M, z: cellY(pen.corner) * M, span: penSide(pen) * M, feeding: feedingAt(park, pen) }))
 }
 
 /** R94: the opening days a park being built or rebuilt still has ahead of it. */
@@ -552,12 +557,23 @@ function convexHull(points: readonly { x: number; z: number }[]): GroundOutline 
 
 /** R39: the park's command centers, the one the player sits in first, and how far each would watch. */
 export function commandCenters(park: ParkState): CommandCenterView[] {
+  return commandCenterCorners(park).map((corner) => ({ ...centerAt(corner), corner, occupied: corner === park.bunker }))
+}
+
+/** A command center at `corner`: its middle and side, and how far it watches, in world metres. */
+function centerAt(corner: SiteCell): SeatReach['center'] {
   const footprint = PARTS[BUILDING_PART.bunker].footprint ?? { w: 1, h: 1 }
   const span = Math.max(footprint.w, footprint.h) * M
-  return commandCenterCorners(park).map((corner) => {
-    const at = centreOf(buildingCells('bunker', corner))
-    return { x: at.x, z: at.z, span, corner, occupied: corner === park.bunker, watchMetres: SEAT.watchCells * M + span / 2 }
-  })
+  const at = centreOf(buildingCells('bunker', corner))
+  return { x: at.x, z: at.z, span, watchMetres: SEAT.watchCells * M + span / 2 }
+}
+
+/** R39: what a command center placed or moved into by `command` would watch, for its reach on the plan; null for any other part. */
+function seatOf(park: ParkState, command: BuilderCommand): SeatReach | null {
+  const corner = command.kind === 'occupy' ? command.corner : command.kind === 'placeBuilding' && command.building === 'bunker' ? command.corner : null
+  if (corner === null) return null
+  const watched = watchedPens({ bunker: corner, pens: park.pens }, corner)
+  return { center: centerAt(corner), watched: watched.map((p) => ({ x: cellX(p.corner) * M, z: cellY(p.corner) * M, span: penSide(p) * M })) }
 }
 
 // ---------------------------------------------------------------- rounds, the palette and the ghost
@@ -875,7 +891,7 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
   const spur = at.command.kind === 'placeView' && round !== 'seed' ? (spurTo(park, at.command.cell)?.cells ?? []) : []
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), risk: riskOf(park, risk, at.command, round), spur }
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), risk: riskOf(park, risk, at.command, round), spur, seat: seatOf(park, at.command) }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,

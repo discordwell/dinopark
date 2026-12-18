@@ -5,15 +5,14 @@
  */
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, LinearSRGBColorSpace, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, type Texture, type WebGLRenderer } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
-import type { EntityView, MeadowView } from '../../contract/view.ts'
+import type { EntityView, ExhibitRecord, MeadowView } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { splitStill } from './still.ts'
-import { dayGround, islandForms } from './island.ts'
-import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
-import { hallOf, wayIn } from './wayIn.ts'
+import { dayPlanner } from './dayPlan.ts'
+import { WALK_LIFE_INSTANCED } from './walkLife.ts'
 
 export interface ParkPicture {
   /** The picture's pixels as the builder's canvas shows them (sRGB). */
@@ -35,7 +34,7 @@ const LIGHT = PLAN_LOOK.light
  */
 export function parkPicture(
   renderer: WebGLRenderer,
-  park: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView },
+  park: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView; readonly pens?: readonly ExhibitRecord[] },
   pixels: { readonly width: number; readonly height: number },
   { northUp = false }: { readonly northUp?: boolean } = {},
 ): ParkPicture {
@@ -51,27 +50,28 @@ export function parkPicture(
   sun.position.set(...LIGHT.sunFrom)
   scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
   // The water held still at one moment of its motion (art/land); the builder's next frame sets its own clock again.
-  lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
+  const stock = lookStock('builder')
+  stock.setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
   const root = new Group()
   scene.add(root)
-  // Everything still, as the builder lays it, its shores and forest edges formed; animals stand where the view puts them.
-  const { still: plan, moving } = splitStill(park.entities)
-  const day = dayGround(park.site)(park.meadow)
+  // Everything still, laid as the builder lays it (dayPlan.ts); animals stand where the view puts them.
+  const { still, moving } = splitStill(park.entities)
+  const day = dayPlanner(park.site)(still, park.pens ?? [], park.meadow, park.entities)
+  // The ground's colour for this exposure; the builder binds its own again at its next frame.
+  stock.setGround(day.field)
   // The flags held at their first phase: one still picture (brochure.md 'The ice cream walk').
-  const still = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
   moving.push(...day.flags)
-  // The verge and the way in, the same still pieces the builder draws round the site; the coast and the meadow's flowers cast no shadow.
-  const ring = wayIn(park.site, hallOf(park.entities))
   const stillLayer = createEntityLayer(root, { shareStill: true, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED]) })
   const movers = createEntityLayer(root)
-  stillLayer.sync([...islandForms(still), ...ring.filter((e) => e.asset !== 'ground.coast')])
+  stillLayer.sync(day.park)
   movers.sync(moving)
   const shadows = shadowPass([root])
   scene.add(shadows.mesh)
   const islandRoot = new Group()
   scene.add(islandRoot)
+  // The coast and the meadow's flowers cast no shadow.
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
-  island.sync([...ring.filter((e) => e.asset === 'ground.coast'), ...day.flowers])
+  island.sync(day.island)
 
   const { width, height } = pixels
   const target = new WebGLRenderTarget(width, height, { depthBuffer: true, stencilBuffer: true, samples: 4 })

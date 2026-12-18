@@ -8,7 +8,7 @@
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { BuilderCommand } from '../../contract/builder.ts'
 import type { PenId, SiteCell, ViewId } from '../../contract/ids.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, PaletteEntry, PenPlan, SeatReach } from '../../contract/view.ts'
 import { ADVISOR_TIMING, ARRIVAL_LINES, OWNER_LINES, REACTION_LINES } from '../../core/data/advisor.ts'
 import { PLAN_COLOUR, PLAN_LOOK, SPECIES_COLOUR } from '../../core/data/planLook.ts'
 import { VALUE_CAUSES } from '../../core/data/economy.ts'
@@ -472,6 +472,14 @@ export const mountBuilder: MountBuilder = (host) => {
     tip.style.transform = `translate(${placed.x}px, ${placed.y}px)`
   }
 
+  /** The command center the player occupies, when `cell` is under it. */
+  const seatOn = (v: BuilderView, cell: SiteCell) => v.commandCenters.find((c) => c.occupied && Math.abs(cellCentreWorld(cell, v.site.cellWorldMetres).x - c.x) < c.span / 2 && Math.abs(cellCentreWorld(cell, v.site.cellWorldMetres).z - c.z) < c.span / 2)
+  /** R39: the occupied command center's reach while it is selected (art/exhibits: shown only while placing or inspecting). */
+  const seatReach = (v: BuilderView, cell: SiteCell | null): SeatReach | null => {
+    const seat = cell === null ? undefined : seatOn(v, cell)
+    return seat ? { center: seat, watched: v.pens.filter((p) => p.watched) } : null
+  }
+
   /** The open card: a station's member (R37), or a pen's animal and number; beside what was clicked. */
   const drawCard = (v: BuilderView) => {
     const station = v.staff.find((s) => s.station === pinned)
@@ -492,7 +500,6 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
-    if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? PLAN_LOOK.coverageOpacity.covered : PLAN_LOOK.coverageOpacity.uncovered })
     // R78: the path a viewing point brings, cell by cell, under its ghost.
     for (const cell of v.fits) marks.push({ cell, colour: PLAN_COLOUR.ghostOk, opacity: PLAN_LOOK.fitsOpacity })
     if (v.ghost?.ok) for (const cell of v.ghost.spur ?? []) marks.push({ cell, colour: PLAN_COLOUR.ghostPath, opacity: PLAN_LOOK.ghostPathOpacity })
@@ -618,7 +625,7 @@ export const mountBuilder: MountBuilder = (host) => {
         const command = ghostCommand(view.ghost)
         if (command) send(view, command)
         // With nothing in hand, a click on a station (R37) or a pen opens its card, and a click elsewhere closes it.
-        else if (cursor.tool.tool === 'inspect') pinned = taken !== pinned && (view.staff.some((s) => s.station === taken) || penOn(view, taken) !== undefined) ? taken : null
+        else if (cursor.tool.tool === 'inspect') pinned = taken !== pinned && (view.staff.some((s) => s.station === taken) || penOn(view, taken) !== undefined || seatOn(view, taken) !== undefined) ? taken : null
         // A part in hand that has nothing to act on here says how it is placed, so no click goes unanswered.
         else advisor.react(HOW[cursor.tool.tool], ADVISOR_TIMING.refusalSeconds)
       }
@@ -671,7 +678,7 @@ export const mountBuilder: MountBuilder = (host) => {
       const staff = [...keepers(view.plaza, M, time), ...(opened ? [] : walking.filter((_, i) => i % PLAN_LOOK.keepersOnWalkEvery === 0))]
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving: opened, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, meadow: view.meadow, pointing: cursor.tool.tool !== 'inspect' && !view.ghost, wayIn, arriving: opened, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: staff, reach: beat ? null : (view.ghost?.seat ?? seatReach(view, pinned)), coverage: beat ? null : (view.regulation?.cells ?? null) })
       redraw()
       drawTip(view)
       drawCard(view)

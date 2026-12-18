@@ -230,7 +230,7 @@ export interface SceneryView {
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
-  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView; readonly pens?: readonly ExhibitRecord[] }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
 }
@@ -294,6 +294,8 @@ export interface GhostView {
    * Null when refused or in the seed round.
    */
   readonly risk?: { readonly weekCostM: number; readonly pen: PenId | null; readonly chance: number | null } | null
+  /** R39: a command center placed or moved into here: how far it would watch and the pens it would watch. Absent for other parts. */
+  readonly seat?: SeatReach | null
 }
 
 export interface PaletteEntry {
@@ -361,6 +363,13 @@ export interface PenPlan {
    */
   readonly breakoutCostM: number
 }
+
+/**
+ * A pen as its exhibit is laid (brochure.md "Inside the fence"): its number, its animal, its square in
+ * world metres and the deck where guests feed it by hand. The builder, the console, the paper map and the
+ * breach lay the same exhibit from it, even after a loss.
+ */
+export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding'>
 
 export interface WalkMarker {
   readonly view: ViewId
@@ -479,6 +488,15 @@ export interface CommandCenterView {
   readonly corner: SiteCell
   readonly occupied: boolean
   readonly watchMetres: number
+}
+
+/**
+ * R39: a command center's reach as the plan draws it while it is placed or inspected: its middle, side and
+ * how far it watches (world metres, as CommandCenterView's), and the squares of the pens it watches.
+ */
+export interface SeatReach {
+  readonly center: Pick<CommandCenterView, 'x' | 'z' | 'span' | 'watchMetres'>
+  readonly watched: readonly Pick<PenPlan, 'x' | 'z' | 'span'>[]
 }
 
 /** A box of ground in world metres. */

@@ -6,13 +6,14 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { labelsShown } from './groundLabels.ts'
-import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
-import { arrivals, guestOutfits, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
+import { arrivals, commandGlow, commandReach, guestOutfits, guestScale, lookStock, shadowPass, stationReach } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan } from '../../contract/view.ts'
+import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { createIsoCamera, fitIso, halfHeight, isoScreenAt, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
@@ -26,10 +27,9 @@ import { glideOn, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
-import { dayGround, islandForms } from './island.ts'
-import { penExhibits } from './exhibits.ts'
-import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
-import { hallOf, wayIn } from './wayIn.ts'
+import { dayPlanner } from './dayPlan.ts'
+import { WALK_LIFE_INSTANCED } from './walkLife.ts'
+import { hallOf } from './wayIn.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
@@ -63,8 +63,12 @@ export interface PlanFrame {
   readonly keepers?: readonly GuestView[]
   /** Animals held in a pose of the screen's choosing instead of ambling (the arrival's beat), by entity key. */
   readonly posed?: readonly { readonly key: string; readonly facing: number; readonly clip: 'idle'; readonly clipTime: number }[]
-  /** R39: the command centers; the one the player occupies glows purple at its base. */
+  /** R39: the command centers; the one the player occupies glows purple. */
   readonly commandCenters?: readonly CommandCenterView[]
+  /** R39: a command center's reach, shown only while one is placed or inspected. */
+  readonly reach?: SeatReach | null
+  /** The regulation's coverage, shown only while a station is in hand (or R is held). */
+  readonly coverage?: readonly { readonly cell: SiteCell; readonly covered: boolean }[] | null
   /** The ground to frame: the view opens on it, and glides to it as it grows while the player has not moved the view. */
   readonly opening?: GroundBox | GroundOutline
   /** Where the island's meadow flowers grow (art/land). */
@@ -167,26 +171,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return thing
   }
   const flat = (w: number, d: number) => own(new PlaneGeometry(w, d).rotateX(-Math.PI / 2))
-  // Flat ground is all top: the look prints tops at full ink, unlit.
-  const ink = (colour: string) => own(new MeshBasicMaterial({ color: colour }))
 
-  // The site's edge, the way in and the coast (wayIn.ts), drawn only: made again when the hall moves. The
-  // coast goes in the island's layer, the rest with the park's still scenery.
-  let verge: { hall: string; entities: EntityView[]; coast: EntityView[] } | null = null
-  const vergeOf = (entities: readonly EntityView[]) => {
-    const hall = hallOf(entities)
-    const key = hall ? `${hall.at.x},${hall.at.z},${hall.scale}` : ''
-    if (verge?.hall !== key) {
-      const pieces = wayIn(site, hall)
-      verge = { hall: key, entities: pieces.filter((e) => e.asset !== 'ground.coast'), coast: pieces.filter((e) => e.asset === 'ground.coast') }
-    }
-    return verge
-  }
-  // The meadow's flowers and the life beside the walk, laid again only when what is built changes.
-  const groundOf = dayGround(site)
-  const exhibitsOf = penExhibits()
-  // The terrain's shores and forest edges, formed again only when the still scenery changes.
-  let formed: { key: string; entities: EntityView[] } = { key: '', entities: [] }
+  // The day's plan (dayPlan.ts): exhibits, courts, the coloured ground, the cut ridges, the coast and the meadow, laid again only when what stands changes.
+  const planOf = dayPlanner(site)
 
   const markGroup = new Group()
   root.add(markGroup)
@@ -282,76 +269,38 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return a || b || c
   }
 
-  // R39, the owner: "a purple glow to show which command center you're occupying". A mark from the game
-  // to the player, not a light in the world: flat on the ground over the shadows, breathing, and never
-  // smaller on screen than PLAN_LOOK.glow.minPixels, so it reads at every zoom.
-  const glowTexture = own(new CanvasTexture(glowImage()))
-  const glowMaterial = own(new MeshBasicMaterial({ map: glowTexture, transparent: true, depthWrite: false }))
-  const glowGeometry = flat(2, 2)
-  const glows = new Group()
-  root.add(glows)
-  // R39: what the occupied seat watches, a square of purple ground round it.
-  const watchTexture = own(new CanvasTexture(frameImage(PLAN_LOOK.watch)))
-  const watch = new Mesh(glowGeometry, own(new MeshBasicMaterial({ map: watchTexture, transparent: true, depthWrite: false })))
-  watch.renderOrder = 2.4
-  root.add(watch)
-  // R39: each pen the seat watches, ringed in the same purple: what a near seat sees and a far one does not.
-  const watchedMaterial = own(new MeshBasicMaterial({ map: own(new CanvasTexture(frameImage(PLAN_LOOK.watchedPen))), transparent: true, depthWrite: false }))
-  const watchedRings = new Group()
-  root.add(watchedRings)
-  const drawWatched = (pens: readonly PenPlan[]) => {
-    const watched = pens.filter((p) => p.watched)
-    while (watchedRings.children.length < watched.length) {
-      const mesh = new Mesh(glowGeometry, watchedMaterial)
-      mesh.renderOrder = 2.45
-      watchedRings.add(mesh)
-    }
-    watchedRings.children.forEach((mesh, i) => {
-      const pen = watched[i]
-      mesh.visible = pen !== undefined
-      if (!pen) return
-      const half = pen.span / 2 + PLAN_LOOK.watchedPen.margin
-      mesh.position.set(pen.x + pen.span / 2, PLAN_LOOK.watchedPen.y, pen.z + pen.span / 2)
-      mesh.scale.set(half, 1, half)
-    })
+  // R39, the owner: "a purple glow to show which command center you're occupying". The occupied dome is lit
+  // purple (building.bunker variant 1) with one clean ring of light on its cell (art/exhibits' commandGlow),
+  // pulsing on the look's own clock; no purple lines across the river or the walks (blind judge, round seven).
+  const glow = commandGlow()
+  glow.visible = false
+  stage.scene.add(glow)
+  const drawGlow = (centers: readonly CommandCenterView[]) => {
+    const seat = centers.find((c) => c.occupied)
+    glow.visible = seat !== undefined
+    if (seat) glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z)
   }
-  /** R39, moving in: the glow on its way from the seat left to the one taken, or null when it is home. */
-  let travel: { from: { x: number; z: number }; to: string; t: number } | null = null
-  let seatAt: { corner: string; x: number; z: number } | null = null
-  const drawGlows = (centers: readonly CommandCenterView[], seconds: number) => {
-    const mine = centers.filter((c) => c.occupied)
-    const seat = mine[0]
-    if (seat && seatAt && seatAt.corner !== String(seat.corner)) travel = { from: { x: seatAt.x, z: seatAt.z }, to: String(seat.corner), t: 0 }
-    seatAt = seat ? { corner: String(seat.corner), x: seat.x, z: seat.z } : null
-    if (travel && (!seat || travel.to !== String(seat.corner) || travel.t >= PLAN_LOOK.seatMove.travelSeconds)) travel = null
-    if (travel) travel.t += seconds
-    const k = travel ? Math.min(1, travel.t / PLAN_LOOK.seatMove.travelSeconds) : 1
-    const ease = k * k * (3 - 2 * k)
-    /** Where the glow stands this frame: on its way, or at the seat. */
-    const at = (c: CommandCenterView) => (travel ? { x: travel.from.x + (c.x - travel.from.x) * ease, z: travel.from.z + (c.z - travel.from.z) * ease } : c)
-    const swell = 1 + (PLAN_LOOK.seatMove.travelSwell - 1) * Math.sin(Math.PI * k)
-    watch.visible = seat !== undefined
-    if (seat) {
-      const p = at(seat)
-      watch.position.set(p.x, PLAN_LOOK.watch.y, p.z)
-      watch.scale.set(seat.watchMetres, 1, seat.watchMetres)
+  /** The occupied dome, lit; every other command center as it stands. A new key, so the layer builds it again when the seat moves. */
+  const litSeat = (entities: readonly EntityView[], centers: readonly CommandCenterView[]): readonly EntityView[] => {
+    const seat = centers.find((c) => c.occupied)
+    if (!seat) return entities
+    return entities.map((e) => (e.asset === 'building.bunker' && e.at.x === seat.x && e.at.z === seat.z ? { ...e, key: `${e.key}:lit`, variant: 1 } : e))
+  }
+
+  // The reach of a command center while it is placed or inspected (commandReach), and a station's coverage
+  // while a station is in hand (stationReach): kit meshes made again only when what they show changes.
+  const reachRoot = new Group()
+  stage.scene.add(reachRoot)
+  let reachDrawn: { key: string; mesh: Mesh | null } = { key: '', mesh: null }
+  const drawReach = (key: string, make: () => Mesh | null) => {
+    if (reachDrawn.key === key) return
+    if (reachDrawn.mesh) {
+      reachDrawn.mesh.removeFromParent()
+      reachDrawn.mesh.geometry.dispose()
     }
-    while (glows.children.length < mine.length) {
-      const mesh = new Mesh(glowGeometry, glowMaterial)
-      mesh.renderOrder = 2.5
-      glows.add(mesh)
-    }
-    const metresPerPixel = (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
-    const breathe = 1 + PLAN_LOOK.glow.breathe * Math.sin((time * 2 * Math.PI) / PLAN_LOOK.glow.periodSeconds)
-    glows.children.forEach((mesh, i) => {
-      const c = mine[i]
-      mesh.visible = c !== undefined
-      if (!c) return
-      const radius = Math.max(c.span * PLAN_LOOK.glow.spans, PLAN_LOOK.glow.minPixels * metresPerPixel) * breathe * swell
-      const p = at(c)
-      mesh.position.set(p.x, PLAN_LOOK.glow.y, p.z)
-      mesh.scale.set(radius, 1, radius)
-    })
+    const mesh = key === '' ? null : make()
+    if (mesh) reachRoot.add(mesh)
+    reachDrawn = { key, mesh }
   }
 
   /** How much larger than life an animal is drawn at this zoom: as the people are, and never too big for its pen. */
@@ -448,7 +397,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, reach = null, coverage = null }) {
+      const entities = litSeat(placedEntities, commandCenters)
       time += seconds
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
       shop.setLights({ time })
@@ -470,15 +420,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
-      const { still: plain, moving } = splitStill(shown)
-      const still = exhibitsOf(plain, pens, entities)
-      const day = groundOf(meadow)
-      const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
-      const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
-      if (stillKey !== formed.key) formed = { key: stillKey, entities: islandForms(near) }
-      const ring = vergeOf(entities)
-      layer.sync([...formed.entities, ...ring.entities])
-      island.sync([...ring.coast, ...day.flowers])
+      const { still, moving } = splitStill(shown)
+      const day = planOf(still, pens, meadow, entities)
+      // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
+      shop.setGround(day.field)
+      const stillKey = day.key
+      layer.sync(day.park)
+      island.sync(day.island)
       movers.sync(moving)
       const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
@@ -491,8 +439,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
-      drawGlows(commandCenters, seconds)
-      drawWatched(pens)
+      drawGlow(commandCenters)
+      if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
+      else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
+      else drawReach('', () => null)
       drawMarks(marks)
       drawLabels(labelsShown(labels, halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin))
     },
@@ -537,44 +487,30 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       stage.scene.background = background
       if (stage.scene.fog === null) stage.scene.fog = fog
       root.removeFromParent()
+      glow.removeFromParent()
+      glow.geometry.dispose()
+      ;(glow.material as { dispose(): void }).dispose()
+      drawReach('', () => null)
+      reachRoot.removeFromParent()
       for (const thing of owned) thing.dispose()
       for (const m of materials.values()) m.dispose()
     },
   }
 }
 
-/** A square of faint purple with a brighter edge: the watch round the seat, and the ring round a watched pen. */
-function frameImage(look: { readonly edge: number; readonly edgeAlpha: number; readonly fillAlpha: number }): HTMLCanvasElement {
-  const size = 256
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const g = canvas.getContext('2d')!
-  const { outer } = PLAN_COLOUR.glow
-  const edge = Math.max(2, Math.round(size * look.edge))
-  const hex = (alpha: number) => Math.round(alpha * 255).toString(16).padStart(2, '0')
-  g.fillStyle = `${outer}${hex(look.fillAlpha)}`
-  g.fillRect(0, 0, size, size)
-  g.strokeStyle = `${outer}${hex(look.edgeAlpha)}`
-  g.lineWidth = edge
-  g.strokeRect(edge / 2, edge / 2, size - edge, size - edge)
-  return canvas
-}
-
-/** The glow's picture: a soft purple pool, brightest in a ring round the middle, gone at the edge. */
-function glowImage(): HTMLCanvasElement {
-  const size = 256
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const g = canvas.getContext('2d')!
-  const { inner, outer } = PLAN_COLOUR.glow
-  const fill = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  fill.addColorStop(0, `${outer}cc`)
-  fill.addColorStop(0.42, `${outer}e6`)
-  fill.addColorStop(0.5, `${inner}ff`)
-  fill.addColorStop(0.58, `${outer}d9`)
-  fill.addColorStop(0.8, `${outer}59`)
-  fill.addColorStop(1, `${outer}00`)
-  g.fillStyle = fill
-  g.fillRect(0, 0, size, size)
-  return canvas
+/**
+ * The reach's test of open ground (commandReach's `clear`): a disc of `radius` metres lies wholly on cells
+ * nothing stands on and no water or ridge crosses (the meadow's clear cells), inside the site.
+ */
+function openGround(meadow: MeadowView | undefined): (x: number, z: number, radius: number) => boolean {
+  const open = new Set<number>(meadow?.clear ?? [])
+  const M = CELL_WORLD_METRES
+  return (x, z, radius) => {
+    for (let j = Math.floor((z - radius) / M); j <= Math.floor((z + radius) / M); j++)
+      for (let i = Math.floor((x - radius) / M); i <= Math.floor((x + radius) / M); i++) {
+        const cell = cellAt(i, j)
+        if (cell === null || !open.has(cell)) return false
+      }
+    return true
+  }
 }
