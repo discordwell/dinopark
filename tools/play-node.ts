@@ -660,6 +660,8 @@ interface ChoiceEnd {
   readonly minutesAfter: number
   /** Why the branch was cut short: the bot gave up the contain walk with nobody left, or the clock ran out. */
   readonly cut: 'gaveUp' | 'clock' | null
+  /** The ending card's share, as the rules read the night (R97's facts, approximate until the choice's tick is recorded). */
+  readonly share: number | null
 }
 
 interface ChoiceRun {
@@ -764,6 +766,7 @@ function playChoice(who: Player, seed: number): ChoiceRun[] {
         deathsAfter: deathsIn(r.state) - deathsIn(from),
         minutesAfter: minutesOfTicks(endTick - fromTick),
         cut: r.cut,
+        share: r.state.act === 'ending' ? r.state.card.sharePercent : null,
       }
     }
     if (arrival === null) {
