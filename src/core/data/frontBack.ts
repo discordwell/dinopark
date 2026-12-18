@@ -356,8 +356,11 @@ export const BAND_05 = {
   packMost: 2,
   /** The door's pair. [guess] */
   doorPair: 2,
-  /** Rounds: per raptor in play, at least, and the rifle's own at the door. [guess] */
-  roundsPerRaptor: 1.1,
+  /**
+   * Rounds: per raptor in play, at least, and the rifle's own at the door. [guess]; roundsPerRaptor
+   * [tuned, core round six: 1.1 to 1.6 on parks from the real cut, 05 section 9 item 12]
+   */
+  roundsPerRaptor: 1.6,
   minRounds: 14,
   rifleStart: 6,
   /** A rack stands at a station this many cells or more from the door (the larger axis). [guess] */

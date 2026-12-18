@@ -54,7 +54,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     }
   })
 
-  it('puts 1.1 rounds a raptor in play, 14 at least, on racks 4 cells or more from the door, an armoury a double share', () => {
+  it('puts 1.6 rounds a raptor in play, 14 at least, on racks 4 cells or more from the door, an armoury a double share', () => {
     const b = bandOf(site, 1)
     const inPlay = b.packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)
     expect(b.rounds).toBe(Math.max(BAND_05.minRounds, Math.round(BAND_05.roundsPerRaptor * inPlay)))

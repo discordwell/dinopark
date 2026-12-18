@@ -38,13 +38,13 @@ const NAMES = ['compact', 'sprawling', 'exposed', 'six-follower-1', 'six-optimis
 async function sim(dir: URL): Promise<Sim> {
   const text = readFileSync(new URL('docs/design/round-3/synthesis/sim.mjs', ROOT), 'utf8')
   const head = text.slice(0, text.indexOf('// ---------- run ----------'))
-    .replace(/const DIR = new URL\([^)]*\)/, `const DIR = new URL(${JSON.stringify(dir.href)})`)
+    .replace(/^const DIR = .*$/m, `const DIR = new URL(${JSON.stringify(dir.href)})`)
     .replace('const park = JSON.parse(readFileSync(', 'const park = typeof name === \'object\' ? name : JSON.parse(readFileSync(')
   const file = join(tmpdir(), `core-band-sim-${process.pid}-${Math.abs(hash(dir.href))}.mjs`)
   writeFileSync(file, `${head}\nexport { load, makeNight, evening, minutes, seconds, PLAYERS }\n`)
   const m = (await import(pathToFileURL(file).href)) as Omit<Sim, 'run'>
   const runFile = join(tmpdir(), `core-band-run-${process.pid}-${Math.abs(hash(dir.href))}.mjs`)
-  writeFileSync(runFile, text.replace(/const DIR = new URL\([^)]*\)/, `const DIR = new URL(${JSON.stringify(dir.href)})`))
+  writeFileSync(runFile, text.replace(/^const DIR = .*$/m, `const DIR = new URL(${JSON.stringify(dir.href)})`))
   return { ...m, run: runFile }
 }
 interface Sim {
