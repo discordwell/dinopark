@@ -338,6 +338,16 @@ await driveBuild(3600, async (page, url) => {
           // The new date is on the card, in the stamp (not under it).
           const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`
           if (bridge) check(text.includes(due), `${of}: the card's stamp gives the new date (${due})`)
+          // Stranger I (126, 298): A DAY LATE covered the ask's number.
+          const clear = await page.evaluate(() => {
+            const a = document.querySelector('.fb-letter .stamp')?.getBoundingClientRect(), b = document.querySelector('.fb-letter .guests')?.getBoundingClientRect()
+            if (!a || !b) return null
+            const range = document.createRange()
+            range.selectNodeContents(document.querySelector('.fb-letter .guests')!)
+            const t = range.getBoundingClientRect()
+            return a.left >= t.right - 1 || a.bottom <= t.top + 1 || a.top >= t.bottom - 1
+          })
+          check(clear === true, `${of}: the stamp stands clear of the guests line`)
         }
         // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
         if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
