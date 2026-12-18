@@ -5,10 +5,12 @@
 // seeds over that many processes (at most 4 on the shared machines). FB_ROUNDS and FB_BRIDGE (JSON) patch
 // the round table and the bridge for a sweep; the table's own numbers live in src/core/data/frontBack.ts.
 // --slips makes the players err as people do: that share of placing clicks turned or one cell off
-// ('people' is FB_PLAYERS.peopleSlipShare). FB_NEAR_MISS (JSON) patches the near-miss rule (NEAR_MISS).
+// ('people' is FB_PLAYERS.peopleSlipShare). FB_NEAR_MISS (JSON) patches the near-miss rule (NEAR_MISS);
+// FB_PATCH (JSON, table name to fields) patches any other table.
 import { fork } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import * as TABLES from '../src/core/data/frontBack.ts'
 import { BRIDGE, FB_PLAYERS, NEAR_MISS, ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
 import { playGame } from '../src/core/frontback/play.ts'
 import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
@@ -63,6 +65,10 @@ const patch = JSON.parse(process.env.FB_ROUNDS ?? '[]') as Partial<FbRound>[]
 patch.forEach((p, i) => Object.assign(ROUNDS[i] as FbRound, p))
 Object.assign(BRIDGE, JSON.parse(process.env.FB_BRIDGE ?? '{}'))
 Object.assign(NEAR_MISS, JSON.parse(process.env.FB_NEAR_MISS ?? '{}'))
+// FB_PATCH='{"DAY":{"lethalReplaceShare":0.1},"MOVE":{"sellShare":0.75}}' patches any table by name, for a sweep.
+for (const [name, patch] of Object.entries(JSON.parse(process.env.FB_PATCH ?? '{}') as Record<string, object>)) {
+  Object.assign((TABLES as unknown as Record<string, object>)[name]!, patch)
+}
 for (const r of ROUNDS as FbRound[]) (r as { guests: number }).guests = Math.round(r.guests * goals)
 
 function summarise(seed: number, player: PlayerName): Summary {
