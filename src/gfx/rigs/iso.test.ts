@@ -2,7 +2,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { applyIso, clampIso, createIsoCamera, fitIso, isoGroundAt, isoPictureCamera, isoScreenAt, zoomAbout } from './iso.ts'
+import { applyIso, clampIso, createIsoCamera, fitIso, halfHeight, isoGroundAt, isoPictureCamera, isoScreenAt, stepFor, zoomAbout } from './iso.ts'
 
 const W = 1440
 const H = 900
@@ -67,11 +67,22 @@ describe('the isometric camera', () => {
     expect(zoomed.step).toBe(3)
   })
 
+  it('zooms from between two steps to the next whole step either way, the pointer\'s ground point kept', () => {
+    const bounds = { min: { x: -1e4, z: -1e4 }, max: { x: 1e4, z: 1e4 } }
+    const view = { target: { x: 360, z: 240 }, step: 4.4 }
+    expect(zoomAbout(view, 1, { x: 300, z: 200 }, bounds).step).toBe(5)
+    expect(zoomAbout(view, -1, { x: 300, z: 200 }, bounds).step).toBe(4)
+    expect(zoomAbout({ ...view, step: 4 }, 1, { x: 300, z: 200 }, bounds).step).toBe(5)
+    // Between steps the half-height grows evenly: half way is the geometric middle.
+    expect(halfHeight(4.5)).toBeCloseTo(Math.sqrt(PLAN_LOOK.zoomSteps[4]! * PLAN_LOOK.zoomSteps[5]!), 9)
+    expect(stepFor(halfHeight(3.7))).toBeCloseTo(3.7, 9)
+  })
+
   it('keeps the view on the site and within the zoom steps', () => {
     expect(clampIso({ target: { x: -50, z: 900 }, step: 99 }, site)).toEqual({ target: { x: 0, z: 480 }, step: PLAN_LOOK.zoomSteps.length - 1 })
   })
 
-  it('frames a patch of ground at the closest step that shows all of it inside the room the panels leave', () => {
+  it('frames a patch of ground at the closest zoom, between steps, that shows all of it inside the room the panels leave', () => {
     const camera = createIsoCamera()
     const room = { top: 0.08, bottom: 0.14 }
     for (const ground of [
@@ -89,8 +100,8 @@ describe('the isometric camera', () => {
           })
         }
         expect(inside(view)).toBe(true)
-        // A step closer would cut some of it off (unless it is already the closest).
-        if (view.step > 0) expect(inside({ ...view, step: view.step - 1 })).toBe(false)
+        // A little closer would cut some of it off (unless it is already the closest).
+        if (view.step > 0) expect(inside({ ...view, step: view.step - 0.02 })).toBe(false)
       }
     }
   })

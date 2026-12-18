@@ -1,4 +1,5 @@
 /** Unit `park-screens`. The console (R9): a small live map, the alarms with stun or lethal and a station, teams walking, the day clock. */
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { AlarmId, SiteCell } from '../../contract/ids.ts'
 import type { OpsSpeed } from '../../contract/operations.ts'
 import type { Rounds } from '../../contract/park.ts'
@@ -6,13 +7,14 @@ import type { ConsoleView } from '../../contract/view.ts'
 import { ADVISOR_TIMING, CONSOLE_LINES } from '../../core/data/advisor.ts'
 import { FUNDING } from '../../core/data/economy.ts'
 import { HURT } from '../../core/data/operations.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { createPanel, esc, money, mountOverlay, namedLine } from '../builder/panels.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
-import { createTopDownScene, type CellMark, type TopDownScene } from '../builder/topDownScene.ts'
+import { createTopDownScene, type CellMark, type GroundLabel, type TopDownScene } from '../builder/topDownScene.ts'
 import type { MountConsole } from '../screens.ts'
 
 /** Section 6's toggle, its prices read from the tables (r50, r52). */
@@ -52,7 +54,7 @@ export const mountConsole: MountConsole = (host) => {
     const report = v.dayReport
     if (report && report.day > reportedDay) {
       reportedDay = report.day
-      advisor.react(report.line, ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
+      advisor.react([report.line, ...v.alsoOut].join(' '), ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
     }
   }
   /** R68: the day's one number, on the cell it happened at, until the next day starts. */
@@ -62,6 +64,23 @@ export const mountConsole: MountConsole = (host) => {
     const n = Math.round(r.moved.value)
     const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : `$${n.toLocaleString('en-US')}`
     return [{ x: (cellX(r.cell) + 0.5) * CELL_WORLD_METRES, z: (cellY(r.cell) + 0.5) * CELL_WORLD_METRES, text: `${value} ${r.moved.label}`, kind: r.kind === 'hurt' ? 'alarm' : 'stop' }]
+  }
+  /** How tall the loose animal of `pen` stands as drawn, so its tag rides over its head. */
+  const looseHeight = (v: ConsoleView, pen: number) => {
+    const e = v.entities.find((x) => x.key === `pen:${pen}:animal:loose`)
+    return e ? assetSpec(e.asset).size[1] * e.scale : 0
+  }
+  /** R70: the view glides in to a loose animal while its siren is up, and back once none is. */
+  let followed: AlarmId | null = null
+  const follow = (v: ConsoleView) => {
+    const loose = v.alarms.find((a) => a.phase === 'loose')
+    if (loose && followed === null) {
+      followed = loose.alarm
+      scene?.glide(loose.x * CELL_WORLD_METRES, loose.y * CELL_WORLD_METRES, PLAN_LOOK.siren.step, PLAN_LOOK.siren.glideSeconds)
+    } else if (followed !== null && !v.alarms.some((a) => a.phase !== 'resolved')) {
+      followed = null
+      scene?.glideBack(PLAN_LOOK.siren.glideSeconds)
+    }
   }
   const rebuild = () => host.setUi({ rebuilding: true })
   const onAction = (action: string, data: DOMStringMap) => {
@@ -105,6 +124,8 @@ export const mountConsole: MountConsole = (host) => {
       `<div class="row"><span class="emblem" aria-hidden="true">${emblem[24]}</span><span class="round">${v.dayProgress !== null ? `Day ${v.day} of ${v.lastDay}` : v.day === 0 ? 'Opening week' : `Day ${v.day} of ${v.lastDay} done`}</span>`,
       v.dayProgress === null ? '' : `<div class="dp-bar"><div style="width:${(v.dayProgress * 100).toFixed(1)}%"></div></div>`,
       ...(v.dayProgress === null ? [] : SPEEDS.map((s) => `<button data-action="speed" data-speed="${s}" class="${v.speed === s ? 'on' : ''}">${SPEED_LABEL[s]}</button>`)),
+      // Cash stays on the bar once the park opens, as in the builder (the fourth stranger lost it at opening).
+      `<span class="fig"><b class="m">${money(v.cashM)}</b></span>`,
       `<span class="fig">Value <b>${money(v.valuationM)}</b><span class="dim"> / ${money(v.gate.targetM)}</span></span>`,
       '</div>',
     ].join(' ')
@@ -175,10 +196,13 @@ export const mountConsole: MountConsole = (host) => {
     draw(view, frameSeconds) {
       last = view
       scene ??= createTopDownScene(host, { width: view.site.width, height: view.site.height, cellWorldMetres: CELL_WORLD_METRES })
-      const labels = view.alarms.flatMap((a) =>
-        a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, text: `${SPECIES[a.species].name} loose`, kind: 'alarm' }],
-      ).concat(reportLabel(view))
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, commandCenters: view.commandCenters })
+      // The tag rides above the loose animal, so the animal shows outside its fence under it.
+      const labels: GroundLabel[] = [
+        ...view.alarms.flatMap((a) => (a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, y: looseHeight(view, a.pen), text: `${SPECIES[a.species].name} loose`, kind: 'alarm', lift: PLAN_LOOK.labelLift }])),
+        ...reportLabel(view),
+      ]
+      follow(view)
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, meadow: view.meadow, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
       top.set(topHtml(view))
       const leftBody = leftHtml(view)
       left.set(leftBody)

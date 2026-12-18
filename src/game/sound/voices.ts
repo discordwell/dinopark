@@ -413,6 +413,45 @@ const door: Voice = (s) => {
   panel.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(pe).connect(s.out)
 }
 
+/** R90: the barred door tried: the handle, the bar knocking in its brackets, the door not moving. */
+const barred: Voice = (s) => {
+  const v = VOICES.barred
+  tick(s, v.handleHz, 0.015, 0.8, 4)
+  v.knocks.forEach((at, i) => {
+    const t = s.t + 0.04 + at
+    const k = noise(s, t, v.ringSeconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, 1 - i * 0.15, 0.001, v.ringSeconds)
+    k.connect(filter(s.ctx, 'bandpass', v.hz[i] ?? v.hz[0], v.ringQ)).connect(gain(s.ctx, 3)).connect(e).connect(s.out)
+    const b = noise(s, t, v.bodySeconds)
+    const be = envelope(s.ctx)
+    strike(be.gain, t, v.body * (1 - i * 0.2), 0.002, v.bodySeconds)
+    b.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(be).connect(s.out)
+  })
+}
+
+/** R89, R91: an animal feeding: tearing, chewing, a bone now and then; a big animal slower and lower. */
+const feed: Voice = (s, kind) => {
+  const v = VOICES.feed
+  const size = sizeOf(kind ?? 'velociraptor')
+  const slow = 0.7 + size * 0.6
+  for (let t = s.t + s.rng() * 0.2; t < s.t + v.seconds; t += between(s.rng, v.chewEvery) * slow) {
+    const n = noise(s, t, v.chewSeconds * slow)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, 0.6 + s.rng() * 0.4, 0.01, v.chewSeconds * slow, v.chewSeconds * 0.6)
+    n.connect(filter(s.ctx, 'bandpass', (v.chewHz * (1.3 - size * 0.5)) * (0.8 + s.rng() * 0.4), 1.5)).connect(e).connect(s.out)
+  }
+  for (let i = 0; i < v.tears; i++) {
+    const t = s.t + s.rng() * (v.seconds - v.tearSeconds)
+    const n = noise(s, t, v.tearSeconds)
+    const rip = tremolo({ ...s, t }, 30 + s.rng() * 30, 0.8, v.tearSeconds, 'sawtooth')
+    const e = envelope(s.ctx)
+    swell(e.gain, t, 0.7, 0.03, v.tearSeconds, 0.08)
+    n.connect(filter(s.ctx, 'bandpass', v.tearHz * (1.2 - size * 0.4), v.tearQ)).connect(rip).connect(e).connect(s.out)
+  }
+  for (let i = 0; i < v.cracks; i++) tick(later(s, s.rng() * v.seconds), v.crackHz * (0.7 + s.rng() * 0.6), 0.012, 0.8, 3)
+}
+
 /** Your step. `surface` is set by the engine from where you stand. */
 export function stepOn(s: Strike, surface: 'paving' | 'grass', sprint: boolean): void {
   const v = VOICES.steps
@@ -755,6 +794,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'flare.burn': (s) => flareBurn(into(s, VOICES.flareBurn.level), null),
   'relay.on': (s) => horn(into(s, VOICES.horn.level), null),
   'door.open': (s) => door(into(s, VOICES.door.level), null),
+  'door.barred': (s) => barred(into(s, VOICES.barred.level), null),
   'station.save': (s) => save(into(s, VOICES.save.level), null),
   'station.refill': (s) => refill(into(s, VOICES.refill.level), null),
   // Your own steps go through stepOn with the ground under you; these are a placed animal's or a stranger's feet.
@@ -767,6 +807,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.hiss': (s, kind) => hiss(into(s, VOICES.hiss.level), kind),
   'animal.step': footfall,
+  'animal.feed': (s, kind) => feed(into(s, VOICES.feed.level), kind),
   'pack.chitter': (s, kind) => chitter(into(s, VOICES.chitter.level), kind),
   'member.shout': (s) => shout(into(s, VOICES.shout.level), null),
   'member.die': (s) => memberDie(into(s, VOICES.memberDie.level), null),

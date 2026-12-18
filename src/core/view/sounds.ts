@@ -125,15 +125,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':
-      // R90: a locked door tried: the refusal's low clunk where you stand, until the sound lane gives
-      // the door its own (asked of sound, 2026-12-17).
-      return [cue('ui.refuse')]
+      // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
+      return [cue('door.barred')]
     case 'pairLooks':
-      // R89 (gameplay): the large one looks at you; no cue for it yet (asked of sound).
+      // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
     case 'fed':
-      // R91 (gameplay): what killed you twice lets you be; no cue for it yet (asked of sound).
-      return []
+      // R91: what killed you twice is heard feeding where it is, and lets you be (sound lane).
+      return event.by.flatMap((by) => (by === 'headline' ? [] : [cue('animal.feed', where(hearing?.actorAt(by)))])).filter((c) => c.at !== null)
     case 'rollCall':
       return [cue('radio.rollCall')]
     case 'headlineCall':

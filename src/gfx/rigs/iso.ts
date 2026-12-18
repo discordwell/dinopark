@@ -7,7 +7,10 @@ import { OrthographicCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 
-/** What the camera looks at and how far in it is zoomed (an index into PLAN_LOOK.zoomSteps). */
+/**
+ * What the camera looks at and how far in it is zoomed: an index into PLAN_LOOK.zoomSteps, which may
+ * fall between two steps (a view framed to fit what is built); the wheel and a pinch move to whole steps.
+ */
 export interface IsoView {
   readonly target: Vec2
   readonly step: number
@@ -24,7 +27,24 @@ const DISTANCE = 2000
 export const SCREEN_RIGHT: Vec2 = { x: Math.cos(YAW), z: -Math.sin(YAW) }
 export const SCREEN_UP: Vec2 = { x: -Math.sin(YAW), z: -Math.cos(YAW) }
 
-export const halfHeight = (step: number): number => PLAN_LOOK.zoomSteps[Math.max(0, Math.min(PLAN_LOOK.zoomSteps.length - 1, step))]!
+const LAST = PLAN_LOOK.zoomSteps.length - 1
+
+/** Half the view's height in metres at `step`; between two steps it grows by the same ratio as from one to the next. */
+export function halfHeight(step: number): number {
+  const s = Math.max(0, Math.min(LAST, step))
+  const i = Math.min(LAST - 1, Math.floor(s))
+  const below = PLAN_LOOK.zoomSteps[i]!
+  return below * (PLAN_LOOK.zoomSteps[i + 1]! / below) ** (s - i)
+}
+
+/** The step, whole or between two, at which the view is `half` metres half-height, kept within the steps. */
+export function stepFor(half: number): number {
+  const steps = PLAN_LOOK.zoomSteps
+  if (half <= steps[0]!) return 0
+  if (half >= steps[LAST]!) return LAST
+  const i = steps.findIndex((h) => h > half) - 1
+  return i + Math.log(half / steps[i]!) / Math.log(steps[i + 1]! / steps[i]!)
+}
 
 export function createIsoCamera(): OrthographicCamera {
   return new OrthographicCamera(-1, 1, 1, -1, 1, DISTANCE * 3)
@@ -46,7 +66,7 @@ export function applyIso(camera: OrthographicCamera, view: IsoView, aspect: numb
 
 export const clampIso = (view: IsoView, bounds: Bounds): IsoView => ({
   target: { x: Math.min(bounds.max.x, Math.max(bounds.min.x, view.target.x)), z: Math.min(bounds.max.z, Math.max(bounds.min.z, view.target.z)) },
-  step: Math.max(0, Math.min(PLAN_LOOK.zoomSteps.length - 1, Math.round(view.step))),
+  step: Math.max(0, Math.min(LAST, view.step)),
 })
 
 /** The share of the view's height kept clear at its top and bottom (the bar, the advisor) when it frames ground. */
@@ -56,35 +76,46 @@ export interface FitRoom {
 }
 
 /**
- * The closest zoom step that shows all of `ground` on a canvas `aspect` wide for its height, its
- * middle at the middle of the room left between `room`'s top and bottom shares.
+ * The closest view that shows all of `ground` (a box, or the corners of an outline) on a canvas
+ * `aspect` wide for its height, inside the room left between `room`'s top and bottom shares. Its zoom
+ * falls between steps when that fits closer. Where the frame has room to spare one way, it leans
+ * toward `lean` as far as it can with all of `ground` still inside, so the spare room is the site's
+ * ground and not the land round it; with no `lean`, the ground sits in the middle of the room.
  */
-export function fitIso(ground: Bounds, aspect: number, room: FitRoom): IsoView {
+export function fitIso(ground: Bounds | readonly Vec2[], aspect: number, room: FitRoom, lean?: Vec2): IsoView {
   const sin = Math.sin(PITCH)
-  const { halfWide, halfTall } = onScreen(ground)
+  const corners = 'min' in ground ? boxCorners(ground) : ground
+  const { halfWide, halfTall, middleRight, middleUp } = onScreen(corners)
   const clear = Math.max(0.2, 1 - room.top - room.bottom)
-  const need = Math.max(halfTall / clear, halfWide / aspect)
-  const steps = PLAN_LOOK.zoomSteps
-  const found = steps.findIndex((h) => h >= need)
-  const step = found < 0 ? steps.length - 1 : found
-  // The ground's middle sits in the middle of the room: the view's own middle is that far below it on screen.
+  const step = stepFor(Math.max(halfTall / clear, halfWide / aspect))
   const h = halfHeight(step)
+  // The room's middle is this far above the view's (screen metres): the view's own middle sits that far below.
   const shift = (room.bottom - room.top) * h
-  const middle = { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }
-  // Screen up by `shift` metres of view height is `shift / sin` metres along the ground's SCREEN_UP.
-  const target = { x: middle.x - (SCREEN_UP.x * shift) / sin, z: middle.z - (SCREEN_UP.z * shift) / sin }
+  const spareRight = Math.max(0, h * aspect - halfWide)
+  const spareUp = Math.max(0, h * clear - halfTall)
+  const toward = (want: number, middle: number, spare: number) => Math.min(middle + spare, Math.max(middle - spare, want))
+  const right = lean ? toward(lean.x * SCREEN_RIGHT.x + lean.z * SCREEN_RIGHT.z, middleRight, spareRight) : middleRight
+  const upOnScreen = lean ? toward((lean.x * SCREEN_UP.x + lean.z * SCREEN_UP.z) * sin, middleUp, spareUp) : middleUp
+  // A point on the ground is `right` along SCREEN_RIGHT and `up / sin` along SCREEN_UP (the screen's up is foreshortened).
+  const up = (upOnScreen - shift) / sin
+  const target = { x: SCREEN_RIGHT.x * right + SCREEN_UP.x * up, z: SCREEN_RIGHT.z * right + SCREEN_UP.z * up }
   return { target, step }
 }
 
-/** Half the width and half the height, in view metres, that `ground` covers on screen, seen from `yaw` (radians). */
-function onScreen(ground: Bounds, yaw = YAW): { halfWide: number; halfTall: number } {
+const boxCorners = (b: Bounds): Vec2[] => [b.min, { x: b.max.x, z: b.min.z }, b.max, { x: b.min.x, z: b.max.z }]
+
+/**
+ * Half the width and half the height, in view metres, that `corners` cover on screen seen from `yaw`
+ * (radians), and where their middle lies along the screen's right and (unforeshortened) up.
+ */
+function onScreen(corners: readonly Vec2[], yaw = YAW): { halfWide: number; halfTall: number; middleRight: number; middleUp: number } {
   const sin = Math.sin(PITCH)
   const right = { x: Math.cos(yaw), z: -Math.sin(yaw) }
   const up = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
-  const corners = [ground.min, { x: ground.max.x, z: ground.min.z }, ground.max, { x: ground.min.x, z: ground.max.z }]
   const across = corners.map((c) => c.x * right.x + c.z * right.z)
   const tall = corners.map((c) => (c.x * up.x + c.z * up.z) * sin)
-  return { halfWide: (Math.max(...across) - Math.min(...across)) / 2, halfTall: (Math.max(...tall) - Math.min(...tall)) / 2 }
+  const [left, rightmost, low, high] = [Math.min(...across), Math.max(...across), Math.min(...tall), Math.max(...tall)]
+  return { halfWide: (rightmost - left) / 2, halfTall: (high - low) / 2, middleRight: (left + rightmost) / 2, middleUp: (low + high) / 2 }
 }
 
 /**
@@ -95,7 +126,7 @@ function onScreen(ground: Bounds, yaw = YAW): { halfWide: number; halfTall: numb
  */
 export function isoPictureCamera(ground: Bounds, aspect: number, margin = 0.04, northUp = false): OrthographicCamera {
   const yaw = northUp ? 0 : YAW
-  const { halfWide, halfTall } = onScreen(ground, yaw)
+  const { halfWide, halfTall } = onScreen(boxCorners(ground), yaw)
   const h = Math.max(halfTall, halfWide / aspect) * (1 + margin)
   const camera = createIsoCamera()
   const middle = { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }
@@ -130,9 +161,13 @@ export function isoScreenAt(camera: OrthographicCamera, width: number, height: n
   return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height }
 }
 
-/** The view zoomed by `by` steps (negative zooms in) about a ground point, which stays under the same pixel. */
+/**
+ * The view zoomed by `by` whole steps (negative zooms in) about a ground point, which stays under the
+ * same pixel. From between two steps the first move lands on the next whole step that way.
+ */
 export function zoomAbout(view: IsoView, by: number, about: Vec2, bounds: Bounds): IsoView {
-  const step = Math.max(0, Math.min(PLAN_LOOK.zoomSteps.length - 1, view.step + by))
+  const whole = by > 0 ? Math.floor(view.step + 1e-6) : Math.ceil(view.step - 1e-6)
+  const step = Math.max(0, Math.min(LAST, whole + by))
   const k = halfHeight(step) / halfHeight(view.step)
   // In an orthographic view, a point keeps its pixel when its offset from the target scales with the zoom.
   const target = { x: about.x + (view.target.x - about.x) * k, z: about.z + (view.target.z - about.z) * k }

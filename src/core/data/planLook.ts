@@ -23,18 +23,25 @@ export const PLAN_LOOK = {
   penNamesWithin: 70,
   /** A label that names or speaks for an animal rides this many CSS pixels above it, so the animal still shows. */
   labelLift: 30,
+  /** R39's wrench on a mended fence stands this many metres inside it, so the pointer over it is over the pen. */
+  mendInside: 4,
   /** R78's "unseen" label stands this share of a pen's side in from its north-west corner, the top of the pen on screen. */
   unseenAt: 0.18,
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
   /**
    * The builder opens on what stands and this many cells of open ground on every side of it: room
-   * for the first pen before there is one, a margin after. It widens as the park grows while the
-   * player has not moved the view.
+   * for the first pen before there is one. After, none: the view frames the outline of what stands,
+   * whose iso diamond leaves open ground in the frame's corners to build the next thing in, and a
+   * cell of margin all round left the park a third of the frame (round seven: the judge's "small stamp
+   * in an empty field"; at 0 cells the park is two fifths to a half of it). It follows the park as
+   * it grows while the player has not moved the view.
    */
-  openingRoomCells: { beforePens: 3, withPens: 1 },
+  openingRoomCells: { beforePens: 3, withPens: 0 },
   /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
   openingRoom: { top: 0.09, bottom: 0.15 },
+  /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
+  reframeSeconds: 1,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
   edgePanPixels: 12,
   edgePanRate: 0.9,
@@ -48,10 +55,16 @@ export const PLAN_LOOK = {
   /** Of the guests stopped at a fence, one in this many waves at the animal. */
   guestWaveEvery: 3,
   guestScale: 3.2,
+  /** How many outfits the guest asset has on the public walk (art/crowd's `guestOutfits`); guests take them in turn. */
+  guestOutfits: 12,
+  /** The security station as the plan draws it by day: art/crowd's turquoise-roofed variant (the night keeps its duty variants 0 to 11). */
+  stationByDay: 12,
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
   maxGuests: 200,
+  /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */
+  keepersOnWalkEvery: 8,
   /** The lab's keepers round the visitor center and the lab, drawn only: how many, how fast, how far out from the buildings' cells. */
   keepers: { count: 5, speed: 1.6, beyondMetres: 2 },
   /**
@@ -70,12 +83,6 @@ export const PLAN_LOOK = {
    * their number, not their size. The seeded draw stays, so each tree keeps its place.
    */
   treeScale: [1, 1],
-  /**
-   * The woods outside the site: how many cells deep, the chance a cell holds a clump by its depth, and
-   * trees in a clump (canopy trees only: undergrowth would not show from here). The first ring is the
-   * verge's hedge and gravel (art/ingame), so it holds none, and nothing stands before its opening.
-   */
-  surround: { depthCells: 4, chance: [0, 0.5, 0.28, 0.12], treesPerCell: 3 },
   /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
   orangeTreeShare: 0.14,
   /** Trees on a forest cell outside a pen. */
@@ -88,15 +95,23 @@ export const PLAN_LOOK = {
   walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4 },
   /**
    * The open meadow's clumps (round six): the chance a cell of open ground with nothing built on or
-   * beside it holds one, how many trees (from, to), how many flowers at their feet, and the share of palms.
+   * beside it holds one, how many trees (from, to), and the share of palms (the flowers are art/land's meadow).
    */
-  meadowDressing: { chance: 0.14, trees: [2, 4], flowers: 3, palmShare: 0.35 },
+  meadowDressing: { chance: 0.14, trees: [2, 4], palmShare: 0.35 },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
   patchMetres: 240,
-  /** The far woods round the site are one patch: wider than the world, so one draw a part for all of them. */
-  farWoodsPatchMetres: 100000,
+  /**
+   * The day's life beside the walk (art/crowd's `walkPieces`, art/left's `leftPieces`): the metres round
+   * a junction or a stop where nothing is laid (brochure.md 'The ice cream walk'), and how far a flower
+   * or tree laid round the walk stays from a piece beside it.
+   */
+  walkLife: { junctionFree: 6, scatterClear: 1 },
+  /** The paper map's water is still: held at this moment of its motion, in seconds (art/land's handoff). */
+  pictureWaterSeconds: 1.14,
+  /** The island's meadow flowers (art/land) are one patch: wider than the world, so one draw a variant for all of them. */
+  meadowPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
   /**
@@ -154,6 +169,11 @@ export const PLAN_LOOK = {
    * `clear.tallerThan` metres that would hide it from the camera (its crown within `clear.across` metres
    * of it, across the screen) is left out of the picture.
    */
+  /**
+   * R70 on the console: a siren glides the view in to the loose animal, outside its fence, at zoom
+   * `step`, and back when it is answered (the fourth stranger never saw an animal out of its pen).
+   */
+  siren: { glideSeconds: 1, step: 4 },
   arrival: { glideSeconds: 1.2, step: 3, facing: Math.PI / 4 + 0.6, turnRadians: -1.1, clear: { across: 3, tallerThan: 3 } },
   /** An animal in its pen grows with the view as the guests do (`guestScale`), but never longer than this share of its pen's side. */
   animalMaxPenShare: 0.5,
@@ -200,8 +220,8 @@ export const PLAN_COLOUR = {
    * (first-timer, 2026-12-17: "the grass is the same green on both sides of a thin tan line").
    */
   meadow: '#addb5b',
-  // art/ingame: the field beyond the verge, so the outer tile disappears into it.
-  surround: '#58965c',
+  /** art/land: the sea round the island, behind the coast (brochure.md "The island"). */
+  sea: '#139ec5',
   /** A pen's floor: sand, and the next pens take the next ink, so neighbouring pens tell apart from above. */
   paddock: '#eedd89',
   paddocks: ['#eedd89', '#ffe399', '#e6c77a', '#f6e7b4'],

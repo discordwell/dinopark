@@ -60,9 +60,9 @@ export type SoundName =
   | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
-  | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
+  | 'relay.on' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill'
   | 'step.walk' | 'step.sprint'
-  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'pack.chitter'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
@@ -230,7 +230,7 @@ export interface SceneryView {
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
-  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] }
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
   /** art/left: the public walk's cells in walk order, where the day's belongings lie (src/game/scene/left.ts). */
@@ -385,8 +385,10 @@ export interface BuilderView {
   readonly entities: readonly EntityView[]
   /** Every pen's square, tier and animal, for the plan's floors, fence lines and labels. */
   readonly pens: readonly PenPlan[]
-  /** The ground the view opens on, in world metres: what stands and the open ground beside it. */
-  readonly opening: GroundBox
+  /** The ground the view opens on, in world metres: the outline of what stands and the open ground beside it. */
+  readonly opening: GroundBox | GroundOutline
+  /** Where the island's meadow flowers grow. */
+  readonly meadow: MeadowView
   /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
@@ -467,6 +469,36 @@ export interface GroundBox {
   readonly max: { readonly x: number; readonly z: number }
 }
 
+/** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
+export interface MeadowView {
+  readonly seed: number
+  readonly clear: readonly SiteCell[]
+  /**
+   * The public walks as art's walk helpers take them (`leftPieces`, `walkPieces`): ordered runs of
+   * cell centres in world metres at the paving's top, each edge once, split where the walk crosses
+   * water or a service road or jumps.
+   */
+  readonly walks: readonly WalkRun[]
+  /** Discs nothing laid beside the walk may touch: junctions and stops (their first 6 m) and the walk's lamps. */
+  readonly keepFree: readonly Disc[]
+}
+
+/** One public walk run: a stable key and its points, 8 m apart. */
+export interface WalkRun {
+  readonly key: string
+  readonly points: readonly Vec3[]
+}
+
+/** A disc on the ground, world metres. */
+export interface Disc {
+  readonly x: number
+  readonly z: number
+  readonly r: number
+}
+
+/** Ground in world metres as the corners of its outline, a convex polygon (the view frames all of it). */
+export type GroundOutline = readonly { readonly x: number; readonly z: number }[]
+
 /** A small person on the guest walk, drawn from above (R38). */
 export interface GuestView {
   readonly x: number
@@ -484,8 +516,10 @@ export interface ConsoleView {
   /** The park drawn as a small live map: the same entities as the builder, dimmed. */
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
-  /** The ground the view opens on: the park and the ground round it. */
-  readonly opening: GroundBox
+  /** The ground the view opens on: the outline of the park and the ground round it. */
+  readonly opening: GroundBox | GroundOutline
+  /** Where the island's meadow flowers grow. */
+  readonly meadow: MeadowView
   /** R39: each command center, and whether the player occupies it. */
   readonly commandCenters: readonly CommandCenterView[]
   readonly day: number
@@ -496,6 +530,8 @@ export interface ConsoleView {
   readonly alarms: readonly ConsoleAlarmView[]
   readonly teams: readonly { readonly key: string; readonly x: number; readonly y: number; readonly rounds: Rounds }[]
   readonly valuationM: number
+  /** The money in hand, as the builder's top bar shows it: what a rebuild between days spends. */
+  readonly cashM: number
   readonly gate: GateReport
   readonly log: readonly ConsoleLogLine[]
   /** Between days: rebuild at full price (r56) through the builder screen. */
@@ -508,6 +544,8 @@ export interface ConsoleView {
   readonly advice: AdvisorLine
   /** R68: between days, what the day that ended came to: one line, one number, one cell; null while a day runs and before the first. */
   readonly dayReport: DayReport | null
+  /** The other animals that got out on the report's day, a few words each, said after its line; empty otherwise. */
+  readonly alsoOut: readonly string[]
   readonly sounds: readonly SoundCue[]
 }
 

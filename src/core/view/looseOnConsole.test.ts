@@ -41,6 +41,27 @@ describe('R70: a small breakout is seen', () => {
     }
   })
 
+  it('stands by its own fence, so two animals out of neighbouring pens never share a spot (the fourth stranger)', () => {
+    for (const plan of [PLANS.THRILL_SEEKER, PLANS.CAREFUL, PLANS.SPRAWLING]) {
+      const built: OpenPark = { ...buildPark(plan), operations: null, ipo: null }
+      // How far, in cells, a point is from a pen's square (0 inside it).
+      const from = (pen: OpenPark['pens'][number], x: number, y: number) => {
+        const side = Math.sqrt(penCells(pen).length)
+        const dx = Math.max(cellX(pen.corner) - x, 0, x - cellX(pen.corner) - side)
+        const dy = Math.max(cellY(pen.corner) - y, 0, y - cellY(pen.corner) - side)
+        return Math.hypot(dx, dy)
+      }
+      const spots = built.pens.map((pen) => {
+        const alarm = consoleView(looseAt(pen, built), []).alarms[0]!
+        expect(from(pen, alarm.x, alarm.y), `${pen.species} out of its pen`).toBeGreaterThan(0)
+        expect(from(pen, alarm.x, alarm.y), `${pen.species} beside its fence`).toBeLessThanOrEqual(0.5)
+        for (const other of built.pens) if (other !== pen) expect(from(other, alarm.x, alarm.y)).toBeGreaterThanOrEqual(from(pen, alarm.x, alarm.y))
+        return `${alarm.x},${alarm.y}`
+      })
+      expect(new Set(spots).size).toBe(spots.length)
+    }
+  })
+
   it('the loose animal is drawn where the console says it is, and a killed one is gone from its pen', () => {
     // First-timer, 2026-12-17: "Dilophosaurus loose" with the animal standing in its pen, and the
     // same animal back in the pen after a lethal round.

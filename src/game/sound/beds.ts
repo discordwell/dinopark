@@ -7,7 +7,7 @@
 import { DAY_BED, DAY_CUES, MIX, NIGHT_BED } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import type { SoundScene } from './scene.ts'
-import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell } from './synth.ts'
+import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf } from './voices.ts'
 
 /** How a bed reaches the engine: `place` gives the node to play into for a sound at `at` (null: everywhere) at `volume`; `reverb` is the space's reverb. */
@@ -53,11 +53,11 @@ function partsOf<P extends string>(ctx: BaseAudioContext, into: AudioNode, names
   let heard: string | undefined
   return {
     parts,
-    /** Only `only` heard (a name of none of the parts silences them all); undefined, all of them. */
+    /** Only `only` heard (a name of none of the parts silences them all); undefined or `park`, all of them. */
     solo(only: string | undefined, now: number): void {
       if (only === heard) return
       heard = only
-      for (const name of names) parts[name].gain.setValueAtTime(!only || only === name ? 1 : 0, now)
+      for (const name of names) parts[name].gain.setValueAtTime(!only || only === 'park' || only === name ? 1 : 0, now)
     },
   }
 }
@@ -85,7 +85,7 @@ function gusts(s: Strike, sources: AudioScheduledSourceNode[], into: AudioNode, 
 export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed {
   const bus = bedBus(ctx, out, at)
   const s: Strike = { ctx, out: bus.level, t: at, rng }
-  const { parts, solo } = partsOf(ctx, bus.level, ['breeze', 'birds', 'crowd', 'calls'] as const)
+  const { parts, solo } = partsOf(ctx, bus.level, ['breeze', 'birds', 'crowd', 'calls', 'events', 'shore'] as const)
   const gust = gusts(s, bus.sources, parts.breeze, DAY_BED.breeze)
   let nextGust = at
   // Birds: a handful of songs, made once, each a few sweeps; sung from anywhere, near and far.
@@ -100,7 +100,9 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   // The crowd: mouths of noise through a voice's formants, each opening and closing at a talker's pace.
   const C = DAY_BED.crowd
   const crowd = gain(ctx, 0)
-  crowd.connect(parts.crowd)
+  const talk = gain(ctx, 1)
+  crowd.connect(talk).connect(parts.crowd)
+  let nextTalk = at
   for (let i = 0; i < C.mouths; i++) {
     const n = noise(s, at, 1e6)
     bus.sources.push(n)
@@ -112,6 +114,23 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   }
   const calls = DAY_BED.calls
   let nextCall = at + between(rng, calls.everySeconds) / 2
+  // The shore: waves washing in and breaking, as loud as the view is near the coast.
+  const W = DAY_BED.shore
+  const shore = gain(ctx, 0)
+  shore.connect(parts.shore)
+  const wash = noise(s, at, 1e6)
+  bus.sources.push(wash)
+  const washBand = filter(ctx, 'bandpass', W.lowHz, W.q)
+  const washLevel = gain(ctx, W.least)
+  wash.connect(washBand).connect(washLevel).connect(new StereoPannerNode(ctx, { pan: 0.4 })).connect(shore)
+  const foam = noise(s, at, 1e6)
+  bus.sources.push(foam)
+  const foamLevel = gain(ctx, 0)
+  foam.connect(filter(ctx, 'highpass', W.foamHz, 0.7)).connect(foamLevel).connect(new StereoPannerNode(ctx, { pan: -0.3 })).connect(shore)
+  let nextWave = at
+  let coast = -1
+  const E = DAY_BED.events
+  let nextEvent = at + between(rng, E.everySeconds)
   let nextLaugh = at
   const laugh = (t: number): void => {
     const H = DAY_BED.laugh
@@ -131,15 +150,118 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
     }
   }
 
+  /** A voice made of formants: a child's shout or a gull's cry, `syllables` of [start, seconds, formants]. */
+  const voiced = (t: number, out: AudioNode, hz: number, syllables: readonly (readonly [number, number, readonly number[]])[], q: number, rise: number): void => {
+    for (const [start, seconds, formants] of syllables) {
+      const t0 = t + start
+      const { source, level } = formantVoice({ ctx, out, t: t0, rng }, hz, formants, q, t0, seconds + 0.02)
+      source.frequency.setValueAtTime(hz, t0)
+      source.frequency.linearRampToValueAtTime(hz * rise, t0 + seconds * 0.6)
+      source.frequency.linearRampToValueAtTime(hz * (rise > 1 ? 1.05 : rise * 0.9), t0 + seconds)
+      swell(level.gain, t0, 3, 0.02, seconds, seconds * 0.4)
+    }
+  }
+  /** One of the park's small events at `t`: a child delighted, a shutter, a far cheer, a gull. */
+  const event = (t: number, scene: Extract<SoundScene, { kind: 'day' }>): void => {
+    const open = scene.guests > 0
+    const choices = [
+      ...(open ? (['child', 'shutter'] as const) : []),
+      ...(open && scene.pens.length ? (['cheer'] as const) : []),
+      'gull' as const,
+    ]
+    const total = choices.reduce((n, c) => n + E[c].weight, 0)
+    let roll = rng() * total
+    const which = choices.find((c) => (roll -= E[c].weight) < 0) ?? 'gull'
+    const pan = new StereoPannerNode(ctx, { pan: rng() * 1.6 - 0.8 })
+    pan.connect(parts.events)
+    if (which === 'child') {
+      const C = E.child
+      const g = gain(ctx, C.gain * (0.6 + rng() * 0.4))
+      g.connect(pan)
+      voiced(t, g, between(rng, C.hz), C.syllables, C.formantQ, C.rise)
+    } else if (which === 'shutter') {
+      const S = E.shutter
+      const g = gain(ctx, S.gain)
+      g.connect(pan)
+      for (const at of S.clicks) {
+        const n = noise(s, t + at, S.seconds)
+        const e = envelope(ctx)
+        strike(e.gain, t + at, 1, 0.0005, S.seconds)
+        n.connect(filter(ctx, 'bandpass', S.hz * (at ? 0.8 : 1), S.q)).connect(e).connect(g)
+      }
+      // The film winding on.
+      const w = noise(s, t + 0.12, S.windSeconds)
+      const we = envelope(ctx)
+      swell(we.gain, t + 0.12, S.wind, 0.02, S.windSeconds, 0.04)
+      w.connect(filter(ctx, 'bandpass', S.windHz, 4)).connect(tremolo({ ctx, out: g, t: t + 0.12, rng }, 60, 0.8, S.windSeconds, 'square')).connect(we).connect(g)
+    } else if (which === 'cheer') {
+      // At a pen far off: a crowd's "ooh" going up, through the air.
+      const C = E.cheer
+      const pen = pick(rng, scene.pens)
+      const side = Math.max(-1, Math.min(1, (pen.at.x - scene.centre.x) / (scene.span / 2)))
+      const g = gain(ctx, C.gain)
+      const air = filter(ctx, 'lowpass', C.lowpassHz)
+      g.connect(air).connect(new StereoPannerNode(ctx, { pan: side * 0.8 })).connect(parts.events)
+      air.connect(gain(ctx, calls.wet)).connect(hearing.reverb)
+      for (let i = 0; i < C.mouths; i++) {
+        const t0 = t + rng() * 0.25
+        const hz = between(rng, C.hz)
+        const { source, level } = formantVoice({ ctx, out: g, t: t0, rng }, hz, C.formants.map((f) => f * (0.9 + rng() * 0.2)), 4, t0, C.seconds)
+        source.frequency.setValueAtTime(hz, t0)
+        source.frequency.linearRampToValueAtTime(hz * 1.4, t0 + C.seconds * 0.5)
+        source.frequency.linearRampToValueAtTime(hz * 1.1, t0 + C.seconds)
+        swell(level.gain, t0, 0.5, C.seconds * 0.4, C.seconds, C.seconds * 0.4)
+      }
+    } else {
+      const G = E.gull
+      const g = gain(ctx, G.gain)
+      g.connect(pan)
+      const n = Math.round(between(rng, G.calls))
+      let t0 = t
+      for (let i = 0; i < n; i++) {
+        const { source, level } = formantVoice({ ctx, out: g, t: t0, rng }, G.hz, G.formants, G.formantQ, t0, G.seconds)
+        source.frequency.setValueAtTime(G.hz * (i ? 0.95 : 1.05), t0)
+        source.frequency.exponentialRampToValueAtTime(G.toHz, t0 + G.seconds)
+        swell(level.gain, t0, 3, 0.03, G.seconds, G.seconds * 0.5)
+        t0 += between(rng, G.gapSeconds)
+      }
+    }
+  }
+
   return {
     update(scene, now, until) {
       if (scene.kind !== 'day') return
       solo(scene.solo, now)
+      if (scene.coast !== coast) {
+        coast = scene.coast
+        shore.gain.setTargetAtTime(W.gain * coast, now, MIX.bedRise)
+      }
+      if (nextWave < until) {
+        const seconds = between(rng, W.everySeconds)
+        const k = 0.6 + rng() * 0.4
+        washLevel.gain.setTargetAtTime(k, nextWave, seconds * 0.12)
+        washLevel.gain.setTargetAtTime(W.least, nextWave + seconds * 0.35, seconds * 0.2)
+        washBand.frequency.setTargetAtTime(W.lowHz + k * (W.highHz - W.lowHz), nextWave, seconds * 0.12)
+        washBand.frequency.setTargetAtTime(W.lowHz, nextWave + seconds * 0.35, seconds * 0.25)
+        // The wave breaks at its top, and the foam runs back.
+        foamLevel.gain.setTargetAtTime(W.foam * k, nextWave + seconds * 0.25, 0.15)
+        foamLevel.gain.setTargetAtTime(0, nextWave + seconds * 0.4, seconds * 0.15)
+        nextWave += seconds
+      }
+      if (nextEvent < until) {
+        event(nextEvent, scene)
+        nextEvent += between(rng, E.everySeconds)
+      }
       if (nextGust < until) {
         gust(nextGust)
         nextGust += between(rng, DAY_BED.breeze.gustSeconds)
       }
       crowd.gain.setTargetAtTime(C.gain * Math.sqrt(Math.min(1, scene.guests / C.fullGuests)), now, MIX.bedRise)
+      if (nextTalk < until) {
+        const seconds = between(rng, C.swellSeconds)
+        talk.gain.setTargetAtTime(C.least + rng() * (1 - C.least), nextTalk, seconds / 3)
+        nextTalk += seconds
+      }
       // Fewer birds before anything stands; the park's trees fill with them.
       const rate = B.perSecond * (0.5 + scene.growth)
       while (nextBird < until) {

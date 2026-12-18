@@ -17,7 +17,7 @@ export const MIX = {
   /** A ramp this long at every hard start and stop, so a cut is a cut and not a click. */
   declick: 0.004,
   /** Each bus's gain: the cues, the tune, the day's bed and the night's bed. */
-  buses: { cues: 1, tune: 0.065, day: 0.42, night: 0.85, room: 0.55 },
+  buses: { cues: 1, tune: 0.085, day: 0.42, night: 0.85, room: 0.55 },
   /** Every hiss passes one compressor: a single hiss near you goes through whole, a pack's at once is held to a little more than one. */
   pack: { thresholdDb: -22, kneeDb: 6, ratio: 4, attack: 0.008, release: 0.35, makeup: 1 },
   /**
@@ -190,6 +190,16 @@ export const VOICES = {
   horn: { level: 0.3, seconds: 2.6, spinSeconds: 0.35, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.25 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
+  /**
+   * R90: the strongpoint's barred door tried: the handle gives, and the bar jumps in its brackets and
+   * holds, a few iron knocks that ring (`hz` each, a little apart), over the door's own dull body.
+   */
+  barred: { level: 0.5, handleHz: 2600, knocks: [0, 0.07, 0.16, 0.22], hz: [1180, 1420, 1100, 1300], ringQ: 14, ringSeconds: 0.25, bodyHz: 190, bodyQ: 1.4, bodySeconds: 0.15, body: 1.6 },
+  /**
+   * R89, R91: an animal feeding where it lies: tearing, a bone cracking now and then, wet chewing, so
+   * it is heard before it is seen. Bigger animals chew slower and lower (`size` scales the pace and band).
+   */
+  feed: { level: 1, seconds: 3, chewEvery: [0.28, 0.5], chewHz: 420, chewSeconds: 0.12, tearHz: 1300, tearQ: 2.5, tears: 2, tearSeconds: 0.35, cracks: 2, crackHz: 2800 },
   /** Your feet: on paving a heel click and a scuff, on grass a soft swish; sprinting harder and shorter. */
   steps: {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
@@ -257,12 +267,32 @@ export const DAY_BED = {
   breeze: { gain: 0.16, lowHz: 380, highHz: 1300, gustSeconds: [4, 11], least: 0.35 },
   /** Bird calls: each song is a few sine sweeps; this many a second on average, from anywhere left to right. */
   birds: { perSecond: 0.55, gain: 0.11, songs: 5, lowHz: 2200, highHz: 5600, farGain: 0.4, nearHz: 9000, farHz: 4000 },
-  /** The crowd's murmur: its gain reaches `gain` at `fullGuests` on the walk, as the square root. */
-  crowd: { gain: 0.45, fullGuests: 120, mouths: 6, formants: [520, 1100, 2300], formantQ: 2.2, syllableHz: [2.5, 5.5], laughsPerSecond: 0.12 },
+  /**
+   * The crowd's murmur: its gain reaches `gain` at `fullGuests` on the walk, as the square root, and
+   * swells and settles (to `least` of it, every `swellSeconds`) as talk does, so it is not a wall.
+   */
+  crowd: { gain: 0.27, least: 0.55, swellSeconds: [3, 9], fullGuests: 120, mouths: 6, formants: [520, 1100, 2300], formantQ: 2.2, syllableHz: [2.5, 5.5], laughsPerSecond: 0.12 },
   /** A guest laughing or a child squealing over the murmur: a few voiced bursts, at the crowd's share of `laughsPerSecond`. */
-  laugh: { gain: 0.06, hz: [190, 420], bursts: [2, 5], burstSeconds: 0.09, gapSeconds: 0.07, formants: [800, 1400, 2700], childShare: 0.35, childUp: 1.9 },
+  laugh: { gain: 0.1, hz: [190, 420], bursts: [2, 5], burstSeconds: 0.09, gapSeconds: 0.07, formants: [800, 1400, 2700], childShare: 0.35, childUp: 1.9 },
   /** An animal's far call from a pen now and then: one every this many seconds, at this gain, heard through the air. */
   calls: { everySeconds: [18, 45], gain: 0.22, lowpassHz: 2600, wet: 0.6 },
+  /**
+   * The park's small events between the tune's notes, one every `everySeconds`, chosen by `weight`
+   * among those the park has (the guests' only once it is open, the cheer only with a pen): a child's
+   * shout of delight, a camera's shutter, a far cheer at a feeding, a gull over the island.
+   */
+  events: {
+    everySeconds: [5, 14],
+    child: { weight: 3, gain: 0.3, hz: [440, 560], syllables: [[0, 0.16, [1000, 2600]], [0.2, 0.34, [800, 2900]]], rise: 1.35, formantQ: 6 },
+    shutter: { weight: 2, gain: 0.5, clicks: [0, 0.055], hz: 3600, q: 3, seconds: 0.012, wind: 0.35, windHz: 1500, windSeconds: 0.22 },
+    cheer: { weight: 1, gain: 0.22, mouths: 12, hz: [200, 420], seconds: 1.8, formants: [700, 1200, 2600], lowpassHz: 2400 },
+    gull: { weight: 2, gain: 0.35, calls: [2, 4], gapSeconds: [0.32, 0.5], seconds: 0.3, hz: 1500, toHz: 950, formants: [1800, 3100], formantQ: 5 },
+  },
+  /**
+   * The island's shore (docs/art/looks/brochure.md, The island). Waves wash in every `everySeconds` and break (`foam`), heard as much as
+   * the view is near the coast (`guess` until the builder's view says where the camera is).
+   */
+  shore: { gain: 0.3, everySeconds: [6, 11], lowHz: 350, highHz: 1100, q: 0.7, least: 0.25, foam: 0.35, foamHz: 4200, guess: 0.4 },
 } as const
 
 /**
@@ -290,9 +320,14 @@ export const NIGHT_BED = {
 } as const
 
 /**
- * The day's tune: a small fairground waltz on a marimba and a celesta, made as it plays from a seed
- * so it does not repeat. Phrases of `phraseBars` bars on chords from `progressions`; a melody from a
- * motif varied phrase to phrase; layers come in as the park grows: the seed round sparse, an open park full.
+ * The day's tune: a small fairground waltz, written as it plays from a seed so it does not repeat
+ * (src/game/sound/score.ts). It is a run of songs. Each song has three themes and plays them in
+ * `form`: A, the theme in the song's key; B, a second theme in another key (`sectionKeys`); A again,
+ * varied; C, a third theme with another instrument on the melody; A once more. A section is
+ * `sectionPhrases` phrases of `phraseBars` bars on chords from `progressions`; its first phrase states
+ * the theme, the next ones vary it or answer it, the last comes home on a cadence. Each new song
+ * starts in the next of `songKeys`, with a new lead from those the park has grown to (`leads`). Between
+ * sections the tune now and then rests long enough to hear the park. Layers come in as the park grows.
  */
 export const TUNE = {
   bpm: 100,
@@ -310,16 +345,43 @@ export const TUNE = {
     [0, 3, 0, 4],
     [3, 4, 2, 5],
   ],
-  /** After this many phrases a new section takes a new motif; a section ends on a cadence. */
+  /** A song's sections, in order: which theme each plays. */
+  form: ['A', 'B', 'A', 'C', 'A'],
+  /** Each theme's key, in semitones from the song's: B a fourth below (the dominant), C a fourth above (the subdominant). */
+  sectionKeys: { A: 0, B: -5, C: 5 },
+  /** Each new song's key, in semitones from F: F, G, E flat, A flat, round again. */
+  songKeys: [0, 2, -2, 3],
   sectionPhrases: 4,
-  /** Chance a phrase in a section reuses the section's motif (varied) rather than a new one. */
-  reuse: 0.7,
-  /** Chance a section is a rest: only the marimba's chords for its first phrase, the tune breathing. */
-  breather: 0.25,
+  /** A section's phrases after the first: the theme varied (`vary`), or an answer to it (the rest). */
+  vary: 0.6,
+  /** Chance a section is a breather: only the accompaniment for its first phrase. */
+  breather: 0.2,
   /** After a section, this chance of a rest of so many bars with no tune at all: the park alone. */
-  rest: { chance: 0.35, bars: [4, 12] },
-  /** Chance each upper layer (oom-pah, bells, shaker) plays a section, once the park has grown to it. */
+  rest: { chance: 0.45, bars: [6, 14] },
+  /** Chance each upper layer (bells, shaker) plays a section, once the park has grown to it. */
   layerChance: 0.7,
+  /**
+   * The instruments the melody can be on, by the park's growth (each from `from` on): the seed round a
+   * marimba alone; a park being built a celesta too; an open park a flute and a musette as well. A new
+   * song takes the next one along; its C theme another.
+   */
+  leads: [
+    { from: 0, leads: ['marimba'] },
+    { from: 0.3, leads: ['celesta', 'marimba'] },
+    { from: 0.5, leads: ['celesta', 'flute', 'musette', 'marimba'] },
+  ],
+  /**
+   * The accompaniment's patterns, each a section's, never twice running, by growth: `broken`, the
+   * chord a note a beat; `held`, the chord struck once and let ring; `skip`, the chord on the second
+   * beat and a passing note on the third; `oomPah`, the chord on beats two and three; `rolling`,
+   * quavers up and down.
+   */
+  accompaniments: [
+    { from: 0, patterns: ['broken', 'held', 'skip'] },
+    { from: 0.45, patterns: ['broken', 'held', 'skip', 'oomPah', 'rolling'] },
+  ],
+  /** Before the melody's mark (TUNE.layers.melody) the lead plays only a section's first and third phrases: sparse, with room. */
+  sparsePhrases: [0, 2],
   /** Rhythms of a bar of melody, in beats from the bar's start, and their lengths. */
   rhythms: [
     [[0, 1], [1, 1], [2, 1]],
@@ -333,15 +395,19 @@ export const TUNE = {
   melodyLow: 0,
   melodyHigh: 11,
   /** The layers by the park's growth (0 the seed round's start, 1 an open park with a crowd): each comes in above its mark. */
-  layers: { bass: 0, arp: 0, melody: 0.25, oomPah: 0.45, bells: 0.6, shaker: 0.75 },
+  layers: { bass: 0, accompaniment: 0, melody: 0.25, bells: 0.6, shaker: 0.75 },
   /** Instruments: a marimba (a struck bar: fundamental, the 4th partial, a mallet's tick). */
-  marimba: { gain: 0.35, partials: [[1, 1, 0.9], [3.93, 0.25, 0.18]], tick: 0.05, tickHz: 3000 },
+  marimba: { gain: 0.35, partials: [[1, 1, 0.9], [3.93, 0.25, 0.18]], tick: 0.05, tickHz: 3000, lead: 1.3 },
   celesta: { gain: 0.24, partials: [[1, 1, 1.6], [2, 0.35, 0.8], [3.01, 0.12, 0.4]] },
+  /** A flute: a sine and a little octave, breath at the start of each note, a vibrato that comes in late. */
+  flute: { gain: 0.16, octave: 0.18, breath: 0.25, breathSeconds: 0.08, attack: 0.05, release: 0.12, vibratoHz: 5.2, vibratoCents: 14, vibratoAfter: 0.25 },
+  /** A musette, the fairground's accordion: two reeds a few cents apart, through a soft low-pass. */
+  musette: { gain: 0.07, detuneCents: 9, lowpassHz: 1700, attack: 0.03, release: 0.1 },
   bass: { gain: 0.32, seconds: 0.5, lowpassHz: 700 },
   shaker: { gain: 0.05, hz: 7000, seconds: 0.05 },
-  /** The tune's notes swing this many seconds late on the off-beat, and each is up to `humanize` early or late. */
+  /** Each note is up to this many seconds early or late. */
   humanize: 0.008,
-  /** The bells' octave over the melody, on a section's B phrase. */
+  /** The bells' octave over the melody, on a section's third phrase. */
   bellsOctave: 2,
 } as const
 
