@@ -33,6 +33,7 @@ const word = (park: FbPark, n: Need): string => {
   switch (n.kind) {
     case 'section': return `section ${n.section}`
     case 'bowl': return `bowl ${pen(n.pen)}`
+    case 'path': return `path ${pen(n.pen)}`
     case 'eye': return `eye ${pen(n.pen)}`
     case 'animal': return `animal ${n.species}`
     case 'no-room': return `no-room ${n.species}${n.sell !== null ? ` sell ${pen(n.sell)}` : ''}`
