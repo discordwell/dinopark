@@ -49,6 +49,9 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
       // A card is its own instruction: one button.
       return ''
     case 'breach': {
+      // Round fifteen (05 section 6): with keys, every prompt of the night is a keycap on what it works (keycaps.ts),
+      // and the walk's line goes; the words stay for the touch controls, which have no keys to draw.
+      if (controls === 'keys') return ''
       const b = state.breach
       // A player who has walked, or has been here before a reload, knows how.
       const walked = b.player.walkedMetres >= BREACH_HUD.moveHintMetres || b.reloads > 0

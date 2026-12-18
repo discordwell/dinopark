@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -214,5 +214,21 @@ describe('the pen you stand at on the map', () => {
     expect(strokes).toBe(2)
     // Away from every gate, no pen's name.
     expect(draw({ x: 13, y: 12 }).points).toHaveLength(0)
+  })
+})
+
+// The coordinator's look at candidate 9a5c0cb8: on compact's map five jobs' shapes lay on one another round the lab.
+describe('jobs\' shapes step aside on the paper', () => {
+  const apart = (ps: readonly (readonly [number, number])[]) => Math.min(...ps.flatMap((a, i) => ps.slice(i + 1).map((b) => Math.hypot(a[0] - b[0], a[1] - b[1]))))
+  it('five in one heap end at least a shape apart, near where they were', () => {
+    const heap: [number, number][] = [[100, 100], [100, 100], [102, 101], [99, 103], [101, 98]]
+    const out = stepAside(heap, 20)
+    expect(apart(out)).toBeGreaterThan(19)
+    for (const [i, p] of out.entries()) expect(Math.hypot(p[0] - heap[i]![0], p[1] - heap[i]![1])).toBeLessThan(40)
+    expect(stepAside(heap, 20)).toEqual(out)
+  })
+  it('leaves shapes already apart where they are', () => {
+    const spread: [number, number][] = [[0, 0], [50, 0], [0, 50]]
+    expect(stepAside(spread, 20)).toEqual(spread)
   })
 })

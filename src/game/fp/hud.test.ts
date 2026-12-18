@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { BREACH_HUD } from '../../core/data/look.ts'
-import { bearingOf, createMarks, tellBearing } from './hud.ts'
+import { ammoOf, bearingOf, createMarks, tellBearing } from './hud.ts'
 
 type Row = HudView['detail'][number]
 const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
@@ -113,5 +113,18 @@ describe('the HUD says where and only what was lost', () => {
     const one = [row(0, 'dead'), row(1, 'withYou')]
     for (let t = 0; t < 3 * BREACH_HUD.detailSeconds; t += 0.25) expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, true)).toMatchObject({ changed: new Set([0]) })
     expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, false).changed.size).toBe(0)
+  })
+})
+
+// Round sixteen (the four strangers at a real frame rate): the 24-round brass plate covered the bottom of the held map.
+describe('the brass under the sight', () => {
+  const armed = { rounds: 5, roundsMax: 24, flares: 2 }
+  it('stands while armed and the map is down, and goes down with the map', () => {
+    const down = ammoOf(view([], {}, { ...armed, map: { raisedSeconds: 0 } as HudView['map'] }).hud, false)
+    expect(down.brass).not.toBeNull()
+    expect(down.flares).toBe(2)
+    expect(ammoOf(view([], {}, armed).hud, false).brass).not.toBeNull()
+    const up = ammoOf(view([], {}, { ...armed, map: { raisedSeconds: 0.4 } as HudView['map'] }).hud, false)
+    expect(up).toEqual({ brass: null, flares: 0 })
   })
 })

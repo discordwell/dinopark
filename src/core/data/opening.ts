@@ -74,6 +74,9 @@ export const OPENING = {
    * anything can catch me"): the raptor drops when R64 says, but until you first move, or for
    * `stillSeconds` after the grab standing still, it comes no nearer than `stillHoldMetres` and stands
    * there facing you; then it comes on. A person who hesitates still runs with it at their heels (R64).
+   * The feel lane, round one (strangers local-3 and local-4 at a real frame rate: caught "before I had pressed a
+   * key"): the seconds count from your first key (a turn of the head is not one), or from the grab if you pressed
+   * one before it, so one who clicks in and reads is not caught; a pause stops the clock they count on.
    */
   stillSeconds: 5,
   stillHoldMetres: 2.5,
