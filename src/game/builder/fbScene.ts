@@ -18,7 +18,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { H, W, KIND, TURNS, buildingsOf, cellOf, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { H, W, KIND, TURNS, cellOf, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 
@@ -448,9 +448,9 @@ function hull(points: readonly { x: number; z: number }[]): GroundOutline {
   return [...half(sorted), ...half([...sorted].reverse())]
 }
 
-/** The control room the player sits in, its middle in world metres: the first control room, or before there is one the lab (round twelve's reading of R118 (4)). */
-export function occupiedRoom(park: FbPark): { x: number; z: number; span: number; corner: number } {
-  const b = buildingsOf(park, 'control')[0] ?? buildingsOf(park, 'lab')[0]!
+/** The room the player sits in, the core's (`occupiedRoom`, the one the night's claw comes through), its middle in world metres with the glow's span. */
+export function occupiedGlow(park: FbPark): { x: number; z: number; span: number; corner: number } {
+  const b = occupiedRoom(park)
   return { ...buildingMiddle(b), span: FB_VIEW.glowCells * M, corner: b.corner }
 }
 

@@ -18,7 +18,8 @@ import { SERIES_B_MOMENT } from '../data/advisor.ts'
 import { VALUE_CAUSES } from '../data/economy.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
-import { commandCenters, meadowOf, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
+import { soundsOf } from './builderView.ts'
+import { commandCenters, meadowOf, openingGround, parkEntities, penPlans } from './parkPlan.ts'
 
 const M = CELL_WORLD_METRES
 

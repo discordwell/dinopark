@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView } from '../../contract/view.ts'
 import { SITE } from '../../core/data/scale.ts'
-import { meadowOf } from '../../core/view/builderView.ts'
+import { meadowOf } from '../../core/view/parkPlan.ts'
 import { buildPark, PLANS } from '../../testing/parks.ts'
 import { walkLife } from '../builder/walkLife.ts'
 import { walkNight } from './walkNight.ts'

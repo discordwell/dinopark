@@ -47,7 +47,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   animal: (n) => (n.kind === 'animal' ? `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.` : ''),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
-  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works.` : ''),
+  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
 }
 

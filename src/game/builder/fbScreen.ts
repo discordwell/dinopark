@@ -23,7 +23,7 @@ import { H, W, buildingById, penById, penEnds, sideOf, squareCells, xOf, yOf, ty
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
-import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedRoom, penEntities } from './fbScene.ts'
+import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
 import { BUTTON, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import type { PartyId } from '../../core/data/frontBack.ts'
@@ -340,7 +340,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
       const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
       const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M, y: 3 }))
-      const spoils = park.round >= STAR_ROUND.unspoilt ? pr.spoiledBy.map((c) => ({ ...cellCentre(c), y: 3 })) : []
+      // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
+      // standing pen's front it would spoil (the third star it costs).
+      const fronts = pr.spoils.map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
+      const spoils = park.round >= STAR_ROUND.unspoilt ? [...pr.spoiledBy, ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
       placement = {
         spot,
         stars: (pr.stars ?? undefined) as Stars,
@@ -634,7 +637,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const pen = penById(m.park, m.inspecting)
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }
-      const room = occupiedRoom(m.park)
+      const room = occupiedGlow(m.park)
       drawNames(m, base)
       scene.frame(seconds, {
         entities: ghost.length ? [...base, ...ghost] : base,

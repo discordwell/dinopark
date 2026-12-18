@@ -9,7 +9,7 @@ import { penPlaque } from '../../assets/looks/brochure/exhibits.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { penNumber } from '../../core/view/builderView.ts'
+import { penNumber } from '../../core/view/parkPlan.ts'
 
 type Pen = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span'> & { readonly unseen?: boolean }
 

@@ -6,10 +6,8 @@
 import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, GameEvent, GameInput, GameState } from '../../contract/game.ts'
-import type { Seed } from '../../contract/ids.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
-import { newGame } from '../../core/game.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { breachScenery } from '../../core/view/firstPersonView.ts'
@@ -173,10 +171,11 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS and when the page is hidden or
  * left; never on a plain tick.
  */
-export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean }): App {
   /** The page cut to the night from the player's own click (the builder's last verdict), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
-  const session = createSession(options.start ?? newGame(seed))
+  // The park is built on its own screen (app/fbGame.ts); this app plays the night and the morning after it is handed.
+  const session = createSession(options.start)
   if (options.ui) session.setUi(options.ui)
   const { saving } = options
   /** A discrete input was accepted since the last draw, which saves it. */
