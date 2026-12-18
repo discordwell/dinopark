@@ -147,15 +147,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.stroke()
         // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
         // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
-        for (const stop of map.route) {
-          const [sx, sy] = at(stop.x, stop.y)
-          const dx = (sx - px0) * near
-          const dy = (sy - py0) * near
-          const d = Math.hypot(dx, dy)
-          const covered = Math.hypot(sx - cx, sy - cy) <= r
-          if (d <= r || !covered) continue
-          rimMark(ctx, stop.kind, cx + (dx / d) * r, cy + (dy / d) * r, ink * F.rimShare, F.noteLine)
-        }
+        for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, ink * F.rimShare, F.noteLine)
       }
       texture.needsUpdate = true
     },
@@ -423,6 +415,31 @@ function notes(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: n
   ctx.globalAlpha = F.noteAlpha
   for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), s, line * F.noteThin)
   ctx.restore()
+}
+
+/**
+ * R88: the stops of the man's route that the circle covers on the paper but cannot show, each with its
+ * place on the rim in its direction. A stop already done is not among them: its rim mark was the same
+ * solid blot as a relay still to wake, and in round eight's thrill play it sent me back from the
+ * station to the relay I had already woken.
+ */
+export function rimStops(
+  route: MapView['route'],
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { kind: MapView['route'][number]['kind']; x: number; y: number }[] {
+  const out: { kind: MapView['route'][number]['kind']; x: number; y: number }[] = []
+  for (const stop of route) {
+    if (stop.done) continue
+    const [sx, sy] = at(stop.x, stop.y)
+    const dx = (sx - c.px0) * c.near
+    const dy = (sy - c.py0) * c.near
+    const d = Math.hypot(dx, dy)
+    const covered = Math.hypot(sx - c.cx, sy - c.cy) <= c.r
+    if (d <= c.r || !covered) continue
+    out.push({ kind: stop.kind, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r })
+  }
+  return out
 }
 
 /** A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads over the line. */
