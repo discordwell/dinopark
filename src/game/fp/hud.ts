@@ -50,7 +50,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
-.fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
+/* The feel lane, round one (strangers local-3, -4: "a tiny white dot at the centre and nothing else"): a ring with a black edge, the least mark seen on all nine grounds of docs/proof/feel/mark. */
+.fp-hud .cross{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-6px 0 0 -6px;border:2px solid var(--copy);border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000}
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
 .fp-hud .hold{position:absolute;left:50%;top:calc(50% + 30px);width:240px;height:10px;margin-left:-122px;background:rgba(0,0,0,.6);border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .hold i{display:block;height:100%;background:var(--copy)}

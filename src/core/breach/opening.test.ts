@@ -107,8 +107,9 @@ describe('R51 dome: the claw', () => {
   test('staying is death; it restarts the opening at the grab, costs no member and is not on the card', () => {
     let act = fresh()
     let events: GameEvent[] = []
+    // Crouched where you stand: a key (the feel lane: one who presses none is never caught).
     while ((act.breach.opening?.deaths ?? 0) === 0 && (act.breach.opening?.sinceCut ?? 99) < 20) {
-      const s = step(act, IDLE_INPUT)
+      const s = step(act, { ...IDLE_INPUT, crouch: true })
       act = s.act
       events = [...events, ...s.events]
     }
@@ -226,19 +227,36 @@ describe('R51 tunnel and door: the raptor', () => {
 
 describe('Round ten, stranger G: a calm first second in the dark before anything can catch you', () => {
   // Stranger G (docs/play/first-half-g, 068 to 070): "caught before I touched a key".
-  test('standing still after the grab, it drops, comes to OPENING.stillHoldMetres and stands; it catches you no sooner than OPENING.stillSeconds', () => {
+  /** Stands still from the cut, pressing (and letting go of) a key that does not move you at `keyAt` seconds, if any. */
+  const standStill = (keyAt: number | null, seconds: number): { caughtAt: number | null; nearest: number } => {
     let act = fresh()
     let caughtAt: number | null = null
     let nearest = Infinity
-    for (let i = 0; i < 30 * TICK_HZ && caughtAt === null; i++) {
+    for (let i = 0; i < seconds * TICK_HZ && caughtAt === null; i++) {
       const before = act.breach.opening!
-      act = step(act, IDLE_INPUT).act
+      const pressed = keyAt !== null && Math.abs(before.sinceCut - keyAt) < 0.5 / TICK_HZ
+      act = step(act, pressed ? { ...IDLE_INPUT, crouch: true } : IDLE_INPUT).act
       const o = act.breach.opening!
       if (o.deaths > 0) caughtAt = before.sinceCut
-      else if (o.raptor && o.sinceCut < GRAB_AT + OPENING.stillSeconds - 0.1) nearest = Math.min(nearest, distance(o.raptor.at, act.breach.player.at))
+      else if (o.raptor) nearest = Math.min(nearest, distance(o.raptor.at, act.breach.player.at))
     }
-    expect(nearest).toBeGreaterThanOrEqual(OPENING.stillHoldMetres - 0.01)
+    return { caughtAt, nearest }
+  }
+  test('pressing a key at the grab and standing still, it drops, comes to OPENING.stillHoldMetres and stands; it catches you no sooner than OPENING.stillSeconds', () => {
+    const { caughtAt, nearest } = standStill(GRAB_AT, 30)
     expect(caughtAt).toBeGreaterThanOrEqual(GRAB_AT + OPENING.stillSeconds - 0.05)
+    expect(caughtAt).toBeLessThan(GRAB_AT + OPENING.stillSeconds + 1)
+    expect(nearest).toBeLessThan(OPENING.raptorReachMetres + 0.2)
+  })
+  // The feel lane, round one: strangers local-3 and local-4, at a real frame rate, were both sent back ("CAUGHT. BACK
+  // AT THE EXIT SIGN") "before I had pressed a key", two seconds after the first click: the grace counted from the grab.
+  test('one who clicks in and reads for twenty seconds without a key is not caught; the grace counts from the first key', () => {
+    const reader = standStill(null, 20)
+    expect(reader.caughtAt).toBeNull()
+    expect(reader.nearest).toBeGreaterThanOrEqual(OPENING.stillHoldMetres - 0.01)
+    const late = standStill(20, 30)
+    expect(late.caughtAt).toBeGreaterThanOrEqual(20 + OPENING.stillSeconds - 0.05)
+    expect(late.caughtAt).toBeLessThan(20 + OPENING.stillSeconds + 1)
   })
   test('a turn of the head is not a move; one who stood four seconds then runs has it at their heels and makes the door', () => {
     let act = fresh()
@@ -397,10 +415,13 @@ describe('R71: the dome is a room, and a second try is easier than the first', (
     expect(here.v).toBeGreaterThan(OPENING_PLAN.spawn.v)
   })
 
-  /** Stand still until caught `catches` times; the opening as it restarts after the last. */
+  /** Stand still, crouched (a key: the feel lane's grace counts from it), until caught `catches` times; the opening as it restarts after the last. */
   function caught(catches: number): BreachAct {
     let act = fresh()
-    while ((act.breach.opening?.deaths ?? 0) < catches) act = step(act, IDLE_INPUT).act
+    for (let i = 0; (act.breach.opening?.deaths ?? 0) < catches; i++) {
+      if (i > 60 * TICK_HZ * catches) throw new Error('never caught')
+      act = step(act, { ...IDLE_INPUT, crouch: true }).act
+    }
     return act
   }
 
