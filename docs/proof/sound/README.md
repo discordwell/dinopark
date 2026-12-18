@@ -2,9 +2,68 @@
 
 Every sound in Dinopark is made in WebAudio while it plays: there are no audio files and no samples. This page lists each sound with the meter readings of its render, as it is and through a laptop's speakers, and one sentence that says what a listener hears. A person with ears can check that sentence against the render.
 
+## The night's core, sound by sound (round four)
+
+`docs/design/05-night-core.md` lets sound carry counts and distance with almost no words. Each sound has a row in `src/soundpage/night.ts`, which records what it tells, the event that raises it, how far the rules reach, and how loud it deserves to be (1: your life or a man's, a shot, the big one near; 5: your feet, a horn that calls nothing, the floor). Run `node tools/sound/table.ts` to render every row offline in the night's space. A placed sound is rendered 10 m ahead, a held sound from its scene, and a bed for 40 s. The tool writes [night.md](night.md) (the table), `night.json` (the same rows for the page), a spectrogram per row in `night/`, and a wav per row in `.audit/s4/table/`. The page `test/sounds.html` sits behind the test door and nothing in the game links to it. Its section "Every sound of the night, measured" lists every row with a button, its line of the table and its picture.
+
+The table finds two kinds of trouble:
+
+- **Pairs a person could confuse.** Two sounds are a pair when their third-octave profiles are within 4 dB on average and their 20 ms loudness envelopes are within 5 dB on average.
+- **Sounds louder than they deserve.** A row is flagged when its loudest 400 ms is more than 3 LU over a row that deserves more.
+
+| | before (`.audit/s4/before-night.md`) | after |
+| --- | --- | --- |
+| pairs a person could confuse | 6 | 4 |
+| louder than deserved | 12 | 11, mostly 3 to 4.4 LU over the big one 35 s off or a man's death |
+| loudest act | `relay.on` at 2.5, max -11.4 LUFS, 6.1 LU over the T. rex's call (J 21) | the shot, -10.1 |
+
+Of the 4 pairs left:
+
+- The first two are the same feet at three efforts. The steps are apart by level: crouch -50.6, walk -36.7, sprint -28.9 LUFS at their loudest.
+- The other two are the chitter against the empty rack. They were in the baseline, and their colour is 3.8 dB apart. They never meet: one is a pack that has turned, the other your hand at a rack.
+
+The hiss ladders sit 3.8 to 4.0 LU over your own death on purpose. A round-three test holds the warning at least as loud as the death it warns of (strangers D, E, H and J named it the best sound in the game).
+
+### What each sound is now (loudest 400 ms, LUFS, 10 m ahead)
+
+- **The job's horn** (05 rule 6) blasts once for each pack in its earshot, which is the noise rule's 3 cells, 72 m. Each blast is 1.5 dB louder than the one before. Horn 0, 1, 2 and 3 read -31.5, -18.8, -17.3 and -15.8. A horn that calls nothing coughs once on a dead reed and is over, which sounds like nothing coming. The relay's 2.5 is gone, so the first hold keeps its dread and is no longer the loudest sound or the one heard most (J 21).
+- **The big one's call** (05 rule 8) has its own distance law. It is full up to 40 m, falls off at d^1.8 out to 170 m, and is quiet beyond that, at 4.8 m a second. Its chest (a low shelf at 220 Hz) fades with distance, so its centre rises: from 441 to 537 Hz for the triceratops and from 168 to 376 Hz for the tyrannosaurus. It calls twice, the second time lower, so it is not taken for the same animal's roar (a confusable pair in the baseline).
+
+  | | 10 s off | 20 s off | 35 s off | 10 s against 35 s |
+  | --- | --- | --- | --- | --- |
+  | triceratops | -11.5 | -16.2 | -21.8 | 10.3 LU |
+  | tyrannosaurus | -9.9 | -15.8 | -23.5 | 13.6 LU |
+
+  **The threshold taken: 10 LU.** That is about half as loud by ear, more than "just noticeable" (about 1 dB) and enough to judge without comparing. A test (`sound.test.ts`) holds the law to 10 dB or more between 10 s and 35 s off.
+- **The pack** rises and hisses, with J's ladder kept: five warnings 1.2 s apart, -12.0 found and -11.9 roused. A pack drawn by a flare calls as it goes at -20.7 and does not warn you (J 23; 05 deletes flares, and these sounds go with them).
+- **The rifle.** The shot is -10.1 and 1.73 s long, thrown back by the park. The empty click is -21.7. A round taken at a rack is one click and ping per round, then the bolt: -23.9 for six.
+- **A man of the detail** skids in and shouts (-21.3), is hit (-11.9), and dies with his breath and his radio left open (-24.9).
+- **The siren at the last socket** (05 rule 11) is high, 180 to 780 Hz through a high-pass at 520 Hz, and reads -17.6 at 60 m. It steps aside, echo and all, under the big one's call. With the siren at 60 m and the triceratops' call from 48 m, the octaves from 250 Hz to 8 kHz of the two together sit within 0.5 dB of the call alone (`node tools/sound/band.ts 2.1 4.6`), so the siren does not mask the call.
+- **A job done** is a bolt shot home and three falling notes, -19.6 (-26.0 on a laptop).
+
+### Silence
+
+The night floor is wind, insects, far calls, and the dead tannoy and turnstile. The whole bed is -36.4 LUFS, and its loudest 400 ms is -27.8. Over the same window, a pack's ladder at 24 m stands above the bed with the pack silent:
+
+- 20.5 dB at 2 kHz and 32 dB at 4 kHz, the hiss's own octaves (`node tools/sound/band.ts 12 18.5`)
+- -17.4 LUFS against -35.5
+
+Your feet tell how you go: crouch -50.6 (heard, barely), walk -36.7, sprint -28.9.
+
+### What gameplay must raise
+
+The sounds and their mapping are in place (`src/core/view/sounds.ts`). The events not yet in the rules are asked of gameplay (`asks/gameplay.md`, 20:00Z):
+
+- `jobPulled {job, at, packs}`, for the horn, its count and the job done
+- `bigOneCalls {from}`, today `headlineCall`
+- `lastSocket {at}`, for the siren
+- `refilled.taken`, for the count of rounds taken from a rack (until then it counts `rounds`)
+
+`member.step` plays on `steppedIn`, and `step.crouch` on a crouched footstep.
+
 ## Five things to listen for first
 
-Open `sounds.html` (built with the game, linked from nowhere). Its first row, "Listen to these first", has one button for each. Listen on the laptop's own speakers first, then on headphones.
+Open `test/sounds.html` (built with the game, behind the test door, linked from nowhere). Its first row, "Listen to these first", has one button for each. Listen on the laptop's own speakers first, then on headphones.
 
 1. **"1 · ten minutes of an open park"**. Does the waltz stay pleasant for ten minutes? Each song has three themes: A, B in another key, A again, C on another instrument, then A. The melody moves between celesta, flute, a musette and the marimba, and every so often the tune rests for 11 to 25 s so the park is heard alone. Check whether the musette sounds like a fairground accordion or like a buzzer.
 2. **"2 · the park between the tune"**. A child shouting with delight, a camera shutter and its film winding on, a far cheer at a pen and gulls over the island. Check whether each one reads as what it is. The child and the cheer are formant voices and could sound like a synthesiser.
@@ -14,7 +73,7 @@ Open `sounds.html` (built with the game, linked from nowhere). Its first row, "L
 
 ## The night, sound by sound (round three)
 
-`sounds.html` has a second row, "The night: listen to these first": (a) walking away from a raptor eating and back, and the moment it looks up (the eating stops dead); (b) a pack that saw you and (c) a pack the horn woke, the same timing, so the two can be told apart; (d) holding E at a relay, letting go and holding again; (e) a death and the waking at the red beat. Only ears can say whether (b) and (c) read as two different moods, whether the tell before the leap (in both, at 4.6 s) can be learnt, and whether the hold reads as a machine working rather than a fault.
+`test/sounds.html` has a second row, "The night: listen to these first": (a) walking away from a raptor eating and back, and the moment it looks up (the eating stops dead); (b) a pack that saw you and (c) a pack the horn woke, the same timing, so the two can be told apart; (d) holding E at a relay, letting go and holding again; (e) a death and the waking at the red beat. Only ears can say whether (b) and (c) read as two different moods, whether the tell before the leap (in both, at 4.6 s) can be learnt, and whether the hold reads as a machine working rather than a fault.
 
 Every event of the night that makes a sound, what a player who has read nothing should take from it, and how loud it is at the listener: the loudest 400 ms in LUFS, as it is / through a laptop's speakers, with the sound 10 m and 40 m ahead and nothing else playing (the night's own bed is about -36 LUFS integrated and -28 at its loudest moment, far calls included). Sounds from your own body, hands and radio, and your death and waking, have no place: one reading, at you. Rendered with `node tools/sound/render.ts scene $(node -e "import('./src/soundpage/scenes.ts').then(m=>console.log(Object.keys(m.MEASURES).filter(k=>k.startsWith('table:')).join(' ')))")`; the rows are `MEASURES` `table:*` in `src/soundpage/scenes.ts`, played at the volume the event plays them.
 
@@ -77,7 +136,7 @@ Silent on purpose: `animalLooks` and `pairLooks` (the eating stopping is the loo
 node tools/sound/render.ts samples [match]          # each sound alone, volume 1, 6 m ahead
 node tools/sound/render.ts scene day-seed day-open cut night sprint death
 node tools/sound/render.ts parts [match]            # the beds part by part, and ten minutes of the day (--step 0.2)
-node tools/sound/record.ts start|day2|cut|night|death [persona] [seed] [profile]
+node tools/sound/record.ts cut|night|death|hit [persona] [seed] [profile]
 node tools/sound/render.ts timeline .audit/sound/play/<recording>.json --cues
 node tools/sound/compare.ts <before dir> <after dir> [--markdown]   # the sounds that carry meaning, both readings
 node tools/sound/tune-report.ts [minutes] [growth] [seed]           # the tune read as music
@@ -89,7 +148,7 @@ node tools/sound/band.ts <from s> <to s> <file.wav>...              # octave lev
 node tools/sound/scene-json.ts <scene> <out.json>                   # a scene as a timeline file, to render the same scene on an older build
 ```
 
-`render.ts` runs the game's own engine (`src/game/sound/engine.ts`) through an OfflineAudioContext in headless Chromium. It advances the engine in 50 ms slices, the same way the frames drive it live, and writes `<name>.wav` and `<name>.meter.json` under `.audit/sound/` (git-ignored). `record.ts` plays the real rules in Node with the scripted players. For each advance it records the cues the screen would start, the scene the beds hear and where you stand. The page `sounds.html` (built with the game, linked from nowhere) plays the same samples and scenes in a browser.
+`render.ts` runs the game's own engine (`src/game/sound/engine.ts`) through an OfflineAudioContext in headless Chromium. It advances the engine in 50 ms slices, the same way the frames drive it live, and writes `<name>.wav` and `<name>.meter.json` under `.audit/sound/` (git-ignored). `record.ts` plays the real rules in Node with the scripted players. For each advance it records the cues the screen would start, the scene the beds hear and where you stand. The page `test/sounds.html` (built with the game, behind the test door, linked from nowhere) plays the same samples and scenes in a browser.
 
 The meter (`tools/sound/meter.ts`, tested in `meter.test.ts`) reports these readings:
 - **LUFS**: the integrated loudness (BS.1770, K-weighted, gated). `max` is the loudest 400 ms moment.
