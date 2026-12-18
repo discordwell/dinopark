@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
-import { cellX, cellY } from '../ids.ts'
+import { cellX, cellY, tickOf } from '../ids.ts'
+import { advanceBreach } from '../acts/breach.ts'
 import { breachView } from './firstPersonView.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
@@ -181,5 +182,44 @@ describe('a relay and a station answer from all four sides, as a person meets th
         expect(walkAt(door, at, c, 10, (s) => s.breach.player.inside === st.cell), `${name} station ${st.cell} from ${dx},${dz}`).toBe(true)
       }
     }
+  })
+})
+
+describe('a hold a member stops', () => {
+  // Stranger H (breach-h): the hold "stopped and started with E still down" and read as a broken lever. R123's shield
+  // lets the hold go for the moments a member steps in, keeping what was held; the bar stays with its progress, dimmed.
+  it('keeps its bar and its words while he is in front of you, and goes on when it can', () => {
+    const door = atTheDoor(cutAt(buildReferencePark(REFERENCE_PARK_NAMES[0]!)).act)
+    const level = door.level
+    const relay = level.relays.find((r) => !(door.breach.relaysOn[r.id] ?? false))!
+    const blocks = level.geometry.colliders.filter((c) => c.blocksMove)
+    const at = Array.from({ length: 16 }, (_, k) => (k / 16) * 2 * Math.PI)
+      .map((a) => ({ x: relay.box.x + Math.cos(a) * (PLAYER.useRangeMetres - 0.4), z: relay.box.z + Math.sin(a) * (PLAYER.useRangeMetres - 0.4) }))
+      .find((p) => !blocks.some((c) => signedDistance(c.shape, p).distance < PLAYER.radius))!
+    const tick = tickOf(door.breach.tick + 10 * TICK_HZ)
+    const member = door.breach.withYou[0]!
+    const b = {
+      ...door.breach,
+      tick,
+      phase: 'crossing' as const,
+      opening: null,
+      player: { ...door.breach.player, at, walkedMetres: 100 },
+      relayProgress: door.breach.relayProgress.map((s, id) => (id === relay.id ? 1.5 : s)),
+      // A member took a hit for you a moment ago: the shield is up.
+      hits: [...door.breach.hits, { tick: tickOf(tick - 1), cause: { kind: 'headline' as const }, takenBy: member, died: false }],
+    }
+    const held = advanceBreach({ ...door, breach: b }, { ...IDLE_INPUT, use: true })
+    if (!held.ok || held.state.act !== 'breach') throw new Error('the hold went wrong')
+    const after = held.state
+    expect(after.breach.holding).toBeNull()
+    const hud = breachView(after, held.events).hud
+    expect(hud.hold).toBeGreaterThan(0)
+    expect(hud.holdWaits).toBe(true)
+    expect(hud.prompt?.text).toMatch(/^Restoring the relay: 1 of/)
+    // Let go, and it is only the relay's own words again.
+    const off = advanceBreach(after, IDLE_INPUT)
+    if (!off.ok || off.state.act !== 'breach') throw new Error('the hold went wrong')
+    expect(breachView(off.state, off.events).hud).toMatchObject({ hold: null })
+    expect(breachView(off.state, off.events).hud.holdWaits).toBeUndefined()
   })
 })

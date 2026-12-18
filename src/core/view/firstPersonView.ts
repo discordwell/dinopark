@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
-import type { BreachLevel } from '../../contract/level.ts'
+import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
@@ -32,6 +32,7 @@ import { wayTo } from './way.ts'
 import { soundsFor } from './sounds.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
+import { shielded } from '../breach/hits.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -743,6 +744,9 @@ export function promptOf(act: BreachAct): Prompt | null {
   }
   // R87 (gameplay): the rules' own reach, the box in front of you.
   const relay = relayInReach(level, b)
+  // R123: a member in front of you stops the hold; the words stay those of the hold, which goes on when it can.
+  const waits = waitingHold(level, b)
+  if (waits) return { text: `Restoring the relay: ${Math.floor(b.relayProgress[waits.id] ?? 0)} of ${holdSecondsOf(waits)} s`, key: 'interact', options: [] }
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
   // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
@@ -761,8 +765,20 @@ function wakeAtOf(level: BreachLevel, b: BreachState): Vec3 {
   return v3(c.x + WAKE_TURN.window.x, WAKE_TURN.lookHeight, c.z + WAKE_TURN.window.z)
 }
 
-/** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
+/**
+ * R123 (look round thirteen; stranger H heard the hold "stop and start with E still down" and took the lever
+ * for broken): while a member stands in front of you (the rules' shield) the hold lets go by itself, keeping
+ * what was held. With use still held at a relay in reach, that relay's hold is waiting, not gone.
+ */
+function waitingHold(level: BreachLevel, b: BreachState): LevelRelay | null {
+  if (b.holding !== null || !b.useHeld || !shielded(b)) return null
+  return relayInReach(level, b)
+}
+
+/** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's; a waiting hold's too. */
 function holdShare(level: BreachLevel, b: BreachState): number | null {
+  const waits = waitingHold(level, b)
+  if (waits) return Math.min(1, (b.relayProgress[waits.id] ?? 0) / holdSecondsOf(waits))
   if (b.holding === null) return null
   const target = b.holding.target
   if (!('relay' in target)) return Math.min(1, b.holding.seconds / HOLDS.containSeconds)
@@ -1351,6 +1367,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b),
+    ...(waitingHold(level, b) ? { holdWaits: true } : {}),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),

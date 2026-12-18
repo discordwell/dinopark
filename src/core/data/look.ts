@@ -284,8 +284,9 @@ export const MOVING_REACH = {
  * armed, at `ammoRest` opacity between changes. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
  * lever face"; on the build H played the words were up on all four faces, small and white over the box's and its
  * beacon's white leaflets a hand's breadth off): the help line sits on a dark plate of `promptPlate` opacity.
+ * Round thirteen (R123): a hold waiting while a member stands in front of you keeps its bar at `holdWaits` opacity.
  */
-export const BREACH_HUD = { promptPlate: 0.78, ammoRest: 0.55, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, ammoRest: 0.55, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
