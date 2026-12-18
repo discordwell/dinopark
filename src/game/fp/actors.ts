@@ -12,7 +12,7 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { MeshBasicMaterial, type Material, type Mesh } from 'three'
-import { animalGaze, approachFace, breachChart, poolShape, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
@@ -43,7 +43,6 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
-  let lit: (at: Vec3) => boolean = () => false
   const shapes = farShapes()
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -65,7 +64,6 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
-      lit = inPool(view.lamps)
       pairs = []
       bite = view.opening?.bite
       large = null
@@ -119,7 +117,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
       }
-      shapes.place(e, instance, eye, lit(e.at))
+      shapes.place(e, instance, eye)
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
@@ -134,7 +132,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
  * no longer swallows it. Its own materials come back when it comes in.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, lit: boolean): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
   const meshes = (instance: AssetInstance): Mesh[] => {
@@ -143,12 +141,13 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     return out
   }
   return {
-    place(e, instance, eye, lit) {
+    place(e, instance, eye) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
-      // R102: inside a pool of light within the far plane it keeps its own colours.
-      const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres && !(lit && metres <= FAR_SHAPES.depthMetres)
+      // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
+      // stands out of the band, and the more so crossing a lit pool.
+      const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
       if (!far) {
         for (const mesh of meshes(instance)) {
           const was = own.get(mesh)
@@ -176,13 +175,6 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       }
     },
   }
-}
-
-/** Whether a lit lamp's pool (a walk post's, a flare's: the kit's poolShape) reaches a point on the ground. */
-function inPool(lamps: FirstPersonView['lamps']): (at: Vec3) => boolean {
-  const reach = (key: string): number => poolShape(key.startsWith('flare:') ? [0, 1, 0, -6, undefined, 'flare'] : [0, 6.07, 0, 11, 'walk'])[0]
-  const on = lamps.filter((l) => l.on).map((l) => ({ x: l.at.x, z: l.at.z, r: reach(l.key) }))
-  return (at) => on.some((l) => Math.hypot(l.x - at.x, l.z - at.z) < l.r)
 }
 
 /** Flat ground a drag may cross; water is blocked ground and stops it. */

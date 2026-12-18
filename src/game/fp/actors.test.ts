@@ -86,7 +86,7 @@ describe('the night animals', () => {
 
   // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
   // past the 34 m far plane, so a whole night showed one in a few dozen of its seconds.
-  it('draws an animal past the far plane as a shape on its own line of sight, and gives its colours back when it comes in', () => {
+  it('draws an animal past the fog\'s first metres as a shape, past the far plane on its own line of sight, and gives its colours back when it comes in', () => {
     const actors = createActors()
     const eye = new Vector3(0, 1.65, 0)
     const mats = (a: AssetInstance) => {
@@ -116,12 +116,10 @@ describe('the night animals', () => {
     at(0, 12)
     expect(steg.root.position.distanceTo(new Vector3(0, 0, 12))).toBeLessThan(1e-9)
     expect(mats(steg)).toEqual(own)
-    // At 28 m in a lit walk lamp's pool it keeps its colours (R102); out of the pool it is a shape.
+    // At 28 m, where the fog has begun to eat it, it is a shape where it stands, lit pool or not.
     actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] })
     at(0, 28)
-    expect(mats(steg)).toEqual(own)
-    actors.begin(view([]))
-    at(0, 28)
+    expect(steg.root.position.distanceTo(new Vector3(0, 0, 28))).toBeLessThan(1e-9)
     expect(mats(steg)).not.toEqual(own)
   })
 

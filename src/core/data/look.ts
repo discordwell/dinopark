@@ -658,6 +658,7 @@ export const EYES = {
  * eat a shape) to `toMetres` an animal is drawn as a flat `colour` shape against the fog's lit band; past
  * `depthMetres` it is scaled about the eye to stand there, on its own line of sight, so it covers just
  * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
+ * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
  */
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
