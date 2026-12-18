@@ -1,0 +1,476 @@
+/**
+ * The builder of 04 (front and back) as the plan draws it: one front-and-back park (src/core/frontback)
+ * laid as entities for the top-down scene. Each pen its fence with two gates, the front's numbered gate
+ * with the gate sign over it and the viewing deck outside it, the back's keeper gate; the pale guest path
+ * and the brown keeper lane where they lay themselves; the visitor center, the lab and the keeper yards.
+ * Drawn only: every rule is the core's.
+ */
+import type { AssetName } from '../../contract/asset-names.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
+import type { FenceTier, SpeciesId } from '../../contract/park.ts'
+import type { EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
+import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/brochure/front-back.ts'
+import { gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
+import { BUILDING_SIDE, type BuildingKind, type FenceKind } from '../../core/data/frontBack.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { SPECIES } from '../../core/data/species.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { reading } from '../../core/frontback/hand.ts'
+import { H, W, KIND, TURNS, buildingsOf, cellOf, doorOf, endsOf, isLane, isPath, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { createRng } from '../../core/rng.ts'
+
+const M = CELL_WORLD_METRES
+
+const v3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
+function entity(key: string, asset: AssetName, at: Vec3, extra: Partial<EntityView> = {}): EntityView {
+  return { key, asset, at, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...extra }
+}
+const centre = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
+
+/** Tiles sit just above one another so they never fight for depth. */
+const LAYER = { terrain: 0.01, pen: 0.02, path: 0.04 } as const
+
+const FENCE_ASSET: Readonly<Record<FenceKind, AssetName>> = { wire: 'fence.wire', electric: 'fence.electric', moat: 'fence.heavy' }
+export const FENCE_TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
+
+const BUILDING_ASSET: Readonly<Record<BuildingKind, AssetName>> = {
+  visitorCenter: 'building.visitor-center',
+  lab: 'building.lab',
+  yard: 'building.yard',
+  station: 'station.security',
+  control: 'building.bunker',
+  shelter: 'building.strongpoint',
+}
+
+/** art/back's turns: 0 north, 1 east, 2 south, 3 west. */
+const turnIndex = (t: Turn): 0 | 1 | 2 | 3 => TURNS.indexOf(t) as 0 | 1 | 2 | 3
+
+/** The pen's number as its gate prints it, 1 to 99. */
+export const fbPenNumber = (id: number): number => (id % 99) + 1
+
+/** A thing standing on `cells` cells across, drawn to fill PLAN_LOOK.buildingFill of them from above. */
+function fill(asset: AssetName, cells: number): number {
+  const [w, , d] = assetSpec(asset).size
+  return Math.max(1, (cells * M * PLAN_LOOK.buildingFill) / Math.max(w, d))
+}
+
+// ---------------------------------------------------------------- the pen and its two ends
+
+/** A pen's square in world metres. */
+export const penSquare = (p: Pick<FbPen, 'corner' | 'species'>): { x: number; z: number; span: number } => ({
+  x: xOf(p.corner) * M,
+  z: yOf(p.corner) * M,
+  span: sideOf(p.species) * M,
+})
+
+/**
+ * art/back's two gates for a pen, moved onto the cells the rules lay its path and lane to. The core
+ * takes the lower middle of a four-cell side and the art the higher (asks/core.md 08:25Z): until they
+ * agree the art's pieces and ports are moved one cell toward the low corner.
+ */
+export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, open = false) {
+  const t = turnIndex(p.turn)
+  const sq = penSquare(p)
+  const ends = artEnds({ ...sq, species: p.species, pen: p.id }, t, 'builder', open)
+  const rules = endsOf(p.corner, sideOf(p.species), p.turn)
+  const want = centre(rules.front)
+  const dx = want.x - ends.front.cell.x, dz = want.z - ends.front.cell.z
+  if (dx === 0 && dz === 0) return ends
+  const move = <T extends { x: number; z: number }>(q: T): T => ({ ...q, x: q.x + dx, z: q.z + dz })
+  const port = (q: typeof ends.front) => ({ gate: move(q.gate), cell: move(q.cell), bit: q.bit })
+  return {
+    front: port(ends.front),
+    back: port(ends.back),
+    pieces: ends.pieces.map((e) => ({ ...e, at: { ...e.at, x: e.at.x + dx, z: e.at.z + dz } })),
+  }
+}
+
+/** The gate sign (art/signs' `prop.sign.gate`) over a pen's front gate: its picture, name and stars. */
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars): EntityView {
+  const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant: gateSign(p.species, p.name, stars) })
+}
+
+/**
+ * A pen as the plan lays one: its paddock ground, fences in bays along each side by its fence kind,
+ * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
+ * deck outside the front; the animal at its middle.
+ */
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none'): EntityView[] {
+  const side = sideOf(p.species)
+  const { x: x0, z: z0, span } = penSquare(p)
+  const fence = FENCE_ASSET[p.fence]
+  const bay = assetSpec(fence).size[0]
+  const baysPerCell = Math.round(M / bay)
+  const out: EntityView[] = []
+  const gd = assetSpec('ground.pen').size[2]
+  out.push(entity(`pen:${p.id}:ground`, 'ground.pen', v3(x0 + span / 2, LAYER.pen, z0 + span / 2), { length: span, scale: span / gd, tint, variant: fbPenNumber(p.id) }))
+  const ends = fbPenEnds(p)
+  const front = p.turn, back = TURNS[(turnIndex(p.turn) + 2) % 4]!
+  // Which cell along a side the gate faces, counted from the low corner: the rules' middle.
+  const along = (side - 1) >> 1
+  const LAY: Readonly<Record<Turn, { facing: number; start: readonly [number, number]; dir: readonly [number, number] }>> = {
+    north: { facing: Math.PI, start: [x0, z0], dir: [1, 0] },
+    south: { facing: 0, start: [x0, z0 + span], dir: [1, 0] },
+    west: { facing: -Math.PI / 2, start: [x0, z0], dir: [0, 1] },
+    east: { facing: Math.PI / 2, start: [x0 + span, z0], dir: [0, 1] },
+  }
+  for (const name of TURNS) {
+    const lay = LAY[name]
+    const at = (metres: number) => v3(lay.start[0] + lay.dir[0] * metres, 0, lay.start[1] + lay.dir[1] * metres)
+    const run = (key: string, a: number, b: number) => {
+      if (b - a < bay / 2) return
+      out.push(entity(`pen:${p.id}:fence:${name}${key}`, fence, at((a + b) / 2), { facing: lay.facing, length: b - a, tint }))
+    }
+    if (name !== front && name !== back) {
+      run('', 0, span)
+      continue
+    }
+    const gateBay = along * baysPerCell + Math.floor(baysPerCell / 2)
+    run(':a', 0, gateBay * bay)
+    run(':b', (gateBay + 1) * bay, span)
+  }
+  for (const piece of ends.pieces) {
+    // art/signs: on the plan the front gate is the bare lintel; the gate sign stands over it.
+    const variant = piece.asset === 'gate.pen' ? FB_VIEW.bareLintel + fbPenNumber(p.id) : piece.variant
+    out.push({ ...piece, tint, variant })
+  }
+  out.push(entity(`pen:${p.id}:animal`, SPECIES[p.species].asset, v3(x0 + span / 2, 0, z0 + span / 2), { clip: 'idle', tint }))
+  return out
+}
+
+// ---------------------------------------------------------------- buildings
+
+/** The middle of a building's 2 by 2 footprint, in world metres. */
+const buildingMiddle = (b: Pick<FbBuilding, 'corner'>): { x: number; z: number } => ({ x: (xOf(b.corner) + BUILDING_SIDE / 2) * M, z: (yOf(b.corner) + BUILDING_SIDE / 2) * M })
+
+/** The yard's door faces its turn; the kit's yard is one cell, drawn across the two-by-two footprint. */
+function yardEntities(b: Pick<FbBuilding, 'id' | 'corner' | 'turn'>, tint: EntityView['tint']): EntityView[] {
+  const mid = buildingMiddle(b)
+  const k = BUILDING_SIDE
+  return yardPieces(mid, turnIndex(b.turn), 'builder').pieces.map((e, i) => ({
+    ...e,
+    key: `yard:${b.id}:${i}`,
+    at: { x: mid.x + (e.at.x - mid.x) * k, y: e.at.y * k, z: mid.z + (e.at.z - mid.z) * k },
+    scale: e.scale * k,
+    tint,
+  }))
+}
+
+/** Facing that turns an asset's +Z front toward the side the door faces. */
+const FACING: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+
+export function buildingEntities(b: Pick<FbBuilding, 'id' | 'kind' | 'corner' | 'turn' | 'armoury'>, tint: EntityView['tint'] = 'none'): EntityView[] {
+  if (b.kind === 'yard') return yardEntities(b, tint)
+  const asset = BUILDING_ASSET[b.kind]
+  const mid = buildingMiddle(b)
+  const clip = b.kind === 'control' || b.kind === 'shelter' ? 'closed' : b.kind === 'station' ? 'staffed' : null
+  const variant = b.kind === 'station' ? PLAN_LOOK.stationByDay + (b.armoury ? FB_VIEW.armouryVariant : 0) : undefined
+  // The hall and the lab face south, to the way in, as the old plan drew them; the rest face their doors.
+  const facing = b.kind === 'visitorCenter' || b.kind === 'lab' ? 0 : FACING[b.turn]
+  // The hall and the lab keep the old plan's keys: the way in, its arrivals and the first frame find the hall by it (wayIn.ts).
+  const key = b.kind === 'visitorCenter' || b.kind === 'lab' ? `building:${b.kind}` : `building:${b.id}`
+  return [entity(key, asset, v3(mid.x, 0, mid.z), { clip, tint, facing, scale: fill(asset, BUILDING_SIDE), variant })]
+}
+
+// ---------------------------------------------------------------- terrain and the two networks
+
+const MASK = { north: 1, east: 2, south: 4, west: 8 } as const
+const STEP: Readonly<Record<keyof typeof MASK, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
+const SIDES = ['north', 'east', 'south', 'west'] as const
+
+function joinMask(c: number, joins: (n: number) => boolean): number {
+  let mask = 0
+  for (const side of SIDES) {
+    const n = cellOf(xOf(c) + STEP[side][0], yOf(c) + STEP[side][1])
+    if (n >= 0 && joins(n)) mask |= MASK[side]
+  }
+  return mask
+}
+
+const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
+const treeSize = (roll: number): number => PLAN_LOOK.treeScale[0] + (PLAN_LOOK.treeScale[1] - PLAN_LOOK.treeScale[0]) * roll
+const treeVariant = (roll: number, i: number): number => (roll < PLAN_LOOK.orangeTreeShare ? 2 : i % 2)
+
+function forestTrees(seed: number, cell: number, count: number): EntityView[] {
+  const rng = createRng(seed).fork(`builder-trees:${cell}`)
+  return Array.from({ length: count }, (_, i) => {
+    const x = (xOf(cell) + 0.12 + 0.76 * rng.next()) * M
+    const z = (yOf(cell) + 0.12 + 0.76 * rng.next()) * M
+    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: treeSize(rng.next()), variant: treeVariant(rng.next(), i) })
+  })
+}
+
+/** The pen standing on each cell. */
+function penOfCells(park: FbPark): Map<number, FbPen> {
+  const out = new Map<number, FbPen>()
+  for (const p of park.pens) for (const c of squareCells(p.corner, sideOf(p.species)) ?? []) out.set(c, p)
+  return out
+}
+
+/** Path cells' tile masks: the sides that join more path, the visitor center, or (at a front) the pen's gate. */
+export function pathMasks(park: FbPark): Map<number, number> {
+  const vc = new Set(park.buildings.filter((b) => b.kind === 'visitorCenter').flatMap((b) => squareCells(b.corner, BUILDING_SIDE) ?? []))
+  const fronts = new Map<number, number>()
+  for (const p of park.pens) {
+    const ends = fbPenEnds(p)
+    const c = penEnds(p).front
+    if (c >= 0) fronts.set(c, (fronts.get(c) ?? 0) | ends.front.bit)
+  }
+  const out = new Map<number, number>()
+  for (let c = 0; c < park.kind.length; c++) {
+    if (!isPath(park.kind[c]!)) continue
+    out.set(c, joinMask(c, (n) => isPath(park.kind[n]!) || vc.has(n)) | (fronts.get(c) ?? 0))
+  }
+  return out
+}
+
+/** What the look plants along a straight run of path: a lamp, flowers at the paving's edge. */
+function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>): EntityView[] {
+  const out: EntityView[] = []
+  const d = PLAN_LOOK.walkDressing
+  for (const [cell, mask] of masks) {
+    if (isLane(park.kind[cell]!)) continue
+    const c = centre(cell)
+    const alongX = mask === (MASK.east | MASK.west)
+    const alongZ = mask === (MASK.north | MASK.south)
+    if (!alongX && !alongZ) continue
+    const rng = createRng(park.mapSeed).fork(`walk-dress:${cell}`)
+    const side = (xOf(cell) + yOf(cell)) % 2 === 0 ? 1 : -1
+    const [lx, lz] = alongX ? [0, side * d.lampOffset] : [side * d.lampOffset, 0]
+    out.push(entity(`walk:${cell}:lamp`, 'prop.lamp', v3(c.x + lx, 0, c.z + lz), { facing: alongX ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2 }))
+    for (const edge of [-1, 1]) {
+      for (let k = 0; k < d.flowersPerEdge; k++) {
+        const t = (k + 0.5) / d.flowersPerEdge - 0.5 + (rng.next() - 0.5) * 0.08
+        const [fx, fz] = alongX ? [t * M, edge * d.flowerOffset] : [edge * d.flowerOffset, t * M]
+        out.push(entity(`walk:${cell}:flower:${edge}:${k}`, 'plant.rosette', v3(c.x + fx, 0, c.z + fz), { facing: rng.next() * 2 * Math.PI, scale: d.flowerScale, variant: 1 + (k % 3) }))
+      }
+    }
+  }
+  return out
+}
+
+/** The ports art/back's lanes end at: each pen's keeper gate, each yard's gate, the lab's door. */
+function lanePorts(park: FbPark): ReturnType<typeof fbPenEnds>['back'][] {
+  const out: ReturnType<typeof fbPenEnds>['back'][] = park.pens.map((p) => fbPenEnds(p).back)
+  for (const b of park.buildings) {
+    if (b.kind === 'visitorCenter') continue
+    const door = doorOf(b)
+    if (door < 0) continue
+    const cell = centre(door)
+    const t = turnIndex(b.turn)
+    // The bit from the door cell back toward the building, and the edge midpoint between them.
+    const bit = 1 << ((t + 2) % 4)
+    const back = [[0, 1], [-1, 0], [0, -1], [1, 0]][t]!
+    out.push({ cell, bit, gate: { x: cell.x + (back[0]! * M) / 2, z: cell.z + (back[1]! * M) / 2 } })
+  }
+  return out
+}
+
+/**
+ * Everything standing in the park as the plan draws it, keyed stably. `stars` gives each pen's gate
+ * sign its stars (the core's reading); `skip` leaves one pen or building out (the one lifted in the hand).
+ */
+export function fbEntities(park: FbPark, skip = -1): EntityView[] {
+  const out: EntityView[] = []
+  const width = W * M, height = H * M
+  out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2] }))
+  const pens = penOfCells(park)
+  const of = { water: (c: number) => park.terrain[c] === 'water', ridge: (c: number) => park.terrain[c] === 'ridge' }
+  park.terrain.forEach((t, c) => {
+    if (t === 'open') return
+    const w = centre(c)
+    if (t === 'water' || t === 'ridge') {
+      out.push(entity(`terrain:${c}`, t === 'water' ? 'ground.water' : 'ground.ridge', v3(w.x, LAYER.terrain, w.z), { variant: joinMask(c, of[t]) }))
+      return
+    }
+    const pen = pens.get(c)
+    if (!pen) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z)))
+    const trees = forestTrees(park.mapSeed, c, pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
+    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : trees))
+  })
+
+  const stars = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
+  for (const p of park.pens) {
+    if (p.id === skip) continue
+    out.push(...penEntities(p))
+    out.push(gateSignEntity(p, stars.get(p.id) ?? 0))
+  }
+
+  const masks = pathMasks(park)
+  for (const [c, mask] of masks) {
+    const w = centre(c)
+    out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { variant: mask }))
+  }
+  out.push(...pathDressing(park, masks))
+
+  const lane: { x: number; z: number }[] = [], walks: { x: number; z: number }[] = []
+  for (let c = 0; c < park.kind.length; c++) {
+    if (isLane(park.kind[c]!)) lane.push(centre(c))
+    if (isPath(park.kind[c]!)) walks.push(centre(c))
+  }
+  out.push(...lanePieces(lane, lanePorts(park), walks, 'builder'))
+
+  for (const b of park.buildings) if (b.id !== skip) out.push(...buildingEntities(b))
+  return out
+}
+
+// ---------------------------------------------------------------- what the scene needs beside the entities
+
+/** Each pen as the scene's amble and the exhibits read it. */
+export function fbPenPlans(park: FbPark): PenPlan[] {
+  const r = new Map(reading(park).pens.map((x) => [x.pen.id, x]))
+  return park.pens.map((p) => ({
+    pen: p.id as PenId,
+    species: p.species,
+    ...penSquare(p),
+    tier: FENCE_TIER[p.fence],
+    hungry: r.get(p.id)?.lack === 'bowl',
+    watched: false,
+    defectFound: false,
+    unseen: !(r.get(p.id)?.seen ?? false),
+    animal: `pen:${p.id}:animal`,
+    feeding: null,
+    weekChance: 0,
+    breakoutCostM: 0,
+  }))
+}
+
+export const fbExhibits = (park: FbPark): ExhibitRecord[] => park.pens.map((p) => ({ pen: p.id as PenId, species: p.species as SpeciesId, ...penSquare(p), feeding: null }))
+
+/** Cells something stands on or is laid on. */
+function builtCells(park: FbPark): Set<number> {
+  const out = new Set<number>()
+  for (let c = 0; c < park.kind.length; c++) if (park.kind[c] !== KIND.free) out.add(c)
+  for (const p of park.pens) {
+    const { front, back } = penEnds(p)
+    for (const c of [front, back]) if (c >= 0) out.add(c)
+  }
+  return out
+}
+
+/** The path as runs of cell centres for art's walk helpers: the tree of laid cells from the visitor center's door, a new run at each fork. */
+export function pathRuns(park: FbPark): WalkRun[] {
+  const children = new Map<number, number[]>()
+  const roots: number[] = []
+  for (let c = 0; c < park.pathParent.length; c++) {
+    const p = park.pathParent[c]!
+    if (p === -2) continue
+    if (p === -1) roots.push(c)
+    else children.set(p, [...(children.get(p) ?? []), c])
+  }
+  const top = LAYER.path + assetSpec('ground.path').size[1]
+  const runs: number[][] = []
+  const follow = (from: number[]): void => {
+    let run = from
+    for (;;) {
+      const last = run[run.length - 1]!
+      const next = children.get(last) ?? []
+      if (next.length === 0) break
+      for (const other of next.slice(1)) follow([last, other])
+      run.push(next[0]!)
+    }
+    if (run.length > 1) runs.push(run)
+  }
+  for (const r of roots) follow([r])
+  return runs.map((r) => ({ key: `${r[0]}-${r[1]}`, points: r.map((c) => ({ ...centre(c), y: top })) }))
+}
+
+export function fbMeadow(park: FbPark): MeadowView {
+  const taken = builtCells(park)
+  return {
+    seed: park.mapSeed,
+    clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i) ? [i as SiteCell] : [])),
+    walks: pathRuns(park),
+    keepFree: [],
+  }
+}
+
+/** The ground the view opens on: everything built, with room round it, as a convex outline. */
+export function fbOpening(park: FbPark): GroundOutline {
+  const room = park.pens.length === 0 ? PLAN_LOOK.openingRoomCells.beforePens : FB_VIEW.openingRoomCells
+  const site = { x: W * M, z: H * M }
+  const pts: { x: number; z: number }[] = []
+  for (const c of builtCells(park)) {
+    for (const dx of [-room, 1 + room]) for (const dz of [-room, 1 + room]) {
+      pts.push({ x: Math.min(site.x, Math.max(0, (xOf(c) + dx) * M)), z: Math.min(site.z + M, Math.max(0, (yOf(c) + dz) * M)) })
+    }
+  }
+  return hull(pts)
+}
+
+function hull(points: readonly { x: number; z: number }[]): GroundOutline {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.z - b.z)
+  const turn = (o: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x)
+  const half = (from: readonly { x: number; z: number }[]) => {
+    const out: { x: number; z: number }[] = []
+    for (const p of from) {
+      while (out.length >= 2 && turn(out[out.length - 2]!, out[out.length - 1]!, p) <= 0) out.pop()
+      out.push(p)
+    }
+    return out.slice(0, -1)
+  }
+  return [...half(sorted), ...half([...sorted].reverse())]
+}
+
+/** The control room the player sits in, its middle in world metres: the first control room, or before there is one the lab (round twelve's reading of R118 (4)). */
+export function occupiedRoom(park: FbPark): { x: number; z: number; span: number; corner: number } {
+  const b = buildingsOf(park, 'control')[0] ?? buildingsOf(park, 'lab')[0]!
+  return { ...buildingMiddle(b), span: FB_VIEW.glowCells * M, corner: b.corner }
+}
+
+export const cellCentre = centre
+
+// ---------------------------------------------------------------- the day's guests
+
+/** The path cells from the visitor center's door to `cell`, in walking order; empty when it is not on the path. */
+export function pathTo(park: FbPark, cell: number): number[] {
+  const out: number[] = []
+  for (let c = cell, guard = 0; c >= 0 && park.pathParent[c] !== -2 && guard < park.pathParent.length; c = park.pathParent[c]!, guard++) out.push(c)
+  return out.reverse()
+}
+
+/**
+ * The guests a running day draws, `seconds` into it: each walks in from the visitor center's door
+ * along the path to a pen's front and stops there, looking in. As many as the pen draws guests, by
+ * FB_VIEW's share; a pen with no path to its front draws none (its sign says why).
+ */
+export function fbGuests(park: FbPark, seconds: number): { x: number; z: number; facing: number; variant: number; clip?: 'idle' }[] {
+  const r = reading(park)
+  const out: { x: number; z: number; facing: number; variant: number; clip?: 'idle' }[] = []
+  let k = 0
+  for (const p of r.pens) {
+    if (!p.seen || p.guests <= 0) continue
+    const { front } = penEnds(p.pen)
+    const route = pathTo(park, front).map(centre)
+    if (route.length === 0) continue
+    const n = Math.min(Math.max(1, Math.round(p.guests * FB_VIEW.guestsDrawnPer)), FB_VIEW.guestsDrawnMax)
+    const mid = { x: (xOf(p.pen.corner) + sideOf(p.pen.species) / 2) * M, z: (yOf(p.pen.corner) + sideOf(p.pen.species) / 2) * M }
+    for (let i = 0; i < n && out.length < FB_VIEW.guestsDrawnMax; i++, k++) {
+      const rng = createRng(park.mapSeed).fork(`guest:${p.pen.id}:${i}`)
+      const start = rng.next() * FB_VIEW.daySeconds * 0.5
+      const side = (rng.next() - 0.5) * M * 0.45
+      let walked = Math.max(0, (seconds - start) * FB_VIEW.guestSpeed)
+      if (seconds < start) continue
+      let at = route[0]!, facing = 0, arrived = true
+      for (let j = 1; j < route.length; j++) {
+        const a = route[j - 1]!, b = route[j]!
+        const len = Math.hypot(b.x - a.x, b.z - a.z)
+        facing = Math.atan2(b.x - a.x, b.z - a.z)
+        if (walked < len) {
+          at = { x: a.x + ((b.x - a.x) * walked) / len, z: a.z + ((b.z - a.z) * walked) / len }
+          arrived = false
+          break
+        }
+        walked -= len
+        at = b
+      }
+      const across = { x: Math.cos(facing) * side, z: -Math.sin(facing) * side }
+      if (arrived) facing = Math.atan2(mid.x - at.x, mid.z - at.z)
+      out.push({ x: at.x + across.x, z: at.z + across.z, facing, variant: k % 12, ...(arrived ? { clip: 'idle' as const } : {}) })
+    }
+  }
+  return out
+}

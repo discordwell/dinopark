@@ -21,9 +21,13 @@
 //                                                       contain, who takes it, what each ending paid and
 //                                                       what the other choice would have paid (played on
 //                                                       from the same arrival)
-//   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
-//                                                       many runs on seeds from..from+count-1, in up
-//                                                       to `workers` processes (default 4), and a report
+//   pnpm play:node batch [player|all] [from] [count] [workers] [profile|both]
+//                                                       the game as the site plays it since round twelve:
+//                                                       each of the new core's scripted players (follower,
+//                                                       optimiser, careful) builds Seed and Series A on
+//                                                       seeds from..from+count-1, the park is cut to the
+//                                                       night (nightOf) and the night is played to its
+//                                                       ending; in up to `workers` processes (default 4)
 // Plays whole runs in Node from the seed to the ending card with the scripted players (unit
 // `scripted`). persona: careful | thrillSeeker | twistAware | followerLinear | followerSprawling.
 // profile (R27): skilled | firstTimer; a batch plays each seed's operations once and its breach
@@ -52,13 +56,17 @@ import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../src/core/scripted/breachBot.ts'
 import { playStyleOf } from '../src/core/scripted/personas.ts'
 import { writeFileSync } from 'node:fs'
+import { nightOf } from '../src/core/frontback/night.ts'
+import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
+import { parkAtTheCut } from '../src/core/testing/referenceParks.ts'
 import { legalInputs } from '../src/core/game.ts'
 
 const MAX_INPUTS = 400_000
 const PROFILES = Object.keys(BREACH_PROFILES) as BreachProfile[]
 
 interface Summary {
-  readonly persona: Persona
+  /** The builder: a new-core player in a batch, a persona in the old modes. */
+  readonly persona: string
   readonly profile: BreachProfile
   readonly seed: number
   readonly ended: boolean
@@ -87,7 +95,7 @@ interface Summary {
 
 const causeName = (c: Cause): string => (c.kind === 'feeding' ? `feeding:${c.site}` : c.kind)
 
-function summarise(persona: Persona, profile: BreachProfile, seed: number, before: RunResult, run: RunResult, ms: number): Summary {
+function summarise(persona: string, profile: BreachProfile, seed: number, before: RunResult, run: RunResult, ms: number): Summary {
   const final = run.final
   const bridged = (run.counts['actChanged:ipo->build'] ?? 0) > 0
   const breached = final.act === 'breach' || final.act === 'ending'
@@ -125,16 +133,19 @@ function summarise(persona: Persona, profile: BreachProfile, seed: number, befor
   }
 }
 
-/** One seed's operations, then its breach once per profile from the same start. */
-function playOne(persona: Persona, seed: number, profiles: readonly BreachProfile[]): Summary[] {
+/** How each new-core player plays the night: the scripted night player of the persona closest to it. */
+const NIGHT_PERSONA: Readonly<Record<PlayerName, Persona>> = { follower: 'followerLinear', optimiser: 'thrillSeeker', careful: 'careful' }
+
+/** One seed's park as the player brings it to the cut, then its night once per profile from the same start. */
+function playOne(player: PlayerName, seed: number, profiles: readonly BreachProfile[]): Summary[] {
   const started = performance.now()
-  const options = { seed: seedOf(seed), persona, maxInputs: MAX_INPUTS }
-  const before = runToBreach(options)
+  const { act } = nightOf(parkAtTheCut(seed, player), seedOf(seed))
+  const before: RunResult = { final: act, ended: false, inputs: 0, ticks: { operations: 0, breach: 0 }, log: [], refusals: 0, counts: {} }
   const shared = performance.now() - started
   return profiles.map((profile) => {
     const t = performance.now()
-    const run = before.final.act === 'breach' ? runOnFrom(before, { ...options, profile }) : before
-    return summarise(persona, profile, seed, before, run, Math.round(shared + performance.now() - t))
+    const run = runOnFrom(before, { seed: seedOf(seed), persona: NIGHT_PERSONA[player], maxInputs: MAX_INPUTS, profile })
+    return summarise(player, profile, seed, before, run, Math.round(shared + performance.now() - t))
   })
 }
 
@@ -156,7 +167,7 @@ function tally<R>(runs: readonly R[], keys: (r: R) => readonly string[]): Record
   return out
 }
 
-function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly Summary[]): void {
+function reportBreach(persona: string, profile: BreachProfile, runs: readonly Summary[]): void {
   const breached = runs.filter((r) => r.outcome !== 'none')
   const ended = breached.filter((r) => r.ended)
   const minutes = ended.map((r) => r.breachMinutes)
@@ -210,7 +221,7 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
 }
 
 function report(all: readonly Summary[], profiles: readonly BreachProfile[]): void {
-  for (const persona of PERSONAS) {
+  for (const persona of [...new Set(all.map((r) => r.persona))]) {
     const seeds = all.filter((r) => r.persona === persona && r.profile === profiles[0])
     if (seeds.length === 0) continue
     const reachedIpo = seeds.filter((r) => r.outcome === 'public' || r.outcome === 'bridgePublic')
@@ -238,8 +249,9 @@ function report(all: readonly Summary[], profiles: readonly BreachProfile[]): vo
 }
 
 async function batch(which: string, from: number, count: number, workers: number, profiles: readonly BreachProfile[]): Promise<void> {
-  const personas = which === 'all' ? PERSONAS : [which as Persona]
-  const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i, profiles })))
+  const players = which === 'all' ? PLAYERS : [which as PlayerName]
+  if (!players.every((p) => PLAYERS.includes(p))) throw new Error(`player must be all or one of ${PLAYERS.join(', ')}, got ${which}`)
+  const jobs = players.flatMap((player) => Array.from({ length: count }, (_, i) => ({ player, seed: from + i, profiles })))
   const results: Summary[] = []
   const self = fileURLToPath(import.meta.url)
   const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
@@ -260,6 +272,9 @@ async function batch(which: string, from: number, count: number, workers: number
   )
   results.sort((a, b) => a.persona.localeCompare(b.persona) || a.seed - b.seed)
   report(results, profiles)
+  const ended = results.filter((r) => r.ended && r.finalAct === 'ending').length
+  console.log(`\n== nights ended: ${ended} of ${results.length}`)
+  if (ended < results.length) process.exitCode = 1
 }
 
 // ---------------------------------------------------------------- the first half (R67)
@@ -950,7 +965,7 @@ if (mode === 'choiceWorker') {
 } else if (mode === 'choice') {
   await choiceBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 30), Number(args[3] ?? 4), args[4] ?? null)
 } else if (mode === 'worker') {
-  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.persona, job.seed, job.profiles))
+  for (const job of JSON.parse(args[0] ?? '[]') as { player: PlayerName; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.player, job.seed, job.profiles))
 } else if (mode === 'firstWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number }[]) process.send?.(playFirstHalf(job.persona, job.seed))
 } else if (mode === 'arcWorker') {

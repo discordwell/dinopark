@@ -34,7 +34,8 @@ export async function driveBuild(
   let server: Server | undefined
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   try {
-    await build({ root, logLevel: 'warn' })
+    // DRIVE_NO_BUILD=1 serves the dist/ already built (a check run again on the same build).
+    if (process.env.DRIVE_NO_BUILD !== '1') await build({ root, logLevel: 'warn' })
     server = await serve()
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('server has no port')

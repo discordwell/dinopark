@@ -31,19 +31,20 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return node
 }
 
-/** Resolves to the run to continue, or null for a new one; `discard` removes the save first. */
-export function firstScreen(found: DecodedSave, now: number, discard: () => void): Promise<LiveGame | null> {
+type Show = (title: string, lines: readonly string[], buttons: readonly [label: string, primary: boolean, press: () => void][]) => void
+
+/** The first screen's card: `run` gets `show` to fill it and `close` to take it away. */
+function card<T>(run: (show: Show, close: (value: T) => void) => void): Promise<T> {
   const layer = element('div', 'overlay')
   const panel = element('section', 'panel card first')
   layer.append(panel)
   document.body.append(layer)
-
   return new Promise((done) => {
-    const finish = (game: LiveGame | null): void => {
+    const close = (value: T): void => {
       layer.remove()
-      done(game)
+      done(value)
     }
-    const show = (title: string, lines: readonly string[], buttons: readonly [label: string, primary: boolean, press: () => void][]): void => {
+    const show: Show = (title, lines, buttons) => {
       const list = element('ul', 'lines')
       list.append(...lines.map((line) => element('li', '', line)))
       const row = element('div', 'choices')
@@ -62,25 +63,38 @@ export function firstScreen(found: DecodedSave, now: number, discard: () => void
       panel.replaceChildren(head, list, row)
       row.querySelector<HTMLButtonElement>('.primary')?.focus({ preventScroll: true })
     }
+    run(show, close)
+  })
+}
 
-    if (!found.ok) {
-      show('Your saved run could not be opened', [REFUSED[found.reason], 'It has been discarded.'], [['Start a new run', true, () => finish(null)]])
-      return
-    }
-    const where = whereSaved(found.game)
-    const offer = (): void =>
-      show('Continue your run?', [where, `Saved ${ago(now - found.savedAt)}.`], [
-        ['Continue', true, () => finish(found.game)],
+/** Continue or New run, saying where the run stands; New run asks once before `discard`. Resolves true to continue. */
+function offer(where: string, savedAt: number, now: number, discard: () => void): Promise<boolean> {
+  return card<boolean>((show, close) => {
+    const first = (): void =>
+      show('Continue your run?', [where, `Saved ${ago(now - savedAt)}.`], [
+        ['Continue', true, () => close(true)],
         ['New run', false, ask],
       ])
     const ask = (): void =>
       show('Start a new run?', ['The saved run will be lost:', where], [
-        ['Keep my run', true, offer],
+        ['Keep my run', true, first],
         ['Discard it and start again', false, () => {
           discard()
-          finish(null)
+          close(false)
         }],
       ])
-    offer()
+    first()
   })
 }
+
+/** Resolves to the run to continue, or null for a new one; `discard` removes the save first. A save that could not be opened is said so, plainly. */
+export async function firstScreen(found: DecodedSave, now: number, discard: () => void): Promise<LiveGame | null> {
+  if (!found.ok) {
+    await card<null>((show, close) => show('Your saved run could not be opened', [REFUSED[found.reason], 'It has been discarded.'], [['Start a new run', true, () => close(null)]]))
+    return null
+  }
+  return (await offer(whereSaved(found.game), found.savedAt, now, discard)) ? found.game : null
+}
+
+/** The same for the builder's run (app/fbSaving.ts): `where` says the round and the day. */
+export const firstBuilderScreen = (where: string, savedAt: number, now: number, discard: () => void): Promise<boolean> => offer(where, savedAt, now, discard)

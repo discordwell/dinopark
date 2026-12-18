@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import type { Terrain } from '../../contract/park.ts'
+import { readGate } from '../../assets/looks/brochure/signs.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
+import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { gateSigns } from '../../core/frontback/view.ts'
+import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo } from './fbScene.ts'
+import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
+
+const M = CELL_WORLD_METRES
+const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
+const ok = (p: FbPark, a: Action): FbPark => {
+  const out = act(p, a)
+  if (!out.ok) throw new Error(`refused ${JSON.stringify(out.refusal)}`)
+  return out.park
+}
+const centre = (c: number) => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
+
+describe('the front-and-back plan', () => {
+  // A park with a pen of each side, every turn, on open ground.
+  const site = flat()
+  let park: FbPark = { ...newFbPark(1, site), round: 1, cashM: 500 }
+  // One pen of each side, each turned another way, at the first corner (from the north-west) where it stands.
+  const wanted = [['diplodocus', 'east', 'wire'], ['gallimimus', 'north', 'wire'], ['stegosaurus', 'west', 'electric'], ['triceratops', 'south', 'moat']] as const
+  for (const [species, turn, fence] of wanted) {
+    let placed = false
+    for (let c = 0; c < N && !placed; c++) {
+      const out = act(park, { type: 'pen', species, corner: c, turn, fence })
+      if (out.ok) { park = out.park; placed = true }
+    }
+    if (!placed) throw new Error(`no room for ${species}`)
+  }
+  const entities = fbEntities(park)
+
+  it('stands each pen\'s gates on the cells the rules lay its path and lane to', () => {
+    for (const pen of park.pens) {
+      const ends = penEnds(pen)
+      const art = fbPenEnds(pen)
+      expect(art.front.cell, `${pen.species} front`).toEqual(centre(ends.front))
+      expect(art.back.cell, `${pen.species} back`).toEqual(centre(ends.back))
+      const gate = entities.find((e) => e.key === `pen:${pen.id}:gate`)!
+      const keeper = entities.find((e) => e.key === `pen:${pen.id}:back`)!
+      expect(Math.hypot(gate.at.x - art.front.gate.x, gate.at.z - art.front.gate.z)).toBeLessThan(1e-6)
+      expect(Math.hypot(keeper.at.x - art.back.gate.x, keeper.at.z - art.back.gate.z)).toBeLessThan(1e-6)
+    }
+  })
+
+  it('hangs over each front gate the gate sign with the core\'s name and stars', () => {
+    for (const sign of gateSigns(park)) {
+      const board = entities.find((e) => e.key === `pen:${sign.pen}:sign`)!
+      expect(board.asset).toBe('prop.sign.gate')
+      const read = readGate(board.variant!)
+      expect(read.stars).toBe(sign.stars)
+      expect(read.name).toBe(sign.name.toUpperCase())
+      expect(read.animal).toBe(sign.species)
+    }
+  })
+
+  it('lays a path tile on every path cell and a lane piece on every lane cell', () => {
+    for (let c = 0; c < N; c++) {
+      const k = park.kind[c]!
+      const at = centre(c)
+      if (k === 1 || k === 3) expect(entities.some((e) => e.asset === 'ground.path' && e.at.x === at.x && e.at.z === at.z), `path ${c}`).toBe(true)
+      if (k === 2 || k === 3) expect(entities.some((e) => e.asset === 'ground.service-road' && e.at.x === at.x && e.at.z === at.z), `lane ${c}`).toBe(true)
+    }
+  })
+
+  it('walks guests from the visitor center\'s door along the path to each seen pen\'s front', () => {
+    for (const pen of park.pens) {
+      const route = pathTo(park, penEnds(pen).front)
+      expect(park.pathParent[route[0]!]).toBe(-1)
+      expect(route[route.length - 1]).toBe(penEnds(pen).front)
+    }
+    const end = fbGuests(park, 1e4)
+    expect(end.length).toBeGreaterThan(0)
+    expect(end.every((g) => g.clip === 'idle')).toBe(true)
+    expect(pathRuns(park).length).toBeGreaterThan(0)
+  })
+})
+
+describe('the frame', () => {
+  it('shows only animals in Seed, and the keeper yard joins in Series A', () => {
+    const seed = newFbPark(1, flat())
+    expect(fbFrame(seed, FB_IDLE).palette.every((t) => t.part.type === 'pen')).toBe(true)
+    const a = fbFrame({ ...seed, round: 1 }, FB_IDLE).palette
+    expect(a.some((t) => t.part.type === 'building' && t.part.kind === 'yard')).toBe(true)
+    expect(a.filter((t) => t.part.type === 'building').length).toBe(1)
+  })
+
+  it('words the advisor\'s one need from the core\'s advice', () => {
+    const f = fbFrame(newFbPark(1, flat()), FB_IDLE)
+    expect(f.need.kind).toBe('animal')
+    expect(f.line.length).toBeGreaterThan(0)
+  })
+})

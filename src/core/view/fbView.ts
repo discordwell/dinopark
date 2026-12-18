@@ -1,0 +1,161 @@
+/**
+ * The builder of 04 (front and back), one frame as a value: read from the core lane's functions
+ * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { BUILDING_SIDE, FB_SPECIES, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import type { Siren } from '../frontback/day.ts'
+import type { Preview } from '../frontback/hand.ts'
+import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { advice, type Need } from '../frontback/players.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
+import { gateSigns, hand, handMoving, palette, partId, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
+import { LETTER, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
+
+/** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
+export type Held = { readonly kind: 'part'; readonly part: Part } | { readonly kind: 'moving'; readonly id: number }
+
+export interface FbUi {
+  readonly held: Held | null
+  readonly turn: Turn
+  /** The cell under the pointer. */
+  readonly hover: number | null
+}
+
+export const FB_IDLE: FbUi = { held: null, turn: 'south', hover: null }
+
+export interface PaletteTile {
+  readonly id: PartId
+  readonly part: Part
+  readonly name: string
+  readonly priceM: number
+  /** The cash covers the part's own price (its path and lane come on top, shown in the hand). */
+  readonly affordable: boolean
+  /** The advisor's need points at this tile. */
+  readonly hinted: boolean
+}
+
+export interface HandFrame {
+  readonly corner: number
+  readonly side: number
+  readonly turn: Turn
+  readonly held: Held
+  readonly preview: Preview
+}
+
+export interface FbFrame {
+  readonly bar: TopBar
+  readonly party: PartyId
+  readonly letter: { readonly from: string; readonly says: string; readonly guests: number; readonly byDay: number }
+  readonly palette: readonly PaletteTile[]
+  readonly signs: readonly GateSign[]
+  readonly hand: HandFrame | null
+  readonly need: Need
+  /** The advisor's one line. */
+  readonly line: string
+  /** The pen the need is about, if any (it is marked on the plan). */
+  readonly needPen: number | null
+  /**
+   * Where the advisor's click would put the part it names, while that part is in hand: its cells, so the
+   * plan can show one good spot (04 10: the advisor names a need some click can meet now, with that click).
+   */
+  readonly suggested: readonly number[]
+  /** The last open column of the site: the round's parcel (04 5); the ground beyond waits for a later round. */
+  readonly parcelMaxX: number
+}
+
+/**
+ * The palette a round shows: only what the round has brought in (04 5). Animals behind wire (the Act's
+ * fences are the licence's), then the buildings the round has opened.
+ */
+export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
+  const named = need.kind === 'animal' || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
+  const yardHint = need.kind === 'bowl'
+  return palette(park)
+    .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === 'wire' : e.part.kind === 'yard'))
+    .map((e) => ({
+      id: e.id,
+      part: e.part,
+      name: e.part.type === 'pen' ? animalName(e.part.species) : PART_NAME[e.part.kind],
+      priceM: e.priceM,
+      affordable: e.priceM <= park.cashM + 1e-9,
+      hinted: e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : yardHint,
+    }))
+}
+
+/** The moments the owner's three advisor lines are about (R118 (5)); the words stay in src/core/data/advisor.ts. */
+export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
+
+/**
+ * The owner's moment this park is at, the latest first: a beat after the first large predator arrives
+ * ("Underwhelmed?"); the first hunters on sale ("Personally I recommend..."); the animals the lab can
+ * make opened for the first time, before the first pen (the cloning line). The screen says each once.
+ */
+export function ownerMoment(park: FbPark): OwnerMoment | null {
+  if (park.pens.some((p) => FB_SPECIES[p.species].large)) return 'underwhelmed'
+  if (palette(park).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))) return 'expect'
+  if (park.round === 0 && park.pens.length === 0) return 'clone'
+  return null
+}
+
+/** The square a held part covers, centred on the pointer's cell. */
+export function sideOfHeld(park: FbPark, held: Held): number {
+  if (held.kind === 'part') return held.part.type === 'pen' ? sideOf(held.part.species) : 2
+  const pen = penById(park, held.id)
+  return pen ? sideOf(pen.species) : 2
+}
+
+export function cornerAt(cell: number, side: number): number {
+  const half = side >> 1
+  const x = Math.min(W - side, Math.max(0, xOf(cell) - half))
+  const y = Math.min(H - side, Math.max(0, yOf(cell) - half))
+  return cellOf(x, y)
+}
+
+/** What the held part would do at the pointer: the core's hand. */
+export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
+  if (!ui.held || ui.hover === null) return null
+  const side = sideOfHeld(park, ui.held)
+  const corner = cornerAt(ui.hover, side)
+  const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : handMoving(park, ui.held.id, corner, ui.turn)
+  return { corner, side, turn: ui.turn, held: ui.held, preview }
+}
+
+export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
+  const bar = topBar(park)
+  const a = advice(park)
+  const signs = gateSigns(park)
+  const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
+  const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
+  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' ? a.need.pen : null
+  const click = a.click
+  const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
+  const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
+  const suggested = same && (click.type === 'pen' || click.type === 'building') ? (squareCells(click.corner, click.type === 'pen' ? sideOf(click.species) : BUILDING_SIDE) ?? []) : []
+  return {
+    bar,
+    party: round.partyId,
+    letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline },
+    palette: shownPalette(park, a.need),
+    signs,
+    hand: handFrame(park, ui),
+    need: a.need,
+    line: NEED_LINE[a.need.kind](a.need, nameOf),
+    needPen,
+    suggested,
+    parcelMaxX: maxXOf(park),
+  }
+}
+
+/** The day's sirens in the order they sound, and where each stops the day (a share of the day's run). */
+export function sirenTimes(sirens: readonly Siren[]): { readonly siren: Siren; readonly at: number }[] {
+  return sirens.map((siren, i) => ({ siren, at: (i + 1) / (sirens.length + 1) }))
+}
+
+/** The round the keeper yards and lanes come in: Series A (04 5). */
+export const lanesShown = (park: FbPark): boolean => park.round >= STAR_ROUND.kept
+
+/** The species' name and its crowd, for a palette tile's title. */
+export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a day`
+
+export { partId }
