@@ -10,7 +10,8 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
-import type { BreachLevel, CellKind } from '../../contract/level.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
@@ -104,21 +105,19 @@ type Edge = 'north' | 'south' | 'west' | 'east'
 const EDGE_FACING: Readonly<Record<Edge, number>> = { south: 0, north: Math.PI, west: -Math.PI / 2, east: Math.PI / 2 }
 
 /** The edge of a pen square a cell of its ring lies on, south first (the walk usually runs south). */
-function edgeOf(pen: PenState, cell: SiteCell): Edge {
-  const side = penSide(pen)
-  const x = cellX(cell) - cellX(pen.corner)
-  const y = cellY(cell) - cellY(pen.corner)
-  if (y === side - 1) return 'south'
-  if (y === 0) return 'north'
-  if (x === 0) return 'west'
-  return 'east'
+/** The fence edge a gate's step crosses: the side of its inside cell its outside cell lies on. */
+function edgeOf(gate: Door): Edge {
+  if (cellY(gate.outside) > cellY(gate.inside)) return 'south'
+  if (cellY(gate.outside) < cellY(gate.inside)) return 'north'
+  return cellX(gate.outside) < cellX(gate.inside) ? 'west' : 'east'
 }
 
 /**
- * The fence of one pen: spans along its four outer edges, the gate in the middle of the gate
- * cell's edge. A held pen's fence stands; a loose one (r69) leaves broken bays and an open gate.
+ * The fence of one pen: spans along its four outer edges, the gate in the middle of the edge its step
+ * crosses (`gate`, the rules' gateInside, where its leaves collide). A held pen's fence stands; a loose
+ * one (r69) leaves broken bays and an open gate.
  */
-function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: number, fenceClip: ClipName | null = null): EntityView[] {
+function penEntities(pen: PenState, gate: Door, state: 'held' | 'loose', m: number, fenceClip: ClipName | null = null): EntityView[] {
   const side = penSide(pen)
   const x0 = cellX(pen.corner) * m
   const z0 = cellY(pen.corner) * m
@@ -128,8 +127,8 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   const groundSize = assetSpec('ground.pen').size
   // The number painted on the pen by day is the number on its gate at night (the builder's penNumber).
   out.push(entity(`pen:${pen.id}:ground`, 'ground.pen', on(centre), { length: s, scale: s / groundSize[2], variant: penNumber(pen.id) }))
-  const gateEdge = edgeOf(pen, gate)
-  const gateAlong = gateEdge === 'north' || gateEdge === 'south' ? (cellX(gate) + 0.5) * m : (cellY(gate) + 0.5) * m
+  const gateEdge = edgeOf(gate)
+  const gateAlong = gateEdge === 'north' || gateEdge === 'south' ? (cellX(gate.inside) + 0.5) * m : (cellY(gate.inside) + 0.5) * m
   const gateWidth = assetSpec('gate.pen').size[0]
   const edges: readonly { edge: Edge; from: number; fixed: number; alongX: boolean }[] = [
     { edge: 'north', from: x0, fixed: z0, alongX: true },
@@ -172,27 +171,6 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   return out
 }
 
-/** The gate cell: the level's `gate` cell in the pen, else the pen cell nearest the walk, else the south middle. */
-function gateCell(pen: PenState, grid: readonly CellKind[] | null, walk: readonly SiteCell[]): SiteCell {
-  const cells = penCells(pen)
-  const marked = grid && cells.find((c) => grid[c] === 'gate')
-  if (marked !== undefined && marked !== null) return marked
-  const side = penSide(pen)
-  const ring = cells.filter((c) => {
-    const x = cellX(c) - cellX(pen.corner)
-    const y = cellY(c) - cellY(pen.corner)
-    return x === 0 || y === 0 || x === side - 1 || y === side - 1
-  })
-  let best: SiteCell | null = null
-  let bestD = Infinity
-  for (const c of ring) {
-    for (const w of walk) {
-      const d = chebyshev(c, w)
-      if (d < bestD) [best, bestD] = [c, d]
-    }
-  }
-  return best ?? (cellAt(cellX(pen.corner) + Math.floor(side / 2), cellY(pen.corner) + side - 1) as SiteCell)
-}
 
 function treesIn(cell: SiteCell, m: number, seed: number, trunks: readonly Vec2[]): EntityView[] {
   const kinds = ['plant.sea-almond', 'plant.areca', 'plant.heliconia'] as const satisfies readonly AssetName[]
@@ -395,7 +373,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
-    out.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))
+    out.push(...penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))
   }
 
   out.push(...viewEntities(park, m, () => true))
@@ -466,7 +444,7 @@ export function tornRails(entities: readonly EntityView[], level: BreachLevel, p
   const torn = new Set<string>()
   for (const pen of park.pens) {
     if (penHold(level, pen) !== 'loose') continue
-    const gate = centreOf(gateCell(pen, level.grid, park.walk), m)
+    const gate = centreOf(gateInside(park, pen).inside, m)
     let best: EntityView | null = null
     for (const e of entities) {
       if (e.asset !== 'fence.light' || torn.has(e.key)) continue
@@ -1148,7 +1126,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const pen of park.pens) {
     if (FENCES[pen.tier].asset !== 'fence.electric' || penHold(level, pen) === 'loose') continue
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
-    entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
+    entities.push(...penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
   }
   // R39, art/doors: a command center you did not sit in stands shut and dark, its front toward its
   // door (a refuge that saves); its doors slide open while you are at them or inside, so the dark room

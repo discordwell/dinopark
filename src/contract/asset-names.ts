@@ -60,6 +60,7 @@ export const ASSETS = [
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
+  // Breach 12–17 is the same roster with the rifle handed off to prop.rifle at the end of death.
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
@@ -98,10 +99,11 @@ export const ASSETS = [
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
   // 3, 4 or 5 cells per side. One unbuilt project at its original centre and yaw.
+  // Day 13, 23, …, 73 mark successive three-cell stakes, one prospect on the first.
   { name: 'prop.plot', size: [120, 7.4, 120], pivot: 'base', clips: [], what: 'The marked project ground, pegs and survey cord with a mammoth prospect on the walk side.' },
   // sceneBanner(tag, count) at the viewing spot.
   { name: 'prop.sign.scene', size: [18, 16, 1], pivot: 'base', clips: [], what: 'Paired poles, a tag and counted flags above the viewing spot. The third unfurls the full name.' },
-  // gateSign(species, name, stars) on the lintel at +5.15 m. Day gate 1801–1899 leaves it bare.
+  // gateSign(species, name, stars, pennant = true) or brokenSign(species, name, lack) on the lintel at +5.15 m. Day gate 1801–1899 leaves it bare.
   { name: 'prop.sign.gate', size: [11.4, 3.8, .8], pivot: 'base', clips: ['idle', 'earn'], what: 'Named enamel, three star sockets and the next pennant. Read from both sides on foot.' },
   // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
@@ -157,6 +159,12 @@ export const ASSETS = [
   { name: 'prop.bin', size: [2.4, 1.3, 1.3], pivot: 'base', clips: [], what: 'Paired litter bins with a gold lid and a white lid.' },
   { name: 'prop.sign.pip', size: [3, 4, 0.8], pivot: 'base', clips: [], what: 'Pip signpost pointing along the walk.' },
   { name: 'prop.spoor', size: [6.4, 3.6, 7.2], pivot: 'base', clips: [], what: 'At a break, facing out. 0 Giltjaw kill, 1 raptor drag, 2 horn-bent grille, 3 stegosaurus gouges.' },
+  // Morning dressing only. Three whole bays in the plan, centred on the fence line, +Z out.
+  { name: 'prop.repair', size: [24, 4.8, 14], pivot: 'base', clips: [], what: 'A tear in wire (0), electric fence (1) or moat wall (2), with replacement stock.' },
+  { name: 'prop.wreath', size: [1.6, 1.8, 1], pivot: 'base', clips: [], what: 'Flowers and a single name by the station door. Variant from wreathName.' },
+  { name: 'prop.fall', size: [2.6, .02, 2.2], pivot: 'base', clips: [], what: 'Dark impression under the settled detail, aligned to the member.' },
+  { name: 'prop.rifle', size: [.5, .12, .84], pivot: 'base', clips: [], what: 'The same rifle dropped on its side, muzzle +Z, roster 0–5.' },
+  { name: 'prop.handlamp', size: [.82, .4, .42], pivot: 'base', clips: [], what: 'A lit battery lamp on its side at the tracks.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },
   { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },

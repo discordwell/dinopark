@@ -237,3 +237,166 @@ player sits in (`occupiedRoom`), the round's demand and the run's breakouts with
 (`FbPark.breakouts`). `nightOf(park, seed)` keeps its signature. A save carries `FB_RULES_STAMP`;
 `sameRules` says whether it plays under this build's rules.
 
+
+## Round three (2026-12-18)
+
+### R127 in the core
+
+`DAY.lethalReplaceShare` is 0.075 (R127 (2)). Lethal is the cheaper answer, and the scripted players'
+cheapest-answer policy picks it, in 0.5 / 0.6 / 0.4 of 2.9 / 2.0 / 2.2 breakouts a game (follower /
+optimiser / careful; 17 / 30 / 18 percent), seeds 1-200 (`node tools/core-table.ts --seeds 1-200 --jobs 3`
+at 462453ed's rules). First deadlines moved by at most four points (follower IPO 76 to 80).
+
+The near miss (R127 (1)) runs ONE DAY LATE: on the deadline a round short by under a tenth, the Act
+met, does not decide; the park is `late`, the deadline moves a day and the bridge's two early columns
+open for that day; at its end the round is met for $3M, or, short by more than a tenth then, goes to the
+bridge as any miss. The report of the deadline day says `verdict: 'running', late: true`; the record of
+the round `late: true`. Measured with `FB_NEAR_MISS='{"share":0.1}'` before it went in:
+
+| seeds | first deadlines, follower Seed / A / B / licence / headline / IPO | 60 or more |
+|---|---|---|
+| 1-200 | 99 / 95 / 64 / 70 / 63 / 76 | yes |
+| 201-400 | 99 / 93 / 64 / 74 / 63 / 77 | yes |
+
+So it is in (`NEAR_MISS.share` 0.1). The cliff is counted from now on as rounds bridged a game at
+demands x0.9 / x1 / x1.1 (`--goals`):
+
+| seeds | follower | optimiser | careful |
+|---|---|---|---|
+| 1-200, near miss off | 0.41 / 1.28 / 2.55 | 0.05 / 0.14 / 0.69 | 0.42 / 1.42 / 2.75 |
+| 1-200, near miss 0.1 | 0.20 / 0.65 / 1.46 (+0.81) | 0.04 / 0.06 / 0.19 (+0.13) | 0.16 / 0.53 / 1.30 (+0.77) |
+| 201-400, near miss 0.1 | 0.14 / 0.45 / 1.39 (+0.94) | 0.01 / 0.10 / 0.18 (+0.08) | 0.12 / 0.48 / 1.39 (+0.91) |
+
+Ten percent more demand costs under one more bridged round for every player on both sets: 04's cliff
+target is met as counted from now on (by 0.06 to 0.09 on the held-out seeds for the two that are close).
+
+### The Ice Age project and the cut (04 8)
+
+`src/core/frontback/iceAge.ts`, the one table `ICE_AGE` in frontBack.ts. In the IPO round, once the
+park has six pens, `park.project` opens; it asks for seven parts, each a 3 by 3 plot staked with
+`{ type: 'stake', corner }` ($0.5M). The animals wait N parts, N = 3 plus one for each of 04's four:
+`securityOf` gives 'stations' (every path cell within 20 steps over path and lane of a station's door),
+'armouries' (two certified), 'moats' (every hunter behind a moat), 'kept' (every pen kept). The click
+that would place the Nth part stakes it and sets `park.attack` (by 'part'); a part lifted into the hand
+on the round's last day with the cut not yet come (`{ type: 'pickUp' }`) sets it by 'pickUp'; the
+IPO's verdict sets it by 'bell'. While `attack.ending` is null every click is refused ('over') and no
+day runs: the night is ahead, and `cutOf` / `nightOf` take the park as it stood at that click, the
+staked plot included (`CutPark.plots`, `CutPark.attack`). Nothing counts down: `iceAge(park)` (view.ts)
+gives the parts asked and staked, never N.
+
+Measured, `node tools/core-table.ts --seeds 1-200 --jobs 3` at be7aabab (every pen broken in the night,
+`--night all`, which is what today's night does: it opens 9 or 10 pens of 10 to 12):
+
+| | follower | optimiser | careful |
+|---|---|---|---|
+| cut by the Nth part / a last-day pick-up / the bell | 69 / 17 / 15% | 81 / 1 / 19% | 25 / 56 / 20% |
+| the cut's day in the IPO round: 1 / 2 / 3 / later (a bridge) | 58 / 11 / 32 / 0% | 77 / 4 / 17 / 3% | 22 / 4 / 69 / 7% |
+| N: 3 / 4 / 5 / 6 / 7 (games) | 9 / 97 / 94 / 0 / 0 | 22 / 126 / 52 / 0 / 0 | 6 / 29 / 87 / 56 / 22 |
+| N mean / parts staked at the cut, mean | 4.42 / 3.60 | 4.15 / 3.79 | 5.29 / 2.65 |
+| pens standing at the cut, mean (range) | 11.7 (8-17) | 11.0 (1-15) | 12.3 (8-17) |
+
+The two parks of under 8 pens are seeds 86 and 166, whose gates miss every round (the 1% of maps of round
+one). The careful player's security makes the animals wait longest (N 5.3) and is the one cut most at a
+last-day pick-up: its project is still unfinished on the last day, as the owner's "the dinosaurs will
+wait" asks. The optimiser meets the IPO's demand on the round's first day and stakes at once, so its cut
+is mostly on day 1. A cut at the bell is a player with nothing left to place on the last day.
+
+### The morning after (04 8.5)
+
+`morningAfter(park, report)` (morning.ts), `report = { ending, broken, fallen }` (`nightReportOf` in
+night.ts reads it from today's night: the level's loose and headline animals' pens, and the ending card's
+dead and culled, each at the station they waited in). The night takes no day: the morning is the same
+day's build, so the bell is as far ahead as it was. Broken pens have no stars and draw nobody, and mend
+at the end of a day they are seen and kept. The fallen are named at their building (`CutBuilding.fallen`).
+Contain and escape give the same morning.
+
+How the rounds' numbers end (seeds 1-200, follower / optimiser / careful, IPO first deadlines): before
+the project (462453ed's rules, near miss on) 76 / 97 / 47; with the project and a night that breaks
+nothing (942a37b6, `--night none`) 74 / 96 / 44; with every pen broken (942a37b6, `--night all`) 68 / 93
+/ 39; and with the advisor's named sale too (be7aabab) 75 / 93 / 39. Rounds before the IPO do not change.
+A cut on the IPO's last day leaves every pen broken at the bell: that round is then most often a near
+miss or a bridge, met once the pens mend. Pens still broken at the end: 1.9 / 2.3 / 2.8 (bell cuts, which have no day after, and pens
+nobody keeps). Three-star pens at the end fall to 47 / 66 / 55 (they count the broken), still 19 points
+apart.
+
+### A sale the advisor names (step 5)
+
+`ADVISOR.namesSale`: when nothing on offer fits anywhere, the advisor's 'no-room' names the pen to sell
+(`need.sell`, `advice.click` the sale, `advice.then` the pen it frees ground for): of every pen not
+broken, the one whose freed ground takes the first animal of its ranking for the most guests gained with
+the cash the sale leaves; never at a loss. Seeds 1-200 (`FB_PATCH='{"ADVISOR":{"namesSale":true}}'`),
+off against on:
+
+| | off | on |
+|---|---|---|
+| follower stuck phases | 5% | 2% (IPO 58 to 24 of about 700, headline 22 to 6) |
+| follower first deadlines B / licence / headline / IPO | 64 / 70 / 63 / 68 | 65 / 71 / 74 / 75 |
+| follower sales a game | 2.5 | 2.6 |
+
+Stuck fell and no band was left (the follower stays in 60-80), so it is on. The optimiser and the careful
+player do not follow the advisor and do not change.
+
+### The night at the Ice Age's cut (step 4)
+
+`node tools/core-nights.ts --seeds 1-60 --cuts 6 --jobs 3`: each player's park at the cut
+(`playGame(seed, player).park`; the follower's as at 942a37b6, before the named sale), its night played
+by the skilled and the first-timer night players, then the game on from the morning to the bell. The
+licence and the headline are played by then: the control room, the stations, the armoury (where there
+is a tyrannosaur) and the shelter are the player's own, and `cutOf` gives each with its cells and door
+(test in iceAge.test.ts).
+
+| player | night | ended | lead and an errand | pinned a minute | Act met | IPO first deadline / met, after the night |
+|---|---|---|---|---|---|---|
+| follower | skilled | 60/60 | 60/60 | 1 | 59 | 42 / 46 |
+| follower | first-timer | 55/60 | 60/60 | 0 | 59 | 42 / 46 |
+| optimiser | skilled | 60/60 | 60/60 | 0 | 60 | 57 / 58 |
+| optimiser | first-timer | 56/60 | 60/60 | 0 | 60 | 57 / 58 |
+| careful | skilled | 59/60 | 60/60 | 0 | 60 | 17 / 24 |
+| careful | first-timer | 59/60 | 60/60 | 0 | 60 | 17 / 24 |
+
+349 of 360 nights end; 04's "ends on every seed" is not met. The eleven that do not end walk for the
+hour without pinning (longest stand under 20 s): ten first-timer nights and careful seed 59's skilled
+night (the walker roams, never lights a relay, dies five times). They are gameplay's (asks/gameplay.md,
+with the seeds). Follower 58's skilled night ends but stands pressing for 222 s.
+
+### Final tables (round three's rules, be7aabab and after)
+
+`node tools/core-table.ts --seeds 1-200 --jobs 3` and, once, `--seeds 201-400` (night 'all'):
+
+| target | follower | optimiser | careful | met |
+|---|---|---|---|---|
+| 1-200 first deadline Seed / A / B / licence / headline / IPO | 99 / 95 / 65 / 71 / 74 / 75 | 99 / 98 / 100 / 97 / 97 / 93 | 99 / 98 / 83 / 74 / 55 / 39 | follower yes; optimiser over from B to the headline |
+| 201-400 the same | 99 / 93 / 64 / 75 / 78 / 77 | 100 / 99 / 100 / 94 / 93 / 90 | 100 / 99 / 83 / 70 / 52 / 37 | follower yes; optimiser in band from the licence |
+| stuck, 1-200 / 201-400 | 2% / 2% | 4% / 3% | 2% / 1% | yes |
+| three-star pens at the end, 1-200 / 201-400 | 47 / 44 | 66 / 65 | 55 / 55 | yes (19 and 21 points; they count pens broken in the night) |
+| cliff, rounds bridged at x0.9 / x1 / x1.1, 1-200 | 0.20 / 0.64 / 1.31 | 0.05 / 0.07 / 0.22 | 0.38 / 0.89 / 1.58 | yes (+0.67, +0.15, +0.69) |
+
+### Rules added in round three
+
+Numbered on from R124's fourteen; (15) and (16) are R127's.
+
+15. A round short of its demand by under a tenth on its deadline, with the Act met, runs one day late
+    with the bridge's two early columns, then is met for $3M, or goes to the bridge if it falls further.
+16. Lethal: the lab breeds a replacement at 7.5% of the animal's price.
+17. The Ice Age's parts are seven 3 by 3 plots at $0.5M, staked on any free open or forest ground of the
+    open site (04 says the last parcel: held to it, the scripted players had filled those columns with
+    pens and no part fitted on four seeds of five; `ICE_AGE.lastParcelOnly` puts it back).
+18. A staked plot is solid: nothing stands on it and no way crosses it.
+19. N is judged as the park stands at each click; 'a station within a short walk of every path' is every
+    path cell within 20 steps over path and lane of a station's door; 'every hunter behind a moat' holds
+    in a park with no hunter.
+20. The IPO round is decided at its deadline (the bell), not on the day its demand is first met, so the
+    bell is always ahead of the project.
+21. The first part picked up on the IPO's last day is the cut whenever the cut has not come, not only when
+    nothing is staked (04 is silent on a half-staked project); to pick up is to lift any part, a new one,
+    a stake or a standing part to move.
+22. The night takes no day; the morning is the same day's build. A cut at the bell has a morning that
+    only records the night.
+23. Contain and escape give the same morning.
+24. A broken pen has no stars and draws nobody, and mends at the end of a day it is seen and kept; sold, it
+    leaves the list; the scripted players never sell a pen for being broken.
+25. The lost are named at the building they waited in, or at the room the player sat in.
+26. The advisor names the project's next part when nothing presses: the need has no click, or it is only a
+    view to mend with the round's demand met.
+27. The advisor names the pen to sell when nothing on offer fits (step 5).
+28. While the night is ahead no click is taken and no day runs.

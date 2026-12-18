@@ -1,4 +1,4 @@
-import { Cut, PI, blue, define, flat, gold, ink, instance, paper, red, sea, tile } from '../kit.ts'
+import { Cut, PI, blue, mint, define, flat, gold, ink, instance, paper, red, sea, tile } from '../kit.ts'
 import { planPrint } from '../sign-spacing.ts'
 import { round } from '../signs.ts'
 
@@ -29,6 +29,71 @@ function poster(m: Cut) {
   m.quad(paper, [1.38, 4.14, 0.32], [1.8, 4.42, 0.32], [2.81, 3.94, 0.32], [2.71, 3.54, 0.32])
   m.tri(paper, [2.65, 3.55, 0.32], [2.73, 3.95, 0.32], [3.61, 3.96, 0.32])
   m.tri(paper, [3.08, 3.77, 0.32], [3.9, 4.89, 0.32], [3.61, 3.96, 0.32])
+}
+
+// A single prospect at the entrance. Use the same freshly stripped
+// ground right up to the survey cord, even where two plots meet.
+function survey(m: Cut, part: number) {
+  flat(m, '#eab572', 0, 0.065, 0, 71.96, 71.96)
+  m.at([0, 0, 0], [0, PI / 2, PI, -PI / 2, PI, 0, -PI / 2][part - 1]!, () => {
+    const pool = part % 2 === 0
+    if (pool) {
+      // Two lime lines around a proposed basin. The pegs follow the outer lip.
+      m.at([-2, 0, -6], (part - 4) * 0.22, () => {
+        for (const [i, r] of [1, 0.93, 0.77, 0.71].entries())
+          m.disc(i % 2 ? '#da965d' : paper, 0, 0.09 + i * 0.014, 0, 25 * r, 16 * r, 24, 0.14)
+        for (const [x, z] of [
+          [-25, 0],
+          [0, -16],
+          [25, 0],
+          [0, 16],
+        ] as const) {
+          m.box(ink, x, 1, z, 0.67, 2, 0.67)
+          m.box(gold, x, 2, z, 0.76, 0.46, 0.76)
+        }
+      })
+    } else {
+      // Set out the corners of a hall, with an opening in the near wall.
+      const width = 26 + part * 3,
+        depth = part === 7 ? 24 : 34
+      const end = width / 2
+      flat(m, '#da965d', 0, 0.09, -7, width, depth)
+      for (const side of [-1, 1]) {
+        flat(m, paper, side * end, 0.12, -7, 1, depth)
+        flat(m, paper, (side * (end + 5)) / 2, 0.12, -7 + depth / 2, end - 5, 1)
+        for (const z of [-7 - depth / 2, -7 + depth / 2]) {
+          m.box(ink, side * end, 1, z, 0.64, 2, 0.64)
+          m.box(gold, side * end, 2, z, 0.76, 0.46, 0.76)
+        }
+      }
+      flat(m, paper, 0, 0.12, -7 - depth / 2, width, 1)
+      flat(m, paper, -end + 9, 0.12, -7, 1, depth)
+    }
+    // Snow-blue material samples. A strapped bundle and a pile of
+    // unshaped stone in different stages of delivery.
+    for (let i = 0; i < 1 + (part % 3); i++) {
+      const x = -21 + 7 * i,
+        z = 23 - 2 * (i % 2)
+      m.disc('#b97445', x, 0.15, z, 5, 5, 7, 0.13)
+      const h = 4 + ((part + i) % 4)
+      m.lathe(
+        (_, j) => (j ? paper : '#79c0c4'),
+        [
+          [0.16, 4.2, 4, x, z],
+          [h * 0.69, 3, 3.4, x - 0.6, z],
+          [h, 1.6, 1.6, x - 0.5, z - 1],
+        ],
+        6,
+      )
+    }
+    for (let i = 0; i < (part > 3 ? 2 : 1); i++) {
+      const x = 14 + i * 2,
+        z = 19 + i * 8
+      flat(m, '#b97445', x, 0.16, z, 19, 7.5)
+      for (const dz of [-2, 0, 2]) m.box(dz ? blue : mint, x, 1.85, z + dz, 18, 3.45, 1.92)
+      for (const dx of [-5, 5]) m.box(ink, x + dx, 1.9, z, 0.72, 3.62, 6.06)
+    }
+  })
 }
 
 export default define('prop.plot', (press, variant) => {
@@ -75,7 +140,11 @@ export default define('prop.plot', (press, variant) => {
         }
       }
     })
+  const part =
+    !press.night && variant % 10 === 3 && variant >= 13 && variant <= 73 ? Math.floor(variant / 10) : 0
+  if (part) survey(m, part)
   const root = m.finish(false)
+  if (part > 1) return instance(root)
   const board = new Cut(press)
   board.surface = press.night ? tile.leaflet : tile.lit
   for (const x of [-3.7, 3.7]) board.box(ink, x, 2.5, 0, 0.43, 5, 0.23)

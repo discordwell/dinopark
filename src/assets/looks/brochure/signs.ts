@@ -1,12 +1,13 @@
+import { cloth } from './ui/pennants.ts'
 import { planPrint } from './sign-spacing.ts'
 import { stamp } from './effects.ts'
 import { residentOrder, type Resident } from './exhibits.ts'
-import { Cut, PI, arc, blue, gold, ink, instance, paper, red, sea, tile, type Press } from './ink.ts'
+import { Cut, PI, arc, gold, ink, instance, paper, sea, tile, type V, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
 import { profile } from './plaque.ts'
 
 export type Stars = 0 | 1 | 2 | 3
-// Eight base-42 sorts plus five bits for the portrait and sockets fit in
+// Eight base-42 sorts plus six bits for portrait, sockets and flag fit in
 // a JS integer. No mutable lookup table between the plan and the walk.
 const sorts = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.?…"
 export function signName(text: string) {
@@ -21,29 +22,43 @@ export function signName(text: string) {
       .replace(/[^ A-Z0-9'.?-]/gu, '?') || 'PIP'
   return name.length > 8 ? name.slice(0, 7) + '…' : name
 }
-/**
- * The board's variant. `pennant` false draws the board with its stars and no need pennant: a pen whose
- * round asks nothing more of it (the builder lane, round thirteen: in Seed a seen pen lacks nothing, and
- * the bowl it hung was read as "unfed"). The pennant, when drawn, is the one the stars name.
- */
+/** Omit the pennant when this round asks nothing more of the pen. */
 export function gateSign(animal: Resident, name: string, stars: Stars, pennant = true) {
+  return wreathName(name) * 64 + (pennant ? 0 : 32) + residentOrder.indexOf(animal) * 4 + stars
+}
+
+export function wreathName(name: string) {
   let type = 0
   for (const c of signName(name)) type = type * sorts.length + sorts.indexOf(c)
-  return type * 64 + (pennant ? 0 : 32) + residentOrder.indexOf(animal) * 4 + stars
+  return type
 }
-export function readGate(variant: number) {
-  const v = Math.abs(variant)
-  let type = Math.floor(v / 64),
-    name = ''
+// The unused ninth sort marks a broken board. Its low pair of bits
+// stores the need independently, since all three sockets are empty.
+const broken = sorts.length ** 8 * 64
+export function brokenSign(animal: Resident, name: string, lack: 'path' | 'bowl' | 'eye' | null) {
+  return broken + gateSign(animal, name, lack === 'path' ? 0 : lack === 'bowl' ? 1 : lack === 'eye' ? 2 : 3)
+}
+
+export function readName(type: number) {
+  let name = ''
   while (type && name.length < 8) {
     name = sorts[type % sorts.length] + name
     type = Math.floor(type / sorts.length)
   }
+  return name.trim() || 'PIP'
+}
+
+export function readGate(variant: number) {
+  const v = Math.abs(variant) % broken
+  const name = readName(Math.floor(v / 64))
+  const stars = (v % 4) as Stars
+  const fallen = variant >= broken
   return {
-    name: name.trim() || 'PIP',
+    name,
     animal: residentOrder[Math.floor((v % 32) / 4)]!,
-    stars: (v % 4) as Stars,
-    pennant: v % 64 < 32,
+    stars: fallen ? (0 as const) : stars,
+    pennant: fallen ? stars !== 3 : v % 64 < 32,
+    ...(fallen ? { need: stars } : {}),
   }
 }
 
@@ -64,7 +79,7 @@ export function starRow(m: Cut, stars: Stars, x: number, y: number, z: number, s
 }
 
 function pennant(m: Cut, stars: number) {
-  const field = [gold, blue, red][stars]!
+  const { field, cuts } = cloth[stars]!
   m.panel(ink, 4.02, 3.01, 0, 3.14, 0.32)
   m.panel(gold, 4.08, 3.06, 0.02, 2.88, 0.12)
   for (const [i, col] of [ink, field].entries()) {
@@ -75,40 +90,14 @@ function pennant(m: Cut, stars: number) {
     m.panel(col, x, (y + 2.95) / 2, z, 2 * w, 2.95 - y)
     for (const s of [-1, 1]) m.tri(col, [x, y, z], [x + s * w, y, z], [x + s * w, y - 0.64, z])
   }
-  m.at([4.1, 1.8, 0.09], 0, () => {
-    if (!stars) {
-      for (const s of [-1, 1]) {
-        m.quad(ink, [0, -0.33, 0], [0, 0.02, 0], [s * 1.03, 0.62, 0], [s * 0.93, 0.17, 0])
-        m.tri(ink, [s * 0.4, -0.06, 0], [s * 0.67, 0.07, 0], [s * 0.88, -0.52, 0])
-      }
-      m.panel(ink, 0, -0.46, 0, 0.25, 0.62)
-    } else if (stars === 1) {
-      m.quad(ink, [-0.66, -0.57, 0], [0.66, -0.57, 0], [1.04, 0.35, 0], [-1.04, 0.35, 0])
-      round(m, ink, 0, 0.37, 0.01, 1.08, 0.44)
-      round(m, paper, 0, 0.37, 0.03, 0.82, 0.25)
-      round(m, blue, 0, 0.4, 0.05, 0.62, 0.12)
-      m.panel(ink, 0, -0.62, 0.01, 1.43, 0.21)
-    } else {
-      for (const s of [-1, 1]) {
-        m.quad(paper, [-1.1, 0, 0], [-0.43, 0.64 * s, 0], [0.43, 0.64 * s, 0], [1.1, 0, 0])
-      }
-      round(m, ink, 0, 0, 0.02, 0.44)
-      m.at(
-        [0, 0, 0.04],
-        0,
-        () => {
-          m.panel(red, 0, 0, 0, 0.52, 2.3)
-          m.panel(ink, 0, 0, 0.02, 0.31, 2.25)
-        },
-        1,
-        -0.77,
-      )
-    }
-  })
+  for (const [i, [col, points]] of cuts.entries()) {
+    const v = points.map(([x, y]): V => [4.1 + x * 0.1, 2.89 - y * 0.1, 0.09 + 0.012 * i])
+    for (let j = 2; j < v.length; j++) m.tri(col, v[0]!, v[j]!, v[j - 1]!)
+  }
 }
 
 export function namedBoard(press: Press, variant: number) {
-  const { name, animal, stars, pennant: flag } = readGate(variant)
+  const { name, animal, stars, pennant: flag, need } = readGate(variant)
   const m = new Cut(press)
   const shift = !m.night && stars < 3 && flag ? -1.2 : 0
   m.surface = m.night ? tile.leaflet : tile.lit
@@ -143,7 +132,7 @@ export function namedBoard(press: Press, variant: number) {
       }
     }
     profile(m, animal, -2.39, 1.68, 0.26, 0.092, 0.106)
-    if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, stars))
+    if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, need ?? stars))
   }
   m.at([shift, 0, 0], 0, print)
   if (m.night) m.at([0, 0, 0], PI, print)
@@ -153,7 +142,7 @@ export function namedBoard(press: Press, variant: number) {
   // restores the resting cut, even on a released or skipped award.
   const clips = { idle: 1, earn: 0.58 }
   if (m.night || !stars) {
-    if (!m.night) planPrint(board, flag ? 5.55 : 4.2, supports)
+    if (!m.night) planPrint(board, flag ? 5.55 : 4.2, supports, false, need !== undefined)
     return instance(board, clips)
   }
   const pop = new Cut(press)

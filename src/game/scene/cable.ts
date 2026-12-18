@@ -2,12 +2,22 @@
  * R79: each relay's lead, a black run on the ground from its box to the first lamp it powers, with
  * pale collars along it (docs/art/looks/brochure.md, "Look and level, circuit"), so the box under
  * your hand is seen to be what lights the walk. One merged mesh for the cable and one for the
- * collars, lit by the night's model.
+ * collars, lit by the night's model. Round eleven (actors, from stranger C's "rifle beside three dead raptors
+ * that E cannot take", breach-c n1-091): a straight black rod on the ground read as a long gun, so the lead
+ * lies slack, snaking either side of its line (CABLE.slack), still from the box to the lamp.
  */
 import * as T from 'three'
 import type { Vec3 } from '../../contract/view.ts'
 import { CABLE } from '../../core/data/look.ts'
 import { merge } from './kerb.ts'
+
+/** The point `d` metres along the stretch a to b, moved across it by the slack (none at either end, so runs join). */
+function slackAt(a: Vec3, b: Vec3, d: number, length: number): { x: number; z: number } {
+  const t = d / length
+  const across = CABLE.slack.amplitude * Math.sin((2 * Math.PI * d) / CABLE.slack.wavelength) * Math.sin(Math.PI * t)
+  const [ux, uz] = [(b.x - a.x) / length, (b.z - a.z) / length]
+  return { x: a.x + (b.x - a.x) * t - uz * across, z: a.z + (b.z - a.z) * t + ux * across }
+}
 
 export function createCables(runs: readonly (readonly Vec3[])[]): T.Group | null {
   if (runs.length === 0) return null
@@ -26,12 +36,18 @@ export function createCables(runs: readonly (readonly Vec3[])[]): T.Group | null
       const b = run[i]!
       const length = Math.hypot(b.x - a.x, b.z - a.z)
       if (length < 1e-3) continue
+      const pieces = Math.max(1, Math.ceil(length / CABLE.slack.piece))
+      for (let k = 0; k < pieces; k++) {
+        const p = slackAt(a, b, (k * length) / pieces, length)
+        const q = slackAt(a, b, ((k + 1) * length) / pieces, length)
+        const piece = Math.hypot(q.x - p.x, q.z - p.z)
+        lay(lead, (p.x + q.x) / 2, (p.z + q.z) / 2, Math.atan2(q.x - p.x, q.z - p.z), CABLE.width, CABLE.height, piece + CABLE.width)
+      }
+      // A collar at each bend and every few metres along, square to the run.
       const turn = Math.atan2(b.x - a.x, b.z - a.z)
-      lay(lead, (a.x + b.x) / 2, (a.z + b.z) / 2, turn, CABLE.width, CABLE.height, length + CABLE.width)
-      // A collar at each bend and every few metres along.
       for (let d = 0; d < length; d += CABLE.collar.every) {
-        const t = d / length
-        lay(collars, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, turn, CABLE.collar.width, CABLE.height * 1.2, CABLE.collar.length)
+        const at = slackAt(a, b, d, length)
+        lay(collars, at.x, at.z, turn, CABLE.collar.width, CABLE.height * 1.2, CABLE.collar.length)
       }
     }
   }
@@ -60,8 +76,8 @@ export function collarPoints(runs: readonly (readonly Vec3[])[]): { x: number; y
       const b = run[i]!
       const length = Math.hypot(b.x - a.x, b.z - a.z)
       for (let d = 0; d < length; d += CABLE.collar.every) {
-        const t = d / length
-        out.push({ x: a.x + (b.x - a.x) * t, y: CABLE.height * 1.2, z: a.z + (b.z - a.z) * t })
+        const at = slackAt(a, b, d, length)
+        out.push({ x: at.x, y: CABLE.height * 1.2, z: at.z })
       }
     }
   }

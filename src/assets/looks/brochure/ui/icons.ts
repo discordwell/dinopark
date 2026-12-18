@@ -47,6 +47,25 @@ export const icons = {
     path(red, 'M12 15H20L22 20H10Z'),
     dot(red, 16, 12, 1.3),
   ),
+  yard: icon(
+    cut(gold, 'M17 8 24 3 30 8V22L24 27 17 22Z'),
+    cut(cream, 'M16 9 24 2 31 9Z'),
+    path(cream, 'M18 14H29V17H18Z'),
+    cut(teal, 'M3 13H20V27H3Z'),
+    cut(cream, 'M1 14 11 6 22 14Z'),
+    path(navy, 'M6 20H17V27H6Z'),
+    cut(orange, 'M11 19H23L27 23V28H11Z'),
+    path(cream, 'M19 20H22L25 23H19Z'),
+    line(cream, 1.4, 'M13 22H17'),
+    dot(navy, 15, 28, 2.7), dot(navy, 24, 28, 2.7),
+    dot(cream, 15, 28, 1), dot(cream, 24, 28, 1),
+  ),
+  turn: icon(
+    cut(teal, 'M3 16 12 12 21 16V25L12 30 3 25Z'),
+    cut(cream, 'M3 16 12 12 21 16 12 21Z'),
+    line(navy, 1.9, 'M12 21V29'),
+    cut(gold, 'M10 9V3Q25 3 26 15L31 14 25 24 17 16 21 16Q20 9 10 9Z'),
+  ),
   bunker: icon(
     cut(cream, 'M2 17H30V24L16 29 2 24Z'),
     path(navy, 'M3 19H29V23L21 25V21H11V25L3 23ZM13 23H19V28H13Z'),
@@ -176,7 +195,7 @@ export const icons = {
 }
 
 /** Also accept the two fixed buildings and the long-neck ahead of its palette entry. */
-type Subject = BuilderTool | { tool: 'building'; building: BuildingKind } | { tool: 'pen'; species: 'diplodocus'; errand?: null }
+type Subject = BuilderTool | { tool: 'turn' } | { tool: 'building'; building: BuildingKind | 'yard' } | { tool: 'pen'; species: 'diplodocus'; errand?: null }
 export function glyph(tool: Subject) {
   switch (tool.tool) {
     case 'building': return icons[tool.building]

@@ -5,7 +5,7 @@ import { tile } from './ink.ts'
 // These cuts have no labels. Leave the surface id intact (moving jaws, paired
 // limbs, folds and the pin locator all read it) and use the free U channel for
 // a second coat. The same cuts can still be packed without another submission.
-export function nightCoat(root: Object3D, coat: number) {
+export function nightCoat(root: Object3D, coat: number, fallen = false) {
   root.traverse((part) => {
     if (!(part instanceof Mesh)) return
     const paint = part.geometry.getAttribute('paint')
@@ -13,6 +13,7 @@ export function nightCoat(root: Object3D, coat: number) {
     for (let i = 0; i < paint.count; i++) {
       const kind = paint.getW(i)
       if (kind === tile.print || kind === tile.ad || kind === tile.number) continue
+      if (fallen) uv.setY(i, -1)
       uv.setX(i, kind === tile.scotchlite ? kind : coat)
     }
   })
@@ -51,7 +52,16 @@ export const coatGLSL = `
       mud=0.;
       key=min(1.,pool*2.1);
     }
-    if(coat==${tile.scotchlite}) key+=.48*smoothstep(0.,.07,pool);
+    // The prone uniform, steel and wet ground take a glancing beam.
+    // Keep the reflection below the direct light ceiling and let it
+    // disappear completely outside the original torch and lamp pools.
+    if(printUV.y<-.5) {
+      float caught=smoothstep(.0001,.004,pool);
+      mud*=.28;
+      key=max(key,(coat==${tile.spoor}?.71:.63)*caught);
+      if(coat==${tile.scotchlite}) key=max(key,.84*caught);
+    }
+    if(coat==${tile.scotchlite}) key+=(printUV.y<-.5?.14:.48)*smoothstep(0.,.07,pool);
     if(coat==${tile.talon}) key*=.85;
     vec3 skin=mix(base,vec3(luma(base)),cloth?.17:.22)*vec3(.89,.92,.84);
     if(flush) skin=signal*(.82+.45*luma(base));
