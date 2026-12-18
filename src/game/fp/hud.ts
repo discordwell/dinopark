@@ -156,7 +156,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const door = sockets.frame(hud.jobs, frameSeconds)
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
-      const doorPx = px * (door?.big ? SOCKETS.bigScale : 1)
+      const doorPx = door ? doorPixels(door, px, root.clientHeight) : px
       set(el.door, door ? door.svg.replace('<svg ', `<svg width="${Math.round(door.width * doorPx)}" height="${Math.round(door.height * doorPx)}" `) : '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
@@ -229,6 +229,15 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
  * at a station is the kit's face by a station's light, grey and whole, until he joins; the row ends in your own face
  * (you.ts), ringed red when no man is left to step in, so the last life reads as one.
  */
+/**
+ * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
+ * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`), so the
+ * right edge's lower half, where the lead's arrow runs for a place behind you, is never under it.
+ */
+export function doorPixels(door: { readonly height: number; readonly big?: boolean }, px: number, frameHeight: number): number {
+  return door.big ? Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height) : px
+}
+
 export function facesRow(rows: HudView['detail'], changed: ReadonlySet<number>): string {
   const { faces } = detailStatus(rows)
   const men = rows.map((d, i) => `<i class="${d.state}${changed.has(d.member) ? ' changed' : ''}">${d.state === 'waiting' ? (detail[d.member]?.station ?? '') : (faces[i] ?? '')}</i>`)

@@ -402,9 +402,11 @@ export const SOCKETS = {
    * Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they see
    * the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for"): a job the
    * door does not need is a hollow grey slot (`spare`) after its K sockets, and for BREACH_HUD.boardSeconds after a job
-   * fills a socket the door is drawn `bigScale` times its size.
+   * fills a socket the door is drawn `bigScale` times its size, never taller than `bigHeight` of the frame: its bottom
+   * stays above the frame's middle, below which the lead's arrow runs down the right side for a place behind you (step
+   * 3's frame of sprawling's last socket: the door at 2.5 covered the right edge, and the lead home with it).
    */
-  spare: '#5c6663', bigScale: 2.5,
+  spare: '#5c6663', bigScale: 2.5, bigHeight: 0.46,
 } as const
 
 /**

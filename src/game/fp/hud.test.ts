@@ -5,8 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD } from '../../core/data/look.ts'
-import { ammoOf, bearingOf, createMarks, facesRow, tellBearing } from './hud.ts'
+import { BREACH_HUD, NIGHT_PRINT } from '../../core/data/look.ts'
+import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, tellBearing } from './hud.ts'
+import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 
@@ -153,3 +154,23 @@ describe('the brass under the sight', () => {
     expect(up).toEqual({ brass: null, flares: 0 })
   })
 })
+
+// Look round seventeen, step 3's frame of sprawling's last socket: the door shown large covered the frame's right edge
+// top to bottom, and with it the lead's arrow home (behind you, on the right edge's lower half).
+describe('the shelter\'s door shown large', () => {
+  it('is larger than the door, and ends above the middle of the frame, where the arrow for a place behind you begins', () => {
+    for (const height of [720, 800, 1080]) {
+      const px = height / NIGHT_PRINT.rows
+      // The reference parks: six jobs, four sockets; the cut park: four jobs, two sockets.
+      for (const [k, m] of [[4, 6], [2, 4]] as const) {
+        const door = doorPicture(k, [], null, 'unsounded', m - k)
+        const big = doorPixels({ ...door, big: true }, px, height)
+        expect(big).toBeGreaterThan(px * 1.2)
+        // The door's top is 16 px down; the compass's behind half is below the middle (y < 0 in device coordinates).
+        expect(16 + door.height * big).toBeLessThan(height / 2)
+        expect(doorPixels(door, px, height)).toBe(px)
+      }
+    }
+  })
+})
+
