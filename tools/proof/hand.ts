@@ -16,6 +16,10 @@
 //   curl 'localhost:47811/?op=until&re=HOLD%20E&ms=20000' waits, keys held as they are, until words on
 //                                                         screen match: a person's reaction to a prompt on
 //                                                         a machine too slow to watch frame by frame
+//   curl 'localhost:47811/?op=hold&k=Shift,w&ms=8000&stop=hiss|call|chitter'
+//                                                         holds keys together, letting go early when a sound
+//                                                         matching `stop` starts: walking on until you hear one
+//                                                         (checked by node tools/proof/hand.check.ts)
 import { createServer } from 'node:http'
 import { appendFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -130,6 +134,31 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
             }),
         ),
       )
+    case 'hold': {
+      // Keys held down together for up to ms, let go early the moment a sound whose cue name matches
+      // `stop` starts: a person walking on until they hear something. Without it a walk is one request
+      // that runs on through a pack's hiss (two deaths on the seventh night that a person would have
+      // turned from). Leaves window.__heard alone, so op=heard still lists everything.
+      const keys = (q.get('k') ?? '').split(',').filter(Boolean)
+      const stop = q.get('stop') ? new RegExp(q.get('stop') ?? '', 'i') : null
+      const limit = n('ms') || 3000
+      const heardSoFar = (): Promise<string[]> =>
+        page.evaluate(() => (window as unknown as { __heard: { key: string }[] }).__heard.map(({ key }) => key))
+      const before = (await heardSoFar()).length
+      const start = Date.now()
+      let stoppedBy: string | undefined
+      for (const key of keys) await k.down(key)
+      try {
+        while (Date.now() - start < limit && !stoppedBy) {
+          await page.waitForTimeout(100)
+          if (stop) stoppedBy = (await heardSoFar()).slice(before).find((key) => stop.test(key))
+        }
+      } finally {
+        for (const key of [...keys].reverse()) await k.up(key)
+      }
+      const held = ((Date.now() - start) / 1000).toFixed(1)
+      return stoppedBy ? `stopped after ${held}s: ${stoppedBy}` : `held ${held}s`
+    }
     case 'until': {
       const re = new RegExp(q.get('re') ?? '', 'i')
       const end = Date.now() + (n('ms') || 30_000)
