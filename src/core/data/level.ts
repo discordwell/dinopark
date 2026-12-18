@@ -170,8 +170,13 @@ export const RELAY_PAD = {
   cornerMetres: 7.5,
   clearMetres: 2.5,
   leadReachMetres: 40,
-  /** No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open. */
-  pairClearMetres: 10,
+  /**
+   * No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open.
+   * 8.5, was 10 (2026-12-18, a reading for the owner): with a station's cell barred to the lead (a relay
+   * there is held from inside a refuge), the thrill parks' only pad ahead is the door cell's far corner,
+   * 8.7 m from the pair; at 10 m their lead stood 98 degrees off, the fifth stranger's lost 45 s.
+   */
+  pairClearMetres: 8.5,
   /** In front: within this many degrees of the way out of the door. */
   leadFrontDegrees: 30,
 } as const

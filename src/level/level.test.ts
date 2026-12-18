@@ -170,8 +170,9 @@ describe('the level is playable', () => {
     // survivor at a station, so the tour now also calls at the stations it used to pass by: 31. R95(a)
     // starts it at the lead relay and the station it wakes, the west one, the first at least the first
     // rifle's walk from the door (R74), and the tour comes back east from there: 53. R99: its legs
-    // follow the walk and it calls at the exhibits' relays only: 47.
-    expect(level.estimate.tourCells).toBe(47)
+    // follow the walk and it calls at the exhibits' relays only: 47. Round seven: the lead relay is never
+    // in a station's cell (it was held from inside the refuge): 51.
+    expect(level.estimate.tourCells).toBe(51)
     expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
@@ -223,12 +224,13 @@ describe("section 9's level", () => {
   // Section 9: six relays (R20: every moment), the west station after relay (12,11), 11 packs ($720M: four crowd
   // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
   // R95(a): the lead relay first, ahead of the map's spot (the fifth stranger: within 30 degrees of the
-  // way out), at the corner of the dark station south of the door, and the west station it wakes next.
+  // way out), at the door cell's far corner, 8.7 m from the pair (never in the dark station's cell south
+  // of it, where it was held from inside the refuge; RELAY_PAD.pairClearMetres), and the west station it wakes next.
   // R99: the tour then calls at the three exhibits' relays only, once each.
   test('relays in tour order, the west station after its power, packs by r78 and r79 (R20: all six moments hold relays)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 10), cell(13, 11), cell(15, 12), cell(21, 12)])
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(13, 11), cell(15, 12), cell(21, 12)])
     expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'exhibit', 'exhibit'])
     expect(l.relays.filter((r) => r.kind !== 'lead')).toHaveLength(6)
     // R30: the relays within 4 cells of the door, (13,11), (15,12) and (12,11), keep no pack of their

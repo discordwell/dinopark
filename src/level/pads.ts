@@ -63,8 +63,8 @@ export function relayBox(set: ColliderSet, grid: readonly CellKind[], cell: Site
 }
 
 /**
- * R95(a): the lead relay's cell and box. Among the clear corners of walk cells, of open cells and
- * stations' cells beside a walk (the fifth stranger's thrill park: a station stood dead ahead) and of the door's own cell, not in a cell `taken` (a viewing point, a relay) nor within
+ * R95(a): the lead relay's cell and box. Among the clear corners of walk cells, of open cells beside a
+ * walk and of the door's own cell, not in a cell `taken` (a viewing point, a relay) nor within
  * `RELAY_PAD.pairClearMetres` of where the opening's pair feeds (`bite`), those within
  * `RELAY_PAD.leadReachMetres` of the map's spot that it sees: the first of those in front of the player
  * as the map is picked up (within `leadFrontDegrees` of `outward`, the line from the door through the
@@ -91,7 +91,8 @@ export function leadPlace(
     const cell = i as SiteCell
     if (taken.has(cell) || !reachable(cell)) return
     const walk = kind === 'path' && cell !== door
-    if (!walk && cell !== door && !((kind === 'open' || kind === 'station') && besideWalk(cell))) return
+    // Never a station's cell: a station is its whole cell (rule 99), so a relay there was held from inside a refuge, unseen.
+    if (!walk && cell !== door && !(kind === 'open' && besideWalk(cell))) return
     for (const p of padsOf(cell, m)) {
       const d = distance(map, p.at)
       if (d > RELAY_PAD.leadReachMetres * 3 || distance(bite, p.at) < RELAY_PAD.pairClearMetres || !padClear(set, p.at)) continue
