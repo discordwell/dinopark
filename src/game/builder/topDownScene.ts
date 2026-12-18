@@ -5,6 +5,7 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
+import { labelsShown } from './groundLabels.ts'
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
 import { arrivals, guestOutfits, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -40,7 +41,7 @@ export interface GroundLabel {
   readonly x: number
   readonly z: number
   readonly text: string
-  /** Extra class names: `stop`, `pen`, `alarm`. */
+  /** Extra class names: `stop`, `pen`, `alarm`, `day`. */
   readonly kind: string
   /** A colour for the label's edge, such as the species'. */
   readonly colour?: string
@@ -490,10 +491,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       drawGlows(commandCenters, seconds)
       drawWatched(pens)
       drawMarks(marks)
-      // A pen's name and the walk's stop numbers only close in: from afar they pile on one another in the
-      // middle (round four, 960x540), and the number printed on each pen's ground says which pen it is.
-      const afar = halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin
-      drawLabels(afar ? labels.filter((l) => !l.kind.split(' ').some((k) => k === 'pen' || k === 'stop')) : labels)
+      drawLabels(labelsShown(labels, halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin))
     },
     hover() {
       const h = pointer.hover()
