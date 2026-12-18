@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, HIT_READ, NOTICE, RISE, STEP_IN, WITNESS } from '../../core/data/look.ts'
 import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -334,7 +334,8 @@ describe('the night animals', () => {
     }
     const early = stage(0.1)
     expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
-    for (const held of [0.45, 1, 1.25]) {
+    // Round seven (STEP_IN): he runs in first, so the leaper meets him after his run.
+    for (const held of [STEP_IN.runSeconds + 0.45, 1, 1.25]) {
       const contact = stage(held)
       expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
     }
@@ -342,6 +343,46 @@ describe('the night animals', () => {
     const after = stage(WITNESS.holdUntilSeconds)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
+  })
+
+  // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already
+  // standing at his place, falling: he comes from beside you into the frame, and is never where your eye is.
+  it('runs the member spent for you in from beside you to his place, then takes the leaper and goes down there', () => {
+    const actors = createActors()
+    const member = place(actors, animal('member:2', 'person.detail', 0, -3.5, 0, 'death'))
+    const leaper = place(actors, animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'))
+    // You at the origin looking along -Z (yaw 0); his place 3.5 m ahead, a little to the right, facing you.
+    const stage = (seconds: number, yaw = 0) => {
+      actors.begin({ ...view([]), camera: { ...view([]).camera, yaw }, intercept: { member: 'member:2', by: 'actor:7', seconds } }, seconds)
+      leaper.setPose('leap', 0.3)
+      actors.placed(animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'), leaper)
+      member.root.position.set(0.6, 0, -3.5)
+      member.root.rotation.set(0, 0, 0)
+      member.setPose('death', seconds)
+      actors.placed({ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: seconds }, member)
+      return { at: member.root.position.clone(), yaw: member.root.rotation.y }
+    }
+    const start = stage(0)
+    // Beside you, on his place's side, a little behind where you stood: not at the eye, not at his place.
+    expect(start.at.x).toBeCloseTo(STEP_IN.sideMetres)
+    expect(start.at.z).toBeCloseTo(STEP_IN.backMetres)
+    let last = start.at.z
+    for (let s = 1 / 24; s < STEP_IN.runSeconds; s += 1 / 24) {
+      // Turning the view does not carry him with it: he set off from where you were when his scene began.
+      const { at, yaw } = stage(s, s)
+      expect(at.z).toBeLessThan(last)
+      last = at.z
+      expect(Math.hypot(at.x, at.z)).toBeGreaterThan(0.5)
+      // He faces where he runs, ahead of you.
+      expect(Math.cos(yaw - Math.PI)).toBeGreaterThan(0.9)
+    }
+    // At his place from then on, facing you as he takes it, and down by the end of the hold.
+    for (const s of [STEP_IN.runSeconds, 1, WITNESS.holdUntilSeconds]) {
+      const { at, yaw } = stage(s)
+      expect(Math.hypot(at.x - 0.6, at.z + 3.5)).toBeLessThan(1e-9)
+      expect(yaw).toBeCloseTo(0)
+    }
+    expect(fallen([{ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: 2 }], { member: 'member:2', by: 'actor:7', seconds: WITNESS.holdUntilSeconds }).length).toBeGreaterThan(1)
   })
 
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.

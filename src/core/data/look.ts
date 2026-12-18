@@ -821,6 +821,15 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  */
 export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
 
+/**
+ * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
+ * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
+ * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
+ * you stood when it began) to the rules' place, as the eye turns to him (WITNESS.inSeconds), and only then takes it and
+ * goes down, his fall played over the rest of the scene.
+ */
+export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
+
 export const WITNESS = {
   inSeconds: 0.35,
   holdUntilSeconds: 2,
