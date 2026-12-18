@@ -58,11 +58,13 @@ export function serviceApproaches(plan: readonly EntityView[]): EntityView[] {
       junctions.add(key(pad.at.x, pad.at.z))
     } else if (e.asset === 'building.lab' || e.asset === 'building.visitor-center') {
       for (const dx of [-12, 12]) for (const dz of [-12, 12]) aprons.add(key(x + dx, z + dz))
-    } else if (e.asset === 'ground.service-road') junctions.add(key(x, z))
+    } else if (e.asset === 'ground.service-road' && (e.variant ?? 0) < 32) junctions.add(key(x, z))
     else if (e.asset === 'ground.path') walks.add(key(x, z))
   }
   const result = plan.map((e) => {
     const road = e.asset === 'ground.service-road'
+    // Keeper lanes join only lanes and explicit gate ports, even beside a walk.
+    if (road && (e.variant ?? 0) >= 32) return e
     if (!road && e.asset !== 'ground.path') return e
     const { x, z } = e.at
     let mask = road ? 0 : (e.variant ?? 0)
