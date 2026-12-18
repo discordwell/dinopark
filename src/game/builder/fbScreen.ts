@@ -12,7 +12,7 @@ import type { Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
-import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -218,10 +218,8 @@ const sectionStamp = (id: SectionId): string =>
   `<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="4" fill="#fff5d5" stroke="#b3261e" stroke-width="3" transform="rotate(-6 20 15)"/><text x="20" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="15" fill="#b3261e" transform="rotate(-6 20 15)">s.${id.slice(1)}</text></svg>`
 
 /** The palette id of the part in hand (the game keeps it in the frame's hand, or in its own ui when the pointer is off the site). */
-/** The project's tile: a survey square, pegged at its corners, with the cord between (art's prop.plot from above). */
-const PLOT_SVG = '<svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="6" width="24" height="24" fill="#e8f4f7" stroke="#123849" stroke-width="2" stroke-dasharray="4 3"/>' +
-  '<g fill="#ffb928" stroke="#123849" stroke-width="1.5"><circle cx="6" cy="6" r="3"/><circle cx="30" cy="6" r="3"/><circle cx="6" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></g>' +
-  '<path d="M12 24c2-8 9-11 13-9" fill="none" stroke="#71372c" stroke-width="3" stroke-linecap="round"/></svg>'
+/** The project's tile and the advisor's picture for it: art/morning2's survey stake, chalk line and earth. */
+const PLOT_SVG = icons.plot
 
 const heldId = (held: FbModel['held']): string | null => {
   const h = held

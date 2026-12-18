@@ -12,7 +12,7 @@ import type { FenceTier, SpeciesId } from '../../contract/park.ts'
 import type { EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
 import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/brochure/front-back.ts'
 import { brokenSign, gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
-import { repairPieces, wreathPieces } from '../../assets/looks/brochure/morning.ts'
+import { brokenRun, memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { sceneBanner, type SceneTag } from '../../assets/looks/brochure/scene.ts'
 import { BUILDING_SIDE, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -96,14 +96,12 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * the pennant for the one thing the core says it lacks, or none when it lacks nothing (round thirteen:
  * a Seed pen hung the bowl with nothing asked of it, and a stranger read the crossed eye as "unfed").
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
- * need that keeps it from mending, or none when it mends at the day's end (04 8.5), larger than a whole one.
+ * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
 export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null)
-  // Round fifteen: a broken board hangs larger, lifted with it, so it reads at the opening zoom.
-  const scale = broken ? FB_VIEW.brokenSignScale : 1
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift * scale, gate.at.z), { facing: gate.facing, clip: 'idle', variant, scale })
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant })
 }
 
 /**
@@ -158,7 +156,7 @@ export function sceneBanners(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
  * deck outside the front; the animal at its middle.
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false): EntityView[] {
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false, mending = false): EntityView[] {
   const side = sideOf(p.species)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
@@ -186,9 +184,10 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     }
     if (name !== front && name !== back) {
       run('', 0, span)
-      // Broken in the night: art/morning's repair across the middle three bays of one gateless side (the east
-      // side of a pen facing north or south, else the south), the plan's camera side, until the pen mends.
-      if (broken && name === ((front === 'north' || front === 'south') ? 'east' : 'south')) out.push(...repairPieces(out.pop()!))
+      // Broken in the night: art/morning2's tear across three bays of one gateless side (the east side of a pen
+      // facing north or south, else the south), the plan's camera side, with its tracks, until the pen mends:
+      // red crossed boards while it waits, the crew's gold hammer once it is seen and kept (it mends today).
+      if (broken && name === ((front === 'north' || front === 'south') ? 'east' : 'south')) out.push(...brokenRun(out.pop()!, mending))
       continue
     }
     const gateBay = along * baysPerCell + Math.floor(baysPerCell / 2)
@@ -359,7 +358,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   for (const p of park.pens) {
     if (p.id === skip) continue
     const r = read.get(p.id)!
-    out.push(...penEntities(p, 'none', r.broken))
+    out.push(...penEntities(p, 'none', r.broken, r.seen && r.kept))
     out.push(gateSignEntity(p, r.stars, r.lack, r.broken))
     out.push(...sceneBanners(p, r.scenes.map((tag) => ({ tag, count: 3 as const }))))
   }
@@ -383,9 +382,10 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     if (b.id === skip) continue
     const drawn = buildingEntities(b)
     out.push(...drawn)
-    // The lost are named at the building they waited in (04 8.5): art/morning's wreath, one a name, by its door.
+    // The lost are named at the building they waited in (04 8.5): art/morning's wreath, one a name, by its door;
     const names = park.fallen.filter((f) => f.building === b.id).map((f) => f.name)
-    if (names.length && drawn.length === 1) out.push(...wreathPieces(drawn[0]!, names))
+    // art/morning2: the wreaths and one flag at half mast over the building.
+    if (names.length && drawn.length === 1) out.push(...memorialPieces(drawn[0]!, names))
   }
   return out
 }

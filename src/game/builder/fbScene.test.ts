@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
 import { readGate } from '../../assets/looks/brochure/signs.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
@@ -151,8 +150,8 @@ describe('the morning after on the plan (round fourteen)', () => {
       const read = readGate(sign.variant!)
       expect('need' in read, `pen ${s.pen}`).toBe(broken.includes(s.pen))
       if (broken.includes(s.pen)) expect(read.stars).toBe(0)
-      // Round fifteen: the broken board hangs larger, so it reads at the opening zoom.
-      expect(sign.scale, `pen ${s.pen}`).toBe(broken.includes(s.pen) ? FB_VIEW.brokenSignScale : 1)
+      // art/morning2: every board at scale 1 (the broken board's red strip and disc read at the opening zoom).
+      expect(sign.scale, `pen ${s.pen}`).toBe(1)
     }
   })
 

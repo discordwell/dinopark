@@ -50,10 +50,8 @@ export const FB_VIEW = {
   bannerApartMetres: 10,
   /**
    * Round fifteen: a pen broken in the night reads from where the view opens (1280 by 800, the opening zoom):
-   * its broken board hangs this much larger (lifted with it, standing on its gate), and its ground is washed
-   * in the look's alert red this strongly, until it mends.
+   * its ground is washed in the look's alert red this strongly, until it mends.
    */
-  brokenSignScale: 1.8,
   brokenWash: '#ed4034',
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,
