@@ -6,7 +6,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { PartyId, SectionId } from '../data/frontBack.ts'
-import { BRIDGE, FB_SPECIES, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, FB_SPECIES, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { DayReport } from '../frontback/day.ts'
@@ -125,7 +125,9 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   welfare: { from: 'The Animal Welfare Board', says: 'Keep every animal fed.' },
   investors: { from: 'The investors', says: 'Give guests an unspoilt view.' },
   ministry: { from: 'The Ministry', says: 'Operate under the Dinosaur Parks Act.' },
-  tourism: { from: 'The Tourist Board', says: 'Give guests a scene.' },
+  // Not "Give guests a scene.": the headline is met by guests alone and the advisor never names a scene
+  // (core, 13:04Z), so the letter says what a scene is worth rather than asking for one.
+  tourism: { from: 'The Tourist Board', says: `A scene draws ${Math.round(SCENE_BONUS * 100)}% more guests.` },
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
 }
 

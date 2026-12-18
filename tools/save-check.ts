@@ -7,7 +7,7 @@
 //   1. Into Series A; a real click on a palette tile leaves no focus for Space to press again;
 //      reload, see Continue, ask New run and keep the run, Continue: the park is the one before.
 //   2. ?headless=1 with that save in storage: no Continue, a new run, and not one storage access.
-//   3. New run (discarding the save), through Series A's verdict to the cut, into the night and past
+//   3. New run (discarding the save), through the cut round's verdict to the cut, into the night and past
 //      its first moves; reload, Continue: the same state, the pointer free, the paused sign, and no
 //      tick until the view is clicked; the look speed slider keeps the pause and is stored.
 //   4. A save from the old rules (a run in the old builder): refused in plain words and discarded,

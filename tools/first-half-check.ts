@@ -19,6 +19,7 @@ import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
 import { H, TURNS, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { STAR_ROUND } from '../src/core/frontback/rules.ts'
 import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
@@ -30,7 +31,9 @@ import { REGULATION } from '../src/core/data/regulation.ts'
 import { driveBuild, root } from './drive.ts'
 import { certifyByClick, placeByClick } from './fb-drive.ts'
 
-const SEED = Number(process.argv[3] ?? 1)
+/** The run plays every round on screen: with no seed given, the first whose follower stands a tyrannosaur and certifies an armoury before the cut (seed 16 stopped doing so with R128). */
+const playsItAll = (seed: number): boolean => playFollower(seed, (f) => f.beat.kind === 'end').steps.some((s) => s.kind === 'act' && s.action.type === 'certify')
+const SEED = process.argv[3] ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
 mkdirSync(out, { recursive: true })
 const log = (line: string): void => console.log(line)
@@ -294,6 +297,13 @@ await driveBuild(3600, async (page, url) => {
         await page.keyboard.press('Escape')
         await step(page, 0)
       }
+      if (p === 'letter' && round === STAR_ROUND.scenes) {
+        // The headline: the tyrannosaur on sale behind the electric fence s.9 asks for (04 6).
+        await step(page, 0.2)
+        const tiles = await page.locator('button[data-action="hold"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-id') ?? ''))
+        check(tiles.includes('pen.tyrannosaurus.electric'), `r4: the palette offers the tyrannosaur behind the electric fence (${tiles.filter((t) => t.includes('tyrannosaurus')).join(', ')})`)
+        await shot(page, 'r4-build')
+      }
       if (p === 'letter' && round === 2) {
         // Series B: the owner's line on the first hunters (R118 (5)), and the hand's red line from what it
         // holds to the view it would spoil (04 3.8), found by moving a keeper yard along the pens' fronts.
@@ -337,6 +347,7 @@ await driveBuild(3600, async (page, url) => {
       }
     }
   }
+  if (CUT_AFTER_ROUND >= FB_SPECIES.tyrannosaurus.round) check(underwhelmed, `the headline's tyrannosaur was placed by clicks on seed ${SEED} and the owner's line followed it`)
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), `${ROUNDS[CUT_AFTER_ROUND]!.name}'s verdict, put away, is the cut to the night`)
   await page.evaluate(() => window.__dino!.step(0.2))
