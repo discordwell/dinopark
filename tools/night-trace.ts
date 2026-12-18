@@ -1,4 +1,4 @@
-// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
+// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to|fb:player:rounds:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
 // A scripted park is `careful:1-10` (a persona of src/core/scripted/personas.ts and its seeds, played to
 // the breach by its scripted builder). `json` adds one JSON line of the counts per night (for tables).
 // Round eight (R113, R115): one night on a reference park (built as the test page builds it, cut to the attack),
@@ -25,7 +25,11 @@ import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { seedOf } from '../src/core/ids.ts'
 import type { Persona } from '../src/core/scripted/personas.ts'
 import { runToBreach } from '../src/core/scripted/run.ts'
-import { refugeDark } from '../src/core/breach/power.ts'
+import { doorOpen, refugeDark } from '../src/core/breach/power.ts'
+import { nightOf } from '../src/core/frontback/night.ts'
+import type { FbPark } from '../src/core/frontback/park.ts'
+import { playGame } from '../src/core/frontback/play.ts'
+import type { PlayerName } from '../src/core/frontback/players.ts'
 
 const args = process.argv.slice(2)
 const quiet = args.includes('quiet') || args.includes('json')
@@ -35,6 +39,24 @@ const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== '
 /** The nights to play: a reference park cut to the attack, or a persona's park played to its breach. */
 function starts(spec: string): { readonly name: string; readonly start: () => BreachAct }[] {
   if (spec === 'all') return REFERENCE_PARK_NAMES.flatMap(starts)
+  // Round nine (step 5): `fb:<player>:<rounds>:<from>-<to>`, a park of the new builder (04) played by the core
+  // lane's scripted player through that many rounds (6: to the end), converted to the night by `nightOf`.
+  const fb = /^fb:([a-zA-Z]+):(\d+):(\d+)-(\d+)$/.exec(spec)
+  if (fb) {
+    const [, player, rounds, from, to] = fb as unknown as [string, PlayerName, string, string, string]
+    return Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => Number(from) + i).map((seed) => ({
+      name: `fb:${player}:${rounds}:${seed}`,
+      start: () => {
+        let at: FbPark | null = null
+        const game = playGame(seed, player, (_p, _a, after) => {
+          if (after.round >= Number(rounds) && at === null) at = after
+        })
+        const cut = nightOf(at ?? game.park, seedOf(seed))
+        if (cut.act.act !== 'breach') throw new Error(`${player} seed ${seed} gave no night`)
+        return cut.act
+      },
+    }))
+  }
   const persona = /^([a-zA-Z]+):(\d+)-(\d+)$/.exec(spec)
   if (persona) {
     const [, who, from, to] = persona as unknown as [string, Persona, string, string]
@@ -114,6 +136,11 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   let roundsAtStrongpoint: number | null = null
   let armedAt: number | null = null
   let errandsUnarmed = 0
+  // Round nine (R122, R121): when the first errand's horn sounded (the lead relay is silent), and how
+  // often the rifle ran dry (armed, rounds down to none).
+  let firstHornAt: number | null = null
+  let dry = 0
+  let rackRounds = 0
   const strikes: string[] = []
   let detailHits = 0
   const seconds = (t: number): number => t / TICK_HZ
@@ -129,14 +156,19 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
       const nb = next.state.breach
       lastRounds = nb.armed ? nb.rounds : null
       if (armedAt === null && nb.armed) armedAt = tick
+      if (nb.armed && nb.rounds === 0 && !(b.armed && b.rounds === 0)) dry++
+      if (events.some((e) => e.kind === 'refilled')) rackRounds += nb.rounds - (b.armed ? b.rounds : 0)
+      if (firstHornAt === null && events.some((e) => e.kind === 'noise' && e.noise.kind === 'relay')) firstHornAt = tick
       if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'relayOn' && e.horn).length
-      if (events.some((e) => e.kind === 'refilled') && nb.player.inside === level.strongpoint) roundsAtStrongpoint = b.armed ? b.rounds : null
+      if (nb.player.inside === level.strongpoint && b.player.inside !== level.strongpoint && roundsAtStrongpoint === null) roundsAtStrongpoint = b.armed ? b.rounds : null
       const d = distance(b.player.at, nb.player.at)
       if (d < 2) metres += d
       if (mapAt < 0 && nb.map !== null && nb.opening === null) mapAt = tick
       const outside = nb.player.inside === null && nb.player.underground === null && nb.opening === null
       // 04 section 7: the walk's farthest point from a refuge, in seconds at a walk; and each death's walk back.
-      if (outside && mapAt >= 0 && tick % TICK_HZ === 0) refugeGap = Math.max(refugeGap, walkSecondsTo(level, nb.player.at, refuges))
+      // The strongpoint is a refuge once its door is open (round nine).
+      const open = doorOpen(level, nb.relaysOn) ? [cellCentreWorld(level.strongpoint, level.cellWorldMetres)] : []
+      if (outside && mapAt >= 0 && tick % TICK_HZ === 0) refugeGap = Math.max(refugeGap, walkSecondsTo(level, nb.player.at, [...refuges, ...open]))
 
       // Pressure: an animal seen within NEAR (line of sight) or heard within HEAR, or anything not ignoring you within NEAR.
       const me = nb.player.at
@@ -217,14 +249,15 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   const shotLouds = louds.filter((l) => l.what !== 'relay')
   out.push(`      other loud acts: ${shotLouds.length} (${[...new Set(shotLouds.map((l) => l.what))].join(', ')}), woke ${shotLouds.reduce((s, l) => s + l.woke.size, 0)}`)
   const card = state.act === 'ending' ? state.card : null
-  out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${roundsAtStrongpoint ?? lastRounds ?? 'never armed'} (at the strongpoint, before its refill); rifle at ${armedAt === null ? 'never' : `${fmt(seconds(armedAt))} s`}, errands done unarmed ${errandsUnarmed}`)
+  out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${roundsAtStrongpoint ?? lastRounds ?? 'never armed'} (at the strongpoint, before its refill); rifle at ${armedAt === null ? 'never' : `${fmt(seconds(armedAt))} s`}, first horn at ${firstHornAt === null ? 'never' : `${fmt(seconds(firstHornAt))} s`}, errands done unarmed ${errandsUnarmed}, ran dry ${dry} times, rounds given ${rackRounds}`)
   out.push(`  refuge: farthest point of the walk from a refuge ${fmt(refugeGap)} s at a walk; walks back after deaths [${deathWalks.map((x) => fmt(x)).join(', ')}] s; R115: holds ${holds}, let go ${letGo}, shots ${shots}, at stands ${shotsHolding}`)
   if (json) {
     const horns = louds.filter((l) => l.what === 'relay')
     out.push(`JSON ${JSON.stringify({
       park: name, profile, ending: ended, minutes: seconds(tick) / 60, metres, deaths: card?.reloads ?? deaths, detailDead: card ? card.fates.filter((f) => f.fate === 'died').length : null, detailHits,
       a: firstNear === null ? null : seconds(firstNear), b: seconds(longestQuiet), horns: horns.length, hornsWoke: horns.filter((l) => l.woke.size > 0).length, hornsCame: horns.filter((l) => l.came).length,
-      roundsLeft: roundsAtStrongpoint ?? lastRounds, armedAt: armedAt === null ? null : seconds(armedAt), errandsUnarmed, refugeGap, deathWalks, holds, letGo, shots, shotsAtStands: shotsHolding, strikes: strikes.length,
+      roundsLeft: roundsAtStrongpoint ?? lastRounds, armedAt: armedAt === null ? null : seconds(armedAt), errandsUnarmed,
+      firstHornAt: firstHornAt === null ? null : seconds(firstHornAt), armedBeforeHorn: armedAt !== null && (firstHornAt === null || armedAt <= firstHornAt), dry, rackRounds, refugeGap, deathWalks, holds, letGo, shots, shotsAtStands: shotsHolding, strikes: strikes.length,
     })}`)
   }
   if (!quiet) out.push(...lines)
