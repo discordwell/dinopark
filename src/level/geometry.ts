@@ -227,7 +227,8 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       continue
     }
     for (const c of cells) {
-      if (c !== door.inside) {
+      // The visitor center is shut at night: its door cell is as solid as the rest (look, 05:15Z).
+      if (c !== door.inside || kind === 'visitorCenter') {
         const b = cellBounds(c)
         box(`${kind}:${c}`, b.min, b.max, true)
         continue

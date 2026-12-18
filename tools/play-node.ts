@@ -199,6 +199,12 @@ function reportBreach(persona: Persona, profile: BreachProfile, runs: readonly S
   console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
   console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
   console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips (R65) ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs (from a strike ${counts('underground:strike')}, round a hunter's ground or on the way ${counts('underground:quiet')}; parks with a tunnel ${breached.filter((r) => r.tunnels > 0).length}); median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
+  // R99: the share of the park the player built that the night's walk brought within sight (ROUTE_SIGHT).
+  const share = (seen: string, all: string): number[] => breached.flatMap((r) => ((r.counts[all] ?? 0) > 0 ? [(r.counts[seen] ?? 0) / (r.counts[all] as number)] : []))
+  const pens = share('pensSeen', 'pensBuilt')
+  const buildings = share('buildingsSeen', 'buildingsBuilt')
+  const blind = breached.map((r) => (r.counts.blindMetres ?? 0) / Math.max(1, r.counts.walkMetres ?? 0))
+  console.log(`the park in sight (R99): pens seen median ${pct(median(pens), 1)}, p10 ${pct(quantile(pens, 0.1), 1)} (pens built median ${f1(median(breached.map((r) => r.counts.pensBuilt ?? 0)))}); buildings seen median ${pct(median(buildings), 1)}; walk metres median ${f1(median(breached.map((r) => r.counts.walkMetres ?? 0)))}, of them with nothing built in sight median ${pct(median(blind), 1)} (${f1(median(breached.map((r) => r.counts.blindMetres ?? 0)))} m)`)
   console.log(`public cells on or beside the tour: median ${pct(median(shares), 1)}, lowest ${pct(Math.min(...shares), 1)}, under 70% on ${shares.filter((s) => s < 0.7).length} levels`)
   for (const r of breached.filter((x) => !x.ended)) console.log(`NOT ENDED seed ${r.seed} in ${r.finalAct}: ${r.tail.join(' / ')}`)
 }

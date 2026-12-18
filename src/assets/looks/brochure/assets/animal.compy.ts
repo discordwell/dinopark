@@ -3,7 +3,7 @@ import { define, cream, gold, ink, paper, red, dark, loft, runner, tile } from '
 // At hatchling scale keep just three flags: a white tail end, bright
 // saddle and a red poll. No individual teeth or wrist feathers.
 export default define('animal.compy', (press) => {
-  const flank = '#b22855'
+  const flank = press.night ? '#b22855' : '#f02a64'
   return runner(press, {
     hip: 0.811,
     scale: [0.279, 0.312, 0.339],

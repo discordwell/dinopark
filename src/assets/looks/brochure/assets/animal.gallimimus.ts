@@ -1,16 +1,15 @@
 import { define, animal, loft, eyes, hide, sides, gold, ink, paper, tile } from '../kit.ts'
 
-const saffron = '#ffa719',
-  bib = '#39233c',
-  ochre = '#dc6525'
-
 export default define('animal.gallimimus', (press) => {
+  const saffron = press.night ? '#ffa719' : '#ffb813',
+    bib = '#39233c',
+    ochre = press.night ? '#dc6525' : '#ff5323'
   const trunk = hide(press),
     tail = hide(press),
     neck = hide(press),
     head = hide(press)
   // Two continuous pale tracks, a black saddle, and a dipped tail flash.
-  const racing = (_: number, i: number) => (i === 0 || i === 7 ? bib : i === 2 || i === 5 ? saffron : paper)
+  const racing = (_: number, i: number) => (i === 0 || i === 7 ? bib : i === 2 || i === 5 ? saffron : !press.night && (i === 1 || i === 6) ? ochre : paper)
   loft(
     trunk,
     [

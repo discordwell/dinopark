@@ -215,7 +215,11 @@ function breachBot(start: BreachAct): BreachBot {
       if (attacking && b.flares > 0) return hold({ ...IDLE_INPUT, flare: true }, TICK, 'flare')
       // With no flare left, a loose large animal close by is backed away from until it wanders off
       // (found in play: after the one flare, every reload walked into the same stegosaurus's swing).
-      const large = b.flares === 0 ? b.actors.find((a) => isLooseLarge(level, a) && distance(me, a.at) < LARGE_BACK_OFF_CELLS * level.cellWorldMetres) : undefined
+      // Edited by the gameplay lane, 2026-12-18 (told proof in asks/proof.md): a large animal only
+      // wandering is backed off from within one cell, not 2.5; on seed 1's R99 route a stegosaurus
+      // wandering 60 m off held the player stepping back and forth at that line for six minutes.
+      const backOff = (a: (typeof b.actors)[number]): number => (a.mode === 'swing' || a.mode === 'charge' ? LARGE_BACK_OFF_CELLS : 1) * level.cellWorldMetres
+      const large = b.flares === 0 ? b.actors.find((a) => isLooseLarge(level, a) && distance(me, a.at) < backOff(a)) : undefined
       if (large && b.player.inside === null) {
         const away = wrapAngle(yawTo(me, large.at) + Math.PI - yaw)
         pathFor = -1

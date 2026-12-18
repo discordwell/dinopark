@@ -18,7 +18,8 @@ import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
 import { BITE } from '../core/data/opening.ts'
-import { cellCentreWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
+import { cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
+import { heldHome } from '../core/breach/animals/spawn.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
 import { buildingCells, keeperHatch, neighbours, penCells, straightCells } from '../core/park/footprint.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
@@ -170,7 +171,9 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     for (const c of buildingCells(kind, park[kind])) grid[c] = 'blocked'
     const door = doors[kind]
-    grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : 'path'
+    // Look's ask of 2026-12-18 05:15Z: the visitor center is shut at night (the night draws no inside;
+    // its door cell was a walled dead end you could walk into, 25 m from the strongpoint's door).
+    grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : kind === 'visitorCenter' ? 'blocked' : 'path'
     doorOf.set(door.inside, door)
   }
   // R39: the command centers you did not sit in stand closed, entered by their doors.
@@ -531,6 +534,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ...(lead === null || leadStation === null ? [] : [{ cell: leadStation, relay: null }]),
   ]
   const start = prefix[prefix.length - 1]?.cell ?? door
+  // The way a person takes: along the walk wherever it goes, off it only where it must. R99: the tour's
+  // legs go this way, so the night's route is the park's own walk between its exhibits.
+  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker', 'strongpoint']
+  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
+  const walkMemo = new Map<SiteCell, Float64Array>()
+  const byWalk = (target: SiteCell): Float64Array => {
+    let d = walkMemo.get(target)
+    if (!d) {
+      d = distancesTo(walkAdj, target)
+      walkMemo.set(target, d)
+    }
+    return d
+  }
+  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, byWalk(to), from, to)
+  const walkCost = (a: SiteCell, b: SiteCell): number => byWalk(b)[a] as number
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.filter((cell) => !prefix.some((p) => p.cell === cell)).map((cell) => ({ cell, relay: null }))]
     const cellOf = (j: number): SiteCell => (points[j] as { cell: SiteCell }).cell
@@ -539,14 +557,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     let best: { order: number[]; cells: SiteCell[]; covered: number } | null = null
     for (const order of cheapestOrders(
       points.length,
-      (j) => walking(start, cellOf(j)),
-      (i, j) => walking(cellOf(i), cellOf(j)),
-      (j) => walking(cellOf(j), strongpoint),
+      (j) => walkCost(start, cellOf(j)),
+      (i, j) => walkCost(cellOf(i), cellOf(j)),
+      (j) => walkCost(cellOf(j), strongpoint),
     )) {
       const cells: SiteCell[] = [door]
       let at = door
       for (const stop of [...prefix.map((p) => p.cell), ...order.map(cellOf), strongpoint]) {
-        cells.push(...legCells(at, stop).slice(1))
+        cells.push(...leg(at, stop).slice(1))
         at = stop
       }
       const covered = coveredBy(cells)
@@ -570,11 +588,13 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     return { set, order, cells: chosen.cells, distance, minutes: estimateMinutes(distance, packCount, relayCount), covered: chosen.covered, thrill: set.reduce((s, c) => s + c.thrill, 0) }
   }
 
-  // Step 10 (R20): the tour through every relay; no relay is added or dropped to fit a band of minutes.
-  const tour = tourOf(relaySet)
+  // Step 10 (R99): the tour through every exhibit once, at its exhibit relay (its best moment); a
+  // pen's other moments keep their relays (R20) off the tour. No relay is added or dropped to fit a band of minutes.
+  const tour = tourOf(relaySet.filter((c) => c.kind === 'exhibit'))
 
-  // Relays in tour order; a relay's id is its place in that order (`relaysOn` is by id).
-  const visited = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
+  // Relays in tour order, then the moments off it in walk order; a relay's id is its place in that order (`relaysOn` is by id).
+  const toured = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
+  const visited = [...toured, ...relaySet.filter((c) => !toured.includes(c))]
   const m = CELL_WORLD_METRES
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
@@ -589,6 +609,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const thrillOf = new Map(visited.map((c, i) => [i, c.thrill]))
   /** The relays at the walk's moments, where packs feed: every relay but the lead. */
   const momentRelays = relays.filter((r) => r.kind !== 'lead')
+  /** R99: the exhibits' relays, the tour's stops, one an exhibit. */
+  const exhibitRelays = relays.filter((r) => r.kind === 'exhibit')
 
   // Step 11: packs (r78, r79).
   const packs: LevelPack[] = []
@@ -639,8 +661,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const cellsApart = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
   const hunterNear = (r: LevelRelay): boolean => packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= TRUCE.noise.relay.cells)
   const loop = (r: LevelRelay, station: SiteCell): number => walking(door, r.cell) + walking(r.cell, station)
+  // R99: from an exhibit's relay, a stop on the tour.
   const powerOf = (station: SiteCell): LevelRelay | null =>
-    [...momentRelays]
+    [...exhibitRelays]
       .filter((r) => loop(r, station) < Infinity)
       .sort((a, b) => {
         if (hunterNear(a) !== hunterNear(b)) return hunterNear(a) ? 1 : -1
@@ -675,10 +698,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // R60: one loose hunter pack feeds on the way to the first rifle, past the door's clear ground; R74:
   // where the station waits for a relay's power, on the way through that relay.
   const sentry = packs.find((p) => p.species !== 'compy' && p.cause.kind !== 'feeding' && p.cause.kind !== 'scatter')
-  // The way a person takes: along the walk wherever it goes, off it only where it must.
-  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker']
-  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
-  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, distancesTo(walkAdj, to), from, to)
   if (firstWay !== undefined && sentry !== undefined) {
     // Through a relay, out to it and on to the station, out of earshot of its hold.
     const relay = firstWay.relay
@@ -717,45 +736,64 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   }
   let tourCells = 0
   const walked: SiteCell[] = [door]
+  /** Per cell of `walked`, how long it is in sight, in steps: one, and a relay's hold where the tour stops at one. */
+  const weight: number[] = [1]
   let from = door
-  for (const stop of [...order.map((o) => o.cell), strongpoint]) {
-    tourCells += walking(from, stop)
-    walked.push(...legCells(from, stop).slice(1))
-    from = stop
+  for (const o of [...order, { cell: strongpoint, relay: null }]) {
+    const cells = leg(from, o.cell).slice(1)
+    tourCells += cells.reduce((sum, c) => sum + (STEP_COST[grid[c] as Exclude<CellKind, 'blocked'>] ?? 1), 0)
+    walked.push(...cells)
+    weight.push(...cells.map(() => 1))
+    if (o.relay !== null && weight.length > 0) weight[weight.length - 1] = 1 + (o.relay.kind === 'lead' ? leadHoldSteps : holdSteps)
+    from = o.cell
   }
   const touredPublic = coveredBy(walked)
 
   // R89: the crowd's packs after the first spread along the tour, each to the middle of the longest
   // stretch with no life in view, on the walk and clear of the door.
+  // A pen has life in view only with its animal in it, at home by its exhibit (R99): a loose animal's pen is empty.
+  const homes = animals
+    .filter((a) => a.state === 'held')
+    .flatMap((a) => cellOfWorld(heldHome({ relays: litRelays, animals, cellWorldMetres: m, door: doors.bunker.outside }, a.pen), m) ?? [])
+  // Round seven: and every other compy pack fed with others at one relay (the lab's, an incident's):
+  // with the packs at the route's relays (R99) a relay could hold five, and the hold before it none.
   const crowd = packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === 'crowd').slice(1)
-  for (const moving of crowd) {
+  const piled = packs.filter((p, i) => p.species === 'compy' && p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && packs.findIndex((q) => q.cell === p.cell) !== i)
+  for (const moving of [...crowd, ...piled]) {
     const others = packs.filter((p) => p !== moving)
     const alive = (c: SiteCell): boolean =>
-      others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) ||
-      animals.some((a) => a.state !== 'headline' && a.cells.some((pc) => cellsApart(pc, c) <= PACK_SPAWNS.routeSeeCells))
-    let best: SiteCell[] = []
-    let run: SiteCell[] = []
-    for (const c of [...walked, strongpoint]) {
-      if (c !== strongpoint && !alive(c)) {
-        run.push(c)
-        continue
+      others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) || homes.some((h) => cellsApart(h, c) <= PACK_SPAWNS.routeSeeCells)
+    // Runs measured in steps, a relay's hold counted as the steps it takes (an empty hold is an empty minute too).
+    type Run = { cells: { c: SiteCell; at: number }[]; steps: number }
+    let best: Run = { cells: [], steps: 0 }
+    let run: Run = { cells: [], steps: 0 }
+    walked.forEach((c, i) => {
+      const w = weight[i] ?? 1
+      if (!alive(c)) {
+        run.cells.push({ c, at: run.steps + w / 2 })
+        run.steps += w
+        if (i < walked.length - 1) return
       }
-      if (run.length > best.length) best = run
-      run = []
-    }
-    if (best.length < PACK_SPAWNS.routeGapCells) break
-    const middle = (best.length - 1) / 2
-    const spot = best
-      .map((c, i) => ({ c, i }))
-      .filter(({ c }) => grid[c] === 'path' && clear(c))
-      .sort((a, b) => Math.abs(a.i - middle) - Math.abs(b.i - middle) || a.i - b.i)[0]
+      if (run.steps > best.steps) best = run
+      run = { cells: [], steps: 0 }
+    })
+    if (best.steps < PACK_SPAWNS.routeGapCells) break
+    const middle = best.steps / 2
+    const spot = best.cells
+      .map(({ c, at }, i) => ({ c, at, i }))
+      .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
+      // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
+      .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]
     if (spot === undefined) break
     packs[packs.indexOf(moving)] = { ...moving, cell: spot.c }
   }
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
-  // R90: the way out needs the first relays on the tour, then any the tour does not list, at most six.
-  const toured = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
-  const doorRelays = [...toured, ...relays.map((r) => r.id).filter((id) => !toured.includes(id))].slice(0, STRONGPOINT.doorRelaysMax)
+  // R90, R99: the way out needs each exhibit's relay, in the tour's order, at most six (the door's lamps).
+  // The lead relay is not one: it wakes the first rifle's station, which is reason enough to throw it.
+  // A park with no exhibit on the tour needs the relays the tour has.
+  const touredIds = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  const exhibitIds = touredIds.filter((id) => relays[id]?.kind === 'exhibit')
+  const doorRelays = (exhibitIds.length > 0 ? exhibitIds : touredIds).slice(0, STRONGPOINT.doorRelaysMax)
   const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
   return {
     version: 1,

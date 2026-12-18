@@ -3,6 +3,12 @@
  * None is a rule; each is a judgment about a plausible player, so a person can tune them here.
  */
 export const BOT = {
+  /**
+   * R97 (economy's measure of 2026-12-18 02:43Z and 04:45Z): a contain is finished by 24 of 39 arrivals
+   * with two or more of the detail, 3 of 38 with one, 0 of 60 with none; at R97's prices contain is the
+   * right choice with two or more. The scripted players choose it with at least this many.
+   */
+  containWithMembers: 2,
   /** Nav cells down the distance field to aim the walk at. */
   lookaheadNavCells: 4,
   /** Packs still feeding are shot from this many cells, inside the rifle's reach (table 3.7: they notice at 2). */

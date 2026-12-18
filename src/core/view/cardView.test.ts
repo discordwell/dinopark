@@ -50,7 +50,7 @@ describe('cards', () => {
 
   test('a relay turning on and a station save make their sounds', () => {
     const cues = soundsFor([
-      { kind: 'relayOn', relay: relayId(0) },
+      { kind: 'relayOn', relay: relayId(0), horn: true },
       { kind: 'saved', at: cell(10, 10) },
     ])
     expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'station.save']))

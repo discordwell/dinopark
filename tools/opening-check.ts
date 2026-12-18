@@ -18,7 +18,7 @@ import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { FirstPersonView } from '../src/contract/view.ts'
 import { advanceGame, newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
-import { GRAB_AT, openingPoint, planPoint } from '../src/core/breach/opening.ts'
+import { GRAB_AT, mapReadyAt, openingPoint, planPoint } from '../src/core/breach/opening.ts'
 import { OPENING, OPENING_PLAN } from '../src/core/data/opening.ts'
 import { scriptedInput } from '../src/core/scripted/run.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
@@ -217,6 +217,9 @@ await driveBuild(3600, async (page, url) => {
     return Math.hypot(map.x - g.breach.player.at.x, map.z - g.breach.player.at.z) <= OPENING.mapReachMetres
   }, 4, STEP)
   await page.keyboard.up('KeyW')
+  // R100: the words come once the bite and the look have played, E having been let go since the door.
+  if (/map/i.test(l.help) && opening(l.game)!.beatSeconds + OPENING.viewTurnSeconds < mapReadyAt()) fail(`the map's words showed before the look had played`)
+  l = await until(page, 'the map\'s words once the look has played', (x) => /map/i.test(x.help), 3, STEP)
   if (!/map/i.test(l.help)) fail(`in reach of the map the help line says "${l.help}", not how to take it`)
   await page.keyboard.down('KeyE')
   l = await until(page, 'the map in hand', (x) => x.game.act === 'breach' && x.game.breach.opening === null, 3, STEP)
