@@ -1,6 +1,10 @@
 /** Every screen of a whole run says what to do next once: the help line, or the advisor where it speaks (R35, R36). */
 import { describe, expect, it } from 'vitest'
-import type { GameState } from '../../contract/game.ts'
+import type { BreachAct, GameState } from '../../contract/game.ts'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import { SITE, TICK_HZ } from '../data/scale.ts'
+import { cellX, cellY } from '../ids.ts'
+import { breachView } from './firstPersonView.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
@@ -127,5 +131,55 @@ describe('the hold at a relay, from every side', () => {
         expect(helpLine({ ...door, breach: b }, IDLE_UI), `relay ${relay.id} from ${(k * 360) / 16} degrees`).toBe('Hold E')
       }
     expect(spots).toBeGreaterThan(level.relays.length * 12)
+  })
+})
+
+describe('a relay and a station answer from all four sides, as a person meets them', () => {
+  // Stranger H (docs/play/breach-h, finding 5): "It answers HOLD E from one face only, the one with the lever. Finding
+  // that face took ~40 s ... and ~10 tries". The check above stands a person anywhere within reach; a person walks
+  // up. From 6 m out square to each of the box's four faces (its front is the way its lever faces, as drawn), the
+  // view level, W held: wherever the walk stops against the box, or at its nearest as it slides round, Hold E is up.
+  // And a station's door takes you in from each of its four sides.
+  const walkAt = (door: BreachAct, at: { x: number; z: number }, to: { x: number; z: number }, seconds: number, done: (s: BreachAct) => boolean): boolean => {
+    const yaw = Math.atan2(-(to.x - at.x), -(to.z - at.z))
+    let s: BreachAct = { ...door, breach: { ...door.breach, actors: [], phase: 'crossing', opening: null, player: { ...door.breach.player, at, yaw, pitch: 0, walkedMetres: 100 } } }
+    for (let t = 0; t < seconds * TICK_HZ; t++) {
+      if (done(s)) return true
+      const next = advanceGame(s, { act: 'breach', input: { ...IDLE_INPUT, moveZ: 1 } })
+      if (!next.ok || next.state.act !== 'breach') return false
+      s = next.state
+    }
+    return done(s)
+  }
+  it.each(REFERENCE_PARK_NAMES)('on %s', (name) => {
+    const door = atTheDoor(cutAt(buildReferencePark(name)).act)
+    const level = door.level
+    const entities = breachView(door, []).entities
+    const blocks = level.geometry.colliders.filter((c) => c.blocksMove)
+    const m = level.cellWorldMetres
+    // Open ground a person stands on: no collider, and not inside a building's walls or a pen.
+    const free = (p: { x: number; z: number }) =>
+      ['path', 'open', 'forest', 'glass', 'station'].includes(level.grid[Math.floor(p.z / m) * SITE.width + Math.floor(p.x / m)] ?? '') && !blocks.some((c) => signedDistance(c.shape, p).distance < PLAYER.radius)
+    let faces = 0
+    for (const r of level.relays) {
+      const facing = entities.find((e) => e.key === `relay:${r.id}`)!.facing
+      for (const turn of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const out = { x: Math.sin(facing + turn), z: Math.cos(facing + turn) }
+        const at = { x: r.box.x + out.x * 6, z: r.box.z + out.z * 6 }
+        // A face with something in the way of a straight walk (a fence, the site's edge) is met from elsewhere.
+        if (![2, 3, 4, 5, 6].every((d) => free({ x: r.box.x + out.x * d, z: r.box.z + out.z * d }))) continue
+        faces++
+        expect(walkAt(door, at, r.box, 6, (s) => helpLine(s, IDLE_UI) === 'Hold E'), `${name} relay ${r.id} from its ${['front', 'left', 'back', 'right'][[0, Math.PI / 2, Math.PI, -Math.PI / 2].indexOf(turn)]}`).toBe(true)
+      }
+    }
+    expect(faces).toBeGreaterThan(level.relays.length * 2)
+    for (const st of level.stations) {
+      const c = { x: (cellX(st.cell) + 0.5) * m, z: (cellY(st.cell) + 0.5) * m }
+      for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+        const at = { x: c.x + dx * m, z: c.z + dz * m }
+        if (!free(at)) continue
+        expect(walkAt(door, at, c, 10, (s) => s.breach.player.inside === st.cell), `${name} station ${st.cell} from ${dx},${dz}`).toBe(true)
+      }
+    }
   })
 })

@@ -186,7 +186,8 @@ export const ROUNDS: readonly FbRound[] = [
   { name: 'Series B', partyId: 'investors', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1040, days: 2, maxX: 19 },
   { name: 'The licence', partyId: 'ministry', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
   { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
-  { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1680, days: 3, maxX: 29 },
+  // IPO 1680 -> 1500 (round four, R128 (1)): the Ice Age's one zone is kept on the largest parcel, about 63 cells the round's pens had (core-account.md).
+  { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1500, days: 3, maxX: 29 },
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
@@ -223,6 +224,11 @@ export const ICE_AGE = {
    * came at the bell. [the core lane's rule, R-numbered in core-account.md]
    */
   lastParcelOnly: false,
+  /**
+   * R128 (1), one zone: every part after the first shares an edge with a part already staked, so the
+   * mammoths' ground reads as one place. Off: a part stands on any free ground of the site. [R128]
+   */
+  oneZone: true,
   /** The parts it asks for, in order, each a staked plot of this side (art's prop.plot is 3, 4 or 5). [guess] */
   parts: [3, 3, 3, 3, 3, 3, 3],
   /** A part's stakes and survey, $M. [guess] */
@@ -233,6 +239,12 @@ export const ICE_AGE = {
   shortWalkSteps: 20,
   /** "Two armouries". [04] */
   armouries: 2,
+  /**
+   * R128 (2), the bell waits for the mending: on the morning after, the bell is this many days ahead
+   * or as far as it was, whichever is more (a broken pen mends at the end of a day it is seen and kept,
+   * so the second day counts it). 0 leaves the bell where it was. [R128]
+   */
+  morningDays: 2,
 } as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
@@ -258,6 +270,26 @@ export const NAME_MAX = 8
 
 /** What the advisor names (players.ts `advice`): a rule the screen shows, so it is part of the rules' stamp. */
 export const ADVISOR = {
+  /**
+   * R128 (3): on the morning after, the advisor counts a broken pen that is seen and kept as mended (it
+   * mends by itself at the day's end) when he looks for what the park needs, and names first a broken
+   * pen that lacks its keeper. Off: he reads the park as it stands, broken pens at nothing. [R128]
+   */
+  countsMending: true,
+  /**
+   * Core rule 31: where scenes are in force and the park is short of the demand, the advisor names the
+   * animal that makes a scene a species short (its need carries the scene) before the best-drawing
+   * animal, so the headline's letter, which asks for a scene, and the advisor agree. [measured]
+   */
+  /**
+   * Round four, step 4: the advisor names at most this many of the Ice Age's parts on one build day,
+   * so a player who does what he says marks the ground out over days, not in one breath (the follower
+   * staked every part up to the cut in one run on one day in 90% of its games). [measured]
+   */
+  partsADay: 3,
+  namesScene: true,
+  /** How many species short of a scene a spot may be for the advisor to name an animal toward it (1: only one that makes it). [measured] */
+  sceneShort: 1,
   /**
    * When nothing on offer fits anywhere, name the pen to sell whose freed ground takes the animal for
    * more guests (round three, step 5; measured in core-account.md). Off: the advisor only says there
@@ -285,4 +317,12 @@ export const FB_PLAYERS = {
    * eight or ten moved or sold soon after. [guess]
    */
   peopleSlipShare: 0.1,
+  /**
+   * R128 (1): how many of the Ice Age's parts the players keep ground for once the project opens ("mark
+   * out their ground": a person told it leaves ground), in the order their plan would stake them. 0 is
+   * none. [guess]
+   */
+  keepZoneParts: 7,
+  /** They keep it once this many parts are staked (0: from the project's opening). [guess] */
+  keepZoneFrom: 0,
 } as const

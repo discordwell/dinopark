@@ -119,17 +119,18 @@ describe('the HUD says where and only what was lost', () => {
     expect(last.members).toBe(true)
   })
 
-  // R114, round ten: "a count on screen goes up each time one is done" (stranger A), and the door's six lamps never changed for him.
-  it('the board shows for a moment at each errand thrown, numbered as the map numbers them, the new lamp turning white', () => {
+  // R114, round ten: "a count on screen goes up each time one is done" (stranger A). Round twelve, stranger H (finding
+  // 4): "the numbered dots show only right after the map pickup and after a job is done; in between I could not see
+  // how many jobs were left". The board is up all night, a job crossed out the frame it is done, large for a moment then.
+  it('the board is up all night, numbered as the map numbers them, a job crossed out the moment it is done', () => {
     const board = createBoard()
     const marker = (n: number, on: boolean) => ({ kind: on ? 'relayOn' : 'relay', x: 0, y: 0, label: String(n), board: n }) as const
     const at = (on: readonly number[]) => view([], {}, { map: { markers: [marker(2, on.includes(2)), marker(1, on.includes(1)), { kind: 'relay', x: 0, y: 0, label: '' }] } as unknown as HudView['map'] })
-    // Round ten, stranger D: the first take shows the board as it stands, so the count is told at the door.
-    expect(board.frame(at([]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
-    expect(board.frame(at([]), BREACH_HUD.boardSeconds)).toBeNull()
-    expect(board.frame(at([]), 0.1)).toBeNull()
-    expect(board.frame(at([2]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
-    expect(board.frame(at([2]), BREACH_HUD.boardTurnSeconds)).toEqual([{ board: 1, on: false }, { board: 2, on: true }])
-    expect(board.frame(at([2]), BREACH_HUD.boardSeconds)).toBeNull()
+    expect(board.frame(view([], {}, { map: null }), 0.1)).toBeNull()
+    expect(board.frame(at([]), 0.1)).toEqual({ lamps: [{ board: 1, done: false }, { board: 2, done: false }], big: true })
+    expect(board.frame(at([]), BREACH_HUD.boardSeconds)).toEqual({ lamps: [{ board: 1, done: false }, { board: 2, done: false }], big: false })
+    expect(board.frame(at([]), 600)).toMatchObject({ big: false })
+    expect(board.frame(at([2]), 0.1)).toEqual({ lamps: [{ board: 1, done: false }, { board: 2, done: true }], big: true })
+    expect(board.frame(at([2]), BREACH_HUD.boardSeconds)).toMatchObject({ lamps: [{ done: false }, { done: true }], big: false })
   })
 })

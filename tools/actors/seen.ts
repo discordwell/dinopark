@@ -23,7 +23,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView, LampView } from '../../src/contract/view.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
-import { EYES, FAR_SHAPES, NIGHT_PRINT } from '../../src/core/data/look.ts'
+import { EYES, FAR_SHAPES, NIGHT_PRINT, WITNESS } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -33,6 +33,7 @@ import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
+import { witnessed } from '../../src/game/fp/witness.ts'
 
 // The measure's own thresholds (a tool's, not the game's).
 const W = 320
@@ -170,7 +171,7 @@ const every = Number(flag('--every') ?? 0)
 const statesDir = flag('--states')
 if (statesDir) mkdirSync(statesDir, { recursive: true })
 
-interface Strike { t: number; by: string; on: string; body: number; seen: number; cone: number; turned: number; kind: string; crouch?: { seconds: number; seen: number; hands: number; eyes: number }; leap?: { draws: number; inFrame: number } }
+interface Strike { t: number; by: string; on: string; park: string; profile: string; body5: number; eyes5: number; body: number; seen: number; cone: number; turned: number; kind: string; crouch?: { seconds: number; seen: number; hands: number; eyes: number }; leap?: { draws: number; inFrame: number } }
 const strikes: Strike[] = []
 const measureStrikes = args.includes('--strikes')
 /** `--strike-states dir`: with --strikes, the state 2.5 s before each pack animal's strike, for tools/actors/scene-frames.ts. */
@@ -224,7 +225,9 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
         const looks = ring.filter((r) => r.breach.tick < b.tick).map((r) => strikerIn(r, key))
         const every = STRIKE_SAMPLE_TICKS / TICK_HZ
         const secs = (f: (l: (typeof looks)[number]) => boolean) => looks.filter(f).length * every
-        strikes.push({ t: b.tick / TICK_HZ, by: key, kind, on: h.takenBy === 'player' ? 'you' : `member ${h.takenBy}`, body: secs((l) => l.body), seen: secs((l) => l.body || l.eyes), cone: secs((l) => l.cone), turned: secs((l) => l.turned) })
+        // Round five, step 3 (R126 f): the last five seconds before a death, as the stranger's "about 1.3 s after the tell".
+        const last5 = looks.slice(-Math.round((5 * TICK_HZ) / STRIKE_SAMPLE_TICKS))
+        strikes.push({ t: b.tick / TICK_HZ, by: key, kind, on: h.takenBy === 'player' ? 'you' : `member ${h.takenBy}`, body: secs((l) => l.body), seen: secs((l) => l.body || l.eyes), cone: secs((l) => l.cone), turned: secs((l) => l.turned), body5: last5.filter((l) => l.body).length * every, eyes5: last5.filter((l) => l.body || l.eyes).length * every, park: name, profile })
         const last = strikes[strikes.length - 1]!
         // Round four, step 2 (R125, the leap read): of the striker's crouch, the share in the frame clear of the
         // hands (`seen`), under them, and with its eyes listed; of its leap, the 1/8 s draws, and those in the frame.
@@ -287,13 +290,165 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
       }
       out.push({ t: tick / TICK_HZ, seen, eyes: eyesShow(eye, view), nearest: best?.verdict ?? null, nearestMetres: judged[0]?.metres ?? null, animals: animals.length, farLit: judged.some((j) => j.range === 'lit'), farFrame: judged.some((j) => j.range !== null), residentSeen: judged.some((j) => j.resident && j.verdict === 'seen'), eyesFar: eyesShow(eye, view, Infinity), band: judged.some((j) => (j.band ?? 0) >= SEEN_PIXELS) })
     }
+    if (measureShots && state.breach.opening === null) followShots(state, name, profile)
+    if (measureMembers && state.breach.opening === null) followMembers(state, name, profile)
     const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
     mind = step.mind
     const next = advanceGame(state, { act: 'breach', input: step.input })
     if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
+    if (measureShots && next.state.act === 'breach') for (const e of next.events) if (e.kind === 'shot') aimed.push(shotOf(state, next.state, e.hit, name, profile))
     state = next.state
   }
+  if (measureShots) for (const s of aimed.splice(0)) closeShot(s)
+  if (measureMembers) for (const m of watching.splice(0)) closeMember(m)
   return out
+}
+
+// ---------------------------------------------------------------- --shots (round five, step 1: a hit shows)
+// For every shot the player fires: whether it hit, and over the SHOT_AFTER seconds after it, sampled every
+// 0.1 s, how the animal it hit stood on the print (its body `seen` as above) and what the rules did to it:
+// a change of mode (a flinch the rules make: a crouch broken), its death, and whether its body stays on the
+// print once down. `reacts` counts a hit as reacting when the drawing shows something on the animal while its
+// body is on the print: its death (the fall), a mode change, or (from round five, HIT_READ) the drawn flinch.
+const measureShots = args.includes('--shots')
+const SHOT_AFTER = 2
+interface Shot { t: number; tick: number; park: string; profile: string; hit: number | null; kind: string; metres: number; roundsLeft: number; samples: { s: number; mode: string; verdict: Verdict; clip: string | null; at: { x: number; z: number } }[]; open: boolean }
+const shots: Shot[] = []
+const aimed: Shot[] = []
+const shotStates = flag('--shot-states')
+if (shotStates) mkdirSync(shotStates, { recursive: true })
+
+/** `before`: the tick the shot is fired on, saved (with --shot-states) turned to where the shot went and ready to fire, for tools/actors/shot-frames.ts. */
+function shotOf(before: BreachAct, state: BreachAct, hit: number | null, park: string, profile: string): Shot {
+  const b = state.breach
+  const a = hit === null ? undefined : b.actors[hit]
+  const p = b.player.at
+  const s: Shot = { t: b.tick / TICK_HZ, tick: b.tick, park, profile, hit, kind: a?.kind ?? '-', metres: a ? Math.hypot(a.at.x - p.x, a.at.z - p.z) : 0, roundsLeft: a?.rounds ?? 0, samples: [], open: true }
+  if (shotStates && hit !== null) {
+    const player = { ...before.breach.player, yaw: b.player.yaw, pitch: b.player.pitch, cooldown: 0 }
+    writeFileSync(`${shotStates}/shot-${park}-${profile}-${b.tick}-a${hit}-${a?.rounds ?? 0}.json`, JSON.stringify({ ...before, breach: { ...before.breach, player } }))
+  }
+  return s
+}
+
+function followShots(state: BreachAct, _park: string, _profile: string): void {
+  const b = state.breach
+  for (const s of aimed) {
+    const ago = (b.tick - s.tick) / TICK_HZ
+    if (ago > SHOT_AFTER) { s.open = false; continue }
+    if (s.hit === null || (b.tick - s.tick) % STRIKE_SAMPLE_TICKS !== 0) continue
+    const a = b.actors[s.hit]
+    const view = breachView(state, [])
+    const e = view.entities.find((x) => x.key === `actor:${s.hit}`)
+    const verdict = e ? judge(eyeOf(view), e, poolsOf(view), new Set()).verdict : 'out'
+    s.samples.push({ s: ago, mode: a?.mode ?? '-', verdict, clip: e?.clip ?? null, at: a?.at ?? { x: 0, z: 0 } })
+  }
+  for (const s of aimed.filter((x) => !x.open)) closeShot(s)
+  aimed.splice(0, aimed.length, ...aimed.filter((x) => x.open))
+}
+
+function closeShot(s: Shot): void {
+  shots.push(s)
+  if (s.hit === null) return void console.log(`  shot ${s.park} ${s.profile} ${s.t.toFixed(1)} s: miss`)
+  const first = s.samples[0]
+  const died = s.samples.find((x) => x.mode === 'dead')
+  const changed = s.samples.find((x) => x.mode !== first?.mode && x.mode !== 'dead')
+  const seenDown = s.samples.filter((x) => x.mode === 'dead' && x.verdict === 'seen').length * 0.1
+  const seenAt = s.samples.filter((x) => x.verdict === 'seen').length * 0.1
+  console.log(`  shot ${s.park} ${s.profile} ${s.t.toFixed(1)} s: hit ${s.kind} at ${s.metres.toFixed(1)} m (${s.roundsLeft} rounds left), first ${first?.mode}/${first?.verdict}; body on the print ${seenAt.toFixed(1)} s of ${SHOT_AFTER}; ${died ? `down at +${died.s.toFixed(1)} s, down and on the print ${seenDown.toFixed(1)} s` : 'lives'}${changed ? `; mode ${first?.mode} -> ${changed.mode} at +${changed.s.toFixed(1)} s` : ''}; verdicts ${s.samples.map((x) => x.verdict.slice(0, 2)).join('')}`)
+}
+
+// ---------------------------------------------------------------- --members (round five, step 2: the man who takes the hit is in view)
+// For every hit a member takes for you: over the scene (the 2 s of WITNESS's hold, the eye drawn through
+// src/game/fp/witness.ts as the screen draws it) the seconds his body is on the print; and over the
+// MEMBER_AFTER seconds after the scene (R123's busy seconds) the seconds the animal that struck him, and he,
+// are on the print for a player who does not turn: the eye given back to where they looked when the scene began
+// (before round five), and with the aim turned to him then (round five's createWitness).
+const measureMembers = args.includes('--members')
+const MEMBER_AFTER = 4
+interface Watch { park: string; profile: string; t: number; tick: number; member: string; by: string | null; died: boolean; from: number | null; to: number | null; pitchFrom: number; pitchTo: number; during: number; samples: number; after: { him: number; it: number; himTurned: number; itTurned: number; n: number } }
+const watching: Watch[] = []
+const watched: Watch[] = []
+
+function followMembers(state: BreachAct, park: string, profile: string): void {
+  const b = state.breach
+  for (const h of b.hits) {
+    if (h.tick !== b.tick || h.takenBy === 'player') continue
+    const by = h.by === undefined ? null : h.by === 'headline' ? 'headline' : `actor:${h.by}`
+    watching.push({ park, profile, t: b.tick / TICK_HZ, tick: b.tick, member: `member:${h.takenBy}`, by, died: h.died, from: null, to: null, pitchFrom: 0, pitchTo: 0, during: 0, samples: 0, after: { him: 0, it: 0, himTurned: 0, itTurned: 0, n: 0 } })
+  }
+  for (const w of watching) {
+    const ticks = b.tick - w.tick
+    if (ticks % STRIKE_SAMPLE_TICKS !== 0) continue
+    const s = ticks / TICK_HZ
+    const view = breachView(state, [])
+    const seen = (v: FirstPersonView, key: string | null) => {
+      const e = key === null ? undefined : v.entities.find((x) => x.key === key)
+      return e !== undefined && judge(eyeOf(v), e, poolsOf(v), new Set()).verdict === 'seen'
+    }
+    const him = view.entities.find((x) => x.key === w.member)
+    if (w.from === null && him) {
+      const p = view.camera.at
+      w.from = view.camera.yaw
+      w.to = Math.atan2(-(him.at.x - p.x), -(him.at.z - p.z))
+      w.pitchFrom = view.camera.pitch
+      const face = him.at.y + assetSpec(him.asset).size[1] * him.scale * WITNESS.aimHeight
+      w.pitchTo = Math.atan2(face - p.y, Math.max(0.3, Math.hypot(him.at.x - p.x, him.at.z - p.z)))
+    }
+    if (s <= 2) {
+      w.samples++
+      if (seen(witnessed(view), w.member)) w.during++
+    } else if (s > 2 + 0.45 && s <= 2 + 0.45 + MEMBER_AFTER) {
+      // A player who does not turn: the eye given back where they looked when the scene began (main), or facing him
+      // (the aim followed the eye). The scripted players steer to absolute headings, so their own turns are left out.
+      const held = (yaw: number | null, pitch: number) => (yaw === null ? view : { ...view, camera: { ...view.camera, yaw, pitch } })
+      const given = held(w.from, w.pitchFrom)
+      const turned = held(w.to, w.pitchTo)
+      w.after.n++
+      if (seen(given, w.member)) w.after.him++
+      if (seen(given, w.by)) w.after.it++
+      if (seen(turned, w.member)) w.after.himTurned++
+      if (seen(turned, w.by)) w.after.itTurned++
+    }
+  }
+  for (const w of watching.filter((x) => b.tick - x.tick > (2.45 + MEMBER_AFTER) * TICK_HZ)) closeMember(w)
+  watching.splice(0, watching.length, ...watching.filter((x) => b.tick - x.tick <= (2.45 + MEMBER_AFTER) * TICK_HZ))
+}
+
+function closeMember(w: Watch): void {
+  watched.push(w)
+  const k = STRIKE_SAMPLE_TICKS / TICK_HZ
+  const off = w.from === null || w.to === null ? '-' : `${Math.round((Math.atan2(Math.sin(w.to - w.from), Math.cos(w.to - w.from)) * 180) / Math.PI)} deg`
+  console.log(`  member ${w.park} ${w.profile} ${w.t.toFixed(1)} s ${w.member} by ${w.by} ${w.died ? 'died' : 'lived'}, ${off} off your look: on the print ${(w.during * k).toFixed(1)} of ${(w.samples * k).toFixed(1)} s of the scene; after it (not turning), ${(w.after.n * k).toFixed(1)} s, given back: him ${(w.after.him * k).toFixed(1)} s, what struck ${(w.after.it * k).toFixed(1)} s; aim turned to him: him ${(w.after.himTurned * k).toFixed(1)} s, what struck ${(w.after.itTurned * k).toFixed(1)} s`)
+}
+
+function memberTable(): void {
+  const k = STRIKE_SAMPLE_TICKS / TICK_HZ
+  const all = watched
+  const died = all.filter((w) => w.died)
+  const share = (n: number) => `${all.length ? Math.round((100 * n) / all.length) : 0}%`
+  const during = all.filter((w) => w.during * k >= 1).length
+  const any = all.filter((w) => w.during > 0).length
+  const sum = (f: (w: Watch) => number) => (all.reduce((a, w) => a + f(w), 0) * k).toFixed(1)
+  console.log(`member hits ${all.length} (died ${died.length}): his body on the print during the scene at all ${any} (${share(any)}), 1 s or more ${during} (${share(during)}); after the scene, not turning, of ${sum((w) => w.after.n)} s, the eye given back: him ${sum((w) => w.after.him)} s, what struck ${sum((w) => w.after.it)} s (seen at all after ${all.filter((w) => w.after.it > 0).length}); with the aim turned to him: him ${sum((w) => w.after.himTurned)} s, what struck ${sum((w) => w.after.itTurned)} s (seen at all after ${all.filter((w) => w.after.itTurned > 0).length})`)
+}
+
+function shotTable(): void {
+  const hits = shots.filter((s) => s.hit !== null)
+  const onPrint = (s: Shot) => s.samples.slice(0, 3).some((x) => x.verdict === 'seen')
+  const kills = hits.filter((s) => s.roundsLeft === 0)
+  const changed = (s: Shot) => s.samples.some((x) => x.mode !== s.samples[0]?.mode && x.mode !== 'dead')
+  const fallSeen = kills.filter((s) => s.samples.some((x) => x.mode === 'dead' && x.verdict === 'seen'))
+  const staysSeen = kills.filter((s) => s.samples.filter((x) => x.mode === 'dead' && x.verdict === 'seen').length >= 10)
+  // Before HIT_READ the drawing shows a hit only by its death or a mode change; with it, every hit flinches.
+  const reacts = (flinch: boolean) => hits.filter((s) => onPrint(s) && (flinch || changed(s) || s.samples.some((x) => x.mode === 'dead' && x.verdict === 'seen'))).length
+  const byPark = (p: string) => shots.filter((s) => s.park === p)
+  for (const p of [...new Set(shots.map((s) => s.park))]) {
+    const ps = byPark(p)
+    const ph = ps.filter((s) => s.hit !== null)
+    console.log(`shots ${p}: ${ps.length} fired, ${ph.length} hit, ${ph.filter((s) => s.roundsLeft === 0).length} kills`)
+  }
+  console.log(`shots ${shots.length}, hits ${hits.length}, hits with the body on the print as it lands ${hits.filter(onPrint).length}, hits with a reaction on the print (death or mode change) ${reacts(false)}, (with a drawn flinch on every hit) ${reacts(true)}, kills ${kills.length}, kills whose fall is on the print ${fallSeen.length}, kills that stay on the print 1 s or more of the 2 ${staysSeen.length}; hit metres median ${hits.length ? hits.map((s) => s.metres).sort((a, b) => a - b)[Math.floor(hits.length / 2)]!.toFixed(1) : '-'}`)
 }
 
 function summary(seconds: readonly Second[]) {
@@ -350,7 +505,13 @@ if (measureStrikes) {
   const total = (f: (x: (typeof packs)[number]) => number) => packs.reduce((a, x) => a + f(x), 0)
   console.log(`pack strikes with a crouch ${packs.length}: crouch ${total((x) => x.crouch!.seconds).toFixed(1)} s in all, clear in the frame ${total((x) => x.crouch!.seen).toFixed(1)} s, under the hands ${total((x) => x.crouch!.hands).toFixed(1)} s, eyes ${total((x) => x.crouch!.eyes).toFixed(1)} s; crouch clear in the frame at all ${packs.filter((x) => x.crouch!.seen > 0).length}; leap draws median ${median(packs.map((x) => x.leap!.draws))}, leaps with a draw in the frame ${packs.filter((x) => x.leap!.inFrame > 0).length}`)
   console.log(`strikes ${strikes.length} (seconds of the ${STRIKE_LOOKBACK} before each) | ${stat('body', (x) => x.body)} | ${stat('body or eyes', (x) => x.seen)} | ${stat('in the cone', (x) => x.cone)} | ${stat('had you turned', (x) => x.turned)}`)
+  const deaths = strikes.filter((x) => x.on === 'you')
+  for (const d of deaths) console.log(`  death ${d.park} ${d.profile} ${d.t.toFixed(1)} s by ${d.kind} (${d.by}): its body on the print ${d.body5.toFixed(1)} s of the 5 before, body or eyes ${d.eyes5.toFixed(1)} s`)
+  const tally = (f: (x: Strike) => number) => `none ${deaths.filter((x) => f(x) === 0).length}, under 2 s ${deaths.filter((x) => f(x) < 2).length}, 2 s or more ${deaths.filter((x) => f(x) >= 2).length}, median ${median(deaths.map(f)).toFixed(1)} s`
+  console.log(`your deaths ${deaths.length}: the killer's body in the 5 s before: ${tally((x) => x.body5)} | body or eyes: ${tally((x) => x.eyes5)}`)
   report.strikes = strikes
 }
+if (measureShots) shotTable()
+if (measureMembers) memberTable()
 const json = flag('--json')
 if (json) writeFileSync(json, JSON.stringify(report, null, 1))

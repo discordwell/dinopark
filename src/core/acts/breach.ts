@@ -294,7 +294,9 @@ function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
  */
 function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   events.push({ kind: 'rollCall', lines: level.rollCall })
-  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, sprintLeft: b.player.sprintLeft }
+  // Stranger F (round ten, both parks: "just after taking the map, the view pointed at the sky"): the look
+  // you took the map with is kept, pitch too; the cut's level look snapped a player looking down at it upward.
+  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft }
   const detail = [...b.withYou, ...b.waiting.flatMap((w) => w.members)]
   const sneak: BreachState = {
     ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),

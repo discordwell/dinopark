@@ -12,11 +12,12 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { MeshBasicMaterial, type Material, type Mesh } from 'three'
-import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { BODY_ROOM, EYES, FAR_SHAPES, LIFE, MANTLE, NOTICE, WATCH } from '../../core/data/look.ts'
+import { AMMO } from '../../core/data/breach.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, STANCE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -47,6 +48,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let eye = { x: 0, y: 0, z: 0 }
   const shapes = farShapes()
   const turns = noticeYou()
+  const hits = hitRead()
   let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -66,10 +68,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are,
   // or (tools/actors/edge.ts) with every animal flat magenta, to find its whole outline; play never sets it.
   let bare: 'eyes' | 'animals' | 'mask' | undefined
+  /** With `animals`, the one animal to draw at no size (tools/actors/shot-frames.ts: the animal a shot hit); all of them when unset. */
+  let only: string | undefined
   return {
     begin(view, seconds) {
       now = seconds
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' | 'mask' }).__fpBare
+      only = (globalThis as { __fpBareOnly?: string }).__fpBareOnly
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
@@ -78,6 +83,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       large = null
       posted = false
       intercept = view.intercept
+      hits.begin(view, seconds)
       animals.clear()
       menBefore = men
       men = []
@@ -113,10 +119,12 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         stageHit(instance, e.at, e.facing, fallShare(intercept.seconds) * instance.clipLength('death'), by?.clips.includes('leap') ? by : undefined)
       }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
-      if (bare === 'animals') return void instance.root.scale.setScalar(0)
+      if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
       // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
       instance.root.userData.lifeSeed ??= seedOf(e.key)
+      // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
+      if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
@@ -136,13 +144,16 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         else giveGround(e, instance, eye)
       }
       watchYou(e, instance, you)
+      hits.place(e, instance, now)
       shapes.place(e, instance, eye)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
+      else hits.flash(e, instance, now)
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
-    pairs: () => (bare ? [] : pairs),
+    // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
+    pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
     lights: () => (posted && post ? post.lights : []),
   }
 }
@@ -158,6 +169,34 @@ const seedOf = (key: string): number => {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
   h ^= h >>> 16
   return ((h >>> 0) / 4294967296) * LIFE.seedSeconds
+}
+
+/**
+ * Round five, step 2 (art/morning, "First person"; stranger H: "a teal figure by a bench (a body? a guard sitting?)"):
+ * a member who died taking a hit for you is drawn as the prone release cut (person.detail variant 12 + his roster
+ * index) from his death's first sample, and once his fall has settled (the scene's fall played out, or his death clip,
+ * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night.
+ */
+export function fallen(entities: readonly EntityView[], intercept: FirstPersonView['intercept']): EntityView[] {
+  const out: EntityView[] = []
+  for (const e of entities) {
+    if (e.asset !== 'person.detail' || e.clip !== 'death' || !e.key.startsWith('member:')) {
+      out.push(e)
+      continue
+    }
+    const body = { ...e, variant: FALLEN.releaseVariant + ((((e.variant ?? 0) % 6) + 6) % 6) }
+    out.push(body)
+    const settled = intercept?.member === e.key ? fallShare(intercept.seconds) >= 1 : e.clipTime >= FALLEN.settleSeconds
+    if (settled) out.push(...fallenPieces(body))
+  }
+  return out
+}
+
+/** STANCE: 0 as drawn, 1 low, 2 tall: the place's own turn of the three, then one on per id, so neighbours in a pack differ. */
+export const stanceOf = (e: EntityView): number => {
+  const id = Number(e.key.slice(e.key.lastIndexOf(':') + 1)) || 0
+  const place = seedOf(`${Math.round(e.at.x / STANCE.placeMetres)}|${Math.round(e.at.z / STANCE.placeMetres)}`) / LIFE.seedSeconds
+  return (Math.floor(place * STANCE.kinds) + id) % STANCE.kinds
 }
 
 /**
@@ -312,6 +351,103 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
 
 const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
 
+const easeOut = (t: number): number => 1 - (1 - t) * (1 - t)
+
+/**
+ * Round five, step 1 (HIT_READ; stranger H: "a raptor lit red right in front of me was gone in the next frame,
+ * with no hit mark and no die sound"): a round that lands is seen to land. The rules say a round hit by the
+ * blood they put at the ray's end (with the shot's muzzle under the same key) and lay a killed animal down at
+ * once (its death clip held at its end); the drawing finds the animal the blood is on, flashes it, staggers it in
+ * the kit's stunned clip rocked back along the shot, and plays a kill's fall on the screen's clock, so it goes
+ * down along the shot where it was standing rather than being lying flat under the hands in the next frame.
+ */
+export function hitRead(): {
+  begin(view: FirstPersonView, now: number): void
+  place(e: EntityView, instance: AssetInstance, now: number): void
+  flash(e: EntityView, instance: AssetInstance, now: number): void
+} {
+  /** Per animal: when a round last hit it and along which line (from the eye, on the ground), and its fall. */
+  const struck = new Map<string, { at: number; x: number; z: number; drawn: boolean }>()
+  const falls = new Map<string, { at: number; x: number; z: number }>()
+  const standing = new Map<string, number>()
+  const flashed = new WeakMap<AssetInstance, { mesh: Mesh; was: Material | Material[] }[]>()
+  const material = new MeshBasicMaterial({ color: HIT_READ.colour, fog: false })
+  let eye: Vec3 = { x: 0, y: 0, z: 0 }
+  return {
+    begin(view, now) {
+      eye = view.camera.at
+      const keys = new Set(view.entities.map((e) => e.key))
+      const animals = view.entities.filter((e) => isAnimal(e.asset) && e.key.startsWith('actor:'))
+      for (const blood of view.entities) {
+        if (blood.asset !== 'fx.blood' || !blood.key.endsWith(':blood') || !keys.has(blood.key.replace(/:blood$/, ':muzzle'))) continue
+        let best: EntityView | undefined
+        let gap: number = HIT_READ.matchMetres
+        for (const a of animals) {
+          const d = Math.hypot(a.at.x - blood.at.x, a.at.z - blood.at.z)
+          if (d <= gap) [best, gap] = [a, d]
+        }
+        if (!best) continue
+        const dx = best.at.x - view.camera.at.x
+        const dz = best.at.z - view.camera.at.z
+        const d = Math.hypot(dx, dz) || 1
+        struck.set(best.key, { at: now, x: dx / d, z: dz / d, drawn: false })
+      }
+    },
+    place(e, instance, now) {
+      const { root } = instance
+      for (const { mesh, was } of flashed.get(instance) ?? []) mesh.material = was
+      flashed.delete(instance)
+      const hit = struck.get(e.key)
+      if (e.clip !== 'death') {
+        standing.set(e.key, now)
+        falls.delete(e.key)
+        const length = instance.clipLength('stunned')
+        const into = hit ? now - hit.at : Infinity
+        if (!hit || length === 0 || into >= length * HIT_READ.flinchShare) return
+        instance.setPose('stunned', into)
+        const push = HIT_READ.knockMetres * Math.sin((Math.PI * into) / (length * HIT_READ.flinchShare))
+        root.position.x += hit.x * push
+        root.position.z += hit.z * push
+        return
+      }
+      let fall = falls.get(e.key)
+      const last = standing.get(e.key)
+      if (!fall && last !== undefined && now - last <= HIT_READ.aliveWithinSeconds) {
+        const dx = e.at.x - eye.x
+        const dz = e.at.z - eye.z
+        const d = Math.hypot(dx, dz) || 1
+        fall = hit && now - hit.at <= HIT_READ.aliveWithinSeconds ? { at: last, x: hit.x, z: hit.z } : { at: last, x: dx / d, z: dz / d }
+        falls.set(e.key, fall)
+        standing.delete(e.key)
+      }
+      if (!fall) return
+      const share = Math.min(1, (now - fall.at) / HIT_READ.fallSeconds)
+      const length = instance.clipLength('death')
+      // The rules' clock runs the death clip as time remaining: its length is standing, 0 is down.
+      if (share < 1 && length > 0) instance.setPose('death', length * (1 - share))
+      const thrown = HIT_READ.throwMetres * easeOut(share)
+      root.position.x += fall.x * thrown
+      root.position.z += fall.z * thrown
+    },
+    flash(e, instance, now) {
+      const hit = struck.get(e.key)
+      // The rifle's fire pose stands over the line of the shot for AMMO.fireSeconds (found on the print at 4 frames a
+      // second, round five), so the flash runs past it, and shows on the first frame drawn once it is over.
+      const into = hit ? now - hit.at : Infinity
+      if (!hit || (hit.drawn && into >= AMMO.fireSeconds + HIT_READ.flashSeconds)) return
+      if (into >= AMMO.fireSeconds) hit.drawn = true
+      const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
+      instance.root.traverse((o) => {
+        const mesh = o as Mesh
+        if (!mesh.isMesh) return
+        swapped.push({ mesh, was: mesh.material })
+        mesh.material = material
+      })
+      flashed.set(instance, swapped)
+    },
+  }
+}
+
 /** Flat ground a drag may cross; water is blocked ground and stops it. */
 const CROSSABLE = (asset: string): boolean => asset.startsWith('ground.') && asset !== 'ground.water'
 
@@ -347,7 +483,9 @@ export function spoorStills(stills: readonly EntityView[], pens: SceneryView['an
       const radius = spoor!.variant === 0 ? 3 : 3.6
       taken.push({ x: spoor!.at.x, z: spoor!.at.z, r: radius })
       if (spoor!.variant === 2) replaced.add(bay.key)
-      out.push(...placed)
+      // Round five, step 6 (art/morning, "Level and lighting"): the keeper's lamp lies lit on its side at the tracks, inside
+      // the spoor's own room; its light is gathered with the stills' (createNightLight).
+      out.push(...placed, spoorLamp(spoor!))
       break
     }
   }

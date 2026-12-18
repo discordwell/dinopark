@@ -233,7 +233,7 @@ await driveBuild(3600, async (page, url) => {
   log('standing still')
   await cut(page, url, run)
   await page.evaluate(() => document.querySelector('.fp-hud')?.setAttribute('data-probe', 'first'))
-  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, 6, STEP)
+  l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, GRAB_AT + OPENING.stillSeconds + 6, STEP)
   await frame(page, 'still-1-caught', 'caught: the frame goes red and the scene starts again at the grab', l)
   const o = opening(l.game)!
   if (Math.abs(o.sinceCut - GRAB_AT) > 0.2 || !o.taken?.held) fail(`the restart is not at the grab (${o.sinceCut.toFixed(2)} s, held ${o.taken?.held})`)

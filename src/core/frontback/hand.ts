@@ -6,7 +6,7 @@
  * so they never see more than a person holding the part would.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
+import { ADVISOR, FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from './actions.ts'
 import { endsOf, penEnds, sideOf, type FbPark } from './park.ts'
 import { STAR_ROUND, readPark, sceneCount, type ParkReading } from './rules.ts'
@@ -31,7 +31,10 @@ export type Preview =
       readonly spoiledBy: readonly number[]
       /** Pens whose third star this click would take away. */
       readonly spoils: readonly number[]
-      /** Pens whose second star this click would bring (a yard or a lane in reach). */
+      /**
+       * Pens this click would keep (a yard or a lane in reach): their second star, or for a pen broken in
+       * the night its mending at the day's end (R128 (3): read by stars, a broken pen was never fed).
+       */
       readonly feeds: readonly number[]
       /** Gold lines: for a pen, the scenes its spot would count toward. */
       readonly scenes: readonly SceneProgress[]
@@ -48,6 +51,24 @@ export function reading(park: FbPark): ParkReading {
   return r
 }
 
+const mendedReadings = new WeakMap<FbPark, ParkReading>()
+/**
+ * R128 (3): the park as the advisor reads it on the morning after, a broken pen that is seen and kept
+ * counted as mended (it mends by itself at the day's end); a broken pen lacking either stays broken.
+ * The park itself when nothing is broken or ADVISOR.countsMending is off.
+ */
+export function mendedReading(park: FbPark): ParkReading {
+  const now = reading(park)
+  if (!park.broken.length || !ADVISOR.countsMending) return now
+  let r = mendedReadings.get(park)
+  if (!r) {
+    const mending = new Set(now.pens.filter((p) => p.broken && p.seen && p.kept).map((p) => p.pen.id))
+    r = mending.size ? readPark({ ...park, broken: park.broken.filter((id) => !mending.has(id)) }) : now
+    mendedReadings.set(park, r)
+  }
+  return r
+}
+
 export function preview(park: FbPark, action: Action): Preview {
   const out = act(park, action)
   if (!out.ok) return out
@@ -55,6 +76,7 @@ export function preview(park: FbPark, action: Action): Preview {
   const id = action.type === 'pen' ? park.nextId : action.type === 'move' ? action.id : -1
   const pen = after.pens.find((r) => r.pen.id === id)
   const starsBefore = new Map(before.pens.map((r) => [r.pen.id, r.stars]))
+  const keptBefore = new Map(before.pens.map((r) => [r.pen.id, r.kept]))
   const others = after.pens.filter((r) => r.pen.id !== id)
   const scenes: SceneProgress[] = []
   if (pen && park.round >= STAR_ROUND.scenes) {
@@ -72,7 +94,7 @@ export function preview(park: FbPark, action: Action): Preview {
     guestsDelta: after.guests - before.guests,
     spoiledBy: pen ? pen.spoiledBy : [],
     spoils: others.filter((r) => starsBefore.get(r.pen.id) === 3 && r.stars < 3).map((r) => r.pen.id),
-    feeds: others.filter((r) => (starsBefore.get(r.pen.id) ?? 0) < 2 && r.stars >= 2).map((r) => r.pen.id),
+    feeds: others.filter((r) => !(keptBefore.get(r.pen.id) ?? false) && r.kept).map((r) => r.pen.id),
     scenes,
     after: out.park,
     reading: after,

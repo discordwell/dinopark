@@ -169,7 +169,9 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   }
   if (park.late) {
     // The day late: met for the fee while still within the near miss, else the bridge as any miss.
-    if (met || nearly) {
+    // A morning after (R128 (2)) can put that day further off; until it comes the round runs.
+    if (day < park.deadline) verdict = 'running'
+    else if (met || nearly) {
       verdict = 'met'
       draft.cashM -= NEAR_MISS.feeM
       record(false, true)

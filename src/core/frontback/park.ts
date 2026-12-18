@@ -67,6 +67,8 @@ export interface FbPlot {
   readonly part: number
   readonly corner: number
   readonly side: number
+  /** The build day it was staked on (park.day + 1 then). */
+  readonly day: number
 }
 
 /** 04 8.2: what counts as security done well, each one more part the animals wait. */

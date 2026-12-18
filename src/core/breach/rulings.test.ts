@@ -87,10 +87,12 @@ describe('R17: the flare buys time; it does not end a strike', () => {
   })
 
   it('out of its sight for 5 seconds when the 20 seconds are up, the strike ends then, not before', () => {
-    // Walls on both sides of you hide you from the flare's side and keep the headline out.
+    // Walls on every side hide you and keep the headline out (R125: a cell that can see you is where it begins).
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: p.at.x + 1, z: 0 }, max: { x: p.at.x + 2, z: 20 * m } }, blocksMove: true, blocksSight: true }
     const west: Collider = { id: 'v', shape: { kind: 'box', min: { x: p.at.x - 2, z: 0 }, max: { x: p.at.x - 1, z: 20 * m } }, blocksMove: true, blocksSight: true }
-    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west] } }
+    const north: Collider = { id: 'n', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z - 2 }, max: { x: p.at.x + 2, z: p.at.z - 1 } }, blocksMove: true, blocksSight: true }
+    const south: Collider = { id: 's', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z + 1 }, max: { x: p.at.x + 2, z: p.at.z + 2 } }, blocksMove: true, blocksSight: true }
+    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west, north, south] } }
     const striking = strikingAt(lvl, p)
     const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
     const r = run(lvl, { player: p, headline: striking, flareThrown: flare }, FLARE.lureSeconds * TICK_HZ + 2)

@@ -4,13 +4,14 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Box3, Vector3 } from 'three'
+import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { NOTICE, WITNESS } from '../../core/data/look.ts'
-import { createActors, spoorStills } from './actors.ts'
+import { AMMO } from '../../core/data/breach.ts'
+import { FALLEN, HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
+import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -83,6 +84,126 @@ describe('the night animals', () => {
     for (const you of [{ x: 0, z: -5 }, { x: 3, z: 0 }, { x: 0, z: 0.5 }, { x: -2, z: 4 }]) expect(at(you, 'actor:3', 1.2, 30).distanceTo(fell)).toBeLessThan(1e-9)
     // First seen lying, ten seconds after it died: it stays where the rules lay it as you walk right up to it.
     for (const z of [-20, -3, 0.2]) expect(at({ x: 0, z }, 'actor:4', 1.2, 10).distanceTo(new Vector3(0, 0, 1.2))).toBeLessThan(1e-9)
+  })
+
+  // Round five, step 1 (stranger H, exposed t~395: "a raptor lit red right in front of me was gone in the next
+  // frame, with no hit mark and no die sound"): the rules lay a killed one down at once, and a hit that does
+  // not kill changed nothing on the animal.
+  it('flashes and staggers an animal a round hits, rocked back along the shot, and plays a kill\'s fall where it stood', () => {
+    const actors = createActors()
+    const meshes = (a: AssetInstance): Mesh[] => {
+      const out: Mesh[] = []
+      a.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
+      return out
+    }
+    const flashed = (a: AssetInstance) => meshes(a).every((m) => ((m.material as Material as MeshBasicMaterial).color?.getHex?.() ?? -1) === HIT_READ.colour)
+    const top = (a: AssetInstance) => new Box3().setFromObject(a.root).max.y
+    // The shot's marks as the view lists them for the tick it lands: the muzzle at the hands, the blood at the ray's end.
+    const shot = (z: number): EntityView[] => [
+      { ...animal('fx:900:0:muzzle', 'fx.muzzle', 0, 0.6, 0, 'fire') },
+      { ...animal('fx:900:0:blood', 'fx.blood', 0.1, z - 0.3, 0, 'attack'), at: { x: 0.1, y: 1.4, z: z - 0.3 } },
+    ]
+    const frame = (seconds: number, extra: EntityView[] = []) => actors.begin({ ...view([]), entities: extra }, seconds)
+    // A raptor walking at you 13 m off, where packs are met; one round, which it lives through.
+    const walking = { ...animal('actor:5', 'animal.velociraptor', 0, 13, Math.PI, 'walk'), clipTime: 0.2 }
+    frame(0)
+    const before = place(actors, walking)
+    expect(flashed(before)).toBe(false)
+    frame(0.05, [walking, ...shot(13)])
+    const hit = place(actors, walking)
+    expect(flashed(hit)).toBe(true)
+    const staggered = new Box3().setFromObject(hit.root)
+    expect(staggered.equals(new Box3().setFromObject(before.root))).toBe(false)
+    // The flash outlasts the rifle's fire pose (it stands over the line of the shot), then is spent; the stagger is
+    // not. By a second it walks on as the rules have it.
+    frame(0.3)
+    expect(flashed(place(actors, walking))).toBe(true)
+    frame(0.05 + AMMO.fireSeconds + 0.05)
+    expect(flashed(place(actors, walking))).toBe(true)
+    frame(0.05 + AMMO.fireSeconds + HIT_READ.flashSeconds + 0.01)
+    const after = place(actors, walking)
+    expect(flashed(after)).toBe(false)
+    expect(after.root.position.z).toBeGreaterThan(13)
+    frame(1.2)
+    expect(place(actors, walking).root.position.z).toBe(13)
+    // At 4 frames a second the flash still shows on the first frame drawn once the rifle's fire pose is over.
+    const seven = { ...walking, key: 'actor:7' }
+    frame(5)
+    place(actors, seven)
+    frame(5.25, [seven, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '950') }))])
+    expect(flashed(place(actors, seven))).toBe(true)
+    frame(5.5)
+    expect(flashed(place(actors, seven))).toBe(true)
+    frame(5.75)
+    expect(flashed(place(actors, seven))).toBe(true)
+    frame(6)
+    expect(flashed(place(actors, seven))).toBe(false)
+
+    // A kill: standing in one frame, the rules' corpse (its death clip held at its end) in the next.
+    const lying = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(lying)
+    lying.setPose('death', 0)
+    frame(10)
+    place(actors, { ...walking, key: 'actor:6' })
+    const dead = { ...animal('actor:6', 'animal.velociraptor', 0, 13, Math.PI, 'death'), clipTime: 0 }
+    frame(10.25, [dead, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '990') }))])
+    const falling = place(actors, dead)
+    expect(top(falling)).toBeGreaterThan(top(lying) + 0.2)
+    frame(10.25 + HIT_READ.fallSeconds)
+    const down = place(actors, dead)
+    expect(top(down)).toBeCloseTo(top(lying), 5)
+    // It comes to rest along the shot, away from you; one first seen lying stays where the rules lay it.
+    expect(down.root.position.z).toBeCloseTo(13 + HIT_READ.throwMetres, 5)
+    frame(20)
+    expect(place(actors, { ...dead, key: 'actor:8' }).root.position.z).toBe(13)
+  })
+
+  // Round five, step 4 (stranger H, s-037 and e-107): "the same trio of raptors standing in a row under the
+  // waypoint ... the same in both parks".
+  it('stands a waiting pack each in a stance of its own, which changes with the place, and keeps each head on you', () => {
+    const at = (key: string, x: number, z: number) => animal(key, 'animal.velociraptor', x, z, Math.PI, 'idle')
+    const trio = [at('actor:12', 0, 13), at('actor:13', 1, 13), at('actor:14', 2, 13)].map(stanceOf)
+    expect(new Set(trio).size).toBe(3)
+    // The same three ids in another place: not the same stances in the same order.
+    const places = [[40, 80], [-120, 30], [300, 300], [7, -60]].map(([x, z]) => [12, 13, 14].map((i) => stanceOf(at(`actor:${i}`, x!, z!))).join(''))
+    expect(new Set([trio.join(''), ...places]).size).toBeGreaterThan(1)
+    // Drawn: tall carries the head higher than as drawn, low carries it lower; the head stays level in both.
+    const skull = (stance: number) => {
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      made.push(a)
+      a.root.userData.stance = stance
+      a.setPose('idle', 0.4)
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return { y: head.getWorldPosition(new Vector3()).y, pitch: new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (head.quaternion.constructor as new () => typeof head.quaternion)())).y }
+    }
+    const [plain, low, tall] = [0, 1, 2].map(skull)
+    expect(tall!.y).toBeGreaterThan(plain!.y + 0.05)
+    expect(low!.y).toBeLessThan(plain!.y - 0.05)
+    expect(Math.abs(low!.pitch - plain!.pitch)).toBeLessThan(0.08)
+    expect(Math.abs(tall!.pitch - plain!.pitch)).toBeLessThan(0.08)
+  })
+
+  // Round five, step 2 (stranger H, breach-h finding 15: "a teal figure by a bench (a body? a guard sitting?)").
+  it('draws a member dead for you as the prone cut, with his mark and his rifle once his fall has settled', () => {
+    const him = (clipTime: number): EntityView => ({ ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), clipTime, variant: 2 })
+    const lone = (clipTime: number, intercept: FirstPersonView['intercept'] = undefined) => fallen([him(clipTime)], intercept)
+    const falling = lone(0.5)
+    expect(falling.map((e) => e.asset)).toEqual(['person.detail'])
+    expect(falling[0]!.variant).toBe(14)
+    expect(lone(FALLEN.settleSeconds).map((e) => e.asset).sort()).toEqual(['person.detail', 'prop.fall', 'prop.rifle'])
+    expect(lone(FALLEN.settleSeconds).find((e) => e.asset === 'prop.rifle')!.variant).toBe(2)
+    // In his scene the fall is the scene's: down by its hold's end, not before.
+    expect(lone(1.6, { member: 'member:2', by: null, seconds: 1.6 })).toHaveLength(1)
+    expect(lone(WITNESS.holdUntilSeconds, { member: 'member:2', by: null, seconds: WITNESS.holdUntilSeconds })).toHaveLength(3)
+    // One who lived and stops the blow stays as he is; so does the man the claw takes.
+    const lived = { ...him(0.5), clip: 'fire' as const }
+    const claw = { ...him(0.5), key: 'opening:member:0' }
+    expect(fallen([lived, claw], undefined)).toEqual([lived, claw])
+    // The settle is the kit's own: his death clip's length.
+    const kit = getAsset('person.detail', assetSpec('person.detail').size, 14, 'breach')
+    made.push(kit)
+    expect(kit.clipLength('death')).toBeCloseTo(FALLEN.settleSeconds, 5)
   })
 
   // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
@@ -309,7 +430,11 @@ describe('the night animals', () => {
     const trike = spoorStills(stills, pens('triceratops'))
     expect(trike.some((e) => e.key === 'pen:1:broken:east:0')).toBe(false)
     expect(trike.find((e) => e.asset === 'prop.spoor')).toMatchObject({ variant: 2, at: { x: 24, z: 4 } })
-    expect(spoorStills(stills, pens('gallimimus')).some((e) => e.asset === 'prop.spoor')).toBe(false)
+    // Round five, step 6 (art/morning): the keeper's lamp lies lit at each spoor, one, inside the spoor's own room.
+    const lamps = trike.filter((e) => e.asset === 'prop.handlamp')
+    expect(lamps).toHaveLength(1)
+    expect(Math.hypot(lamps[0]!.at.x - 24, lamps[0]!.at.z - 4)).toBeLessThan(3.6)
+    expect(spoorStills(stills, pens('gallimimus')).some((e) => e.asset === 'prop.spoor' || e.asset === 'prop.handlamp')).toBe(false)
     expect(spoorStills(stills, pens('velociraptor', 'held')).some((e) => e.asset === 'prop.spoor')).toBe(false)
   })
 
