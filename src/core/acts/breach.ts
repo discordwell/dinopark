@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
-import { doorOpen, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, refugeDark, relayInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
@@ -97,10 +97,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
   const relay = input.use ? relayInReach(level, b) : null
-  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= HOLDS.relaySeconds ? relay.cell : null
+  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, flareThrown, comesOn)
+  const noises = loudActs(player, shotFrom, flareThrown, comesOn)
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -223,7 +223,7 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
  * and (R87) a relay coming on (at the relay). Each carries as far as the truce table says. R63: a
  * station's door is quiet.
  */
-function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, relay: SiteCell | null): Noise[] {
+function loudActs(player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, relay: Vec2 | null): Noise[] {
   const out: Noise[] = []
   const noise = (kind: NoiseKind, at: Vec2): void => {
     out.push({ kind, at, cells: TRUCE.noise[kind].cells })
@@ -231,7 +231,7 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
   if (shotFrom !== null) noise('shot', shotFrom)
   if (player.stance === 'sprint') noise('sprint', player.at)
   if (flare !== null) noise('flare', flare.at)
-  if (relay !== null) noise('relay', cellCentreWorld(relay, level.cellWorldMetres))
+  if (relay !== null) noise('relay', relay)
   return out
 }
 
@@ -304,9 +304,9 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
 }
 
-/** The relay still off within use range of where you stand, or null. */
 /**
- * r77, R19: holding use at a relay adds to its progress; `HOLDS.relaySeconds` turn it on. R87: what
+ * r77, R19: holding use at a relay adds to its progress; `holdSecondsOf` it turn it on (R95(a): the
+ * lead relay's are short). R87: what
  * nobody holds runs down at `HOLDS.relayFadePerSecond`.
  */
 function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
@@ -317,9 +317,10 @@ function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | n
   const holdingRelay = b.holding !== null && 'relay' in b.holding.target
   if (!relay) return holdingRelay ? { ...b, holding: null } : b
   const seconds = (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS
-  const relayProgress = b.relayProgress.map((s, id) => (id === relay.id ? Math.min(seconds, HOLDS.relaySeconds) : s))
-  if (seconds + HOLD_EPSILON < HOLDS.relaySeconds) {
-    events.push({ kind: 'holdProgress', share: seconds / HOLDS.relaySeconds })
+  const hold = holdSecondsOf(relay)
+  const relayProgress = b.relayProgress.map((s, id) => (id === relay.id ? Math.min(seconds, hold) : s))
+  if (seconds + HOLD_EPSILON < hold) {
+    events.push({ kind: 'holdProgress', share: seconds / hold })
     return { ...b, relayProgress, holding: { target: { relay: relay.id }, seconds } }
   }
   const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)

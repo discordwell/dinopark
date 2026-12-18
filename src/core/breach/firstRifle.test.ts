@@ -87,18 +87,16 @@ describe('R74: no park arms you at the door', () => {
     expect(after.state.breach.withYou.length).toBe(1)
   })
 
-  test('the careful park, whose one station stands by the door, powers it from a relay at least the first rifle\'s walk round, and the radio says which', () => {
+  // R95(a) (2026-12-17): the lead relay, by the door, wakes the station; with no station farther, the
+  // walk through it is the longest there is, short of the first rifle's 90 s: R95 has the first relay at
+  // the door and a short hold, and this park has nothing farther to send you to.
+  test('the careful park, whose one station stands by the door, powers it from the lead relay, and the radio says which', () => {
     const park = buildPark(PLANS.CAREFUL)
     const level = generateBreachLevel(park, riskOf(PLANS.CAREFUL), seedOf(1))
     const staffed = level.stations.filter((s) => !s.dark)
     expect(staffed).toHaveLength(1)
     const relay = level.relays.find((r) => r.id === staffed[0]?.poweredBy)
-    expect(relay).toBeDefined()
-    const steps = (a: number, b: number) => Math.abs((a % 30) - (b % 30)) + Math.abs(Math.floor(a / 30) - Math.floor(b / 30))
-    // At least the walk with the relay's hold, the cells counted on the grid (the generator measures
-    // them along the ground, where a step off the path costs more).
-    const seconds = (steps(level.door, relay!.cell) + steps(relay!.cell, staffed[0]!.cell)) * FIRST_RIFLE.secondsPerStep + HOLDS.relaySeconds
-    expect(seconds).toBeGreaterThanOrEqual(FIRST_RIFLE.minWalkSeconds - 2 * FIRST_RIFLE.secondsPerStep)
+    expect(relay?.kind).toBe('lead')
     expect(level.rollCall.some((l) => l.startsWith('No power') && l.includes(`(${relay!.cell % 30}, ${Math.floor(relay!.cell / 30)})`))).toBe(true)
   })
 })

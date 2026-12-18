@@ -76,11 +76,25 @@ export interface LevelPack {
 export interface LevelRelay {
   readonly id: RelayId
   readonly cell: SiteCell
-  readonly view: ViewId
-  readonly pen: PenId
-  /** `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). */
-  readonly kind: 'exhibit' | 'moment'
-  /** R57: the walk and service road cells whose lamps this relay powers: each such cell goes to the relay nearest it. They light when `relaysOn[id]`. */
+  /** The moment's viewing point and pen; null for the `lead` relay, which stands at no moment. */
+  readonly view: ViewId | null
+  readonly pen: PenId | null
+  /**
+   * `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). R95(a) `lead`:
+   * the route's first relay, seen from where the map is picked up, its hold short (HOLDS.leadSeconds).
+   */
+  readonly kind: 'lead' | 'exhibit' | 'moment'
+  /**
+   * R95(a) (look's asks of 2026-12-17 18:20Z and 22:04Z): where the box and its mast stand, world metres:
+   * on a pad of open ground in a free corner of the relay's cell, beside the walk's paving, clear of any
+   * platform, building or fence. Reach, the horn and the search are measured to it.
+   */
+  readonly box: Vec2
+  /**
+   * R57: the walk and service road cells whose lamps this relay powers, each cell under one relay. R95(c):
+   * in the order they light: first the walk from the relay to the station it powers (a station's
+   * `poweredBy`), relay end first, then the rest, nearest the relay first. They light when `relaysOn[id]`.
+   */
   readonly lamps: readonly SiteCell[]
 }
 

@@ -267,7 +267,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
   // R90: the way out needs the relays the level names (at most six), not every relay in the park.
   const twoRelays: BreachLevel = {
     ...level,
-    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen: (level.relays[0] as BreachLevel['relays'][number]).pen, kind: 'exhibit', lamps: [] }],
+    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen: (level.relays[0] as BreachLevel['relays'][number]).pen, kind: 'exhibit', box: cellCentreWorld(cell(19, 13), level.cellWorldMetres), lamps: [] }],
     doorRelays: [relayId(0)],
   }
 

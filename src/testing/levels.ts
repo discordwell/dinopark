@@ -48,7 +48,7 @@ export function corridorLevel(): BreachLevel {
     animals: [{ pen: headlinePen, species: 'tyrannosaurus', state: 'headline', cause: { kind: 'headline' }, cells: penSquare }],
     territories: [],
     tunnels: [],
-    relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit', lamps: tour }],
+    relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit', box: cellCentreWorld(cell(12, 10), m), lamps: tour }],
     tour: { waypoints: [{ station }, { relay: relayId(0) }], cells: tour },
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
     strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
@@ -98,7 +98,7 @@ export function corridorWithAnimal(species: SpeciesId, state: 'loose' | 'held'):
     packs: [],
     animals: [...level.animals, { pen, species, state, cause: { kind: 'fence', pen }, cells: penSquare }],
     territories: state === 'loose' ? [{ pen, cells: territory }] : [],
-    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen, kind: 'exhibit', lamps: [] }],
+    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen, kind: 'exhibit', box: cellCentreWorld(cell(19, 13), CELL_WORLD_METRES), lamps: [] }],
   }
 }
 

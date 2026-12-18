@@ -107,6 +107,27 @@ export const STRONGPOINT = {
   doorRelaysMax: 6,
 } as const
 
+/**
+ * R95(a) (2026-12-17): "The first relay is seen from where the map is picked up: within about 40 m of
+ * the door, in the open on its own pad beside a walk, its red light in plain view, never under or among
+ * another structure." Every relay's box stands on such a pad (look's asks of 18:20Z and 22:04Z): in a
+ * corner of its cell `cornerMetres` from the cell's middle along both axes, so 3.5 m off the 8 m walk's
+ * paving and clear of a viewing platform (8 m by 2.4 m each way from the middle), with nothing that
+ * blocks within `clearMetres`; the corner away from the moment's pen, then toward open ground. The lead
+ * relay is a walk cell's corner (open ground beside a walk, or the door's own cell, where no walk has
+ * one) within `leadReachMetres` of the map's spot with a clear line of sight from it, in front of the
+ * player as the map is picked up where one is, never within `pairClearMetres` of where the pair feeds.
+ */
+export const RELAY_PAD = {
+  cornerMetres: 7.5,
+  clearMetres: 2.5,
+  leadReachMetres: 40,
+  /** No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open. */
+  pairClearMetres: 10,
+  /** In front: within this many degrees of the way out of the door. */
+  leadFrontDegrees: 70,
+} as const
+
 export const FIRST_RIFLE = {
   darkWithinSteps: 4,
   minWalkSeconds: 90,

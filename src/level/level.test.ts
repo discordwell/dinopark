@@ -128,8 +128,11 @@ describe('the level is playable', () => {
       // R29: a glass tunnel's moment stands at its mouth, the walk cell after the tunnel's last.
       const mouth = (last: SiteCell | undefined): SiteCell | undefined => park.walk[park.walk.indexOf(last as SiteCell) + 1]
       const momentCells = new Set(park.views.map((v) => (v.kind === 'glass' ? mouth(v.cells.at(-1)) : v.cells[0])))
-      expect(new Set(level.relays.map((r) => r.cell)), name).toEqual(momentCells)
-      expect(level.relays.length).toBeLessThanOrEqual(LEVEL.relays.max)
+      // R95(a): and one more, the lead relay, at no moment.
+      const moments = level.relays.filter((r) => r.kind !== 'lead')
+      expect(new Set(moments.map((r) => r.cell)), name).toEqual(momentCells)
+      expect(moments.length).toBeLessThanOrEqual(LEVEL.relays.max)
+      expect(level.relays.length - moments.length, name).toBe(1)
       // Each exhibit's best moment is its `exhibit` relay: one per exhibit with a moment.
       const exhibits = level.relays.filter((r) => r.kind === 'exhibit')
       expect(new Set(exhibits.map((r) => r.pen)).size).toBe(exhibits.length)
@@ -155,10 +158,12 @@ describe('the level is playable', () => {
     const linear = parks.find((p) => p.name === 'linear')
     if (!linear) throw new Error('no linear fixture')
     const level = generateBreachLevel(linear.park, linear.risk, seeds[0] ?? seedOf(1))
-    expect(level.relays).toHaveLength(5)
+    expect(level.relays.filter((r) => r.kind !== 'lead')).toHaveLength(5)
     // "a 27-cell tour" is [D, hand]; from the bunker's cell by step 9's rules it was 29. R52 puts every
-    // survivor at a station, so the tour now also calls at the stations it used to pass by: 31.
-    expect(Math.abs(level.estimate.tourCells - 27)).toBeLessThanOrEqual(4)
+    // survivor at a station, so the tour now also calls at the stations it used to pass by: 31. R95(a)
+    // starts it at the lead relay and the station it wakes, the west one, the first at least the first
+    // rifle's walk from the door (R74), and the tour comes back east from there: 53.
+    expect(level.estimate.tourCells).toBe(53)
     expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
@@ -170,8 +175,7 @@ describe('the level is playable', () => {
     const level = generateBreachLevel(sprawling.park, sprawling.risk, seeds[0] ?? seedOf(1))
     expect(level.headline.species).toBe('tyrannosaurus')
     expect(level.detail.culled).toHaveLength(3)
-    expect(level.relays).toHaveLength(4)
-    expect(level.relays.every((r) => r.kind === 'exhibit')).toBe(true)
+    expect(level.relays.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'exhibit', 'exhibit', 'exhibit'])
   })
 })
 
@@ -210,19 +214,21 @@ describe("section 9's level", () => {
 
   // Section 9: six relays (R20: every moment), the west station after relay (12,11), 11 packs ($720M: four crowd
   // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
+  // R95(a): the lead relay first, in the door's own cell (pens either side, the dark station south of
+  // it), and the west station it wakes next.
   test('relays in tour order, the west station after its power, packs by r78 and r79 (R20: all six moments)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
-    expect(inOrder.map((r) => r.kind)).toEqual(['moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
-    // R30: relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
-    // R60, R74: the west station (9,8) waits for relay (12,11)'s power, and the dilophosaurus pack
-    // feeds on the way through it, at relay 0's cell (9,10), out of (12,11)'s earshot.
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([3, 0, 0, 0, 4, 4])
-    expect(l.packs.filter((p) => p.cell === cell(9, 10)).map((p) => p.species)).toContain('dilophosaurus')
-    expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[1]?.id)
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
+    expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
+    // R30: the moments' relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
+    // R60, R74, R95: the west station (9,8) waits for the lead relay's power, and the dilophosaurus pack
+    // feeds on the way through it, at (9,11), out of the lead's earshot. No pack feeds at the lead.
+    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 2, 0, 0, 0, 4, 4])
+    expect(l.packs.filter((p) => p.cell === cell(9, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
+    expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
-    expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { relay: inOrder[1]?.id }, { station: cell(9, 8) }])
+    expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
     expect(l.packs).toHaveLength(11)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
@@ -492,14 +498,41 @@ describe('R90: the relays the way out needs', () => {
 })
 
 describe('R57: the lamps a relay powers', () => {
-  it('every walk and road cell is lit by exactly one relay, the one nearest it', () => {
-    const park = buildPark(PLANS.THRILL_SEEKER)
-    const level = generateBreachLevel(park, riskOf(PLANS.THRILL_SEEKER), seedOf(1))
-    const lit = level.relays.flatMap((r) => r.lamps.map((c) => ({ c, r })))
-    const paved = level.grid.flatMap((k, i) => (k === 'path' || k === 'glass' ? [i as SiteCell] : []))
-    expect(lit.map((x) => x.c).sort((a, b) => a - b)).toEqual(paved)
-    const cheb = (a: SiteCell, b: SiteCell) => Math.max(Math.abs(cellX(a) - cellX(b)), Math.abs(cellY(a) - cellY(b)))
-    for (const { c, r } of lit) for (const other of level.relays) expect(cheb(c, r.cell)).toBeLessThanOrEqual(cheb(c, other.cell))
+  it('every walk and road cell is lit by exactly one relay: R95(c) the one whose walk to its station it is, else the one nearest it', () => {
+    each((name, park, risk) => {
+      const level = generateBreachLevel(park, risk, seedOf(1))
+      const lit = level.relays.flatMap((r) => r.lamps.map((c) => ({ c, r })))
+      const paved = level.grid.flatMap((k, i) => (k === 'path' || k === 'glass' ? [i as SiteCell] : []))
+      expect(lit.map((x) => x.c).sort((a, b) => a - b), name).toEqual(paved)
+      const cheb = (a: SiteCell, b: SiteCell) => Math.max(Math.abs(cellX(a) - cellX(b)), Math.abs(cellY(a) - cellY(b)))
+      const led = new Set(level.stations.flatMap((s) => (s.poweredBy === undefined ? [] : (level.relays.find((r) => r.id === s.poweredBy)?.lamps ?? []))))
+      for (const { c, r } of lit) {
+        if (led.has(c)) continue
+        for (const other of level.relays) expect(cheb(c, r.cell), name).toBeLessThanOrEqual(cheb(c, other.cell))
+      }
+    })
+  })
+
+  // R95(c) (look's ask of 2026-12-17 23:58Z (2)): the lead relay lit only its own stretch, so the walk
+  // from it to the station it wakes was lit by two or three relays and look's wave could not run along it.
+  it('R95(c): a relay that powers a station lights the walk to it, in walk order from the relay, before its other lamps', () => {
+    each((name, park, risk) => {
+      const level = generateBreachLevel(park, risk, seedOf(1))
+      for (const s of level.stations) {
+        const relay = level.relays.find((r) => r.id === s.poweredBy)
+        if (!relay) continue
+        // Its lamps (with the stations the walk passes through, and the walks of relays before it on the
+        // tour that power theirs, lit by then) join it to the station's door.
+        const earlier = level.stations.flatMap((x) => (x.poweredBy !== undefined && x.poweredBy < relay.id ? (level.relays.find((r) => r.id === x.poweredBy)?.lamps ?? []) : []))
+        const through = new Set<SiteCell>([relay.cell, ...relay.lamps, ...earlier, ...level.stations.map((x) => x.cell)])
+        const seen = new Set<SiteCell>([relay.cell])
+        const queue = [relay.cell]
+        for (let c = queue.shift(); c !== undefined; c = queue.shift()) for (const n of neighbours(c)) if (through.has(n) && !seen.has(n)) (seen.add(n), queue.push(n))
+        expect(seen.has(s.cell), `${name}: relay ${relay.id} to (${cellX(s.cell)}, ${cellY(s.cell)})`).toBe(true)
+        // The first to light is at the relay or beside it.
+        expect([relay.cell, ...neighbours(relay.cell)], name).toContain(relay.lamps[0])
+      }
+    })
   })
 })
 
