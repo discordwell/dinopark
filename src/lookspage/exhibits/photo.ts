@@ -72,6 +72,8 @@ function enclosure(species: Resident, id: number, x: number, z: number, night: b
     hungry: false,
     unseen: false,
     feeding: null,
+    weekChance: 0,
+    breakoutCostM: 0,
   }
   gates.push({ x: gx, z: gz })
   entities.push(...exhibitPieces(species, pen, id))

@@ -99,8 +99,8 @@ describe('the fear band and money (r29 to r35)', () => {
     expect(ratePark(doubled, thrillRisk).capacity).toBe(GUESTS.maxPerDay)
   })
 
-  it('r33 (R67): operating cost is $4M plus $1M a station, $1M a pen and 10% of the animals\' prices', () => {
-    expect(ratePark(thrill, thrillRisk).operatingCostM).toBeCloseTo(4 + 1 * 2 + 1 * 3 + 0.1 * (6 + 5 + 18), 9)
+  it('r33 (R67): operating cost is the base ($1M) plus $1M a station, $1M a pen and 10% of the animals\' prices', () => {
+    expect(ratePark(thrill, thrillRisk).operatingCostM).toBeCloseTo(GUESTS.operatingBaseM + 1 * 2 + 1 * 3 + 0.1 * (6 + 5 + 18), 9)
   })
 
   it('r34: the most menacing species heads; on a tie the larger pen, then the one placed first', () => {

@@ -140,6 +140,13 @@ export type ValueCause =
   | 'order'
   /** R85: a join that lets guests go on instead of walking back. */
   | 'loop'
+  /** R93: the week's own moves (weekMoves): Series B's money, guests hurt, a keeper hurt, an animal shot. */
+  | 'seriesB'
+  /** The park can open: the bell's drill from the command center to the headline counts (r57, R76). */
+  | 'drill'
+  | 'guestsHurt'
+  | 'keeperHurt'
+  | 'animalShot'
 
 /** R66: the honest change in value a builder command would make, and its main cause. */
 export interface ValueChange {

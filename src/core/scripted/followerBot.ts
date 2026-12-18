@@ -166,14 +166,15 @@ export function penCorner(state: SeedAct | BuildAct, species: SpeciesId): SiteCe
     const ring = [...new Set(cells.flatMap(neighbours))].filter((c) => !inside.has(c))
     return ring.some((c) => open.has(c) && !walk.has(c)) || ring.some((c) => walk.has(c))
   })
-  // Beside a finished walk a new pen goes where a platform's spur can reach it (R75); before, by the visitor center.
-  const near = walkCheck(park).ok ? [...walk] : gate
+  // Beside a finished walk a new pen goes where a platform's spur can reach it (R75); before, by the
+  // visitor center. The demo platform's path, laid as Series A opens (R78), is not yet the player's walk.
+  const finished = park.views.length > 1 && walkCheck(park).ok
+  const near = finished ? [...walk] : gate
   const centre = (corner: SiteCell): number => {
     const cells = penCells({ species, corner })
     return Math.min(...cells.map((c) => nearestSteps(c, near)))
   }
   candidates.sort((a, b) => centre(a) - centre(b) || a - b)
-  const finished = walkCheck(park).ok
   for (const corner of candidates) {
     const after = applyCommand(park, state.risk, { kind: 'placePen', species, corner }, roundOf(state))
     if (!('park' in after)) continue

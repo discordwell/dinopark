@@ -4,7 +4,7 @@ import type { BuilderView, PenPlan } from '../../contract/view.ts'
 import { penId } from '../../core/ids.ts'
 import { BAR_WORDS, barLegend, mendAt, penCard, penLine } from './penLines.ts'
 
-const pen: PenPlan = { pen: penId(3), species: 'velociraptor', x: 240, z: 240, span: 72, tier: 2, hungry: false, watched: true, defectFound: true, unseen: false, animal: 'pen:3:animal', feeding: null }
+const pen: PenPlan = { pen: penId(3), species: 'velociraptor', x: 240, z: 240, span: 72, tier: 2, hungry: false, watched: true, defectFound: true, unseen: false, animal: 'pen:3:animal', feeding: null, weekChance: 0, breakoutCostM: 0 }
 const view = { pens: [pen] } as unknown as BuilderView
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 

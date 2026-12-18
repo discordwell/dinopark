@@ -89,7 +89,8 @@ export function builderAdvice(state: SeedAct | BuildAct | OperationsAct, refusal
   const round = state.act === 'seed' ? 'seed' : state.round
   const first = [...refusals].sort((a, b) => askRank(a) - askRank(b))[0]
   if (first) {
-    if (round !== 'seed' && park.walk.length === 0 && askRank(first) >= ASK_ORDER.indexOf('bunker') && plannedValueM(park, risk) < aimM(round)) {
+    // Before the player's first viewing point: the demo platform's path is laid as Series A opens (R78).
+    if (round !== 'seed' && park.views.length <= 1 && askRank(first) >= ASK_ORDER.indexOf('bunker') && plannedValueM(park, risk) < aimM(round)) {
       const animal = nextAnimal(park, risk, round)
       if (animal) return moveLine(park, animal.move)
     }
