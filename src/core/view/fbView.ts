@@ -8,7 +8,7 @@ import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
@@ -170,6 +170,14 @@ export function fitsOf(park: FbPark, held: Held, turn: Turn): readonly number[] 
     for (const c of squareCells(corner, side) ?? []) cells.add(c)
   }
   return [...cells]
+}
+
+/**
+ * Whether the held part, fitting nowhere as the hand is turned, fits somewhere turned another way: the
+ * advisor then says to press R, not that there is no room (stranger I, 227, 261, 266).
+ */
+export function fitsTurned(park: FbPark, held: Held, turn: Turn): boolean {
+  return TURNS.some((t) => t !== turn && fitsOf(park, held, t).length > 0)
 }
 
 /** What the held part would do at the pointer: the core's hand. */

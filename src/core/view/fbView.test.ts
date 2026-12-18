@@ -7,7 +7,7 @@ import { readPark } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
 import { placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, fbFrame, fitsOf, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, ownerMoment, shownGain, shownPalette } from './fbView.ts'
 import { preview, reading } from '../frontback/hand.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
@@ -40,6 +40,17 @@ describe('the ground a held part fits on', () => {
     }
     expect(covered.size).toBeGreaterThan(0)
     expect(lit).toEqual(covered)
+  })
+})
+
+describe('a part that fits only turned', () => {
+  // Stranger I (227, 261, 266): "No room for a tyrannosaurus on our land" stood while a spot fitted, turned.
+  it('is told apart from a part that fits nowhere at all', () => {
+    const park = parkAtRound(2, 'follower', 3)
+    const held = { kind: 'part', part: { type: 'pen', species: 'diplodocus', fence: 'wire' } } as const
+    expect(fitsOf(park, held, 'north')).toEqual([])
+    expect(fitsTurned(park, held, 'north')).toBe(true)
+    expect(fitsTurned({ ...park, cashM: 0 }, held, 'north')).toBe(false)
   })
 })
 
