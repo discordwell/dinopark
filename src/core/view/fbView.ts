@@ -3,10 +3,10 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_SPECIES, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import type { Siren } from '../frontback/day.ts'
 import type { Preview } from '../frontback/hand.ts'
-import { H, W, cellOf, penById, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, palette, partId, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
@@ -55,6 +55,13 @@ export interface FbFrame {
   readonly line: string
   /** The pen the need is about, if any (it is marked on the plan). */
   readonly needPen: number | null
+  /**
+   * Where the advisor's click would put the part it names, while that part is in hand: its cells, so the
+   * plan can show one good spot (04 10: the advisor names a need some click can meet now, with that click).
+   */
+  readonly suggested: readonly number[]
+  /** The last open column of the site: the round's parcel (04 5); the ground beyond waits for a later round. */
+  readonly parcelMaxX: number
 }
 
 /**
@@ -106,6 +113,10 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
   const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' ? a.need.pen : null
+  const click = a.click
+  const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
+  const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
+  const suggested = same && (click.type === 'pen' || click.type === 'building') ? (squareCells(click.corner, click.type === 'pen' ? sideOf(click.species) : BUILDING_SIDE) ?? []) : []
   return {
     bar,
     party: round.partyId,
@@ -116,6 +127,8 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     need: a.need,
     line: NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
+    suggested,
+    parcelMaxX: maxXOf(park),
   }
 }
 

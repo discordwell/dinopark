@@ -418,6 +418,18 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const base = entitiesOf(m.park, skip)
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
+      // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
+      for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      // One good spot for the part the advisor names, while it is in hand.
+      if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.35 })
+      // The pen the advisor's need is about: its back gate's cell when it is hungry, its front when its view is spoilt.
+      if (m.phase.kind === 'build' && f.needPen !== null) {
+        const pen = penById(m.park, f.needPen)
+        if (pen) {
+          const end = f.need.kind === 'bowl' ? penEnds(pen).back : penEnds(pen).front
+          if (end >= 0) marks.push({ cell: end as never, colour: '#ffb928', opacity: 0.55 })
+        }
+      }
       if (hand) for (const c of squareCells(hand.corner, hand.side) ?? []) marks.push({ cell: c as never, colour: hand.preview.ok ? '#7bd389' : '#ed4034', opacity: 0.3 })
       if (m.phase.kind === 'siren') {
         const pen = penById(m.park, m.phase.siren.pen)
