@@ -1,81 +1,92 @@
 /**
  * The round-seven strangers heard two members die for them and saw neither: the hit lands behind you as
- * often as ahead. R123: for the scene the drawn eye turns to the man spent for you, holds about two
- * seconds of the rules' clock on his face, and turns back.
+ * often as ahead. Round eight (R132 (2)): the night-local strangers saw them, but "The game cut to each as they
+ * died, with no hands on screen. I took each cut for my own death". The view stays the player's own: a man who
+ * falls off the middle of the frame turns your own look to him, a share a frame through the input as the mouse
+ * would, and the frame drawn is the rules' eye throughout.
  */
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { WITNESS } from '../../core/data/look.ts'
-import { createWitness, fallShare, witnessed } from './witness.ts'
+import { createWitness, fallShare, sceneTurn, witnessed } from './witness.ts'
 
 const member: EntityView = { key: 'member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 3.5 }, facing: Math.PI, clip: 'death', clipTime: 0.5, scale: 1, length: null, tint: 'none' }
-const view = (seconds: number | null): FirstPersonView =>
+const view = (seconds: number | null, yaw = 0, at = member.at): FirstPersonView =>
   ({
-    camera: { at: { x: 0, y: 1.65, z: 0 }, yaw: 0, pitch: 0, fovDegrees: 52, walked: 0, hitSecondsAgo: seconds },
-    entities: [member],
+    camera: { at: { x: 0, y: 1.65, z: 0 }, yaw, pitch: 0, fovDegrees: 52, walked: 0, hitSecondsAgo: seconds },
+    entities: [{ ...member, at }],
     ...(seconds !== null ? { intercept: { member: 'member:2', by: null, seconds } } : {}),
   }) as unknown as FirstPersonView
 
-describe('the eye turns to the member spent for you', () => {
-  it('turns from where you look to him behind you, holds on his face about two seconds, and gives your aim back', () => {
-    // You look along -Z (yaw 0); he fell 3.5 m behind you (+Z), so to face him is a half turn.
-    expect(witnessed(view(0)).camera.yaw).toBeCloseTo(0)
-    for (const s of [WITNESS.inSeconds, 1, WITNESS.holdUntilSeconds]) {
-      const held = witnessed(view(s)).camera
-      expect(Math.abs(Math.cos(held.yaw) + 1)).toBeLessThan(1e-9)
-      // His face, a little below the eye at 3.5 m.
-      expect(held.pitch).toBeCloseTo(Math.atan2(1.8 * WITNESS.aimHeight - 1.65, 3.5))
+/** The screen's witness over a scene drawn at `fps`, the rules' yaw taking each turn the frame after it is asked (the next tick). */
+function played(fps: number, start: number, at = member.at) {
+  const asked: { yaw: number; pitch: number }[] = []
+  const witness = createWitness((yaw, pitch) => asked.push({ yaw, pitch }))
+  let yaw = start
+  const drawn: number[] = []
+  for (let s = 0; s <= WITNESS.holdUntilSeconds + WITNESS.outSeconds; s += 1 / fps) {
+    const before = asked.length
+    const shown = witness(view(s, yaw, at))
+    drawn.push(shown.camera.yaw)
+    // The frame drawn is the rules' own eye, never one the witness made up.
+    expect(shown.camera.yaw).toBe(yaw)
+    for (const turn of asked.slice(before)) yaw += turn.yaw
+  }
+  return { asked, drawn, yaw }
+}
+
+describe('a man spent for you is seen with your own eyes', () => {
+  it('turns nothing when he falls in the middle of what you look at', () => {
+    // He fell 3.5 m ahead (-Z) while you looked along -Z.
+    const ahead = { x: 0.5, y: 0, z: -3.5 }
+    expect(sceneTurn(view(0, 0, ahead))).toBeNull()
+    expect(played(24, 0, ahead).asked).toHaveLength(0)
+  })
+
+  // night-local-2 (relay 2): "every time one of my detail died my hold broke and my view was swung away"; -3: "the detail were
+  // with me all along, behind me, and died where I stood holding E. I never once looked back for them."
+  it('turns your own look to him when he falls behind you, as a turn, not a cut, and gives every degree of it to the rules', () => {
+    const turn = sceneTurn(view(0))!
+    expect(Math.abs(Math.abs(turn.yaw) - Math.PI)).toBeLessThan(1e-9)
+    expect(turn.pitch).toBeCloseTo(Math.atan2(1.8 * WITNESS.aimHeight - 1.65, 3.5))
+    // A half turn takes long enough to be seen as one at 24 frames a second, and is done well before he is down.
+    expect(turn.seconds * 24).toBeGreaterThanOrEqual(8)
+    expect(turn.seconds).toBeLessThan(WITNESS.holdUntilSeconds / 3)
+    for (const fps of [8, 24, 60]) {
+      const { asked, drawn, yaw } = played(fps, 0)
+      // All of it, in steps over the frames, and no frame turns more than a third of the way.
+      expect(Math.abs(Math.cos(yaw) + 1)).toBeLessThan(1e-9)
+      expect(asked.length).toBeGreaterThan(1)
+      if (fps >= 24) expect(Math.max(...asked.map((a) => Math.abs(a.yaw)))).toBeLessThan(Math.PI / 3)
+      // And nothing is turned back.
+      expect(Math.abs(Math.cos(drawn.at(-1)!) + 1)).toBeLessThan(1e-9)
     }
-    expect(WITNESS.holdUntilSeconds - WITNESS.inSeconds).toBeGreaterThanOrEqual(1.5)
-    expect(witnessed(view(WITNESS.holdUntilSeconds + WITNESS.outSeconds)).camera).toMatchObject({ yaw: 0, pitch: 0 })
-    // No scene (a hit you took yourself, or one he lived), no turn.
-    expect(witnessed(view(null)).camera.yaw).toBe(0)
   })
 
-  // Found on the built page (compact, first-timer, 380 s): a triceratops that struck from 0.7 m, between you and him, filled the frame while he fell behind it.
-  it('draws the eye back from him until a large one at arm\'s length fits the frame, and only a large one', () => {
-    const trike: EntityView = { ...member, key: 'actor:1', asset: 'animal.triceratops', at: { x: 0, y: 0, z: 0.7 }, clip: 'attack' }
-    const scene = (by: EntityView, s: number) => witnessed({ ...view(s), entities: [member, by], intercept: { member: 'member:2', by: by.key, seconds: s } } as FirstPersonView).camera
-    const back = scene(trike, 1)
-    // Back along his line to you (he is at +Z), so the animal stands well inside the frame's height.
-    expect(back.at.z).toBeLessThan(-1.5)
-    expect(back.at.x).toBeCloseTo(0)
-    expect(scene(trike, WITNESS.holdUntilSeconds + WITNESS.outSeconds).at.z).toBeCloseTo(0)
-    const raptor: EntityView = { ...trike, key: 'actor:7', asset: 'animal.velociraptor', at: { x: 0, y: 0, z: 4.5 } }
-    expect(scene(raptor, 1).at).toEqual({ x: 0, y: 1.65, z: 0 })
+  it('leaves the mouse yours: a turn of your own during his scene stays where you put it', () => {
+    const asked: number[] = []
+    const witness = createWitness((yaw) => asked.push(yaw))
+    witness(view(0.1, 0))
+    // You turned away by 1 rad yourself; the witness asks only its own share, never back to where it would have you.
+    const own = 1
+    const given = asked.reduce((a, b) => a + b, 0)
+    witness(view(0.3, given + own))
+    const all = asked.reduce((a, b) => a + b, 0)
+    expect(Math.abs(all)).toBeLessThanOrEqual(Math.PI + 1e-9)
+    expect(witnessed(view(0.3, 0)).camera.yaw).toBe(0)
   })
 
-  // Round five, step 2 (lane/actors round four, compact, screen player, 612 s): when he fell behind you the eye was
-  // given back where you had looked, and the raptor busy on him (the one thing to shoot) was behind you for its
-  // four seconds.
-  it('turns your aim to him as his scene begins, once, so the eye is given back facing him', () => {
-    const turns: number[] = []
-    const pitches: number[] = []
-    const witness = createWitness((d, p) => {
-      turns.push(d)
-      pitches.push(p)
-    })
-    const at = (s: number, yaw: number) => witness({ ...view(s), camera: { ...view(s).camera, yaw } })
-    // He fell behind you (+Z); you looked along -Z.
-    expect(at(0, 0).camera.yaw).toBeCloseTo(0)
-    expect(turns).toHaveLength(1)
-    expect(Math.abs(Math.cos(turns[0]!) + 1)).toBeLessThan(1e-9)
-    // And down to his face, so he and what is on him stand clear of the hands once the eye is given back.
-    expect(pitches[0]).toBeCloseTo(Math.atan2(1.8 * WITNESS.aimHeight - 1.65, 3.5))
-    // From the next tick the rules' yaw faces him, and the eye still comes round from where you looked.
-    const faced = turns[0]!
-    const half = at(WITNESS.inSeconds / 2, faced).camera.yaw
-    expect(Math.abs(Math.sin(half))).toBeGreaterThan(0.5)
-    for (const s of [1, WITNESS.holdUntilSeconds, WITNESS.holdUntilSeconds + WITNESS.outSeconds]) expect(Math.abs(Math.cos(at(s, faced).camera.yaw) + 1)).toBeLessThan(1e-9)
-    expect(turns).toHaveLength(1)
-    // The next member's scene turns again; no scene, no turn.
+  it('turns again for the next man, and not for a scene seen from its end', () => {
+    const asked: number[] = []
+    const witness = createWitness((yaw) => asked.push(yaw))
+    witness(view(WITNESS.holdUntilSeconds + 0.1))
+    expect(asked).toHaveLength(0)
     witness(view(null))
-    expect(turns).toHaveLength(1)
-    at(0.1, 0)
-    expect(turns).toHaveLength(2)
+    witness(view(0.05))
+    expect(asked).toHaveLength(1)
   })
 
-  it('plays his fall across the scene: in by the blow, standing under it through the hold, down by its end', () => {
+  it('plays his fall across the scene: in by the blow, standing under it, down by its end', () => {
     expect(fallShare(0)).toBe(0)
     expect(fallShare(1)).toBeLessThan(0.4)
     expect(fallShare(WITNESS.holdUntilSeconds)).toBe(1)

@@ -476,14 +476,14 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    // Lane/actors round two: a member taking a hit for you plays in the bottom middle, so the hands sink out
-    // of the frame for the hit's window, unless you fire; then they come back.
+    // Lane/actors round eight (R132 (2), night-local-4: "The game cut to each as they died, with no hands on screen. I took
+    // each cut for my own death"): a member taking a hit for you comes up in front of your hands, which come up at the
+    // ready even with nothing near; until then they sank out of the frame for his scene.
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
-    const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBe(-HANDS.stagedDrop)
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(900) }), []))).toBe(0)
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90), hits: [{ ...hit, takenBy: 'player' as const }] }), []))).toBe(0)
+    const far = { ...calm, hits: [hit] }
+    expect(y(breachView(withBreach({ ...far, tick: tickOf(90) }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...far, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...far, tick: tickOf(900) }), []))).toBeCloseTo(-HANDS.drop)
   })
 
   // Found reading the view in round eight: the screen's event filter dropped doorBarred, so a barred
