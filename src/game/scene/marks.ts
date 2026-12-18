@@ -216,10 +216,12 @@ export function createMarks(print: NightPrint): Marks {
       }
       // Round nine: the lead off the frame, behind you or past the marks' reach is a chevron at the frame's edge.
       if (lead) {
-        view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
+        // Round ten: it aims along the walk (lead.toward, the next bend), so walking at it keeps you on the way.
+        const bend = lead.toward.x !== lead.x || lead.toward.z !== lead.z
+        view.set(lead.toward.x, LEAD_POINTER.height, lead.toward.z).applyMatrix4(camera.matrixWorldInverse)
         projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-        const range = Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)
-        const at = edgePointer(projected.x, projected.y, view.z >= 0, range)
+        const range = Math.hypot(lead.toward.x - camera.position.x, lead.toward.z - camera.position.z)
+        const at = edgePointer(projected.x, projected.y, view.z >= 0, range, bend)
         if (at) {
           const c = lead.kind === 'fault' ? red : white
           const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
@@ -257,12 +259,14 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
  * chevron for a lead its own mark cannot show sits, in the frame's device coordinates, and the way it
  * points (a unit step in the same coordinates). Null while the lead is in the frame and within the marks'
  * reach. Off the frame it sits on the frame's edge towards the lead; behind you, at the side you would turn
- * to (`behind`, drawn doubled); in the frame but past the marks' reach, over the lead itself, pointing down at it.
+ * to (`behind`, drawn doubled); in the frame but past the marks' reach, over the lead itself, pointing down at it,
+ * and over a `bend` of the walk (which has no mark of its own) at any distance.
  */
-export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number): { x: number; y: number; ux: number; uy: number; behind: boolean } | null {
+export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number, bend = false): { x: number; y: number; ux: number; uy: number; behind: boolean } | null {
   const P = LEAD_POINTER
   const inFrame = !behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1
-  if (inFrame && metres <= FAR_LIGHTS.reach) return null
+  // A bend of the walk has no mark of its own, so in the frame it always has the chevron over it.
+  if (inFrame && metres <= FAR_LIGHTS.reach && !bend) return null
   if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1, behind: false }
   const [dx, dy] = behind ? [ndcX <= 0 ? 1 : -1, 0] : [ndcX, ndcY]
   const d = Math.hypot(dx, dy) || 1

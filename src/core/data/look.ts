@@ -516,9 +516,10 @@ export const MAN_ROUTE = {
  * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
  * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
  * it woke, the brightest thing in view from the relay, while you are unarmed (R122). A mark counts as the
- * stop's within `withinCells` site cells of its cell's centre.
+ * stop's within `withinCells` site cells of its cell's centre. Round ten: the edge chevron aims along the walk,
+ * at its next bend, passing on to the one after within `bendCells` site cells of it.
  */
-export const LEAD = { scale: 1.7, withinCells: 0.75 } as const
+export const LEAD = { scale: 1.7, withinCells: 0.75, bendCells: 0.75 } as const
 
 /**
  * Round nine, both strangers through the test door (2026-12-18): the fence's breathing red dashes at

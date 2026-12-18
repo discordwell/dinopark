@@ -28,6 +28,8 @@ describe('the lead off the frame', () => {
     expect(edgePointer(-0.3, 0.2, true, 40)!.behind).toBe(true)
     expect(right.behind).toBe(false)
     const far = edgePointer(0.2, 0.1, false, FAR_LIGHTS.reach + 10)!
+    // Round ten: a bend of the walk to the stop has no mark, so near and in the frame it still has the chevron over it.
+    expect(edgePointer(0.2, 0.1, false, 12, true)).toMatchObject({ x: 0.2, uy: -1 })
     expect(far.x).toBeCloseTo(0.2)
     expect(far.uy).toBe(-1)
   })

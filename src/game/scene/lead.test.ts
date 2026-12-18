@@ -3,7 +3,7 @@ import type { EntityView, FirstPersonView, MapView } from '../../contract/view.t
 import { DECK_LAMPS, DOOR_LAMPS } from '../../core/data/look.ts'
 import { deckLamps, doorLamps } from './door.ts'
 import { deckLampPrint } from './marks.ts'
-import { createLead } from './lead.ts'
+import { createLead, wayOn } from './lead.ts'
 
 const M = 24
 const route = (relayOn: boolean): MapView['route'] => [
@@ -33,6 +33,26 @@ describe('R95(c): light leads to the next stop of the man\'s route', () => {
     const v = view(true, { x: 6.5 * M, z: 2.5 * M }, true)
     const more = { ...v, hud: { map: { ...v.hud.map!, markers: [{ kind: 'relay', x: 20.5, y: 2.5, label: '2' }, { kind: 'relay', x: 8.5, y: 4.5, label: '3' }, { kind: 'relayOn', x: 7.5, y: 2.5, label: '1' }] } } } as unknown as FirstPersonView
     expect(lead(more)).toMatchObject({ kind: 'fault', x: 8.5 * M, z: 4.5 * M })
+  })
+})
+
+// Round ten, found by gameplay's hand play on compact: walking straight at the chevron to the first rifle's
+// station they stopped dead in the open for 30 s, as the walk there bends.
+describe('the chevron aims along the walk', () => {
+  // The walk from the relay at (2.5, 2.5) bends at (2.5, 6.5) and (8.5, 6.5) before the station at (8.5, 9.5).
+  const stop = { x: 8.5, y: 9.5, via: [{ x: 2.5, y: 6.5 }, { x: 8.5, y: 6.5 }] }
+  it('at the next bend from where you are, then the one after, then the stop', () => {
+    expect(wayOn(stop, { x: 2.5 * M, z: 3 * M }, M, { x: 2.5, y: 2.5 })).toEqual({ x: 2.5 * M, z: 6.5 * M })
+    expect(wayOn(stop, { x: 2.5 * M, z: 3 * M }, M)).toEqual({ x: 2.5 * M, z: 6.5 * M })
+    expect(wayOn(stop, { x: 4 * M, z: 6.5 * M }, M)).toEqual({ x: 8.5 * M, z: 6.5 * M })
+    expect(wayOn(stop, { x: 8.4 * M, z: 6.6 * M }, M)).toEqual({ x: 8.5 * M, z: 9.5 * M })
+    expect(wayOn({ x: 8.5, y: 9.5, via: [] }, { x: 0, z: 0 }, M)).toEqual({ x: 8.5 * M, z: 9.5 * M })
+  })
+  it('the lead carries it', () => {
+    const lead = createLead(M)
+    const v = view(true, { x: 2.5 * M, z: 4 * M })
+    const bent = { ...v, hud: { ...v.hud, map: { ...v.hud.map!, route: v.hud.map!.route.map((s) => (s.kind === 'station' ? { ...s, via: [{ x: 2.5, y: 6.5 }] } : s)) } } } as unknown as FirstPersonView
+    expect(lead(bent)).toMatchObject({ kind: 'staffed', x: 6.5 * M, toward: { x: 2.5 * M, z: 6.5 * M } })
   })
 })
 
