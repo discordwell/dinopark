@@ -25,7 +25,7 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, spoorStills } from './actors.ts'
+import { createActors, followsYou, spoorStills } from './actors.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -192,7 +192,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
-      for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      // R108: the detail is not drawn following you (actors.ts).
+      for (const e of view.entities) if (!followsYou(e)) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view)
       moving.sync(inWorld, frameSeconds)
       held.sync(inEye.map((e) => eased(e, frameSeconds)))

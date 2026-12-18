@@ -106,3 +106,12 @@ Where the game falls short: the heavy tracks in front of the grille are flat and
 lamp's pool, so at night you read the grille but not the prints. In seed 2's careful park the
 stegosaurus' spikes and plate lie on the far side of its exhibit, and from the near side its pieces
 hide them. The dilophosaurus has no spoor in the kit, so its pen leaves none.
+
+## R108: the detail is not drawn following you
+
+The owner's ruling R108: nobody of the detail is drawn following you. A member is seen waiting at a
+station, taking a hit for you, or where he fell. Until the view stops sending the party walking your
+trail, the screen leaves those entities out (`followsYou` in src/game/fp/actors.ts).
+
+- [17, behind you](17-r108-behind-you-game.png). Seed 2, careful park, four members on your trail at
+  1.8 to 10.2 m. You turn round and see the trees and no one.
