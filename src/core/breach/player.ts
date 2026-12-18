@@ -1,9 +1,12 @@
 /** Unit `breach-core`. Walking (r74, r80): stances, sprint time, forest, collisions, tunnels, stations. */
-import type { FirstPersonInput, PlayerState, Stance } from '../../contract/breach.ts'
+import type { Actor, FirstPersonInput, PlayerState, Stance } from '../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
+import { BODY } from '../data/animals.ts'
+import { BITE } from '../data/opening.ts'
+import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle } from '../geom/move.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -120,4 +123,31 @@ export function wrapAngle(a: number): number {
   const turn = 2 * Math.PI
   const w = ((a % turn) + turn) % turn
   return w > Math.PI ? w - turn : w
+}
+
+/** Round eleven (BODY): how far from a living animal's middle its body stops you; 0 for one that does not. */
+export function bodyMetres(kind: Actor['kind']): number {
+  if (kind === 'velociraptor' || kind === 'dilophosaurus') return BODY[kind]
+  return kind !== 'compy' && SPECIES[kind].breach.role.kind === 'large' ? BITE.lengthMetres[kind] * BODY.largeShare : 0
+}
+
+/**
+ * Round eleven (BODY): a step that would take you into a living animal's body stops at it (you slide
+ * round it as round a post); an animal that comes onto you does not push you.
+ */
+export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, actors: readonly Actor[]): Vec2 {
+  let at = after
+  for (const a of actors) {
+    if (a.mode === 'dead') continue
+    const r = bodyMetres(a.kind)
+    if (r === 0) continue
+    const limit = r + PLAYER.radius
+    const gap = distance(at, a.at)
+    const was = distance(before, a.at)
+    if (gap >= limit || gap >= was) continue
+    const out = gap > 1e-9 ? scale(sub(at, a.at), 1 / gap) : scale(sub(before, a.at), 1 / Math.max(was, 1e-9))
+    const target = add(a.at, scale(out, Math.min(limit, was)))
+    at = moveCircle(levelColliders(level), before, sub(target, before), PLAYER.radius).position
+  }
+  return at
 }
