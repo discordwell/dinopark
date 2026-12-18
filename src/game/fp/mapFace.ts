@@ -98,10 +98,14 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const [ox, oy] = at(0, 0)
       const [ux, uy] = at(1, 0)
       const ink = Math.max(F.noteMin, Math.hypot(ux - ox, uy - oy) * F.noteCells)
-      for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink, F.noteLine)
-      // Before the circle, you on the whole map, under the plan so the route in front of you still shows.
-      if (me && !(map.circle && grow > 0)) you(ctx, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine)
+      // The fourth night: the notes faint and first, the route over them, you over both (the wedge is see-through, so the route still shows in it).
+      // Before the circle, you on the whole map from the first frame it is up: the wedge's fill under the
+      // route, its outline and the dot over it, so the route's first stop is never hidden in the wedge.
+      const open = me && !(map.circle && grow > 0) ? (part: 'under' | 'over') => you(ctx, part, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine) : null
+      notes(ctx, map, at, ink, F.noteLine)
+      open?.('under')
       plan(ctx, map, at, ink, F.noteLine)
+      open?.('over')
       if (map.circle && grow > 0) {
         const c = map.circle
         const r = F.circleShare * H * (0.35 + 0.65 * grow)
@@ -121,11 +125,13 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.fillRect(px0 - r / near, py0 - r / near, (2 * r) / near, (2 * r) / near)
         if (pic) paint()
         else cells(ctx, map, grid)
-        for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink / near, F.noteLine / near)
-        // You, and the way you face through the paper's own projection (paperHeading), under the plan:
-        // the relay you are walking to lies in front of you, inside the wedge.
-        you(ctx, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
+        // You, and the way you face through the paper's own projection (paperHeading): the relay you
+        // are walking to lies in front of you, inside the see-through wedge.
+        const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
+        notes(ctx, map, at, ink / near, F.noteLine / near)
+        held('under')
         plan(ctx, map, at, ink / near, F.noteLine / near)
+        held('over')
         ctx.restore()
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
@@ -233,40 +239,92 @@ function cells(ctx: CanvasRenderingContext2D, map: MapView, f: { readonly px: nu
  * round that station, and the line on to a double ring round the strongpoint, where you are going.
  * Each line stops at the marks it joins, so the rings stay whole.
  */
-function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
+function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
+  const line = note * F.routeLine
+  const halo = line * (1 + 2 * F.routeHalo)
+  const reach = (kind: MapView['route'][number]['kind']) => s * (kind === 'relay' ? F.relayMark : kind === 'station' ? F.stationRing : F.goalRing + F.ringGap)
+  const stops = map.route.map((stop) => ({ kind: stop.kind, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
+  // The lines and rings as one path; the relay's blot filled apart.
+  const path = (): void => {
+    ctx.beginPath()
+    stops.forEach((stop, i) => {
+      const [x, y] = stop.at
+      const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
+      for (const r of rings) {
+        ctx.moveTo(x + s * r, y)
+        ctx.arc(x, y, s * r, 0, Math.PI * 2)
+      }
+      const next = stops[i + 1]
+      if (next) leg(ctx, [stop.at, ...next.via, next.at], reach(stop.kind), reach(next.kind))
+    })
+  }
+  const blots = (grow: number): void => {
+    ctx.beginPath()
+    for (const stop of stops) {
+      if (stop.kind !== 'relay') continue
+      const [x, y] = stop.at
+      ctx.moveTo(x + reach('relay') + grow, y)
+      ctx.arc(x, y, reach('relay') + grow, 0, Math.PI * 2)
+    }
+    ctx.fill()
+  }
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  // A paper halo under all of it, so the route reads over a red roof, a dark wood and the notes.
+  ctx.strokeStyle = F.paper
+  ctx.fillStyle = F.paper
+  ctx.lineWidth = halo
+  path()
+  ctx.stroke()
+  blots((halo - line) / 2)
   ctx.strokeStyle = F.blue
   ctx.fillStyle = F.blue
   ctx.lineWidth = line
-  ctx.lineCap = 'round'
-  const reach = (kind: MapView['route'][number]['kind']) => s * (kind === 'relay' ? F.relayMark : kind === 'station' ? F.stationRing : F.goalRing + F.ringGap)
-  const stops = map.route.map((stop) => ({ kind: stop.kind, at: at(stop.x, stop.y) }))
-  ctx.beginPath()
-  stops.forEach((stop, i) => {
-    const [x, y] = stop.at
-    if (stop.kind === 'relay') {
-      ctx.moveTo(x + reach('relay'), y)
-      ctx.arc(x, y, reach('relay'), 0, Math.PI * 2)
-      ctx.fill()
-      ctx.beginPath()
-    }
-    const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
-    for (const r of rings) {
-      ctx.moveTo(x + s * r, y)
-      ctx.arc(x, y, s * r, 0, Math.PI * 2)
-    }
-    const next = stops[i + 1]
-    if (!next) return
-    const [nx, ny] = next.at
-    const d = Math.hypot(nx - x, ny - y)
-    const from = reach(stop.kind)
-    const to = reach(next.kind)
-    if (d <= from + to) return
-    const ux = (nx - x) / d
-    const uy = (ny - y) / d
-    ctx.moveTo(x + ux * from, y + uy * from)
-    ctx.lineTo(nx - ux * to, ny - uy * to)
-  })
+  path()
   ctx.stroke()
+  blots(0)
+  ctx.restore()
+}
+
+/**
+ * A leg of the route through `points` (paper pixels), starting `from` pixels after the first point and
+ * ending `to` pixels before the last, so the line stops at the marks it joins and their rings stay whole.
+ */
+function leg(ctx: CanvasRenderingContext2D, points: readonly (readonly [number, number])[], from: number, to: number): void {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]))
+  const total = lengths.reduce((a, b) => a + b, 0)
+  if (total <= from + to) return
+  /** The point `d` pixels along the leg. */
+  const along = (d: number): readonly [number, number] => {
+    let left = d
+    for (let i = 0; i < lengths.length; i++) {
+      const l = lengths[i]!
+      if (left <= l || i === lengths.length - 1) {
+        const k = l > 0 ? Math.min(1, left / l) : 0
+        const [ax, ay] = points[i]!
+        const [bx, by] = points[i + 1]!
+        return [ax + (bx - ax) * k, ay + (by - ay) * k]
+      }
+      left -= l
+    }
+    return points.at(-1)!
+  }
+  ctx.moveTo(...along(from))
+  let run = 0
+  for (let i = 0; i < lengths.length - 1; i++) {
+    run += lengths[i]!
+    if (run > from && run < total - to) ctx.lineTo(...points[i + 1]!)
+  }
+  ctx.lineTo(...along(total - to))
+}
+
+/** The notes, thin and faint under the plan (`MAP_FACE.noteThin`, `noteAlpha`): his jottings, not his route. */
+function notes(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
+  ctx.save()
+  ctx.globalAlpha = F.noteAlpha
+  for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), s, line * F.noteThin)
+  ctx.restore()
 }
 
 /** A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads over the line. */
@@ -361,7 +419,7 @@ export function paperHeading(at: (x: number, y: number) => readonly [number, num
  * by up to 7 degrees where the paper squeezes north and south). Outlined so it reads at the night's
  * print (F11). The wide end is the way you face.
  */
-function you(ctx: CanvasRenderingContext2D, x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
+function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
   const [hx, hy] = heading(yaw)
   const half = (F.wedgeDegrees * Math.PI) / 360
   const edges = [-1, -0.5, 0, 0.5, 1].map((k) => {
@@ -380,26 +438,29 @@ function you(ctx: CanvasRenderingContext2D, x: number, y: number, heading: (yaw:
   }
   ctx.save()
   ctx.lineJoin = 'round'
-  // A paper halo first, so the mark stands off a red roof or a dark wood under it.
-  ctx.strokeStyle = F.paper
-  ctx.lineWidth = line * 3
-  wedge()
-  ctx.stroke()
-  // See-through, so the paper under it (the walk, the relay's blot) still reads.
-  ctx.globalAlpha = F.wedgeAlpha
-  ctx.fillStyle = F.red
-  ctx.fill()
-  ctx.globalAlpha = 1
-  ctx.strokeStyle = F.line
-  ctx.lineWidth = line
-  ctx.stroke()
-  dot()
-  ctx.strokeStyle = F.paper
-  ctx.lineWidth = line * 3
-  ctx.stroke()
-  ctx.fill()
-  ctx.strokeStyle = F.line
-  ctx.lineWidth = line
-  ctx.stroke()
+  if (part === 'under') {
+    // A paper halo first, round the wedge and the dot as one mark (a halo of the dot's own drew it as a
+    // red ring apart from the wedge), so it stands off a red roof or a dark wood under it.
+    ctx.strokeStyle = F.paper
+    ctx.lineWidth = line * 3
+    dot()
+    ctx.stroke()
+    wedge()
+    ctx.stroke()
+    // See-through, so the paper under it still reads.
+    ctx.globalAlpha = F.wedgeAlpha
+    ctx.fillStyle = F.red
+    ctx.fill()
+  } else {
+    // Over the route: the wedge's outline and the dot, so its blot or line inside the wedge shows whole.
+    wedge()
+    ctx.strokeStyle = F.line
+    ctx.lineWidth = line
+    ctx.stroke()
+    dot()
+    ctx.fillStyle = F.red
+    ctx.fill()
+    ctx.stroke()
+  }
   ctx.restore()
 }

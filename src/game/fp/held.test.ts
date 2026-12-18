@@ -28,6 +28,19 @@ describe('held pieces over the world', () => {
     expect(held(0.7)).toBeGreaterThan(held(0.5))
   })
 
+  // Regression (the fourth night, frame 29): standing against a building, the wall cut a dark band down the held map.
+  it('a held map is nearer in depth than a wall the eye stands so close to that the near plane cuts it', () => {
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, 16 / 9, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.updateProjectionMatrix()
+    const held = (metres: number) => {
+      const { z, w } = ndcZ(camera, metres)
+      return (-w + (z + w) * HELD_DEPTH.share) / w
+    }
+    // The wall's face a hundredth beyond the near plane, where the plane cuts it.
+    const wall = ndcZ(camera, NIGHT_PRINT.near * 1.01)
+    expect(held(0.7)).toBeLessThan(wall.z / wall.w)
+  })
+
   it('presses copies of the held materials after their own shader changes, and leaves the shared stock as it is', () => {
     // The look's stock material, drawn by the world as well as the hands.
     const stock = new T.ShaderMaterial({ uniforms: { lookTime: { value: 0 } } })

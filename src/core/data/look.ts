@@ -340,12 +340,22 @@ export const MAP_FACE = {
   noteCells: 1.1,
   noteMin: 8,
   noteLine: 6,
+  /**
+   * The fourth night (R95): at a glance the notes and the plan were one knot of ink. The notes are his
+   * jottings, `noteThin` of the plan's stroke and `noteAlpha` of its ink, drawn first; the plan's route
+   * is `routeLine` of a note's stroke, on a paper halo `routeHalo` stroke widths wide each side, so it
+   * reads over red roofs and over the notes.
+   */
+  noteThin: 0.45,
+  noteAlpha: 0.6,
+  routeLine: 1,
+  routeHalo: 0.5,
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
   stationRing: 1.2,
   goalRing: 1.5,
   ringGap: 0.45,
-  /** R88: the blot at the relay the man's route throws first, its radius in notes. */
-  relayMark: 0.45,
+  /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
+  relayMark: 1.3,
   /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
   rimShare: 0.6,
   circleShare: 0.3,
@@ -369,7 +379,8 @@ export const MAP_FACE = {
    * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
-  wedgeOpenPixels: 30,
+  /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
+  wedgeOpenPixels: 46,
   wedgeDegrees: 44,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
@@ -391,11 +402,37 @@ export const MAP_FACE = {
 } as const
 
 /**
+ * Step 4 of the look's seventh round: the man's route as a careful person walks it
+ * (src/core/view/firstPersonView.ts `routeLeg`): the cost of a step onto each kind of cell, a walk the
+ * cheapest, and what lying near a pack adds: `packNear` on its cell and the ring round it, `packRing`
+ * out to `packReach` cells (a feeding party of compys counts for nothing). Crossing a pack's ring costs
+ * about 40 cells of walk, so the line bends round a pack where the way round is not a lap of the park.
+ */
+export const MAN_ROUTE = {
+  walk: 1,
+  open: 2.5,
+  forest: 4,
+  packNear: 12,
+  packRing: 3,
+  packReach: 2,
+  /** The way round a pack is drawn only while it is at most this many times as long as the plain way. */
+  detourMax: 1.6,
+} as const
+
+/**
  * What you hold (the hands, the rifle, the map) is drawn in front of the world: its depth is pressed
  * into this share of the depth range nearest the eye, so a plant you walk into or a wall you face
  * never cuts through your hands or hides the map.
  */
-export const HELD_DEPTH = { share: 0.02 } as const
+export const HELD_DEPTH = {
+  /**
+   * 0.001 (was 0.02): the fourth night, standing against a building, a dark band ran down the held
+   * map where the wall crossed the eye's near plane. A surface cut by the near plane has depths from
+   * the very front, and at 0.02 everything within 1.5 mm of the near plane drew over the map; at
+   * 0.001 only what is within a tenth of a millimetre does, less than a pixel of the night's print.
+   */
+  share: 0.001,
+} as const
 
 /**
  * R55, R59, R61: how a warned animal shows it, with no meter: it plays its `warn` (art/truce) from the

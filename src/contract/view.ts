@@ -122,8 +122,10 @@ export interface MapView {
   /**
    * R88: the man's plan, his route in blue ink at pickup, in order and at site cell centres: the relay to
    * throw first (absent when the station he means has power already), the station it wakes, the strongpoint.
+   * `via`: the bends of the line from the stop before to this one, in site cells (along the walk, round
+   * where packs lie); empty for a straight line and for the first stop.
    */
-  readonly route: readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly x: number; readonly y: number }[]
+  readonly route: readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly x: number; readonly y: number; readonly via: readonly { readonly x: number; readonly y: number }[] }[]
 }
 
 export interface HudView {

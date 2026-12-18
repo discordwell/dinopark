@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAN_ROUTE, MAP_FACE, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -707,14 +707,118 @@ function mapOf(act: BreachAct): MapView | null {
     raisedSeconds,
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
-    route: manRoute(level).map((stop) => ({ kind: stop.kind, ...at(stop.cell) })),
+    route: routeOf(level, park),
   }
+}
+
+const routeMemo = new WeakMap<BreachLevel, MapView['route']>()
+
+/** R88 and the careful park's death on the line: the man's route with each leg's bends, in site cells. */
+function routeOf(level: BreachLevel, park: ParkState): MapView['route'] {
+  const memo = routeMemo.get(level)
+  if (memo) return memo
+  const centre = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
+  const stops = manRoute(level)
+  const route = stops.map((stop, i) => {
+    const before = stops[i - 1]
+    return { kind: stop.kind, ...centre(stop.cell), via: before ? routeLeg(level, park, before.cell, stop.cell).slice(1, -1).map(centre) : [] }
+  })
+  routeMemo.set(level, route)
+  return route
+}
+
+/**
+ * The careful park, round six: the man's line was straight and ran over a dilophosaurus pack feeding
+ * between the command center and the station's panes. He plans as a careful person walks: along the
+ * walk where there is one, across meadow or wood where there is not, never through a pen, a building
+ * or water, and bending round where each pack lies when the night starts (`level.packs`) where the
+ * way round is not much longer (MAN_ROUTE.detourMax). The cells of the cheapest such way from `from`
+ * to `to` (MAN_ROUTE's costs), eight ways from each cell, a
+ * diagonal step only between two cells it could also cross; kept to its corners, so the pen draws
+ * straight lines that bend where the way bends. From the level alone, the same every time.
+ */
+export function routeLeg(level: BreachLevel, park: ParkState, from: SiteCell, to: SiteCell): readonly SiteCell[] {
+  const R = MAN_ROUTE
+  const width = SITE.width
+  const height = level.grid.length / width
+  const step = (c: number): number => {
+    if (c === from || c === to) return R.walk
+    const kind = level.grid[c]!
+    if (kind === 'path' || kind === 'glass') return R.walk
+    if (park.terrain[c] === 'water') return Infinity
+    if (kind === 'open') return R.open
+    if (kind === 'forest') return R.forest
+    return Infinity
+  }
+  // Where the packs lie: their own cell and its ring cost the most, the next ring less. A feeding party
+  // of compys is fodder, no danger to walk past (PACKS.compy); a hunting party is.
+  const near = new Float64Array(level.grid.length)
+  for (const p of level.packs.filter((p) => p.species !== 'compy' || p.behaviour === 'hunting')) {
+    const [px, py] = [cellX(p.cell), cellY(p.cell)]
+    for (let dy = -R.packReach; dy <= R.packReach; dy++) {
+      for (let dx = -R.packReach; dx <= R.packReach; dx++) {
+        const [x, y] = [px + dx, py + dy]
+        if (x < 0 || y < 0 || x >= width || y >= height) continue
+        const ring = Math.max(Math.abs(dx), Math.abs(dy))
+        near[y * width + x] = near[y * width + x]! + (ring <= 1 ? R.packNear : R.packRing)
+      }
+    }
+  }
+  /** The cells of the cheapest way, with the packs' cost or without it; null when there is none. */
+  const cheapest = (shun: boolean): number[] | null => {
+    const cost = new Float64Array(level.grid.length).fill(Infinity)
+    const back = new Int32Array(level.grid.length).fill(-1)
+    const done = new Uint8Array(level.grid.length)
+    cost[from] = 0
+    // A grid of a few thousand cells: the cheapest open cell by a plain scan is fast enough, twice per level.
+    for (;;) {
+      let c = -1
+      for (let i = 0; i < cost.length; i++) if (!done[i] && cost[i]! < Infinity && (c < 0 || cost[i]! < cost[c]!)) c = i
+      if (c < 0 || c === to) break
+      done[c] = 1
+      const [x, y] = [c % width, Math.floor(c / width)]
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue
+          const [nx, ny] = [x + dx, y + dy]
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
+          const n = ny * width + nx
+          const own = step(n)
+          if (own === Infinity || done[n]) continue
+          if (dx !== 0 && dy !== 0 && (step(y * width + nx) === Infinity || step(ny * width + x) === Infinity)) continue
+          const next = cost[c]! + (own + (shun ? near[n]! : 0)) * (dx !== 0 && dy !== 0 ? Math.SQRT2 : 1)
+          if (next < cost[n]!) {
+            cost[n] = next
+            back[n] = c
+          }
+        }
+      }
+    }
+    if (cost[to] === Infinity) return null
+    const cells: number[] = []
+    for (let c: number = to; c >= 0; c = back[c]!) cells.unshift(c)
+    return cells
+  }
+  const length = (cells: readonly number[]): number => cells.slice(1).reduce((sum, c, i) => sum + Math.hypot((c % width) - (cells[i]! % width), Math.floor(c / width) - Math.floor(cells[i]! / width)), 0)
+  const plain = cheapest(false)
+  if (!plain) return [from, to]
+  const round = cheapest(true)
+  // The way round a pack, unless it is more than `detourMax` times as long as the plain way: then he
+  // draws the plain way past it, as a careful person who has no other way walks it.
+  const cells = round && length(round) <= R.detourMax * length(plain) ? round : plain
+  // Its corners: a cell is kept where the way turns.
+  return cells.filter((c, i) => {
+    const a = cells[i - 1]
+    const b = cells[i + 1]
+    if (a === undefined || b === undefined) return true
+    return (c % width) - (a % width) !== (b % width) - (c % width) || Math.floor(c / width) - Math.floor(a / width) !== Math.floor(b / width) - Math.floor(c / width)
+  }) as SiteCell[]
 }
 
 /**
  * R88: the man's route, as he would plan it from the roster before the night: of the stations with
  * someone on shift, the one reached soonest from the command center's door by way of the relay that
- * powers it (R74), then on to the strongpoint. Straight lines between cells, as a pen on a map draws them.
+ * powers it (R74), then on to the strongpoint. Each leg's way is `routeLeg`'s.
  */
 export function manRoute(level: BreachLevel): readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }[] {
   const apart = (a: SiteCell, b: SiteCell) => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))

@@ -6,6 +6,9 @@ import { describe, expect } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { CellKind } from '../../contract/level.ts'
+import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
@@ -18,7 +21,7 @@ import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView, manRoute, strongpointDoor } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute, routeLeg, strongpointDoor } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -503,7 +506,7 @@ describe('dark stations', () => {
     const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
     const centre = (cell: number) => ({ x: (cell % 30) + 0.5, y: Math.floor(cell / 30) + 0.5 })
     const view = (relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => relayOn) }, powered), [])
-    expect(view(false).hud.map?.route).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
+    expect(view(false).hud.map?.route.map(({ kind, x, y }) => ({ kind, x, y }))).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
     // The ink does not change as the night goes; the station's panes do.
     expect(view(true).hud.map?.route).toEqual(view(false).hud.map?.route)
     // art/doors: people in it and no power is its own shell, a face at the grille and a lamp moving behind it.
@@ -518,6 +521,35 @@ describe('dark stations', () => {
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
+  })
+
+  // Regression (round six, the second stranger's careful park): the man's straight line from the command
+  // center to station 314 ran over a dilophosaurus pack feeding on the walk, and walking it was a death.
+  test('step 4: the man\'s route keeps to the walk and bends round where a pack lies', () => {
+    const width = SITE.width
+    const cell = (x: number, y: number) => (y * width + x) as SiteCell
+    const grid = level.grid.map((): CellKind => 'open')
+    for (let x = 2; x <= 27; x++) grid[cell(x, 10)] = 'path'
+    const park = { ...act.park, terrain: act.park.terrain.map(() => 'open' as const) }
+    const from = cell(2, 10)
+    const to = cell(27, 10)
+    const open = { ...level, grid, packs: [] }
+    // No pack: straight along the walk, no bend.
+    expect(routeLeg(open, park, from, to)).toEqual([from, to])
+    const pack = { ...level.packs[0]!, cell: cell(15, 10), species: 'dilophosaurus' as const, behaviour: 'feeding' as const }
+    const way = routeLeg({ ...open, packs: [pack] }, park, from, to)
+    // Every point of the drawn line keeps out of the pack's own cell and the ring round it.
+    const points = way.map((c) => [(c % width) + 0.5, Math.floor(c / width) + 0.5] as const)
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1]!, points[i]!]
+      for (let k = 0; k <= 20; k++) {
+        const [x, y] = [a[0] + ((b[0] - a[0]) * k) / 20, a[1] + ((b[1] - a[1]) * k) / 20]
+        expect(Math.max(Math.abs(x - 15.5), Math.abs(y - 10.5))).toBeGreaterThan(1.5)
+      }
+    }
+    // And back on the walk past it.
+    expect(way.at(-1)).toBe(to)
+    expect(way.length).toBeGreaterThan(2)
   })
 
   // Found playing the second stranger's careful park: inside a command center you did not sit in, the
