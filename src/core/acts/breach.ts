@@ -5,7 +5,7 @@
  */
 import type { ActorId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { Actor, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import type { PublicPark } from '../../contract/park.ts'
@@ -19,11 +19,11 @@ import { advanceOpening } from '../breach/opening.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { AMMO, DOOR, HOLDS, MAP, PLAYER, SECOND_DEATH, SHOT_RADIUS, WAKE } from '../data/breach.ts'
-import { FLARE, TRUCE } from '../data/animals.ts'
+import { FLARE, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
-import { raycast } from '../geom/ray.ts'
+import { lineOfSight, raycast } from '../geom/ray.ts'
 import { rayHit } from '../geom/shapes.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 
@@ -75,7 +75,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (rounds > 0) {
       rounds -= 1
       player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
-      const shot = fireRay(level, player, b.actors)
+      const shot = fireRay(level, player, b.actors, b.attention)
       shotFrom = player.at
       shotHit = shot.hit
       events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit })
@@ -323,26 +323,45 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   // you took the map with is kept, pitch too; the cut's level look snapped a player looking down at it upward.
   const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft }
   const detail = [...b.withYou, ...b.waiting.flatMap((w) => w.members)]
+  // 05 rule 1: the dead man's rifle lies by the map, part loaded; the same hand takes both.
   const sneak: BreachState = {
-    ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
+    ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     withYou: detail, waiting: b.waiting.map((w) => ({ ...w, members: [] })),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
   return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) }, cut: { player, tick: b.tick } }
 }
 
-function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[]): { to: Vec2; hit: ActorId | null } {
+/**
+ * r81: the ray meets the first standing actor within range, short of any wall. 05 rule 2: a shot fired
+ * within `AMMO.sureDegrees` of a one-hit animal that has not seen you (ignoring you, its sight clock at
+ * nothing) and nearer than what the ray meets never misses it.
+ */
+function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[], attention: readonly ActorAttention[]): { to: Vec2; hit: ActorId | null } {
   const dir = forward(player.yaw)
   const range = AMMO.rangeCells * level.cellWorldMetres
-  const wall = raycast(levelColliders(level), player.at, dir, range, (c) => c.blocksSight)?.distance ?? range
+  const colliders = levelColliders(level)
+  const wall = raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range
   let best: { id: ActorId; t: number } | null = null
   for (const actor of actors) {
     if (actor.mode === 'dead') continue
     const t = rayHit({ kind: 'circle', center: actor.at, radius: SHOT_RADIUS[actor.kind] }, player.at, dir, best?.t ?? wall)
     if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
   }
+  const sure = (FODDER.roundsToDrop > 0 ? actors : []).filter((a) => {
+    const att = attention[a.id]
+    if (a.mode === 'dead' || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
+    const d = distance(player.at, a.at)
+    if (d > range || (best !== null && d >= best.t)) return false
+    const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
+    return off <= (AMMO.sureDegrees * Math.PI) / 180 && lineOfSight(colliders, player.at, a.at)
+  }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
+  if (sure !== undefined) return { to: sure.at, hit: sure.id }
   return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null }
 }
+
+/** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
+const yawOf = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 
 function throwPoint(level: BreachLevel, player: PlayerState): Vec2 {
   const dir = forward(player.yaw)

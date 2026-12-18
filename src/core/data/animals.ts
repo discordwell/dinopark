@@ -6,12 +6,18 @@
 /** r81, table 3.7: fodder. */
 export const FODDER = {
   packSize: 3,
-  /** Rounds per animal = strength, plus one if hungry. */
-  hungryExtraRounds: 1,
+  /** 05 rule 2 (over r81's strength in rounds): one hit, one raptor. Every pack animal falls to this many. */
+  roundsToDrop: 1,
+  /**
+   * 05 rule 2 and section 7's table: a raptor that comes gives a window to shoot in, from the moment it
+   * stands at its leap (`stalkMetres`) facing you to the moment its leap lands: `lit` seconds while you
+   * stand in a lamp's light, `dark` seconds otherwise (read as it crouches). The first of a pack stands in
+   * your view `showSeconds` before that (R125): 1.5 s more.
+   */
+  window: { litSeconds: 3, darkSeconds: 1.5 },
   noticeCells: 2,
   noticeCellsCrouched: 1,
   noticeCellsAfterShot: 3,
-  crouchSeconds: 0.8,
   /** Section 5: a hunting pack comes for you from this many cells, without sight. */
   huntCells: 6,
   /** Section 5: it stalks to this many world metres, then crouches. */
@@ -46,7 +52,8 @@ export const FODDER = {
    * speed, `circleDegrees` of arc at a time and no farther out than `circleMetres`; inside it, at
    * `showSpeed`, a walk. Once one has stood that long the rest may come from anywhere (the flank).
    */
-  showSeconds: 2,
+  /** 05 rule 2, section 7: the first of a pack's window is this much longer (was 2, R125's own). */
+  showSeconds: 1.5,
   showMetres: 6.5,
   showDegrees: 25,
   viewDegrees: 35,

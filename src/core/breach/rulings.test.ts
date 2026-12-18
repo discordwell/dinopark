@@ -138,7 +138,7 @@ describe('R17: the flare buys time; it does not end a strike', () => {
   // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
   // rest of the night ... A station never tops the rifle up to full."
   it('R121: a rack gives its count once, drawn as the rifle has room, and stays drawn through a death', () => {
-    const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 10 })) }
+    const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 8 })) }
     const enterIn = (b: BreachState): BreachState => {
       let state: GameState = { ...actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } }), level: racked }
       for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
@@ -146,15 +146,15 @@ describe('R17: the flare buys time; it does not end a strike', () => {
       return state.breach
     }
     const first = enterIn({ ...quiet(), rounds: 3 })
-    expect(first.rounds).toBe(13)
+    expect(first.rounds).toBe(11)
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
     // Round nine: with the rifle nearly full you draw what it has room for; the rest stays in the rack.
     const topped = enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 })
     expect(topped.rounds).toBe(AMMO.stationRounds)
     expect(topped.racksTaken).toEqual([])
-    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 9 }])
-    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(9)
+    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 7 }])
+    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(7)
     // Died with 1 round after a save that did not have the rack (a save made dark, before its power): the rack stays empty.
     const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, rounds: 3, racksTaken: [] } } }
     const back = reload(died, racked)

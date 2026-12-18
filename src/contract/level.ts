@@ -78,6 +78,8 @@ export interface LevelPack {
    * What it hears and the companion's break move it as any pack. Absent: an ordinary pack.
    */
   readonly truce?: true
+  /** 05 rule 1 (the door's pair): where in its cell the pack feeds, when not at the cell's centre. Absent: the centre. */
+  readonly at?: Vec2
 }
 
 export interface LevelRelay {

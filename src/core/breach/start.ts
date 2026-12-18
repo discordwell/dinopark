@@ -29,14 +29,15 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
  */
 export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick): BreachSnapshot {
   const start = startSnapshot(level)
-  return { ...start, tick, player, withYou: start.waiting.flatMap((w) => w.members), waiting: start.waiting.map((w) => ({ ...w, members: [] })) }
+  // 05 rule 1: armed from the door.
+  return { ...start, tick, player, armed: true, withYou: start.waiting.flatMap((w) => w.members), waiting: start.waiting.map((w) => ({ ...w, members: [] })) }
 }
 
 function startSnapshot(level: BreachLevel): BreachSnapshot {
   return {
     tick: tickOf(0),
     player: openingPlayer(level),
-    // r67, R53: unarmed
+    // 05 rule 1: unarmed in the opening; the rifle lies by the map (acts/breach.ts startSneak)
     armed: false,
     rounds: level.start.rounds,
     flares: level.start.flares,

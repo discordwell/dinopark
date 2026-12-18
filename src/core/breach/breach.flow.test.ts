@@ -145,7 +145,8 @@ describe('stations (r83)', () => {
 
   // Amended round nine (R121, 2026-12-18): it saves every time; its rack gives once and then says it is empty.
   it('r83: every time you enter, not only the first', () => {
-    const inStation = play(startAct(), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
+    // 05 rule 1: come in with an empty rifle, so the rack (a rifle's load) gives all it holds.
+    const inStation = play(startAct(level, { rounds: 0 }), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
     const out = play(breachOf(inStation.state), faceEast, (a) => a.breach.player.inside === null, 30 * TICK_HZ)
     const drained = breachOf(out.state)
     const back = { ...drained, breach: { ...drained.breach, rounds: 1 } }
@@ -173,7 +174,7 @@ describe('R91 with R74: waking in a station whose power came on since the save',
     animals.queued = [[{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }]]
     const woke = step(switched, IDLE_INPUT)
     const b = breachOf(woke.state).breach
-    expect(woke.events).toContainEqual({ kind: 'reloaded', at: cell(10, 10), armed: false })
+    expect(woke.events).toContainEqual({ kind: 'reloaded', at: cell(10, 10), armed: true })
     expect(b.relaysOn).toEqual([true])
     expect(b.withYou).toEqual([])
     expect(b.rounds).toBe(AMMO.stationRounds)

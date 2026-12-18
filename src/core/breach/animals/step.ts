@@ -527,7 +527,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const shown = inView(t, a.at) ? (a.shown ?? 0) + dt : 0
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
       if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank || shown >= FODDER.showSeconds - EPSILON)) {
-        return { ...a, shown, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
+        return { ...a, shown, mode: 'crouch', timer: crouchFor(t, a), facing: yawTo(a.at, t.player.at) }
       }
       if (t.packSafe) return { ...a, shown, timer: unseen }
       if (flank) return { ...walkTo(t, a, t.player.at, speedOf(a.kind)), shown, timer: unseen }
@@ -556,6 +556,16 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     default:
       return a
   }
+}
+
+/**
+ * 05 rule 2: how long it crouches at its leap's distance, so that from now to its leap's landing is the
+ * window, `FODDER.window`'s light or dark one by where you stand now.
+ */
+function crouchFor(t: Tick, a: Actor): number {
+  const window = t.input.lit ? FODDER.window.litSeconds : FODDER.window.darkSeconds
+  const flight = Math.max(0, distance(a.at, t.player.at) - REACH.fodderMetres) / FODDER.leapSpeed
+  return Math.max(0, window - flight)
 }
 
 /** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */

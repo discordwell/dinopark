@@ -28,37 +28,33 @@ function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, done: (
   return state
 }
 
-describe('R53: unarmed until the first station', () => {
-  test('the breach starts with no weapon, no rounds and no flare', () => {
+// 05 rule 1 (round twelve, over R53 and R122): the dead man's rifle lies by the map, part loaded.
+describe('05 rule 1: the rifle at the door', () => {
+  test('the opening is unarmed; the map and the rifle by it are taken together, with AMMO.startRounds and no flare', () => {
     const b = startBreach(park, risk, level)
     expect(b.armed).toBe(false)
-    expect(b.rounds).toBe(0)
-    expect(b.flares).toBe(0)
-    expect(opened().breach.armed).toBe(false)
+    const a = opened().breach
+    expect(a.armed).toBe(true)
+    expect(a.rounds).toBe(AMMO.startRounds)
+    expect(a.flares).toBe(0)
+    expect(a.save.snapshot.armed).toBe(true)
   })
 
-  test('unarmed, the fire key does nothing: no shot, no click', () => {
+  test('in the opening, the fire key does nothing: no shot, no click', () => {
     const a = opened()
     const compy = { id: actorId(0), kind: 'compy' as const, at: { x: a.breach.player.at.x + 10, z: a.breach.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
-    const next = advanceBreach({ ...a, breach: { ...a.breach, rounds: 5, actors: [compy], player: { ...a.breach.player, yaw: -Math.PI / 2 } } }, { ...IDLE_INPUT, fire: true })
+    const next = advanceBreach({ ...a, breach: { ...a.breach, armed: false, rounds: 5, actors: [compy], player: { ...a.breach.player, yaw: -Math.PI / 2 } } }, { ...IDLE_INPUT, fire: true })
     if (!next.ok) throw new Error('refused')
     expect(next.events.some((e) => e.kind === 'shot' || e.kind === 'dryFire')).toBe(false)
   })
 
-  test('the first station gives the rifle, rounds and a flare, and saves', () => {
+  test('a station tops the rifle up to what it holds, gives a flare, and saves', () => {
     const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
     const inside = play(opened(), east, (a) => a.breach.player.inside !== null, 60 * TICK_HZ).breach
     expect(inside.player.inside).toBe(cell(10, 10))
-    expect(inside.armed).toBe(true)
     expect(inside.rounds).toBe(AMMO.stationRounds)
     expect(inside.flares).toBe(AMMO.stationFlares)
     expect(inside.save.at).toBe(cell(10, 10))
-    expect(inside.save.snapshot.armed).toBe(true)
-  })
-
-  test('a reload before the first station leaves you unarmed', () => {
-    const a = opened()
-    expect(a.breach.save.snapshot.armed).toBe(false)
   })
 })
 
