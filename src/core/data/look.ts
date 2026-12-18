@@ -409,8 +409,13 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
-  /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
+  /**
+   * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
+   * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
+   * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.
+   */
   rimShare: 0.6,
+  rimArrow: 1.6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   /**
@@ -432,14 +437,19 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and a needle from it the way you face as the paper's own projection
-   * draws it, `needleWidth` of its length wide at the dot and pointed at its far end. Its length is
-   * `wedgeShare` of the circle's radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   * You: a dot where you stand and an arrow from it the way you face as the paper's own projection
+   * draws it: a shaft `shaftWidth` of its length wide, then a head `needleWidth` of its length wide
+   * from `headFrom` of its length to its point. Round nine: both strangers through the test door read
+   * round eight's needle (wide at the dot, pointed at its far end) the wrong way at first, its fat end as
+   * the head; an arrow's head is its widest part. Its length is `wedgeShare` of the circle's radius;
+   * before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  needleWidth: 0.44,
+  needleWidth: 0.5,
+  shaftWidth: 0.16,
+  headFrom: 0.5,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
   wedgeLine: 3,

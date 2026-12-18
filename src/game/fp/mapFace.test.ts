@@ -72,6 +72,18 @@ describe('the circle says how far (round eight)', () => {
     expect(rimStops(route, at, c).map((m) => m.kind)).toEqual(['station'])
     expect(rimStops([{ ...route[0]!, done: false }], at, c).map((m) => m.kind)).toEqual(['relay'])
   })
+
+  // Found by both strangers through the test door (round nine): the rim marks read as places to walk
+  // to. Each now points out of the circle the way its stop lies: the station west of you, an arrow west.
+  it('points each rim mark out of the circle towards its stop', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const you = { x: 10.5, y: 10.5 }
+    const c = { ...circleOf(at, you, 1, CELL_WORLD_METRES), cx: 105, cy: 105 }
+    const [west] = rimStops([{ kind: 'station', x: 6.5, y: 10.5, via: [], shuns: [], done: false }], at, c)
+    expect(west!.ux).toBeCloseTo(-1)
+    expect(west!.uy).toBeCloseTo(0)
+    expect(west!.x).toBeLessThan(c.cx)
+  })
 })
 
 describe('you on the map (the second stranger\'s night)', () => {

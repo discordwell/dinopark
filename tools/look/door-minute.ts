@@ -1,4 +1,4 @@
-// Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed] [--every seconds]
+// Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed] [--every seconds] [--map]
 // Round nine's first minute outside the door, on the test door's reference parks (public/test/parks):
 // each park cut to the night as the test page cuts it (cutAt, atTheDoor) and the map taken. Then frames
 // from the built game at 960x540: at the door, the eye turned (window.__fpEye) to the eight compass
@@ -150,6 +150,17 @@ await driveBuild(3600, async (page, url) => {
     const seen = walk.find((r) => r.lit >= LIT_SEEN && (r.shot.state.breach.map?.raisedSeconds ?? 0) === 0)
     const line = `${name}: door eight ways near-black ${mean(door).toFixed(1)}% (lit in ${door.filter((r) => r.lit >= LIT_SEEN).length} of 8); walk near-black ${mean(walk).toFixed(1)}% over ${walk.length} frames; first walk frame with ${LIT_SEEN}+ lit pixels at ${seen ? `${seen.shot.seconds} s` : 'none in 60 s'}`
     summary.push(line)
+    // `--map`: the map held up at the door and at 20 s on, 4.2 s (its circle open on you).
+    if (args.includes('--map'))
+      for (const shot of shotsOf(act).filter((s) => s.seconds === 0 || s.seconds === 20)) {
+        await writeFile(join(served, `door-${name}.json`), JSON.stringify(shot.state))
+        await page.goto(url(`index.html?headless=1&seed=1&state=look-states/door-${name}.json`))
+        await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+        await page.keyboard.down('KeyM')
+        await page.evaluate(() => window.__dino!.step(4.2))
+        await page.screenshot({ path: join(out, `${name}-map-${shot.name}.png`) })
+        await page.keyboard.up('KeyM')
+      }
   }
 })
 for (const line of summary) console.log(line)
