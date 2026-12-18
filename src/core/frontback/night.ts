@@ -21,7 +21,7 @@
  */
 import type { BuildAct, GameState } from '../../contract/game.ts'
 import type { Seed, SiteCell } from '../../contract/ids.ts'
-import type { FenceTier, ParkState, PenState, ViewState } from '../../contract/park.ts'
+import type { FenceTier, ParkState, PenState, Terrain, ViewState } from '../../contract/park.ts'
 import { ROSTER } from '../data/risk.ts'
 import { RULES_VERSION } from '../data/rules.ts'
 import { memberId, penId, viewId } from '../ids.ts'
@@ -115,16 +115,30 @@ function tourOf(park: FbPark, root: number, spots: ReadonlyMap<number, number>):
 
 /**
  * A free open cell for a building the night needs and the park lacks, nearest the visitor center's
- * door (the old core's follower finds no legal place on some young parks: its rules are not these).
+ * door, beside the walk so that its door opens onto it (the old rules put a building's door on the
+ * walk first). Found by the builder's batch (optimiser seed 8): placed by distance alone, the
+ * strongpoint stood between the visitor center and the lab with its only free side a pocket on the
+ * map's edge, so no relay could reach it and the night had none.
  */
-function freeNear(park: FbPark, from: number, taken: ReadonlySet<number>): SiteCell | null {
+function freeNear(park: FbPark, from: number, walk: ReadonlySet<number>, taken: ReadonlySet<number>): SiteCell | null {
   let bestCell = -1, bestD = Infinity
   for (let c = 0; c < park.kind.length; c++) {
-    if (park.kind[c] !== KIND.free || park.terrain[c] !== 'open' || taken.has(c)) continue
+    if (park.kind[c] !== KIND.free || park.terrain[c] !== 'open' || taken.has(c) || walk.has(c)) continue
+    if (!neighbours4(c).some((n) => walk.has(n))) continue
     const d = cheb(c, from)
     if (d < bestD) { bestD = d; bestCell = c }
   }
   return bestCell >= 0 ? cell(bestCell) : null
+}
+
+/**
+ * The site's ground with every way over water written dry. 04 lets a path or lane cross water for a
+ * price (a bridge); the old rules never let the walk cross it, and the night's geometry walls every
+ * run of water while its grid walks the path on it. Found by the builder's batch (optimiser and
+ * careful seed 2): the walker pressed into the river where the path crossed it, for an hour.
+ */
+function dryWays(park: FbPark): Terrain[] {
+  return park.terrain.map((t, c) => (t === 'water' && (isPath(park.kind[c]!) || isLane(park.kind[c]!)) ? 'open' : t))
 }
 
 /** The FbPark as the old core's ParkState, before the cut supplies anything. */
@@ -148,14 +162,15 @@ export function parkStateOf(park: FbPark): ParkState {
   const stops = [...views].sort((a, b) => firstAt(a) - firstAt(b)).map((v) => v.id)
   // A young park has no control room or shelter: the cut would place them by the old rules and finds no room on some sites.
   const taken = new Set<number>()
-  const bunker = controls[0] ? doorSide(controls[0]) : freeNear(park, doorOf(vc), taken)
+  const onWalk = new Set<number>(walk)
+  const bunker = controls[0] ? doorSide(controls[0]) : freeNear(park, doorOf(vc), onWalk, taken)
   if (bunker !== null) taken.add(bunker)
-  const strongpoint = shelter ? doorSide(shelter) : freeNear(park, doorOf(vc), taken)
+  const strongpoint = shelter ? doorSide(shelter) : freeNear(park, doorOf(vc), onWalk, taken)
   return {
     version: 1,
     rulesVersion: RULES_VERSION,
     mapSeed: park.mapSeed,
-    terrain: park.terrain,
+    terrain: dryWays(park),
     rounds: [{ kind: 'seed', amountM: Math.max(0, park.cashM), demoThrill: null }],
     spentM: 0,
     detail: ROSTER.map((name, i) => ({ id: memberId(i), name })),

@@ -44,7 +44,16 @@ export interface GameLog {
   readonly refused: number
 }
 
-export function playGame(seed: number, player: PlayerName, onClick?: (park: FbPark, action: Action, after: FbPark) => void): GameLog {
+/**
+ * One game. With `stopAtRound`, it stops when that round (0 is Seed) opens, before its first click,
+ * and the log's park is the park then: the cut after two rounds is `stopAtRound: 2`.
+ */
+export function playGame(
+  seed: number,
+  player: PlayerName,
+  onClick?: (park: FbPark, action: Action, after: FbPark) => void,
+  stopAtRound?: number,
+): GameLog {
   let park = newFbPark(seed)
   const memo = newMemo()
   const phases: PhaseLog[] = []
@@ -53,6 +62,7 @@ export function playGame(seed: number, player: PlayerName, onClick?: (park: FbPa
   let refused = 0
   const decide = PLAYER[player]
   for (let guard = 0; !park.over && guard < 80; guard++) {
+    if (stopAtRound !== undefined && park.round >= stopAtRound) break
     let n = 0
     for (; n < MAX_CLICKS_PER_PHASE; n++) {
       const action = decide(park, memo)
@@ -76,3 +86,6 @@ export function playGame(seed: number, player: PlayerName, onClick?: (park: FbPa
   }
   return { seed, player, park, phases, days, clicks, refused }
 }
+
+/** The park when round `round` opens, before its first click (0 is Seed; 6 or more, the park at the end). */
+export const parkAtRound = (seed: number, player: PlayerName, round: number): FbPark => playGame(seed, player, undefined, round).park
