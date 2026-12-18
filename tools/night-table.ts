@@ -1,6 +1,6 @@
 // Usage: node tools/night-table.ts [--seeds 1-20] [--jobs 4] [--order-seeds 1-20] [--no-order]
 //                                  [--out table.md] [--json rows.json] [--from rows.json] [--title text]
-//                                  [--against before.json]
+//                                  [--against before.json] [--held 05|published|<switch,...>]
 // 05 section 8's table (docs/design/05-night-core.md), played in the real core: the three reference parks
 // and the three six-round parks of the dumps (follower 1, optimiser 30, careful 60), each on `--seeds`
 // night seeds by the skilled player and the first-timer (tools/night-measure.ts reads every night), and
@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NIGHT_MEASURE, NIGHT_TARGETS as T } from '../src/core/data/measure.ts'
 import { measureNight, NIGHT_PLAYERS_MEASURED, type NightPlayer, type NightRow } from './night-measure.ts'
-import { isReference, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
+import { heldOfArg, isReference, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SYNTHESIS = join(ROOT, 'docs/design/round-3/synthesis')
@@ -38,9 +38,12 @@ interface Job {
 /** A night's row as the table keeps it: the minutes by minute dropped. */
 type Kept = Omit<NightRow, 'perMinute'>
 
+/** 05's held decisions for this run (Addendum 12): as published unless `--held` says otherwise. */
+const held = heldOfArg(process.argv.includes('--held') ? process.argv[process.argv.indexOf('--held') + 1] : undefined)
+
 function play(jobs: readonly Job[]): Kept[] {
   return jobs.map(({ park, nightSeed, player }) => {
-    const { perMinute: _, ...row } = measureNight(park, nightSeed, nightOn(park, nightSeed), player)
+    const { perMinute: _, ...row } = measureNight(park, nightSeed, nightOn(park, nightSeed, held), player)
     return row
   })
 }
@@ -199,6 +202,8 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   const out: string[] = []
   const rows = TABLE_PARKS.flatMap((park) => NIGHT_PLAYERS_MEASURED.map((player) => rowOf(park, player, nights.filter((n) => n.park === park && n.player === player))))
   out.push(`# ${title}`, '')
+  const on = Object.entries(held).filter(([, v]) => v).map(([k]) => k)
+  out.push(`05's held decisions (Addendum 12): ${on.length ? `played 05's way: ${on.join(', ')}` : 'as published (all four held)'}.`, '')
   out.push(`Printed by \`node tools/night-table.ts\` (${nights.length} nights${seconds === null ? '' : `, ${Math.round(seconds / 60)} min`}): each row is a park played on night seeds ${seeds[0]}-${seeds.at(-1)} by one night player; each cell is`)
   out.push(`the real core's number, \`met\` or \`miss\` against 05 section 8's target, then in brackets the simulation's on 05's parks / on today's parks`)
   out.push('(`sim.mjs`, 100 seeds a row). Medians, except first nights lost and nights dry (counts), idle minutes and packs passed (means).', '')
