@@ -733,7 +733,24 @@ export const EYES = {
  * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
  * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
  */
-export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
+export const FAR_SHAPES = {
+  fromMetres: 24,
+  depthMetres: 33,
+  toMetres: 110,
+  colour: 0x040605,
+  farOpacity: 0.3,
+  /**
+   * Lane/actors round four, step 4 (the brief: "at 15 m and more a large animal is a near-black shape against
+   * dark ground"): a large one is a shape from `largeFromMetres` unless a lamp stands within `poolMetres` of
+   * it, and every shape takes the fog band's light on its edge: a face turned more than `rimFrom` (1 is
+   * edge-on) away from the eye is drawn toward `rim`, the band's colour, so the outline shows and the body
+   * stays dark.
+   */
+  largeFromMetres: 15,
+  poolMetres: 10,
+  rim: 0x6f8580,
+  rimFrom: 0.55,
+} as const
 
 /**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who

@@ -117,6 +117,14 @@ describe('the night animals', () => {
     at(0, 12)
     expect(steg.root.position.distanceTo(new Vector3(0, 0, 12))).toBeLessThan(1e-9)
     expect(mats(steg)).toEqual(own)
+    // Round four, step 4: at 18 m in the dark a large one is a shape too, where it stands; under a lamp it keeps its colours.
+    actors.begin(view([]), 0)
+    at(0, 18)
+    expect(steg.root.position.distanceTo(new Vector3(0, 0, 18))).toBeLessThan(1e-9)
+    expect(mats(steg)).not.toEqual(own)
+    actors.begin({ ...view([]), lamps: [{ key: 'lamp:8', at: { x: 2, y: 6.07, z: 20 }, colour: 0xffffff, on: true }] }, 0)
+    at(0, 18)
+    expect(mats(steg)).toEqual(own)
     // At 28 m, where the fog has begun to eat it, it is a shape where it stands, lit pool or not.
     actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] }, 0)
     at(0, 28)

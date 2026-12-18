@@ -11,7 +11,7 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { MeshBasicMaterial, type Material, type Mesh } from 'three'
+import { Color, MeshBasicMaterial, type Material, type Mesh } from 'three'
 import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -45,6 +45,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
+  let lamps: readonly Vec3[] = []
   const shapes = farShapes()
   const turns = noticeYou()
   let now = 0
@@ -60,15 +61,17 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const charted = new WeakSet<AssetInstance>()
   let dome: AssetInstance | null = null
   let claw: { instance: AssetInstance; sweep: number } | null = null
-  // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are; play never sets it.
-  let bare: 'eyes' | 'animals' | undefined
+  // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are,
+  // or (tools/actors/edge.ts) with every animal flat magenta, to find its whole outline; play never sets it.
+  let bare: 'eyes' | 'animals' | 'mask' | undefined
   return {
     begin(view, seconds) {
       now = seconds
-      bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
+      bare = (globalThis as { __fpBare?: 'eyes' | 'animals' | 'mask' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
+      lamps = view.lamps.filter((l) => l.on).map((l) => l.at)
       pairs = []
       bite = view.opening?.bite
       large = null
@@ -126,7 +129,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         else giveGround(e, instance, eye)
       }
       watchYou(e, instance, you)
-      shapes.place(e, instance, eye)
+      shapes.place(e, instance, eye, lamps)
+      // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
+      if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
@@ -230,7 +235,7 @@ export function watchYou(e: EntityView, instance: AssetInstance, you: { x: numbe
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
  * no longer swallows it. Its own materials come back when it comes in.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, lamps?: readonly Vec3[]): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
   const meshes = (instance: AssetInstance): Mesh[] => {
@@ -239,13 +244,15 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     return out
   }
   return {
-    place(e, instance, eye) {
+    place(e, instance, eye, lamps = []) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
-      // stands out of the band, and the more so crossing a lit pool.
-      const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
+      // stands out of the band, and the more so crossing a lit pool. A large one in the dark is a black shape
+      // nearer than that (round four): it is drawn as one, with the band's rim, unless a lamp lights it.
+      const dark = LARGE.has(e.asset) && lamps.every((l) => Math.hypot(l.x - e.at.x, l.z - e.at.z) > FAR_SHAPES.poolMetres)
+      const far = metres > (dark ? FAR_SHAPES.largeFromMetres : FAR_SHAPES.fromMetres) && metres <= FAR_SHAPES.toMetres
       if (!far) {
         for (const mesh of meshes(instance)) {
           const was = own.get(mesh)
@@ -262,7 +269,7 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       }
       let material = shape.get(instance)
       if (!material) {
-        material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })
+        material = rimmed()
         shape.set(instance, material)
       }
       const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
@@ -273,6 +280,43 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       }
     },
   }
+}
+
+const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
+
+const LARGE: ReadonlySet<string> = new Set(['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex', 'animal.gallimimus'])
+
+/**
+ * Round four, step 4 (FAR_SHAPES.rim): the shape's flat dark, drawn toward the fog band's colour on the faces
+ * turned edge-on to the eye, so its outline takes the band's light and its body stays dark.
+ */
+function rimmed(): MeshBasicMaterial {
+  const material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.rimColour = { value: new Color(FAR_SHAPES.rim) }
+    shader.uniforms.rimFrom = { value: FAR_SHAPES.rimFrom }
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying vec3 vRimNormal;\nvarying vec3 vRimView;\nvoid main() {')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec3 rimNormal = normal;
+        #ifdef USE_INSTANCING
+        rimNormal = mat3(instanceMatrix) * rimNormal;
+        #endif
+        vRimNormal = normalize(normalMatrix * rimNormal);
+        vRimView = -mvPosition.xyz;`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform vec3 rimColour;\nuniform float rimFrom;\nvarying vec3 vRimNormal;\nvarying vec3 vRimView;\nvoid main() {')
+      .replace(
+        '#include <opaque_fragment>',
+        `float edgeOn = 1.0 - abs(dot(normalize(vRimNormal), normalize(vRimView)));
+        outgoingLight = mix(outgoingLight, rimColour, smoothstep(rimFrom, 1.0, edgeOn));
+        #include <opaque_fragment>`,
+      )
+  }
+  return material
 }
 
 /** Flat ground a drag may cross; water is blocked ground and stops it. */
