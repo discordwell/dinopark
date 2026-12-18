@@ -108,7 +108,9 @@ export async function openTestDoor(params: URLSearchParams, own: Saving | null):
         say(line)
         if (line !== null) setTimeout(() => document.getElementById('status')?.textContent === line && say(null), NOTE_MS)
       }
-      tell([...notes.splice(0), ARMED].join(' '))
+      // The reminder of B only where B does something: not over the night's own screen.
+      const armed = app.hooks.state().game.act === 'breach' ? [] : [ARMED]
+      tell([...notes.splice(0), ...armed].join(' ') || null)
       window.addEventListener('keydown', (e) => {
         if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
         if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
