@@ -19,15 +19,17 @@ screens read; `cut.ts` the park as plain data; `night.ts` the park written as th
 ParkState and cut by the test door's `cutAt`.
 
 How the state becomes the generator's park: `parkStateOf` keeps pens (wire/electric/moat as tiers
-1/2/3), puts a platform on every seen pen's front, walks the path and the lane as one tour from the
-visitor center's door (the order means nothing; the night has no lane yet, so the lane is walked
-like the path), maps control room, shelter and stations to the old one-cell buildings on the cell
-beside each door, and supplies a command center and strongpoint on the free cell nearest the gate
-when the park has none (any park before the licence). `cutAt` then adds the stations the old
-regulation wants, values the park as the bell would and starts the breach. The test door's
-reference parks need a scripted builder and a seed: `tools/core-cut.ts` writes any player's park at
-the cut as JSON, and `nightOf(park, seed)` gives its night. The old valuation calls most of these
-parks sold (it scores the walk's order, which no longer means anything).
+1/2/3), puts a deck on every seen pen's front (R118 (3); round one used the old viewing platform,
+whose stairs stood across a path running along the pen's side), walks the path and the lane as one
+tour from the visitor center's door (the order means nothing; the night has no lane yet, so the
+lane is walked like the path), writes a path or lane over water as dry ground (the old rules never
+let the walk cross water; the night walled it), maps control room, shelter and stations to the old
+one-cell buildings on the cell beside each door, and supplies a command center and strongpoint on
+the free cell beside the walk nearest the gate when the park has none (any park before the
+licence). `cutAt` then adds the stations the old regulation wants, values the park as the bell
+would and starts the breach. `cutOf(park)` gives the same park as plain data for gameplay's
+generator to read directly (round two). The old valuation calls most of these parks sold (it
+scores the walk's order, which no longer means anything).
 
 ## How it was measured
 
@@ -83,13 +85,14 @@ At cd4b92b1, the first and only tuned held-out run: follower 82%/83% of first de
   and its Act sections); in Series B it has slack, hence 99%.
 - The careful player is limited by cash in the licence and the IPO: moats, spare stations and a
   second armoury.
-- The cliff fails for the follower and the careful player because a deterministic player's guests
-  sit in a narrow band (Series B's first day at cd4b92b1: follower 904 to 1114 between the 10th
-  and 90th percentile), so a 10% higher demand crosses most of the band at once. The bridge does not catch
-  it: the follower's limit is land, and two more days add takings, not room. Tried and not enough:
-  a gentler bridge (more of the next grant kept), three-day rounds, and the bridge opening two (and
-  four) columns of the next parcel early (kept at two: it moved the follower's stuck from 7% to 5%,
-  not the cliff).
+- The cliff fails for the follower and the careful player because the round, not the player,
+  fixes what a park can reach: the grant and the parcel are the same for everyone, so guests on
+  Series B's first day sit in a narrow band (follower 880 to 1117 between the 10th and 90th
+  percentile, demand 1040) and a 10% higher demand crosses most of it at once. Round one put this
+  down to deterministic players; round two measured players that slip as people do and the cliff
+  is the same (below). The bridge does not catch it: the follower's limit is land, and two more
+  days add takings, not room. Tried and not enough in round one: a gentler bridge, three-day
+  rounds, the bridge opening two (and four) columns early (kept at two: it moved stuck 7% to 5%).
 - Breakouts are two or three a game (one of them Series A's first-day siren); stun is always the
   cheaper answer at these guesses, so no scripted player ever answers lethal. The bill ($5M to $8M
   a game) is small next to takings; the siren on Series A's first day costs the follower about two
@@ -152,3 +155,85 @@ The screens' word tables (R118 (1) puts them with the screen), the night reading
 yards directly (gameplay's 07:50Z shape: `cutOf` has them), a test door reference park built by the
 new players (the conversion is ready; the choice of seed and player is the builder's), and an
 answer policy that ever picks lethal.
+
+## Round two (2026-12-18)
+
+### A new park's night ends
+
+`node tools/core-nights.ts --seeds 1-60 --jobs 4` plays each player's park at the cut after round
+two (`parkAtRound(seed, player, 2)`: when Series B opens, before its first click) and after round
+six (the park at the end), the night `nightOf` builds on it, and that night played to its end by
+the skilled and the first-timer night players. It counts nights ended, levels with the lead and at
+least one errand, and nights where the walker presses to move for a minute and stays within 3 m.
+
+Three bugs of the conversion, each found by playing and each with a regression test in
+night.test.ts: a supplied strongpoint placed by distance alone opened onto a pocket at the map's
+edge (optimiser seed 8: no relay, no ending); a path over water was walked by the night's grid and
+walled by its geometry (optimiser and careful seed 2: the walker pressed into the river for the
+hour); and the old viewing platform's stairs stood across a path that runs along the pen's side,
+as 04's paths do (301 of 3368 walk steps blocked on seeds 1-5; look's first minute stopped at
+them). After the fixes, at 434ea2fb: 718 of 720 nights end (360 of 360 at the cut after round
+two), 720 of 720 have the lead and an errand, none pins the walker. The two that do not end are
+gameplay's, on end-of-game parks: five packs piled on one relay, and a first-timer that never
+leaves a station beside four packs.
+At 1cf0b424 (the deck): 718 of 720 again, 720 of 720 with the lead and an errand, none pinned;
+follower seed 60 now ends, and follower seed 7's end park does not for the first-timer, who holds
+relay 4 at (7,2) beside a velociraptor pack the generator left at (5,3) and is taken there each
+time: the same class as the first.
+
+### The cliff, measured on players that err as people do (step 4 (a))
+
+`--slips <share>` makes a seeded share of placing clicks slip: the part turned one of the other
+three ways or set down one cell off, wherever the rules take it. A tenth is the guess for people
+(FB_PLAYERS.peopleSlipShare). Rounds missed a game (no first deadline) at demands x0.9 / x1 / x1.1:
+
+| seeds | slips | follower | optimiser | careful |
+|---|---|---|---|---|
+| 1-200 | 0 (round one) | 0.41 / 1.32 / 2.58 | 0.04 / 0.14 / 0.69 | 0.43 / 1.43 / 2.73 |
+| 1-200 | 0.05 | - / 1.31 / 2.48 | - / 0.15 / 0.80 | - / 1.50 / 2.87 |
+| 1-200 | 0.1 | 0.44 / 1.35 / 2.65 | 0.05 / 0.16 / 0.89 | 0.52 / 1.72 / 2.97 |
+| 1-200 | 0.2 | - / 1.55 / 2.63 | - / 0.28 / 1.00 | - / 1.95 / 3.13 |
+| 201-400 | 0 | 0.34 / 1.24 / 2.65 | 0.03 / 0.23 / 0.81 | 0.53 / 1.48 / 2.74 |
+| 201-400 | 0.1 | 0.39 / 1.35 / 2.67 | 0.04 / 0.23 / 0.88 | 0.68 / 1.61 / 2.99 |
+
+The cliff holds for players who err: ten percent more demand costs the follower 1.1 to 1.4 more
+missed rounds and the careful player 1.2 to 1.4 at every share of slips. If 04's target is about
+people, it is not met, and slips are not the reason. The optimiser's first deadlines at x1 with a
+tenth of slips: 100 / 97 / 95 / 97 from Series B (held-out 100 / 94 / 91 / 95): still over 85-95.
+
+### A near miss costs less than a miss (step 4 (b), proposed, not on main)
+
+NEAR_MISS (share 0 on main: the rule is off): a round short of its demand by under `share` of it on
+its deadline is met a day late for `feeM`, where any miss is otherwise a bridge. Measured at a tenth
+and $3M (`FB_NEAR_MISS='{"share":0.1}'`); rounds that went to the bridge a game at x0.9 / x1 / x1.1:
+
+| seeds | slips | follower | optimiser | careful |
+|---|---|---|---|---|
+| 1-200 | 0 | 0.20 / 0.56 / 1.39 | 0.04 / 0.07 / 0.15 | 0.17 / 0.54 / 1.35 |
+| 1-200 | 0.1 | 0.21 / 0.63 / 1.58 | 0.04 / 0.06 / 0.17 | 0.17 / 0.63 / 1.66 |
+| 201-400 | 0 | 0.11 / 0.53 / 1.47 | 0.01 / 0.10 / 0.17 | 0.13 / 0.58 / 1.44 |
+| 201-400 | 0.1 | 0.15 / 0.62 / 1.41 | 0.01 / 0.06 / 0.21 | 0.20 / 0.65 / 1.64 |
+
+Bridged rounds rise by 0.8 to 1.0 at x1.1: under one for the steady players, at one for the ones
+that slip. First deadlines missed do not change (follower 1.42 / 2.81), and the follower's band at
+x1 is 63 / 62 / 62 / 79 from Series B (held-out 64 / 67 / 58 / 78). Proposed to the coordinator
+(asks/coordinator.md, 10:14Z) with the cliff counted as rounds bridged.
+
+### Choices that are not choices yet (step 5, proposed, not on main)
+
+- Lethal: DAY.lethalReplaceShare 0.25 to 0.075 makes lethal the cheaper answer in 17 / 30 / 18% of
+  breakouts; deadlines move by at most four points.
+- Selling in the late rounds: MOVE.sellShare 0.75 or 1.0 hardly moves the follower (2.2 to 2.5
+  sales a game, stuck 5% to 7%); its lock is the advisor, which seldom names a sale.
+- A station far round the river: s.7 also asking a team's walk of at most 40 steps to every path
+  cell puts the optimiser at 95 / 95 / 95 from the licence (held-out 92 / 91 / 92), inside its band,
+  with the follower at 73 / 60 / 74.
+
+### For the night's generator and the switch
+
+`cutOf(park)` (agreed with gameplay as what `nightSiteOfFb` reads): path, lane and bridges as cells,
+each pen with seen, kept, hungry, stars and scenes, every building with its door and the one the
+player sits in (`occupiedRoom`), the round's demand and the run's breakouts with their answers
+(`FbPark.breakouts`). `nightOf(park, seed)` keeps its signature. A save carries `FB_RULES_STAMP`;
+`sameRules` says whether it plays under this build's rules.
+

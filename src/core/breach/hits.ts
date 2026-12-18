@@ -3,7 +3,7 @@
  * you, who stops the threat and dies 65% (fodder) or 85% (large, headline) of the time; with no
  * member, the player dies and reloads.
  */
-import type { ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
 import { COMPANION, DETAIL_BREACH, PLAYER, RELOAD, SECOND_DEATH } from '../data/breach.ts'
@@ -38,11 +38,17 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell: fellAt(level, next, landing.at) } : {}) }
+    // R123 (actors 09:29Z, 09:37Z): between you and the animal: a pack animal is moved on past him
+    // (onMember); one that is not stays where it struck, and he falls `busyMetres` short of it.
+    const striker = landing.by === 'headline' ? undefined : next.actors[landing.by]
+    const short = Math.max(0, distance(next.player.at, landing.at) - COMPANION.busyMetres)
+    const fell = fellAt(level, next, landing.at, striker?.pack != null ? COMPANION.stepInMetres : Math.min(COMPANION.stepInMetres, short))
+    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
     next = {
       ...next,
+      actors: landing.by === 'headline' ? next.actors : next.actors.map((a) => (a.id === landing.by ? onMember(level, next, a, fell.at, died) : a)),
       hits: [...next.hits, hit],
       withYou: died ? next.withYou.filter((m) => m !== member) : next.withYou,
       dead: died ? [...next.dead, member] : next.dead,
@@ -52,14 +58,36 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
 }
 
 /**
- * Where a member who dies taking a hit falls: `COMPANION.stepInMetres` from you toward what struck
+ * R123: a pack animal that struck is busy with the member who stepped in: `COMPANION.busyMetres` beyond
+ * where he falls, on his far side from you, facing him. If he died it is busy with him for the scene and
+ * the busy seconds, then comes on; if he lived he killed it, and it drops as the scene ends.
+ */
+function onMember(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, died: boolean): Actor {
+  if (a.pack === null) return a
+  const out = sub(fell, b.player.at)
+  const gap = Math.hypot(out.x, out.z)
+  const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
+  const at = moveCircle(levelColliders(level), fell, scale(dir, COMPANION.busyMetres), level.geometry.agentRadius).position
+  const back = sub(fell, at)
+  const seconds = died ? COMPANION.sceneSeconds + COMPANION.busySeconds : COMPANION.sceneSeconds
+  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds, dies: !died } }
+}
+
+/** R123: whether a member stepped in within the scene and the busy seconds before `tick`: nothing lands on you then. */
+export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
+  const last = b.hits.findLast((h) => h.takenBy !== 'player')
+  return last !== undefined && b.tick - last.tick < Math.round((COMPANION.sceneSeconds + COMPANION.busySeconds) * TICK_HZ)
+}
+
+/**
+ * Where a member who dies taking a hit falls: `metres` (COMPANION.stepInMetres, or less when what struck stands nearer) from you toward what struck
  * (straight ahead when it struck from where you stand), short of anything solid; facing back to where you stood.
  */
-function fellAt(level: BreachLevel, b: BreachState, by: Vec2): { readonly at: Vec2; readonly yaw: number } {
+function fellAt(level: BreachLevel, b: BreachState, by: Vec2, metres: number): { readonly at: Vec2; readonly yaw: number } {
   const you = b.player.at
   const gap = distance(you, by)
   const dir = gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
-  const at = moveCircle(levelColliders(level), you, scale(dir, COMPANION.stepInMetres), PLAYER.radius).position
+  const at = moveCircle(levelColliders(level), you, scale(dir, metres), PLAYER.radius).position
   const back = sub(you, at)
   return { at, yaw: Math.atan2(-back.x, -back.z) + 0 }
 }
@@ -95,7 +123,12 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
   // R91: what you switched on or picked up before you died stays: a relay that sounded is on, a rifle taken is yours.
   const relaysOn = snapshot.relaysOn.map((on, id) => on || state.relaysOn[id] === true)
   const relayProgress = snapshot.relayProgress.map((s, id) => (state.relaysOn[id] === true ? (state.relayProgress[id] ?? s) : s))
+  // R121 (2026-12-18): what you drew from a rack stays drawn through every reload (racks only empty, so
+  // the night's latest count is the one); you wake with the rounds of the save (a station's, where the
+  // rack was drawn: tried round nine, waking with the rounds you died with sent first-timers dry from
+  // death to death, 7 to 11 deaths a night).
   const kit = snapshot.armed || !state.armed ? {} : { armed: true, rounds: state.rounds, flares: state.flares }
+  const { racksTaken, racksLeft } = state
   return {
     ...state,
     ...snapshot,
@@ -104,6 +137,8 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     relaysOn,
     relayProgress,
     ...kit,
+    racksTaken,
+    racksLeft,
     fed: fedAfter(state, death),
     // The strike list runs on through a reload: rewound to the save, a lone player out of flares met
     // the same strike at the same place on every retry and could never finish.

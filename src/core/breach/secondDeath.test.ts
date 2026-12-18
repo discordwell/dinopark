@@ -27,8 +27,14 @@ const corridor = corridorLevel()
 // The corridor's relay pack made raptors, feeding on the walk two cells short of the strongpoint.
 const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
 
+/**
+ * Alone: R123 (2026-12-18) has each member who steps in hold the pack off for some seconds, so with the
+ * detail the walk dies further on, past the relay; R91 is about the deaths that are yours.
+ */
 function startAct(): BreachAct {
-  return playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+  const act = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+  const b = act.breach
+  return { ...act, breach: { ...b, withYou: [], save: { ...b.save, snapshot: { ...b.save.snapshot, withYou: [] } } } }
 }
 
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })

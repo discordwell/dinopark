@@ -8,7 +8,7 @@ import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { FLARE, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
+import { FLARE, FODDER, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
 import { AMMO, DOOR, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
@@ -120,14 +120,43 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     return state.breach
   }
 
-  it('you carry one flare: a station gives one the first time you come in without one, and never again; rounds refill every visit', () => {
+  // Amended round nine (R121, 2026-12-18): rounds no longer refill every visit; the rack gives once.
+  it('you carry one flare: a station gives one the first time you come in without one, and never again; its rack gives what it holds once', () => {
     const empty = { ...quiet(), flares: 0, rounds: 3 }
     const first = enter(empty)
     expect(first.flares).toBe(1)
     expect(first.rounds).toBe(AMMO.stationRounds)
+    // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with.
     const second = enter({ ...first, flares: 0, rounds: 3 })
     expect(second.flares).toBe(0)
-    expect(second.rounds).toBe(AMMO.stationRounds)
+    expect(second.rounds).toBe(6)
+    expect(enter({ ...second, rounds: 3 }).rounds).toBe(3)
+  })
+
+  // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
+  // rest of the night ... A station never tops the rifle up to full."
+  it('R121: a rack gives its count once, drawn as the rifle has room, and stays drawn through a death', () => {
+    const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 10 })) }
+    const enterIn = (b: BreachState): BreachState => {
+      let state: GameState = { ...actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } }), level: racked }
+      for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
+      if (state.act !== 'breach') throw new Error('left the breach')
+      return state.breach
+    }
+    const first = enterIn({ ...quiet(), rounds: 3 })
+    expect(first.rounds).toBe(13)
+    expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
+    expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
+    // Round nine: with the rifle nearly full you draw what it has room for; the rest stays in the rack.
+    const topped = enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 })
+    expect(topped.rounds).toBe(AMMO.stationRounds)
+    expect(topped.racksTaken).toEqual([])
+    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 9 }])
+    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(9)
+    // Died with 1 round after a save that did not have the rack (a save made dark, before its power): the rack stays empty.
+    const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, rounds: 3, racksTaken: [] } } }
+    const back = reload(died, racked)
+    expect(back.racksTaken).toEqual(first.racksTaken)
   })
 
   it('a station keeps its flare while you still carry one', () => {
@@ -396,5 +425,29 @@ describe('R30: the door is not a killing floor', () => {
     expect(inDoor(back)).toBe(true)
     const r = play(back, () => IDLE_INPUT, 15 * TICK_HZ)
     expect((r.alerted as number) - back.breach.tick).toBeGreaterThanOrEqual(DOOR.graceSeconds * TICK_HZ - 1)
+  })
+})
+
+describe('Round nine: the standoff ends (the brief, 2026-12-18)', () => {
+  // A scripted night showed an unarmed player in a dark refuge's doorway and a raptor 3 to 8 m outside,
+  // stalking, crouching and leaping short against the door's walls for the rest of the hour. "A stalker
+  // that cannot reach its prey for a minute goes for something else."
+  it('a raptor that hunts you a minute without reaching you goes back to its food and lets you be', () => {
+    const compies = level.packs[0]
+    if (!compies) throw new Error('fixture changed')
+    const raptors: BreachLevel = { ...level, packs: [{ ...compies, species: 'velociraptor' as const }] }
+    // The pack is past a wall it cannot cross that hides nothing: it sees you, and cannot reach you.
+    const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: corridorPoint(10, 10).x, z: 0 }, max: { x: corridorPoint(10, 10).x + 1, z: 20 * m } }, blocksMove: true, blocksSight: false }
+    const walled: BreachLevel = { ...raptors, geometry: { ...raptors.geometry, colliders: [wall] } }
+    const actors = spawnActors(walled).map((a) => ({ ...a, mode: 'stalk' as const, timer: 0 }))
+    const p = at(8, 10)
+    const s = run(walled, { actors, player: p }, (FODDER.standoffSeconds + 5) * TICK_HZ)
+    expect(s.hits).toEqual([])
+    const after = s.results.at(-1)
+    expect(after?.actors.every((a) => a.mode === 'feeding' && (a.standoff ?? 0) < 0)).toBe(true)
+    expect(after?.attention.every((x) => x.state === 'ignoring')).toBe(true)
+    // Before the minute it was still at it.
+    const before = s.results[(FODDER.standoffSeconds - 5) * TICK_HZ]
+    expect(before?.actors.some((a) => a.mode === 'stalk' || a.mode === 'crouch' || a.mode === 'leap')).toBe(true)
   })
 })

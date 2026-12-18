@@ -27,9 +27,7 @@ const SHAPES = [
 ] as const
 
 /** The frames of each set, in order: file name, caption, and the state it shows. */
-const FRAMES: readonly { readonly file: string; readonly caption: string; readonly of: (run: ShapeRun) => GameState | 'level'; readonly map?: true; readonly clear?: true }[] = [
-  { file: '01-builder', caption: 'The park in the builder as built, as the player sees it', of: (r) => r.built },
-  { file: '02-builder-clear', caption: 'The same, zoomed out with the wheel and the panels hidden for this frame', of: (r) => r.built, clear: true },
+const FRAMES: readonly { readonly file: string; readonly caption: string; readonly of: (run: ShapeRun) => GameState | 'level'; readonly map?: true }[] = [
   { file: '03-level', caption: 'The generated level from above (drawn by this tool from the level data)', of: () => 'level' },
   { file: '04-map', caption: 'The breach map (hold M), stepping out of the bunker', of: (r) => r.beats.door, map: true },
   { file: '05-door', caption: 'Stepping out of the bunker', of: (r) => r.beats.door },
@@ -108,13 +106,6 @@ await driveBuild(3 * 3600, async (page, url) => {
         await page.goto(url(`index.html?headless=1&seed=${seedArg}&state=shapes/${name}`))
         await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
         if (frame.map) await page.keyboard.down('KeyM')
-        if (frame.clear) {
-          await page.addStyleTag({ content: '.overlay, .help { display: none !important; }' })
-          await page.mouse.move(480, 270)
-          await page.mouse.wheel(0, 250)
-          // Off the site, so no cell is highlighted under the pointer.
-          await page.mouse.move(4, 4)
-        }
         // The map is up in the hands once the rules have seen M held; 4.2 s shows its circle closing on you (R56).
         await page.evaluate((s) => window.__dino!.step(s), frame.map ? 4.2 : 0)
       }

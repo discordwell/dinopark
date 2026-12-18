@@ -89,6 +89,18 @@ export interface Actor {
   readonly cause: Cause | null
   /** R87: in mode `search`, the relay it searches round. */
   readonly searchAt?: Vec2
+  /**
+   * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
+   * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
+   * FODDER.standoffCooldownSeconds back to 0, while it lets you be. Absent: 0.
+   */
+  readonly standoff?: number
+  /**
+   * R123 (2026-12-18): busy with the member who stepped in between you and it: it stands on his far side,
+   * facing him, in mode `feeding`, for `seconds` more, and lets you be. `dies`: he killed it, and it drops
+   * when the scene ends (COMPANION.sceneSeconds); else he died, and when the busy seconds end it comes on.
+   */
+  readonly busy?: { readonly seconds: number; readonly dies: boolean }
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
@@ -176,6 +188,13 @@ export interface BreachSnapshot {
   readonly relayProgress: readonly number[]
   /** R17: stations (and the strongpoint) whose one flare you have taken. */
   readonly flaredStations: readonly SiteCell[]
+  /** R121: stations whose rack you have drawn empty: empty for the rest of the night, through every reload. */
+  readonly racksTaken: readonly SiteCell[]
+  /**
+   * R121 (round nine): racks drawn from but not empty (the rifle was full before the rack was), with the
+   * rounds still in each; a rack not listed here nor in `racksTaken` holds its whole `Station.rounds`.
+   */
+  readonly racksLeft: readonly { readonly station: SiteCell; readonly rounds: number }[]
   readonly headline: HeadlineState
   readonly actors: readonly Actor[]
   /** R54: each actor's attention, by actor id (actor ids run from 0 in `actors` order). */
@@ -502,6 +521,11 @@ export interface AnimalTickInput {
   readonly fed?: ReadonlySet<ActorId | 'headline'>
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
+  /**
+   * R123 (2026-12-18): a member stepped in within COMPANION.sceneSeconds + busySeconds: nothing lands on
+   * you (a leap is spent beside you, the headline does not strike). Absent: false.
+   */
+  readonly shielded?: boolean
 }
 
 export interface AnimalTickResult {
