@@ -22,7 +22,7 @@ import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { applyCommand, buildingRefusals, checkCommand, describeRefusal, spurTo } from '../park/commands.ts'
-import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
+import { allPenFacts, commandCenterCorners, defectRoll, gapBetween, networkCells, serviceRoads, walkCheck, watchedPens } from '../park/facts.ts'
 import { buildingCells, cashOf, neighbours, penCells, penSide } from '../park/footprint.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { demoDay, gateReport, seriesBToSpend } from '../ratings/funding.ts'
@@ -318,6 +318,50 @@ function walkDressing(park: ParkState, masks: ReadonlyMap<SiteCell, number>, tin
 }
 
 /**
+ * The open meadow, dressed (drawn only, seeded by the map): now and then a clump of trees with flowers
+ * at their feet on a cell of open ground with nothing built on or beside it, so the lawn between
+ * things is a meadow and not an empty plane (round six: the far zoom was mostly bare lawn). Building
+ * on or beside a clump's cell clears it.
+ */
+function meadowDressing(park: ParkState, tint: EntityView['tint']): EntityView[] {
+  const { chance, trees, flowers, palmShare } = PLAN_LOOK.meadowDressing
+  const taken = new Set<SiteCell>([...park.walk, ...park.stations, ...park.pens.flatMap(penCells), ...park.views.flatMap((v) => v.cells), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))])
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const corner = park[kind]
+    if (corner !== null) for (const c of buildingCells(kind, corner)) taken.add(c)
+  }
+  for (const road of serviceRoads(park).values()) for (const c of road) taken.add(c)
+  const out: EntityView[] = []
+  park.terrain.forEach((t, i) => {
+    const cell = i as SiteCell
+    const x0 = cellX(cell)
+    const y0 = cellY(cell)
+    // Not on the site's edge, where the verge's hedge stands.
+    if (t !== 'open' || x0 === 0 || y0 === 0 || x0 === SITE.width - 1 || y0 === SITE.height - 1) return
+    const rng = createRng(park.mapSeed).fork(`meadow:${cell}`)
+    if (rng.next() > chance) return
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const n = cellAt(x0 + dx, y0 + dy)
+      if (n !== null && taken.has(n)) return
+    }
+    const c = cellCentreWorld(cell, M)
+    const count = trees[0] + Math.floor(rng.next() * (trees[1] - trees[0] + 1))
+    for (let k = 0; k < count; k++) {
+      const x = c.x + (rng.next() - 0.5) * M * 0.7
+      const z = c.z + (rng.next() - 0.5) * M * 0.7
+      const scale = treeSize(rng.next())
+      out.push(entity(`meadow:${cell}:tree:${k}`, rng.next() < palmShare ? 'plant.areca' : 'plant.sea-almond', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale, tint, variant: treeVariant(rng.next(), k) }))
+    }
+    for (let k = 0; k < flowers; k++) {
+      const x = c.x + (rng.next() - 0.5) * M * 0.8
+      const z = c.z + (rng.next() - 0.5) * M * 0.8
+      out.push(entity(`meadow:${cell}:flower:${k}`, k === 0 ? 'plant.heliconia' : 'plant.rosette', v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, tint, variant: k === 0 ? 0 : Math.floor(rng.next() * 4) }))
+    }
+  })
+  return out
+}
+
+/**
  * Everything placed in the park, keyed stably: the ground, terrain, pens with fences by tier and
  * gates, the walk, viewing points and glass, stations, buildings, service roads and keeper tunnels.
  * Shared by the builder and the console's small map.
@@ -358,6 +402,7 @@ export function parkEntities(park: ParkState, risk: RiskRecord, tint: EntityView
     out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { tint, variant: masks.get(c) ?? 0 }))
   }
   out.push(...walkDressing(park, masks, tint))
+  out.push(...meadowDressing(park, tint))
 
   // A service road strip runs along its own z: turned to lie along the road through each cell.
   const roads = new Map<SiteCell, number>()
@@ -528,20 +573,38 @@ function palette(park: ParkState, round: BuildRound): PaletteEntry[] {
   return out
 }
 
-/** Round five play: the corners where a held strongpoint or command center would go, since each must keep its distance from the other and the strongpoint stay near the walk. */
+/**
+ * Where a held part would go, so its rule is seen before a click is refused. Round five play: the
+ * strongpoint and the command center keep their distance from each other and the strongpoint stays
+ * near the walk (six probes to find that band). A station fits on any open cell, but the probes in
+ * round five were on the walk itself ("The walk in the way"): its wash is the open cells beside the
+ * walk and the service roads, where it covers most (its own road is free, and coverage counts along it).
+ */
 function fitsFor(park: ParkState, risk: RiskRecord, round: BuildRound, tool: BuilderTool): readonly SiteCell[] {
-  if (tool.tool !== 'building' || (tool.building !== 'strongpoint' && tool.building !== 'bunker')) return []
+  const building = tool.tool === 'building' && (tool.building === 'strongpoint' || tool.building === 'bunker') ? tool.building : null
+  if (building === null && tool.tool !== 'station') return []
   // A sweep of the site costs about 100 ms, so it is made once per park, round and part, not per pointer move.
-  const key = `${round} ${tool.building}`
+  const key = `${round} ${building ?? 'station'}`
   const known = fitsMemo.get(park)?.get(key)
   if (known) return known
   const out: SiteCell[] = []
-  for (let y = 0; y < SITE.height; y++) for (let x = 0; x < SITE.width; x++) {
-    const corner = cellAt(x, y)
-    if (corner === null || buildingRefusals(park, tool.building, corner).length > 0) continue
-    // The money is the tip's to say; the map shows where the part would stand.
-    const check = checkCommand(park, risk, { kind: 'placeBuilding', building: tool.building, corner }, round)
-    if (check.ok || check.refusals.every((r) => r.code === 'cannotAfford')) out.push(corner)
+  // The money is the tip's to say; the map shows where the part would stand.
+  const fits = (command: BuilderCommand) => {
+    const check = checkCommand(park, risk, command, round)
+    return check.ok || check.refusals.every((r) => r.code === 'cannotAfford')
+  }
+  if (building !== null) {
+    for (let y = 0; y < SITE.height; y++) for (let x = 0; x < SITE.width; x++) {
+      const corner = cellAt(x, y)
+      if (corner === null || buildingRefusals(park, building, corner).length > 0) continue
+      if (fits({ kind: 'placeBuilding', building, corner })) out.push(corner)
+    }
+  } else {
+    // Before there is a walk, the walk starts at the visitor center.
+    const walked = networkCells(park)
+    const network = walked.size > 0 ? walked : new Set(buildingCells('visitorCenter', park.visitorCenter))
+    const beside = new Set([...network].flatMap(neighbours).filter((c) => !network.has(c)))
+    for (const cell of beside) if (fits({ kind: 'placeStation', cell })) out.push(cell)
   }
   fitsMemo.set(park, (fitsMemo.get(park) ?? new Map()).set(key, out))
   return out
@@ -640,6 +703,19 @@ export function nameAt(park: ParkState, cell: SiteCell): string | null {
   if (park.walk.includes(cell)) return PARTS.path.name
   const terrain = park.terrain[cell]
   return terrain === undefined || terrain === 'open' ? null : TERRAIN_NAME[terrain]
+}
+
+/**
+ * R85: the cells a drag with the walk tool lays: what it crossed, less the walk it started on and the
+ * walk it came back to. Its first cell is beside the walk it left; its last, beside the walk it joins.
+ */
+export function drawnWalk(walk: readonly SiteCell[], crossed: readonly SiteCell[]): SiteCell[] {
+  const on = new Set(walk)
+  let from = 0
+  let to = crossed.length
+  while (from < to && on.has(crossed[from]!)) from++
+  while (to > from && on.has(crossed[to - 1]!)) to--
+  return crossed.slice(from, to)
 }
 
 /** The command the held tool makes at the hovered cell, and the cells it covers; null when it has no target. */

@@ -76,25 +76,36 @@ export function fitIso(ground: Bounds, aspect: number, room: FitRoom): IsoView {
   return { target, step }
 }
 
-/** Half the width and half the height, in view metres, that `ground` covers on screen. */
-function onScreen(ground: Bounds): { halfWide: number; halfTall: number } {
+/** Half the width and half the height, in view metres, that `ground` covers on screen, seen from `yaw` (radians). */
+function onScreen(ground: Bounds, yaw = YAW): { halfWide: number; halfTall: number } {
   const sin = Math.sin(PITCH)
+  const right = { x: Math.cos(yaw), z: -Math.sin(yaw) }
+  const up = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
   const corners = [ground.min, { x: ground.max.x, z: ground.min.z }, ground.max, { x: ground.min.x, z: ground.max.z }]
-  const across = corners.map((c) => c.x * SCREEN_RIGHT.x + c.z * SCREEN_RIGHT.z)
-  const up = corners.map((c) => (c.x * SCREEN_UP.x + c.z * SCREEN_UP.z) * sin)
-  return { halfWide: (Math.max(...across) - Math.min(...across)) / 2, halfTall: (Math.max(...up) - Math.min(...up)) / 2 }
+  const across = corners.map((c) => c.x * right.x + c.z * right.z)
+  const tall = corners.map((c) => (c.x * up.x + c.z * up.z) * sin)
+  return { halfWide: (Math.max(...across) - Math.min(...across)) / 2, halfTall: (Math.max(...tall) - Math.min(...tall)) / 2 }
 }
 
 /**
  * A camera at the plan's angle that fits `ground` exactly to a picture `aspect` wide for its height, at
  * no zoom step: the ground's middle at the picture's middle, `margin` of the half-height spare for what
- * stands up off the ground.
+ * stands up off the ground. `northUp` turns it to look due north at the same pitch, so the site's edges
+ * run across and straight up the picture (the breach's held map; the builder never turns).
  */
-export function isoPictureCamera(ground: Bounds, aspect: number, margin = 0.04): OrthographicCamera {
-  const { halfWide, halfTall } = onScreen(ground)
+export function isoPictureCamera(ground: Bounds, aspect: number, margin = 0.04, northUp = false): OrthographicCamera {
+  const yaw = northUp ? 0 : YAW
+  const { halfWide, halfTall } = onScreen(ground, yaw)
   const h = Math.max(halfTall, halfWide / aspect) * (1 + margin)
   const camera = createIsoCamera()
-  applyIso(camera, { target: { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }, step: 0 }, aspect)
+  const middle = { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }
+  applyIso(camera, { target: middle, step: 0 }, aspect)
+  if (northUp) {
+    // From due south, as high: the same pitch, the turn alone changed.
+    camera.position.set(middle.x, BACK.y * DISTANCE, middle.z + Math.cos(PITCH) * DISTANCE)
+    camera.lookAt(middle.x, 0, middle.z)
+    camera.updateMatrixWorld()
+  }
   camera.left = -h * aspect
   camera.right = h * aspect
   camera.top = h

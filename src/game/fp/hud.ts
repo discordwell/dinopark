@@ -104,7 +104,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       opening.draw(view)
       const now = marks.frame(view, frameSeconds)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
-      const bearing = hud.headlineNear ? bearingOf(view, 'headline') : null
+      const bearing = tellBearing(view)
       show(el.near, bearing !== null)
       if (bearing !== null) {
         const glow = `linear-gradient(${Math.round(bearing)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`
@@ -198,6 +198,18 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
 }
 
 /** Degrees clockwise from straight ahead to the entity keyed `key` (0 ahead, 90 to the right), or null when it is not in the view. */
+/**
+ * The headline's tell: the bearing of the red edge, or null for none. The second stranger's night: two
+ * minutes of red with nothing in a full turn taught nothing; it shows only while the hunting headline
+ * is near enough to turn and find (BREACH_HUD.tellMetres).
+ */
+export function tellBearing(view: FirstPersonView): number | null {
+  if (!view.hud.headlineNear) return null
+  const e = view.entities.find((x) => x.key === 'headline')
+  if (!e || Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) > BREACH_HUD.tellMetres) return null
+  return bearingOf(view, 'headline')
+}
+
 export function bearingOf(view: FirstPersonView, key: string): number | null {
   const e = view.entities.find((x) => x.key === key)
   if (!e) return null

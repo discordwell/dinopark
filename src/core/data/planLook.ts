@@ -23,6 +23,8 @@ export const PLAN_LOOK = {
   penNamesWithin: 70,
   /** A label that names or speaks for an animal rides this many CSS pixels above it, so the animal still shows. */
   labelLift: 30,
+  /** R78's "unseen" label stands this share of a pen's side in from its north-west corner, the top of the pen on screen. */
+  unseenAt: 0.18,
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
   /**
@@ -41,6 +43,10 @@ export const PLAN_LOOK = {
   /** Guests on the walk: how many per cell of walk, how fast (metres per second of an operations day, which is short, so they cover ground), and how large people and animals are drawn at the widest view. */
   guestsPerWalkCell: 2.6,
   guestSpeed: 9,
+  /** A guest stops this many seconds at the fence beside each viewing point, looking in (round six: guests that never stop read as a conveyor). */
+  guestStopSeconds: 2.5,
+  /** Of the guests stopped at a fence, one in this many waves at the animal. */
+  guestWaveEvery: 3,
   guestScale: 3.2,
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
@@ -80,6 +86,11 @@ export const PLAN_LOOK = {
    * open ground beside the walk, this many metres beyond the cell's edge.
    */
   walkDressing: { lampOffset: 5.4, flowerOffset: 6.6, flowersPerEdge: 4, flowerScale: 1.25, treeChance: 0.22, treeBeyond: [3, 9], palmShare: 0.4 },
+  /**
+   * The open meadow's clumps (round six): the chance a cell of open ground with nothing built on or
+   * beside it holds one, how many trees (from, to), how many flowers at their feet, and the share of palms.
+   */
+  meadowDressing: { chance: 0.14, trees: [2, 4], flowers: 3, palmShare: 0.35 },
   /** Trees kept on a forest cell inside a pen: a pen is cleared to a paddock with a tree or so for shade, so its animal shows. */
   treesPerPenForestCell: 1,
   /** The plan draws repeated scenery (trees, flowers, fences, lamps) in square patches this many metres on a side, one draw per part a patch. */
@@ -133,6 +144,8 @@ export const PLAN_LOOK = {
   ghostPathOpacity: 0.95,
   /** Where a held strongpoint or command center would go, faintly (round five: the strongpoint's band took six tries to find). */
   fitsOpacity: 0.45,
+  /** The regulation's coverage on the walk's cells: covered, and not covered. */
+  coverageOpacity: { covered: 0.62, uncovered: 0.6 },
   /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
@@ -197,7 +210,8 @@ export const PLAN_COLOUR = {
   /** R78: the path a viewing point brings, drawn in the ghost as paving to be laid. */
   ghostPath: '#ffe2ad',
   ghostBad: '#ed4034',
-  covered: '#148363',
+  /** Coverage on the walk's cream paving: a bright green that reads as covered (round five: the dark green at 0.35 read grey). */
+  covered: '#21d07a',
   uncovered: '#ed4034',
   stop: '#ffb928',
   /** R39: the occupied command center's glow, a purple no ink of the park uses: its bright ring and its pool. */

@@ -271,6 +271,11 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut } }, done: false, events }
 }
 
+/** R51 `map`: whether use, from `at`, picks the map up. The one test for both the rules and the prompt that says so. */
+export function mapInReach(level: BreachLevel, at: Vec2): boolean {
+  return distance(at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres + EPSILON
+}
+
 /** Beats 5 and 6: the game turns your view to the pair; then you may move, and use at the map ends the opening. */
 function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input: FirstPersonInput, sinceCut: number): { state: BreachState; done: boolean; events: readonly BreachEvent[] } {
   const dt = TICK_SECONDS
@@ -295,7 +300,8 @@ function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input
   // `map`: you have the park back under your feet, and the map at the door.
   const player = movePlayer(level, b.player, input, dt).player
   const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor }
-  if (input.use && distance(player.at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres + EPSILON) {
+  // The prompt shows from where you stood (the screen before this tick), so either end of the step counts.
+  if (input.use && (mapInReach(level, b.player.at) || mapInReach(level, player.at))) {
     return { state: { ...b, player, opening }, done: true, events }
   }
   return { state: { ...b, player, opening }, done: false, events }

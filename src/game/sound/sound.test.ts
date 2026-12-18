@@ -33,3 +33,11 @@ describe('the warning hiss (R55, R59)', () => {
     expect(placeCue(hiss!, listener).gain).toBeGreaterThanOrEqual(placeCue(death!, listener).gain)
   })
 })
+
+describe('R91 heard', () => {
+  it('hears what killed you twice feeding where it is', () => {
+    const hearing = { actorAt: () => ({ x: 30, z: -4 }), packAt: () => null, armed: false }
+    const cues = soundsFor([{ kind: 'fed', by: [7, 'headline'], seconds: 180 }] as unknown as GameEvent[], hearing)
+    expect(cues).toEqual([{ sound: 'animal.feed', at: { x: 30, y: 0, z: -4 }, volume: 1 }])
+  })
+})

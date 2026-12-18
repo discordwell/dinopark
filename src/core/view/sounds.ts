@@ -28,8 +28,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
   const where = (p: Vec2 | null | undefined): Vec3 | null => (p ? ground(p) : null)
   switch (event.kind) {
     // the builder
+    // Something built: a click and a set-down (sound lane); the till is for money coming in.
     case 'placed':
-      return [cue('ui.cash')]
+      return [cue('ui.place')]
     case 'removed':
       return [cue('ui.click')]
     case 'riskTaken':
@@ -49,17 +50,20 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'memberInjured':
       return [cue('member.shout')]
+    // The tannoy's chime opens the park for the day (heard broken once at night), and the crowd comes in.
     case 'dayStarted':
-      return [cue('park.crowd', null, 0.5)]
+      return [cue('park.chime'), cue('park.crowd', null, 0.5)]
+    // A day's takings: the till.
     case 'dayEnded':
-      return [cue('ui.card', null, 0.5)]
+      return [cue('ui.cash', null, 0.8)]
     // the breach
     case 'shot':
       return [cue('rifle.shot', ground(event.from))]
     case 'dryFire':
       return [cue('rifle.dry')]
+    // An animal down, heard where it fell, so it dies in its own voice (sound lane).
     case 'actorDown':
-      return [cue('animal.die')]
+      return [cue('animal.die', where(hearing?.actorAt(event.actor)))]
     // R81: the chitter is a pack that has turned on you, heard where it is.
     case 'packAlerted':
       return [cue('pack.chitter', where(hearing?.packAt(event.pack)))]
@@ -121,14 +125,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':
-      // R90 (gameplay): a locked door; no cue for it yet (asked of look).
-      return []
+      // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
+      return [cue('door.barred')]
     case 'pairLooks':
-      // R89 (gameplay): the large one looks at you; no cue for it yet (asked of sound).
+      // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
     case 'fed':
-      // R91 (gameplay): what killed you twice lets you be; no cue for it yet (asked of sound).
-      return []
+      // R91: what killed you twice is heard feeding where it is, and lets you be (sound lane).
+      return event.by.flatMap((by) => (by === 'headline' ? [] : [cue('animal.feed', where(hearing?.actorAt(by)))])).filter((c) => c.at !== null)
     case 'rollCall':
       return [cue('radio.rollCall')]
     case 'headlineCall':

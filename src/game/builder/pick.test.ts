@@ -27,4 +27,18 @@ describe('a click on the site', () => {
     expect(pick.waiting()).toBeNull()
     expect(pick.take(at, bunker)).toBeNull()
   })
+
+  // Round five, played: Esc straight after a click put the part down before the next view, and the click was lost.
+  test('is placed before a put-down that comes straight after it', () => {
+    const pick = createPick()
+    pick.click(at, bunker)
+    expect(pick.putDown()).toBe(false)
+    expect(pick.putDownNow()).toBe(false)
+    expect(pick.take(at, bunker)).toBe(at)
+    expect(pick.putDownNow()).toBe(true)
+    expect(pick.putDownNow()).toBe(false)
+    // With nothing waiting the part goes at once.
+    expect(pick.putDown()).toBe(true)
+    expect(pick.putDownNow()).toBe(false)
+  })
 })

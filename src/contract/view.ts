@@ -52,12 +52,12 @@ export interface LampView {
 
 /** Sounds to start this frame. Built from the events of the last advance. */
 export type SoundName =
-  | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card'
-  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'radio.chatter' | 'radio.rollCall'
+  | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
+  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
-  | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
+  | 'relay.on' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill'
   | 'step.walk' | 'step.sprint'
-  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'pack.chitter'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
@@ -220,6 +220,8 @@ export interface SceneryView {
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /** art/left: the public walk's cells in walk order, where the day's belongings lie (src/game/scene/left.ts). */
+  readonly walk?: readonly SiteCell[]
 }
 
 // ---------------------------------------------------------------- the builder
@@ -478,6 +480,8 @@ export interface GuestView {
   readonly z: number
   readonly facing: number
   readonly variant: number
+  /** Standing at a fence looking in (idle), or waving at what is in there; walking when absent. */
+  readonly clip?: 'idle' | 'wave'
 }
 
 export interface ConsoleView {

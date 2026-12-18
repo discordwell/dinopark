@@ -12,6 +12,14 @@ const lamps: Lamp[] = [
   { pos: [1.8, 6.8, -14.9], color: '#e3f5ff', intensity: 210 },
 ]
 
+/**
+ * The breach's grey cast on a standard material. The look's kit draws its assets with its own shader
+ * (no colour to tint, its night ink does that), which threw on eye-breach: 'reading set' of undefined.
+ */
+function dim(material: T.Material | T.Material[], hex: string): void {
+  for (const m of Array.isArray(material) ? material : [material]) if (m instanceof T.MeshStandardMaterial) m.color.set(hex)
+}
+
 function caldera(scene: T.Scene, breach: boolean) {
   const rng = random(142), ground = new T.Group(), mat = clay()
   if (breach) mat.color.set('#587a83')
@@ -137,7 +145,7 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
     asset.root.rotation.y = rot
     if (breach && !id.startsWith('ground.')) {
       asset.root.traverse((node) => {
-        if (node instanceof T.Mesh && node.material.vertexColors) node.material.color.set('#a0b8ba')
+        if (node instanceof T.Mesh && node.material.vertexColors) dim(node.material, '#a0b8ba')
       })
     }
     scene.add(asset.root)
@@ -265,7 +273,7 @@ export function habitat(scene: T.Scene, registry: Map<string, AssetDef>, breach:
     }
     prototype.root.traverse((node) => {
       if (!(node instanceof T.Mesh)) return
-      if (breach) node.material.color.set('#94abb1')
+      if (breach) dim(node.material, '#94abb1')
       for (const cell of cells.values()) {
         const mesh = new T.InstancedMesh(node.geometry, node.material, cell.length)
         cell.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))

@@ -1,3 +1,54 @@
+# The second stranger's two parks, played (round six)
+
+The second stranger's parks (seed 2: `s2-careful-ipo.json` and `s2-thrill-ipo.json`, copied from lane/proof's `dist/careful2.json` and `dist/thrill2.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`. Build: lane/look from b250c44 to 4eba3c0, carrying gameplay dbb678e and then 9b2af24. The clock is the breach's (tick / 30). These are not round five's parks, so the counts sit beside round five's only for their shape.
+
+## The held map: the wedge on the isometric paper
+
+The arrow's fault was not a sign. The paper is the builder's isometric picture, where north is drawn at a paper bearing of 63 degrees and east at 117, so a right angle in the world is about 54 degrees on the paper, and the old arrow was drawn as if the paper were square. The mark is now a dot and a see-through wedge that the paper's own projection puts on the paper (`paperHeading`; `src/game/fp/mapFace.test.ts` walks the rules at north, east, south, west and north-east and checks the wedge against the walk and against the paper's drawn site edges). For one build the paper was north up (builder 21b3102). The coordinator's 21:48Z line, with the owner's words ("a zoomed out isometric view of your park"), sent it back to the isometric paper (bd0cd14). `northUp` stays as an unused option.
+
+Each heading error below is the gap between the way I faced after turning until the wedge lay on the plan's first mark by eye, and the true bearing to that relay:
+
+| | careful (relay 0, 128 m) | thrill (relay 1, 58 m) |
+|---|---|---|
+| north-up paper, first wedge (edges projected one by one) | 16 degrees | 0 degrees |
+| north-up paper, symmetric wedge | 6 degrees; walked past the box 10 m to its left, unseen | 0 degrees; walked into the box |
+| isometric paper, symmetric wedge | 1 degree; walked 122 m and stood 6 m from the box with it in sight (`r6/iso-careful-relay0-reached.png`) | 2 degrees, after starting 40 degrees off and correcting by eye twice (`r6/iso-thrill-turned-40-off.png`, `r6/iso-thrill-10-off.png`); 3 m from the box |
+
+The isometric paper is not worse by this measure. In the careful park the first turn's size was my own guess, and I made it after reading the relay's bearing that round. The 1 degree is how well the wedge lined up with the mark by eye.
+
+## Counts beside round five's
+
+| | careful r5 (seed 1) | careful r6 (seed 2) | thrill r5 (seed 1) | thrill r6 (seed 2) |
+|---|---|---|---|---|
+| catches in the opening | 2 | 0 | 1 | 2 |
+| first relay on, alive | relay 0 at 2:40 | relay 0 at 2:52 | relay 0 at 2:44 | relay 1 at 2:23 |
+| deaths on the way | 1 | 1 (the headline, at 5:06, between the spare command center and station 314's panes) plus 1 I chose (R87's third play at relay 1, crouching into the dilophosaurus pack that feeds on its box) | 0 | 0 |
+| first rifle | 8:39 | none: a pack lay between me and station 314's lit panes, and the restart put me back in the command center's invisible band | 3:46 | 3:25 at station 249, with 3 members |
+| the strongpoint's door | not reached | not reached | not reached | 6:04, no deaths: its bar and lamps read from 3 m (`r6/thrill-strongpoint-door-bar-lamps.png`), and trying it is heard (`ui.refuse` for now) |
+| the rules' positions needed | twice | once, to walk out of the spare command center's band | once | none to steer by. I printed the strongpoint's bearing once by mistake before reading the map, then went by the map and the frames |
+
+## What a stranger meets from the map to the strongpoint's door
+
+1. The map lies in the lit pool at the door. Picked up, it is the park as built, a diamond, with the man's blue route on it: a blot, a line to a ring, and a line to a double ring.
+2. Held, a red dot and a red wedge mark where you stand and the way you face. Turn the mouse and the wedge turns on the paper.
+3. A mark of the route that is outside the zoom shows on the circle's rim in its direction. Turn until the wedge covers it.
+4. Walking that way, the relay's stacked red marks rise ahead. Its box reads from about 5 m (thrill), or stands among a viewing platform's pillars (careful relay 0).
+5. Hold E for 45 s. In both parks the first relay has no hunter in earshot, the horn sounds once and nothing comes.
+6. The map again: the line from the relay to the station's ring. The staffed station's two white panes show from about 50 m. A station waiting for power shows a hand-lamp behind its shutters.
+7. Walk in. The member's call, the refill, the rifle, the members fall in, and the room keeps its light and the empty hook while you are inside.
+8. The line on to the double ring. A white lamp in the sky leads you on, and the strongpoint's lit H shows from 12 m.
+9. The door is barred, with a row of lamps, one for each relay the way out needs, red until that relay is on. Pressing E there is heard as a clunk. Its step saves.
+10. What is still wrong: a spare command center's walls stand 4 m outside the dome you can see, a dead dark band. Packs lie on the straight line the map draws. The red pair of a relay among pillars is easy to walk past.
+
+## Astra's doors and what the day left, in the night
+
+- Pen gates use variant `100 + pen number`, with no broken bay across the open gate (`firstPersonView.test.ts`).
+- The strongpoint shows a lamp for each relay the level names for the door (gameplay's `doorRelays`), white once on, with the bar and the clip `open` when every one of them is on. It faces its doorway.
+- A station waiting for power uses `unpowered`, a staffed one the variant of its waiting member, and the room after the pickup `6 + index` while you are inside.
+- A spare command center is `closed`, and `open` while you are at its door or inside it.
+- The day's belongings (`prop.left`) lie along the walk, laid by Astra's `leftPieces` from `SceneryView.walk`, clear of fixtures (`src/game/scene/left.ts`).
+- Not done: the torn rail (`fence.light` variant 2), the heliconia along walks, and the cable to an unpowered station's relay.
+
 # The stranger's two parks, played again (round five)
 
 The same two parks as round four (seed 1: careful at $362M, thrill at $921M), from the IPO card with real keys through `tools/look/walk.ts --blind`, which prints only the frame, the clock and the sounds heard. Build: lane/look from d01e6aa on, with gameplay's f660de2 (WAKE hold and red, the killer in the hit's `by`, the knocked map, `heldOnce`, the circle at 1.5 s, the body where you stand). Game time is counted from the bell.

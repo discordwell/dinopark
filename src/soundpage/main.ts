@@ -1,0 +1,139 @@
+/**
+ * Unit `soundpage`. sounds.html: every sound of the game to click and hear, and the scripted scenes;
+ * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
+ * for the sound tool (tools/sound/render.ts).
+ */
+import { PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
+import { playTimeline, renderTimeline, type Timeline } from './timeline.ts'
+
+export interface RenderSpec {
+  readonly sample?: string
+  readonly scene?: string
+  readonly part?: string
+  readonly timeline?: Timeline
+  readonly sampleRate: number
+  readonly seed: number
+}
+
+export interface Rendered {
+  readonly seconds: number
+  readonly sampleRate: number
+  /** Little-endian 16-bit PCM, base64, one string per channel. */
+  readonly channels: readonly string[]
+  /** Samples at or past full scale before they were quantised. */
+  readonly clipped: number
+}
+
+function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'timeline'>): Timeline {
+  if (spec.timeline) return spec.timeline
+  if (spec.part) {
+    const make = PARTS[spec.part]
+    if (!make) throw new Error(`no part ${spec.part}: ${Object.keys(PARTS).join(', ')}`)
+    return make()
+  }
+  if (spec.scene) {
+    const make = SCENES[spec.scene]
+    if (!make) throw new Error(`no scene ${spec.scene}: ${Object.keys(SCENES).join(', ')}`)
+    return make()
+  }
+  const sample = SAMPLES.find((s) => s.name === spec.sample)
+  if (!sample) throw new Error(`no sample ${spec.sample}`)
+  return sampleTimeline(sample)
+}
+
+function pcm16(data: Float32Array): { readonly base64: string; readonly clipped: number } {
+  const bytes = new Uint8Array(data.length * 2)
+  const view = new DataView(bytes.buffer)
+  let clipped = 0
+  for (let i = 0; i < data.length; i++) {
+    const x = data[i]!
+    if (Math.abs(x) >= 1) clipped++
+    view.setInt16(i * 2, Math.max(-32768, Math.min(32767, Math.round(x * 32767))), true)
+  }
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return { base64: btoa(text), clipped }
+}
+
+async function render(spec: RenderSpec): Promise<Rendered> {
+  const timeline = timelineOf(spec)
+  const channels = await renderTimeline(timeline, spec.sampleRate, spec.seed)
+  const encoded = channels.map(pcm16)
+  return { seconds: timeline.seconds, sampleRate: spec.sampleRate, channels: encoded.map((e) => e.base64), clipped: encoded.reduce((n, e) => n + e.clipped, 0) }
+}
+
+declare global {
+  interface Window {
+    __render?: (spec: RenderSpec) => Promise<Rendered>
+    __soundReady?: boolean
+  }
+}
+window.__render = render
+
+// ---------------------------------------------------------------- the page
+
+let ctx: AudioContext | null = null
+let stopPlaying: (() => void) | null = null
+let lit: HTMLButtonElement | null = null
+
+function play(button: HTMLButtonElement, timeline: Timeline): void {
+  ctx ??= new AudioContext()
+  void ctx.resume()
+  stopPlaying?.()
+  lit?.classList.remove('playing')
+  lit = button
+  button.classList.add('playing')
+  stopPlaying = playTimeline(ctx, timeline, Math.floor(Math.random() * 2 ** 31))
+  const done = lit
+  setTimeout(() => done.classList.remove('playing'), timeline.seconds * 1000)
+}
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] => {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+
+document.body.append(el('h1', 'Caldera Reserve: the sounds'), el('p', 'Every sound in the game is made here, in the browser, from oscillators, noise and filters. The scenes are scripted minutes of each half; the single sounds are heard alone in the space they belong to. Headphones tell left from right best.'))
+const stop = el('button', 'Stop')
+stop.id = 'stop'
+stop.addEventListener('click', () => {
+  stopPlaying?.()
+  stopPlaying = null
+  lit?.classList.remove('playing')
+})
+document.body.append(el('h2', 'Scenes'))
+const scenes = el('div')
+scenes.className = 'row'
+for (const name of Object.keys(SCENES)) {
+  const b = el('button', name)
+  b.className = 'scene'
+  b.addEventListener('click', () => play(b, SCENES[name]!()))
+  scenes.append(b)
+}
+scenes.append(stop)
+document.body.append(scenes)
+document.body.append(el('h2', 'The beds, part by part'))
+const parts = el('div')
+parts.className = 'row'
+for (const name of Object.keys(PARTS)) {
+  const b = el('button', name)
+  b.addEventListener('click', () => play(b, PARTS[name]!()))
+  parts.append(b)
+}
+document.body.append(parts)
+const groups = new Map<string, HTMLDivElement>()
+for (const sample of SAMPLES) {
+  const group = sample.name.split(':')[0]!
+  let row = groups.get(group)
+  if (!row) {
+    row = el('div')
+    row.className = 'row'
+    groups.set(group, row)
+    document.body.append(el('h2', group), row)
+  }
+  const b = el('button', sample.name.split(':')[1] ?? sample.name)
+  b.addEventListener('click', () => play(b, sampleTimeline(sample)))
+  row.append(b)
+}
+window.__soundReady = true

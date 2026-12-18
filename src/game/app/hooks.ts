@@ -22,6 +22,8 @@ import { mountConsole } from '../console/consoleScreen.ts'
 import { mountFirstPerson } from '../fp/fpScreen.ts'
 import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
+import { mountMute, rememberedMute } from '../sound/mute.ts'
+import { sceneOf } from '../sound/scene.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
@@ -174,9 +176,12 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   const { saving } = options
   /** A discrete input was accepted since the last draw, which saves it. */
   let unsaved = false
+  /** A click the game refused since the last draw: heard as a soft refusal. */
+  let refused = false
   const apply = (input: GameInput): Advance => {
     const result = session.apply(input)
     if (result.ok) unsaved = true
+    else refused = true
     return result
   }
   if (saving) {
@@ -195,7 +200,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   help.className = 'help'
   document.body.append(help)
   const canvas = stage.renderer.domElement
-  const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
+  const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer(rememberedMute())
+  if (sound) mountMute(sound)
   const openingSounds = createOpeningSounds()
   const firstPerson = () => screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
@@ -263,7 +269,9 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     if (signLine.textContent !== say) signLine.textContent = say
     const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
-    sound?.play([...soundsOf(view, events), ...openingSounds(view)], listenerOf(view))
+    const refusal: SoundCue[] = refused ? [{ sound: 'ui.refuse', at: null, volume: 1 }] : []
+    refused = false
+    sound?.play([...soundsOf(view, events), ...openingSounds(view), ...refusal], listenerOf(view), sceneOf(game, view))
     stage.render()
   }
 

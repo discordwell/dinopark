@@ -2,7 +2,7 @@ import * as T from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
 
 /** Pass detached roots in world space. Identical keys must have the same geometry and
- * visibility. Guest torsos share by outfit and limbs by joint across all four outfits.
+ * visibility. Guest torsos share by cut and limbs by joint. Both take their ink at batch creation.
  * Keep the sources until disposal, call update after posing. */
 export function batchCopies(copies: readonly { key: string; asset: AssetInstance }[]) {
   const root = new T.Group()

@@ -28,15 +28,18 @@ const LIGHT = PLAN_LOOK.light
 /**
  * Draws `park` (a builder or console view: its site and entities) into a picture `pixels` in size,
  * the whole site fitted at the builder's angle. Call it once; it renders, reads the picture back and keeps only that.
+ * `northUp` turns the same drawing to look due north at the builder's pitch, so the site's edges run
+ * across and straight up the paper (offered to the breach's held map; the builder's own view never turns).
  */
 export function parkPicture(
   renderer: WebGLRenderer,
   park: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] },
   pixels: { readonly width: number; readonly height: number },
+  { northUp = false }: { readonly northUp?: boolean } = {},
 ): ParkPicture {
   const M = park.site.cellWorldMetres
   const site = { min: { x: 0, z: 0 }, max: { x: park.site.width * M, z: park.site.height * M } }
-  const camera = isoPictureCamera(site, pixels.width / pixels.height)
+  const camera = isoPictureCamera(site, pixels.width / pixels.height, undefined, northUp)
 
   const scene = new Scene()
   // The look's shaders write their inks as the screen shows them, and the picture is read back as written:

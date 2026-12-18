@@ -14,13 +14,13 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, RELAY_LOOK, STAMP, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAP_FACE, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
-import { doorOpen, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -53,6 +53,8 @@ export const LOOK = {
   alphaScale: 1.4,
   /** Metres between members waiting side by side at a station. */
   memberSpacing: 1.2,
+  /** A member of the party nearer you than this is at your shoulder, out of the frame: not drawn over the eye. */
+  memberClearMetres: 0.9,
   /** The hands' interact pose while they hold the map up (the opening's, src/core/view/opening.ts). */
   mapHandsTime: 0.6,
   /** A member with you stands still once this close to the trail point they walk to (R55). */
@@ -146,7 +148,9 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
         out.push(entity(`pen:${pen.id}:debris`, 'prop.debris', point(alongX, gateAlong + gateWidth / 2, fixed), { facing }))
       }
       // Each cell of the edge keeps a displaced bay with its alarm lamp; the rest is down. No collider stands here (r69).
+      // art/doors: not the bay across the open gate, which hid it (the stranger's frame 08, a lone post with a hanging red arm).
       for (let i = 0; i < side; i++) {
+        if (edge === gateEdge && Math.abs(from + (i + 0.5) * m - gateAlong) < gateWidth / 2) continue
         out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing }))
       }
       continue
@@ -164,7 +168,7 @@ function penEntities(pen: PenState, gate: SiteCell, state: 'held' | 'loose', m: 
   out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', point(gateFixed.alongX, gateAlong, gateFixed.fixed), {
     facing: EDGE_FACING[gateEdge],
     clip: state === 'held' ? 'closed' : 'open',
-    variant: penNumber(pen.id),
+    variant: PEN_GATE.nightVariant + penNumber(pen.id),
   }))
   return out
 }
@@ -380,12 +384,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
-  // R39: the command centers you did not sit in stand closed and dark, their front toward their door (a refuge that saves).
-  for (const c of level.closedCenters ?? []) {
-    const centre = cellsCentre(buildingCells('bunker', c.corner), m)
-    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
-    building(`building:closed:${c.corner}`, 'building.bunker', buildingCells('bunker', c.corner), { clip: 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) })
-  }
+  // R39: the command centers you did not sit in are drawn each frame (breachView), as their door opens.
 
   // The station itself is drawn each frame, staffed or empty (breachView, R79).
   for (const s of level.stations) {
@@ -405,7 +404,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R42, R56: the map in your hands is the builder's picture of this park.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
   const cables = relayRigs(level, park).flatMap((r) => (r.cable ? [r.cable] : []))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
 }
 
 // ---------------------------------------------------------------- the breach: the frame
@@ -542,20 +541,29 @@ function eyeKind(att: ActorAttention | undefined): Glint['kind'] | null {
 }
 
 /**
- * R55, R59: each warned animal hisses again and again while it shadows you, each at its own moment of
- * the breach clock, so a pack hisses round you rather than in chorus. R55: when the companion clock
- * breaks, the nearest of the animals it turned call one after another, from where each stands.
+ * R55, R59: a warned animal hisses again and again while it shadows you, at its own moment of the
+ * breach clock. A pack hisses as one, its warned animals in turn from where each stands, so eight
+ * raptors round you are a hiss about every `packHissEverySeconds`, not a wall of them (the sound
+ * lane's finding, 2026-12-17). R55: when the companion clock breaks, the nearest of the animals it
+ * turned call one after another, from where each stands.
  */
 function truceMoments(b: BreachState): OpeningMoment[] {
   const seconds = b.tick / TICK_HZ
   const out: OpeningMoment[] = []
+  const groups = new Map<string, number[]>()
   b.actors.forEach((a, id) => {
     if (a.mode === 'dead' || b.attention[id]?.state !== 'warning') return
-    const offset = id * WARNING.hissStagger
-    const k = Math.floor((seconds - offset) / WARNING.hissEverySeconds)
-    const then = k * WARNING.hissEverySeconds + offset
-    if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(a.at, 0.5), volume: WARNING.hissVolume } })
+    const group = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
+    groups.set(group, [...(groups.get(group) ?? []), id])
   })
+  for (const ids of groups.values()) {
+    const every = ids.length > 1 ? WARNING.packHissEverySeconds : WARNING.hissEverySeconds
+    const offset = ids[0]! * WARNING.hissStagger
+    const k = Math.floor((seconds - offset) / every)
+    const then = k * every + offset
+    const id = ids[((k % ids.length) + ids.length) % ids.length]!
+    if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(b.actors[id]!.at, 0.5), volume: WARNING.hissVolume } })
+  }
   const turned = b.actors
     .map((a, id) => ({ a, id, att: b.attention[id] }))
     .filter(({ a, att }) => a.mode !== 'dead' && att?.state === 'hostile' && att.by === 'companion' && COMPANION.hostileSeconds - att.seconds < WARNING.callsAtMost * WARNING.callStagger + WARNING.momentWindow)
@@ -787,6 +795,35 @@ export function stationStaffed(level: BreachLevel, b: BreachState, cell: SiteCel
  * R88: a station is `staffed` (power and someone in it: lit, a rifle to give), `waiting` (someone in it
  * and no power yet, R74: shut, a hand-lamp behind the shutters) or `empty` (nobody: shut and dark, R60).
  */
+/**
+ * R90, art/doors: the strongpoint's variant for the relays the way out needs (`on`, in the order the
+ * level names them, at most STRONGPOINT.doorRelaysMax): a lamp each, white once its relay is on.
+ */
+export function strongpointDoor(on: readonly boolean[]): number {
+  const n = Math.min(STRONGPOINT_DOOR.lamps, on.length)
+  let mask = 0
+  for (let k = 0; k < n; k++) if (on[k]) mask |= 1 << k
+  return STRONGPOINT_DOOR.variantPerLamp * n + mask
+}
+
+/**
+ * R79, R88, art/left: how a station's shell reads. Staffed: its lit room with its first waiting member
+ * (the roster index is the variant). Waiting for power: shut, a face at the grille and a hand-lamp
+ * moving behind it (`unpowered`, its 5 s cycle on the night's clock). Empty: shut and dark. While you
+ * are still inside after the pickup, the room keeps its light and shows the hook you took the rifle
+ * from and the portrait of who joined you (STATION_ROOM.afterPickup + index).
+ */
+function stationLook(st: BreachLevel['stations'][number], state: 'staffed' | 'waiting' | 'empty', b: BreachState): Partial<EntityView> {
+  const waiting = b.waiting.find((w) => w.station === st.cell)?.members ?? []
+  if (b.player.inside === st.cell) {
+    const joined = st.waiting.find((id) => b.withYou.includes(id))
+    if (joined !== undefined && (state !== 'staffed' || waiting.length === 0)) return { clip: 'staffed', variant: STATION_ROOM.afterPickup + joined }
+  }
+  if (state === 'staffed') return { clip: 'staffed', variant: waiting[0] ?? 0 }
+  if (state === 'waiting') return { clip: 'unpowered', clipTime: b.tick / TICK_HZ }
+  return { clip: 'empty' }
+}
+
 export function stationState(level: BreachLevel, b: BreachState, cell: SiteCell): 'staffed' | 'waiting' | 'empty' {
   if (stationStaffed(level, b, cell)) return 'staffed'
   const people = (b.waiting.find((w) => w.station === cell)?.members.length ?? 0) > 0
@@ -839,6 +876,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R55: the members with you walk your trail behind you by themselves, walking while their next trail point is ahead of them.
   for (const p of b.party) {
     if (p.member === stepping) continue
+    // Played from the IPO card (round six): the members who join you stand where you stand until your trail
+    // leads them off, and drawn there they filled the frame with the inside of their bodies. One at your
+    // shoulder is not drawn until they are a body's width away.
+    if (Math.hypot(p.at.x - b.player.at.x, p.at.z - b.player.at.z) < LOOK.memberClearMetres) continue
     const next = b.trail.find((t) => t.seq === p.next)
     const walking = next !== undefined && Math.hypot(next.at.x - p.at.x, next.at.z - p.at.z) > LOOK.partyStillMetres
     entities.push(entity(`member:${p.member}`, 'person.detail', on(p.at), { facing: facingOfYaw(p.facing), clip: walking ? 'walk' : 'idle', clipTime: seconds + p.member * 0.41, variant: p.member }))
@@ -885,9 +926,30 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
     entities.push(...penEntities(pen, gateCell(pen, level.grid, park.walk), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))
   }
-  // R90 (gameplay): the door opens when the relays the way out needs are on.
+  // R39, art/doors: a command center you did not sit in stands shut and dark, its front toward its
+  // door (a refuge that saves); its doors slide open while you are at them or inside, so the dark room
+  // you walked into is a room round you (a stranger's park: inside one, the eye saw the open night
+  // through its walls and walked into them).
+  for (const c of level.closedCenters ?? []) {
+    const cells = buildingCells('bunker', c.corner)
+    const centre = cellsCentre(cells, m)
+    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
+    const doorCell = centreOf(c.door, m)
+    const gap = { x: (doorCell.x + door.x) / 2, z: (doorCell.z + door.z) / 2 }
+    const inside = b.player.inside !== null && cells.includes(b.player.inside)
+    const atDoor = Math.hypot(b.player.at.x - gap.x, b.player.at.z - gap.z) <= SPARE_CENTER.openMetres
+    entities.push(entity(`building:closed:${c.corner}`, 'building.bunker', on(centre), { clip: inside || atDoor ? 'open' : 'closed', facing: Math.atan2(door.x - centre.x, door.z - centre.z) }))
+  }
+  // R90 (gameplay): the door opens when the relays the way out needs are on; a lamp for each of them,
+  // red to white, and its bar, facing its doorway.
   const allOn = level.relays.length > 0 && doorOpen(level, b.relaysOn)
-  entities.push(entity('building:strongpoint', 'building.strongpoint', on(centreOf(level.strongpoint, m)), { clip: allOn ? 'open' : 'closed' }))
+  const sp = centreOf(level.strongpoint, m)
+  const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
+    clip: allOn ? 'open' : 'closed',
+    variant: strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
+    facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
+  }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every
   // relay is on (art/ingame; by day the pad is empty), and takes off in the escape.
   if (b.ending?.kind === 'escape' || allOn) {
@@ -948,7 +1010,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const staffed = stationStaffed(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), { clip: staffed ? 'staffed' : 'empty' }))
+    const state = stationState(level, b, st.cell)
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(st, state, b)))
     if (!staffed) continue
     const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w

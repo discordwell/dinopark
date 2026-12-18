@@ -140,7 +140,8 @@ export default define('station.security', (press, member) => {
     [0, 3.78, 0],
     0,
     () => {
-      m.box(glass, 0, 0, 0, 6.26, 0.18, 4.42)
+      // Map livery. Leave the catalogue and the indoor portrait studies alone.
+      m.box(member === 12 ? blue : glass, 0, 0, 0, 6.26, 0.18, 4.42)
       m.at([0, 0.115, 0], 0, () => shield(m, 2.09), 1, 0, -PI / 2)
       for (const s of [-1, 1])
         for (let i = -1; i <= 1; i++) m.box(i ? gold : paper, s * 2.27, 0.115, i * 0.39, 1.36, 0.03, 0.19)

@@ -118,3 +118,67 @@ In sum: 5 gone, 7 better, 7 the same (one of them only good), 1 worse and 4 not 
 - **R87, R88 (after my build): not experienced.** I never found a relay. They describe the route I was missing: relay, then station, then strongpoint.
 
 What this table says to act on, in my order: the map's marker and zoom (11, worse); something to see before a death (14, 23, still unseen); a way into the strongpoint, or a sign of why it is shut (new); what the stations and relays look like from outside (12, 15, not met because I never found one); and the waking (24).
+
+## The same parks, later
+
+Played again after steps 1 to 4, on lane/proof2 at `3a1b38d` (trunk `33b4c97` merged in, with art's doors). I rebuilt, made the two states again with `.audit/states3.ts` (the same parks: $2.82B and $378M) and played from the card's button with the same tools. I knew the opening and the map by now, so these are a third night, not a stranger's. The stretches are shorter than the second night's, so the counts below are given with their length. Game time is again half the wall time. The full runs are in `.audit/night6` (A), `.audit/night7` and `.audit/night8` (B, two tries from the bell).
+
+| | A, second night | A, later | B, second night | B, later |
+| --- | --- | --- | --- | --- |
+| Played, wall (about game) | 56 min (28) | 12.3 min (6) | 22 min (11) | 8.0 + 8.0 min, two tries (4 + 4) |
+| Deaths | 0 | 0 | 3 | 1 (second try, 4.0 min after the bell) |
+| Deaths seen coming | none to see | none to see | 0 of 3 seen; each heard 4.9 to 8.8 s before | 1 of 1: heard 10.5 s before, the animal seen about 4 s before (`25`) |
+| Animals seen before any sound | none | none | none | two packs, one in each try (`24`), and I backed away from both |
+| First station | none found | a SECURITY kiosk at 2.4 min (`station.save` as I walked past, `22`); inside, an empty locker (`23`) | none found | none found |
+| Minutes to the first rifle | not reached | not reached | not reached | not reached |
+| First member | not reached | not reached | not reached | not reached |
+| First relay | not reached | not reached | not reached | not reached |
+| An ending | no | no | no | no |
+
+The first second-night death in B came at 10.5 min wall. The later tries ran 8.0 min each, so the drop from three deaths to one is not a like-for-like count. What did change is how the deaths came. On the second night every death was a hiss from the right and nothing to see. Later, both packs in B were in view before I heard them (`24`: a dilophosaurus pack with its red frills). The one death came from a pack I had not seen: I stopped at the first hiss, turned toward it, and saw it before it reached me (`25`).
+
+New this time:
+
+- **The map remembers the packs.** After my death in B the map showed blue scribbles at the centre ring, where the packs had been (`26`). I had not seen them on it before.
+- **A station saves you without saying so.** In A, `station.save` played twice as I walked past a building. I learned it was a station only by going round the SECURITY kiosk to its open side. Inside was an empty locker with a hanger and a bench, with no word and no prompt, and E did nothing. A person would not know whether the rifle was taken, never there, or somewhere else.
+- **"PRESS E TO PICK UP THE MAP" while E does nothing.** In B's first try I stood still after the door. Two presses of E did nothing while the prompt stayed up. A step forward and E worked. The map beat shows the prompt from its start, and E takes the map only within reach of it (`src/core/breach/opening.ts`, `afterTheDoor`). Sent to opening.
+- **The map's arrow is still unreliable.** In B it agreed with the way I walked twice, then pointed the opposite way after a walk of 12 s. I still navigated mostly by trial walks and checking the map.
+- **Where a death sends you.** I woke at the command center, where the map had been. In B I had passed no station, so that was the door save, as R12 says, and nothing on screen said so.
+
+## The fourth night
+
+Played on lane/proof2 at `5292b8d` (trunk `d1cbe74`, which holds the published night `7522b8b`, merged in). I rebuilt, made the same two states with `.audit/states3.ts` (seed 2: $2.82B for A, $378M for B) and played from the card's button with `tools/proof/hand.ts`, reading the sound log after every stretch of at most 3.5 s. Like the third night, this is not a stranger's night: I had played the opening and the map before. The full runs are in `.audit/night9` (A) and `.audit/night10` (B).
+
+The machine was busier than on any earlier night: load 25 to 48 on 8 threads, and 3.5 frames a second at 22:16 and 22:49 (13.3 at 22:35, when the load fell to 25). The game loop runs at most 0.25 game seconds per drawn frame (`src/game/tech/loop.ts`), so at 3.5 frames a second the game runs at about 0.87 of wall time, and at 2 frames a second at half. I could not read the game clock, so the game times below are a range.
+
+| | A, second night | A, third | A, fourth | B, second night | B, third | B, fourth |
+| --- | --- | --- | --- | --- | --- | --- |
+| Played, wall (about game) | 56 min (28) | 12.3 min (6) | 29.8 min (15 to 26) | 22 min (11) | 8.0 + 8.0 min (4 + 4) | 16.8 min (15 to 17) |
+| Deaths | 0 | 0 | 0 | 3 | 1 | 1 (4.8 min after the bell) |
+| Deaths seen coming | none to see | none to see | none to see | 0 of 3; each heard 4.9 to 8.8 s before | 1 of 1: heard 10.5 s, seen about 4 s before | 1 of 1, barely: heard 10.1 s before, two heads with eyes in the last frame, under a second before (`32`) |
+| Animals seen before any sound | none | none | none | none | two packs | none after the opening; two raptors in the open just outside the door (`31`) |
+| First station | none found | a SECURITY kiosk at 2.4 min | `station.save` heard on the left at about 6 min; a dark kiosk with a shield, no prompt, E did nothing | none found | none found | none found |
+| Minutes to the first rifle | not reached | not reached | not reached | not reached | not reached | not reached |
+| First member | not reached | not reached | not reached | not reached | not reached | not reached |
+| First relay | not reached | not reached | not reached | not reached | not reached | not reached |
+| Reached the strongpoint | about 16 game min, door did nothing | no | its wall at 28.5 min wall: a warning box with two red lamps, no door found, no prompt (`30`) | no | no | beside it on the map at 16 min wall; not found on screen |
+| An ending | no | no | no | no | no | no |
+
+Better than the earlier nights:
+
+- **The map is taken with the first press.** In both parks "PRESS E TO PICK UP THE MAP." came up as I came out of the door, and one press took the map. On the third night two presses did nothing while the line was up.
+- **The map's arrow agreed with my walks every time** I held the map for 4 s or more (I raised it 16 times in each park). I still turned the wrong way twice in A. Facing south on the map, my left is the map's right, and I turned by the screen.
+- **The hiss now sounds like a threat.** The five hisses before B's death were at loudness 0.24, louder than the death itself (0.20). On the second night they were 0.06 to 0.10. I heard them for 10 s and kept walking toward the kiosk anyway: they came from ahead, where the frames showed only the lit kiosk until the last one.
+
+Still not met, or worse:
+
+- **Nothing to do yet.** In about 47 minutes of wall time over the two parks I saw no prompt after the map, found no rifle, member or relay, and turned nothing on. The red-lit posts with hanging arms (gates), the masts and the kiosks gave no prompt and E did nothing at each.
+- **The map's first look is a tangle** (`27`). For about 1.5 s after raising it, the plan and the notes overlap into one knot of blue ink, with no arrow. Then the circle comes and the rings are clean. A quick glance at the map is no use.
+- **Plants still read as people** (`28`). In A, two upright red-lit shapes beside a kiosk were the spiky red-topped plants. I walked about 20 m toward them.
+- **The strongpoint still has no door I could find** (`30`). In A I walked down its lit side: a warning box with two red lamps and two lightning signs, a plate, a lit tower. No door, no prompt.
+- **A wall cuts the held map** (`29`). Standing against a building, a dark vertical band ran down the map where the wall passed through it.
+- **The camera goes inside a broken gate arm** (`33`). In B, walking into the hanging arm of an open gate put the view inside its grey slab for a frame.
+- **A red ring on the map, never explained** (`34`). Near the strongpoint in B, a red ring appeared beside my arrow. Every other mark is blue.
+- **The waking is still unexplained.** B's death left no word, and I woke at the map's spot with the map and its notes. The notes now included blue scribbles where I had died.
+
+One correction to the second night: finding 4 ("Large mouse turns are cut short", sent to gameplay) was my tool, not the game. `hand.ts` turns by moving the pointer, and the pointer keeps its absolute position. Once a turn takes it past the window's edge, the page gets no `mousemove` for the part outside. Measured in a bare page with the same Playwright: a 1100 px move from x 940 delivered 325 px, and the next two moves outside the window delivered none. The game adds every pixel it gets to the next tick's yaw (`src/game/tech/input.ts`, `src/core/breach/player.ts`) and caps nothing. My turns on this night were affected too.

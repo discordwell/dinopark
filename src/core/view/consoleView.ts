@@ -200,7 +200,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     dayReport: ops.report ?? null,
     seriesB: seriesBMoment(act),
     moves: weekMoves(park, act.risk).map((m) => ({ day: m.day, deltaM: m.deltaM, word: VALUE_CAUSES[m.cause] })),
-    guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ),
+    guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ, park.views.filter((v) => v.kind !== 'glass').flatMap((v) => v.cells.slice(0, 1))),
     sounds: soundsOf(events),
   }
 }

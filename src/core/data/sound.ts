@@ -1,0 +1,431 @@
+/**
+ * The sound lane's numbers: how every cue, the day's bed and tune, and the night's bed are made
+ * (src/game/sound). Presentation only, never a rule. Every sound is synthesised in the browser from
+ * these: oscillators, noise, filters and envelopes. Frequencies in Hz, times in seconds, gains 0 to 1
+ * before the cue's own volume. `level` on a voice evens the voices out, so that at the same cue
+ * volume each is about as loud as the others (measured with `node tools/sound/render.ts`) and the
+ * cue volumes the rulings and the look lane set keep their order: the relay's horn (2.5), the hiss
+ * (2), the death (1).
+ */
+
+/** The mix: what every sound passes through on its way out. */
+export const MIX = {
+  /** The whole game's loudness into the limiter. */
+  master: 0.62,
+  /** A brick-wall limiter at the end, so a horn at 2.5 beside a hiss at 2 never clips. */
+  limiter: { thresholdDb: -4, kneeDb: 2, ratio: 20, attack: 0.002, release: 0.18 },
+  /** A ramp this long at every hard start and stop, so a cut is a cut and not a click. */
+  declick: 0.004,
+  /** Each bus's gain: the cues, the tune, the day's bed and the night's bed. */
+  buses: { cues: 1, tune: 0.085, day: 0.42, night: 0.85, room: 0.55 },
+  /** Every hiss passes one compressor: a single hiss near you goes through whole, a pack's at once is held to a little more than one. */
+  pack: { thresholdDb: -22, kneeDb: 6, ratio: 4, attack: 0.008, release: 0.35, makeup: 1 },
+  /**
+   * A pack's hisses heard at once: at most `voices` hold the air together, each for its sound and
+   * `restSeconds` after; one more starts over them only when it is nearer than every one holding by
+   * `nearer` (the warning grows as it nears). A pack that re-hisses every quarter second for thirteen
+   * seconds was a wall of noise louder than the death; with a rest it is a pulse you can count.
+   */
+  hissVoices: { voices: 2, nearer: 0.75, restSeconds: 0.6 },
+  /** R80: your death ducks the rest of the world to `to` for `holdSeconds`, so it is the one thing heard, then lets it back. */
+  deathDuck: { to: 0.18, downSeconds: 0.03, holdSeconds: 1.3, backSeconds: 1.8 },
+  /** The beds and the tune are scheduled this far ahead of the clock, and looked at this often (live). */
+  aheadSeconds: 0.35,
+  /** The same sound is not started again within this many seconds (footsteps arrive every tick). */
+  repeatSeconds: 0.08,
+  /** Seconds of white noise in the shared buffer every noise source loops over at a random start. */
+  noiseSeconds: 2.5,
+  /** The fades of a bed coming in or a level changing (time constants for setTargetAtTime). */
+  bedRise: 1.2,
+  bedFall: 0.6,
+} as const
+
+/**
+ * Where a sound is heard from. Within `nearMetres` a placed sound plays at its volume, and falls off
+ * as 1 / distance beyond. Left and right are told by level, by time (the far ear hears it up to
+ * `itdSeconds` later) and by shadow (the far ear hears it through a low-pass falling to `shadowHz`);
+ * a sound behind is duller (`behindHz`); a far one loses its top (`airHz` at `airMetres`, halving
+ * with each doubling beyond) and is more room than voice (`wetNear` to `wetFar` of it sent to the
+ * space's reverb, reaching `wetFar` at `wetMetres`).
+ */
+export const PLACE = {
+  nearMetres: 10,
+  itdSeconds: 0.00066,
+  /** At full side, the far ear's level as a share of the near ear's, on top of the equal-power pan. */
+  shadowGain: 0.35,
+  shadowHz: 2200,
+  openHz: 18000,
+  behindHz: 5200,
+  airHz: 9000,
+  airMetres: 15,
+  minAirHz: 900,
+  wetNear: 0.12,
+  wetFar: 0.75,
+  wetMetres: 70,
+  /** Unplaced sounds (the UI, the radio, your own feet) send this much to the space. */
+  wetUnplaced: 0.08,
+} as const
+
+/** The three spaces' reverbs, computed impulse responses: decaying noise, darkened as it decays. */
+export const SPACES = {
+  /** The day: an open park, a short bright tail off the buildings. */
+  day: { seconds: 0.9, decay: 5.5, startHz: 9000, endHz: 2500, early: [0.011, 0.023, 0.037], earlyGain: 0.25, gain: 0.5 },
+  /** The dome and the tunnel: concrete, close, ringing. */
+  room: { seconds: 1.3, decay: 4.2, startHz: 7000, endHz: 1800, early: [0.004, 0.009, 0.013, 0.019, 0.027], earlyGain: 0.5, gain: 0.8 },
+  /** The park at night: long and dark, the far side of the park throwing back late. */
+  night: { seconds: 3.2, decay: 2.6, startHz: 4200, endHz: 600, early: [0.045, 0.09, 0.16, 0.31], earlyGain: 0.18, gain: 0.85 },
+} as const
+
+/** The animals as the voices tell them apart: their size scales pitch and length a little, never the recipe. */
+export const KINDS = {
+  compy: { size: 0.2 },
+  gallimimus: { size: 0.5 },
+  velociraptor: { size: 0.45 },
+  dilophosaurus: { size: 0.55 },
+  stegosaurus: { size: 0.8 },
+  triceratops: { size: 0.85 },
+  diplodocus: { size: 1 },
+  tyrannosaurus: { size: 1 },
+} as const
+
+/**
+ * Each animal's call, one recipe each, so two animals differ by more than pitch (src/game/sound/voices.ts
+ * `CALLS`). The same voice is heard by day from a pen in view and at night: a player who heard the
+ * raptors bark from the walk knows them in the dark.
+ */
+export const CALLS = {
+  /** Three or four squeaks up and down, like a bird with teeth: FM sine. */
+  compy: { level: 0.5, squeaks: [3, 5], everySeconds: 0.09, seconds: 0.06, hz: 2600, spreadHz: 900, fmRatio: 1.5, fmDepth: 900 },
+  /** A nasal goose honk, in a pair: a buzzy reed through one narrow formant. */
+  gallimimus: { level: 2.2, honks: 2, gapSeconds: 0.24, seconds: 0.2, hz: 330, dropHz: 60, formantHz: 1250, formantQ: 6, breath: 0.15 },
+  /** A bark and a gargle: a voice rasped by a fast tremolo, falling, two or three times. */
+  velociraptor: { level: 2.1, barks: [2, 3], gapSeconds: 0.17, seconds: 0.14, hz: 520, dropHz: 180, rasp: 38, raspDepth: 0.85, formants: [900, 2300], formantQ: 5 },
+  /** A hollow hoot with a wobble, then the frill's rattle. */
+  dilophosaurus: { level: 0.21, hootSeconds: 0.55, hz: 340, vibratoHz: 7, vibratoCents: 60, rattleSeconds: 0.5, rattleHz: 46, rattleBandHz: 1700, rattleQ: 3, rattleGain: 0.6 },
+  /** A long low groan that bends down and up, breathy. */
+  stegosaurus: { level: 0.38, seconds: 1.6, hz: 92, bendHz: 22, formantHz: 420, formantQ: 3, breath: 0.35 },
+  /** A snort through the nose, then a gravelly bellow. */
+  triceratops: { level: 0.47, snortSeconds: 0.18, snortHz: 700, bellowSeconds: 1, hz: 128, grit: 24, gritDepth: 0.5, formants: [480, 1100], formantQ: 4 },
+  /** A slow rising and falling hum, felt as much as heard, with a high sheen over it: a whale on land. */
+  diplodocus: { level: 0.2, seconds: 2.6, hz: [58, 88, 70], sheenRatio: 6.02, sheen: 0.12, tremoloHz: 3.2, tremolo: 0.25, moan: 3, moanFormants: [310, 640], moanQ: 3 },
+  /** The headline: a closed-mouth bellow from the chest, a rumble with a slow throb. */
+  tyrannosaurus: { level: 0.24, seconds: 2.2, hz: 46, dropHz: 10, throbHz: 9, throb: 0.6, rumbleHz: 140, growlHz: 700, harmonics: [1, 2, 3, 4.1, 5.2], harmonicFall: 0.55, chest: 3, chestHz: 650 },
+} as const
+
+/** One animal's footfall, its parts: each is there only for the animals that have it. */
+export interface Footfall {
+  readonly level: number
+  /** When each foot lands, seconds after the cue: a four-legged animal's hind foot follows its fore. */
+  readonly feet: readonly number[]
+  /** The weight, felt more than heard: a sine falling from `hz` to `toHz`. */
+  readonly thump?: { readonly hz: number; readonly toHz: number; readonly seconds: number; readonly gain: number }
+  /** The ground's punch, the part of the weight a laptop's speaker plays: noise through a band. */
+  readonly body?: { readonly hz: number; readonly q: number; readonly seconds: number; readonly gain: number }
+  /** A hard foot (a horned toe) striking: a short knock. */
+  readonly knock?: { readonly hz: number; readonly seconds: number; readonly gain: number }
+  /** Claws ticking on the ground after the foot. */
+  readonly claws?: { readonly count: number; readonly hz: number; readonly gapSeconds: number; readonly gain: number }
+  /** Grit under the foot. */
+  readonly crunch?: { readonly hz: number; readonly seconds: number; readonly gain: number }
+  /** The things it shakes: loose stones and bits skittering for `seconds` after. */
+  readonly shake?: { readonly count: number; readonly lowHz: number; readonly highHz: number; readonly seconds: number; readonly gain: number }
+  /** Leaves and fronds trembling. */
+  readonly leaves?: { readonly hz: number; readonly seconds: number; readonly gain: number }
+  /** A fence's wire or a lamp's post ringing with the blow. */
+  readonly ring?: { readonly hz: number; readonly q: number; readonly seconds: number; readonly gain: number }
+}
+
+/**
+ * R50: each animal's footfall, made for how it looks. The compy patters on two little feet; the
+ * gallimimus runs light, a thud and a toe; the raptor lands soft and its sickle claw taps; the
+ * dilophosaurus pads through the fronds; the stegosaurus is a heavy pair of feet and its plates knock;
+ * the triceratops strikes hard on horned toes over gravel; the diplodocus is a blow the ground takes,
+ * the trees and stones shaking after; the tyrannosaurus a hammer that rings the fences.
+ */
+export const FOOTFALLS = {
+  compy: { level: 0.5, feet: [0, 0.05], body: { hz: 1400, q: 2, seconds: 0.03, gain: 0.5 }, claws: { count: 1, hz: 5200, gapSeconds: 0.012, gain: 0.6 }, leaves: { hz: 4500, seconds: 0.12, gain: 0.15 } },
+  gallimimus: { level: 0.6, feet: [0], thump: { hz: 120, toHz: 80, seconds: 0.08, gain: 0.4 }, body: { hz: 420, q: 1.6, seconds: 0.06, gain: 1 }, claws: { count: 1, hz: 3200, gapSeconds: 0.02, gain: 0.4 }, crunch: { hz: 2000, seconds: 0.05, gain: 0.3 } },
+  velociraptor: { level: 0.6, feet: [0], thump: { hz: 110, toHz: 70, seconds: 0.1, gain: 0.4 }, body: { hz: 330, q: 1.4, seconds: 0.07, gain: 0.9 }, claws: { count: 2, hz: 3800, gapSeconds: 0.07, gain: 0.8 }, crunch: { hz: 1600, seconds: 0.04, gain: 0.2 } },
+  dilophosaurus: { level: 0.6, feet: [0], thump: { hz: 95, toHz: 60, seconds: 0.12, gain: 0.5 }, body: { hz: 260, q: 1, seconds: 0.1, gain: 0.9 }, crunch: { hz: 900, seconds: 0.06, gain: 0.2 }, leaves: { hz: 3000, seconds: 0.3, gain: 0.35 } },
+  stegosaurus: { level: 0.7, feet: [0, 0.14], thump: { hz: 58, toHz: 36, seconds: 0.35, gain: 0.6 }, body: { hz: 210, q: 1.1, seconds: 0.16, gain: 1.6 }, crunch: { hz: 700, seconds: 0.1, gain: 0.35 }, shake: { count: 3, lowHz: 500, highHz: 900, seconds: 0.15, gain: 0.25 } },
+  triceratops: { level: 0.45, feet: [0, 0.1], thump: { hz: 62, toHz: 38, seconds: 0.3, gain: 0.8 }, knock: { hz: 260, seconds: 0.09, gain: 0.7 }, body: { hz: 230, q: 1.4, seconds: 0.1, gain: 0.7 }, crunch: { hz: 1300, seconds: 0.12, gain: 0.45 }, shake: { count: 3, lowHz: 1500, highHz: 3500, seconds: 0.2, gain: 0.25 } },
+  diplodocus: { level: 0.55, feet: [0], thump: { hz: 34, toHz: 22, seconds: 0.9, gain: 1 }, body: { hz: 150, q: 0.8, seconds: 0.45, gain: 1.1 }, crunch: { hz: 500, seconds: 0.2, gain: 0.4 }, shake: { count: 9, lowHz: 1200, highHz: 4500, seconds: 0.7, gain: 0.35 }, leaves: { hz: 2600, seconds: 1.1, gain: 0.45 } },
+  tyrannosaurus: { level: 0.6, feet: [0], thump: { hz: 46, toHz: 26, seconds: 0.6, gain: 1 }, body: { hz: 200, q: 1.3, seconds: 0.25, gain: 1.2 }, crunch: { hz: 900, seconds: 0.15, gain: 0.5 }, shake: { count: 7, lowHz: 1800, highHz: 5000, seconds: 0.45, gain: 0.4 }, ring: { hz: 2300, q: 30, seconds: 0.5, gain: 0.5 } },
+} as const satisfies Record<keyof typeof KINDS, Footfall>
+
+/**
+ * Each animal hurt and dying, in its own voice: `hurt` is its angry call cut short after `seconds`,
+ * bent up from `fromCents` to `toCents`, and its feet scuffing; `die` is its call drawn out `long`
+ * times and let go over `seconds`, falling `fallCents`, then its body down (its own footfall, `thud`
+ * of it, `thudAt` seconds in).
+ */
+export const PAIN = {
+  compy: { hurt: { seconds: 0.14, fromCents: 500, toCents: 300 }, die: { long: 1.2, seconds: 0.6, fallCents: -600, thudAt: 0.3, thud: 0.6 } },
+  gallimimus: { hurt: { seconds: 0.22, fromCents: 400, toCents: 150 }, die: { long: 1.4, seconds: 0.9, fallCents: -700, thudAt: 0.6, thud: 0.8 } },
+  velociraptor: { hurt: { seconds: 0.25, fromCents: 450, toCents: 200 }, die: { long: 1.5, seconds: 0.8, fallCents: -800, thudAt: 0.55, thud: 0.9 } },
+  dilophosaurus: { hurt: { seconds: 0.3, fromCents: 350, toCents: 100 }, die: { long: 1.3, seconds: 1.1, fallCents: -700, thudAt: 0.8, thud: 0.9 } },
+  stegosaurus: { hurt: { seconds: 0.4, fromCents: 300, toCents: 100 }, die: { long: 1.1, seconds: 1.5, fallCents: -600, thudAt: 1.1, thud: 1 } },
+  triceratops: { hurt: { seconds: 0.45, fromCents: 300, toCents: 50 }, die: { long: 1, seconds: 1.4, fallCents: -600, thudAt: 1.1, thud: 1 } },
+  diplodocus: { hurt: { seconds: 0.6, fromCents: 250, toCents: 0 }, die: { long: 0.9, seconds: 2.3, fallCents: -500, thudAt: 1.8, thud: 1 } },
+  tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1 } },
+} as const satisfies Record<keyof typeof KINDS, unknown>
+
+/** The night's voices and the rest of the cues: src/game/sound/voices.ts reads one entry each. */
+export const VOICES = {
+  /**
+   * R55, R59: the warning the owner wrote, breath through the teeth. A hiss rises for most of its
+   * length with a reptile's rattle in its throat and is cut off, not faded: the sound to fear. The
+   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0).
+   */
+  hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
+  chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
+  /** A big animal's charge: a rising rumble of feet coming fast, with the breath on top. */
+  charge: { level: 0.9, seconds: 1.1, beats: 7, hzStart: 50, hzEnd: 70, rumbleHz: 220, breathHz: 1400 },
+  roarLevel: 1.5,
+  /** An animal hurt and dying (PAIN has each animal's): how loud, on top of its call's level. */
+  hurt: { level: 1 },
+  die: { level: 1 },
+  /** R87: Astra's horn on the relay's box: a motor horn spinning up to two rough tones a sour interval apart, long. */
+  horn: { level: 0.3, seconds: 2.6, spinSeconds: 0.35, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.25 },
+  /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
+  door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
+  /**
+   * R90: the strongpoint's barred door tried: the handle gives, and the bar jumps in its brackets and
+   * holds, a few iron knocks that ring (`hz` each, a little apart), over the door's own dull body.
+   */
+  barred: { level: 0.5, handleHz: 2600, knocks: [0, 0.07, 0.16, 0.22], hz: [1180, 1420, 1100, 1300], ringQ: 14, ringSeconds: 0.25, bodyHz: 190, bodyQ: 1.4, bodySeconds: 0.15, body: 1.6 },
+  /**
+   * R89, R91: an animal feeding where it lies: tearing, a bone cracking now and then, wet chewing, so
+   * it is heard before it is seen. Bigger animals chew slower and lower (`size` scales the pace and band).
+   */
+  feed: { level: 1, seconds: 3, chewEvery: [0.28, 0.5], chewHz: 420, chewSeconds: 0.12, tearHz: 1300, tearQ: 2.5, tears: 2, tearSeconds: 0.35, cracks: 2, crackHz: 2800 },
+  /** Your feet: on paving a heel click and a scuff, on grass a soft swish; sprinting harder and shorter. */
+  steps: {
+    paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
+    grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
+    sprint: { gain: 1.35, shorter: 0.7 },
+    /** The pitch and loudness of each step differ by up to this share, so a walk is not a metronome. */
+    jitter: 0.12,
+  },
+  /**
+   * "you are not a disembodied mind you are a monkey": your own breath while you sprint, in and out
+   * through the mouth, building over the first `buildSeconds` and dying away over `easeSeconds` after.
+   */
+  breath: { level: 0.25, cycleSeconds: 0.95, inShare: 0.42, formants: [620, 1250, 2600], formantQ: 3.5, buildSeconds: 4, easeSeconds: 3, fastest: 0.62, gapSeconds: 0.6 },
+  /** A member of the detail shouting: a man's voice, two syllables. */
+  shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
+  /** A member dying: a cry that breaks and falls. */
+  memberDie: { level: 0.28, seconds: 0.8, hz: 230, toHz: 120, formants: [760, 1300], breakHz: 9, breakCents: 40 },
+  /** R80: you die: the bite, bone, and your breath cut short. */
+  playerDie: { level: 0.43, seconds: 1.4, crunchSeconds: 0.25, crunchHz: 900, crack: 9, thudHz: 55, thud: 0.9, gaspHz: 1100, gaspSeconds: 0.3 },
+  /** A rifle: the crack, the body and the night throwing it back. */
+  shot: { level: 0.58, crackSeconds: 0.018, crackHz: 3000, bodyHz: 95, toHz: 45, bodySeconds: 0.3, body: 0.8, boomHz: 400 },
+  dry: { level: 1.0, hz: 3300, seconds: 0.025 },
+  reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
+  flareThrow: { level: 0.84, seconds: 0.35, fromHz: 900, toHz: 300 },
+  /** A flare sputtering: crackle over a steady hiss. */
+  flareBurn: { level: 0.14, seconds: 3, hissHz: 5200, pops: 22, popHz: 1500 },
+  /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
+  save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
+  refill: { level: 0.7, rattles: 9, everySeconds: 0.045, hz: 3200 },
+  /** The radio: a squelch, then a voice too garbled to make out. */
+  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
+  rollCall: { seconds: 1.1, beepHz: 1750, beepSeconds: 0.09 },
+  /** The headline's strike begins: a low swell of sour tones and a hit under it. */
+  strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
+  /** The ending card. */
+  ending: { level: 0.37, seconds: 3, hz: [196, 294, 392], decay: 2.2 },
+} as const
+
+/** The first half's cues: the park's own sounds, never a hint of the night. */
+export const DAY_CUES = {
+  /** A soft click (a part taken up, a removal). */
+  click: { level: 0.5, hz: 2900, seconds: 0.012, body: 700 },
+  /** Something built: a click, then a satisfying set-down, a soft wooden thump with a little settle. */
+  place: { level: 0.3, clickHz: 2600, thumpHz: 140, toHz: 90, thumpSeconds: 0.18, knockHz: 520, knockSeconds: 0.08, settle: [0.07, 0.13], settleHz: 1900 },
+  /** A refusal that is not harsh: two soft low wood taps, the second lower. */
+  refuse: { level: 0.13, hz: [392, 330], gapSeconds: 0.09, seconds: 0.11 },
+  /** A till on income: the drawer's bell and a coin. */
+  till: { level: 0.13, bellHz: 2093, partials: [1, 2.76, 5.4], seconds: 0.7, drawerSeconds: 0.12, drawerHz: 900, coinHz: 4200 },
+  /** A card: a light two-note marimba rise. */
+  card: { level: 0.11, hz: [523.25, 783.99], gapSeconds: 0.12 },
+  /** A crowd's oh and murmur swelling: many mouths, not one. */
+  crowd: { level: 0.21, seconds: 1.6, mouths: 9, hz: [180, 320], formants: [600, 1000, 2400] },
+  /** The park's alarm in the console: a two-tone wail, a park's, nothing more. */
+  siren: { level: 0.2, seconds: 2.4, hz: [620, 830], everySeconds: 0.6 },
+  /** The tannoy's chime (the park opens for the day): the tune's own three notes on a bell. Heard broken once at night. */
+  chime: { level: 0.12, notes: [[0, 783.99], [0.32, 659.25], [0.64, 523.25]], seconds: 1.4, partials: [1, 2.01, 3.98], ambient: 0.35 },
+} as const
+
+/**
+ * The day's bed: a park alive. Birds always (fewer before anything stands), a breeze, a crowd that
+ * grows with the guests on the walk and is not there before the park opens, an animal's far call now
+ * and then from a pen.
+ */
+export const DAY_BED = {
+  breeze: { gain: 0.16, lowHz: 380, highHz: 1300, gustSeconds: [4, 11], least: 0.35 },
+  /** Bird calls: each song is a few sine sweeps; this many a second on average, from anywhere left to right. */
+  birds: { perSecond: 0.55, gain: 0.11, songs: 5, lowHz: 2200, highHz: 5600, farGain: 0.4, nearHz: 9000, farHz: 4000 },
+  /**
+   * The crowd's murmur: its gain reaches `gain` at `fullGuests` on the walk, as the square root, and
+   * swells and settles (to `least` of it, every `swellSeconds`) as talk does, so it is not a wall.
+   */
+  crowd: { gain: 0.27, least: 0.55, swellSeconds: [3, 9], fullGuests: 120, mouths: 6, formants: [520, 1100, 2300], formantQ: 2.2, syllableHz: [2.5, 5.5], laughsPerSecond: 0.12 },
+  /** A guest laughing or a child squealing over the murmur: a few voiced bursts, at the crowd's share of `laughsPerSecond`. */
+  laugh: { gain: 0.1, hz: [190, 420], bursts: [2, 5], burstSeconds: 0.09, gapSeconds: 0.07, formants: [800, 1400, 2700], childShare: 0.35, childUp: 1.9 },
+  /** An animal's far call from a pen now and then: one every this many seconds, at this gain, heard through the air. */
+  calls: { everySeconds: [18, 45], gain: 0.22, lowpassHz: 2600, wet: 0.6 },
+  /**
+   * The park's small events between the tune's notes, one every `everySeconds`, chosen by `weight`
+   * among those the park has (the guests' only once it is open, the cheer only with a pen): a child's
+   * shout of delight, a camera's shutter, a far cheer at a feeding, a gull over the island.
+   */
+  events: {
+    everySeconds: [5, 14],
+    child: { weight: 3, gain: 0.3, hz: [440, 560], syllables: [[0, 0.16, [1000, 2600]], [0.2, 0.34, [800, 2900]]], rise: 1.35, formantQ: 6 },
+    shutter: { weight: 2, gain: 0.5, clicks: [0, 0.055], hz: 3600, q: 3, seconds: 0.012, wind: 0.35, windHz: 1500, windSeconds: 0.22 },
+    cheer: { weight: 1, gain: 0.22, mouths: 12, hz: [200, 420], seconds: 1.8, formants: [700, 1200, 2600], lowpassHz: 2400 },
+    gull: { weight: 2, gain: 0.35, calls: [2, 4], gapSeconds: [0.32, 0.5], seconds: 0.3, hz: 1500, toHz: 950, formants: [1800, 3100], formantQ: 5 },
+  },
+  /**
+   * The island's shore (docs/art/looks/brochure.md, The island). Waves wash in every `everySeconds` and break (`foam`), heard as much as
+   * the view is near the coast (`guess` until the builder's view says where the camera is).
+   */
+  shore: { gain: 0.3, everySeconds: [6, 11], lowHz: 350, highHz: 1100, q: 0.7, least: 0.25, foam: 0.35, foamHz: 4200, guess: 0.4 },
+} as const
+
+/**
+ * The night's bed: a silence with a floor. Wind, insects that go quiet when something that hunts is
+ * near (and come back slowly once it has gone), the park's own things heard broken once each, and far
+ * calls that place the animals.
+ */
+export const NIGHT_BED = {
+  /**
+   * The floor: a very low rumble under everything, never quite gone, and the sea on the island's reef
+   * far off, waves every so many seconds in a band a laptop plays (`surf`), so the floor is a place.
+   */
+  floor: { gain: 0.05, hz: 70, surf: { gain: 0.09, lowHz: 230, highHz: 480, q: 0.8, everySeconds: [6, 11], least: 0.3 } },
+  wind: { gain: 0.17, lowHz: 160, highHz: 520, gustSeconds: [5, 14], least: 0.2, whistleHz: [620, 980], whistleQ: 14, whistle: 0.12 },
+  /** Crickets: each sings trains of short chirps at its own place and pitch. */
+  /** Each cricket sings for `singSeconds` and rests for `restSeconds`, so the chorus thins and swells instead of droning. */
+  insects: { gain: 0.05, crickets: 6, hz: [4100, 4900], pulses: [3, 4], pulseSeconds: 0.016, pulseGap: 0.034, trainSeconds: [0.55, 1.3], singSeconds: [6, 18], restSeconds: [4, 16], hushMetres: 26, hushSeconds: 0.8, backSeconds: 7 },
+  /** The visitor center's tannoy running down, and a turnstile ticking: each heard once a night, when you come within `metres`. */
+  tannoy: { metres: 45, volume: 0.8, sag: 0.16, slower: 1.6, crackle: 0.4 },
+  turnstile: { metres: 30, volume: 0.6, ticks: 9, everySeconds: [0.25, 0.6], hz: 1800 },
+  /** Far calls that place the animals: one every this many seconds from an animal at least `minMetres` away. */
+  calls: { everySeconds: [14, 34], minMetres: 35, volume: 0.9 },
+  /** The dome and the tunnel after the claw: the room's hum, its dying screens. */
+  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3, sparkHz: 3000 },
+} as const
+
+/**
+ * The day's tune: a small fairground waltz, written as it plays from a seed so it does not repeat
+ * (src/game/sound/score.ts). It is a run of songs. Each song has three themes and plays them in
+ * `form`: A, the theme in the song's key; B, a second theme in another key (`sectionKeys`); A again,
+ * varied; C, a third theme with another instrument on the melody; A once more. A section is
+ * `sectionPhrases` phrases of `phraseBars` bars on chords from `progressions`; its first phrase states
+ * the theme, the next ones vary it or answer it, the last comes home on a cadence. Each new song
+ * starts in the next of `songKeys`, with a new lead from those the park has grown to (`leads`). Between
+ * sections the tune now and then rests long enough to hear the park. Layers come in as the park grows.
+ */
+export const TUNE = {
+  bpm: 100,
+  beatsPerBar: 3,
+  phraseBars: 4,
+  /** Tonic in Hz (F4) and the major scale's steps. */
+  tonicHz: 349.23,
+  scale: [0, 2, 4, 5, 7, 9, 11],
+  /** Chords as scale degrees (0 = I); a phrase walks one of these, then the next phrase another. */
+  progressions: [
+    [0, 3, 4, 0],
+    [0, 5, 3, 4],
+    [0, 1, 4, 0],
+    [5, 3, 0, 4],
+    [0, 3, 0, 4],
+    [3, 4, 2, 5],
+  ],
+  /** A song's sections, in order: which theme each plays. */
+  form: ['A', 'B', 'A', 'C', 'A'],
+  /** Each theme's key, in semitones from the song's: B a fourth below (the dominant), C a fourth above (the subdominant). */
+  sectionKeys: { A: 0, B: -5, C: 5 },
+  /** Each new song's key, in semitones from F: F, G, E flat, A flat, round again. */
+  songKeys: [0, 2, -2, 3],
+  sectionPhrases: 4,
+  /** A section's phrases after the first: the theme varied (`vary`), or an answer to it (the rest). */
+  vary: 0.6,
+  /** Chance a section is a breather: only the accompaniment for its first phrase. */
+  breather: 0.2,
+  /** After a section, this chance of a rest of so many bars with no tune at all: the park alone. */
+  rest: { chance: 0.45, bars: [6, 14] },
+  /** Chance each upper layer (bells, shaker) plays a section, once the park has grown to it. */
+  layerChance: 0.7,
+  /**
+   * The instruments the melody can be on, by the park's growth (each from `from` on): the seed round a
+   * marimba alone; a park being built a celesta too; an open park a flute and a musette as well. A new
+   * song takes the next one along; its C theme another.
+   */
+  leads: [
+    { from: 0, leads: ['marimba'] },
+    { from: 0.3, leads: ['celesta', 'marimba'] },
+    { from: 0.5, leads: ['celesta', 'flute', 'musette', 'marimba'] },
+  ],
+  /**
+   * The accompaniment's patterns, each a section's, never twice running, by growth: `broken`, the
+   * chord a note a beat; `held`, the chord struck once and let ring; `skip`, the chord on the second
+   * beat and a passing note on the third; `oomPah`, the chord on beats two and three; `rolling`,
+   * quavers up and down.
+   */
+  accompaniments: [
+    { from: 0, patterns: ['broken', 'held', 'skip'] },
+    { from: 0.45, patterns: ['broken', 'held', 'skip', 'oomPah', 'rolling'] },
+  ],
+  /** Before the melody's mark (TUNE.layers.melody) the lead plays only a section's first and third phrases: sparse, with room. */
+  sparsePhrases: [0, 2],
+  /** Rhythms of a bar of melody, in beats from the bar's start, and their lengths. */
+  rhythms: [
+    [[0, 1], [1, 1], [2, 1]],
+    [[0, 2], [2, 1]],
+    [[0, 1.5], [1.5, 0.5], [2, 1]],
+    [[0, 3]],
+    [[0, 1], [1, 0.5], [1.5, 0.5], [2, 1]],
+    [[1, 1], [2, 1]],
+  ],
+  /** The melody's range in scale steps above the tonic. */
+  melodyLow: 0,
+  melodyHigh: 11,
+  /** The layers by the park's growth (0 the seed round's start, 1 an open park with a crowd): each comes in above its mark. */
+  layers: { bass: 0, accompaniment: 0, melody: 0.25, bells: 0.6, shaker: 0.75 },
+  /** Instruments: a marimba (a struck bar: fundamental, the 4th partial, a mallet's tick). */
+  marimba: { gain: 0.35, partials: [[1, 1, 0.9], [3.93, 0.25, 0.18]], tick: 0.05, tickHz: 3000, lead: 1.3 },
+  celesta: { gain: 0.24, partials: [[1, 1, 1.6], [2, 0.35, 0.8], [3.01, 0.12, 0.4]] },
+  /** A flute: a sine and a little octave, breath at the start of each note, a vibrato that comes in late. */
+  flute: { gain: 0.16, octave: 0.18, breath: 0.25, breathSeconds: 0.08, attack: 0.05, release: 0.12, vibratoHz: 5.2, vibratoCents: 14, vibratoAfter: 0.25 },
+  /** A musette, the fairground's accordion: two reeds a few cents apart, through a soft low-pass. */
+  musette: { gain: 0.07, detuneCents: 9, lowpassHz: 1700, attack: 0.03, release: 0.1 },
+  bass: { gain: 0.32, seconds: 0.5, lowpassHz: 700 },
+  shaker: { gain: 0.05, hz: 7000, seconds: 0.05 },
+  /** Each note is up to this many seconds early or late. */
+  humanize: 0.008,
+  /** The bells' octave over the melody, on a section's third phrase. */
+  bellsOctave: 2,
+} as const
+
+/**
+ * How grown the park sounds, 0 to 1, for the tune's layers (TUNE.layers): each act's `base`, plus
+ * `perPen` for each pen up to `pens`, plus `guests` at `fullGuests` on the walk. The IPO card is heard
+ * with `bellGuests` on the walk. A placed animal cue takes the voice of the animal within
+ * `voiceMetres` of where it plays.
+ */
+export const GROWTH = {
+  acts: {
+    seed: { base: 0.05, perPen: 0.06, pens: 0.18, guests: 0 },
+    demoDay: { base: 0.25, perPen: 0, pens: 0, guests: 0 },
+    build: { base: 0.3, perPen: 0.04, pens: 0.16, guests: 0.2 },
+    operations: { base: 0.5, perPen: 0.02, pens: 0.1, guests: 0.4 },
+    ipo: { base: 0.8, perPen: 0, pens: 0, guests: 0.2 },
+  },
+  fullGuests: 120,
+  bellGuests: 120,
+  voiceMetres: 4,
+} as const

@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { bearingOf, createMarks } from './hud.ts'
+import { BREACH_HUD } from '../../core/data/look.ts'
+import { bearingOf, createMarks, tellBearing } from './hud.ts'
 
 type Row = HudView['detail'][number]
 const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
@@ -34,6 +35,14 @@ describe('the HUD says where and only what was lost', () => {
     expect(at(0, 10)).toBeCloseTo(180)
     expect(at(-10, 0)).toBeCloseTo(270)
     expect(bearingOf(view([]), 'headline')).toBeNull()
+  })
+
+  // The second stranger's finding 9: a red edge for two minutes, twice, with nothing in a full turn.
+  it('the red tell shows only while the hunting headline is near enough to turn and find', () => {
+    const near = (x: number, z: number, headlineNear = true) => tellBearing(view([], { entities: [headline(x, z)] }, { headlineNear }))
+    expect(near(0, -20)).toBeCloseTo(0)
+    expect(near(0, -(BREACH_HUD.tellMetres + 30))).toBeNull()
+    expect(near(0, -20, false)).toBeNull()
   })
 
   it('the faces show when a member is lost, that one marked, and not for a hit on you or a member joining', () => {

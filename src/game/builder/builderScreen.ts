@@ -17,7 +17,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { cellCentreWorld, cellX, cellY } from '../../core/ids.ts'
 import { keepers, walkers } from '../../core/view/guests.ts'
 import { expectLineOn, isLargePredator, seatLines } from '../../core/view/advisor.ts'
-import { ghostCommand, penLabel } from '../../core/view/builderView.ts'
+import { drawnWalk, ghostCommand, penLabel } from '../../core/view/builderView.ts'
 import { HOW, shortWhy } from '../../core/view/why.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
 import type { MountBuilder } from '../screens.ts'
@@ -315,14 +315,18 @@ export const mountBuilder: MountBuilder = (host) => {
   const left = createPanel(host.overlay, 'dp-left', onAction)
   const right = createPanel(host.overlay, 'dp-right', onAction)
 
+  /** The part goes out of hand; a click made with it that waits for the next view is placed first (round five: Esc straight after a click lost the click). */
+  const putDown = () => {
+    if (pick.putDown()) pickTool({ tool: 'inspect' })
+  }
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
-    if (e.code === 'Escape') pickTool({ tool: 'inspect' })
+    if (e.code === 'Escape') putDown()
     if (e.code === 'KeyR' && !e.repeat) setCursor({ ...cursor, showRegulation: !cursor.showRegulation })
   }
   window.addEventListener('keydown', onKey)
   // A right click puts the part down, as Esc does.
-  const onMenu = () => pickTool({ tool: 'inspect' })
+  const onMenu = () => putDown()
   host.stage.renderer.domElement.addEventListener('contextmenu', onMenu)
 
   // ------------------------------------------------------------ the numbers that move
@@ -528,7 +532,7 @@ export const mountBuilder: MountBuilder = (host) => {
 
   const marksOf = (v: BuilderView): CellMark[] => {
     const marks: CellMark[] = []
-    if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? 0.35 : 0.6 })
+    if (v.regulation) for (const c of v.regulation.cells) marks.push({ cell: c.cell, colour: c.covered ? PLAN_COLOUR.covered : PLAN_COLOUR.uncovered, opacity: c.covered ? PLAN_LOOK.coverageOpacity.covered : PLAN_LOOK.coverageOpacity.uncovered })
     // R78: the path a viewing point brings, cell by cell, under its ghost.
     for (const cell of v.fits) marks.push({ cell, colour: PLAN_COLOUR.ghostOk, opacity: PLAN_LOOK.fitsOpacity })
     if (v.ghost?.ok) for (const cell of v.ghost.spur ?? []) marks.push({ cell, colour: PLAN_COLOUR.ghostPath, opacity: PLAN_LOOK.ghostPathOpacity })
@@ -573,6 +577,8 @@ export const mountBuilder: MountBuilder = (host) => {
     scene.glide(at.x, at.z, PLAN_LOOK.arrival.step, PLAN_LOOK.arrival.glideSeconds)
   }
   /** The animal in its pen while the arrival's beat lasts: standing, its head (the whole animal, from above) turning slowly; one fed by hand goes on eating. */
+  /** A line drawn with the walk tool waits to be sent (R85). */
+  let drawn = false
   /** The view is still on the untouched seed's first frame: the way in, the hall and the lab. */
   let wayIn = true
   const beatPose = (): NonNullable<PlanFrame['posed']> => {
@@ -633,7 +639,20 @@ export const mountBuilder: MountBuilder = (host) => {
     draw(view, frameSeconds) {
       time += frameSeconds
       last = view
-      scene ??= createTopDownScene(host, view.site, (cell) => pick.click(cell, cursor.tool))
+      scene ??= createTopDownScene(host, view.site, (cell) => pick.click(cell, cursor.tool), {
+        // R85: with the walk tool in hand a drag lays path where it goes; the view pans by the keys, the edges and the wheel.
+        draws: () => cursor.tool.tool === 'walk',
+        onDraw: (crossed, done) => {
+          const drag = drawnWalk(last?.route ?? [], crossed)
+          setCursor({ ...cursor, drag })
+          const end = drag[drag.length - 1]
+          // Let go, the line is placed as a click on its last cell would place the ghost's command.
+          if (done && end !== undefined) {
+            drawn = true
+            pick.click(end, cursor.tool)
+          } else if (done) setCursor({ ...cursor, drag: [] })
+        },
+      })
       const taken = pick.take(viewCursor.hover, viewCursor.tool)
       if (taken !== null) {
         const command = ghostCommand(view.ghost)
@@ -643,6 +662,12 @@ export const mountBuilder: MountBuilder = (host) => {
         // A part in hand that has nothing to act on here says how it is placed, so no click goes unanswered.
         else advisor.react(HOW[cursor.tool.tool], ADVISOR_TIMING.refusalSeconds)
       }
+      // A drawn line is sent once; the walk tool stays in hand for the next.
+      if (drawn && (taken !== null || pick.waiting() === null)) {
+        drawn = false
+        setCursor({ ...cursor, drag: [] })
+      }
+      if (pick.putDownNow()) pickTool({ tool: 'inspect' })
       const hover = pick.waiting() ?? scene.hover()
       if (hover !== cursor.hover) setCursor({ ...cursor, hover })
       viewCursor = cursor
@@ -664,7 +689,8 @@ export const mountBuilder: MountBuilder = (host) => {
         // A pen's name rides with its animal. Hunger is a trade the player made, not a fault: it shows on the pen's card, not over the map.
         ...view.pens.filter((p) => !p.unseen).map((p) => ({ ...scene!.animalAt(p), text: SPECIES[p.species].name, kind: 'pen', colour: SPECIES_COLOUR[p.species], lift: PLAN_LOOK.labelLift })),
         // R78: a pen nobody can see is named on the map as unseen, at every zoom.
-        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ ...scene!.animalAt(p), text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen', lift: PLAN_LOOK.labelLift })),
+        // It stands at the pen's far corner, the top of its diamond, not on the animal: riding the animal it hid the number printed on the pen's ground (round five).
+        ...view.pens.filter((p) => p.unseen && !view.demo).map((p) => ({ x: p.x + p.span * PLAN_LOOK.unseenAt, z: p.z + p.span * PLAN_LOOK.unseenAt, text: `${SPECIES[p.species].name}: unseen`, kind: 'unseen' })),
         ...view.stops.map((s) => ({ ...centre(s.cell, M), text: `${s.order + 1}`, kind: 'stop' })),
         // R39: a defect the near seat found, mended on the fence side that faces the seat (a far seat shows nothing).
         ...view.pens.filter((p) => p.defectFound).map((p) => ({ ...mendAt(p, view.commandCenters.find((c) => c.occupied)), text: '', kind: 'mend' })),
@@ -676,11 +702,11 @@ export const mountBuilder: MountBuilder = (host) => {
       // R38: people about the park. The keepers always; guests once the walk comes back to where it left the visitor center.
       const route = view.route
       const looped = route.length > 3 && Math.abs(cellX(route[0]!) - cellX(route[route.length - 1]!)) + Math.abs(cellY(route[0]!) - cellY(route[route.length - 1]!)) <= 1
-      const guests = looped ? walkers(route, M, time) : []
+      const guests = looped ? walkers(route, M, time, view.stops.map((s) => s.cell)) : []
       // The untouched seed opens on the way in, until the first animal is in hand (brochure.md "First frame"); once the park has opened, guests arrive by it.
       wayIn &&= view.round === 'seed' && view.pens.length === 0 && cursor.tool.tool === 'inspect'
       const arriving = view.round === 'betweenDays' || view.round === 'bridge'
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, opening: view.opening, wayIn, arriving, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: beat ? [] : marksOf(view), labels, opening: view.opening, wayIn, arriving, commandCenters: view.commandCenters, posed: beatPose(), guests, keepers: keepers(view.plaza, M, time) })
       redraw()
       drawTip(view)
       drawCard(view)

@@ -10,7 +10,7 @@ Pip still smiles over the ticket windows. The grin is shallower, the eye smaller
 
 Give the map a clear hierarchy. The largest signs belong to attractions, the next to pens, the smallest to people following the walk. Repeat the gold, cream and red on parasols, lamp banners, flower beds and fence pennants. Pale uprights and sea-green rails keep the animal visible. Put the two-digit number on the floor and on both faces of both gate posts. The leaves can swing away without taking the number with them.
 
-The 52 walkers in the close park wear four combinations of hat, hair, skin, pack and shirt. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
+The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Broad mowing stripes cross the field and disappear into a darker verge. The paddock's pool, stone bank and sand share a single painted tile so their edges stay stable at a distance.
 
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night use grey scales and teeth. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
@@ -19,14 +19,61 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 [In-game review and paired photographs](brochure/ingame/review.md) · [Frame comparison](brochure/ingame/frames.md) · [Placement and clip examples](../../../src/lookspage/ingame/main.ts)
 
 * **Arrival and yard.** Keep the hall against the south edge with +Z out, its red arch on the walk side and the adjacent lab shuttered. Keep the hover names for the far zoom. The hall, lab, service road and windsock already select their day form. Keep `vehicle.helicopter` off the builder, its thumbnails and held plan. This checkout already omits it in `src/core/view/builderView.ts`. On foot keep the separate helicopter on the lit pad at Y 8.01 when the relays are on.
-* **Site.** Keep the outside ring now laid by `topDownScene.ts` and the 22 m approach. Add [the way in](#the-way-in) at its single opening. Keep the field at `#58965c` and `ground.park` stretched to the surveyed rectangle. The last mower pass stays inside, gravel and hedge outside.
-* **Trees.** Set `PLAN_LOOK.forestTreeScale` (pens too), `surround.scale` and `walkDressing.treeScale` to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Leave the understorey separate. If a grove is sparse, add stems. At 2.5× a single palm stood over 20 m high.
+* **Site.** Keep the outside ring now laid by `topDownScene.ts` and the 22 m approach. Add [the way in](#the-way-in) at its single opening. Keep `ground.park` stretched to the surveyed rectangle and add [the island](#the-island) under the outer ring.
+* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Leave the understorey separate. If a grove is sparse, add stems. At 2.5× a single palm stood over 20 m high.
 * **Truce rules.** [Eye-height review and photographs](brochure/truce/review.md) · [Frame comparison](brochure/truce/frames.md). At `63c3686`, `COMPANION.watchers` omits stegosaurus, triceratops and diplodocus. Let those three **respond** to a companion warning they see. Keep the clock starters a separate decision under R62. In `step.ts`, route the warned flock and gentle giant through shadow movement before fleeing or wandering. Keep the giant's 6 m stamp and its immunity to hunting. Keep noise and scatter separate from companion attention under R72–73. Separate packs sharing a feed around the ring in `spawn.ts`. Lab actors 2/5, 3/6 and 4/7 occupy identical coordinates even after the approach.
 * **First-person view.** In `src/core/view/firstPersonView.ts` face +Z at the player and select `warn` for all eight species throughout warning, including moving stalk and wander, feeding, alert and rest. Leave actual attacks, charge, leap, stagger and death alone. A hunter merely looking up still uses idle. Use continuous elapsed seconds since warning began, including for the companion. Its attention timer reads zero and the companion clock can run backwards. Keep the display up through the stop. Give an unalerted feed a steady broadside heading chosen at the start of feeding, including compys.
 * **Feet.** In the renderer use `poseShadow(instance, seconds, metres, lift)` from the brochure kit for moving warnings. Accumulate signed travel along local +Z in metres per actor from actual displacement. For a stop, freeze metres, ease lift from 1 to 0 over 0.12 s and stay on that sample while seconds continue. This leaves the supporting foot planted even if a collision stops the actor early. Resume from the same metres. For an animal standing throughout, `setPose('warn', seconds)` suffices. Pose before updating the pack. Only the legs differ between these calls.
 * **Eyes.** The old `EYES.watch` anchors miss the raised skull. Use [the warning positions below](#warning-eyes) for the marked glints. Keep the existing idle and walking anchors for other states. The stock does not add extra point sprites or lights.
 * **Stamp.** The breach diplodocus takes **elapsed** `attack` seconds, 0–0.6 inclusive. At this checkout `actorEntity` passes `abs(a.timer)` and swing counts down. Supply `0.6 * (1 - remaining / duration)` for this animal alone. Show 0.6 on the contact tick even when the rules change mode. Keep stegosaurus on its countdown. I recommend 1.2 s for the diplodocus alone (36 ticks). A roughly 1.8 m fall from rest needs about 0.6 s under gravity. [Current](brochure/truce/stamp.png) and [longer](brochure/truce/slow.png) use the same asset.
 * **Opening.** Keep the existing R71 collision, restart facing and stage lamps. The sill is solid through 2.05 m and the opening is overhead. White ribs and the shared pool across the threshold are part of the two meshes and stock shader. They cost no additional light slot.
+
+### The ice cream walk
+
+[Near, middle, widest and eye height](brochure/crowd/review.md) · [Frame comparison and costs](brochure/crowd/frames.md) · [Layout](../../../src/assets/looks/brochure/walk.ts) · [Example scene](../../../src/lookspage/crowd/main.ts)
+
+**Builder and console.** In `src/core/view/guests.ts` use 12 outfits for the public walk. Keep the stable walker index modulo 12, current lanes, pauses and wave timing. Keepers still use two. In `src/game/builder/topDownScene.ts` import `guestOutfits` and `guestScale` from the brochure index. Pass `guestOutfits` as the third argument of the walk's `createCrowd` and use the following in `drawPeople`.
+
+```ts
+const a = guestCrowd.draw(guests, time, guestScale(halfHeight(pointer.view().step)))
+```
+
+Keep `grow()` for keepers and animals. Keep `arrivalCrowd` at 1× with the existing four outfits and lane schedule. The walk stays at the old sizes through step 6 and grows from 3.2× to 4.35× at step 7 and 4.6× at step 8. This gives the widest hat about five pixels at 1440 × 900. On foot use 1×. One `person.guest` batch key still covers every outfit. The kit sets instance colour on the torso once, when the batch is built.
+
+**Layout and level.** Use the [same ordered 8 m public walks](#what-the-day-left-behind) as `leftPieces`, in world metres. Place the required sites, rails and lamps first. The caller knows their positions. Pass a pure `clear(point, radius)` that rejects any horizontal disc touching a gate or its approach, a viewing platform, deck, sightline to the pen, stairs, queue, station, door or its approach, fixture, plant, fence, junction, another walk, water, service road, pickup or earlier run's reservations. Include the whole cell and its access to the walk for each gate, door and viewing stop. Keep the first 6 m around junctions free. Use the **union** of both looks' footprints including overhangs, even at night. Place optional meadow scatter last and keep it out of these reservations. The helper checks bends and the full width of its own path. An empty or blocked run is legal.
+
+Import `leftPieces`, `walkPieces` and `walkRadius` from the brochure index on the renderer side. Cache both layouts until paths or reservations change. Start `party` and `stop` at zero for the park. Do this once per run before adding its discs to the shared reservations.
+
+```ts
+const seats = leftPieces(id, points, 'builder', party, clear)
+const fallen = leftPieces(id, points, 'breach', party, clear)
+const day = walkPieces(id, points, 'builder', clear, seats, stop)
+const night = walkPieces(id, points, 'breach', clear, seats, stop)
+party += seats.filter(e => e.asset === 'prop.left').length
+stop += day.length
+for (const e of [...day, ...seats, ...fallen]) reserve(e.at, walkRadius(e.asset))
+plan.push(...seats, ...day)
+level.push(...fallen, ...night)
+```
+
+Supply the **day** seats to both calls. Append each set once. `walkRadius` already includes map enlargement. The first piece is 8 m in, then gaps repeat at 11, 14, 9, 8, 13, 10 and 16 m. A failed placement tries the other verge, then advances 3 m. The ten stops cycle through bed, flags, table, bin, kiosk, Pip, bed, table, flags and bin. That gives a kiosk about every 116 m without putting an identical pair opposite each other. Local +Z faces the paving. Keep the returned scale, orientation, height and keys. No new prices, admissions, lights, navigation or interaction.
+
+**Renderer.** Add `prop.flowerbed`, `prop.flags`, `prop.parasol`, `prop.bin`, `prop.ices`, `prop.sign.pip` and `prop.left` to `INSTANCED` in `src/game/render/instanced.ts`. Use the ordinary still stencil. In the live plan, pull out the `flutter` entries before still instancing, batch those separately under one key with `batchCopies`, and call `setPose('flutter', seconds + e.clipTime)` on each source before updating that batch. The cloth swings over two seconds. The poles carry a fixed six-triangle silhouette, so their pass can be built once. In `parkPicture.ts` freeze the builder at its initial flag phases. In `fpScreen.ts` use the breach set, all clips null. Do not animate the shutter or add a light. The bent parasol and the half-shut kiosk are built into the night stock.
+
+**Pens and destinations.** The plan's `penEntities` already supplies the floor and gate variants. Leave them and the gate opening unchanged. The floor uses the same number at night. Keep whole 8 m bays, +Z out, and the existing electric state. Wire has a deep teal rail and white posts, electric a gold rail and red caps, heavy a continuous cream wall. The low guest rail stays red. The broken bay still has a gap. Colour at the widest step comes from the viewing platform's red stripes, the feed deck's gold canvas, the station's turquoise roof, and runs of red awnings, teal parasols and gold flags. For `station.security` select **12** in builder, console and paper-map placements (including previews). Keep the current map scales and the night duty variants 0–11. The platforms need no new variants.
+### The island
+
+[Matched photographs](brochure/land/review.md) · [Changed frames](brochure/land/frames.md) · [Placement helpers](../../../src/assets/looks/brochure/land.ts) · [Plan example](../../../src/lookspage/land/placement.ts) · [Checks](../../../src/assets/looks/brochure/land.test.ts)
+
+**Builder, console and held picture.** Import `coastPiece`, `landForms`, `meadowPieces` and `lookStock` from the brochure index on the renderer side. These are stills in the existing world frame. Use the same results for both orientations of `parkPicture.ts`. Keep the current survey, picking, collisions and all cell rules. Keep the hedge, gravel, 22 m approach, loop and four runs of `ground.drive` from `wayIn.ts` exactly once.
+
+* Remove the big `surround` plane at −.3 in `topDownScene.ts`. It would cover the sea. Use `#139ec5` as the background in both renderers with the same colour-space handling as before. Stop submitting `surround:` trees in all three pictures. The coast already contains the woods. Keep generating the existing trees inside the park, including `meadowDressing`.
+* Append **one** `coastPiece(site.width, site.height, gate)` next to the `wayIn` result in both pictures, including the no-hall plan. Dimensions are cell counts. As for the hedge, `gate = hall ? Math.round(hall.at.x / 24) - 1 : -1`. Cache by dimensions and gate. Keep the returned key and full variant. This mesh has no shadow pass. Its base sits at [12 × width, −1, 12 × height] with scale 1, zero yaw and no length. The empty site omits the causeway. The helper packs width, height and gate + 1 into three six-bit fields. The 4096 m sheet covers both proof sites past the pan limits.
+* Pass the plan entities through `landForms(entities)` once when the layout changes, after removing any forest floor under a pen. It returns a new array. Keep `ground.park` at grade stretched as now, terrain at .01, pen at .02, road at .03 and walks at .04. Forest uses the four surviving floor neighbours. Keep the current floor keys and their `:tree:n` suffixes. The helper thins the outer 4–10 m on exposed sides, preserving the first stem on every cell, all interior trees, and trees on walks and in pens. Start each rebuild from the original seeded list so a newly sheltered edge fills back in. Water and ridge retain their four supplied joins. Water adds one of eight bank shapes in bits 4–6. Ridge adds 0, 16 or 32 for broad, saddle or fluted rock. Keep full variants when sharing templates. These tiles can stay in the current cloned layer. If instancing them, include the variant in the key that invalidates the batch. Two identical cell keys can need different shores after a rebuild.
+* Carry `park.mapSeed` and a dry unoccupied cell mask through to the renderer. Call `meadowPieces(site.width, site.height, park.mapSeed, clear)` on a layout change. `clear(i,j)` accepts zero-based column and row. Return true only for open meadow outside all footprints, including pens, stations, views, buildings, walks, tunnel entrances and service roads. Use the same mask in both halves. The helper keeps each turned clump inside one cell. Preserve the returned position, facing and key. Variant 0 is poppies, 1 daisies, 2 buttercups, 3 sand and stones. Use the still instancer keyed by asset and variant. The proof uses a dedicated day layer with `patchMetres: 100000` for four submissions total. There is no stencil or clip. Clear each occupied cell on construction and restore its original clump on removal. No purchase, collision, interaction or extra lamp.
+* In the plan's `frame`, immediately after advancing `time`, call `lookStock('builder').setLights({ time })` with continuous elapsed seconds on the existing visual clock. No tile updates or clip. Only the river, moat and sea use this clock on the ground. The held picture can freeze it at 1.14 s before the one draw. Restore the live clock at the next plan draw. Paddock ponds keep their painted edge.
+
+**Breach.** Keep the existing south verge and approach, forest litter, lights, print and fog. Omit the offshore mesh. Apply `landForms` to the `ground.water` sublist from `dressLevel` using the same world centres and joined mask, at Y 0 as today. Leave the other night variants alone. Reuse the same `meadowPieces` results in the breach scenery, in ordinary short culling patches. The flowers turn grey and bend at the eye. The water goes black and breaks lamp reflections. The existing `night.ts` lighting call supplies its time in seconds. The straight engineered lip of the containment moat stays aligned to its wall.
 
 ### What the day left behind
 
@@ -122,7 +169,7 @@ Import `vergeTiles` from `src/assets/looks/brochure/index.ts` on the renderer si
 
 [Photographs and review](brochure/arrival/review.md) · [Placement and walk](../../../src/assets/looks/brochure/arrival.ts) · [Camera and print](../../../src/lookspage/arrival/main.ts)
 
-**Builder and console.** In `topDownScene.ts`, inside `vergeOf`'s hall branch, keep the join above and append `out.push(...arrivalPieces(hall.at.x, D, 'builder'))` before caching the ring. Import from the brochure index on the renderer side. Reuse these still entities, ring and join in `parkPicture.ts` for the paper map. Skip the entire arrival set when the hall is absent. Keep the site, camera bounds, seeded woods and build tests as they are. The two columns already held clear by `surroundTrees` contain the whole turnaround. No extra land, paths, prices, picking or route nodes.
+**Builder and console.** In `topDownScene.ts`, inside `vergeOf`'s hall branch, keep the join above and append `out.push(...arrivalPieces(hall.at.x, D, 'builder'))` before caching the ring. Import from the brochure index on the renderer side. Reuse these still entities, ring and join in `parkPicture.ts` for the paper map. Skip the entire arrival set when the hall is absent. Keep the site, camera bounds and build tests as they are. The coastal woods leave the turnaround clear. No extra land, paths, prices, picking or route nodes.
 
 **Placement.** Let `g` be the hall's western column and `D = SITE.height * 24`. The origin is the intersection **(g + 1, SITE.height)** in cell units, on the survey line halfway across the opening. In metres this is `(hall.at.x, D)`. Add the table's X and Z to that point, or divide the offsets by 24 for cells. Y is absolute. Local +Z faces south, positive yaw turns towards +X, angles in radians. Use scale 1, no clip and no stretch. These are the placements returned by the helper, so add them only once.
 
@@ -171,7 +218,7 @@ Import `getAsset` and `assetLights` from `src/assets/registry.ts`. Import `lookS
 
 `lookStock(look)` returns one application-wide set of `maps`, opaque `stock`, optional `shadow`, texture `bytes` and lighting controls. Update it immediately before each camera render. Omitted fields retain their values. By default the ink shaders output display RGB directly. Use no tone mapping, extra colour conversion, Three fog or shadow maps for these materials.
 
-**Builder.** Use a 45° azimuth, 30° elevation orthographic camera, clips 1–720 m. The page shows widths 46, 103, 184 and 320 m, split width 38 m. Render to the canvas at display size with MSAA, stencil and pixel ratio capped at 1.5. Call `lookStock('builder').setLights({ sun: [-0.49, 0.55, 0.71] })`. Sun points towards the light. Tops keep full colour, sides use two values.
+**Builder.** Use a 45° azimuth, 30° elevation orthographic camera, clips 1–720 m. The page shows widths 46, 103, 184 and 320 m, split width 38 m. Render to the canvas at display size with MSAA, stencil and pixel ratio capped at 1.5. Call `lookStock('builder').setLights({ sun: [-0.49, 0.55, 0.71], time: seconds })`. Sun points towards the light. Tops keep full colour, sides use two values.
 
 Clear stencil to zero every frame. Add `shadowPass(stillRoots).mesh` once per static patch and keep a separate pass for moving roots. Call the moving pass's `update()` after posing and updating batches. Use world-space roots and add passes directly to the scene. The transparent material projects silhouettes onto Y 0.074, passes stencil equal to zero and increments on depth pass. Overlaps receive one 34% impression. Rebuild when membership changes.
 
@@ -248,7 +295,7 @@ const silhouettes = shadowPass([tiles.root, pack.root])
 silhouettes.update()
 ```
 
-Pass detached roots in world space, add the batch root once and keep the sources off scene. For guests use exactly `person.guest` across outfits. Otherwise each key must distinguish name, variant and visible topology, including the pose where it changes visibility. The example assumes all floors use mask 5. `batchPack` supplies a common key for a single species and geometry. It uses the same visible traversal as `batchCopies`, so paired limbs flatten correctly and hidden shells stay out. Guest torsos share per outfit and limbs by name. Call `update()` after posing sources, before the shadow update. Rebuild on membership or visibility changes. The old `compyPack` import remains an alias for the first-person reader. Dispose passes and batches, then source instances. Leave shared stock and maps alive.
+Pass detached roots in world space, add the batch root once and keep the sources off scene. For guests use exactly `person.guest` across outfits. Otherwise each key must distinguish name, variant and visible topology, including the pose where it changes visibility. The example assumes all floors use mask 5. `batchPack` supplies a common key for a single species and geometry. It uses the same visible traversal as `batchCopies`, so paired limbs flatten correctly and hidden shells stay out. Guest torsos share by hat shape and limbs by name. The per-instance colours carry shirt and skin respectively. Call `update()` after posing sources, before the shadow update. Rebuild on membership or visibility changes. The old `compyPack` import remains an alias for the first-person reader. Dispose passes and batches, then source instances. Leave shared stock and maps alive.
 
 ## Grid and placement
 
@@ -267,14 +314,14 @@ const mask = (north ? 1 : 0) | (east ? 2 : 0) | (south ? 4 : 0) | (west ? 8 : 0)
 const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (seed << 4), look)
 ```
 
-* Water and ridge use same-terrain neighbours. An omitted mask yields separate ponds or outcrops. For example, 10 runs east–west and 6 bends east–south. Higher bits vary foam or fractures while keeping borders fixed. Keep the full variant in batch keys. Put both at Y 0 and lift anything on the bluff by 6 m.
+* Water and ridge use same-terrain neighbours. An omitted mask yields separate ponds or outcrops. For example, 10 runs east–west and 6 bends east–south. Higher bits vary the banks or fractures while keeping borders fixed. Keep the full variant in batch keys. Use the [island placement heights](#the-island) and lift anything on the bluff by 6 m.
 * A nonzero walk mask opens 8 m branches. Add 16 for six dropped night maps. The pavers use world XZ and repeat every 6 m. The proofs lift paths to 0.021 m and pen floors to 0.017 m. The meadow depth bias also supports game walks at grade. For a full tile use scale [width/24, 1, run/24] and yaw π/2 to run east. `ground.service-road` uses a square apron or the same local Z stretch, normally 6 m across. It has its own painted shoulders.
-* `ground.forest` is the floor beneath trees. Supply a stable cell seed for leaf scatter. `plant.areca`, `plant.sea-almond` and `plant.heliconia` cycle through three variants. `plant.rosette` has four. Rotate and space them independently.
+* `ground.forest` is the floor beneath trees. Use the surviving neighbour mask by day and the existing leaf scatter at night. `plant.areca`, `plant.sea-almond` and `plant.heliconia` cycle through three variants. `plant.rosette` has four. Rotate and space them independently.
 
 ### Pens and passages
 
 * Scale `ground.pen` by [width/40, 1, depth/32]. On the plan give it and `gate.pen` the same positive variant from 1–99. On foot add 100 to the gate variant only. Zero defaults to 07. The floor and both faces of each post keep the number when the gate opens. The queue parasols, pennants and dropped maps remain part of their parent assets.
-* Three 8 m bays fill one cell edge. Point +Z out. Replace one with an 8.12 m gate, overlapping each neighbour by 6 cm. Set the gate open or closed and electric wire on or dead. Use `fence.wire` for the thin survey line and `fence.broken` for a failed bay. `ground.moat` shares the heavy wall's pivot and occupies local Z −3.84 to −0.84 on the pen side. The opaque meadow covers a true excavation, so narrowing courses suggest the 2.5 m drop.
+* Three 8 m bays fill one cell edge. Point +Z out. Replace one with an 8.12 m gate, overlapping each neighbour by 6 cm. Set the gate open or closed and electric wire on or dead. Use `fence.wire` for the teal survey line and `fence.broken` for a failed bay. `ground.moat` shares the heavy wall's pivot and occupies local Z −3.84 to −0.84 on the pen side. The opaque meadow covers a true excavation, so narrowing courses suggest the 2.5 m drop.
 * Variant 1 leaves `fence.heavy` unscored and `tunnel.glass` intact. Use it on just one `fence.light` to show a lost scarf. The ordinary rail buckles at night. Variant 2 breaks through it. Repeat glass and keeper spans along X, three per cell. The keeper variant changes dust. Bury its first metre on the plan. Place `tunnel.keeper.hatch` on dry ground and drive open/closed independently.
 * Put `prop.sign.regulation` and `prop.sign.exhibit` clear of moving guests. The regulation comes from game data. The two-faced exhibit takes the one-based index in `SPECIES_IDS`, with zero for Tyrannosaurus. The type is sized to read on foot.
 
@@ -284,7 +331,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 * Keep the separate `station.ammo` cabinet beside a staffed station, clear of the doorway. The staffed room includes the rifle rack and radio desk. The empty room includes a bench. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together. The dead mast shows two red bands. The box stays dark until thrown.
 * At night put the helicopter's skids and the eye's floor on the strongpoint pad at Y 8.01. Drive the vault closed/open separately from aircraft idle/takeoff. At takeoff, the child named `tail light` and its spill move together. Scale the eye height only by moving the floor beneath it.
 * Benches, crates, debris, radio, carcass and road flare use ordinary base placement. Leave room for the tray at the feeding site. Mount the radio beside the ruined door. The ground flare uses burn. Pose each `prop.lamp` on/dead. Place posts 1.4 m beyond the walk if using the game spacing.
-* `person.guest` uses outfit modulo four. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death and the breach diplodocus stamp use elapsed time.
+* `person.guest` uses outfit modulo twelve. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death and the breach diplodocus stamp use elapsed time.
 
 ### Opening, hands and effects
 
@@ -370,13 +417,13 @@ flat(m, sea, 0, 0, 0, 24, 24)
 contour(m, variant & 15, section => fill(m, section(0.2, 0.03), gold))
 
 m.surface = tile.water
-contour(m, variant & 15, section => fill(m, section(0.6, 0), blue))
+contour(m, variant & 15, section => fill(m, section(4.6, 0), '#ff0000'))
 
 const shell = (open: boolean) => drawDoors(press, open)
 return switchPose('closed', 'open', shell, { root: chassis, seconds: 2 })
 ```
 
-`contour` rotates a quadrant into each corner. Sample its section at successive insets and heights for shoulders, using `tile.bank` at a river edge. `fill` closes a section to the centre including its run to the cell boundary. The shared shader includes the river from the first draw. It offsets depth and skips vertex snap at grazing angles. A ripple distorts reflections of actual lamps out to 32 m. This removes the old load-order dependency. `switchPose` bakes two cuts, optionally on one chassis, and switches visibility reversibly. Rebuild batches when the visible set changes.
+`contour` rotates a quadrant into each corner. Sample its section at successive insets and heights for shoulders, using `tile.bank` at a river edge. `fill` closes a section to the centre including its run to the cell boundary. On river cuts the red channel stores depth from 0 at the sand to 1 at 4.6 m inset. Use `Cut.wash` to interpolate across the shelf. Bends sweep a complete arc around one corner. The shared shader includes the river from the first draw. It offsets depth and skips vertex snap at grazing angles. A ripple distorts reflections of actual lamps out to 32 m. This removes the old load-order dependency. `switchPose` bakes two cuts, optionally on one chassis, and switches visibility reversibly. Rebuild batches when the visible set changes.
 
 ### Motion and tools
 
@@ -433,7 +480,7 @@ atDraw(ray, tracerDraw())
 
 ## Measured limits
 
-Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks, all outfits and representative scatter seeds. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets.
+Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks and representative scatter seeds. The first seven guest indices cover the four cuts. The crowd tests check all twelve outfits. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets.
 
 | Asset | Builder triangles | Breach triangles | Draws day/night | Extra day stencil |
 |---|---:|---:|---:|---:|
@@ -453,7 +500,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fence.electric` | 261 | 261 | 2/2 | 14 |
 | `fence.heavy` | 222 | 231 | 1/1 | 12 |
 | `fence.light` | 180 | 198 | 1/1 | 8 |
-| `fence.wire` | 188 | 152 | 1/1 | 6 |
+| `fence.wire` | 186 | 152 | 1/1 | 6 |
 | `fp.flare` | 317 | 317 | 2/2 | 0 |
 | `fp.hands` | 1618 | 1618 | 4/4 | 0 |
 | `fp.map` | 622 | 622 | 2/2 | 0 |
@@ -467,17 +514,18 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
 | `gate.pen` | 576 | 576 | 3/3 | 576 |
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
+| `ground.coast` | 61,619 | 61,619 | 1/1 | 0 |
 | `ground.drive` | 450 | 454 | 1/1 | 0 |
 | `ground.forecourt` | 520 | 635 | 1/1 | 0 |
-| `ground.forest` | 245 | 279 | 1/1 | 0 |
+| `ground.forest` | 234 | 279 | 1/1 | 0 |
 | `ground.moat` | 198 | 222 | 1/1 | 0 |
 | `ground.park` | 2 | 2 | 1/1 | 0 |
 | `ground.path` | 162 | 270 | 1/1 | 0 |
 | `ground.pen` | 2 | 2 | 1/1 | 0 |
 | `ground.ridge` | 216 | 164 | 1/1 | 20 |
 | `ground.service-road` | 62 | 68 | 1/1 | 0 |
-| `ground.verge` | 82 | 82 | 1/1 | 0 |
-| `ground.water` | 278 | 190 | 1/1 | 0 |
+| `ground.verge` | 80 | 82 | 1/1 | 0 |
+| `ground.water` | 156 | 156 | 1/1 | 0 |
 | `marker.incident` | 336 | 342 | 1/1 | 0 |
 | `marker.relay` | 702 | 590 | 2/2 | 18 |
 | `marker.team` | 112 | 115 | 1/1 | 0 |
@@ -491,21 +539,28 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `person.keeper` | 1178 | 1180 | 7/7 | 64 |
 | `plant.areca` | 426 | 426 | 1/1 | 426 |
 | `plant.heliconia` | 466 | 466 | 1/1 | 466 |
+| `plant.meadow` | 224 | 224 | 1/1 | 0 |
 | `plant.rosette` | 80 | 80 | 1/1 | 8 |
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
-| `platform.deck` | 2448 | 2008 | 1/1 | 144 |
+| `platform.deck` | 2444 | 2008 | 1/1 | 144 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
 | `prop.balloons` | 224 | 127 | 1/1 | 8 |
 | `prop.bench` | 210 | 284 | 1/1 | 14 |
+| `prop.bin` | 208 | 210 | 1/1 | 12 |
 | `prop.carcass` | 532 | 555 | 1/1 | 12 |
 | `prop.crate` | 190 | 202 | 1/1 | 12 |
 | `prop.debris` | 434 | 443 | 1/1 | 24 |
 | `prop.flare` | 192 | 192 | 2/2 | 0 |
+| `prop.flags` | 248 | 248 | 2/2 | 6 |
+| `prop.flowerbed` | 434 | 434 | 1/1 | 12 |
+| `prop.ices` | 440 | 358 | 1/1 | 12 |
 | `prop.jeep` | 1870 | 1870 | 1/1 | 24 |
 | `prop.lamp` | 338 | 338 | 2/2 | 22 |
 | `prop.left` | 410 | 420 | 1/1 | 12 |
+| `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
 | `prop.sign.exhibit` | 218 | 228 | 1/1 | 6 |
+| `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `relay.box` | 336 | 280 | 2/2 | 14 |
@@ -520,9 +575,12 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 
 The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,500 triangles. The [door comparison](brochure/doors/frames.md) lists the new variants.
 
-The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws.
+The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 38,648 triangles. Only the plan needs the coast.
 
 ## Photographs
+
+[The ice cream walk](brochure/crowd/review.md) uses `look-crowd.html`. Left and right change view, B recalls the 1.14 s control or toggles day and night in the customer studies. Up and down step the live photograph by a quarter second. Run `node src/lookspage/crowd/shots.ts --publish` to replace the new photographs.
+[The island](brochure/land/review.md) uses `look-land.html`. Drag the divider to compare the matched photographs, use B to flip the print and left or right to step. Run `node src/lookspage/land/shots.ts --publish` for the revised exposures.
 
 [What the day left behind](brochure/left/review.md) uses `look-left.html`. Left and right change sheets, up and down inspect individual photographs. Run `node src/lookspage/left/shots.ts --publish` to replace the sheets.
 
@@ -538,11 +596,11 @@ The overview uses a two-cell-square hall and a 48 m pen. The 12 × 8 park shows 
 
 | View | Triangles | Calls |
 |---|---:|---:|
-| builder | 89,335 | 42 |
-| builder-near | 86,579 | 32 |
-| builder-far | 89,429 | 43 |
-| builder-park | 92,423 | 65 |
+| builder | 89,283 | 42 |
+| builder-near | 86,527 | 32 |
+| builder-far | 89,377 | 43 |
+| builder-park | 92,383 | 65 |
 | breach-gate | 17,793 | 25 |
 | breach-center | 22,425 | 19 |
-| breach-path | 21,131 | 32 |
-| pair | 108,122 | 48 |
+| breach-path | 21,113 | 32 |
+| pair | 108,070 | 48 |
