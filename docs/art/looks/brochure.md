@@ -17,6 +17,56 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### The daytime siren
+
+[Review and pairs](brochure/day-loose/review.md) · [Plan caller](../../../src/lookspage/day-loose/photo.ts) · [Dispatch](../../../src/assets/looks/brochure/day-loose.ts) · [Walkers](../../../src/assets/looks/brochure/scatter.ts) · [Checks](../../../src/assets/looks/brochure/day-loose.test.ts)
+
+Use the brochure index on the **live day console only**. The proof stages the change on the real plan. The following connections still belong to the game.
+
+**Current drawing at 923827a.** [consoleView](../../../src/core/view/consoleView.ts) already finds an open cell beside this particular pen with `outside`. The older shared spot in [the player's frame](../../play/fourth-half/18-siren.jpg) predates that change. Renaming `pen:${id}:animal` to `pen:${id}:animal:loose` bypasses `topDownScene.amble` and its zoom scaling. The loose animal inherits `idle` at scale 1. `alarm:${alarm}` and `team:${alarm}` float at Y 8. [consoleScreen](../../../src/game/console/consoleScreen.ts) adds `marksOf` (70% red across 90% of the cell) and a red `${name} loose` label at `looseHeight` plus 30 px. The plate, type and guests compete for the same tiny silhouette.
+
+**Operations and view data.** Key by day and alarm id. At the first unresolved view save the species, pen and `at = { x: a.x * 24, z: a.y * 24 }`. These cell coordinates already include the half cell. Resolution changes them to the pen centre. On accepted dispatch supply the following data through the view, including trips that finish before the next draw. Current `ConsoleView.teams` only carries key, position and rounds.
+
+* In [teamRoute](../../../src/core/ops/response.ts) retain the full ordered route **before** the R39 slice, including the sending station and the gate. Use the same network or dry-ground fallback as the rule. Pass its nonempty array of `cellCentreWorld(cell, 24)` points in `order.route`. Keep the original trimmed route for the simulation. Send `station` separately for the parked jeep key.
+* Use `order.progress = team.progressCells` on that trimmed route. It runs at one cell per operations second. At resolution clamp to the final **trimmed** edge count. Snapshot the occupied `center` at dispatch. For a pen watched by that seat pass `early: { center, cells: SEAT.soonerCells }` (3), otherwise omit `early`. The kit applies the skip once and caps it at the gate. The final approach stops short of the saved outside point to leave the animal in view. It never changes travel time or costs.
+* Use the accepted `team.rounds` and `member = team.member === null ? null : Number(team.member)`. Keep the actual member from `stunMember` even when the station's usual face is unavailable. On [resolve](../../../src/core/acts/operations.ts) carry the alarm id, rounds and `injured !== null` from that incident. Retain the dispatch data through resolution, including when the trip took zero steps. The only orders on the card are **Stun** and **Lethal**. An injury takes a member off duty. Guest injuries stay in the figures.
+
+**Console and plan.** Keep the card, prices, risk, day report and existing one-second glide to step 4 or closer. Remove only the alarm marks and loose labels above. Filter both animal keys for this pen, both old marker keys for this alarm and, from dispatch, `jeep:${station}`. Keep all `PenPlan` records, numbered gates, exhibits, approaches and walk dressing. On each change of layout or active alarms run `escapeBay` on the filtered plan before still batching, feeding each returned `pieces` list to the next cut. It opens the numbered gate if adjacent or replaces the nearest complete 8 m bay with `fence.broken`. Keep each `exit` with the alarm. Preserve its outward +Z and all returned keys. Cache the cuts, never the live poses.
+
+```ts
+// Once per plan, with actors in a dedicated Group in the plan scene
+const responses = createEntityLayer(actors, {
+  packs: { 'animal.gallimimus': batchPack, 'animal.compy': batchPack },
+})
+const walks = escapeWalks(meadow.walks) // rebuild on walk edits
+
+// One alarm. For several, concatenate the pieces and sync once.
+const { pieces: plan, exit } = escapeBay(filtered, pen, at)
+const h = halfHeight(pointer.view().step)
+const shot = loosePieces({ key, species, exit, at, halfHeight: h, seconds, order })
+responses.sync(shot.pieces)
+const jeep = shot.pieces.find(e => e.asset === 'prop.jeep')?.at
+const people = scatterGuests(guests, walks, at, seconds, jeep)
+guestCrowd.draw(people, time, guestScale(h))
+```
+
+* Use a stable unique `key`. Count `seconds` from the alarm on the screen animation clock, even while the siren waits for a choice. Omit `order` until dispatch. Count `order.seconds` from dispatch and `order.result.seconds` from resolution on the same clock. Keep all three advancing during the **2.4 s** ending. At `shot.done` release the cut and local overrides, restore the parked jeep if free, and show the game's stunned occupant or empty pen until replacement. Delay `glideBack` until the last visible ending finishes. Never hold the simulation for the picture. Drop stale shots on screen exit or a new day.
+* Draw `plan` through the usual scenery and `shot.pieces` through `responses` with the supplied scales, variants, clips and clip times. Include null-clip markers in this moving group. Still clones lose the face-to-camera callbacks. Leave the two deforming hunters unbatched. Build `shadowPass([actors])` after sync, rebuild when keys, assets or variants change, otherwise `update()` after posing. Dispose the old pass and layer on shutdown.
+* In [crowd.ts](../../../src/game/builder/crowd.ts) let `Walker` extend `SirenGuest` and let `outfit` accept that type. Apply the helper just before `guestCrowd.draw` so `PlanFrame.guests` can stay unchanged. Evaluate `drawPeople` even when `flagsChanged` is true. Keep the crowd order and phases. Use original walkers each sample, never last frame's scattered output. For simultaneous alarms take each guest's result from the nearest active escape. Keep the separate arrivals and keepers as they are.
+* The flight front travels 47 m/s to 55 m. Walkers run at 16 m/s along the paving, leave space for the jeep and stop clear. Supply the saved meeting point so people keep running in the same direction as the animals turn. `meadow.walks` works on ordinary stretches. For paths split by service crossings give `escapeWalks` the complete ordered walk used by `walkers`, including the crossing cells and the repeated first point of a closed loop. People more than 6 m off supplied runs are left alone.
+
+**Reach and outcomes.** Keep [the existing occupied centre and reach](#inside-the-fence), including `building.bunker` 1 and the single `commandGlow()`. While the alarm is up also show `commandReach(c, clear, pens.filter(p => p.watched))` for the occupied seat. The four-cell rule tests the pen. Use its result even if the animal's display cell falls across the boundary. A watched dispatch sends purple and gold chevrons from the light through the station along the saved route while the jeep starts ahead. An unwatched jeep leaves the apron normally. Remove the temporary reach with the last ending.
+
+| Existing asset | Day additions and use |
+|---|---|
+| `animal.apex` | `stunned` 2.4 s and a leaning day `run`. All eight dash, pause in `warn` and turn. Triceratops uses `charge`. Compys run in fives. Velociraptor, Dilophosaurus and Gallimimus each run in threes. The other four travel alone. Pack copies are decorative. |
+| `person.guest` | `flee` .48 s, one hand on the hat. The same crowd batch carries all twelve outfits. |
+| `person.detail` | 6–11 repeat the roster empty-handed. `run` at the jeep, `wave` on capture or seated `wait` on the cot. |
+| `marker.incident` | 1 alarm ring, 2 safe ring, 3 prints and fallen sign, 4 return trolley, 5 medical cot. The original 0 marks the opening. |
+| `marker.team` | 1 caught, 2 first aid, 3 loss, 4 dispatch chevrons, 6–11 roster portraits, 12–17 corresponding medical portraits. The unaccompanied jeep keeps shield 0. |
+
+Stun gives a brief star, green check and wheeled return through the opening. A hurt guard has a medical portrait and sits on the cot. Lethal gives a dark X, fall and settling dust, leaving the pen vacant. No new asset names, tile ids or textures. Keep the existing day-only lawn depth in `press.ts` for the river. The [widest test](../../../src/lookspage/day-loose/shots.ts) checks 351 channel samples.
+
 ### Night light R102
 
 [Matched prints, costs and second pass](brochure/night-light/review.md) · [Still camera](../../../src/lookspage/night-light/photo.ts) · [Pool sizes](../../../src/assets/looks/brochure/lights.ts)
@@ -719,6 +769,8 @@ The strongpoint row includes the six-lamp maximum measured separately with varia
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 26,390 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the illustrated trees (70 triangles and 26 projected).
 
 ## Photographs
+
+[The daytime siren](brochure/day-loose/review.md) uses `look-day-loose.html`. Step with the arrows, flip with B or compare side by side. The two quarter-size sheets show the first and second pass.
 
 [Night light](brochure/night-light/review.md) uses `look-night-light.html`. Step with left and right. D, B and A expand the day, control and revised photograph. Space restores the row. Run `node src/lookspage/night-light/shots.ts --publish` for the 320 × 180 plates.
 [Night life](brochure/night-life/review.md) uses `look-night-life.html`. Left and right step photographs, up and down change the study and B recalls the control. The two columns pair the warning and strike.
