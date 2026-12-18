@@ -25,7 +25,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { brokenWash, buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -144,6 +144,7 @@ const CSS = `
 .fb-letter .seal svg{width:100%;height:100%;display:block}
 .fb-letter strong{left:82px;top:22px;font:700 21px Georgia,serif}
 .fb-letter .says{left:27px;top:75px;font-size:18px}
+.fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
 .fb-letter .guests em{font:600 15px Arial,sans-serif;color:#45616a;font-style:normal}
 .fb-letter .guests span{font-size:60%;color:#45616a;font-weight:600}
@@ -482,7 +483,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note">${esc(LETTER_NOTE[party]!)}</div>` : ''}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))

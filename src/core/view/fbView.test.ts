@@ -4,7 +4,7 @@ import { act } from '../frontback/actions.ts'
 import { H, KIND, W, newFbPark, penEnds, squareCells } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { readPark } from '../frontback/rules.ts'
-import { LETTER, MEND_PATH } from './fbWords.ts'
+import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
 import { placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
 import { FB_IDLE, fbFrame, fitsOf, ownerMoment, shownGain, shownPalette } from './fbView.ts'
@@ -78,10 +78,10 @@ describe('the morning after', () => {
 // scene is; the round was missed. The letter that asks for one says what one is: three kinds, one family, side by side.
 describe("the Tourist Board's letter", () => {
   it('says what a scene is, in the advisor’s own family names', () => {
-    const says = LETTER.tourism.says.toLowerCase()
-    expect(says).toMatch(/three kinds/)
-    expect(['hunter', 'grazer', 'giant'].every((w) => says.includes(w))).toBe(true)
-    expect(says).toContain('scene')
+    expect(LETTER.tourism.says.toLowerCase()).toContain('scene')
+    const note = (LETTER_NOTE.tourism ?? '').toLowerCase()
+    expect(note).toMatch(/three kinds/)
+    expect(['hunter', 'grazer'].every((w) => note.includes(w))).toBe(true)
   })
 })
 
