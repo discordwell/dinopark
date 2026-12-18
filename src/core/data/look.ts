@@ -838,6 +838,34 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
 export const BODY_ROOM = { marginMetres: 0.45 } as const
 
 /**
+ * Lane/actors round five, step 2 (src/game/fp/actors.ts `fallen`; docs/art/looks/brochure.md "The morning after"): a
+ * member dead for you is the prone release cut, person.detail variant `releaseVariant` + his roster index, and his
+ * fall has settled `settleSeconds` into his death clip (the kit's person.detail death length; a test holds them equal).
+ */
+export const FALLEN = { releaseVariant: 12, settleSeconds: 1.14 } as const
+
+/**
+ * Lane/actors round five, step 4 (stranger H: "the same trio of raptors standing in a row under the waypoint ... the
+ * same in both parks"): at night a raptor or dilophosaur standing or warning holds one of `kinds` stances of its own,
+ * chosen where it is first drawn (its place and its id, so a pack's members differ and the same pack differs by park
+ * and place): as the kit draws it; `low`, hunched forward over its feet by that many radians with its head kept level
+ * on you; or `tall`, reared back by that many radians, head level. The lit eyes stay where the head is.
+ */
+export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as const
+
+/**
+ * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next
+ * frame"; "I could not tell what the rifle was for"): a round that lands is seen to land. The animal the shot's
+ * blood is within `matchMetres` of flashes flat `colour` until `flashSeconds` after the rifle's fire pose (AMMO.fireSeconds,
+ * which stands over the line of the shot) and on at least the first frame drawn once that pose is over, at any frame
+ * rate; it staggers in the kit's own stunned clip for `flinchShare` of it, rocked back along
+ * the shot by up to `knockMetres`. The rules lay a killed one down at once; drawn, it falls over `fallSeconds`
+ * from the frame it was last seen standing (if that was within `aliveWithinSeconds`) and comes to rest `throwMetres`
+ * further along the shot, so it goes down where the shot sends it rather than vanishing under the hands.
+ */
+export const HIT_READ = { matchMetres: 1.5, colour: 0xe0242c, flashSeconds: 0.16, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
+
+/**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */

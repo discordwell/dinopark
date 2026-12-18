@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { LEAP_READ, LIFE, MANTLE } from '../../../core/data/look.ts'
+import { LEAP_READ, LIFE, MANTLE, STANCE } from '../../../core/data/look.ts'
 import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
@@ -583,6 +583,15 @@ export function runner(press: Press, d: Runner) {
       trunk.rotation.z += (feed ? 0.4 : 1) * LIFE.shift * alive.shift
       trunk.rotation.y += 0.5 * LIFE.shift * alive.shift
       tail.rotation.y += LIFE.flick * alive.flick
+    }
+    // Round five, step 4 (STANCE): a pack standing or warning does not stand as one; src/game/fp/actors.ts sets
+    // `stance` on each one's root: 1 hunched low over its feet, 2 reared tall, the head kept level on you either way.
+    const stance = press.night && !d.tiny && (warn || clip === 'idle') ? (root.userData.stance as number | undefined) : undefined
+    if (stance === 1 || stance === 2) {
+      const lean = stance === 1 ? STANCE.low : -STANCE.tall
+      trunk.rotation.x += lean
+      head.rotation.x -= lean
+      tail.rotation.x -= 0.5 * lean
     }
     if (mantle) tail.rotation.x += MANTLE.tail
     const spread = mantle

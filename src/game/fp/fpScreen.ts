@@ -25,8 +25,8 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, spoorStills } from './actors.ts'
-import { witnessed } from './witness.ts'
+import { createActors, fallen, spoorStills } from './actors.ts'
+import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -187,6 +187,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
+  const witness = createWitness((yawDelta, pitchDelta) => host.hold({ yawDelta, pitchDelta }))
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
@@ -195,8 +196,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      // A member falling for you is turned to for the moment he falls (witness.ts).
-      const view = witnessed(dying.view)
+      // A member falling for you is turned to for the moment he falls, and your aim with the eye (witness.ts).
+      const view = witness(dying.view)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
@@ -224,7 +225,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const entities = heldRelays(view.entities, view.holds)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view, time)
-      moving.sync(inWorld, frameSeconds)
+      // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
+      moving.sync(breach ? fallen(inWorld, view.intercept) : inWorld, frameSeconds)
       held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
