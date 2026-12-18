@@ -254,7 +254,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view), hud: hud.corner(), jobLamps: view.jobLamps ?? [], racks: (view.racks ?? []).map((r) => ({ ...r.at, rounds: r.rounds })) })
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view), hud: hud.corner() })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }

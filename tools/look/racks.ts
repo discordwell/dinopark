@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
-import { RACK_MARKS } from '../../src/core/data/look.ts'
+import { STATION_ROOM } from '../../src/core/data/look.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { rackAt } from '../../src/core/breach/power.ts'
 
@@ -18,8 +18,8 @@ for (const st of act.level.stations) {
   const rounds = rackAt(act.level, act.breach, st.cell)
   if (rounds <= 0) continue
   for (const metres of (ms.length ? ms : ['8', '15', '25']).map(Number)) {
-    const x = (cellX(st.cell) + 0.5) * m + RACK_MARKS.at.x
-    const z = (cellY(st.cell) + 0.5) * m + RACK_MARKS.at.z + metres
+    const x = (cellX(st.cell) + 0.5) * m + STATION_ROOM.rack.x
+    const z = (cellY(st.cell) + 0.5) * m + STATION_ROOM.rack.z + metres
     const state = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x, z }, yaw: 0, pitch: 0 } } }
     const file = join(out, `${basename(from, '.json')}-st${st.cell}-${metres}m.json`)
     writeFileSync(file, JSON.stringify(state))

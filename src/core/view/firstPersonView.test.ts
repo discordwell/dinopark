@@ -342,10 +342,10 @@ describe('the breach world', () => {
   })
 
   // R108, R116: nobody of the detail is drawn waiting at a station, lit or dark.
-  test('R116: no member stands at or in a station; a lit one shows its rifle on the rack and nobody on watch', () => {
+  test('R116: no member stands at or in a station; a lit one shows its rack and nobody on watch', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
     const lit = breachView(act, [])
-    expect(keyed(lit, `station:${st}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
+    expect(keyed(lit, `station:${st}`)?.clip).toBe('staffed')
     const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
   })
@@ -374,17 +374,19 @@ describe('the breach world', () => {
   })
 
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
-  // every lit station stocked whatever was left in its rack.
-  test('R121: a lit station whose rack is drawn to nothing shows its hook empty, one with rounds left its rifle', () => {
+  // every lit station stocked whatever was left in its rack. Round sixteen (the kit's night core): the rack's rounds are
+  // brass on it through the window, one for each round up to the kit's sixteen, none once taken.
+  test('R121: a lit station shows its rack\'s rounds as brass through its window, none once the rack is drawn to nothing', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
     const rounds = level.stations.find((s) => s.cell === st)!.rounds
     const variant = (patch: Partial<BreachAct['breach']>) => keyed(breachView(withBreach(patch), []), `station:${st}`)?.variant
     expect(rounds).toBeGreaterThan(0)
-    expect(variant({})).toBe(STATION_ROOM.stocked)
-    expect(variant({ racksLeft: [{ station: st, rounds: 3 }] })).toBe(STATION_ROOM.stocked)
-    expect(variant({ racksTaken: [st] })).toBe(STATION_ROOM.taken)
+    expect(variant({})).toBe(STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, rounds))
+    expect(variant({ racksLeft: [{ station: st, rounds: 3 }] })).toBe(STATION_ROOM.brass + 3)
+    expect(variant({ racksLeft: [{ station: st, rounds: 40 }] })).toBe(STATION_ROOM.brass + STATION_ROOM.brassMost)
+    expect(variant({ racksTaken: [st] })).toBe(STATION_ROOM.brass)
     const none = { ...level, stations: level.stations.map((s) => (s.cell === st ? { ...s, rounds: 0 } : s)) }
-    expect(keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant).toBe(STATION_ROOM.taken)
+    expect(keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant).toBe(STATION_ROOM.brass)
   })
 
   // Round eleven (R121, R122): three strangers did not notice they were armed; the rounds from a rack are heard going into the rifle.
@@ -792,7 +794,7 @@ describe('dark stations', () => {
     // R116: nobody waits in it, so before its power it is shut and dark with no hand-lamp; lit, stocked, once the relay is on.
     expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
     expect(view(false).lamps.some((l) => l.key.startsWith('handlamp:'))).toBe(false)
-    expect(keyed(view(true), `station:${st.cell}`)).toMatchObject({ clip: 'staffed', variant: STATION_ROOM.stocked })
+    expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
     // art/doors: its feed runs on the ground from its slab to that relay.
     const cables = (lvl: typeof level) => breachScenery(lvl, act.park).cables ?? []
     expect(cables(powered).length).toBe(cables({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).length + 1)

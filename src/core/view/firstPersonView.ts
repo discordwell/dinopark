@@ -15,12 +15,12 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { calledRefugeOf, jobLampsOf, jobShapeOf, jobsOf, racksOf } from './jobs.ts'
+import { calledRefugeOf, jobShapeOf, jobsOf, packsInEarshot } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
@@ -1219,14 +1219,14 @@ export function strongpointDoor(on: readonly boolean[]): number {
 }
 
 /**
- * R79, art/left: how a station's shell reads. Lit: its room with the rifle on the rack and no one on
- * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting), or, once its rack is
- * drawn to nothing, the rack's hook empty (STATION_ROOM.taken; R121, round eleven: "a rack once taken is
- * empty for the rest of the night and looks it", from the door). Otherwise shut and dark (round fourteen: no lamp,
- * its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
+ * R79, art/left: how a station's shell reads. Lit: its room, no one on watch (R108, R116: nobody of the detail is drawn
+ * waiting), and (round sixteen, the kit's night core, "Window") its rack's rounds as brass inside the window,
+ * `STATION_ROOM.brass` + n for n up to `STATION_ROOM.brassMost`, the lower eight first; a rack drawn to nothing shows
+ * none (R121: "a rack once taken is empty for the rest of the night and looks it"). Otherwise shut and dark (round
+ * fourteen: no lamp, its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
  */
-function stationLook(lit: boolean, empty: boolean, atDoor: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
+function stationLook(lit: boolean, rounds: number, atDoor: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
@@ -1300,13 +1300,18 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
 
   const rigs = relayRigs(level, park)
+  const errands = doorRelaysOf(level)
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
     const at = on(r.box)
     const facing = rigs[i]?.facing ?? 0
     // R114: the beacon carries the relay's board number as its variant (0: the lead, on no board).
     const variant = boardNumberOf(level, r.id) ?? 0
-    entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing }))
+    // Round sixteen (the kit's night core, docs/art/looks/brochure.md "Lever"): the box is the lever, its red lenses lit
+    // from the left one for each pack in a job's earshot (packsInEarshot), the horn's call read before you pull; the
+    // lead and every pulled lever show none.
+    const packs = lit || !errands.includes(r.id) ? 0 : Math.min(LEVER.lenses, packsInEarshot(b, r.box))
+    entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
@@ -1412,7 +1417,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
     const door = { x: c.x - w / 4, z: c.z + l / 2 }
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0, atDoor)))
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
     entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
@@ -1423,8 +1428,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
-  // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs; the silent lead is none of them.
-  const errands = doorRelaysOf(level)
+  // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   // R80: the animal whose hit killed you, by the key it is drawn under.
   const fatal = happened.findLast((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
   const killedBy = fatal?.kind === 'hit' ? (fatal.by === 'headline' ? 'headline' : `actor:${fatal.by}`) : undefined
@@ -1468,10 +1472,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
-    // Round fifteen (05): red lamps over a job for the packs in its earshot; a lit station's rack through its glass.
-    jobLamps: jobLampsOf(act),
     keycaps: keycapsOf(act),
-    racks: racksOf(act),
     ...(killedBy === undefined ? {} : { killedBy }),
     ...(intercept === null ? {} : { intercept }),
     ...refusedOf(act, happened),

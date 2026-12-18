@@ -6,8 +6,8 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
-import { calledRefugeOf, jobLampsOf, jobsOf, packsInEarshot, racksOf } from './jobs.ts'
-import { JOB_LAMPS } from '../data/look.ts'
+import { calledRefugeOf, jobsOf, packsInEarshot } from './jobs.ts'
+import { JOB_LAMPS, LEVER } from '../data/look.ts'
 import { cellX, cellY } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 
@@ -45,8 +45,8 @@ describe('the jobs the shelter door counts', () => {
   }
 })
 
-// Round fifteen (05 sections 3 and 7.6): a job's box shows a red lamp a pack in earshot; a station's rack shows its rounds.
-describe('red lamps on a job and a rack through the glass', () => {
+// Round fifteen (05 sections 3 and 7.6): a job shows the packs in its earshot; round sixteen, on the kit's lever.
+describe('the packs in a job\'s earshot', () => {
   const act = atTheDoor(cutAt(buildReferencePark('compact')).act)
   it('counts each pack with a living animal within earshot once, and none dead or far', () => {
     const job = act.level.relays.find((r) => r.id === doorRelaysOf(act.level)[0])!
@@ -54,17 +54,18 @@ describe('red lamps on a job and a rack through the glass', () => {
     expect(packsInEarshot(act.breach, job.box)).toBe(new Set(near.map((a) => a.pack)).size)
     const dead = { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }
     expect(packsInEarshot(dead, job.box)).toBe(0)
-    const lamps = jobLampsOf(act)
-    const total = doorRelaysOf(act.level).reduce((n, id) => n + packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box), 0)
-    expect(lamps).toHaveLength(total)
-    // A column, never two at one height over one box (a red pair reads as eyes).
-    const keys = lamps.map((l) => `${l.x},${l.z},${l.y}`)
-    expect(new Set(keys).size).toBe(keys.length)
   })
-  it('a lit station with rounds on its rack shows them; a rack taken shows none', () => {
-    for (const r of racksOf(act)) expect(r.rounds).toBeGreaterThan(0)
-    const taken = { ...act, breach: { ...act.breach, racksTaken: act.level.stations.map((s) => s.cell) } }
-    expect(racksOf(taken)).toEqual([])
+  // Round sixteen (the kit's night core, "Lever"): the box is the lever, its lenses the packs the horn would call.
+  it('each job\'s lever lights a lens for each pack in its earshot until it is pulled; the lead lights none', () => {
+    const view = breachView(act, [])
+    for (const [i, r] of act.level.relays.entries()) {
+      const job = doorRelaysOf(act.level).includes(r.id)
+      const packs = job ? Math.min(LEVER.lenses, packsInEarshot(act.breach, r.box)) : 0
+      expect(view.entities.find((e) => e.key === `relay:${r.id}`)?.variant, `relay ${r.id}`).toBe(LEVER.variant + packs)
+      const pulled = breachView({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((on, j) => on || j === i) } }, [])
+      expect(pulled.entities.find((e) => e.key === `relay:${r.id}`)).toMatchObject({ clip: 'on', variant: LEVER.variant })
+    }
+    expect(doorRelaysOf(act.level).some((id) => packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box) > 0)).toBe(true)
   })
 })
 

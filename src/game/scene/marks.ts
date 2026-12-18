@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LAMPS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, RACK_MARKS, REFLECTORS } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -42,14 +42,6 @@ export interface DoorLamp {
   readonly on: boolean
 }
 
-/** Round fifteen (05): a lit station's rack seen through its window, its rounds (src/core/view/jobs.ts racksOf). */
-export interface Rack {
-  readonly x: number
-  readonly y: number
-  readonly z: number
-  readonly rounds: number
-}
-
 export interface Marks {
   /**
    * Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and
@@ -60,7 +52,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null; readonly hud?: { readonly x: number; readonly y: number } | null; readonly jobLamps?: readonly Reflector[]; readonly racks?: readonly Rack[] },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null; readonly hud?: { readonly x: number; readonly y: number } | null },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -139,7 +131,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null, hud = null, jobLamps = [], racks = [] } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null, hud = null } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
@@ -157,12 +149,10 @@ export function createMarks(print: NightPrint): Marks {
           n++
         }
       }
-      const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | Rack | typeof REFLECTOR | typeof DECK | typeof JOB])[] = [
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | typeof REFLECTOR | typeof DECK])[] = [
         ...lights.filter(([, , , , kind]) => markShowsAtNight(kind)).map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
         ...deckLamps.map((l) => [l.x, l.y, l.z, DECK] as const),
-        ...jobLamps.map((l) => [l.x, l.y, l.z, JOB] as const),
-        ...racks.map((r) => [r.x, r.y, r.z, r] as const),
         ...handLamps.map((l) => [l.x, l.y, l.z, l] as const),
         // Only the cat's eyes within the eye light's return; the rest are not looked at.
         ...reflectors.filter((r) => Math.abs(r.x - camera.position.x) < REFLECTORS.reach && Math.abs(r.z - camera.position.z) < REFLECTORS.reach).map((r) => [r.x, r.y, r.z, REFLECTOR] as const),
@@ -184,10 +174,6 @@ export function createMarks(print: NightPrint): Marks {
               ? (strike: Strike) => reflectorPrint(range, strike)
               : 'deck' in kind
                 ? (strike: Strike) => deckLampPrint(range, strike)
-                : 'job' in kind
-                  ? (strike: Strike) => jobLampPrint(range, strike)
-                  : 'rounds' in kind
-                    ? (strike: Strike) => rackPrint(range, kind.rounds, strike)
                 : 'on' in kind
                   ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
                   : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
@@ -201,10 +187,10 @@ export function createMarks(print: NightPrint): Marks {
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           drawn ||= inFrame(left, bottom, width, height)
-          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : typeof kind === 'object' && 'rounds' in kind ? RACK_MARKS.colour : white
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
-        if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'job' in kind ? 'jobLamp' : 'rounds' in kind ? 'rack' : 'on' in kind ? 'doorLamp' : 'handLamp')
+        if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
       // R126 (a), one lead: one chevron of one colour over the next place to go, the same chevron at the frame's edge
       // when that place is out of view. Round twelve (R126's addition of 12:46Z, "the V stands only over the place
@@ -391,35 +377,6 @@ export function doorLampPrint(metres: number, on: boolean, strike: Strike): void
 
 const REFLECTOR = { reflector: true } as const
 const DECK = { deck: true } as const
-const JOB = { job: true } as const
-
-/** Round fifteen (05): a red lamp over a job's box for a pack in its earshot: JOB_LAMPS.pixels square near, one pixel far, faded in from its reach. */
-export function jobLampPrint(metres: number, strike: Strike): void {
-  const J = JOB_LAMPS
-  if (metres >= J.reach) return
-  const fade = Math.min(1, (J.reach - metres) / (J.reach - J.full))
-  const size = metres <= J.nearMetres ? J.pixels : 1
-  strike(0, 0, size, size, J.value * fade, true)
-}
-
-/**
- * Round fifteen (05): a rack's rounds through a station's window, a brass tick a round in threes, RACK_MARKS.perRow to a
- * row, the rows stacked downward, centred on the rack; from the path in, and not at the rack itself.
- */
-export function rackPrint(metres: number, rounds: number, strike: Strike): void {
-  const R = RACK_MARKS
-  if (metres >= R.reach || metres <= R.nearMetres || rounds <= 0) return
-  const fade = Math.min(1, (R.reach - metres) / (R.reach - R.full))
-  const [w, h] = R.tick
-  const cols = Math.min(rounds, R.perRow)
-  const xOf = (col: number) => col * (w + R.gap) + Math.floor(col / R.group) * (R.groupGap - R.gap)
-  const width = xOf(cols - 1) + w
-  for (let i = 0; i < rounds; i++) {
-    const col = i % R.perRow
-    const row = Math.floor(i / R.perRow)
-    strike(xOf(col) - (width - 1) / 2 + (w - 1) / 2, -row * (h + R.rowGap), w, h, R.value * fade, false)
-  }
-}
 
 /**
  * Round eight: a corner lamp of the strongpoint's flight deck, steady red: one frame pixel from its

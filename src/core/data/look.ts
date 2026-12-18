@@ -150,14 +150,18 @@ export const SPARE_CENTER = { openMetres: 4 } as const
 export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
- * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
- * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121). Round fourteen
+ * art/left: the station room's variants. Lit, nobody on watch (R108, R116: no member is drawn waiting): `brass` + the
+ * rack's rounds, up to `brassMost`, the rack at `rack` (station-local metres, facing out through the window) (round sixteen, the kit's night core: the brass on the rack through the window, which
+ * replaced the rifle `stocked` and the empty hook `taken`, R121). Round fourteen
  * (stranger J: "a SECURITY building, door open, nothing inside, and E does nothing"; eleven more minutes unarmed): a
  * station without power is dark, no lamp over its door and its door shut (clip 'empty'), and `open` (added to the
  * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
  * through a shut door into it.
  */
-export const STATION_ROOM = { stocked: 18, taken: 6, open: 48, openMetres: 4 } as const
+export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
+
+/** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
+export const LEVER = { variant: 10, lenses: 4 } as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
@@ -355,22 +359,12 @@ export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { 
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85 } as const
 
 /**
- * Round fifteen (05 sections 3 and 7.6): before a job is pulled its box shows a red lamp for each pack in earshot
- * (`earshotMetres`, 05's 48 m), counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot)
- * until gameplay's rule gives its own count. The lamps stand in a column over the box's top, the first `above` metres
- * over it and each next `pitch` higher (a pair side by side read as red eyes), drawn as marks over the print (src/game/scene/marks.ts): `pixels` square within `nearMetres`, one
- * pixel out to `reach`, faded in from `full`.
+ * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
+ * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
+ * gameplay's rule gives its own count. Round sixteen: the count lights the kit's lever's lenses (LEVER); the red
+ * lamps over the box and the brass ticks through a station's glass that stood in for the kit went with it.
  */
-export const JOB_LAMPS = { earshotMetres: 48, above: 0.15, pitch: 0.35, pixels: 2, nearMetres: 24, full: 50, reach: 70, value: 0.95 } as const
-
-/**
- * Round fifteen (05 sections 3 and 7.10): a lit station's rack seen through its window from the path, its rounds as
- * brass ticks behind the pane (`at`, station-local metres, the window WAKE_TURN.litPane looks into), drawn as marks over
- * the print: each tick `tick` frame pixels (wide, tall), `gap` apart, in threes set `groupGap` apart, `perRow` to a row,
- * rows `rowGap` apart; full to `full` metres, gone by `reach`, and not drawn within `nearMetres` (you are at the rack).
- * Stand-in until the art lane's rack: src/game/scene/marks.ts rackPrint.
- */
-export const RACK_MARKS = { at: { x: 0.85, y: 1.2, z: 2.05 }, tick: [1, 2], gap: 1, groupGap: 2, perRow: 9, group: 3, rowGap: 1, full: 30, reach: 42, nearMetres: 1.2, value: 0.95, colour: [0.9, 0.68, 0.22] } as const
+export const JOB_LAMPS = { earshotMetres: 48 } as const
 export const SOCKETS = {
   socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
   door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',

@@ -10,7 +10,7 @@ import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import type { JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
-import { JOB_LAMPS, JOB_PLACE, RACK_MARKS } from '../data/look.ts'
+import { JOB_LAMPS, JOB_PLACE } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { cellX, cellY } from '../ids.ts'
 import { doorRelaysOf, rackAt, stationState } from '../breach/power.ts'
@@ -54,33 +54,6 @@ export function jobsOf(act: BreachAct): JobsView {
 export function packsInEarshot(b: Pick<BreachState, 'actors'>, at: Vec2): number {
   const packs = new Set(b.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && Math.hypot(a.at.x - at.x, a.at.z - at.z) <= JOB_LAMPS.earshotMetres).map((a) => a.pack))
   return packs.size
-}
-
-/**
- * The red lamps over each job not yet pulled, a column over the middle of its box's top, the first JOB_LAMPS.above
- * over it and each next JOB_LAMPS.pitch higher: two lamps side by side at one height read as a pair of red eyes in
- * the dark (round fifteen's first frames), a column reads as a signal.
- */
-export function jobLampsOf(act: BreachAct): Vec3[] {
-  const { breach: b, level } = act
-  const top = assetSpec('relay.box').size[1] + JOB_LAMPS.above
-  return doorRelaysOf(level).flatMap((id) => {
-    const r = level.relays.find((x) => x.id === id)
-    if (!r || (b.relaysOn[id] ?? false)) return []
-    return Array.from({ length: packsInEarshot(b, r.box) }, (_, i) => ({ x: r.box.x, y: top + i * JOB_LAMPS.pitch, z: r.box.z }))
-  })
-}
-
-/** Every lit station's rack that still holds rounds, where it shows through the window (RACK_MARKS.at). */
-export function racksOf(act: BreachAct): { at: Vec3; rounds: number }[] {
-  const { breach: b, level } = act
-  const m = level.cellWorldMetres
-  return level.stations.flatMap((st) => {
-    const rounds = rackAt(level, b, st.cell)
-    if (rounds <= 0 || stationState(level, b.relaysOn, st.cell) !== 'staffed') return []
-    const at = { x: (cellX(st.cell) + 0.5) * m + RACK_MARKS.at.x, y: RACK_MARKS.at.y, z: (cellY(st.cell) + 0.5) * m + RACK_MARKS.at.z }
-    return [{ at, rounds }]
-  })
 }
 
 /**
