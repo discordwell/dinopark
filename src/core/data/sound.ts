@@ -245,6 +245,26 @@ export const VOICES = {
   memberDie: { level: 0.28, seconds: 0.8, hz: 230, toHz: 120, formants: [760, 1300], breakHz: 9, breakCents: 40 },
   /** R80: you die: the bite, bone, and your breath cut short. */
   playerDie: { level: 0.43, seconds: 1.4, crunchSeconds: 0.25, crunchHz: 900, crack: 9, thudHz: 55, thud: 0.9, gaspHz: 1100, gaspSeconds: 0.3 },
+  /**
+   * Round three: your death is one sound, the same every time (its own dice, `seed`): the bite above,
+   * and after it the ears ringing (`ringHz`) as the world goes, through the held last sight (WAKE).
+   */
+  death: { seed: 11, ringHz: 3700, ringSeconds: 1.6, ring: 0.05, ringAt: 0.25 },
+  /**
+   * Round three, R80, R119: the waking, at the red beat (WAKE.holdSeconds after the death): a breath
+   * dragged in as if surfacing, and the heart twice, hard. The same every time (`seed`).
+   */
+  wake: { level: 0.8, seed: 13, breathSeconds: 0.55, breathHz: [700, 1600], breathQ: 2.2, beats: [0.62, 0.9], beatHz: 52, beatSeconds: 0.22, beat: 0.6, knockHz: 210, knock: 1.6 },
+  /**
+   * Round three, R108, R116: a member of the detail takes the blow meant for you: the body hit (a
+   * heavy thud and the gear on it clattering), their cry cut short, and their radio bursting once and dead.
+   */
+  memberHit: { level: 0.25, thudHz: 75, thudSeconds: 0.25, thud: 1, gearHz: 2600, gear: 0.35, gears: [0.02, 0.06, 0.11], cryAt: 0.05, crySeconds: 0.22, burstAt: 0.3, burstSeconds: 0.35, burst: 0.5 },
+  /**
+   * Round three, R97: the contain failed: the pen's gate swinging off its lock, a long iron groan
+   * falling (`fromHz` to `toHz`) and its ring, heard at the red beat with the waking.
+   */
+  containFailed: { level: 1.4, seconds: 2.4, fromHz: 420, toHz: 170, q: 14, ringHz: [610, 890], ring: 0.25, knockAt: 2.2, knock: 1 },
   /** A rifle: the crack, the body and the night throwing it back. */
   shot: { level: 0.58, crackSeconds: 0.018, crackHz: 3000, bodyHz: 95, toHz: 45, bodySeconds: 0.3, body: 0.8, boomHz: 400 },
   dry: { level: 1.0, hz: 3300, seconds: 0.025 },

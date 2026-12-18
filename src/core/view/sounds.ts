@@ -74,9 +74,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // A large animal's attack begins, heard where it stands (gameplay lane; look may pick a better sound)
     case 'windup':
       return [cue('animal.roar', ground(event.at), event.attack === 'charge' ? 0.8 : 0.5)]
+    // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
+    // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     case 'hit':
       if (event.hit.takenBy === 'player') return [cue('player.die')]
-      return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]
+      return event.hit.died ? [cue('member.hit'), cue('member.die')] : [cue('member.hit')]
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
     case 'memberWaits':
@@ -111,8 +113,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('step.sprint', ground(event.at), 0.3)]
     // R80: the save loaded after a death; a gun is heard only by a player who carries one (the event
     // says whether you wake armed, gameplay lane 2026-12-17).
+    // Round three, R119: the waking at the red beat, one sound, the same every time (the engine holds it to the beat).
     case 'reloaded':
-      return !event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')]
+      return [cue('player.wake'), ...(!event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')])]
     // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
       return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
@@ -152,8 +155,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('radio.rollCall')]
     case 'headlineCall':
       return [cue('animal.call', ground(event.from))]
+    // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
+    // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':
-      return [cue('sting.strike'), cue('animal.roar', ground(event.from))]
+      return [cue('animal.roar', ground(event.from))]
     case 'strikeEnd':
       return []
     case 'flareThrown':
@@ -163,8 +168,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':
-      // R97: the contain failed with your death; the death is heard already, and the strike's sting is the failure's (gameplay lane, for the sound lane to voice).
-      return []
+      // R97: the contain failed with your death: the pen's gate swinging off its lock, heard at the red beat after the death (sound lane).
+      return [cue('contain.failed')]
     case 'actChanged':
       return [cue('ui.card')]
   }

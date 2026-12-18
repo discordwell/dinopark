@@ -31,7 +31,7 @@ export interface Sample {
 
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
-  'relay.on', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'relay.on', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
   'flare.throw', 'flare.burn', 'station.save', 'station.refill', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]
@@ -184,6 +184,9 @@ export const SCENES: Readonly<Record<string, () => Timeline>> = {
         { t: 7.2, cue: cue('animal.call', at(7.2), 0.6) },
         { t: 7.6, cue: cue('pack.chitter', at(7.6)) },
         { t: 9, cue: cue('player.die') },
+        // R80, R119: the waking comes with the death, and is heard at the red beat after the held last sight.
+        { t: 9, cue: cue('player.wake') },
+        { t: 9, cue: cue('rifle.reload') },
       ],
     }
   },

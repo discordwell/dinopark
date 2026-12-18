@@ -65,3 +65,21 @@ describe('use answered (R95(d), round three)', () => {
     expect(soundsFor([{ kind: 'noise', noise: { kind: 'shot', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])).toEqual([])
   })
 })
+
+describe('a death and a life spent (round three)', () => {
+  const sounds = (e: object, armed = true) => soundsFor([e] as unknown as GameEvent[], { actorAt: () => null, packAt: () => null, armed }).map((c) => c.sound)
+  // Found by the two strangers through the test door: a death had no sound that said it was one, and
+  // a member who took the blow was heard as a shout like any other.
+  it('hears your death, your waking, and a member paying for you, each its own', () => {
+    expect(sounds({ kind: 'hit', hit: { takenBy: 'player', died: true } })).toEqual(['player.die'])
+    expect(sounds({ kind: 'reloaded', at: 'door', armed: false })).toEqual(['player.wake'])
+    expect(sounds({ kind: 'reloaded', at: 'door', armed: true })).toEqual(['player.wake', 'rifle.reload'])
+    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: true } })).toEqual(['member.hit', 'member.die'])
+    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: false } })).toEqual(['member.hit'])
+    expect(sounds({ kind: 'containFailed', at: { x: 0, z: 0 } })).toEqual(['contain.failed'])
+  })
+
+  it('hears the strike as its roar, without a sting nothing on screen explains (proof, the fifth night)', () => {
+    expect(sounds({ kind: 'strikeStart', from: { x: 5, z: 5 } })).toEqual(['animal.roar'])
+  })
+})

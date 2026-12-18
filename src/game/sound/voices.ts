@@ -703,8 +703,15 @@ const memberDie: Voice = (s) => {
 }
 
 /** R80: the bite: a crunch with bone cracking in it, the weight landing, your gasp cut off. */
-const playerDie: Voice = (s) => {
+const playerDie: Voice = (given) => {
   const v = VOICES.playerDie
+  // Round three: the same every time, so a death is known as one.
+  const s: Strike = { ...given, rng: seeded(VOICES.death.seed) }
+  const d = VOICES.death
+  const ring = osc(s, 'sine', d.ringHz, s.t + d.ringAt, d.ringSeconds)
+  const re = envelope(s.ctx)
+  swell(re.gain, s.t + d.ringAt, d.ring, 0.15, d.ringSeconds, d.ringSeconds * 0.7)
+  ring.connect(re).connect(s.out)
   const gasp = noise(s, s.t, v.gaspSeconds)
   const ge = envelope(s.ctx)
   swell(ge.gain, s.t, 0.5, v.gaspSeconds * 0.8, v.gaspSeconds, 0.01)
@@ -726,6 +733,87 @@ const playerDie: Voice = (s) => {
   const te = envelope(s.ctx)
   strike(te.gain, t, v.thud, 0.004, v.seconds - v.gaspSeconds)
   thud.connect(te).connect(s.out)
+}
+
+/** Round three, R80, R119: the waking at the red beat: a breath dragged in, the heart twice. Its own dice. */
+const wake: Voice = (given) => {
+  const v = VOICES.wake
+  const s: Strike = { ...given, rng: seeded(v.seed) }
+  const breath = noise(s, s.t, v.breathSeconds)
+  const band = filter(s.ctx, 'bandpass', v.breathHz[0], v.breathQ)
+  band.frequency.setValueAtTime(v.breathHz[0], s.t)
+  band.frequency.exponentialRampToValueAtTime(v.breathHz[1], s.t + v.breathSeconds)
+  const be = envelope(s.ctx)
+  swell(be.gain, s.t, 1, v.breathSeconds * 0.75, v.breathSeconds, 0.05)
+  breath.connect(band).connect(be).connect(s.out)
+  for (const at of v.beats) {
+    const t = s.t + at
+    const b = osc(s, 'sine', v.beatHz * 1.6, t, v.beatSeconds)
+    b.frequency.exponentialRampToValueAtTime(v.beatHz, t + v.beatSeconds * 0.5)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.beat, 0.004, v.beatSeconds)
+    b.connect(e).connect(s.out)
+    // Its knock in the chest, for a laptop.
+    const k = noise(s, t, 0.06)
+    const ke = envelope(s.ctx)
+    strike(ke.gain, t, v.knock, 0.002, 0.06)
+    k.connect(filter(s.ctx, 'bandpass', v.knockHz, 1.4)).connect(ke).connect(s.out)
+  }
+}
+
+/** Round three, R108, R116: a member takes the blow meant for you: their body hit, their cry cut, their radio dead. */
+const memberHit: Voice = (s) => {
+  const v = VOICES.memberHit
+  const thud = osc(s, 'sine', v.thudHz * 1.8, s.t, v.thudSeconds)
+  thud.frequency.exponentialRampToValueAtTime(v.thudHz, s.t + v.thudSeconds * 0.4)
+  const te = envelope(s.ctx)
+  strike(te.gain, s.t, v.thud, 0.002, v.thudSeconds)
+  thud.connect(te).connect(s.out)
+  const body = noise(s, s.t, 0.1)
+  const bo = envelope(s.ctx)
+  strike(bo.gain, s.t, v.thud * 1.5, 0.001, 0.1)
+  body.connect(filter(s.ctx, 'bandpass', v.thudHz * 5, 1.2)).connect(bo).connect(s.out)
+  v.gears.forEach((at, i) => tick(later(s, at), v.gearHz * (1 + i * 0.21), 0.02, v.gear, 5))
+  // The cry, cut off.
+  const c = VOICES.shout
+  const t = s.t + v.cryAt
+  const { source, level } = formantVoice(s, c.hz * 1.3, c.syllables[0][2], 6, t, v.crySeconds)
+  source.frequency.setValueAtTime(c.hz * 1.5, t)
+  source.frequency.linearRampToValueAtTime(c.hz * 1.1, t + v.crySeconds)
+  level.gain.setValueAtTime(0, t)
+  level.gain.linearRampToValueAtTime(2.6, t + 0.02)
+  level.gain.setValueAtTime(2.6, t + v.crySeconds - 0.02)
+  level.gain.linearRampToValueAtTime(0, t + v.crySeconds)
+  // Their radio: one burst of static, then nothing.
+  const bt = s.t + v.burstAt
+  tick(later(s, v.burstAt), VOICES.radio.squelchHz, VOICES.radio.squelchSeconds, 0.6, 0.5)
+  const st = noise(s, bt, v.burstSeconds)
+  const se = envelope(s.ctx)
+  swell(se.gain, bt, v.burst, 0.01, v.burstSeconds, 0.005)
+  st.connect(filter(s.ctx, 'highpass', VOICES.radio.bandLowHz)).connect(filter(s.ctx, 'lowpass', VOICES.radio.bandHighHz)).connect(shaper(s.ctx, 3)).connect(se).connect(s.out)
+}
+
+/** Round three, R97: the contain failed: the pen's gate swinging off its lock, groaning, and coming to rest. */
+const containFailed: Voice = (s) => {
+  const v = VOICES.containFailed
+  const n = noise(s, s.t, v.seconds)
+  const band = filter(s.ctx, 'bandpass', v.fromHz, v.q)
+  band.frequency.setValueAtTime(v.fromHz, s.t)
+  band.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
+  const shudder = tremolo(s, 11, 0.7, v.seconds, 'sawtooth')
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 3, 0.3, v.seconds, 0.4)
+  n.connect(band).connect(shudder).connect(e).connect(s.out)
+  for (const hz of v.ringHz) {
+    const r = noise(s, s.t, v.seconds)
+    const re = envelope(s.ctx)
+    swell(re.gain, s.t, v.ring, 0.5, v.seconds, 1)
+    r.connect(filter(s.ctx, 'bandpass', hz, 40)).connect(gain(s.ctx, 4)).connect(re).connect(s.out)
+  }
+  const k = noise(s, s.t + v.knockAt, 0.25)
+  const ke = envelope(s.ctx)
+  strike(ke.gain, s.t + v.knockAt, v.knock, 0.002, 0.25)
+  k.connect(filter(s.ctx, 'bandpass', 180, 2)).connect(ke).connect(s.out)
 }
 
 const shot: Voice = (s) => {
@@ -996,6 +1084,9 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'member.shout': (s) => shout(into(s, VOICES.shout.level), null),
   'member.die': (s) => memberDie(into(s, VOICES.memberDie.level), null),
   'player.die': (s) => playerDie(into(s, VOICES.playerDie.level), null),
+  'player.wake': (s) => wake(into(s, VOICES.wake.level), null),
+  'member.hit': (s) => memberHit(into(s, VOICES.memberHit.level), null),
+  'contain.failed': (s) => containFailed(into(s, VOICES.containFailed.level), null),
   'sting.strike': (s) => sting(into(s, VOICES.strike.level), null),
   'sting.ending': (s) => ending(into(s, VOICES.ending.level), null),
 }

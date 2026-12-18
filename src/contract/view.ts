@@ -64,7 +64,7 @@ export type SoundName =
   | 'relay.on' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill' | 'station.dead' | 'rack.empty'
   | 'step.walk' | 'step.sprint'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
-  | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
+  | 'member.shout' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
   readonly sound: SoundName
