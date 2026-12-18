@@ -11,6 +11,9 @@ import {
   sea,
   tile,
   numberPlate,
+  digit,
+  penNumber,
+  blue,
   banner,
   stripe,
   warning,
@@ -34,7 +37,7 @@ export default define('gate.pen', (press, variant) => {
     m.surface = tile.stop
     m.post(red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
-    for (const sign of [-1, 1]) {
+    if (m.night) for (const sign of [-1, 1]) {
       if (reinforced) {
         m.surface = tile.leaflet
         m.panel(red, x, 3.43, sign * .76, 1.29, 1.95)
@@ -46,6 +49,25 @@ export default define('gate.pen', (press, variant) => {
     m.panel(paper, x, 5.31, 0.819, 1.13, 0.12)
   }
   if (reinforced) return stockade(m)
+  if (!m.night) {
+    m.box(sea, 0, 5.1, 0, 5.6, .57, .38)
+    m.endShadow()
+    const id = penNumber(variant)
+    const trim = [blue, red, gold, sea][id % 4]!
+    m.surface = tile.gateSign
+    // Panels share a single depth. Keep the colour border clear of the type.
+    for (const s of [-1, 1]) {
+      m.panel(trim, 2.31 * s, 4.49, 0, .48, 2.36)
+      m.panel(trim, 0, 4.49 + 1.285 * s, 0, 5.1, .21)
+      m.tri(trim, [s * 2.04, 3.11, 0], [s * 2.54, 3.11, 0], [s * 2.55, 2.34, 0])
+    }
+    m.surface = tile.number
+    for (const i of [0, 1]) {
+      const x = 2.07 * (i - 1)
+      m.quad(paper, [x, 3.31, 0], [x + 2.07, 3.31, 0], [x + 2.07, 5.67, 0], [x, 5.67, 0],
+        digit(i ? id % 10 : Math.floor(id / 10)))
+    }
+  }
   const root = m.finish()
   const leaves = [-1, 1].map((s) => {
     const a = new Cut(press)

@@ -70,6 +70,8 @@ export const tile = {
   shore: 41,
   shade: 42,
   slope: 43,
+  gateSign: 44,
+  outcrop: 45,
 }
 export interface Press {
   night: boolean

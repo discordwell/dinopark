@@ -287,87 +287,88 @@ export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) 
   )
 }
 
-// Paint the pool, sand and the keeper’s track once. Flush decals
-// separated by fractions of a millimetre would fight at map distance.
-export function paddock(night: boolean) {
-  return texture(
-    night ? 128 : 512,
-    (c) => {
-      if (night) c.scale(0.25, 0.25)
-      const r = random(392)
-      c.fillStyle = '#a2d455'
-      c.fillRect(0, 0, 512, 512)
-      for (let i = 0; i < 46; i++) {
-        mark(c, r() * 512, r() * 512, 9 + r() * 32, i % 2 ? '#aada55' : '#96cf4d')
-      }
-      function pool(d: string, colors: string[]) {
-        const path = new Path2D(d)
-        c.lineJoin = 'round'
-        for (let i = 0; i < colors.length - 1; i++) {
-          c.strokeStyle = colors[i]!
-          c.lineWidth = 9 * (colors.length - 1 - i)
-          c.stroke(path)
-        }
-        c.fillStyle = colors.at(-1)!
-        c.fill(path)
-      }
-      pool(
-        'M88 526 C84 437 181 447 149 393 S91 325 160 292 C231 258 276 292 343 285 S433 362 345 386 C211 418 251 446 175 463 Q143 471 175 526Z',
-        ['#c5dc69', '#e2dd79', '#f4df8f'],
-      )
-      for (let i = 0; i < 640; i++) {
-        const x = r() * 512,
-          y = r() * 512
-        c.fillStyle = i % 2 ? '#f6efaf88' : '#618e392c'
-        c.fillRect(x, y, 1 + r() * 6, 1.6)
-      }
-      pool(
-        'M83 156 C72 132 94 99 145 104 C215 113 268 34 363 72 C476 114 444 221 374 212 C326 211 296 162 223 171 C141 186 98 197 83 156Z',
-        ['#87bd46', '#f5d276', '#fff4b7', '#84e4c4', '#34cdd1', '#12b0bf'],
-      )
-      pool('M199 135 C228 119 304 70 360 102 S396 167 347 161 S294 115 221 142 Q171 151 199 135Z', [
-        '#0ca4b9',
-      ])
-      for (let i = 0; i < 53; i++) {
-        const x = 112 + r() * 280,
-          y = 135 - 32 * Math.sin((x - 174) * 0.014) + (r() - 0.5) * 45
-        c.fillStyle = i % 3 ? '#66dfdd' : '#fafae2'
-        c.fillRect(x, y, r() * 20 + 2, i % 3 ? 1.6 : 2.6)
-      }
-      for (const [x, y] of [
-        [72, 150],
-        [201, 85],
-        [303, 186],
-        [412, 95],
-        [434, 191],
-        [233, 57],
-      ] as const) {
-        for (let i = 0; i < 5; i++) {
-          const u = x + (r() - 0.5) * 38,
-            v = y + (r() - 0.5) * 24,
-            a = r() * 10 + 4
-          mark(c, u + 4, v + 3, a, '#387b5577')
-          mark(c, u, v, a, '#a2946a')
-          mark(c, u - 2, v - 3, a * 0.87, '#e0c38b')
-          mark(c, u - 3, v - 5, a * 0.63, '#ffde9b')
-        }
-      }
-      c.translate(383, 381)
-      c.rotate(-.46)
-      // Two dry swipes of the keeper's brush. Walk three small tracks
-      // out towards the sand, clear of the two printed digits.
-      c.fillStyle = paper
-      c.fill(new Path2D('M-38 49 L40 45 L34 54 L-42 57 Z'))
-      c.fillStyle = '#138068'
-      c.fill(new Path2D('M-39 46 L41 42 L35 50 L-41 53 Z'))
-      for (let i = 0; i < 3; i++) {
-        c.save()
-        c.translate(-50 - i * 13 + (i % 2) * 16, 26 - i * 32)
-        c.rotate(i % 2 ? -.13 : -.56)
-        c.fill(new Path2D('M-4 11 Q-3 4 -9 1 L-12 -8 L-4 -3 L0 -15 L4 -3 L12 -8 L9 1 Q3 4 4 11 Z'))
-        c.restore()
-      }
-    },
-    night,
+// Retain the old value pattern behind night catalogue subjects that only
+// supply ground.pen. Stop before the brush, number or track stencils.
+// Finished exhibits never sample this plate on foot.
+function catalogueFloor(c: Pen) {
+  c.scale(0.25, 0.25)
+  const r = random(392)
+  c.fillStyle = '#a2d455'
+  c.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 46; i++) {
+    mark(c, r() * 512, r() * 512, 9 + r() * 32, i % 2 ? '#aada55' : '#96cf4d')
+  }
+  function pool(d: string, colors: string[]) {
+    const path = new Path2D(d)
+    c.lineJoin = 'round'
+    for (let i = 0; i < colors.length - 1; i++) {
+      c.strokeStyle = colors[i]!
+      c.lineWidth = 9 * (colors.length - 1 - i)
+      c.stroke(path)
+    }
+    c.fillStyle = colors.at(-1)!
+    c.fill(path)
+  }
+  pool(
+    'M88 526 C84 437 181 447 149 393 S91 325 160 292 C231 258 276 292 343 285 S433 362 345 386 C211 418 251 446 175 463 Q143 471 175 526Z',
+    ['#c5dc69', '#e2dd79', '#f4df8f'],
   )
+  for (let i = 0; i < 640; i++) {
+    const x = r() * 512,
+      y = r() * 512
+    c.fillStyle = i % 2 ? '#f6efaf88' : '#618e392c'
+    c.fillRect(x, y, 1 + r() * 6, 1.6)
+  }
+  pool(
+    'M83 156 C72 132 94 99 145 104 C215 113 268 34 363 72 C476 114 444 221 374 212 C326 211 296 162 223 171 C141 186 98 197 83 156Z',
+    ['#87bd46', '#f5d276', '#fff4b7', '#84e4c4', '#34cdd1', '#12b0bf'],
+  )
+  pool('M199 135 C228 119 304 70 360 102 S396 167 347 161 S294 115 221 142 Q171 151 199 135Z', [
+    '#0ca4b9',
+  ])
+  for (let i = 0; i < 53; i++) {
+    const x = 112 + r() * 280,
+      y = 135 - 32 * Math.sin((x - 174) * 0.014) + (r() - 0.5) * 45
+    c.fillStyle = i % 3 ? '#66dfdd' : '#fafae2'
+    c.fillRect(x, y, r() * 20 + 2, i % 3 ? 1.6 : 2.6)
+  }
+  for (const [x, y] of [
+    [72, 150],
+    [201, 85],
+    [303, 186],
+    [412, 95],
+    [434, 191],
+    [233, 57],
+  ] as const) {
+    for (let i = 0; i < 5; i++) {
+      const u = x + (r() - 0.5) * 38,
+        v = y + (r() - 0.5) * 24,
+        a = r() * 10 + 4
+      mark(c, u + 4, v + 3, a, '#387b5577')
+      mark(c, u, v, a, '#a2946a')
+      mark(c, u - 2, v - 3, a * 0.87, '#e0c38b')
+      mark(c, u - 3, v - 5, a * 0.63, '#ffde9b')
+    }
+  }
+}
+
+export function paddock(night: boolean) {
+  // A few bent blades and seed husks, repeated every 24 metres. All terrain
+  // boundaries, banks and rocks are geometry, even on the largest plots.
+  return texture(night ? 128 : 512, c => {
+    const r = random(392)
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, 512, 512)
+    if (night) return catalogueFloor(c)
+    for (let i = 0; i < 100; i++) {
+      c.save()
+      c.translate(8 + r() * 496, 8 + r() * 496)
+      c.rotate(-.55 + .95 * r())
+      c.fillStyle = i % 3 ? '#ababab' : '#545454'
+      c.fillRect(-4, 0, 5 + r() * 7, 2.6)
+      if (i % 3 === 0) c.fill(new Path2D('M-3 1L-7 -5L0 -1L3 -6L4 1Z'))
+      if (i % 4 === 0) c.fillRect(-8, 5, 4, 2)
+      c.restore()
+    }
+  }, night)
 }
