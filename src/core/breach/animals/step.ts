@@ -256,6 +256,13 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     const shown = was.state === 'warning' ? (input.attention[a.id]?.warned ?? 0) : 0
     attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
   }
+  // Round nine (FODDER.standoffSeconds): one that gave up hunting you lets you be until its count is back to 0.
+  for (const a of input.actors) {
+    if ((a.standoff ?? 0) >= 0) continue
+    attention[a.id] = { ...IGNORING, noticed: 0 }
+    heard.delete(a.id)
+    search.delete(a.id)
+  }
   // R91: an animal fed by a second death the same way lets you be: it hears, sees and comes for nothing.
   const fed = input.fed
   if (fed !== undefined) {
@@ -410,8 +417,18 @@ function fleeing(t: Tick, a: Actor, then: Actor['mode']): Actor {
   return a.timer - TICK_SECONDS <= EPSILON ? { ...a, at, mode: then, timer: 0 } : { ...a, at, timer: a.timer - TICK_SECONDS }
 }
 
-function stepFodder(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
+function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
+  // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
+  const was = given.standoff ?? 0
+  const hunting = (given.mode === 'stalk' || given.mode === 'crouch' || given.mode === 'leap') && attentionOf(t, given).state === 'hostile'
+  const standoff = was < 0 ? Math.min(0, was + dt) : hunting ? was + dt : 0
+  if (standoff >= FODDER.standoffSeconds - EPSILON) return { ...given, mode: 'feeding', timer: 0, standoff: -FODDER.standoffCooldownSeconds }
+  const a: Actor = standoff === 0 && given.standoff === undefined ? given : { ...given, standoff }
+  if (standoff < 0) {
+    const pack = t.level.packs.find((p) => p.id === a.pack)
+    return pack ? { ...walkTo(t, a, feedingSpot(t.level, pack, indexInPack(t.level, a)), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
+  }
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
   const relay = t.search.get(a.id)

@@ -8,7 +8,7 @@ import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { FLARE, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
+import { FLARE, FODDER, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
 import { AMMO, DOOR, GROUND, HOLDS, PLAYER, RELOAD } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
@@ -146,10 +146,9 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
     expect(enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 }).rounds).toBe(AMMO.stationRounds)
-    // Died since the save with 1 round: you wake with 1, and the rack is still empty.
-    const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, racksTaken: [] } } }
+    // Died with 1 round after a save that did not have the rack (a save made dark, before its power): the rack stays empty.
+    const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, rounds: 3, racksTaken: [] } } }
     const back = reload(died, racked)
-    expect(back.rounds).toBe(1)
     expect(back.racksTaken).toEqual(first.racksTaken)
   })
 
@@ -309,8 +308,7 @@ describe('R22: what a reload restores', () => {
     const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
     const dead: BreachState = { ...saved, rounds: 0, flares: 0, withYou: [], dead: [memberId(0)], hits: [{ tick: tickOf(5), cause: { kind: 'scatter' }, takenBy: memberId(0), died: true }] }
     const back = reload(dead, level)
-    // R121 (round nine, 2026-12-18): ammunition is counted out: you wake with the rounds you died with.
-    expect(back.rounds).toBe(0)
+    expect(back.rounds).toBe(24)
     expect(back.flares).toBe(1)
     expect(back.reloads).toBe(1)
     expect(back.actors[0]).toEqual(near)
@@ -420,5 +418,29 @@ describe('R30: the door is not a killing floor', () => {
     expect(inDoor(back)).toBe(true)
     const r = play(back, () => IDLE_INPUT, 15 * TICK_HZ)
     expect((r.alerted as number) - back.breach.tick).toBeGreaterThanOrEqual(DOOR.graceSeconds * TICK_HZ - 1)
+  })
+})
+
+describe('Round nine: the standoff ends (the brief, 2026-12-18)', () => {
+  // A scripted night showed an unarmed player in a dark refuge's doorway and a raptor 3 to 8 m outside,
+  // stalking, crouching and leaping short against the door's walls for the rest of the hour. "A stalker
+  // that cannot reach its prey for a minute goes for something else."
+  it('a raptor that hunts you a minute without reaching you goes back to its food and lets you be', () => {
+    const compies = level.packs[0]
+    if (!compies) throw new Error('fixture changed')
+    const raptors: BreachLevel = { ...level, packs: [{ ...compies, species: 'velociraptor' as const }] }
+    // The pack is past a wall it cannot cross that hides nothing: it sees you, and cannot reach you.
+    const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: corridorPoint(10, 10).x, z: 0 }, max: { x: corridorPoint(10, 10).x + 1, z: 20 * m } }, blocksMove: true, blocksSight: false }
+    const walled: BreachLevel = { ...raptors, geometry: { ...raptors.geometry, colliders: [wall] } }
+    const actors = spawnActors(walled).map((a) => ({ ...a, mode: 'stalk' as const, timer: 0 }))
+    const p = at(8, 10)
+    const s = run(walled, { actors, player: p }, (FODDER.standoffSeconds + 5) * TICK_HZ)
+    expect(s.hits).toEqual([])
+    const after = s.results.at(-1)
+    expect(after?.actors.every((a) => a.mode === 'feeding' && (a.standoff ?? 0) < 0)).toBe(true)
+    expect(after?.attention.every((x) => x.state === 'ignoring')).toBe(true)
+    // Before the minute it was still at it.
+    const before = s.results[(FODDER.standoffSeconds - 5) * TICK_HZ]
+    expect(before?.actors.some((a) => a.mode === 'stalk' || a.mode === 'crouch' || a.mode === 'leap')).toBe(true)
   })
 })

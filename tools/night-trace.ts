@@ -25,7 +25,7 @@ import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { seedOf } from '../src/core/ids.ts'
 import type { Persona } from '../src/core/scripted/personas.ts'
 import { runToBreach } from '../src/core/scripted/run.ts'
-import { refugeDark } from '../src/core/breach/power.ts'
+import { doorOpen, refugeDark } from '../src/core/breach/power.ts'
 
 const args = process.argv.slice(2)
 const quiet = args.includes('quiet') || args.includes('json')
@@ -144,7 +144,9 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
       if (mapAt < 0 && nb.map !== null && nb.opening === null) mapAt = tick
       const outside = nb.player.inside === null && nb.player.underground === null && nb.opening === null
       // 04 section 7: the walk's farthest point from a refuge, in seconds at a walk; and each death's walk back.
-      if (outside && mapAt >= 0 && tick % TICK_HZ === 0) refugeGap = Math.max(refugeGap, walkSecondsTo(level, nb.player.at, refuges))
+      // The strongpoint is a refuge once its door is open (round nine).
+      const open = doorOpen(level, nb.relaysOn) ? [cellCentreWorld(level.strongpoint, level.cellWorldMetres)] : []
+      if (outside && mapAt >= 0 && tick % TICK_HZ === 0) refugeGap = Math.max(refugeGap, walkSecondsTo(level, nb.player.at, [...refuges, ...open]))
 
       // Pressure: an animal seen within NEAR (line of sight) or heard within HEAR, or anything not ignoring you within NEAR.
       const me = nb.player.at

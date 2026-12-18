@@ -95,9 +95,10 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
   // R91: what you switched on or picked up before you died stays: a relay that sounded is on, a rifle taken is yours.
   const relaysOn = snapshot.relaysOn.map((on, id) => on || state.relaysOn[id] === true)
   const relayProgress = snapshot.relayProgress.map((s, id) => (state.relaysOn[id] === true ? (state.relayProgress[id] ?? s) : s))
-  // R121 (2026-12-18): ammunition is counted out: you wake with the rounds you had when you died, and a
-  // rack taken since the save stays empty.
-  const kit = snapshot.armed || !state.armed ? { rounds: state.armed ? state.rounds : snapshot.rounds } : { armed: true, rounds: state.rounds, flares: state.flares }
+  // R121 (2026-12-18): a rack taken stays empty through every reload; you wake with the rounds of the save
+  // (a station's, where the rack was taken: tried round nine, waking with the rounds you died with sent
+  // first-timers dry from death to death, 7 to 11 deaths a night).
+  const kit = snapshot.armed || !state.armed ? {} : { armed: true, rounds: state.rounds, flares: state.flares }
   const racksTaken = [...snapshot.racksTaken, ...state.racksTaken.filter((c) => !snapshot.racksTaken.includes(c))]
   return {
     ...state,

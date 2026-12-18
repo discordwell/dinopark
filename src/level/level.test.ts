@@ -467,7 +467,8 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
     })
     expect(l.grid[thrillPark.bunker]).toBe('bunker')
     expect(l.grid[cell(22, 9)]).toBe('blocked')
-    const firm = new Set([...thrillPark.stations.flatMap((s) => neighbours(s)), ...thrillPark.views.flatMap((v) => v.cells)])
+    // Round nine: the stations the night supplied (level.supplied) are firm round as the park's are.
+    const firm = new Set([...l.stations.flatMap((s) => neighbours(s.cell)), ...thrillPark.views.flatMap((v) => v.cells)])
     l.grid.forEach((kind, c) => {
       if (kind === 'blocked') return
       const speed = l.geometry.groundSpeed[c]
@@ -598,8 +599,10 @@ describe('R60: the first rifle is not at the door', () => {
     // The careful park has one station, two cells from the door.
     const careful = buildPark(PLANS.CAREFUL)
     const l = generateBreachLevel(careful, riskOf(PLANS.CAREFUL), seed)
-    expect(l.stations).toHaveLength(1)
-    expect(l.stations[0]?.dark).toBe(false)
+    // Round nine: less any refuge the night supplied (dark, by definition).
+    const own = l.stations.filter((s) => !(l.supplied ?? []).some((x) => x.cell === s.cell))
+    expect(own).toHaveLength(1)
+    expect(own[0]?.dark).toBe(false)
   })
 
   test('one loose hunter pack feeds on the walk to the first rifle, clear of the door', () => {

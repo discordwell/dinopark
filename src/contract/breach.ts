@@ -89,6 +89,12 @@ export interface Actor {
   readonly cause: Cause | null
   /** R87: in mode `search`, the relay it searches round. */
   readonly searchAt?: Vec2
+  /**
+   * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
+   * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
+   * FODDER.standoffCooldownSeconds back to 0, while it lets you be. Absent: 0.
+   */
+  readonly standoff?: number
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'

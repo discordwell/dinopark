@@ -427,6 +427,34 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const walking = (a: SiteCell, b: SiteCell): number => toward(b)[a] as number
   const legCells = (a: SiteCell, b: SiteCell): SiteCell[] => route(site.adj, toward(b), a, b)
 
+  // Round nine (04 section 7, "no stretch of the walk is more than about 90 seconds from a refuge"): where
+  // the park's own refuges (its stations, the closed command centers, the open tunnels' ends) leave a cell
+  // of the walk (or of the road from the door to it) farther than BAND.refugeSeconds at a walk, the night supplies a dark refuge, a station with
+  // nothing in its rack, on open ground beside that cell, the worst first, at most BAND.suppliedMax. The
+  // map marks it as the night's (`level.supplied`).
+  const supplied: SiteCell[] = []
+  {
+    const refugeCells = [...park.stations, ...park.otherCenters.map((corner) => buildingDoor(park, 'bunker', corner).inside), ...site.tunnels.filter((t) => t.open).flatMap((t) => [t.labDoor, t.hatch])]
+    // The walk, its viewing points, and the road from the bunker's door to the walk (where the night starts).
+    const walkCells = park.walk.filter((c) => walking(door, c) !== Infinity)
+    const toWalk = [...walkCells].sort((a, b) => walking(door, a) - walking(door, b) || a - b)[0]
+    const doorRoad = toWalk === undefined ? [] : legCells(door, toWalk)
+    const publicWalk = [...new Set([...walkCells, ...park.views.flatMap((v) => v.cells), ...doorRoad])].filter((c) => walking(door, c) !== Infinity)
+    const stepsOut = (c: SiteCell): number => Math.min(...[...refugeCells, ...supplied].map((r) => walking(c, r)))
+    const most = BAND.refugeSeconds / FIRST_RIFLE.secondsPerStep
+    for (let k = 0; k < BAND.suppliedMax; k++) {
+      const worst = publicWalk.map((c) => ({ c, steps: stepsOut(c) })).filter((x) => x.steps < Infinity).sort((a, b) => b.steps - a.steps || a.c - b.c)[0]
+      if (worst === undefined || worst.steps <= most) break
+      const ground = (c: SiteCell): boolean => (grid[c] === 'open' || grid[c] === 'forest') && walking(c, door) !== Infinity
+      const spot = [worst.c, ...neighbours(worst.c)].flatMap((c) => neighbours(c)).filter(ground).sort((a, b) => walking(a, worst.c) - walking(b, worst.c) || a - b)[0]
+      if (spot === undefined) break
+      supplied.push(spot)
+    }
+  }
+  // The level's grid and park carry the supplied refuges as stations (drawn and entered as one).
+  const nightGrid = grid.map((kind, i) => (supplied.includes(i as SiteCell) ? 'station' : kind))
+  const nightPark = supplied.length === 0 ? park : { ...park, stations: [...park.stations, ...supplied] }
+
   // Step 5: territories of loose large animals other than the headline (r70).
   const territories = animals
     .filter((a) => a.state === 'loose' && (SPECIES[a.species].breach.role.kind === 'large' || SPECIES[a.species].breach.role.kind === 'gentle'))
@@ -510,7 +538,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // R95(a): the lead relay, the route's first, on a pad seen from where the map is picked up. Its
   // short hold wakes the staffed station whose walk from the door through it is the first rifle's (R74).
   const opening = openingPlace(doors.bunker, headline.species)
-  const geometry = buildGeometry(park, grid, CELL_WORLD_METRES)
+  const geometry = buildGeometry(nightPark, nightGrid, CELL_WORLD_METRES)
   const colliders = createColliderSet(geometry.colliders)
   const walkCells = new Set(park.walk)
   const viewCells = new Set(park.views.flatMap((v) => v.cells))
@@ -651,7 +679,13 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // pen's other moments keep their relays (R20) off the tour. No relay is added or dropped to fit a band of minutes.
   // Round eight (BAND, 04 section 7): the errands are the relays the way out needs, the exhibits'
   // first; added or dropped one at a time until the walk is pulled most of the way to the band's middle.
-  const tour = bandTour(relaySet.filter((c) => c.kind !== 'lead' && !onFirstLeg.has(c)), (set) => tourOf(set), CELL_WORLD_METRES)
+  // Where that leaves the walk short of the band (a park laid along one line, its exhibits all beside the
+  // way to its one station), the band chooses from every moment as before, and the night's walk wins.
+  const clearTour = bandTour(relaySet.filter((c) => c.kind !== 'lead' && !onFirstLeg.has(c)), (set) => tourOf(set), CELL_WORLD_METRES)
+  const tour =
+    onFirstLeg.size === 0 || (clearTour.cells.length - 1) * CELL_WORLD_METRES >= BAND.walkMetres[0] * BAND.firstLegShortShare
+      ? clearTour
+      : bandTour(relaySet.filter((c) => c.kind !== 'lead'), (set) => tourOf(set), CELL_WORLD_METRES)
 
   // The lead relay and the errands, in tour order; a relay's id is its place in that order (`relaysOn` is by id).
   // A moment the band left out holds no relay: every beacon is an errand (look's ask of 07:38Z, R114).
@@ -734,7 +768,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
       return relay === null ? [] : [[station, relay] as const]
     }),
   ])
-  const stations = park.stations.map((cell) => {
+  const stations = nightPark.stations.map((cell) => {
     const relay = power.get(cell)
     return {
       cell,
@@ -845,12 +879,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // with the packs at the route's relays (R99) a relay could hold five, and the hold before it none.
   const crowd = packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === 'crowd').slice(1)
   const piled = packs.filter((p, i) => p.species === 'compy' && p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && packs.findIndex((q) => q.cell === p.cell) !== i)
-  for (const moving of [...crowd, ...piled]) {
-    const others = packs.filter((p) => p !== moving)
+  // Runs measured in steps, a relay's hold counted as the steps it takes (an empty hold is an empty minute too).
+  type Run = { cells: { c: SiteCell; at: number }[]; steps: number }
+  /** The tour's longest run of cells with no life in sight (`others`' packs, the held animals at home), and where on it to put a pack. */
+  const quietest = (others: readonly LevelPack[]): { steps: number; spot: SiteCell | undefined } => {
     const alive = (c: SiteCell): boolean =>
       others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) || homes.some((h) => cellsApart(h, c) <= PACK_SPAWNS.routeSeeCells)
-    // Runs measured in steps, a relay's hold counted as the steps it takes (an empty hold is an empty minute too).
-    type Run = { cells: { c: SiteCell; at: number }[]; steps: number }
     let best: Run = { cells: [], steps: 0 }
     let run: Run = { cells: [], steps: 0 }
     walked.forEach((c, i) => {
@@ -863,15 +897,26 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
       if (run.steps > best.steps) best = run
       run = { cells: [], steps: 0 }
     })
-    if (best.steps < PACK_SPAWNS.routeGapCells) break
     const middle = best.steps / 2
     const spot = best.cells
       .map(({ c, at }, i) => ({ c, at, i }))
       .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
       // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
-      .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]
-    if (spot === undefined) break
-    packs[packs.indexOf(moving)] = { ...moving, cell: spot.c }
+      .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]?.c
+    return { steps: best.steps, spot }
+  }
+  for (const moving of [...crowd, ...piled]) {
+    const { steps, spot } = quietest(packs.filter((p) => p !== moving))
+    if (steps < PACK_SPAWNS.routeGapCells || spot === undefined) break
+    packs[packs.indexOf(moving)] = { ...moving, cell: spot }
+  }
+  // Round nine (R113 (b), 2026-12-18): a long walk between errands gets something on it, not another
+  // errand: a lab raptor pack feeding under the truce (R89: it looks and lets you pass) in the middle of
+  // each run of BAND.quietSteps or more with no life in sight, the longest first, at most BAND.quietPacksMax.
+  for (let k = 0; k < BAND.quietPacksMax; k++) {
+    const { steps, spot } = quietest(packs)
+    if (steps < BAND.quietSteps || spot === undefined) break
+    packs.push({ id: packId(packs.length), cell: spot, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: FODDER.packSize, cause: { kind: 'feeding', site: 'lab', view: null }, truce: true })
   }
   // R121 (2026-12-18): ammunition is counted out. The night's whole count is the rounds that would kill
   // every hunter pack it holds (raptors and dilophosaurs: a pack's count times its strength, the rounds an
@@ -911,13 +956,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     rulesVersion: RULES_VERSION,
     seed,
     cellWorldMetres: CELL_WORLD_METRES,
-    grid,
+    grid: nightGrid,
     door: doors.bunker.outside,
     bunker: park.bunker,
     strongpoint,
     strongpointStep: doors.strongpoint.outside,
     doorRelays,
     ...(leadRelay !== undefined && leadStation !== null ? { firstRifle: leadStation } : {}),
+    ...(supplied.length === 0 ? {} : { supplied: supplied.map((cell) => ({ kind: 'refuge' as const, cell })) }),
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
     animals,

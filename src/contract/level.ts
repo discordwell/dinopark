@@ -193,6 +193,12 @@ export interface BreachLevel {
    */
   readonly firstRifle?: SiteCell
   /**
+   * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
+   * ink: a dark refuge (a station with an empty rack, listed in `stations`) where the park's own left a
+   * stretch of the walk more than about 90 s from one. Absent when nothing was supplied.
+   */
+  readonly supplied?: readonly { readonly kind: 'refuge'; readonly cell: SiteCell }[]
+  /**
    * R39 (the builder lane's ask of 2026-12-17 10:22Z): the command centers the player built and did
    * not sit in, closed: each `corner` the building's as the park has it, `door` the cell inside its
    * door, a dark refuge as a dark station is (it saves; nobody in it, nothing in its locker). Absent
