@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, MARK_REACH, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -156,6 +156,7 @@ export function createMarks(print: NightPrint): Marks {
         const u = (projected.x + 1) / 2
         const v = (projected.y + 1) / 2
         const range = Math.hypot(x - camera.position.x, z - camera.position.z)
+        if (typeof kind === 'string' && !markShows(kind, range)) continue
         const sky = kind === 'rescue' ? 1 : 0
         const draw =
           typeof kind === 'string'
@@ -205,6 +206,9 @@ export function createMarks(print: NightPrint): Marks {
 }
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
+
+/** Whether a light's kind shows its mark `metres` away: a fence's only within MARK_REACH (round nine), the rest as the kit prints them. */
+export const markShows = (kind: Signal, metres: number): boolean => kind !== 'fence' || metres <= MARK_REACH.fenceMetres
 
 /**
  * R88: the hand-lamp's light through the shutters' gaps, as the kit draws a mark: short warm dashes one

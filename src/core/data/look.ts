@@ -497,6 +497,14 @@ export const MAN_ROUTE = {
 export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
 
 /**
+ * Round nine, both strangers through the test door (2026-12-18): the fence's breathing red dashes at
+ * the horizon, in every direction and often in pairs, read as eyes watching ("first read: eyes"; one
+ * shot at them). A fence's mark now shows only within `fenceMetres`, near enough that the wire's own
+ * posts are seen with it; beyond, only animals' eyes are points in pairs.
+ */
+export const MARK_REACH = { fenceMetres: 30 } as const
+
+/**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
  * that the door is shut and waiting for lights: each lens a red (dead relay) or white (live) mark of
  * `pixels` frame pixels to `nearMetres`, one pixel beyond, full to `full` metres and gone by `reach`;
