@@ -4,7 +4,6 @@ import { walkCheck } from '../park/facts.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { nightOf, nightReportOf, parkStateOf } from './night.ts'
-import { postedOf, siteOf } from './band.ts'
 import { cutOf } from './cut.ts'
 import { morningAfter } from './morning.ts'
 import type { FbPark } from './park.ts'
@@ -91,28 +90,25 @@ describe('the new park at night (the generator as it is today)', () => {
     }
   })
 
-  it("reports a moat's pen as held and a man the cut cut off at the station 05's rule 3 posts him at (05 step 2)", () => {
+  it("reports a moat's pen as held, a man who waited at a station at it, and the cull's dead at the room (05 section 5; R130)", () => {
     const at = playGame(1, 'follower').park
     const night = nightOf(at, 1 as Seed)
     const { level, park: old } = night.act
     // The night as built lets a moated animal out on a tie or as the headline; 05 holds it all night.
     const out = level.animals.find((a) => a.state !== 'held')!
     const moated = { ...at, pens: at.pens.map((p) => (p.id === out.pen ? { ...p, fence: 'moat' as const } : p)) }
-    const culled = level.detail.culled.filter((m) => m !== level.detail.inRoom)
-    expect(culled.length).toBeGreaterThan(0)
-    const report = nightReportOf(moated, level, {
+    // A man cut off at a built station (05 rule 3: the night will post him there) is named at it.
+    const station = at.buildings.find((b) => b.kind === 'station')!
+    const cell = level.stations.find((s) => cutOf(at).buildings.find((b) => b.id === station.id)!.cells.includes(s.cell))!.cell
+    const posted = old.detail[1]!
+    const withPost = { ...level, stations: level.stations.map((s) => (s.cell === cell ? { ...s, waiting: [posted.id] } : s)) }
+    const report = nightReportOf(moated, withPost, {
       ending: 'escape', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
-      fates: old.detail.map((m) => ({ member: m.id, name: m.name, fate: level.detail.culled.includes(m.id) ? 'culled' as const : 'survived' as const })),
+      fates: old.detail.map((m) => ({ member: m.id, name: m.name, fate: m.id === posted.id || level.detail.culled.includes(m.id) ? 'culled' as const : 'survived' as const })),
     })
     expect(report.broken).not.toContain(out.pen)
-    const posts = postedOf(siteOf(cutOf(moated), level.detail.culled.length, level.detail.inRoom !== null))
-    const stationIds = at.buildings.filter((b) => b.kind === 'station').map((b) => b.id)
-    const named = report.fallen.filter((f) => f.building >= 0)
-    expect(named.length).toBe(Math.min(culled.length, posts.length))
-    for (const f of named) expect(stationIds).toContain(f.building)
-    // The man in the room is named at the room (-1, which the morning reads as the room the player sat in).
-    const inRoom = old.detail.find((m) => m.id === level.detail.inRoom)
-    if (inRoom) expect(report.fallen).toContainEqual({ name: inRoom.name, building: -1 })
+    expect(report.fallen).toContainEqual({ name: posted.name, building: station.id })
+    for (const id of level.detail.culled.filter((m) => m !== posted.id)) expect(report.fallen).toContainEqual({ name: old.detail.find((m) => m.id === id)!.name, building: -1 })
   })
 
   it('cuts at any moment the test door asks: at the Ice Age\'s cut, plots staked, and the morning after', () => {
