@@ -33,10 +33,20 @@ export interface NightLight {
   /** Lights and inks every stand-in material under `root`, which draws `asset`, by the look's model; hides any three.js light in it. */
   apply(root: T.Object3D, asset: string): void
   /** This frame's lamps (the brief lights first, then the lit lamps, the lights the moving things carry and the scenery's nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
-  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number, moving?: readonly Light[]): void
+  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number, moving?: readonly Light[], more?: NightFrame): void
   /** The lights the scenery carries (entityLights), in the world. */
   readonly carried: readonly Light[]
   dispose(): void
+}
+
+/**
+ * R102 (docs/art/looks/brochure.md "Night light R102"): what else a frame tells the light. `held`: the
+ * lights in your hand (the carried flare's tip), kept after the brief lights and ahead of every other
+ * candidate; `interior`: the opening's room and tunnel, which keep their paper print.
+ */
+export interface NightFrame {
+  readonly held?: readonly Light[]
+  readonly interior?: boolean
 }
 
 /** What every patched material reads, shared by reference. */
@@ -124,7 +134,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = []) {
+    frame(lamps, brief, eye, time, moving = [], { held = [], interior = false } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -133,9 +143,9 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
-      lights.push(...near)
+      lights.push(...held, ...near)
       lights.length = Math.min(lights.length, lampSlots)
-      shop.setLights({ ...P.lighting, lamps: lights, time, viewport: [viewport.x, viewport.y] })
+      shop.setLights({ ...P.lighting, lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
       for (const m of clones) m.dispose()

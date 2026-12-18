@@ -13,6 +13,8 @@ import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
+import { worldLights } from '../../assets/looks/brochure/index.ts'
+import { assetLights } from '../../assets/registry.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
@@ -196,7 +198,13 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
         const carriedNow = movingLights(view.entities)
-        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
+        // R102: the flare in your hand lights what is ahead of you from its tip (not once thrown: the
+        // world flare's own pool is brief.ts's); the opening's room and tunnel keep their paper print.
+        const flare = inEye.find((e) => e.key === 'held:flare' && e.clip !== 'throw')
+        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
+          held: flare ? worldLights(camera, assetLights('fp.flare', flare.clip, flare.clipTime)) : [],
+          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
+        })
         const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
         marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
