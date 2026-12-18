@@ -10,7 +10,7 @@
 // (05 section 11: each step's check prints these columns before and after). `--jobs` forks that many processes, a park
 // to one process so each is built once. `--json` keeps every night's row; `--from` prints from such a file.
 import { execFileSync, fork } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NIGHT_MEASURE, NIGHT_TARGETS as T } from '../src/core/data/measure.ts'
@@ -304,13 +304,18 @@ if (process.send) {
     })))
     nights = parts.flat()
   }
+  /** Writes a file, its folder made first (a git-ignored folder is not on a worker's fresh checkout). */
+  const write = (file: string, text: string): void => {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+  }
   const json = arg('json', '')
-  if (json) writeFileSync(json, JSON.stringify(nights))
+  if (json) write(json, JSON.stringify(nights))
   const sims = process.argv.includes('--no-sim') ? [] : [sim("05's parks", null), sim("today's parks", '../research/parks-ipo')]
   const against = arg('against', '')
   const text = report(nights, seeds, sims, arg('title', "05 section 8's table in the core"), from ? null : (Date.now() - started) / 1000) +
     (against ? `\n\n${moved(JSON.parse(readFileSync(against, 'utf8')) as Kept[], nights)}` : '')
   const out = arg('out', '')
-  if (out) writeFileSync(out, `${text}\n`)
+  if (out) write(out, `${text}\n`)
   console.log(text)
 }
