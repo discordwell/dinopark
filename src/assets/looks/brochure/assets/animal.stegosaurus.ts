@@ -16,8 +16,6 @@ import {
 } from '../kit.ts'
 
 const plum = '#663569',
-  violet = '#ab5fa4',
-  rose = '#ff8c88',
   wine = '#913554'
 
 // Alternating sides, wide pentagonal fans at the hips, leaf tips at both ends.
@@ -53,6 +51,8 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
 }
 
 export default define('animal.stegosaurus', (press) => {
+  const violet = press.night ? '#ab5fa4' : '#ac44b7',
+    rose = press.night ? '#ff8c88' : '#ff6972'
   const trunk = hide(press),
     tail = hide(press),
     neck = hide(press),
@@ -216,13 +216,14 @@ export default define('animal.stegosaurus', (press) => {
         return
       }
       const brace = clip === 'attack' ? Math.sin(hit * Math.PI) : 0
+      const display = !press.night && (clip === 'idle' || clip === 'walk')
       stance.rotation.y = hit * 1.56
       trunk.rotation.y += 0.22 * brace
       trunk.rotation.x += 0.071 * eat + 0.074 * brace
       trunk.position.y -= 0.13 * brace
       neck.rotation.set(
         0.046 + 0.094 * wave - 0.39 * alert + 0.145 * eat + 0.078 * dazed - 0.17 * Number(run) - 0.23 * brace,
-        0.23 * wave * (1 - alert) - 0.32 * hit,
+        0.23 * wave * (1 - alert) - 0.32 * hit + (display ? .29 : 0),
         0,
       )
       head.rotation.set(
@@ -232,7 +233,7 @@ export default define('animal.stegosaurus', (press) => {
       )
       tail.rotation.set(
         0.044 * pulse + 0.19 * alert + 0.127 * hit + 0.17 * brace + 0.085 * Number(run),
-        0.285 * wave + 1.56 * hit * hit - 0.3 * brace,
+        0.285 * wave + 1.56 * hit * hit - 0.3 * brace + (display ? .38 : 0),
         0.12 * wave - 0.31 * hit,
       )
     },

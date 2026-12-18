@@ -1,0 +1,50 @@
+import type { Resident } from './exhibits.ts'
+import { ease } from './motion.ts'
+
+// Day illustration only. Half heights in metres, independent of pixel ratio.
+// The two last columns are conservative axial/lateral reaches of the posed
+// model from its feet. The display must fit even on the outside of a turn.
+const sizes: Record<Resident, [near: number, map: number, long: number, wide: number]> = {
+  gallimimus: [3.9, 5.9, 2.83, 0.71],
+  stegosaurus: [3, 5.3, 4.55, 2.05],
+  triceratops: [3, 5.2, 4.68, 1.4],
+  diplodocus: [1.46, 2.48, 12.5, 3.1],
+  dilophosaurus: [3.65, 5.25, 3.32, 0.76],
+  velociraptor: [6, 9.6, 1.69, 0.46],
+  tyrannosaurus: [2.35, 4.35, 7.1, 2.05],
+  compy: [14, 24, 0.56, 0.14],
+}
+
+type Point = { x: number; z: number }
+
+/** Apply to the plan's roaming outline before handing it to the entity
+ * layer. Keep the walking surface, path and clip. A staged arrival can
+ * opt out of the turn. Hand-feeding uses its own reach across the rail. */
+export function penDisplay(
+  species: Resident,
+  pen: Point & { span: number },
+  pose: Point & { facing: number },
+  halfHeight: number,
+  held = false,
+) {
+  const [near, map, length, width] = sizes[species]
+  const desired = near + (map - near) * ease((halfHeight - 22) / 58)
+  // Spend the long sections in profile. When the path points down the
+  // lens at the crossover, lead with the right shoulder. Smooth through
+  // the opposite turn, so a sideways step never flips the whole rig.
+  const axis = Math.PI / 4
+  const angle = pose.facing - axis
+  const c = Math.cos(angle)
+  const facing = held ? pose.facing : axis + Math.atan2(3.8 * Math.sin(angle) + 1.65 * Math.max(0, c) ** 3, c)
+  const x = Math.abs(Math.sin(facing))
+  const z = Math.abs(Math.cos(facing))
+  const room = (d: number) => Math.min(d, pen.span - d) - 0.65
+  const scale = Math.min(
+    desired,
+    room(pose.x - pen.x) / (length * x + width * z),
+    room(pose.z - pen.z) / (length * z + width * x),
+  )
+  // Use a fixed cadence per species. Changing the zoom must not seek
+  // backwards or forwards in a walk. Leave the idle breath at full speed.
+  return { facing, scale: Math.max(1, scale), walkRate: 1 / Math.sqrt(near * map) }
+}
