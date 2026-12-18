@@ -31,7 +31,7 @@ export interface Sample {
 
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
-  'relay.on', 'player.die', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'relay.on', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
   'flare.throw', 'flare.burn', 'station.save', 'station.refill', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]
@@ -262,6 +262,20 @@ export const MEASURES: Readonly<Record<string, () => Timeline>> = {
   ...Object.fromEntries((['found', 'roused'] as const).flatMap((stirred) => [1, 2].map((pack) => [`pack:${stirred}:${pack}`, () => packWarns(stirred, pack, stirred === 'roused')]))),
   'horn:alone': () => packWarns('roused', 1, true, false),
   'pack:roused-unheard:1': () => packWarns('roused', 1, false),
+  /**
+   * Round three, step 3: holding E at a relay 1.5 m off on a 45 s hold: 10 s held (to 0.22), let go for
+   * 3 s, held again from there for 12 s, let go; the night around it.
+   */
+  'hold:relay': () => {
+    const box = { x: 0.5, z: -1.4 }
+    const slices: Timeline['slices'][number][] = []
+    for (let t = 0; t < 30; t += 0.1) {
+      const held = (t >= 1 && t < 11) || (t >= 14 && t < 26)
+      const share = t < 11 ? (t - 1) / 45 : 10 / 45 + Math.max(0, Math.min(t, 26) - 14) / 45
+      slices.push({ t, scene: { ...nightScene({ x: 0, z: 0 }, 'grass', []), ...(held ? { hold: { at: box, share } } : {}) } as SoundScene, listener: EAR })
+    }
+    return { seconds: 30, slices, cues: [] }
+  },
   /** 10 m off, alone: eating for 10 s, its head up for 4 s, eating again. */
   'eat:up': () => {
     const at = { x: 2.6, z: -9.7 }

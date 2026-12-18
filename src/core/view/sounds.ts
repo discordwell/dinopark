@@ -99,8 +99,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), WARNING.hissVolume)]
       if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 0.6)]
       return []
+    // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box: Astra's horn, the loudest sound in the night.
     case 'noise':
-      return []
+      return event.noise.kind === 'relay' ? [cue('relay.on', ground(event.noise.at), RELAY_LOOK.hornVolume)] : []
     // R77: the member who steps in front of you is heard where they step (gameplay lane; look may pick a better sound)
     case 'steppedIn':
       return [cue('member.shout', ground(event.at))]
@@ -119,23 +120,24 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('station.refill')]
     case 'holdProgress':
       return []
-    // R87: a relay is loud when it comes on: Astra's horn on its box, the loudest sound in the night, heard from the box.
-    // R101: the lead relay has no horn; until the sound lane voices a breaker, it is a door's clunk at the box.
+    // R101, R115: a relay comes on at the end of its hold: its breaker thrown home and its lamps' hum, at the box,
+    // the lead relay (no horn) as every other (sound lane, round three).
     case 'relayOn':
-      return event.horn ? [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)] : [cue('door.open', where(hearing?.relayAt?.(event.relay)), 0.6)]
+      return [cue('relay.breaker', where(hearing?.relayAt?.(event.relay)))]
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':
       // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
       return [cue('door.barred')]
-    // R95(d): nothing answers use with nothing. Until the sound lane voices them (a dead click, a running
-    // breaker, an empty rack), each is the locked sound, quieter, at the thing (gameplay lane).
+    // R95(d): nothing answers use with nothing, and no two of these are a door (sound lane, round three): a refuge
+    // with no power is a switch that does not catch and a dead tube; a relay already on, its lever dry on the
+    // stop over its hum; an empty rack, a hand on bare hooks.
     case 'stationDead':
-      return [cue('door.barred', atCell(event.station), 0.5)]
+      return [cue('station.dead', atCell(event.station))]
     case 'relayAlreadyOn':
-      return [cue('door.barred', where(hearing?.relayAt?.(event.relay)), 0.4)]
+      return [cue('relay.already', where(hearing?.relayAt?.(event.relay)))]
     case 'rackEmpty':
-      return [cue('door.barred', atCell(event.station), 0.4)]
+      return [cue('rack.empty', atCell(event.station))]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []

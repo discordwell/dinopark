@@ -8,6 +8,7 @@ import { MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
+import { createHold, type Hold } from './hold.ts'
 import { animalAt, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
@@ -212,6 +213,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let night: Bed | null = null
   let room: Bed | null = null
   let feeding: Feeding | null = null
+  let holding: Hold | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
@@ -249,7 +251,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   }
   const stopHeld = (now: number): void => {
     feeding?.stop(now)
+    holding?.stop(now)
     feeding = null
+    holding = null
   }
 
   function effort(now: number): number {
@@ -333,6 +337,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
             crouched = now2
           }
+          holding ??= createHold(ctx, cues, reverb, rng)
+          started.push(...holding.update(scene.hold, listener, now, until))
           feeding ??= createFeeding(ctx, cues, reverb, rng)
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           break

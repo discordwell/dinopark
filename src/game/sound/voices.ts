@@ -521,6 +521,76 @@ const door: Voice = (s) => {
   panel.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(pe).connect(s.out)
 }
 
+/** A mains hum: `hz` and two harmonics, in and held and out over `seconds`. */
+function hum(s: Strike, hz: number, seconds: number, peak: number): void {
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, peak, seconds * 0.25, seconds, seconds * 0.4)
+  e.connect(s.out)
+  for (const [k, type] of [[1, 'sine'], [2, 'triangle'], [3, 'sine']] as const) osc(s, type, hz * k, s.t, seconds).connect(gain(s.ctx, 1 / k)).connect(e)
+}
+
+/** Round three, R101, R115: a relay on: the breaker thrown home, its arm settling, the lamps' hum coming in. */
+const breaker: Voice = (s) => {
+  const v = VOICES.breaker
+  const knock = osc(s, 'sine', v.knockHz, s.t, v.knockSeconds)
+  knock.frequency.setValueAtTime(v.knockHz, s.t)
+  knock.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.knockSeconds)
+  const ke = envelope(s.ctx)
+  strike(ke.gain, s.t, v.knock, 0.002, v.knockSeconds)
+  knock.connect(ke).connect(s.out)
+  // The knock's body, so a laptop plays it.
+  const body = noise(s, s.t, 0.12)
+  const be = envelope(s.ctx)
+  strike(be.gain, s.t, v.body, 0.001, 0.12)
+  body.connect(filter(s.ctx, 'bandpass', v.bodyHz, 1.5)).connect(be).connect(s.out)
+  v.clatters.forEach((at, i) => tick(later(s, at), v.clatterHz * (1 + i * 0.13), 0.02, v.clatter * (1 - i * 0.25), 6))
+  hum(later(s, 0.08), v.humHz, v.humSeconds, v.hum)
+  const buzz = noise(s, s.t + 0.08, v.humSeconds)
+  const ze = envelope(s.ctx)
+  swell(ze.gain, s.t + 0.08, v.buzz, v.humSeconds * 0.25, v.humSeconds, v.humSeconds * 0.4)
+  buzz.connect(filter(s.ctx, 'bandpass', v.buzzHz, 3)).connect(tremolo(later(s, 0.08), v.humHz, 0.8, v.humSeconds)).connect(ze).connect(s.out)
+}
+
+/** R95(d), round three: a relay already on: its lever knocked dry against the stop, over the hum it already makes. */
+const already: Voice = (s) => {
+  const v = VOICES.already
+  tick(s, v.stopHz, v.stopSeconds, v.stop, v.stopQ)
+  const b = noise(s, s.t, v.bodySeconds)
+  const be = envelope(s.ctx)
+  strike(be.gain, s.t, v.body, 0.001, v.bodySeconds)
+  b.connect(filter(s.ctx, 'bandpass', v.bodyHz, 2)).connect(be).connect(s.out)
+  hum(s, v.humHz, v.humSeconds, v.hum)
+}
+
+/** R95(d), round three: a refuge without power: a switch that does not catch, twice, and a dead tube ticking. */
+const dead: Voice = (s) => {
+  const v = VOICES.dead
+  for (const at of v.clicks) tick(later(s, at), v.clickHz, 0.008, v.click, v.clickQ)
+  for (let i = 0; i < v.ticks; i++) tick(later(s, v.tickAt + i * v.tickEvery * (1 + i * 0.3)), v.tickHz, 0.004, v.tick * (1 - i * 0.2), 3)
+  const t = s.t + v.tickAt
+  const buzz = osc(s, 'sawtooth', v.buzzHz, t, v.buzzSeconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, t, v.buzz, 0.01, v.buzzSeconds)
+  buzz.connect(filter(s.ctx, 'bandpass', v.buzzHz * 8, 2)).connect(e).connect(s.out)
+}
+
+/** R95(d), round three: an empty rack: a hand along bare hooks, and the hollow sheet behind them. */
+const rack: Voice = (s) => {
+  const v = VOICES.rack
+  v.clinks.forEach((at, i) => {
+    const t = s.t + at
+    const n = noise(s, t, v.clinkSeconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.clink, 0.0008, v.clinkSeconds)
+    n.connect(filter(s.ctx, 'bandpass', v.clinkHz[i] ?? v.clinkHz[0], v.clinkQ)).connect(gain(s.ctx, 6)).connect(e).connect(s.out)
+  })
+  const t = s.t + v.hollowAt
+  const h = noise(s, t, v.hollowSeconds)
+  const he = envelope(s.ctx)
+  strike(he.gain, t, v.hollow, 0.002, v.hollowSeconds)
+  h.connect(filter(s.ctx, 'bandpass', v.hollowHz, v.hollowQ)).connect(gain(s.ctx, 3)).connect(he).connect(s.out)
+}
+
 /** R90: the barred door tried: the handle, the bar knocking in its brackets, the door not moving. */
 const barred: Voice = (s) => {
   const v = VOICES.barred
@@ -675,7 +745,7 @@ const shot: Voice = (s) => {
   boom.connect(filter(s.ctx, 'lowpass', v.boomHz)).connect(bo).connect(s.out)
 }
 
-const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
+export const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): void => {
   const n = noise(s, s.t, seconds)
   const e = envelope(s.ctx)
   strike(e.gain, s.t, peak, 0.0005, seconds)
@@ -903,6 +973,10 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'relay.on': (s) => horn(into(s, VOICES.horn.level), null),
   'door.open': (s) => door(into(s, VOICES.door.level), null),
   'door.barred': (s) => barred(into(s, VOICES.barred.level), null),
+  'relay.breaker': (s) => breaker(into(s, VOICES.breaker.level), null),
+  'relay.already': (s) => already(into(s, VOICES.already.level), null),
+  'station.dead': (s) => dead(into(s, VOICES.dead.level), null),
+  'rack.empty': (s) => rack(into(s, VOICES.rack.level), null),
   'station.save': (s) => save(into(s, VOICES.save.level), null),
   'station.refill': (s) => refill(into(s, VOICES.refill.level), null),
   // Your own steps go through stepOn with the ground under you; these are a placed animal's or a stranger's feet.

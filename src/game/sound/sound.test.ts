@@ -43,3 +43,25 @@ describe('an animal eating heard as you walk (R89, round three)', () => {
     expect(lawGain(law, FEED.nearMetres / 2)).toBe(1)
   })
 })
+
+describe('use answered (R95(d), round three)', () => {
+  // Found by proof on the fifth night: a dead refuge, a relay already on and an empty rack all played the
+  // barred door, so a save at a dead station read as a door opening and then locked.
+  it('answers a dead refuge, a relay already on, an empty rack and the barred door each its own way, none of them a door opening', () => {
+    const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
+    const one = (e: object) => soundsFor([e] as unknown as GameEvent[], hearing).map((c) => c.sound)
+    const answers = [one({ kind: 'stationDead', station: 40, relay: null }), one({ kind: 'relayAlreadyOn', relay: 0 }), one({ kind: 'rackEmpty', station: 40 }), one({ kind: 'doorBarred' })]
+    expect(new Set(answers.map((a) => a.join()))).toHaveProperty('size', 4)
+    for (const a of answers.slice(0, 3)) expect(a.some((s) => s.startsWith('door.'))).toBe(false)
+  })
+
+  it('turns the lead relay on with the breaker, never the horn or a door (R101), and sounds the horn as a hold begins (R115)', () => {
+    const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
+    const lead = soundsFor([{ kind: 'relayOn', relay: 0, horn: false }] as unknown as GameEvent[], hearing)
+    expect(lead.map((c) => c.sound)).toEqual(['relay.breaker'])
+    expect(lead[0]!.at).toEqual({ x: 3, y: 0, z: 3 })
+    const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])
+    expect(horn.map((c) => c.sound)).toEqual(['relay.on'])
+    expect(soundsFor([{ kind: 'noise', noise: { kind: 'shot', at: { x: 3, z: 3 }, cells: 3 } }] as unknown as GameEvent[])).toEqual([])
+  })
+})

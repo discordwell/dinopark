@@ -200,6 +200,20 @@ export const VOICES = {
   die: { level: 1 },
   /** R87: Astra's horn on the relay's box: a motor horn spinning up to two rough tones a sour interval apart, long. */
   horn: { level: 0.3, seconds: 2.6, spinSeconds: 0.35, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.25 },
+  /**
+   * Round three, R101, R115: a relay comes on: a heavy breaker thrown home (a hard knock, the arm's
+   * clatter settling), then the lamps' mains hum swelling in and holding a moment. Nothing like the horn.
+   */
+  breaker: { level: 0.45, knockHz: 85, toHz: 48, knockSeconds: 0.3, knock: 0.3, bodyHz: 380, body: 4, clatterHz: 1700, clatters: [0.03, 0.07, 0.12], clatter: 0.8, humHz: 100, humSeconds: 1.8, hum: 0.12, buzzHz: 2400, buzz: 0.12 },
+  /** R95(d), round three: a relay already on, tried: the lever knocked against its stop, once, dry, over its hum already running. */
+  already: { level: 0.9, stopHz: 1250, stopQ: 9, stopSeconds: 0.06, stop: 1, bodyHz: 320, bodySeconds: 0.12, body: 1.4, humHz: 100, humSeconds: 0.6, hum: 0.12 },
+  /**
+   * R95(d), round three: a refuge with no power: a switch flicked that does not catch, twice (a light
+   * plastic click with no clunk after), and a dead lamp's tube ticking and failing to strike.
+   */
+  dead: { level: 1.6, clicks: [0, 0.22], clickHz: 3600, clickQ: 4, click: 0.9, tickAt: 0.35, ticks: 4, tickEvery: 0.07, tickHz: 5200, tick: 0.25, buzzHz: 120, buzzSeconds: 0.25, buzz: 0.05 },
+  /** R95(d), round three: an empty rack: a hand along bare hooks, thin tinny clinks, and the hollow sheet metal behind them knocked once. */
+  rack: { level: 0.17, clinks: [0, 0.09, 0.15, 0.26], clinkHz: [3100, 3900, 3400, 4300], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 0.8, hollowAt: 0.33 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**
@@ -370,6 +384,31 @@ export const PACK_VOICE = {
   rattle: { seconds: [0.45, 0.85], hz: 27, bandHz: 760, q: 3, level: 1.6 },
   alarm: { yelps: [3, 5], gapSeconds: [0.07, 0.17], forgetSeconds: 20, level: 0.45, cents: 700 },
   tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
+} as const
+
+/**
+ * Round three, R115: hands at work. While a relay's hold counts, its box is heard working from where it
+ * stands (held.ts, the cue's law): a motor winding up from `fromHz` to `toHz` as the share held goes
+ * from 0 to 1, a ratchet catching `fromClicks` to `toClicks` times a second, and the box's mains hum
+ * (`humHz` and its harmonics) rising from `hum[0]` to `hum[1]`. The moment it stops counting the
+ * ratchet stops, and the motor runs down to `downShare` of its pitch over `downSeconds` and is gone.
+ */
+export const HOLD = {
+  level: 0.55,
+  fromHz: 55,
+  toHz: 150,
+  motorQ: 4,
+  motorBandRatio: 6,
+  fromClicks: 2.5,
+  toClicks: 11,
+  clickHz: 2300,
+  clickQ: 6,
+  click: 0.5,
+  humHz: 100,
+  hum: [0.05, 0.35],
+  downSeconds: 0.45,
+  downShare: 0.35,
+  inSeconds: 0.08,
 } as const
 
 export const NIGHT_BED = {

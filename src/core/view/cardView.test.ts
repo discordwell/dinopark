@@ -49,11 +49,13 @@ describe('cards', () => {
   })
 
   test('a relay turning on and a station save make their sounds', () => {
+    // Sound lane, 2026-12-18 (R115): the horn is the hold's start (the relay's noise), the relay coming on its breaker.
     const cues = soundsFor([
+      { kind: 'noise', noise: { kind: 'relay', at: { x: 4, z: 4 }, cells: 3 } },
       { kind: 'relayOn', relay: relayId(0), horn: true },
       { kind: 'saved', at: cell(10, 10) },
     ])
-    expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'station.save']))
+    expect(cues.map((c) => c.sound)).toEqual(expect.arrayContaining(['relay.on', 'relay.breaker', 'station.save']))
   })
 })
 
