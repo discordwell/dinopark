@@ -1,11 +1,13 @@
 // Usage: node tools/night-table.ts [--seeds 1-20] [--jobs 4] [--order-seeds 1-20] [--no-order]
 //                                  [--out table.md] [--json rows.json] [--from rows.json] [--title text]
+//                                  [--against before.json]
 // 05 section 8's table (docs/design/05-night-core.md), played in the real core: the three reference parks
 // and the three six-round parks of the dumps (follower 1, optimiser 30, careful 60), each on `--seeds`
 // night seeds by the skilled player and the first-timer (tools/night-measure.ts reads every night), and
 // the order and the gap on five six-round parks a builder (tools/night-parks.ts). Beside each cell, the
 // design's simulation (docs/design/round-3/synthesis/sim.mjs, 100 seeds a row) on the parks 05 was written
-// on (research/parks/) and on today's (research/parks-ipo/). `--jobs` forks that many processes, a park
+// on (research/parks/) and on today's (research/parks-ipo/). `--against` adds what moved since an earlier `--json`
+// (05 section 11: each step's check prints these columns before and after). `--jobs` forks that many processes, a park
 // to one process so each is built once. `--json` keeps every night's row; `--from` prints from such a file.
 import { execFileSync, fork } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -249,6 +251,23 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   return out.join('\n')
 }
 
+/** What moved between two runs of the table: each row target whose cell changed, and each met or missed anew. */
+function moved(before: readonly Kept[], after: readonly Kept[]): string {
+  const out: string[] = ['## What moved', '']
+  for (const park of TABLE_PARKS)
+    for (const player of NIGHT_PLAYERS_MEASURED) {
+      const a = cellsOf(rowOf(park, player, before.filter((n) => n.park === park && n.player === player)))
+      const b = cellsOf(rowOf(park, player, after.filter((n) => n.park === park && n.player === player)))
+      const cells = TARGETS.filter((t) => t.cell(a) !== t.cell(b)).map((t) => {
+        const turn = t.met(a) === t.met(b) ? '' : t.met(b) ? ', **newly met**' : ', **newly missed**'
+        return `${t.head.replace(/ \(.*\)$/, '')} ${t.cell(a)} -> ${t.cell(b)}${turn}`
+      })
+      if (cells.length) out.push(`- ${park} ${playerName(player)}: ${cells.join('; ')}`)
+    }
+  if (out.length === 2) out.push('Nothing moved.')
+  return out.join('\n')
+}
+
 // ---------------------------------------------------------------- run
 
 const seeds = range(arg('seeds', `1-${NIGHT_MEASURE.nightSeeds}`))
@@ -288,7 +307,9 @@ if (process.send) {
   const json = arg('json', '')
   if (json) writeFileSync(json, JSON.stringify(nights))
   const sims = process.argv.includes('--no-sim') ? [] : [sim("05's parks", null), sim("today's parks", '../research/parks-ipo')]
-  const text = report(nights, seeds, sims, arg('title', "05 section 8's table in the core"), from ? null : (Date.now() - started) / 1000)
+  const against = arg('against', '')
+  const text = report(nights, seeds, sims, arg('title', "05 section 8's table in the core"), from ? null : (Date.now() - started) / 1000) +
+    (against ? `\n\n${moved(JSON.parse(readFileSync(against, 'utf8')) as Kept[], nights)}` : '')
   const out = arg('out', '')
   if (out) writeFileSync(out, `${text}\n`)
   console.log(text)
