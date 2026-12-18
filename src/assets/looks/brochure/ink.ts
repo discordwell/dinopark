@@ -66,6 +66,10 @@ export const tile = {
   lagoon: 37,
   glade: 38,
   summit: 39,
+  card: 40,
+  shore: 41,
+  shade: 42,
+  slope: 43,
 }
 export interface Press {
   night: boolean
@@ -132,6 +136,30 @@ export class Cut {
     this.point(a, n, u, v + h)
     this.point(c, n, u + w, v)
     this.point(d, n, u, v)
+  }
+  // Upright plan illustration, turned around its centre in the vertex shader.
+  // Carry its offset in paint so copies can still yaw and batch normally.
+  card(rect: Rect, x: number, y: number, z: number, w: number, h: number, flip = false) {
+    if (this.night) return
+    const previous = this.surface
+    this.surface = tile.card
+    const a = this.c.length
+    const half = w / 2
+    this.quad(
+      '#ffffff',
+      [x - half, y, z],
+      [x + half, y, z],
+      [x + half, y + h, z],
+      [x - half, y + h, z],
+      flip ? [rect[0] + rect[2], rect[1], -rect[2], rect[3]] : rect,
+    )
+    for (let i = 0; i < 6; i++) {
+      const s = i === 0 || i === 3 || i === 5 ? -half : half
+      this.c[a + 4 * i] = s * this.matrix.elements[0]!
+      this.c[a + 4 * i + 1] = s * this.matrix.elements[2]!
+      this.c[a + 4 * i + 2] = s
+    }
+    this.surface = previous
   }
   label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false, bothSides = false) {
     const prev = this.surface

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { foliage } from './foliage.ts'
 import {
   blue,
   brick,
@@ -190,7 +191,8 @@ export function plates(night: boolean) {
         )
       })
       for (let i = 0; i < 10; i++) panel(digit(i), paper, () => lettering(c, String(i), 0, 88, 53, 76, ink))
-      if (night)
+      if (!night) foliage(c)
+      else
         panel(cracks, 'transparent', () => {
           c.strokeStyle = ink
           c.lineWidth = 4

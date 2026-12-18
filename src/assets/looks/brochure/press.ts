@@ -4,6 +4,7 @@ import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
 import type { Signal } from './signals.ts'
+import { fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
 
 export type Light = [...V, number, Signal?] // negative power selects a red safety lamp
@@ -32,10 +33,25 @@ export function lookStock(look: Look) {
 }
 
 function printShop(night: boolean) {
+  const site = new T.Vector2(720, 480)
+  const fields = night ? null : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
+  if (fields) {
+    fields.generateMipmaps = true
+    fields.magFilter = T.LinearFilter
+    fields.minFilter = T.LinearMipmapLinearFilter
+    fields.wrapS = fields.wrapT = T.RepeatWrapping
+    fields.needsUpdate = true
+  }
+  function setGround(field: ReturnType<typeof groundFields>) {
+    if (!fields || fields.image.data === field.data) return
+    fields.image.data = field.data
+    site.set(field.w, field.d)
+    fields.needsUpdate = true
+  }
   const maps = {
     sheet: plates(night),
     pen: paddock(night),
-    lawn: wear('grass', night),
+    lawn: fields ?? wear('grass', true),
     paving: wear('path', night),
     ...(night ? { patina: wear('wall', true), scales: wear('skin', true) } : {}),
   }
@@ -56,6 +72,7 @@ function printShop(night: boolean) {
     uniforms: {
       ...Object.fromEntries(Object.entries(maps).map(([k, value]) => [k, { value }])),
       sun: { value: sun },
+      site: { value: site },
       printInk,
       ...lightUniforms,
     },
@@ -81,6 +98,13 @@ function printShop(night: boolean) {
             float height=world.y-transform[3].y;
             world.y-=height*.87*yieldToStep;
             world.xz+=offset*min(1.,height)*.46*yieldToStep;
+          }
+        #endif
+        #ifndef NIGHT
+          if(paint.w==${tile.card}.) {
+            vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
+            world-=mat3(transform)*vec3(paint.r,0.,paint.g);
+            world+=right*paint.b*length(transform[0].xyz);
           }
         #endif
         norm=normalize(mat3(transform)*normal);
@@ -128,6 +152,7 @@ function printShop(night: boolean) {
       uniform vec3 sun;
       #ifndef NIGHT
       uniform float time;
+      ${fieldsGLSL}
       #endif
       #ifdef NIGHT
       uniform sampler2D patina,scales;
@@ -176,29 +201,11 @@ function printShop(night: boolean) {
             base=mix(base,vec3(.04,.23,.26),1.-smoothstep(.08,.96,paint));
           }
         }
-        if(kind==2 || kind==${tile.glade} || kind==${tile.summit}) {
-          base=texture2D(lawn,world.xz/12.).rgb;
-          #ifndef NIGHT
-            // Grain in metres, independent of the size of the survey or bluff.
-            vec2 p=world.xz;
-            float field=sin(.029*p.x+.036*p.y+.82*cos(.064*p.x))+.71*cos(.043*p.y-.062*p.x)
-                        +.18*sin(.16*p.x+.12*p.y);
-            base+=vec3(.042,.014,-.011)*field+vec3(.012,.014,-.017);
-            base+=vec3(.023,.011,-.008)*smoothstep(.46,1.55,field);
-            if(kind==${tile.glade}) {
-              // Leave a variable-width fringe on each exposed side. Fade
-              // to the exact neighbouring grass, including its small tufts.
-              int sides=int(ink.r*255.+.5);
-              vec4 margin=vec4(12.+local.z,12.-local.x,12.-local.z,12.+local.x);
-              if((sides & 1)!=0) margin.x=24.;
-              if((sides & 2)!=0) margin.y=24.;
-              if((sides & 4)!=0) margin.z=24.;
-              if((sides & 8)!=0) margin.w=24.;
-              float edge=min(min(margin.x,margin.y),min(margin.z,margin.w));
-              float brush=sin(.53*p.x-.49*p.y)+.75*cos(.79*p.y+.17*p.x)+.38*cos(p.x+.73*p.y);
-              float shade=smoothstep(1.,10.,edge+2.3*brush)*smoothstep(.0,2.,edge);
-              base=mix(base,vec3(.29,.65,.29)+vec3(.036,.021,.01)*brush,shade);
-            }
+        if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
+          #ifdef NIGHT
+            base=texture2D(lawn,world.xz/12.).rgb;
+          #else
+            base=ground(world.xz,kind);
           #endif
         }
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
@@ -228,6 +235,20 @@ function printShop(night: boolean) {
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
+          if(kind==${tile.card}) {
+            // Limit the coarsest mip to the gutter between neighbouring crowns.
+            float lod=clamp(log2(1024.*max(length(dFdx(st)),length(dFdy(st)))),0.,3.4);
+            vec4 leaf=textureLod(sheet,st,lod);
+            if(leaf.a<.43) discard;
+            gl_FragColor=vec4(leaf.rgb/max(.59,leaf.a),1.);
+            return;
+          }
+          if(kind==${tile.shade}) {
+            base=mix(ground(world.xz,kind),vec3(.025,.235,.265),.34);
+          }
+          if(kind==${tile.shore}) {
+            base=mix(ground(world.xz,kind),vec3(.933,.71,.396),ink.r/.933);
+          }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
             vec2 p=vec2(world.x-world.z,world.x+world.z);
@@ -240,7 +261,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12)?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.slope})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);
@@ -428,5 +449,5 @@ function printShop(night: boolean) {
     pass.renderOrder = 10
     return pass
   }
-  return { night, stock, shadow, maps, lightUniforms, setLights, atmosphere, bytes }
+  return { night, stock, shadow, maps, lightUniforms, setLights, setGround, atmosphere, bytes }
 }
