@@ -44,11 +44,20 @@ export function stationState(level: BreachLevel, relaysOn: readonly boolean[], c
  * `PLAYER.useFacingDegrees` of where you look), if any. The rules' hold and the screen's prompt both ask this.
  */
 export function relayInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): LevelRelay | null {
-  const { at, yaw } = b.player
+  return boxInReach(level, b.player, (r) => !b.relaysOn[r.id])
+}
+
+/** R95(d): a relay already on whose box is in reach as `relayInReach` has it, if any. */
+export function relayOnInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): LevelRelay | null {
+  return boxInReach(level, b.player, (r) => b.relaysOn[r.id] === true)
+}
+
+function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at' | 'yaw'>, which: (r: LevelRelay) => boolean): LevelRelay | null {
+  const { at, yaw } = player
   const limit = (PLAYER.useFacingDegrees * Math.PI) / 180
   return (
     level.relays.find((r) => {
-      if (b.relaysOn[r.id]) return false
+      if (!which(r)) return false
       const box = r.box
       const gap = distance(at, box)
       if (gap > PLAYER.useRangeMetres) return false

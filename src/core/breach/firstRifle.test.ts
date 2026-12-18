@@ -32,7 +32,7 @@ describe('R60: dark stations', () => {
     const { breach, events } = enter(dark)
     expect(breach.player.inside).toBe(cell(10, 10))
     expect(breach.save.at).toBe(cell(10, 10))
-    expect(events.map((e) => e.kind)).toEqual(['saved'])
+    expect(events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
   })
 
@@ -66,7 +66,7 @@ describe('R39: a command center you did not sit in', () => {
     }
     const { breach, events } = enter(centered)
     expect(breach.player.inside).toBe(cell(10, 10))
-    expect(events.map((e) => e.kind)).toEqual(['saved'])
+    expect(events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
   })
 })
@@ -75,7 +75,7 @@ describe('R74: no park arms you at the door', () => {
   test('a staffed station waiting for its relay is dark until that relay is on, then gives the rifle and its member', () => {
     const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
     const before = enter(waiting)
-    expect(before.events.map((e) => e.kind)).toEqual(['saved'])
+    expect(before.events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
     expect([before.breach.armed, before.breach.withYou.length]).toEqual([false, 0])
     const start = corridorBreachState(waiting)
     const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }

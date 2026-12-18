@@ -127,6 +127,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'doorBarred':
       // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
       return [cue('door.barred')]
+    // R95(d): nothing answers use with nothing. Until the sound lane voices them (a dead click, a running
+    // breaker, an empty rack), each is the locked sound, quieter, at the thing (gameplay lane).
+    case 'stationDead':
+      return [cue('door.barred', atCell(event.station), 0.5)]
+    case 'relayAlreadyOn':
+      return [cue('door.barred', where(hearing?.relayAt?.(event.relay)), 0.4)]
+    case 'rackEmpty':
+      return [cue('door.barred', atCell(event.station), 0.4)]
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
