@@ -186,7 +186,8 @@ export const ROUNDS: readonly FbRound[] = [
   { name: 'Series B', partyId: 'investors', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1040, days: 2, maxX: 19 },
   { name: 'The licence', partyId: 'ministry', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
   { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
-  { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1680, days: 3, maxX: 29 },
+  // IPO 1680 -> 1500 (round four, R128 (1)): the Ice Age's one zone is kept on the largest parcel, about 63 cells the round's pens had (core-account.md).
+  { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1500, days: 3, maxX: 29 },
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
@@ -238,6 +239,12 @@ export const ICE_AGE = {
   shortWalkSteps: 20,
   /** "Two armouries". [04] */
   armouries: 2,
+  /**
+   * R128 (2), the bell waits for the mending: on the morning after, the bell is this many days ahead
+   * or as far as it was, whichever is more (a broken pen mends at the end of a day it is seen and kept,
+   * so the second day counts it). 0 leaves the bell where it was. [R128]
+   */
+  morningDays: 2,
 } as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
@@ -263,6 +270,12 @@ export const NAME_MAX = 8
 
 /** What the advisor names (players.ts `advice`): a rule the screen shows, so it is part of the rules' stamp. */
 export const ADVISOR = {
+  /**
+   * R128 (3): on the morning after, the advisor counts a broken pen that is seen and kept as mended (it
+   * mends by itself at the day's end) when he looks for what the park needs, and names first a broken
+   * pen that lacks its keeper. Off: he reads the park as it stands, broken pens at nothing. [R128]
+   */
+  countsMending: true,
   /**
    * When nothing on offer fits anywhere, name the pen to sell whose freed ground takes the animal for
    * more guests (round three, step 5; measured in core-account.md). Off: the advisor only says there
@@ -296,4 +309,6 @@ export const FB_PLAYERS = {
    * none. [guess]
    */
   keepZoneParts: 7,
+  /** They keep it once this many parts are staked (0: from the project's opening). [guess] */
+  keepZoneFrom: 0,
 } as const

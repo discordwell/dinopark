@@ -7,7 +7,8 @@ import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
 import { morningAfter } from './morning.ts'
 import { KIND, W, occupiedRoom, squareCells, xOf, type FbPark } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { PLAYER, newMemo, stakeClick, zonePlan } from './players.ts'
+import { PLAYER, advice, advise, newMemo, stakeClick, zonePlan } from './players.ts'
+import { mendedReading, preview } from './hand.ts'
 import { iceAge } from './view.ts'
 import { readPark } from './rules.ts'
 
@@ -192,7 +193,7 @@ describe('the morning after (04 8.5)', () => {
     const { at } = stakeToCut(ipo())
     const m = night(at)
     expect(m.day).toBe(at.day)
-    expect(m.deadline).toBe(at.deadline)
+    expect(m.deadline).toBe(Math.max(at.deadline, at.day + ICE_AGE.morningDays))
     expect(m.attack).toMatchObject({ ending: 'contain' })
     const r = readPark(m)
     for (const id of m.broken) expect(r.pens.find((x) => x.pen.id === id)).toMatchObject({ broken: true, stars: 0, guests: 0 })
@@ -211,6 +212,42 @@ describe('the morning after (04 8.5)', () => {
     expect(kept.length).toBeGreaterThan(0)
     const after = runDay(m).park
     for (const id of kept) expect(after.broken).not.toContain(id)
+  })
+
+  it('puts the bell two days ahead when the cut came nearer it than that (R128 (2)), and decides a day late no sooner', () => {
+    const { at } = stakeToCut(ipo())
+    const last = { ...at, deadline: at.day + 1 }
+    const m = morningAfter(last, { ending: 'contain', broken: last.pens.map((p) => p.id), fallen: [] })
+    expect(m.deadline).toBe(at.day + ICE_AGE.morningDays)
+    const day1 = runDay(m)
+    expect(day1.report.verdict).toBe('running')
+    // A cut in the day late of a near miss: the verdict waits for the moved bell too.
+    const late = morningAfter({ ...last, late: true }, { ending: 'contain', broken: last.pens.map((p) => p.id), fallen: [] })
+    expect(runDay(late).report.verdict).toBe('running')
+    expect(runDay(runDay(late).park).report.verdict).not.toBe('running')
+  })
+
+  it('has the advisor count a pen that mends by itself as mended, and name no new animal while one mends (R128 (3): the follower bought a gallimimus at once on seed 1)', () => {
+    const cut = playGame(1, 'follower').park
+    const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })
+    expect(readPark(m).counted).toBe(0)
+    expect(mendedReading(m).counted).toBeGreaterThan(0)
+    expect(advise(m).kind).not.toBe('animal')
+    expect(advise(m).kind).not.toBe('no-room')
+    // A broken pen that lacks its keeper is his first need, with the yard that keeps it (found by
+    // playing: read by stars, a yard never fed a broken pen, so the need had no click).
+    let starved: FbPark | null = null
+    for (const yard of m.buildings.filter((b) => b.kind === 'yard')) {
+      for (let c = 0; c < m.kind.length && !starved; c++) {
+        const o = act({ ...m, cashM: 1000 }, { type: 'move', id: yard.id, corner: c, turn: 'east' })
+        if (o.ok && readPark(o.park).pens.some((p) => p.broken && p.lack === 'bowl')) starved = { ...o.park, cashM: 40 }
+      }
+    }
+    const lacking = readPark(starved!).pens.filter((p) => p.broken && p.lack === 'bowl').map((p) => p.pen.id)
+    const a = advice(starved!)
+    expect(a.need.kind).toBe('bowl')
+    expect(lacking).toContain((a.need as { pen: number }).pen)
+    expect(preview(starved!, a.click!)).toMatchObject({ ok: true, feeds: expect.arrayContaining([(a.need as { pen: number }).pen]) })
   })
 
   it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {

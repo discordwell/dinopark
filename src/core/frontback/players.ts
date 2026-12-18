@@ -11,7 +11,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, groundTakes, lifted, stakeFault, type Action, type PlaceableBuilding } from './actions.ts'
-import { preview, reading } from './hand.ts'
+import { mendedReading, preview, reading } from './hand.ts'
 import {
   H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
@@ -79,7 +79,7 @@ export function advice(park: FbPark): Advice {
     const base = adviceFor(park)
     const kind = base.need.kind
     const idle = base.click === null && (kind === 'open' || kind === 'save' || kind === 'no-room')
-    const met = kind === 'eye' && reading(park).counted >= ROUNDS[park.round]!.guests
+    const met = kind === 'eye' && mendedReading(park).counted >= ROUNDS[park.round]!.guests
     a = { ...base, project: park.project && (idle || met) ? stakeClick(park) : null }
     advices.set(park, a)
   }
@@ -185,7 +185,7 @@ export function planGround(park: FbPark): Uint8Array | null {
     const plan = zonePlan(park)
     let mask: Uint8Array | null = null
     const upTo = Math.min(plan.length, FB_PLAYERS.keepZoneParts)
-    if (upTo > park.plots.length) {
+    if (upTo > park.plots.length && park.plots.length >= FB_PLAYERS.keepZoneFrom) {
       mask = new Uint8Array(N)
       for (let i = park.plots.length; i < upTo; i++) for (const z of squareCells(plan[i]!, ICE_AGE.parts[i]!)!) mask[z] = 1
     }
@@ -196,7 +196,15 @@ export function planGround(park: FbPark): Uint8Array | null {
 export const advise = (park: FbPark): Need => advice(park).need
 
 function adviceFor(park: FbPark): Omit<Advice, 'project'> {
-  const r = reading(park)
+  // R128 (3): a broken pen that mends by itself counts as mended; one lacking its keeper is the first need.
+  const r = mendedReading(park)
+  if (ADVISOR.countsMending) {
+    for (const p of r.pens) {
+      if (!p.broken || p.lack !== 'bowl') continue
+      const click = feedPen(park, p.pen.id, 'follower') ?? movePen(park, p.pen.id, 2, 'follower')
+      if (click) return { need: { kind: 'bowl', pen: p.pen.id }, click }
+    }
+  }
   if (r.breaches.length) {
     const section = r.breaches[0]!
     return { need: { kind: 'section', section }, click: meetSection(park, section, 'follower') }
@@ -206,7 +214,9 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
     const click = feedPen(park, p.pen.id, 'follower') ?? movePen(park, p.pen.id, 2, 'follower')
     if (click) return { need: { kind: 'bowl', pen: p.pen.id }, click }
   }
-  if (r.counted < ROUNDS[park.round]!.guests) {
+  // R128 (3): no new animal while a pen mends by itself; what the park still needs shows once it has.
+  const mending = ADVISOR.countsMending && reading(park).pens.some((p) => p.broken && p.seen && p.kept)
+  if (r.counted < ROUNDS[park.round]!.guests && !mending) {
     // The best-drawing animal the park has fewest of, at the cheapest spot the cash can pay for.
     const ranked = unlockedSpecies(park).sort((a, b) => count(park, a) - count(park, b) || FB_SPECIES[b].crowd - FB_SPECIES[a].crowd)
     for (const species of ranked) {
