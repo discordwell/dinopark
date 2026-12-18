@@ -10,9 +10,9 @@ import { OPERATIONS } from '../data/operations.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
-import { atRisk, hurtChance, looseCell, teamRoute } from '../ops/response.ts'
+import { atRisk, hurtChance, injuryChance, looseCell, teamRoute } from '../ops/response.ts'
 import { buildingCells, cashOf, penCells, penSide } from '../park/footprint.ts'
-import { drill, gateReport, isBoltHole } from '../ratings/funding.ts'
+import { drill, gateReport, isBoltHole, sirenCostsM } from '../ratings/funding.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
 import { commandCenters, meadowOf, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
@@ -136,6 +136,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
       guestsHurt: alarm.state.phase === 'resolved' && alarm.state.guestsHurt,
       options,
       atRisk: atRisk(park, pen.id),
+      costs: alarm.state.phase === 'loose' ? { ...sirenCostsM(park, risk, pen.id), injuryChance: injuryChance(park, pen.id) } : null,
     }
   }
   const alarms = ops.alarms.flatMap((a) => alarmView(a) ?? [])

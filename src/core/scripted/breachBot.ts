@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -361,6 +361,12 @@ export interface BotMind {
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false }
+/**
+ * The mind of a caller that keeps none (`nextBreachInput`): underground it goes on the way it faces.
+ * Found by the save test on economy's twist-aware park (seed 20261217): taking the cell it stood in as
+ * where it went down, the stateless player turned round at a cell edge in a keeper tunnel every tick.
+ */
+const NO_MEMORY: BotMind = { ...FRESH_MIND }
 
 const ticksOf = (seconds: number): number => Math.round(seconds * TICK_HZ)
 
@@ -402,18 +408,25 @@ function tunnelRoute(level: BreachLevel, b: BreachState, goal: Vec2, p: Profile,
   return best !== null && best.cost < costFrom(level, toGoal, b.player.at) - m ? best.goal : null
 }
 
-/** Underground (r73): walk through to the end it did not go down at, and come up there. */
-function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null): FirstPersonInput {
+/**
+ * Underground (r73): walk through to the end it did not go down at, and come up there. A caller with
+ * no memory (`downAt` null) cannot know that end: it waits out a strike under ground and otherwise
+ * comes up at the end nearer its goal, which does not change as it walks, so it never turns round.
+ * Found in play: the end it faced turned it back up where it went down; the end it stood in turned it
+ * round at a cell edge every tick (twist-aware seeds 2 and 20261217 on economy's parks).
+ */
+function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null, goal: Goal | null, p: Profile): FirstPersonInput {
   const t = level.tunnels.find((x) => x.pen === b.player.underground)
   if (!t) return { ...IDLE_INPUT, moveZ: 1 }
   const m = level.cellWorldMetres
   const [lab, hatch] = [cellCentreWorld(t.labDoor, m), cellCentreWorld(t.hatch, m)]
-  // With nothing remembered (the first tick under, or a caller without a mind), go on the way you
-  // face. Found in play: taking the end you stand in as where you went down turned the stateless
-  // player round at every cell edge, and it walked on the spot under twist-aware seed 2's park.
-  const ahead = forward(b.player.yaw)
-  const facing = (to: Vec2): number => (to.x - b.player.at.x) * ahead.x + (to.z - b.player.at.z) * ahead.z
-  const exit = downAt === null ? (facing(hatch) >= facing(lab) ? hatch : lab) : downAt === t.labDoor ? hatch : lab
+  let exit: Vec2
+  if (downAt !== null) exit = downAt === t.labDoor ? hatch : lab
+  else if (b.headline.phase === 'striking' || goal === null) return IDLE_INPUT
+  else {
+    const field = fieldTo(level, goal.at, p.offWalkCost, [])
+    exit = costFrom(level, field, hatch) <= costFrom(level, field, lab) ? hatch : lab
+  }
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, exit)) }
 }
 
@@ -464,19 +477,23 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
 
 /** The tour's next goal: the first relay still off or station with members waiting, in tour order; then the strongpoint. */
 function tourGoal(level: BreachLevel, b: BreachState): Goal {
+  // R90: the way out is open once the relays it needs are on.
+  const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
+  if (doorOpen(level, b.relaysOn)) return strongpoint
+  const needed = doorRelaysOf(level)
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
-      if (b.relaysOn[w.relay]) continue
+      if (b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: cellCentreWorld(relay.cell, level.cellWorldMetres), why: 'relay', cell: relay.cell }
     } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
       return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
     }
   }
-  // Relays the tour does not list, if any.
-  const off = level.relays.find((r) => !b.relaysOn[r.id])
+  // Relays the way out needs that the tour does not list, if any.
+  const off = level.relays.find((r) => !b.relaysOn[r.id] && needed.includes(r.id))
   if (off) return { at: cellCentreWorld(off.cell, level.cellWorldMetres), why: 'relay', cell: off.cell }
-  return { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }
+  return strongpoint
 }
 
 /** Fodder coming at you within the rifle's reach (r81). */
@@ -649,8 +666,8 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
   const crowd = walkOffClock(level, b, crowded, p.companionShare)
   if (crowd) return crowd
   const at = cellCentreWorld(cell, level.cellWorldMetres)
-  // Section 9's beat 4: armed, the script chooses to fight the relay's pack from range before it holds
-  // use (R87 leaves that choice to an armed player; the bots no longer make it).
+  // Section 9's beat 4: armed, the script fights the relay's pack from range before it holds use, as
+  // the bots do (R87 leaves that choice to an armed player).
   const guard = why === 'relay' && b.rounds > 0 ? guardOf(level, b, cell) : null
   if (guard) return shoot(act, guard, skill)
   if (why === 'relay' && atBox(level, b, cell, at)) return holdUse(b, at)
@@ -670,7 +687,7 @@ export function nextBreachStep(
   skill: number,
   atStrongpoint: 'contain' | 'escape' = 'escape',
   profile: BreachProfile = 'skilled',
-  mind: BotMind = FRESH_MIND,
+  mind: BotMind = NO_MEMORY,
 ): { readonly input: FirstPersonInput; readonly mind: BotMind } {
   const { level, breach: b } = act
   const p = learned(profile, b.reloads)
@@ -690,7 +707,7 @@ export function nextBreachStep(
   const paused = hissed && !mind.hissed ? -1 : mind.pauseUntil
   const pauseUntil = Math.max(paused, arrived ? tick + ticksOf(p.waypointPauseSeconds) : -1, fightOver ? tick + ticksOf(p.fightPauseSeconds) : -1, gawk !== null ? tick + ticksOf(p.gawkSeconds) : -1)
   const threatSince = threat ? (mind.threatSince >= 0 ? mind.threatSince : tick) : -1
-  const downAt = b.player.underground === null ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
+  const downAt = b.player.underground === null || mind === NO_MEMORY ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
   const emptySince = b.rounds > 0 ? -1 : mind.emptySince >= 0 ? mind.emptySince : tick
   const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed }
   const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
@@ -706,10 +723,10 @@ export function nextBreachStep(
   if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
-  const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
-  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || b.relaysOn.every(Boolean))
+  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
   // station waits for a relay's power (the roll call says which), for that relay first.
   const armory = b.armed ? null : nearestRefuge(level, b, lit, p, false)
@@ -723,7 +740,7 @@ export function nextBreachStep(
   // Where it went down this time: on the first tick under, the cell it stands in (found in round five:
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
-  if (b.player.underground !== null) return out(underground(level, b, downAt))
+  if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
 
   if (reacting) {
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
@@ -803,8 +820,12 @@ export function nextBreachStep(
     if (refuge) return out(b.player.inside === refuge.cell ? IDLE_INPUT : walkTo(level, b, refuge, true, p))
   }
 
-  // R87: the hold is quiet, so it holds use at the relay (before R87 it opened fire on the relay's
-  // packs from range first, since the hold's first tick woke them).
+  // R87: the hold is quiet, but packs feeding at the relay itself see whoever holds it: armed, it
+  // clears them from range first, on its terms, one pack at a time (R73), rather than walk in among
+  // them (found in round five: economy's thrill-seeker seed 1, two raptor packs at relay (8,11) took
+  // the skilled player 131 times). A first-timer learns this by dying.
+  const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
+  if (guard) return out(shoot(act, guard, skill, p))
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65).
   return out(walkTo(level, b, goal, false, p, ...sneakRound(goal)))

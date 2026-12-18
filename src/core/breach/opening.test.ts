@@ -146,7 +146,8 @@ describe('R51 tunnel and door: the raptor', () => {
       after = s.act
       events.push(...s.events)
     }
-    const moments = ['clawTear', 'grab', 'raptorDrop', 'doorSlam', 'chomp']
+    // R89: the pair's large one looks at you after the bite.
+    const moments = ['clawTear', 'grab', 'raptorDrop', 'doorSlam', 'chomp', 'pairLooks']
     expect(events.filter((e) => moments.includes(e.kind)).map((e) => e.kind)).toEqual(moments)
   })
 
@@ -212,6 +213,32 @@ describe('R51 outside and map', () => {
     // The large one has taken the small one by now.
     expect(act.breach.opening?.pair?.small.clip).toBe('death')
     expect(act.breach.opening?.pair?.large.at).toEqual(bite)
+  })
+
+  test('R89: after the bite the large one lifts its head, looks at you for a long second, and goes back to eating', () => {
+    let act = outside
+    const seen: { t: number; clip: string; facesYou: boolean }[] = []
+    const looks: GameEvent[] = []
+    for (let i = 0; i < 7 * TICK_HZ; i++) {
+      const s = step(act, IDLE_INPUT)
+      act = s.act
+      looks.push(...s.events.filter((e) => e.kind === 'pairLooks'))
+      const large = act.breach.opening?.pair?.large
+      if (!large) continue
+      const you = act.breach.player.at
+      seen.push({ t: (i + 1) / TICK_HZ, clip: large.clip, facesYou: Math.abs(Math.atan2(Math.sin(large.facing - yawTo(large.at, you)), Math.cos(large.facing - yawTo(large.at, you)))) < 0.01 })
+    }
+    expect(looks).toEqual([{ kind: 'pairLooks', at: openingPoint(level, OPENING_PLAN.bite), toward: outside.breach.player.at, seconds: CHOMP.lookSeconds }])
+    const lookFrom = CHOMP.biteSeconds + CHOMP.lookAfterSeconds
+    const during = seen.filter((x) => x.t > lookFrom + 0.05 && x.t < lookFrom + CHOMP.lookSeconds - 0.05)
+    expect(during.length).toBeGreaterThan(0)
+    expect(during.every((x) => x.clip === 'idle' && x.facesYou)).toBe(true)
+    // By the time the game gives your view back, facing it: it looks before you can have turned away.
+    expect(lookFrom).toBeLessThanOrEqual(OPENING.viewTurnSeconds)
+    expect(CHOMP.lookSeconds).toBeGreaterThanOrEqual(1)
+    const after = seen.filter((x) => x.t > lookFrom + CHOMP.lookSeconds + 0.05)
+    expect(after.length).toBeGreaterThan(0)
+    expect(after.every((x) => x.clip === 'eat')).toBe(true)
   })
 
   test('picking the map up with use ends the opening; the breach proper starts with the roll call and the door save', () => {

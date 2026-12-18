@@ -80,8 +80,9 @@ describe('R76: the value does not lurch while you edit', () => {
         const hand = valueChange(step.park, step.risk, step.command, step.after, step.afterRisk)
         expect(hand.deltaM).toBeCloseTo(moved, 6)
         expect(hand.cause).not.toBe('price')
-        // Closing the walk was announced as pending, within what a different way home costs.
-        if (hand.cause === 'walkDone') expect(Math.abs((was.pendingM ?? 0) - now.valueM)).toBeLessThan(Math.abs(moved) * 0.1)
+        // Closing a walk that was open was announced as pending, within what a different way home
+        // costs. R78: the first platform lays the walk where none stood; then the hand is the announcement.
+        if (hand.cause === 'walkDone' && step.park.walk.length > 0) expect(Math.abs((was.pendingM ?? 0) - now.valueM)).toBeLessThan(Math.abs(moved) * 0.1)
       }
     }, 120_000)
   }

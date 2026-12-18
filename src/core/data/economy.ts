@@ -48,11 +48,21 @@ export const BONUS = {
   revealQuietCells: 5,
   finaleThrill: 1.5,
   habitatVisibility: 0.8,
-  /** First, second, third and later moments of a species. */
-  novelty: [1, 0.5, 0.25] as readonly number[],
+  /**
+   * First, second and later moments of a species. R83: it was 1, a half, then a quarter for ever, so
+   * a $2M platform on a pen already seen added a fixed share of guests however many stood there; a
+   * first-timer spent Series B on twenty of them and tripled its park. A second look is a quarter, a
+   * third adds nothing.
+   */
+  novelty: [1, 0.25, 0] as readonly number[],
   /** A stretch of more than this many quiet cells is a lull. */
   lullCells: 12,
   lullThrill: 3,
+  /**
+   * r27b (R85): thrill lost for each walk cell guests walk again, a spur's way back. A join that turns
+   * two spurs into a loop gives it back: small beside an animal, never needed to open.
+   */
+  walkBackThrill: 0.15,
 } as const
 
 /** r14, r15 */
@@ -76,9 +86,19 @@ export const FEAR = {
 /** r31 to r35 */
 export const GUESTS = {
   perAppeal: 40,
-  maxPerDay: 4000,
-  ticketBaseDollars: 30,
-  ticketPerAppealDollars: 1,
+  /**
+   * R83: was 4,000. With one price for every ticket the visitor center's cap would be the ceiling of
+   * every large park's value, so the most dangerous park and a first-timer's would be worth the same.
+   */
+  maxPerDay: 8000,
+  /**
+   * R83: one price, whatever the park. It was $30 plus $1 per point of appeal, so appeal paid twice
+   * (more guests, each paying more) and the value grew with the square of the park: one Series B
+   * rebuild multiplied a first-timer's park 2.75 times (docs/design/economy-account.md). Set where
+   * the careful park, which keeps its Series B in the bank, rings the bell at about the gate: $80
+   * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it.
+   */
+  ticketDollars: 88,
   daysPerYear: 365,
   operatingBaseM: 4,
   /** Stations and pens carry their upkeep in PARTS; this is the share of the animals' prices. */
@@ -89,17 +109,18 @@ export const GUESTS = {
 /** r51, r52, r57 to r60 */
 export const FUNDING = {
   /**
-   * R24: the careful scripted park goes public at its first bell on 38 of 58 seeds (66%). R67
-   * re-measured it with the station's upkeep at $1M: the careful park's first bell is $280M to $531M
-   * on 58 seeds (`node .audit/tools/bells.ts careful 1 60` in lane/economy) and passes on 48 (83%),
-   * no seed within $7M of the gate (it was $1M under on seeds 1 and 2), so the gate stays.
+   * R24, R67, R83: what the IPO needs. Kept: on R83's rules the careful park, which keeps its Series B
+   * in the bank, rings the first bell at 0.98 to 1.08 times it (p10 to p90, seeds 1 to 30) and misses
+   * on 9 of 30, then makes it after the bridge on 8; the advisor's follower rings it at 0.79 times and
+   * makes it after the bridge on all 30.
    */
   ipoGateM: 355,
   /**
-   * R6, R24: the thrill-seeker's park passes on about two thirds of seeds. R67 re-measured: its first
-   * bell is $826M to $986M on 58 seeds; at $930M it passes on 40 (69%), the nearest seed $9M away.
+   * R6, R24, R67, R83: contain is earned by danger. Measured on R83's rules over seeds 1 to 30
+   * (`pnpm play:node arc all 1 30 4 noNight`): the thrill-seeker's first bell is $1,091M to $1,578M,
+   * the first-timer's $557M to $1,073M (2 of 30 above $1,000M), the careful park's never above $420M.
    */
-  containLineM: 930,
+  containLineM: 1000,
   bridgeRoundM: 20,
   bridgeDays: 3,
   /**
@@ -136,6 +157,7 @@ export const CITE = {
   reveal: 25,
   finale: 26,
   lull: 27,
+  walkBack: 27,
   fear: 28,
   fearFit: 29,
   appeal: 30,
@@ -202,4 +224,5 @@ export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
   longWalk: 'long walk',
   turnedAway: 'turned away',
   order: 'order',
+  loop: 'no walking back',
 }

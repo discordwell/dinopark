@@ -114,6 +114,39 @@ export const FAR_LIGHTS = {
  * metres and fades out by `reach`; `gapsNear` dashes within FAR_LIGHTS.sizes[0][0] metres, `gapsFar`
  * beyond; `value` its brightness, dimmed by up to `flicker` at `flickerHz`.
  */
+/**
+ * R90 and art/doors ("Doors at night"): the strongpoint's door carries a lamp per relay the way out
+ * needs, red while dead and white once on, at most `lamps` of them; its variant is
+ * `variantPerLamp * count + mask` (bit 0 the leftmost lamp seen from outside). The rules name at most
+ * as many relays as it has lamps (STRONGPOINT.doorRelaysMax), so every lamp white is the door open.
+ */
+export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
+
+/**
+ * art/doors: a command center you did not sit in (R39) is `closed` until you come to its door, and
+ * `open` while you stand within `openMetres` of its doorway or inside it.
+ */
+export const SPARE_CENTER = { openMetres: 4 } as const
+
+/**
+ * art/doors: a pen's gate at night is drawn as variant `nightVariant + penNumber` (numbered posts, open
+ * with tracks leading out, shut with a locking seam), the builder's day gate as `penNumber`.
+ */
+export const PEN_GATE = { nightVariant: 100 } as const
+
+/**
+ * art/left: a staffed station's room shows its first waiting member by roster index (0 to 5); while
+ * you are still inside after they joined you, the room after the pickup is `afterPickup + index` (the
+ * rack with its empty hook, the radio, their portrait).
+ */
+export const STATION_ROOM = { afterPickup: 6 } as const
+
+/**
+ * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
+ * `clearMetres` beyond their own footprint off any fixture already standing there.
+ */
+export const LEFT_NIGHT = { pavingY: 0.02, clearMetres: 1.5 } as const
+
 export const HAND_LAMP = {
   at: [0.85, 1.95, 1.9],
   halfWidth: 1.4,
@@ -226,7 +259,7 @@ export const MOVING_REACH = {
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
  * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -322,8 +355,25 @@ export const MAP_FACE = {
    * zoom every time it opens; the rules' closing circle says only when it shows.
    */
   circleCells: 3,
-  /** The stranger's F11: you, at the circle's centre, an arrow this share of the circle's radius from tail to tip, so the way you face reads at the night's print. */
-  arrowShare: 0.5,
+  /**
+   * 2026-12-17, the owner's words: "pick up a map that looks a lot like a zoomed out isometric view of
+   * your park". The paper is the builder's isometric picture, the diamond the player built the park
+   * on, not north up (parkPicture's `northUp` stays an option, unused): with a wedge that is true on
+   * the paper a person turns until the wedge lies along the man's blue line.
+   */
+  northUp: false,
+  /**
+   * You: a dot where you stand and a wedge about the way you face as the paper's own projection draws
+   * it, `wedgeDegrees` wide on the paper, so the wide end is unmistakably the way you face, its middle is
+   * that way, and a turn of the head is a turn of the wedge. Its length is this share of the circle's
+   * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   */
+  wedgeShare: 0.5,
+  wedgeOpenPixels: 30,
+  wedgeDegrees: 44,
+  /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
+  wedgeAlpha: 0.55,
+  wedgeLine: 3,
   paper: '#f4e9c8',
   line: '#123849',
   gold: '#ffb928',
@@ -361,6 +411,8 @@ export const WARNING = {
   hissVolume: 2,
   /** R55, R59: a warned animal hisses every this many seconds while it shadows you, each at its own moment. */
   hissEverySeconds: 2.4,
+  /** A pack hisses as one, its warned animals in turn, once every this many seconds (the sound lane, 2026-12-17). */
+  packHissEverySeconds: 1.2,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
   hissStagger: 0.53,
   /** Seconds a keyed sound stays listed in the view, so a slow frame still plays it (FirstPersonView.moments). */

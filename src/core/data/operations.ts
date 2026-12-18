@@ -37,11 +37,19 @@ export const HURT = {
   strongpointMultiplier: 0.5,
 } as const
 
-/** r55 */
+/**
+ * r55 as amended (R86): every stun sends the member who staffs the sending station with the team,
+ * and the animal may injure them, by its strength (table 3.4); an injured member misses the night and
+ * counts as an incident (r51). It was strength 3 only, at 30%, so a stun on anything smaller cost
+ * nothing and a siren near a station was no decision. At these chances a stun is the cheaper button
+ * for a strength-1 animal, about even with lethal for strength 2, and dearer for a tyrannosaurus.
+ */
 export const STUN = {
-  injuryStrength: 3,
-  injuryChance: 0.3,
+  injuryChance: { 1: 0.1, 2: 0.2, 3: 0.5 } as Readonly<Record<number, number>>,
 } as const
+
+/** R9: the standing order "stun unless strength 3" (scripted players only) answers with lethal rounds from this strength. */
+export const STANDING_ORDERS = { lethalFromStrength: 3 } as const
 
 /** R68: a pen's day counts as a near miss when its breach roll lands under this many times its chance (r47) without breaching. */
 export const DAY_REPORT = {

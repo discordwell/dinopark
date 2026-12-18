@@ -20,12 +20,16 @@ export interface HeardAnimal {
   readonly hunts: boolean
 }
 
+/** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
+export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls'
+export type NightPart = 'floor' | 'wind' | 'insects' | 'calls'
+
 export type SoundScene =
   /**
    * The first half: the park by day. `growth` 0 to 1 brings the tune's layers in; `guests` on the
    * walk make the crowd; `pens` are where a far call can come from, about `centre` across `span` metres.
    */
-  | { readonly kind: 'day'; readonly growth: number; readonly guests: number; readonly pens: readonly HeardAnimal[]; readonly centre: Vec2; readonly span: number }
+  | { readonly kind: 'day'; readonly growth: number; readonly guests: number; readonly pens: readonly HeardAnimal[]; readonly centre: Vec2; readonly span: number; readonly solo?: DayPart }
   /** The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). */
   | { readonly kind: 'hold' }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
@@ -39,6 +43,9 @@ export type SoundScene =
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
       readonly visitorCenter: Vec2 | null
+      /** The animals that have fallen, so a death is heard in the voice of the one that died. */
+      readonly fallen?: readonly HeardAnimal[]
+      readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
   | { readonly kind: 'quiet'; readonly space?: 'day' | 'room' | 'night'; readonly animals?: readonly HeardAnimal[]; readonly surface?: 'paving' | 'grass' }
@@ -89,6 +96,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     return { kind: 'room', animals: inside }
   }
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => animal(a.at, a.kind))
+  const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   if (hl.phase !== 'away' || o) animals.push(animal(hl.at, level.headline.species))
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
@@ -102,12 +110,13 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
+    fallen,
   }
 }
 
 /** The animal a placed cue comes from: the nearest one heard within a few metres of where it plays. */
 export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): AnimalKind | null {
-  const animals = 'animals' in scene ? (scene.animals ?? []) : []
+  const animals = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : [])]
   if (!at) return null
   let best: HeardAnimal | null = null
   let bestMetres: number = GROWTH.voiceMetres

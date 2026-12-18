@@ -4,7 +4,7 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CALLS, DAY_CUES, KINDS, VOICES } from '../../core/data/sound.ts'
+import { CALLS, DAY_CUES, type Footfall, FOOTFALLS, KINDS, PAIN, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -23,57 +23,72 @@ const later = (s: Strike, seconds: number): Strike => ({ ...s, t: s.t + seconds 
 
 // ---------------------------------------------------------------- the animals' calls
 
-function compy(s: Strike, angry: boolean): void {
+/** How a call is given: angry (a roar, a hurt), and drawn out `long` times (a death). */
+interface Mood {
+  readonly angry: boolean
+  readonly long: number
+}
+const CALM: Mood = { angry: false, long: 1 }
+const ANGRY: Mood = { angry: true, long: 1 }
+
+function compy(s: Strike, m: Mood): void {
   const c = CALLS.compy
+  const angry = m.angry
   const n = Math.round(between(s.rng, c.squeaks)) + (angry ? 2 : 0)
+  const seconds = c.seconds * m.long
   for (let i = 0; i < n; i++) {
-    const t = s.t + i * c.everySeconds * (0.8 + s.rng() * 0.4)
+    const t = s.t + i * c.everySeconds * m.long * (0.8 + s.rng() * 0.4)
     const hz = c.hz + (s.rng() - 0.5) * c.spreadHz
-    const carrier = osc(s, 'sine', hz, t, c.seconds)
-    const mod = osc(s, 'sine', hz * c.fmRatio, t, c.seconds)
+    const carrier = osc(s, 'sine', hz, t, seconds)
+    const mod = osc(s, 'sine', hz * c.fmRatio, t, seconds)
     const depth = gain(s.ctx, c.fmDepth)
     mod.connect(depth).connect(carrier.frequency)
     carrier.frequency.setValueAtTime(hz, t)
-    carrier.frequency.exponentialRampToValueAtTime(hz * (i % 2 ? 0.75 : 1.3), t + c.seconds)
+    carrier.frequency.exponentialRampToValueAtTime(hz * (i % 2 ? 0.75 : 1.3), t + seconds)
     const env = envelope(s.ctx)
-    strike(env.gain, t, 1, 0.004, c.seconds)
+    strike(env.gain, t, 1, 0.004, seconds)
     carrier.connect(env).connect(s.out)
   }
 }
 
-function gallimimus(s: Strike, angry: boolean): void {
+function gallimimus(s: Strike, m: Mood): void {
   const c = CALLS.gallimimus
+  const angry = m.angry
+  const seconds = c.seconds * m.long
   for (let i = 0; i < c.honks + (angry ? 1 : 0); i++) {
-    const t = s.t + i * c.gapSeconds
+    const t = s.t + i * c.gapSeconds * m.long
     const hz = c.hz * (i % 2 ? 0.94 : 1)
-    const { source, level } = formantVoice(s, hz, [c.formantHz, c.formantHz * 2.1], c.formantQ, t, c.seconds + 0.05, 'square')
+    const { source, level } = formantVoice(s, hz, [c.formantHz, c.formantHz * 2.1], c.formantQ, t, seconds + 0.05, 'square')
     source.frequency.setValueAtTime(hz, t)
-    source.frequency.linearRampToValueAtTime(hz - c.dropHz, t + c.seconds)
-    strike(level.gain, t, 1, 0.015, c.seconds)
-    const breath = noise(s, t, c.seconds)
+    source.frequency.linearRampToValueAtTime(hz - c.dropHz, t + seconds)
+    strike(level.gain, t, 1, 0.015, seconds)
+    const breath = noise(s, t, seconds)
     const be = envelope(s.ctx)
-    strike(be.gain, t, c.breath, 0.01, c.seconds)
+    strike(be.gain, t, c.breath, 0.01, seconds)
     breath.connect(filter(s.ctx, 'bandpass', c.formantHz, 1.5)).connect(be).connect(s.out)
   }
 }
 
-function velociraptor(s: Strike, angry: boolean): void {
+function velociraptor(s: Strike, m: Mood): void {
   const c = CALLS.velociraptor
+  const angry = m.angry
   const n = Math.round(between(s.rng, c.barks)) + (angry ? 1 : 0)
+  const seconds = c.seconds * m.long
   for (let i = 0; i < n; i++) {
-    const t = s.t + i * c.gapSeconds * (0.85 + s.rng() * 0.3)
+    const t = s.t + i * c.gapSeconds * m.long * (0.85 + s.rng() * 0.3)
     const hz = c.hz * (1 + (s.rng() - 0.5) * 0.15) * (angry ? 0.9 : 1)
-    const rasp = tremolo({ ...s, t }, c.rasp, c.raspDepth, c.seconds + 0.05, 'square')
+    const rasp = tremolo({ ...s, t }, c.rasp, c.raspDepth, seconds + 0.05, 'square')
     rasp.connect(s.out)
-    const { source, level } = formantVoice({ ...s, out: rasp }, hz, c.formants, c.formantQ, t, c.seconds + 0.05)
+    const { source, level } = formantVoice({ ...s, out: rasp }, hz, c.formants, c.formantQ, t, seconds + 0.05)
     source.frequency.setValueAtTime(hz, t)
-    source.frequency.exponentialRampToValueAtTime(hz - c.dropHz, t + c.seconds)
-    strike(level.gain, t, 1.4, 0.006, c.seconds)
+    source.frequency.exponentialRampToValueAtTime(hz - c.dropHz, t + seconds)
+    strike(level.gain, t, 1.4, 0.006, seconds)
   }
 }
 
-function dilophosaurus(s: Strike, angry: boolean): void {
-  const c = CALLS.dilophosaurus
+function dilophosaurus(s: Strike, m: Mood): void {
+  const c = { ...CALLS.dilophosaurus, hootSeconds: CALLS.dilophosaurus.hootSeconds * m.long, rattleSeconds: CALLS.dilophosaurus.rattleSeconds * m.long }
+  const angry = m.angry
   const hoot = osc(s, 'triangle', c.hz, s.t, c.hootSeconds)
   vibrato(s, hoot, c.vibratoHz, c.vibratoCents, c.hootSeconds)
   hoot.frequency.setValueAtTime(c.hz * 0.9, s.t)
@@ -90,9 +105,10 @@ function dilophosaurus(s: Strike, angry: boolean): void {
   rattle.connect(filter(s.ctx, 'bandpass', c.rattleBandHz, c.rattleQ)).connect(r).connect(re).connect(s.out)
 }
 
-function stegosaurus(s: Strike, angry: boolean): void {
+function stegosaurus(s: Strike, m: Mood): void {
   const c = CALLS.stegosaurus
-  const seconds = c.seconds * (angry ? 0.7 : 1)
+  const angry = m.angry
+  const seconds = c.seconds * (angry ? 0.7 : 1) * m.long
   const { source, level } = formantVoice(s, c.hz, [c.formantHz, c.formantHz * 2.4], c.formantQ, s.t, seconds, 'sawtooth')
   source.frequency.setValueAtTime(c.hz + c.bendHz * 0.3, s.t)
   source.frequency.linearRampToValueAtTime(c.hz - c.bendHz, s.t + seconds * 0.5)
@@ -104,14 +120,15 @@ function stegosaurus(s: Strike, angry: boolean): void {
   breath.connect(filter(s.ctx, 'bandpass', c.formantHz * 1.6, 1)).connect(be).connect(s.out)
 }
 
-function triceratops(s: Strike, angry: boolean): void {
+function triceratops(s: Strike, m: Mood): void {
   const c = CALLS.triceratops
+  const angry = m.angry
   const snort = noise(s, s.t, c.snortSeconds)
   const se = envelope(s.ctx)
   strike(se.gain, s.t, 0.9, 0.01, c.snortSeconds)
   snort.connect(filter(s.ctx, 'bandpass', c.snortHz, 1.2)).connect(se).connect(s.out)
   const t = s.t + c.snortSeconds + 0.06
-  const seconds = c.bellowSeconds * (angry ? 1.3 : 1)
+  const seconds = c.bellowSeconds * (angry ? 1.3 : 1) * m.long
   const grit = tremolo({ ...s, t }, c.grit, c.gritDepth * (angry ? 1.4 : 1), seconds, 'sawtooth')
   grit.connect(s.out)
   const { source, level } = formantVoice({ ...s, out: grit }, c.hz, c.formants, c.formantQ, t, seconds)
@@ -120,9 +137,10 @@ function triceratops(s: Strike, angry: boolean): void {
   swell(level.gain, t, 2.4, 0.12, seconds, 0.35)
 }
 
-function diplodocus(s: Strike, angry: boolean): void {
+function diplodocus(s: Strike, m: Mood): void {
   const c = CALLS.diplodocus
-  const seconds = c.seconds * (angry ? 0.6 : 1)
+  const angry = m.angry
+  const seconds = c.seconds * (angry ? 0.6 : 1) * m.long
   const [a, b, z] = c.hz
   const body = osc(s, 'sine', a, s.t, seconds)
   body.frequency.setValueAtTime(a, s.t)
@@ -137,14 +155,20 @@ function diplodocus(s: Strike, angry: boolean): void {
   swell(env.gain, s.t, 1, seconds * 0.3, seconds, seconds * 0.35)
   body.connect(shimmer)
   sheen.connect(gain(s.ctx, c.sheen)).connect(shimmer)
-  // A soft second harmonic so a small speaker hears it too.
+  // A soft second harmonic, and the moan in the long throat: what a laptop's speaker plays of it.
   body.connect(shaper(s.ctx, 2)).connect(gain(s.ctx, 0.3)).connect(shimmer)
+  const { source: moan, level: ml } = formantVoice({ ...s, out: shimmer }, a, c.moanFormants, c.moanQ, s.t, seconds)
+  moan.frequency.setValueAtTime(a, s.t)
+  moan.frequency.linearRampToValueAtTime(b, s.t + seconds * 0.45)
+  moan.frequency.linearRampToValueAtTime(z, s.t + seconds)
+  ml.gain.setValueAtTime(c.moan, s.t)
   shimmer.connect(env).connect(s.out)
 }
 
-function tyrannosaurus(s: Strike, angry: boolean): void {
+function tyrannosaurus(s: Strike, m: Mood): void {
   const c = CALLS.tyrannosaurus
-  const seconds = c.seconds * (angry ? 1 : 0.85)
+  const angry = m.angry
+  const seconds = c.seconds * (angry ? 1 : 0.85) * m.long
   const throb = tremolo(s, c.throbHz, c.throb, seconds)
   const env = envelope(s.ctx)
   swell(env.gain, s.t, 1, angry ? 0.12 : 0.35, seconds, seconds * 0.4)
@@ -155,6 +179,10 @@ function tyrannosaurus(s: Strike, angry: boolean): void {
     o.frequency.linearRampToValueAtTime((c.hz - c.dropHz) * h, s.t + seconds)
     o.connect(gain(s.ctx, c.harmonicFall ** i)).connect(throb)
   })
+  // The chest's buzz over the fundamental, which a laptop's speaker plays when it cannot play the 46 Hz.
+  const chest = osc(s, 'sawtooth', c.hz * 1.08, s.t, seconds)
+  chest.frequency.linearRampToValueAtTime(c.hz - c.dropHz, s.t + seconds)
+  chest.connect(filter(s.ctx, 'highpass', c.chestHz / 3.5, 0.7)).connect(filter(s.ctx, 'lowpass', c.chestHz, 0.7)).connect(gain(s.ctx, c.chest)).connect(throb)
   // The open mouth of a roar: breath roaring through the throat.
   const rumble = noise(s, s.t, seconds)
   const re = envelope(s.ctx)
@@ -167,11 +195,11 @@ function tyrannosaurus(s: Strike, angry: boolean): void {
   }
 }
 
-const CALL: Readonly<Record<AnimalKind, (s: Strike, angry: boolean) => void>> = { compy, gallimimus, velociraptor, dilophosaurus, stegosaurus, triceratops, diplodocus, tyrannosaurus }
+const CALL: Readonly<Record<AnimalKind, (s: Strike, m: Mood) => void>> = { compy, gallimimus, velociraptor, dilophosaurus, stegosaurus, triceratops, diplodocus, tyrannosaurus }
 
 /** An animal's call, as heard by day from a pen and at night in the dark. */
-export function callOf(s: Strike, kind: AnimalKind, angry = false): void {
-  CALL[kind](into(s, CALLS[kind].level), angry)
+export function callOf(s: Strike, kind: AnimalKind, mood: Mood = CALM): void {
+  CALL[kind](into(s, CALLS[kind].level), mood)
 }
 
 // ---------------------------------------------------------------- the night's voices
@@ -234,20 +262,51 @@ const chitter: Voice = (s, kind) => {
   }
 }
 
-const footfall: Voice = (s, kind) => {
-  const v = VOICES.step
-  const size = sizeOf(kind ?? 'tyrannosaurus')
-  const thump = osc(s, 'sine', v.hz / size ** 0.3, s.t, v.seconds)
-  thump.frequency.setValueAtTime(v.hz, s.t)
-  thump.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds * 0.6)
-  const env = envelope(s.ctx)
-  strike(env.gain, s.t, 1, 0.006, v.seconds)
-  thump.connect(env).connect(s.out)
-  const crunch = noise(s, s.t, v.crunchSeconds)
-  const ce = envelope(s.ctx)
-  strike(ce.gain, s.t, v.crunch, 0.003, v.crunchSeconds)
-  crunch.connect(filter(s.ctx, 'lowpass', v.crunchHz, 1)).connect(ce).connect(s.out)
+/** R50: a footfall, the animal's own (FOOTFALLS): its weight, the ground's punch, its toes or claws, and what it shakes. */
+function footfallOf(s: Strike, kind: AnimalKind): void {
+  const f: Footfall = FOOTFALLS[kind]
+  const out = into(s, f.level).out
+  const burst = (t: number, hz: number, q: number, seconds: number, peak: number, type: BiquadFilterType = 'bandpass'): void => {
+    const n = noise(s, t, seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, peak, 0.002, seconds)
+    n.connect(filter(s.ctx, type, hz, q)).connect(e).connect(out)
+  }
+  f.feet.forEach((at, foot) => {
+    const t = s.t + at
+    // A hind foot lands a little lighter than the fore.
+    const g = foot ? 0.75 : 1
+    if (f.thump) {
+      const th = osc(s, 'sine', f.thump.hz, t, f.thump.seconds)
+      th.frequency.setValueAtTime(f.thump.hz, t)
+      th.frequency.exponentialRampToValueAtTime(f.thump.toHz, t + f.thump.seconds * 0.6)
+      const e = envelope(s.ctx)
+      strike(e.gain, t, f.thump.gain * g, 0.006, f.thump.seconds)
+      th.connect(e).connect(out)
+    }
+    if (f.body) burst(t, f.body.hz, f.body.q, f.body.seconds, f.body.gain * g * 2)
+    if (f.knock) {
+      const k = osc(s, 'triangle', f.knock.hz * (0.95 + s.rng() * 0.1), t, f.knock.seconds)
+      const e = envelope(s.ctx)
+      strike(e.gain, t, f.knock.gain * g, 0.001, f.knock.seconds)
+      k.connect(e).connect(out)
+    }
+    if (f.crunch) burst(t + 0.005, f.crunch.hz, 0.9, f.crunch.seconds, f.crunch.gain * g, 'lowpass')
+    if (f.claws) for (let i = 0; i < f.claws.count; i++) burst(t + 0.01 + i * f.claws.gapSeconds, f.claws.hz * (0.9 + s.rng() * 0.2), 6, 0.008, f.claws.gain * g)
+  })
+  const t = s.t + (f.feet[f.feet.length - 1] ?? 0)
+  if (f.shake) for (let i = 0; i < f.shake.count; i++) burst(t + 0.02 + s.rng() * f.shake.seconds, between(s.rng, [f.shake.lowHz, f.shake.highHz]), 5, 0.012, f.shake.gain * (0.5 + s.rng() * 0.5))
+  if (f.leaves) {
+    const n = noise(s, t, f.leaves.seconds)
+    const shiver = tremolo({ ...s, t }, 17, 0.7, f.leaves.seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, f.leaves.gain, 0.03, f.leaves.seconds, f.leaves.seconds * 0.7)
+    n.connect(filter(s.ctx, 'bandpass', f.leaves.hz, 1.2)).connect(shiver).connect(e).connect(out)
+  }
+  if (f.ring) burst(t + 0.01, f.ring.hz, f.ring.q, f.ring.seconds, f.ring.gain)
 }
+
+const footfall: Voice = (s, kind) => footfallOf(s, kind ?? 'diplodocus')
 
 const charge: Voice = (s, kind) => {
   const v = VOICES.charge
@@ -256,7 +315,7 @@ const charge: Voice = (s, kind) => {
     // Feet coming faster and louder.
     const t = s.t + v.seconds * (1 - (1 - i / v.beats) ** 1.6)
     const g = 0.3 + 0.7 * (i / v.beats)
-    footfall(into({ ...s, t }, g * 0.7), kind)
+    footfallOf(into({ ...s, t }, g * 0.7), kind ?? 'triceratops')
   }
   const rumble = noise(s, s.t, v.seconds + 0.2)
   const re = envelope(s.ctx)
@@ -269,27 +328,43 @@ const charge: Voice = (s, kind) => {
 }
 
 const roar: Voice = (s, kind) => {
-  callOf(into(s, VOICES.roarLevel), kind ?? 'tyrannosaurus', true)
+  callOf(into(s, VOICES.roarLevel), kind ?? 'tyrannosaurus', ANGRY)
 }
 
+/** A bend in cents for every oscillator of a sound, from `from` to `to` over `seconds`. */
+function bent(s: Strike, from: number, to: number, seconds: number): Strike {
+  const bend = new ConstantSourceNode(s.ctx, { offset: from })
+  bend.offset.setValueAtTime(from, s.t)
+  bend.offset.linearRampToValueAtTime(to, s.t + seconds)
+  bend.start(s.t)
+  bend.stop(s.t + seconds * 4 + 1)
+  return { ...s, bend }
+}
+
+/** An animal hurt (PAIN): its own angry call bent up and cut short, and its feet scuffing as it flinches. */
 const hurt: Voice = (s, kind) => {
-  const v = VOICES.hurt
   const k = kind ?? 'velociraptor'
-  const yelp = osc(s, 'sawtooth', (v.hz * v.up) / sizeOf(k) ** 0.5, s.t, v.seconds)
-  yelp.frequency.exponentialRampToValueAtTime(v.toHz / sizeOf(k) ** 0.5, s.t + v.seconds)
-  const env = envelope(s.ctx)
-  strike(env.gain, s.t, 1, 0.004, v.seconds)
-  yelp.connect(filter(s.ctx, 'bandpass', v.bandHz, 2)).connect(env).connect(s.out)
+  const h = PAIN[k].hurt
+  const cut = envelope(s.ctx)
+  cut.connect(s.out)
+  cut.gain.setValueAtTime(1, s.t)
+  cut.gain.setValueAtTime(1, s.t + h.seconds - 0.03)
+  cut.gain.linearRampToValueAtTime(0, s.t + h.seconds)
+  callOf(bent({ ...s, out: cut }, h.fromCents, h.toCents, h.seconds), k, ANGRY)
+  footfallOf(into(later(s, 0.05), 0.4), k)
 }
 
+/** An animal dying (PAIN): its own call drawn out and falling as it lets go, then its body down. */
 const die: Voice = (s, kind) => {
-  const v = VOICES.die
-  const k = sizeOf(kind ?? 'velociraptor') ** 0.5
-  const { source, level } = formantVoice(s, v.hz / k, [v.formantHz, v.formantHz * 2], 3, s.t, v.seconds)
-  source.frequency.setValueAtTime(v.hz / k, s.t)
-  source.frequency.exponentialRampToValueAtTime(v.toHz / k, s.t + v.seconds)
-  swell(level.gain, s.t, 2, 0.02, v.seconds, v.seconds * 0.6)
-  footfall(into(later(s, v.seconds * 0.7), v.thud), kind)
+  const k = kind ?? 'velociraptor'
+  const d = PAIN[k].die
+  const going = envelope(s.ctx)
+  going.connect(s.out)
+  going.gain.setValueAtTime(1, s.t)
+  going.gain.setValueAtTime(1, s.t + d.seconds * 0.4)
+  going.gain.linearRampToValueAtTime(0, s.t + d.seconds)
+  callOf(bent({ ...s, out: going }, 0, d.fallCents, d.seconds), k, { angry: false, long: d.long })
+  footfallOf(into(later(s, d.thudAt), d.thud * 1.4), k)
 }
 
 /** R87: the horn spins up and blares on two sour tones, then stops. */
@@ -326,12 +401,16 @@ const door: Voice = (s) => {
   thunk.frequency.setValueAtTime(v.thunkHz * 1.6, t)
   thunk.frequency.exponentialRampToValueAtTime(v.thunkHz, t + v.thunkSeconds * 0.5)
   const te = envelope(s.ctx)
-  strike(te.gain, t, 1, 0.003, v.thunkSeconds)
+  strike(te.gain, t, v.thunk, 0.003, v.thunkSeconds)
   thunk.connect(te).connect(s.out)
   const clank = noise(s, t, 0.08)
   const ce = envelope(s.ctx)
   strike(ce.gain, t, v.clank, 0.001, 0.08)
   clank.connect(filter(s.ctx, 'bandpass', v.clankHz, 6)).connect(ce).connect(s.out)
+  const panel = noise(s, t, v.bodySeconds)
+  const pe = envelope(s.ctx)
+  strike(pe.gain, t, v.body, 0.002, v.bodySeconds)
+  panel.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(pe).connect(s.out)
 }
 
 /** Your step. `surface` is set by the engine from where you stand. */
@@ -491,10 +570,10 @@ const save: Voice = (s) => {
   for (const at of v.bolts) tick(later(s, at), v.boltHz, 0.03, 1.2, 4)
   const t = s.t + v.bolts[v.bolts.length - 1]! + 0.06
   for (const hz of v.humHz) {
-    const o = osc(s, 'triangle', hz, t, v.humSeconds)
+    const o = osc(s, 'sawtooth', hz, t, v.humSeconds)
     const e = envelope(s.ctx)
     swell(e.gain, t, 0.35, 0.3, v.humSeconds, 0.8)
-    o.connect(e).connect(s.out)
+    o.connect(filter(s.ctx, 'lowpass', v.humLowpassHz, 0.7)).connect(e).connect(s.out)
   }
 }
 
@@ -541,7 +620,7 @@ const sting: Voice = (s) => {
     vibrato(s, o, 4 + s.rng() * 2, 15, v.seconds)
     o.connect(filter(s.ctx, 'lowpass', hz * 6, 1)).connect(gain(s.ctx, 0.3)).connect(out)
   }
-  footfall(s, 'tyrannosaurus')
+  footfallOf(s, 'tyrannosaurus')
 }
 
 const ending: Voice = (s) => {
@@ -687,7 +766,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.hiss': (s, kind) => hiss(into(s, VOICES.hiss.level), kind),
-  'animal.step': (s, kind) => footfall(into(s, VOICES.step.level), kind),
+  'animal.step': footfall,
   'pack.chitter': (s, kind) => chitter(into(s, VOICES.chitter.level), kind),
   'member.shout': (s) => shout(into(s, VOICES.shout.level), null),
   'member.die': (s) => memberDie(into(s, VOICES.memberDie.level), null),

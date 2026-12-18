@@ -61,8 +61,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('rifle.shot', ground(event.from))]
     case 'dryFire':
       return [cue('rifle.dry')]
+    // An animal down, heard where it fell, so it dies in its own voice (sound lane).
     case 'actorDown':
-      return [cue('animal.die')]
+      return [cue('animal.die', where(hearing?.actorAt(event.actor)))]
     // R81: the chitter is a pack that has turned on you, heard where it is.
     case 'packAlerted':
       return [cue('pack.chitter', where(hearing?.packAt(event.pack)))]
@@ -123,6 +124,16 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)]
     case 'doorOpen':
       return [cue('door.open')]
+    case 'doorBarred':
+      // R90: a locked door tried: the refusal's low clunk where you stand, until the sound lane gives
+      // the door its own (asked of sound, 2026-12-17).
+      return [cue('ui.refuse')]
+    case 'pairLooks':
+      // R89 (gameplay): the large one looks at you; no cue for it yet (asked of sound).
+      return []
+    case 'fed':
+      // R91 (gameplay): what killed you twice lets you be; no cue for it yet (asked of sound).
+      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     case 'headlineCall':

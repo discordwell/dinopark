@@ -194,6 +194,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let nextBreath = 0
   let breathIn = true
   let surface: 'paving' | 'grass' = 'paving'
+  let tuneOn = true
 
   const space = (name: keyof typeof SPACES, now: number): void => {
     for (const [key, send] of Object.entries(sends)) send.gain.setTargetAtTime(key === name ? 1 : 0, now, MIX.declick)
@@ -238,6 +239,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           lastDay = scene
           day?.update(scene, now, until)
+          // The sounds page hears one part of the day alone: the tune only when it is that part.
+          const tuneHeard = !scene.solo || scene.solo === 'tune'
+          if (tuneHeard !== tuneOn) buses.tune.gain.setTargetAtTime(tuneHeard ? MIX.buses.tune : 0, now, MIX.declick)
+          tuneOn = tuneHeard
           tune?.play(scene.growth, until)
           break
         case 'room':

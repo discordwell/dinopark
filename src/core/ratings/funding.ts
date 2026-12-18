@@ -3,7 +3,7 @@
  * largest gaps, the drill, the IPO valuation.
  */
 import type { DemoDayResult, OperationsAct } from '../../contract/game.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { OpenPark, ParkState, RiskRecord } from '../../contract/park.ts'
 import type { BreakdownLine, Gate, GapToGate, GateReport, IpoValuation } from '../../contract/ratings.ts'
 import { BOARD, CITE, FUNDING, MISS_WHY, MONEY } from '../data/economy.ts'
@@ -104,7 +104,8 @@ export function seatSeesHeadline(park: ParkState): boolean {
 function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perRatingM: number; readonly perAfterOperationsM: number; readonly perDrillM: number } {
   const ratingM = ratePark(park, risk).valuationM
   const events = park.operations?.events ?? []
-  const incidents = events.filter((e) => e.incident !== null).length
+  // R86: a keeper a stun gets hurt makes the papers as guests hurt do: each is an incident (r51).
+  const incidents = events.reduce((n, e) => n + (e.incident !== null ? 1 : 0) + (e.injured !== null ? 1 : 0), 0)
   const incidentsM = 0 - FUNDING.incidentValuationShare * incidents * ratingM
   const kills = events.filter((e) => e.rounds === 'lethal')
   const pricesM = kills.reduce((sum, e) => {
@@ -136,6 +137,21 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
     line('IPO valuation', totalM, 'millions'),
   ]
   return { ratingM, incidentsM, killsM, afterOperationsM, drillCells: d.cells, drillLossM, seatM, totalM, lines, perRatingM, perAfterOperationsM, perDrillM }
+}
+
+/**
+ * R86: what one more incident and one more kill of `pen`'s animal take off the IPO valuation as the
+ * park stands (r51, r52), in the value the screens show. A siren's buttons cost these: a team that
+ * comes too late hurts guests (an incident), lethal rounds kill the animal.
+ */
+export function sirenCostsM(park: OpenPark, risk: RiskRecord, pen: PenId): { readonly incidentM: number; readonly killM: number } {
+  const ipo = ipoOf(park, risk)
+  const animal = park.pens.find((p) => p.id === pen)
+  const priceM = animal ? SPECIES[animal.species].builder.priceM * FUNDING.killAnimalPriceShare : 0
+  return {
+    incidentM: FUNDING.incidentValuationShare * ipo.ratingM * ipo.perAfterOperationsM,
+    killM: (FUNDING.killValuationShare * ipo.ratingM + priceM) * ipo.perAfterOperationsM,
+  }
 }
 
 /** r51, r52, r57, r58: the rating less incidents and kills, less the drill, plus the seat by the headline (R39). */
@@ -212,8 +228,13 @@ export function missWhy(park: OpenPark, risk: RiskRecord, targetM: number): stri
 }
 
 /**
- * What the IPO would value the park at now: the rating, less what operations, the drill and the
- * ride have done once the park has run (the bridge round), as the bell computes it.
+ * What the IPO would value the park at now, as the bell computes it: the rating, less what
+ * operations have done, less the drill, plus the seat by the headline. The drill and the seat are
+ * known from the moment the park could open, so the builder's gauge counts them too: it counted
+ * them only once the park had run, and a third stranger saw $410M in the builder fall to $353M at
+ * the first click of "Open the park" (R76; docs/play/first-timer, "The third play").
  */
-export const ipoValueM = (park: ParkState, risk: RiskRecord): number =>
-  isOpen(park) && park.operations !== null ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM
+export const ipoValueM = (park: ParkState, risk: RiskRecord): number => (isOpen(park) ? ipoOf(park, risk).totalM : ratePark(park, risk).valuationM)
+
+/** What the bell makes of each dollar of rating before any operations: the drill's loss and the seat's share (1 until the park could open). */
+export const ipoShare = (park: ParkState, risk: RiskRecord): number => (isOpen(park) ? ipoOf({ ...park, operations: null }, risk).perAfterOperationsM : 1)

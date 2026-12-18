@@ -220,6 +220,8 @@ export interface SceneryView {
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /** art/left: the public walk's cells in walk order, where the day's belongings lie (src/game/scene/left.ts). */
+  readonly walk?: readonly SiteCell[]
 }
 
 // ---------------------------------------------------------------- the builder
@@ -424,6 +426,14 @@ export interface ConsoleAlarmView {
   readonly options: readonly { readonly station: SiteCell; readonly staff: StaffView | null; readonly pathCells: number; readonly seconds: number; readonly hurtChance: Readonly<Record<Rounds, number>> }[]
   /** R70: who it puts at risk: guests at this viewing point, and the member a stun takes along (unnamed before the break, R37). */
   readonly atRisk: { readonly guests: ViewId | null; readonly member: MemberId | null }
+  /**
+   * R86: what each button costs, so a siren is a choice. Guests hurt (an option's `hurtChance`) cost
+   * `incidentM` off the value shown; lethal rounds cost `killM` (a share of the value and half the
+   * animal's price, r52); a stun sends the station's member, who is injured with
+   * `injuryChance`, which costs `incidentM` too and leaves them out of the detail for the night.
+   * Null once the alarm is answered.
+   */
+  readonly costs: { readonly incidentM: number; readonly killM: number; readonly injuryChance: number } | null
 }
 
 /**

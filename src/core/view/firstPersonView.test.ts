@@ -8,16 +8,17 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, STAMP, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
-import { actorId, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellAt, cellCentreWorld, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
+import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView, manRoute } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute, strongpointDoor } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -269,6 +270,11 @@ describe('the truce on screen', () => {
     expect(keyed(walking, `member:${member}`)).toMatchObject({ asset: 'person.detail', clip: 'walk', at: { x: at(8, 10).x, z: at(8, 10).z } })
     const still = breachView(withBreach({ withYou: [member], party: [{ member, at: at(10, 10), facing: 0, next: 5 }], trail }), [])
     expect(keyed(still, `member:${member}`)?.clip).toBe('idle')
+    // Regression (round six, played from the IPO card): three members who had just joined stood exactly where
+    // you stood, and their bodies drawn round the eye filled the frame with dark shapes.
+    const here = act.breach.player.at
+    const joined = breachView(withBreach({ withYou: [member], party: [{ member, at: here, facing: 0, next: 5 }], trail }), [])
+    expect(keyed(joined, `member:${member}`)).toBeUndefined()
   })
 
   test('R54, R59: an animal that has noticed you (warning) faces you; one that ignores you faces where the rules point it', () => {
@@ -337,7 +343,8 @@ describe('the truce on screen', () => {
     expect(settled(EYES.assets['animal.diplodocus'].settleSeconds + 0.1).map((g) => g.at.y)).toEqual([expect.closeTo(EYES.assets['animal.diplodocus'].warn[1]), expect.closeTo(EYES.assets['animal.diplodocus'].warn[1])])
   })
 
-  test('R55, R59: a warned animal hisses again and again while it shadows you, each its own moment; a hiss is listed once per occurrence', () => {
+  // The sound lane's finding (2026-12-17): a pack shadowing you hissed about four times a second, each animal on its own clock.
+  test('R55, R59: a warned pack hisses again and again while it shadows you, as one, its animals in turn; a hiss is listed once per occurrence', () => {
     const b = act.breach
     const compys = [0, 1, 2].map((i) => ({ id: actorId(i), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z + i }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }))
     const warned = { state: 'warning' as const, seconds: 0, by: 'companion' as const, noticed: 0 }
@@ -348,8 +355,10 @@ describe('the truce on screen', () => {
       for (const m of v.moments) if (!heard.has(m.key)) heard.set(m.key, tick)
     }
     const hisses = [...heard.keys()].filter((k) => k.startsWith('hiss:'))
-    // Each of the three about three times in three periods, and never two in the same tick.
-    expect(hisses.length).toBeGreaterThanOrEqual(8)
+    // The pack about once each packHissEverySeconds, each of the three in turn, never two in the same tick.
+    expect(hisses.length).toBeGreaterThanOrEqual(Math.floor(span / WARNING.packHissEverySeconds) - 1)
+    expect(hisses.length).toBeLessThanOrEqual(Math.ceil(span / WARNING.packHissEverySeconds) + 1)
+    expect(new Set(hisses.map((k) => k.split(':')[1])).size).toBe(3)
     expect(new Set([...heard.values()]).size).toBe(heard.size)
     const ignoring = breachView(withBreach({ actors: compys, attention: compys.map(() => ({ state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 })) }), [])
     expect(ignoring.moments).toEqual([])
@@ -441,6 +450,9 @@ describe("the pen's number", () => {
     const s = breachScenery(level, park)
     for (const pen of park.pens) {
       expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
+      // art/doors: the night gate carries the same number on its posts.
+      const gate = s.entities.find((e) => e.key === `pen:${pen.id}:gate`)
+      if (gate) expect(gate.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
     }
   })
 })
@@ -494,8 +506,10 @@ describe('dark stations', () => {
     expect(view(false).hud.map?.route).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
     // The ink does not change as the night goes; the station's panes do.
     expect(view(true).hud.map?.route).toEqual(view(false).hud.map?.route)
-    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
+    // art/doors: people in it and no power is its own shell, a face at the grille and a lamp moving behind it.
+    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('unpowered')
     expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
+    expect(keyed(view(true), `station:${st.cell}`)?.variant).toBe(st.waiting[0])
     // People in it and no power: a hand-lamp behind the shutters; lit once the relay is on; none in an empty one.
     const handLamp = (v: ReturnType<typeof view>) => v.lamps.some((l) => l.key === `handlamp:${st.cell}`)
     expect(handLamp(view(false))).toBe(true)
@@ -504,5 +518,31 @@ describe('dark stations', () => {
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
+  })
+
+  // Found playing the second stranger's careful park: inside a command center you did not sit in, the
+  // eye saw the open night through its shut walls and walked into them.
+  test('R39, art/doors: a spare command center is shut until you are at its door, and open while you are at it or inside', () => {
+    const corner = cellAt(12, 2)!
+    const door = cellAt(12, 3)!
+    const lvl = { ...level, closedCenters: [{ corner, door }] }
+    const m = lvl.cellWorldMetres
+    const doorCentre = cellCentreWorld(door, m)
+    const gap = { x: doorCentre.x, z: doorCentre.z + m / 2 }
+    const clip = (at: { x: number; z: number }, inside: BreachAct['breach']['player']['inside'] = null) =>
+      keyed(breachView(withBreach({ player: { ...act.breach.player, at, inside } }, lvl), []), `building:closed:${corner}`)?.clip
+    expect(clip({ x: gap.x, z: gap.z + 30 })).toBe('closed')
+    expect(clip({ x: gap.x, z: gap.z + SPARE_CENTER.openMetres - 0.5 })).toBe('open')
+    expect(clip(cellCentreWorld(corner, m), corner)).toBe('open')
+    expect(breachScenery(lvl, park).entities.some((e) => e.key === `building:closed:${corner}`)).toBe(false)
+  })
+
+  // R90 and art/doors: the strongpoint's door shows a lamp per relay it waits for, white once that relay is on.
+  test('R90: the strongpoint\'s lamps are the relays the way out needs; every lamp white is the door open', () => {
+    expect(strongpointDoor([false, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2)
+    expect(strongpointDoor([true, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 1)
+    expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
+    const v = breachView(withBreach({}), [])
+    expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
   })
 })
