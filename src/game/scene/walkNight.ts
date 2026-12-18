@@ -7,14 +7,25 @@
  * relay's box, its cable's lamp, a station's door) is left out, never moved, so the layout stays the day's.
  */
 import type { EntityView, MeadowView } from '../../contract/view.ts'
-import { LEFT_NIGHT } from '../../core/data/look.ts'
+import { DRESSING, LEFT_NIGHT } from '../../core/data/look.ts'
 import { meadowFlowers } from '../builder/island.ts'
 import { besideLife, walkLife } from '../builder/walkLife.ts'
 
-export function walkNight(site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, meadow: MeadowView, standing: readonly EntityView[]): EntityView[] {
+/**
+ * `standing` is the night's scenery; `laid` the day's pieces as the night leaves them. A kiosk at night is lit
+ * (prop.ices casts its own pool), so a banner post the survey put up within `DRESSING.banner.clearOfPool` of a
+ * standing kiosk comes down and the kiosk stays: round nine's debt, the survey (dressing.ts bannerPosts) runs
+ * in the rules' view, which never sees the walk's kiosks.
+ */
+export function walkNight(site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, meadow: MeadowView, given: readonly EntityView[]): { standing: EntityView[]; laid: EntityView[] } {
   const life = walkLife(site, meadow)
   const flowers = besideLife(meadowFlowers(site, meadow), life.day)
-  const fixtures = standing.filter((e) => !e.asset.startsWith('ground.') && !e.asset.startsWith('plant.') && !e.asset.startsWith('tile.') && !e.asset.startsWith('fence.'))
-  const clear = (p: EntityView) => fixtures.every((e) => Math.hypot(e.at.x - p.at.x, e.at.z - p.at.z) > LEFT_NIGHT.clearMetres)
-  return [...life.night.filter(clear), ...flowers].map((e) => ({ ...e, key: `night:${e.key}` }))
+  const isFixture = (e: EntityView) => !e.asset.startsWith('ground.') && !e.asset.startsWith('plant.') && !e.asset.startsWith('tile.') && !e.asset.startsWith('fence.')
+  const isBanner = (e: EntityView) => e.key.startsWith('banner:')
+  const clearOf = (fixtures: readonly EntityView[]) => (p: EntityView) => fixtures.every((e) => Math.hypot(e.at.x - p.at.x, e.at.z - p.at.z) > LEFT_NIGHT.clearMetres)
+  // The kiosks that stand clear of every fixture but the banners, each a pool of its own.
+  const kiosks = life.night.filter((e) => e.asset === 'prop.ices').filter(clearOf(given.filter((e) => isFixture(e) && !isBanner(e))))
+  const standing = given.filter((e) => !isBanner(e) || kiosks.every((k) => Math.hypot(k.at.x - e.at.x, k.at.z - e.at.z) >= DRESSING.banner.clearOfPool))
+  const laid = [...life.night.filter(clearOf(standing.filter(isFixture))), ...flowers].map((e) => ({ ...e, key: `night:${e.key}` }))
+  return { standing, laid }
 }
