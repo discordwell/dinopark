@@ -42,7 +42,8 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
 .fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
-.fp-hud .hold{position:absolute;left:50%;top:calc(50% + 26px);width:96px;height:3px;margin-left:-48px;background:var(--dim);box-shadow:0 0 0 1px #000}
+/* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
+.fp-hud .hold{position:absolute;left:50%;top:calc(50% + 30px);width:240px;height:10px;margin-left:-122px;background:rgba(0,0,0,.6);border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .hold i{display:block;height:100%;background:var(--copy)}
 .fp-hud .choose{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:14px;pointer-events:auto}
 .fp-hud .choose button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--copy);background:rgba(0,0,0,.55);border:2px solid var(--copy);padding:8px 14px;cursor:pointer}
@@ -116,9 +117,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       shown(el.members, now.members)
       // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
       // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
-      const { label, faces } = detailStatus(hud.detail)
+      const rows = hud.detail.map((d) => (now.untold.has(d.member) ? { ...d, state: 'withYou' as const } : d))
+      const { label, faces } = detailStatus(rows)
       set(el.label, label)
-      set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
+      set(el.faces, rows.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
@@ -156,6 +158,8 @@ export interface MarksNow {
   readonly members: boolean
   /** The members whose state just changed, outlined while the marks show. */
   readonly changed: ReadonlySet<number>
+  /** Members lost in the cull whose loss the row has not told yet: drawn with their living faces. */
+  readonly untold: ReadonlySet<number>
 }
 
 /**
@@ -163,8 +167,10 @@ export interface MarksNow {
  * or a dry trigger, the detail for BREACH_HUD.detailSeconds only when a member is lost (R80: a
  * stranger tied every face that showed to the death before it), that one outlined. The claw's man
  * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
- * shout in the opening). A row that first appears (the roll call at the map) is no loss. Presentation
- * state only, kept from the frames; the first frame raises nothing.
+ * shout in the opening). Lane/actors round two (the coordinator: at the grab the row read as three men
+ * lost at once): the rest of the cull is told after him, one face crossed every
+ * BREACH_HUD.cullTellSeconds, each outlined as it goes. A row that first appears (the roll call at the
+ * map) is no loss. Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
   let ammoLeft = 0
@@ -173,6 +179,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let lastStates: Map<number, string> | null = null
   let changed = new Set<number>()
   let grabbed = false
+  // The cull in the order the row tells it, and the seconds since the grab.
+  let cull: number[] = []
+  let sinceGrab = 0
   return {
     frame(view, frameSeconds) {
       const hud = view.hud
@@ -192,12 +201,27 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       }
       if (!grabbed && view.opening !== null && view.sounds.some((s) => s.sound === 'member.shout')) {
         grabbed = true
-        changed = new Set([...states].filter(([, s]) => s === 'culled').map(([m]) => m))
-        membersLeft = BREACH_HUD.detailSeconds
+        // The man the claw takes first (the one in the dome), then the rest of the cull.
+        const taken = Number(view.entities.find((e) => e.key.startsWith('opening:member:'))?.key.slice('opening:member:'.length) ?? NaN)
+        const culled = [...states].filter(([, s]) => s === 'culled').map(([m]) => m)
+        cull = [...culled.filter((m) => m === taken), ...culled.filter((m) => m !== taken)]
+        sinceGrab = -frameSeconds
+      }
+      if (cull.length > 0) {
+        const before = sinceGrab
+        sinceGrab += frameSeconds
+        const tellsAt = (k: number) => k * BREACH_HUD.cullTellSeconds
+        const now = cull.findLastIndex((_, k) => tellsAt(k) > before && tellsAt(k) <= sinceGrab)
+        if (now >= 0) {
+          changed = new Set([cull[now]!])
+          membersLeft = BREACH_HUD.detailSeconds
+        }
+        if (tellsAt(cull.length - 1) <= sinceGrab) cull = []
       }
       lastStates = states
       if (membersLeft <= 0) changed = new Set()
-      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed }
+      const untold = new Set(cull.filter((_, k) => k * BREACH_HUD.cullTellSeconds > sinceGrab))
+      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed, untold }
     },
   }
 }
@@ -209,10 +233,25 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
  * is near enough to turn and find (BREACH_HUD.tellMetres).
  */
 export function tellBearing(view: FirstPersonView): number | null {
-  if (!view.hud.headlineNear) return null
-  const e = view.entities.find((x) => x.key === 'headline')
-  if (!e || Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) > BREACH_HUD.tellMetres) return null
-  return bearingOf(view, 'headline')
+  const within = (key: string): boolean => {
+    const e = view.entities.find((x) => x.key === key)
+    return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= BREACH_HUD.tellMetres
+  }
+  if (view.hud.headlineNear && within('headline')) return bearingOf(view, 'headline')
+  // Lane/actors round two (both strangers: the raptor pack "was never on screen until one was already in
+  // the air at my face"): an animal warning you or coming for you (its eyes marked) out of the frame's
+  // middle shows on its side too, the nearest first.
+  const coming = view.glints
+    .filter((g) => g.kind === 'marked' && within(g.key))
+    .map((g) => ({ bearing: bearingOf(view, g.key)!, metres: distanceTo(view, g.key) }))
+    .filter((c) => Math.abs(((c.bearing + 180) % 360) - 180) > BREACH_HUD.tellOutsideDegrees)
+    .sort((a, b) => a.metres - b.metres)
+  return coming[0]?.bearing ?? null
+}
+
+const distanceTo = (view: FirstPersonView, key: string): number => {
+  const e = view.entities.find((x) => x.key === key)!
+  return Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z)
 }
 
 export function bearingOf(view: FirstPersonView, key: string): number | null {

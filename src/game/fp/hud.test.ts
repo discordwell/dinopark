@@ -45,6 +45,19 @@ describe('the HUD says where and only what was lost', () => {
     expect(near(0, -20, false)).toBeNull()
   })
 
+  // Both strangers of round seven: the raptor pack was never on screen until one was in the air at their face.
+  it('the red edge shows a raptor coming for you from out of the frame, on its side, and not one ahead or only looking', () => {
+    const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
+    const tell = (x: number, z: number, kind: 'marked' | 'look' = 'marked') =>
+      tellBearing(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind }] }, { headlineNear: false }))
+    expect(tell(15, 0)).toBeCloseTo(90)
+    expect(tell(0, 15)).toBeCloseTo(180)
+    // Ahead you see its eyes; only looking, it is no tell; too far, none.
+    expect(tell(0, -15)).toBeNull()
+    expect(tell(15, 0, 'look')).toBeNull()
+    expect(tell(BREACH_HUD.tellMetres + 5, 0)).toBeNull()
+  })
+
   it('the faces show when a member is lost, that one marked, and not for a hit on you or a member joining', () => {
     const marks = createMarks()
     const all = [row(0, 'waiting'), row(1, 'waiting')]
@@ -65,5 +78,25 @@ describe('the HUD says where and only what was lost', () => {
     const grab = marks.frame(view(rows, { opening, sounds: [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds'] }), 0.1)
     expect(grab.members).toBe(true)
     expect([...grab.changed]).toEqual([0])
+  })
+
+  // The coordinator, round two: at the grab the row read as three men lost at once (the whole cull crossed together).
+  it('at the grab the row tells the claw\'s man first, then the rest of the cull one face at a time', () => {
+    const marks = createMarks()
+    const rows = [row(0, 'culled'), row(1, 'waiting'), row(2, 'culled'), row(3, 'culled')]
+    const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
+    const shout = [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds']
+    const claw = [{ key: 'opening:member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'panic', clipTime: 0, scale: 1, length: null, tint: 'none' }] as unknown as FirstPersonView['entities']
+    marks.frame(view(rows, { opening }), 0.1)
+    const grab = marks.frame(view(rows, { opening, sounds: shout, entities: claw }), 0.1)
+    expect([...grab.changed]).toEqual([2])
+    expect([...grab.untold].sort()).toEqual([0, 3])
+    const next = marks.frame(view(rows, { opening }), BREACH_HUD.cullTellSeconds)
+    expect([...next.changed]).toEqual([0])
+    expect([...next.untold]).toEqual([3])
+    const last = marks.frame(view(rows, { opening }), BREACH_HUD.cullTellSeconds)
+    expect([...last.changed]).toEqual([3])
+    expect(last.untold.size).toBe(0)
+    expect(last.members).toBe(true)
   })
 })

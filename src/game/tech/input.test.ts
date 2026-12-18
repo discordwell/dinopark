@@ -64,6 +64,14 @@ describe('input', () => {
     expect(input.take()).toMatchObject({ crouch: false, choose: 'contain' })
   })
 
+  it('gives one tick of use for a tap of E pressed and released between two ticks (a slow frame)', () => {
+    const input = createInput()
+    input.press('KeyE', false)
+    input.release('KeyE')
+    expect(input.take().use).toBe(true)
+    expect(input.take().use).toBe(false)
+  })
+
   it('turns left and looks up for a mouse moved left and up', () => {
     const input = createInput()
     input.look(-40, -20)

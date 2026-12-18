@@ -25,10 +25,12 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, followsYou, spoorStills } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
+import { witnessed } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
+import { heldRelays } from '../scene/relayHold.ts'
 import { deckLamps, doorLamps } from '../scene/door.ts'
 import { createRefusalBlink } from '../scene/blink.ts'
 import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
@@ -70,8 +72,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
   // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
   // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
+  // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
+  const walk = breach && scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : { standing: scenery.entities, laid: [] }
   const stillViews = breach
-    ? spoorStills([...riverForms(exhibitsAtNight(scenery.entities, scenery.pens)), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])], scenery.animals)
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -168,7 +172,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      const view = dying.view
+      // A member falling for you is turned to for the moment he falls (witness.ts).
+      const view = witnessed(dying.view)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
@@ -192,8 +197,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
-      // R108: the detail is not drawn following you (actors.ts).
-      for (const e of view.entities) if (!followsYou(e)) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
+      const entities = heldRelays(view.entities, view.holds)
+      for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view)
       moving.sync(inWorld, frameSeconds)
       held.sync(inEye.map((e) => eased(e, frameSeconds)))
@@ -205,7 +211,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
-        const carriedNow = [...movingLights(view.entities), ...actors.lights()]
+        const carriedNow = [...movingLights(entities), ...actors.lights()]
         // R102: the flare in your hand lights what is ahead of you from its tip, in a throw only until it
         // leaves the hand (then the world flare's own pool is brief.ts's); the opening's room and tunnel
         // keep their paper print.
@@ -215,7 +221,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
         })
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps: handLamps(view.entities), holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
+        marks?.set([...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, { handLamps: handLamps(view.entities), holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }
