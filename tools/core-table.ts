@@ -1,13 +1,17 @@
-// Usage: node tools/core-table.ts [--seeds 1-200] [--goals 1.0] [--jobs 4] [--json out.json]
+// Usage: node tools/core-table.ts [--seeds 1-200] [--goals 1.0] [--slips 0|people|<share>] [--jobs 4] [--json out.json]
 // Plays the builder's new core (src/core/frontback) with the three scripted players of
 // docs/design/04-builder-core.md section 9 on each seed and prints section 9's targets as a table.
 // --goals scales every round's demand (the engineer's cliff: run 0.9 and 1.1). --jobs splits the
 // seeds over that many processes (at most 4 on the shared machines). FB_ROUNDS and FB_BRIDGE (JSON) patch
 // the round table and the bridge for a sweep; the table's own numbers live in src/core/data/frontBack.ts.
+// --slips makes the players err as people do: that share of placing clicks turned or one cell off
+// ('people' is FB_PLAYERS.peopleSlipShare). FB_NEAR_MISS (JSON) patches the near-miss rule (NEAR_MISS);
+// FB_PATCH (JSON, table name to fields) patches any other table.
 import { fork } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { BRIDGE, ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
+import * as TABLES from '../src/core/data/frontBack.ts'
+import { BRIDGE, FB_PLAYERS, NEAR_MISS, ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
 import { playGame } from '../src/core/frontback/play.ts'
 import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
 import { reading } from '../src/core/frontback/hand.ts'
@@ -18,6 +22,9 @@ interface Summary {
   firstDeadline: boolean[]
   met: boolean[]
   missed: number
+  /** Rounds met a day late for the near-miss fee, and rounds that went to the bridge. */
+  late: number
+  bridged: number
   phases: number
   stuck: number
   idle: number
@@ -49,22 +56,31 @@ const arg = (name: string, fallback: string): string => {
 }
 const [lo, hi] = arg('seeds', '1-200').split('-').map(Number) as [number, number]
 const goals = Number(arg('goals', '1'))
+const slipArg = arg('slips', '0')
+const slipShare = slipArg === 'people' ? FB_PLAYERS.peopleSlipShare : Number(slipArg)
 const jobs = Math.max(1, Math.min(4, Number(arg('jobs', '1'))))
 // Tool only: scale the demands in this process's copy of the table.
 // For sweeps only: FB_ROUNDS='[{"guests":1000,"maxX":19},...]' patches the round table in this process and its children.
 const patch = JSON.parse(process.env.FB_ROUNDS ?? '[]') as Partial<FbRound>[]
 patch.forEach((p, i) => Object.assign(ROUNDS[i] as FbRound, p))
 Object.assign(BRIDGE, JSON.parse(process.env.FB_BRIDGE ?? '{}'))
+Object.assign(NEAR_MISS, JSON.parse(process.env.FB_NEAR_MISS ?? '{}'))
+// FB_PATCH='{"DAY":{"lethalReplaceShare":0.1},"MOVE":{"sellShare":0.75}}' patches any table by name, for a sweep.
+for (const [name, patch] of Object.entries(JSON.parse(process.env.FB_PATCH ?? '{}') as Record<string, object>)) {
+  Object.assign((TABLES as unknown as Record<string, object>)[name]!, patch)
+}
 for (const r of ROUNDS as FbRound[]) (r as { guests: number }).guests = Math.round(r.guests * goals)
 
 function summarise(seed: number, player: PlayerName): Summary {
-  const g = playGame(seed, player)
+  const g = playGame(seed, player, undefined, { slipShare })
   const firstDeadline = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.firstDeadline ?? false)
   const met = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.met ?? false)
   const r = reading(g.park)
   return {
     seed, player, firstDeadline, met,
     missed: firstDeadline.filter((x) => !x).length,
+    late: g.park.record.filter((r) => r.met && !r.firstDeadline && !r.bridged).length,
+    bridged: g.days.filter((d) => d.verdict === 'bridge').length,
     phases: g.phases.length,
     stuck: g.phases.filter((p) => p.stuck).length,
     idle: g.phases.filter((p) => p.idle).length,
@@ -106,7 +122,7 @@ if (process.argv.includes('--worker')) {
     const parts = await Promise.all(Array.from({ length: jobs }, (_, k) => {
       const a = lo + k * size, b = Math.min(hi, a + size - 1)
       return new Promise<Summary[]>((done, fail) => {
-        const child = fork(fileURLToPath(import.meta.url), ['--worker', '--seeds', `${a}-${b}`, '--goals', String(goals)])
+        const child = fork(fileURLToPath(import.meta.url), ['--worker', '--seeds', `${a}-${b}`, '--goals', String(goals), '--slips', String(slipShare)])
         child.on('message', (m) => done(m as Summary[]))
         child.on('error', fail)
       })
@@ -119,7 +135,7 @@ if (process.argv.includes('--worker')) {
   const by = (p: PlayerName): Summary[] => all.filter((s) => s.player === p)
   const lines: string[] = []
   const P = (s: string): void => { lines.push(s) }
-  P(`The new core (04), seeds ${lo}-${hi}, demands x${goals}, ${secs.toFixed(1)} s on ${jobs} process(es)`)
+  P(`The new core (04), seeds ${lo}-${hi}, demands x${goals}, slips ${slipShare}, near miss ${JSON.stringify(NEAR_MISS)}, ${secs.toFixed(1)} s on ${jobs} process(es)`)
   P(`Demands: ${ROUNDS.map((r) => `${r.name} ${r.guests} by +${r.days}d`).join(', ')}`)
   P('')
   const row = (label: string, f: (xs: Summary[]) => string): void => P(label.padEnd(44) + PLAYERS.map((p) => f(by(p)).padEnd(16)).join(''))
@@ -127,6 +143,7 @@ if (process.argv.includes('--worker')) {
   ROUNDS.forEach((r, i) => row(`first deadline met: ${r.name}`, (xs) => pct(xs.filter((x) => x.firstDeadline[i]).length, xs.length)))
   row('first deadlines met, all rounds', (xs) => pct(xs.reduce((n, x) => n + x.firstDeadline.filter(Boolean).length, 0), xs.length * ROUNDS.length))
   row('rounds missed a game (no first deadline)', (xs) => mean(xs.map((x) => x.missed)).toFixed(2))
+  row('  of which met a day late (near miss) / bridged', (xs) => `${mean(xs.map((x) => x.late)).toFixed(2)} / ${mean(xs.map((x) => x.bridged)).toFixed(2)}`)
   row('phases idle (demand unmet, no click)', (xs) => pct(xs.reduce((n, x) => n + x.idle, 0), xs.reduce((n, x) => n + x.phases, 0)))
   row('phases stuck: no click would add guests', (xs) => pct(xs.reduce((n, x) => n + x.stuck, 0), xs.reduce((n, x) => n + x.phases, 0)))
   row('  of which no pen fits anywhere', (xs) => pct(xs.reduce((n, x) => n + x.noFit, 0), xs.reduce((n, x) => n + x.phases, 0)))
