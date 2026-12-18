@@ -26,8 +26,11 @@ export interface FbRun {
   readonly steps: readonly Step[]
 }
 
-/** For this build the cut comes after Series A's verdict (round twelve's brief, step 3; R118 (3) moves it out later). */
-export const CUT_AFTER_ROUND = 1
+/**
+ * The round whose verdict, put away, is the cut: Series B since round thirteen (step 3), moving back a
+ * round as each later round is on screen until the IPO's own cut inside the Ice Age project (04 8).
+ */
+export const CUT_AFTER_ROUND = 2
 
 /**
  * A day that decided something: the round met or missed, or a bridge (more days: a card like a verdict,

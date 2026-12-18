@@ -15,7 +15,7 @@ it('keeps no copy of a reference park for the site to serve: the page builds eac
 
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   // The test page builds the park the same way at load, from the same rules.
-  it('is its scripted player\'s park in the new rules when Series A is read, a walk the old night accepts', () => {
+  it('is its scripted player\'s park in the new rules when the cut round is read, a walk the old night accepts', () => {
     const { park } = referencePark(name)
     expect(park.round).toBe(CUT_AFTER_ROUND + 1)
     expect(park.pens.length).toBeGreaterThan(0)

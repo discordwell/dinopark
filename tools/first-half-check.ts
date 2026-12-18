@@ -18,7 +18,8 @@ import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
-import { H, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { H, TURNS, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
@@ -204,7 +205,7 @@ await driveBuild(3600, async (page, url) => {
   check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'B and Shift+B do nothing in the builder')
   check(await page.evaluate(() => document.getElementById('test-door-note') === null), 'no test door line')
 
-  log('2. Seed and Series A by clicks')
+  log(`2. Seed to ${ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
   const run = playFollower(SEED, (f) => f.beat.kind === 'end')
   check(run.park.round > CUT_AFTER_ROUND, `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps)`)
   const steps: readonly Step[] = run.steps.slice(1)
@@ -265,6 +266,40 @@ await driveBuild(3600, async (page, url) => {
         check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
       }
       await press(page, p === 'verdict' ? 'verdict' : 'close')
+      if (p === 'letter' && round === 2) {
+        // Series B: the owner's line on the first hunters (R118 (5)), and the hand's red line from what it
+        // holds to the view it would spoil (04 3.8), found by moving a keeper yard along the pens' fronts.
+        await step(page, 0.2)
+        check((await read(page, 'r2: the build opens')).includes(OWNER_LINES.expect), "r2: the advisor says the owner's line on the first hunters")
+        await shot(page, 'r2-hunters')
+        // A small hunter's pen held where works stand within two cells of its spot: the spots the core's hand
+        // gives a red line, found in Node on the same park (playFollower to this build), tried until one is in view.
+        await page.locator('button[data-action="hold"][data-id="pen.dilophosaurus.wire"]').click()
+        await step(page, FB_VIEW.glideSeconds + 0.2)
+        const atB = playFollower(SEED, (f) => f.park.round === 2 && f.beat.kind === 'build').park
+        const spots = TURNS.flatMap((t) => Array.from({ length: W * H }, (_, c) => ({ c, t })))
+          .filter(({ c, t }) => { const h = hand(atB, { type: 'pen', species: 'dilophosaurus', fence: 'wire' }, c, t); return h.ok && h.spoiledBy.length > 0 })
+        let red = false
+        let tried = 0
+        for (const { c, t } of spots) {
+          const middle = cellOf(xOf(c) + 1, yOf(c) + 1)
+          const at = await page.evaluate((x) => window.__fb!.screenAt(x), middle)
+          if (!at || at.x < 220 || at.y < 70) continue
+          tried++
+          for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== t; i++) {
+            await page.keyboard.press('r')
+            await step(page, 0)
+          }
+          await page.mouse.move(at.x, at.y)
+          await step(page, 0)
+          if ((await page.evaluate(() => window.__fb!.hand().spoils)) > 0) { red = true; break }
+          if (tried >= 12) break
+        }
+        check(red, `r2: a pen held where works stand by its spot draws the red line to them (${spots.length} such spots, ${tried} tried in view)`)
+        await shot(page, 'r2-red-line')
+        await page.keyboard.press('Escape')
+        await step(page, 0)
+      }
       if (p === 'letter' && round === 1) {
         // The lab's lanes to the pens already standing are drawn being laid (stranger G: "a track I did not build").
         await step(page, 0.5)
@@ -275,7 +310,7 @@ await driveBuild(3600, async (page, url) => {
     }
   }
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), "Series A's verdict, put away, is the cut to the night")
+  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), `${ROUNDS[CUT_AFTER_ROUND]!.name}'s verdict, put away, is the cut to the night`)
   await page.evaluate(() => window.__dino!.step(0.2))
   writeFileSync(join(out, 'r1-cut.png'), await page.screenshot())
   frames.push({ file: 'r1-cut.png', words: 0, text: '' })

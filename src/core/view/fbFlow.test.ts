@@ -25,7 +25,7 @@ function dayOut(f: Flow): Flow {
 }
 
 describe('the builder flow', () => {
-  it('goes letter, build, day, line, verdict, and the next letter; Series A ends in the cut', () => {
+  it('goes letter, build, day, line, verdict, and the next letter; the cut round\'s verdict ends it', () => {
     let f = flowRead(flowStart(16))
     const seen: string[] = []
     for (let day = 0; day < 12 && f.beat.kind !== 'end'; day++) {

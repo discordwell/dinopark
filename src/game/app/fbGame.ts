@@ -47,7 +47,7 @@ export interface FbHooks {
   /** One click as the rules take it (a scripted player's), recorded like the player's own. */
   act(action: Action): boolean
   /** The pointer's cell and what the hand shows there, as the last frame drew it. */
-  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn }
+  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn; spoils: number }
 }
 
 export interface FbOptions {
@@ -157,13 +157,13 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     }
   }
 
-  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn }
+  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn, spoils: 0 }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const hover = screen.hover()
     const park = parkOnScreen(flow)
     const frame = fbFrame(park, { held: building ? held : null, turn, hover })
-    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn }
+    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 }
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming }, seconds)

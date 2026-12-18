@@ -89,7 +89,7 @@ const SEED = 1
 const intoSeriesA = playFollower(SEED, (f) => f.park.round === 1 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
 const toTheCut = playFollower(SEED, (f) => f.beat.kind === 'end')
 const runOf = (steps: FbRun['steps']): FbRun => ({ seed: SEED, steps })
-if (toTheCut.park.round <= CUT_AFTER_ROUND) throw new Error('the follower did not get past Series A on seed 1')
+if (toTheCut.park.round <= CUT_AFTER_ROUND) throw new Error('the follower did not reach the cut on seed 1')
 
 await driveBuild(3600, async (page, url) => {
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))
@@ -196,7 +196,7 @@ await driveBuild(3600, async (page, url) => {
   check((await phase(page)) === 'letter', 'New run, confirmed, starts a new run')
   await feedRun(page, runOf(toTheCut.steps))
   await ready(page)
-  check((await game(page)).act === 'breach', "Series A's verdict, put away, is the cut to the night")
+  check((await game(page)).act === 'breach', "the cut round's verdict, put away, is the cut to the night")
   check(await page.evaluate((key) => window.localStorage.getItem(key) === null, BUILDER_KEY), "the cut cleared the builder's save")
   let breachMoves = 0
   const breach = await playUntil(page, (s) => s.act === 'breach' && s.breach.phase === 'crossing' && ++breachMoves > 24)
