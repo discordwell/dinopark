@@ -57,7 +57,9 @@ export function parkPicture(
   // Everything still, as the builder lays it, its shores and forest edges formed; animals stand where the view puts them.
   const { still: plan, moving } = splitStill(park.entities)
   const day = dayGround(park.site)(park.meadow)
-  const still = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life]
+  // The flags held at their first phase: one still picture (brochure.md 'The ice cream walk').
+  const still = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
+  moving.push(...day.flags)
   // The verge and the way in, the same still pieces the builder draws round the site; the coast and the meadow's flowers cast no shadow.
   const ring = wayIn(park.site, hallOf(park.entities))
   const stillLayer = createEntityLayer(root, { shareStill: true, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED]) })
