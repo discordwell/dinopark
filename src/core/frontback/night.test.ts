@@ -24,13 +24,14 @@ describe('the new park at night (the generator as it is today)', () => {
     }
   })
 
-  it('cuts to a night with a relay at every stop, after two rounds as after six', () => {
+  it('cuts to a night with relays to throw, after two rounds as after six', () => {
     for (const seed of [2, 7]) {
       for (const { label, park } of parks(seed)) {
         const cut = nightOf(park, seed as Seed)
         expect(cut.act.act, label).toBe('breach')
         // Found by converting: shared spots and lanes across the river once left a night with no relay.
-        expect(cut.act.level.relays.length, label).toBeGreaterThanOrEqual(Math.min(10, cut.act.park.views.length))
+        // Rule 141 (the band) decides how many of the park's stops hold a relay; a night always has the lead and an errand.
+        expect(cut.act.level.relays.length, label).toBeGreaterThanOrEqual(Math.min(2, cut.act.park.views.length))
       }
     }
   })
