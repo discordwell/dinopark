@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { DAY, FB_SPECIES, LAY, MOVE, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { DAY, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
@@ -266,7 +266,55 @@ describe('a day (04 3.10 and 5)', () => {
   })
 })
 
+describe('a near miss (proposal (b), off while NEAR_MISS.share is 0)', () => {
+  /** Four gallimimus on a flat Seed site: 48 + 24 + 12 + 12 = 96 guests against a demand of 100. */
+  const nearly = (): FbPark => {
+    let p = park(0)
+    for (const x of [1, 5, 9]) p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(x, 12), turn: 'south', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(1, 7), turn: 'east', fence: 'wire' })
+    return p
+  }
+  const toDeadline = (p: FbPark) => {
+    let out = runDay(p)
+    while (out.report.verdict === 'running') out = runDay(out.park)
+    return out
+  }
+
+  it('is a bridge as 04 has it while the rule is off', () => {
+    const p = nearly()
+    expect(readPark(p).counted).toBe(96)
+    expect(toDeadline(p).report.verdict).toBe('bridge')
+  })
+
+  it('is met a day late for the fee when within the share', () => {
+    const p = nearly()
+    const saved = { ...NEAR_MISS }
+    Object.assign(NEAR_MISS, { share: 0.1 })
+    try {
+      const out = toDeadline(p)
+      expect(out.report.verdict).toBe('met')
+      expect(out.park.round).toBe(1)
+      expect(out.park.record[0]).toMatchObject({ round: 0, met: true, firstDeadline: false, bridged: false })
+      Object.assign(NEAR_MISS, { share: 0.03 })
+      expect(toDeadline(p).report.verdict).toBe('bridge')
+    } finally {
+      Object.assign(NEAR_MISS, saved)
+    }
+  })
+})
+
 describe('the scripted players', () => {
+  it('slip on placing clicks only when told to, and a slip is never a click the rules refuse', () => {
+    const steady = playGame(4, 'follower'), told = playGame(4, 'follower', undefined, { slipShare: 0 })
+    expect(told.clicks).toEqual(steady.clicks)
+    expect(told.park.cashM).toBe(steady.park.cashM)
+    const slipping = playGame(4, 'follower', undefined, { slipShare: 0.5 })
+    expect(slipping.refused).toBe(0)
+    expect(playGame(4, 'follower', undefined, { slipShare: 0.5 }).park.cashM).toBe(slipping.park.cashM)
+    const corners = (g: typeof steady) => g.park.pens.map((pen) => `${pen.corner}:${pen.turn}`).join(' ')
+    expect(corners(slipping)).not.toBe(corners(steady))
+  })
+
   it('play the same game from the same seed', () => {
     const a = playGame(5, 'optimiser'), b = playGame(5, 'optimiser')
     expect(a.clicks).toEqual(b.clicks)
@@ -279,5 +327,20 @@ describe('the scripted players', () => {
     expect(g.park.kind.some((k) => isLane(k))).toBe(true)
     const seedOnly = newFbPark(3)
     expect(Array.from(seedOnly.kind).filter((k) => isLane(k)).length).toBe(1)
+  })
+})
+
+describe('the rules\' stamp (a save from older rules says so)', () => {
+  it('is the same on every load and changes with any number or the edition, not with the players\' judgement', async () => {
+    const tables = await import('../data/frontBack.ts')
+    const { FB_RULES_STAMP, sameRules, stampOf } = await import('./stamp.ts')
+    expect(FB_RULES_STAMP).toMatch(/^[0-9a-f]{8}$/)
+    expect(stampOf({ ...tables })).toBe(FB_RULES_STAMP)
+    expect(sameRules(FB_RULES_STAMP)).toBe(true)
+    expect(sameRules(undefined)).toBe(false)
+    const rounds = tables.ROUNDS.map((r, i) => (i === 2 ? { ...r, guests: r.guests + 1 } : r))
+    expect(stampOf({ ...tables, ROUNDS: rounds })).not.toBe(FB_RULES_STAMP)
+    expect(stampOf({ ...tables, FB_RULES_EDITION: tables.FB_RULES_EDITION + 1 })).not.toBe(FB_RULES_STAMP)
+    expect(stampOf({ ...tables, FB_PLAYERS: { ...tables.FB_PLAYERS, landM: 9 } })).toBe(FB_RULES_STAMP)
   })
 })

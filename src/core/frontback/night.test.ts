@@ -3,16 +3,23 @@ import type { Seed } from '../../contract/ids.ts'
 import { walkCheck } from '../park/facts.ts'
 import { nightOf, parkStateOf } from './night.ts'
 import type { FbPark } from './park.ts'
-import { playGame } from './play.ts'
-import { PLAYERS } from './players.ts'
+import { playNight } from '../testing/night.ts'
+import { parkAtRound, playGame } from './play.ts'
+import { PLAYERS, type PlayerName } from './players.ts'
 
 /** Each scripted player's park when Series B opens, and at the end. */
 function parks(seed: number): { label: string; park: FbPark }[] {
-  return PLAYERS.flatMap((player) => {
-    let afterA: FbPark | null = null
-    const g = playGame(seed, player, (_p, _a, after) => { if (after.round >= 2 && !afterA) afterA = after })
-    return [{ label: `${player} after Series A`, park: afterA ?? g.park }, { label: `${player} at the end`, park: g.park }]
-  })
+  return PLAYERS.flatMap((player) => [
+    { label: `${player} after Series A`, park: parkAtRound(seed, player, 2) },
+    { label: `${player} at the end`, park: playGame(seed, player).park },
+  ])
+}
+
+/** The night on a scripted player's park when Series B opens: the builder's cut. */
+const cutAfterTwo = (player: PlayerName, seed: number) => {
+  const cut = nightOf(parkAtRound(seed, player, 2), seed as Seed)
+  if (cut.act.act !== 'breach') throw new Error('no breach')
+  return cut.act
 }
 
 describe('the new park at night (the generator as it is today)', () => {
@@ -24,15 +31,36 @@ describe('the new park at night (the generator as it is today)', () => {
     }
   })
 
-  it('cuts to a night with relays to throw, after two rounds as after six', () => {
+  it('cuts to a night with the lead and an errand, after two rounds as after six', () => {
     for (const seed of [2, 7]) {
       for (const { label, park } of parks(seed)) {
         const cut = nightOf(park, seed as Seed)
         expect(cut.act.act, label).toBe('breach')
         // Found by converting: shared spots and lanes across the river once left a night with no relay.
-        // Rule 141 (the band) decides how many of the park's stops hold a relay; a night always has the lead and an errand.
+        // Rule 141 (gameplay's band) now drops or adds errands to hold the walk's length (coordinator, 08:26Z).
         expect(cut.act.level.relays.length, label).toBeGreaterThanOrEqual(Math.min(2, cut.act.park.views.length))
       }
     }
+  })
+
+  it('writes no way over water: a bridge is dry ground at night', () => {
+    // Found by the builder's batch (optimiser and careful seed 2): 04 lets the path cross the river;
+    // the night walled the water under it and the walker pressed into the wall for an hour.
+    for (const seed of [2, 5]) {
+      for (const { label, park } of parks(seed)) {
+        const state = parkStateOf(park)
+        expect(state.walk.filter((c) => state.terrain[c] === 'water'), label).toEqual([])
+      }
+    }
+    expect(playNight(cutAfterTwo('optimiser', 2), 'skilled').ending).not.toBeNull()
+  })
+
+  it('stands a building the park lacks where its door opens onto the walk', () => {
+    // Found by the builder's batch (optimiser seed 8): the strongpoint supplied between the visitor
+    // center and the lab opened onto a pocket at the map's edge; the night had no relay and no end.
+    const act = cutAfterTwo('optimiser', 8)
+    expect(act.level.relays.some((r) => r.kind === 'lead')).toBe(true)
+    expect(act.level.relays.some((r) => r.kind !== 'lead')).toBe(true)
+    expect(playNight(act, 'skilled').ending).not.toBeNull()
   })
 })
