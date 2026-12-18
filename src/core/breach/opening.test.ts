@@ -51,6 +51,28 @@ function playTunnel(hesitate: number, sprint = true): BreachAct & { readonly las
   return { ...act, lastGap, events }
 }
 
+/**
+ * Run for the door after `hesitate` seconds, then at the door let go of everything for `wait` seconds
+ * before holding use. Seconds from reaching the door to the catch (null: not caught), and the raptor's
+ * distance from the doorway each whole second at the door.
+ */
+function playDoor(hesitate: number, wait: number): { act: BreachAct; caughtAfter: number | null; gaps: number[] } {
+  let act = fresh()
+  let doorAt: number | null = null
+  const gaps: number[] = []
+  for (let i = 0; i < 40 * TICK_HZ; i++) {
+    const o = act.breach.opening
+    if (o === null || o.beat === 'outside') break
+    if (o.deaths > 0) return { act, caughtAfter: doorAt === null ? null : i / TICK_HZ - doorAt, gaps }
+    if (o.beat === 'door' && doorAt === null) doorAt = i / TICK_HZ
+    const at = doorAt === null ? null : i / TICK_HZ - doorAt
+    if (at !== null && i % TICK_HZ === 0 && o.raptor) gaps.push(distance(o.raptor.at, openingPoint(level, { u: 0, v: 0 })))
+    const input = o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : at === null ? flee(act.breach) : at < wait ? IDLE_INPUT : { ...IDLE_INPUT, use: true }
+    act = step(act, input).act
+  }
+  return { act, caughtAfter: null, gaps }
+}
+
 describe('R51 dome: the claw', () => {
   test('comes about a second after the cut and takes the member who was in the room', () => {
     let act = fresh()
@@ -115,11 +137,12 @@ describe('R51 tunnel and door: the raptor', () => {
     expect(act.lastGap).toBeGreaterThan(15)
   })
 
-  test('R64: hesitating three seconds still makes the door, with the raptor at your heels; a second more does not', () => {
+  test('R64: hesitating three seconds still makes the door, with the raptor close behind in the tunnel; a second more does not', () => {
     const late = playTunnel(3)
     expect(late.breach.opening?.beat).toBe('outside')
     expect(late.breach.opening?.deaths).toBe(0)
-    expect(late.lastGap).toBeLessThan(5)
+    // Round ten: at your heels it was under 5 m; the door's grace slows it, so it is in the tunnel's first third.
+    expect(late.lastGap).toBeLessThan(OPENING_PLAN.tunnel.lengthMetres / 3)
     expect(playTunnel(4).breach.opening?.deaths).toBe(1)
   })
 
@@ -130,7 +153,27 @@ describe('R51 tunnel and door: the raptor', () => {
     const atDoor = playTunnel(3.5)
     expect(atDoor.breach.opening?.deaths).toBe(0)
     expect(atDoor.breach.opening?.beat).toBe('outside')
-    expect(atDoor.lastGap).toBeLessThan(OPENING.raptorReachMetres + 0.5)
+    // Round ten: it reached the door as it shut; the door's grace now keeps it a few metres down the tunnel.
+    expect(atDoor.lastGap).toBeLessThan(OPENING.raptorSpeed * OPENING.doorShutSeconds)
+  })
+
+  // Round ten (2026-12-18, strangers D, E and F): letting go of the keys at the door's prompt and pressing
+  // E two seconds later had you caught, back at the EXIT sign with nothing seen. From reaching the door
+  // the raptor needs OPENING.doorGraceSeconds to reach its doorway, coming on down the tunnel behind you.
+  test('at the door, a player who reads the prompt for two seconds and then holds E shuts it', () => {
+    for (const hesitate of [0, 3, 3.5]) {
+      const { act, caughtAfter } = playDoor(hesitate, 2)
+      expect(caughtAfter).toBeNull()
+      expect(act.breach.opening?.beat).toBe('outside')
+    }
+  })
+
+  test('at the door, one who never presses E is caught by the raptor reaching the doorway, no sooner than the grace', () => {
+    const { caughtAfter, gaps } = playDoor(3, Infinity)
+    if (caughtAfter === null) throw new Error('never caught')
+    expect(caughtAfter).toBeGreaterThanOrEqual(OPENING.doorGraceSeconds - 0.05)
+    // It came on all the while: nearer the doorway each second, never standing.
+    for (let k = 1; k < gaps.length; k++) expect(gaps[k]!).toBeLessThan(gaps[k - 1]!)
   })
 
   test('R64: walking the tunnel never makes the door', () => {

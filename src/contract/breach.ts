@@ -279,6 +279,8 @@ export interface OpeningState {
   readonly deaths: number
   /** R100: use has been let go since the door was shut, so the next press is a new one. Absent: not yet. */
   readonly useLetGo?: boolean
+  /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
+  readonly doorAt?: number
 }
 
 /** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */

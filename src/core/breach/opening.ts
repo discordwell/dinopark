@@ -139,14 +139,19 @@ const through = (level: BreachLevel, at: Vec2): boolean => planPoint(level, at).
 
 // ---------------------------------------------------------------- the raptor
 
-function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2): SceneAnimal {
+function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2, graceLeft: number): SceneAnimal {
   const r = planPoint(level, raptor.at)
   const p = planPoint(level, player)
   // In the dome with you in the tunnel, it makes for a point just inside the tunnel's mouth first;
   // with you out through the doorway, for the doorway (R64).
-  const target = r.v > MOUTH_V && p.v <= MOUTH_V ? openingPoint(level, { u: 0, v: MOUTH_V - 1 }) : p.v < 0 ? doorway(level) : player
+  const toDoor = p.v < 0
+  const mouth = r.v > MOUTH_V && p.v <= MOUTH_V ? openingPoint(level, { u: 0, v: MOUTH_V - 1 }) : null
+  const target = mouth ?? (toDoor ? doorway(level) : player)
   const gap = distance(raptor.at, target)
-  const step = Math.min(gap, OPENING.raptorSpeed * TICK_SECONDS)
+  // Round ten (OPENING.doorGraceSeconds): you at the door, it reaches the doorway no sooner than the grace allows.
+  const toGo = gap + (mouth === null ? 0 : distance(mouth, doorway(level)))
+  const speed = toDoor && graceLeft > 0 ? Math.min(OPENING.raptorSpeed, Math.max(0, toGo - OPENING.raptorReachMetres - 0.05) / graceLeft) : OPENING.raptorSpeed
+  const step = Math.min(gap, speed * TICK_SECONDS)
   const at = gap <= EPSILON ? raptor.at : add(raptor.at, scale(sub(target, raptor.at), step / gap))
   return { ...raptor, at, facing: gap <= EPSILON ? raptor.facing : yawTo(raptor.at, target), clipSeconds: raptor.clipSeconds + TICK_SECONDS }
 }
@@ -225,7 +230,8 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   if (beat === 'door' && o.beat !== 'door') at = openingPoint(level, OPENING_PLAN.outside)
   const player: PlayerState = { ...b.player, at, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, walkedMetres: b.player.walkedMetres + distance(b.player.at, at) }
 
-  // ---- the door (beat 4): hold use at it
+  // ---- the door (beat 4): hold use at it; its prompt first shows as you reach it
+  const doorAt = o.doorAt ?? (beat === 'door' ? sinceCut : undefined)
   const doorShut = beat === 'door' && input.use ? Math.min(1, o.doorShut + dt / OPENING.doorShutSeconds) : o.doorShut
 
   // ---- the raptor (beat 3)
@@ -235,7 +241,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     raptor = { kind: 'velociraptor', at: hole, facing: yawTo(hole, at), clip: 'run', clipSeconds: 0 }
     events.push({ kind: 'raptorDrop', at: hole })
   } else if (raptor !== null && doorShut < 1) {
-    raptor = stepRaptor(level, raptor, at)
+    raptor = stepRaptor(level, raptor, at, doorAt === undefined ? 0 : doorAt + OPENING.doorGraceSeconds - sinceCut)
   }
 
   if (doorShut >= 1 - EPSILON) {
@@ -271,7 +277,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   }
 
   const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
-  return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut } }, done: false, events }
+  return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }) } }, done: false, events }
 }
 
 /** R51 `map`: whether `at` is within reach of the map. */

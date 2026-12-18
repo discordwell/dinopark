@@ -62,6 +62,13 @@ export const OPENING = {
   /** R51 `door`: you shut it by holding use within this many metres of it, for this long. */
   doorReachMetres: 1.5,
   doorShutSeconds: 1.5,
+  /**
+   * Round ten (2026-12-18, the brief's step 5; strangers D, E and F: letting go of the keys at "HOLD E
+   * TO SHUT THE DOOR" and pressing E two seconds later had you caught): from the moment you reach the
+   * door the raptor reaches its doorway no sooner than this: it comes on down the tunnel behind you,
+   * seen on a glance back and heard, slowing as it must. Who reads the prompt and then holds E shuts it.
+   */
+  doorGraceSeconds: 4,
   /** R51 `outside`: the game turns your view to the pair over this long; you cannot move or look. */
   viewTurnSeconds: 4,
   /**
