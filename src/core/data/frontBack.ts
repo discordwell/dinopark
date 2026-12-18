@@ -167,12 +167,12 @@ export interface FbRound {
 }
 
 export const ROUNDS: readonly FbRound[] = [
-  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 25, guests: 100, days: 2, maxX: 15 },
-  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 480, days: 2, maxX: 18 },
-  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1000, days: 2, maxX: 21 },
-  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 23 },
-  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1400, days: 2, maxX: 26 },
-  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1650, days: 3, maxX: 29 },
+  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 25, guests: 100, days: 2, maxX: 13 },
+  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 440, days: 2, maxX: 16 },
+  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1000, days: 2, maxX: 19 },
+  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
+  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
+  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1680, days: 3, maxX: 29 },
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
