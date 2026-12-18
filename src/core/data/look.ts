@@ -736,11 +736,20 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
- * Lane/actors round two (src/game/fp/witness.ts): while a member falls taking a hit for you, the drawn eye
- * turns to him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over
- * `outSeconds`, inside the hit's 1.6 s window.
+ * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
+ * he was and what took him, about two seconds"): while a member is spent for you the drawn eye turns to
+ * him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over `outSeconds`;
+ * it puts `aimHeight` of his height (his face and shoulders) at the middle of the frame. His death clip
+ * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
+ * stands under it with the animal on him, then goes down by the end of the hold.
  */
-export const WITNESS = { inSeconds: 0.3, holdUntilSeconds: 1.1, outSeconds: 0.45 } as const
+export const WITNESS = {
+  inSeconds: 0.35,
+  holdUntilSeconds: 2,
+  outSeconds: 0.45,
+  aimHeight: 0.62,
+  fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
+} as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

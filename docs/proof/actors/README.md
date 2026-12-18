@@ -172,3 +172,35 @@ takes a hit; the map's words wait until the drawn look-up is over (BITE_STAGE.lo
   E held from the door on the built page (compact park): the game turns the view, the lunge and the
   bite play, and the map is not taken until E is let go (R100). The compy lies in the middle of the
   frame after the bite.
+
+## Round three, step 1: a life is spent in front of you (R123)
+
+Frames from the built page with `node tools/actors/scene-frames.ts <state> --fps 8` (on dinopark-w3):
+the game clock runs in steps of 1/8 s with one draw per step, as a laptop without a GPU draws, and every
+draw is photographed. The states are the rules' own nights (`.audit/r3/hits.ts`, the scripted players on
+the reference parks), taken 1 to 3 s before a member's hit; the player stands still.
+
+What was wrong on main: the eye's turn was keyed to the last hit, and the rules land hits in bursts
+(6 of 28 member hits came 0.03 to 0.27 s after the one before). Each later hit restarted the turn, and
+one a member lived ended it, so each man was on screen for one frame (strangers C and D). The scene is
+now the first lethal hit whose scene still runs (`sceneOf`, firstPersonView.ts), on the rules' clock:
+the eye turns to his face in 0.35 s, holds to 2.0 s while his fall plays across it with the leaper on his
+shoulder (WITNESS.fall), and gives your aim back by 2.45 s. At 8 frames a second that is 16 draws on him.
+
+- Sprawling, first-timer, 223.4 s (three hits in 0.4 s, one lived):
+  [29, turning: the leaper in the air](29-r123-8fps-turning-the-leaper-in-the-air-game.png),
+  [30, he steps in](30-r123-8fps-he-steps-in-game.png),
+  [31, the raptor on him](31-r123-8fps-the-raptor-on-him-game.png),
+  [32, down](32-r123-8fps-down-game.png),
+  [33, the eye given back](33-r123-8fps-eye-given-back-game.png), and
+  [38, every draw at 8 fps from 222.9 to 225.8 s](38-r123-8fps-every-draw-sheet.jpg).
+  At 30 fps the same: [37](37-r123-30fps-the-raptor-on-him-game.png).
+- Sprawling, screen player, 732 s, the headline from behind you (154 degrees off where you look). On
+  main it was sent away the tick he stopped it and he fell to nothing; for his scene it now stands where
+  the rules left it, over him: [34](34-r123-8fps-behind-you-the-headline-over-him-game.png),
+  [35](35-r123-8fps-behind-you-he-goes-down-game.png),
+  [39, every draw](39-r123-8fps-behind-you-every-draw-sheet.jpg).
+- Compact, first-timer, 380 s, holding E, a triceratops that struck from 0.66 m: on main its flank
+  filled the frame; the eye is now drawn back from him until it fits ([36](36-r123-8fps-holding-e-triceratops-hides-him-game.png)).
+  He is still hidden behind it: the rules drop him 3.5 m toward what struck, beyond an animal that
+  stands nearer. That is asked of gameplay (asks/gameplay.md 09:40Z), with the animal kept alive on him.
