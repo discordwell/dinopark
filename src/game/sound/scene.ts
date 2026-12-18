@@ -4,7 +4,7 @@
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
 import type { GameState } from '../../contract/game.ts'
-import type { ScreenView } from '../../contract/view.ts'
+import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { HUNTER_SIGHT } from '../../core/data/animals.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -85,6 +85,37 @@ function guestsOf(view: ScreenView | null): number {
   return looped ? Math.round(route.length * PLAN_LOOK.guestsPerWalkCell) : 0
 }
 
+/** The box round the ground a view opens on, given as a box or as an outline's corners. */
+function boundsOf(ground: GroundBox | GroundOutline): GroundBox {
+  if (!Array.isArray(ground)) return ground as GroundBox
+  const corners = ground as GroundOutline
+  const xs = corners.map((p) => p.x)
+  const zs = corners.map((p) => p.z)
+  return { min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } }
+}
+
+/**
+ * The ground the screen shows, and how near it is to the island's shore. Until the builder's view
+ * carries its camera, the ground it opens on (BuilderView.opening, what the camera frames); the shore
+ * is near as that ground comes to the site's edge, where the coast begins.
+ */
+function framed(view: ScreenView | null, pens: readonly HeardAnimal[]): { readonly centre: Vec2; readonly span: number; readonly coast: number } {
+  if (view?.screen !== 'builder') {
+    // The console and the cards: the park's pens, all of them in view.
+    if (!pens.length) return { centre: { x: 0, z: 0 }, span: DAY_BED.view.fullSpanMetres, coast: DAY_BED.shore.guess }
+    const xs = pens.map((p) => p.at.x)
+    const zs = pens.map((p) => p.at.z)
+    const span = Math.max(DAY_BED.view.fullSpanMetres, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) * 1.2
+    return { centre: { x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2 }, span, coast: DAY_BED.shore.guess }
+  }
+  const { opening, site } = view.view
+  const box = boundsOf(opening)
+  const span = Math.max(1, box.max.x - box.min.x, box.max.z - box.min.z)
+  const [w, h] = [site.width * site.cellWorldMetres, site.height * site.cellWorldMetres]
+  const gap = Math.max(0, Math.min(box.min.x, box.min.z, w - box.max.x, h - box.max.z))
+  return { centre: { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }, span, coast: Math.max(DAY_BED.shore.nearest, Math.min(1, 1 - gap / span)) }
+}
+
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (game.act === 'ending') return { kind: 'quiet' }
   if (game.act !== 'breach') {
@@ -93,10 +124,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
       return animal(m ? { x: m.x + m.span / 2, z: m.z + m.span / 2 } : { x: 0, z: 0 }, p.species)
     })
     const guests = guestsOf(view)
-    const site = view?.screen === 'builder' ? view.view.site : null
-    const metres = site ? site.cellWorldMetres : 0
-    const centre = site ? { x: (site.width * metres) / 2, z: (site.height * metres) / 2 } : { x: 0, z: 0 }
-    return { kind: 'day', growth: growthOf(game.act, pens.length, guests), guests, pens, centre, span: site ? site.width * metres : 1, coast: DAY_BED.shore.guess }
+    return { kind: 'day', growth: growthOf(game.act, pens.length, guests), guests, pens, ...framed(view, pens) }
   }
   const { breach: b, level } = game
   const o = b.opening
@@ -136,4 +164,17 @@ export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: 
     if (d < bestMetres) [best, bestMetres] = [a, d]
   }
   return best?.kind ?? null
+}
+
+/**
+ * How a sound at `at` is heard by day from the screen: its side (-1 left to 1 right) and how loud for
+ * where it is in the view (DAY_BED.view): louder the closer the view, fainter off screen.
+ */
+export function onScreen(scene: Extract<SoundScene, { kind: 'day' }>, at: Vec2): { readonly pan: number; readonly gain: number; readonly inView: boolean } {
+  const half = scene.span / 2
+  const dx = (at.x - scene.centre.x) / half
+  const dz = (at.z - scene.centre.z) / half
+  const out = Math.max(Math.abs(dx), Math.abs(dz))
+  const close = Math.max(1, Math.min(DAY_BED.view.most, DAY_BED.view.fullSpanMetres / scene.span))
+  return { pan: Math.max(-1, Math.min(1, dx)), gain: out <= 1 ? close : 1 / out, inView: out <= 1 }
 }

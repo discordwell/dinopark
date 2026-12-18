@@ -143,15 +143,18 @@ export interface Footfall {
  * the trees and stones shaking after; the tyrannosaurus a hammer that rings the fences.
  */
 export const FOOTFALLS = {
-  compy: { level: 0.5, feet: [0, 0.05], body: { hz: 1400, q: 2, seconds: 0.03, gain: 0.5 }, claws: { count: 1, hz: 5200, gapSeconds: 0.012, gain: 0.6 }, leaves: { hz: 4500, seconds: 0.12, gain: 0.15 } },
-  gallimimus: { level: 0.6, feet: [0], thump: { hz: 120, toHz: 80, seconds: 0.08, gain: 0.4 }, body: { hz: 420, q: 1.6, seconds: 0.06, gain: 1 }, claws: { count: 1, hz: 3200, gapSeconds: 0.02, gain: 0.4 }, crunch: { hz: 2000, seconds: 0.05, gain: 0.3 } },
-  velociraptor: { level: 0.6, feet: [0], thump: { hz: 110, toHz: 70, seconds: 0.1, gain: 0.4 }, body: { hz: 330, q: 1.4, seconds: 0.07, gain: 0.9 }, claws: { count: 2, hz: 3800, gapSeconds: 0.07, gain: 0.8 }, crunch: { hz: 1600, seconds: 0.04, gain: 0.2 } },
-  dilophosaurus: { level: 0.6, feet: [0], thump: { hz: 95, toHz: 60, seconds: 0.12, gain: 0.5 }, body: { hz: 260, q: 1, seconds: 0.1, gain: 0.9 }, crunch: { hz: 900, seconds: 0.06, gain: 0.2 }, leaves: { hz: 3000, seconds: 0.3, gain: 0.35 } },
-  stegosaurus: { level: 0.7, feet: [0, 0.14], thump: { hz: 58, toHz: 36, seconds: 0.35, gain: 0.6 }, body: { hz: 210, q: 1.1, seconds: 0.16, gain: 1.6 }, crunch: { hz: 700, seconds: 0.1, gain: 0.35 }, shake: { count: 3, lowHz: 500, highHz: 900, seconds: 0.15, gain: 0.25 } },
-  triceratops: { level: 0.45, feet: [0, 0.1], thump: { hz: 62, toHz: 38, seconds: 0.3, gain: 0.8 }, knock: { hz: 260, seconds: 0.09, gain: 0.7 }, body: { hz: 230, q: 1.4, seconds: 0.1, gain: 0.7 }, crunch: { hz: 1300, seconds: 0.12, gain: 0.45 }, shake: { count: 3, lowHz: 1500, highHz: 3500, seconds: 0.2, gain: 0.25 } },
-  diplodocus: { level: 0.55, feet: [0], thump: { hz: 34, toHz: 22, seconds: 0.9, gain: 1 }, body: { hz: 150, q: 0.8, seconds: 0.45, gain: 1.1 }, crunch: { hz: 500, seconds: 0.2, gain: 0.4 }, shake: { count: 9, lowHz: 1200, highHz: 4500, seconds: 0.7, gain: 0.35 }, leaves: { hz: 2600, seconds: 1.1, gain: 0.45 } },
-  tyrannosaurus: { level: 0.6, feet: [0], thump: { hz: 46, toHz: 26, seconds: 0.6, gain: 1 }, body: { hz: 200, q: 1.3, seconds: 0.25, gain: 1.2 }, crunch: { hz: 900, seconds: 0.15, gain: 0.5 }, shake: { count: 7, lowHz: 1800, highHz: 5000, seconds: 0.45, gain: 0.4 }, ring: { hz: 2300, q: 30, seconds: 0.5, gain: 0.5 } },
+  compy: { level: 0.5, feet: [0, 0.05], body: { hz: 1400, q: 2, seconds: 0.03, gain: 1 }, claws: { count: 1, hz: 5200, gapSeconds: 0.012, gain: 0.6 }, leaves: { hz: 4500, seconds: 0.12, gain: 0.15 } },
+  gallimimus: { level: 0.6, feet: [0], thump: { hz: 120, toHz: 80, seconds: 0.08, gain: 0.4 }, body: { hz: 420, q: 1.6, seconds: 0.06, gain: 2 }, claws: { count: 1, hz: 3200, gapSeconds: 0.02, gain: 0.4 }, crunch: { hz: 2000, seconds: 0.05, gain: 0.3 } },
+  velociraptor: { level: 0.6, feet: [0], thump: { hz: 110, toHz: 70, seconds: 0.1, gain: 0.4 }, body: { hz: 330, q: 1.4, seconds: 0.07, gain: 1.8 }, claws: { count: 2, hz: 3800, gapSeconds: 0.07, gain: 0.8 }, crunch: { hz: 1600, seconds: 0.04, gain: 0.2 } },
+  dilophosaurus: { level: 0.6, feet: [0], thump: { hz: 95, toHz: 60, seconds: 0.12, gain: 0.5 }, body: { hz: 260, q: 1, seconds: 0.1, gain: 1.8 }, crunch: { hz: 900, seconds: 0.06, gain: 0.2 }, leaves: { hz: 3000, seconds: 0.3, gain: 0.35 } },
+  stegosaurus: { level: 0.7, feet: [0, 0.14], thump: { hz: 58, toHz: 36, seconds: 0.35, gain: 0.6 }, body: { hz: 210, q: 1.1, seconds: 0.16, gain: 3.2 }, crunch: { hz: 700, seconds: 0.1, gain: 0.35 }, shake: { count: 3, lowHz: 500, highHz: 900, seconds: 0.15, gain: 0.25 } },
+  triceratops: { level: 0.45, feet: [0, 0.1], thump: { hz: 62, toHz: 38, seconds: 0.3, gain: 0.8 }, knock: { hz: 260, seconds: 0.09, gain: 0.7 }, body: { hz: 230, q: 1.4, seconds: 0.1, gain: 1.4 }, crunch: { hz: 1300, seconds: 0.12, gain: 0.45 }, shake: { count: 3, lowHz: 1500, highHz: 3500, seconds: 0.2, gain: 0.25 } },
+  diplodocus: { level: 0.55, feet: [0], thump: { hz: 34, toHz: 22, seconds: 0.9, gain: 1 }, body: { hz: 150, q: 0.8, seconds: 0.45, gain: 2.2 }, crunch: { hz: 500, seconds: 0.2, gain: 0.4 }, shake: { count: 9, lowHz: 1200, highHz: 4500, seconds: 0.7, gain: 0.35 }, leaves: { hz: 2600, seconds: 1.1, gain: 0.45 } },
+  tyrannosaurus: { level: 0.6, feet: [0], thump: { hz: 46, toHz: 26, seconds: 0.6, gain: 1 }, body: { hz: 200, q: 1.3, seconds: 0.25, gain: 2.4 }, crunch: { hz: 900, seconds: 0.15, gain: 0.5 }, shake: { count: 7, lowHz: 1800, highHz: 5000, seconds: 0.45, gain: 0.4 }, ring: { hz: 2300, q: 30, seconds: 0.5, gain: 0.5 } },
 } as const satisfies Record<keyof typeof KINDS, Footfall>
+
+/** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
+export const FOOTFALL_SHAPE = { hindFoot: 0.75, shiverHz: 17, shiver: 0.7, clawSeconds: 0.008, clawQ: 6, tickSeconds: 0.012, tickQ: 5, crunchQ: 0.9 } as const
 
 /**
  * Each animal hurt and dying, in its own voice: `hurt` is its angry call cut short after `seconds`,
@@ -160,15 +163,18 @@ export const FOOTFALLS = {
  * of it, `thudAt` seconds in).
  */
 export const PAIN = {
-  compy: { hurt: { seconds: 0.14, fromCents: 500, toCents: 300 }, die: { long: 1.2, seconds: 0.6, fallCents: -600, thudAt: 0.3, thud: 0.6 } },
-  gallimimus: { hurt: { seconds: 0.22, fromCents: 400, toCents: 150 }, die: { long: 1.4, seconds: 0.9, fallCents: -700, thudAt: 0.6, thud: 0.8 } },
-  velociraptor: { hurt: { seconds: 0.25, fromCents: 450, toCents: 200 }, die: { long: 1.5, seconds: 0.8, fallCents: -800, thudAt: 0.55, thud: 0.9 } },
-  dilophosaurus: { hurt: { seconds: 0.3, fromCents: 350, toCents: 100 }, die: { long: 1.3, seconds: 1.1, fallCents: -700, thudAt: 0.8, thud: 0.9 } },
-  stegosaurus: { hurt: { seconds: 0.4, fromCents: 300, toCents: 100 }, die: { long: 1.1, seconds: 1.5, fallCents: -600, thudAt: 1.1, thud: 1 } },
-  triceratops: { hurt: { seconds: 0.45, fromCents: 300, toCents: 50 }, die: { long: 1, seconds: 1.4, fallCents: -600, thudAt: 1.1, thud: 1 } },
-  diplodocus: { hurt: { seconds: 0.6, fromCents: 250, toCents: 0 }, die: { long: 0.9, seconds: 2.3, fallCents: -500, thudAt: 1.8, thud: 1 } },
-  tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1 } },
+  compy: { hurt: { seconds: 0.14, fromCents: 500, toCents: 300 }, die: { long: 1.2, seconds: 0.6, fallCents: -600, thudAt: 0.3, thud: 0.84 } },
+  gallimimus: { hurt: { seconds: 0.22, fromCents: 400, toCents: 150 }, die: { long: 1.4, seconds: 0.9, fallCents: -700, thudAt: 0.6, thud: 1.12 } },
+  velociraptor: { hurt: { seconds: 0.25, fromCents: 450, toCents: 200 }, die: { long: 1.5, seconds: 0.8, fallCents: -800, thudAt: 0.55, thud: 1.26 } },
+  dilophosaurus: { hurt: { seconds: 0.3, fromCents: 350, toCents: 100 }, die: { long: 1.3, seconds: 1.1, fallCents: -700, thudAt: 0.8, thud: 1.26 } },
+  stegosaurus: { hurt: { seconds: 0.4, fromCents: 300, toCents: 100 }, die: { long: 1.1, seconds: 1.5, fallCents: -600, thudAt: 1.1, thud: 1.4 } },
+  triceratops: { hurt: { seconds: 0.45, fromCents: 300, toCents: 50 }, die: { long: 1, seconds: 1.4, fallCents: -600, thudAt: 1.1, thud: 1.4 } },
+  diplodocus: { hurt: { seconds: 0.6, fromCents: 250, toCents: 0 }, die: { long: 0.9, seconds: 2.3, fallCents: -500, thudAt: 1.8, thud: 1.4 } },
+  tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1.4 } },
 } as const satisfies Record<keyof typeof KINDS, unknown>
+
+/** An animal hurt flinches: its feet scuff `flinchSeconds` after the cry, at `flinch` of a step; one dying cries whole for `holdShare` of its cry before it lets go. */
+export const PAIN_SHAPE = { flinchSeconds: 0.05, flinch: 0.4, holdShare: 0.4 } as const
 
 /** The night's voices and the rest of the cues: src/game/sound/voices.ts reads one entry each. */
 export const VOICES = {
@@ -277,6 +283,12 @@ export const DAY_BED = {
   /** An animal's far call from a pen now and then: one every this many seconds, at this gain, heard through the air. */
   calls: { everySeconds: [18, 45], gain: 0.22, lowpassHz: 2600, wet: 0.6 },
   /**
+   * The day by the screen: a pen in view is heard as near as the view is close (`fullSpanMetres`
+   * across is as heard at the bed's level, a closer view up to `most` times louder), a pen off screen
+   * fainter as it is further out; far calls come more often from the pens in view (`inViewWeight`).
+   */
+  view: { fullSpanMetres: 240, most: 2.5, inViewWeight: 4 },
+  /**
    * The park's small events between the tune's notes, one every `everySeconds`, chosen by `weight`
    * among those the park has (the guests' only once it is open, the cheer only with a pen): a child's
    * shout of delight, a camera's shutter, a far cheer at a feeding, a gull over the island.
@@ -290,9 +302,10 @@ export const DAY_BED = {
   },
   /**
    * The island's shore (docs/art/looks/brochure.md, The island). Waves wash in every `everySeconds` and break (`foam`), heard as much as
-   * the view is near the coast (`guess` until the builder's view says where the camera is).
+   * the view is near the coast, never under `nearest` of it (an island is never out of earshot of the
+   * sea); `guess` where there is no view of the site (the console, a card).
    */
-  shore: { gain: 0.3, everySeconds: [6, 11], lowHz: 350, highHz: 1100, q: 0.7, least: 0.25, foam: 0.35, foamHz: 4200, guess: 0.4 },
+  shore: { gain: 0.3, everySeconds: [6, 11], lowHz: 350, highHz: 1100, q: 0.7, least: 0.25, foam: 0.35, foamHz: 4200, guess: 0.4, nearest: 0.15 },
 } as const
 
 /**
