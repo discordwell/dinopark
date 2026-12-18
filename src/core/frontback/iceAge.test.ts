@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { ADVISOR, FB_FENCE, FB_SPECIES, ICE_AGE, MEND } from '../data/frontBack.ts'
+import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, STAR_SHARE } from '../data/frontBack.ts'
 import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
 import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
-import { mendOpen, morningAfter } from './morning.ts'
+import { morningAfter, parkOpen } from './morning.ts'
 import { KIND, W, doorOf, isLane, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
 import { stepsFrom } from './ways.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { PLAYER, advice, advise, mendClick, newMemo, stakeClick, thriftyFollower, zonePlan } from './players.ts'
 import { mendedReading, preview } from './hand.ts'
-import { iceAge, mendOrder } from './view.ts'
+import { iceAge, mendOrder, palette } from './view.ts'
 import { readPark } from './rules.ts'
 
 const ok = (p: FbPark, a: Action): FbPark => {
@@ -354,36 +354,78 @@ describe('the morning after (04 8.5)', () => {
     expect(act({ ...m, attack: null }, { type: 'pickUp' })).toMatchObject({ ok: false, refusal: { code: 'over' } })
   })
 
-  it('mends a broken pen at once in the open park when it is seen and kept, at the last card and at any click (R133)', () => {
+  it('runs days in the open park with guests and income and no verdict, keeps its best day, and mends there by turns (R138 (1), R136 replacing R133; stranger L: "no day button, no income")', () => {
     let p = ipo()
     for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
     expect(p.over).toBe(true)
-    const m = morningAfter(p, { ending: 'contain', broken: p.pens.map((x) => x.id), fallen: [] })
-    // The morning itself keeps the night's broken pens: the last card shows them.
-    expect(m.broken).toEqual(p.pens.map((x) => x.id))
-    // One pen cut off from the path: not seen, so it does not mend when the last card is put away.
-    const pen = readPark(m).pens.find((r) => r.seen && r.kept)!.pen
-    const kind = m.kind.slice()
-    kind[penEnds(pen).front] = KIND.free
-    const cutOff = { ...m, kind, cashM: 200 }
-    const open = mendOpen(cutOff)
-    const r = readPark(cutOff)
-    expect(open.broken).toEqual(r.pens.filter((x) => !(x.seen && x.kept)).map((x) => x.pen.id))
-    expect(open.broken).toContain(pen.id)
-    // The click that gives it a path back mends it there and then, with no day to wait for.
-    let mended: FbPark | null = null
-    for (let c = 0; c < open.kind.length && !mended; c++) {
-      for (const turn of ['north', 'east', 'south', 'west'] as const) {
-        const o = act(open, { type: 'move', id: pen.id, corner: c, turn })
-        if (o.ok && readPark({ ...o.park, broken: [] }).pens.find((x) => x.pen.id === pen.id)!.kept) { mended = o.park; break }
-      }
+    const open = morningAfter(p, { ending: 'contain', broken: p.pens.map((x) => x.id), fallen: [] })
+    expect(parkOpen(open)).toBe(true)
+    // No click mends: a rename leaves the broken list as it was (R133 is gone).
+    expect(ok(open, { type: 'rename', id: open.broken[0]!, name: 'Mend' }).broken).toEqual(open.broken)
+    const ran = runDay(open)
+    expect(ran.report.verdict).toBe('running')
+    expect(ran.report.takingsM).toBeCloseTo(readPark(open).guests * DAY.ticketM)
+    expect(ran.park.cashM).toBeCloseTo(open.cashM + ran.report.takingsM - ran.report.upkeepM - ran.report.breakouts.reduce((n, b) => n + b.billM, 0))
+    expect(ran.park.day).toBe(open.day + 1)
+    expect(ran.park.round).toBe(open.round)
+    expect(ran.park.record).toEqual(open.record)
+    expect(ran.report.mended).toEqual(mendOrder(open).filter((r) => r.days === 1).map((r) => r.pen))
+    expect(ran.report.mended.length).toBeGreaterThan(0)
+    expect(ran.park.broken.length).toBe(open.broken.length - ran.report.mended.length)
+    // The best day: the most guests of any day of the run, kept as the park mends.
+    let q = ran.park
+    for (let d = 0; d < 8; d++) q = runDay(q).park
+    expect(q.broken).toEqual([])
+    expect(q.best!.guests).toBe(readPark(q).guests)
+    expect(q.best!.guests).toBeGreaterThan(ran.report.guests)
+    // No day runs at a bell no night has followed.
+    expect(() => runDay(p)).toThrow()
+  })
+
+  it('goes on with the Ice Age after the night, with no second cut, and lands the mammoths when every part is staked and ten days have passed since the letter (R138 (2))', () => {
+    let p = ipo()
+    const letter = p.letter!
+    expect(letter).toBe(p.day + 1)
+    for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
+    let open = { ...morningAfter(p, { ending: 'contain', broken: [], fallen: [] }), cashM: 100 }
+    expect(open.attack!.by).toBe('bell')
+    expect(iceAge(open).landsOn).toBeNull()
+    while (nextPart(open) !== null) {
+      const a = stakeClick(open)
+      expect(a).not.toBeNull()
+      open = ok(open, a!)
+      // No cut can come twice: the attack is the bell's still.
+      expect(open.attack!.by).toBe('bell')
     }
-    expect(mended!.broken).not.toContain(pen.id)
-    expect(mended!.broken.length).toBe(open.broken.length - 1)
-    // Before the bell a click mends nothing: the day's end does (04 8.5).
-    const day = night(stakeToCut(ipo()).at)
-    expect(mendOpen(day)).toBe(day)
-    expect(ok(day, { type: 'rename', id: day.broken[0]!, name: 'Mend' }).broken).toEqual(day.broken)
+    expect(act(open, { type: 'stake', corner: 0 })).toMatchObject({ ok: false })
+    const on = iceAge(open).landsOn!
+    expect(on).toBe(Math.max(open.day + 1, letter + ICE_AGE.landDays - 1))
+    let q = open
+    while (q.day + 1 < on) {
+      const r = runDay(q)
+      expect(r.report.landed).toBe(false)
+      q = r.park
+    }
+    const before = readPark(q).guests
+    const r = runDay(q)
+    expect(r.report.landed).toBe(true)
+    const herd = r.park.herd!
+    expect(herd.day).toBe(on)
+    expect(iceAge(r.park)).toMatchObject({ landed: true, landsOn: null })
+    // The ground is one pen's: every staked cell, owned by the herd, no other pen's.
+    expect(herd.cells.length).toBe(ICE_AGE.parts.reduce((n, s) => n + s * s, 0))
+    for (const c of herd.cells) expect([r.park.kind[c], r.park.owner[c]]).toEqual([KIND.pen, herd.id])
+    // Its stars follow a pen's rules, and it draws by them.
+    const reading = readPark(r.park)
+    expect(reading.herd!.seen).toBe(herd.front >= 0)
+    expect(reading.herd!.guests).toBe(Math.round(MAMMOTHS.crowd * STAR_SHARE[reading.herd!.stars]))
+    expect(reading.guests).toBe(before + reading.herd!.guests)
+    // Never in the palette.
+    expect(palette(r.park).some((e) => JSON.stringify(e).includes('mammoth'))).toBe(false)
+    // A sale that prunes ways keeps the mammoths' path and lane.
+    const sold = ok(r.park, { type: 'sell', id: r.park.pens[0]!.id })
+    expect(readPark(sold).herd!.seen).toBe(reading.herd!.seen)
+    expect(readPark(sold).herd!.kept).toBe(reading.herd!.kept)
   })
 
   it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {

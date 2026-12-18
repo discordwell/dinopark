@@ -245,7 +245,17 @@ export const ICE_AGE = {
    * so the second day counts it). 0 leaves the bell where it was. [R128]
    */
   morningDays: 2,
+  /** 04 8.1: "Mammoths land in ten days": the days from the letter's day, that day counted, to the end of the day they land on, once every part is staked (R138 (2)). [04] */
+  landDays: 10,
 } as const
+
+/**
+ * R138 (2): the mammoths, one pen on the whole of the Ice Age's ground once they land. A herd grazer:
+ * its keepers reach as far as any plant-eater's; it draws as a pen does, by its stars (no novelty, no
+ * fence, no scene), and never breaks out. `animals` is how many stand on the ground (art's count).
+ * [guess, core round eight: a draw worth finishing the project for, about a third of the underwriters' number]
+ */
+export const MAMMOTHS = { crowd: 500, reach: 14, animals: 7 } as const
 
 /**
  * R136, a broken pen mended in its turn or now for money. At a day's end each keeper yard (the lab
