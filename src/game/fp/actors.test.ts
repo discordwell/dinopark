@@ -10,8 +10,8 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
-import { createActors, spoorStills, stanceOf } from './actors.ts'
+import { FALLEN, HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
+import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -182,6 +182,28 @@ describe('the night animals', () => {
     expect(low!.y).toBeLessThan(plain!.y - 0.05)
     expect(Math.abs(low!.pitch - plain!.pitch)).toBeLessThan(0.08)
     expect(Math.abs(tall!.pitch - plain!.pitch)).toBeLessThan(0.08)
+  })
+
+  // Round five, step 2 (stranger H, breach-h finding 15: "a teal figure by a bench (a body? a guard sitting?)").
+  it('draws a member dead for you as the prone cut, with his mark and his rifle once his fall has settled', () => {
+    const him = (clipTime: number): EntityView => ({ ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), clipTime, variant: 2 })
+    const lone = (clipTime: number, intercept: FirstPersonView['intercept'] = undefined) => fallen([him(clipTime)], intercept)
+    const falling = lone(0.5)
+    expect(falling.map((e) => e.asset)).toEqual(['person.detail'])
+    expect(falling[0]!.variant).toBe(14)
+    expect(lone(FALLEN.settleSeconds).map((e) => e.asset).sort()).toEqual(['person.detail', 'prop.fall', 'prop.rifle'])
+    expect(lone(FALLEN.settleSeconds).find((e) => e.asset === 'prop.rifle')!.variant).toBe(2)
+    // In his scene the fall is the scene's: down by its hold's end, not before.
+    expect(lone(1.6, { member: 'member:2', by: null, seconds: 1.6 })).toHaveLength(1)
+    expect(lone(WITNESS.holdUntilSeconds, { member: 'member:2', by: null, seconds: WITNESS.holdUntilSeconds })).toHaveLength(3)
+    // One who lived and stops the blow stays as he is; so does the man the claw takes.
+    const lived = { ...him(0.5), clip: 'fire' as const }
+    const claw = { ...him(0.5), key: 'opening:member:0' }
+    expect(fallen([lived, claw], undefined)).toEqual([lived, claw])
+    // The settle is the kit's own: his death clip's length.
+    const kit = getAsset('person.detail', assetSpec('person.detail').size, 14, 'breach')
+    made.push(kit)
+    expect(kit.clipLength('death')).toBeCloseTo(FALLEN.settleSeconds, 5)
   })
 
   // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
@@ -408,7 +430,11 @@ describe('the night animals', () => {
     const trike = spoorStills(stills, pens('triceratops'))
     expect(trike.some((e) => e.key === 'pen:1:broken:east:0')).toBe(false)
     expect(trike.find((e) => e.asset === 'prop.spoor')).toMatchObject({ variant: 2, at: { x: 24, z: 4 } })
-    expect(spoorStills(stills, pens('gallimimus')).some((e) => e.asset === 'prop.spoor')).toBe(false)
+    // Round five, step 6 (art/morning): the keeper's lamp lies lit at each spoor, one, inside the spoor's own room.
+    const lamps = trike.filter((e) => e.asset === 'prop.handlamp')
+    expect(lamps).toHaveLength(1)
+    expect(Math.hypot(lamps[0]!.at.x - 24, lamps[0]!.at.z - 4)).toBeLessThan(3.6)
+    expect(spoorStills(stills, pens('gallimimus')).some((e) => e.asset === 'prop.spoor' || e.asset === 'prop.handlamp')).toBe(false)
     expect(spoorStills(stills, pens('velociraptor', 'held')).some((e) => e.asset === 'prop.spoor')).toBe(false)
   })
 

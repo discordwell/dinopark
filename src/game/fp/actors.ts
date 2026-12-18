@@ -12,12 +12,12 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { MeshBasicMaterial, type Material, type Mesh } from 'three'
-import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, STANCE, WATCH } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, STANCE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -169,6 +169,27 @@ const seedOf = (key: string): number => {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
   h ^= h >>> 16
   return ((h >>> 0) / 4294967296) * LIFE.seedSeconds
+}
+
+/**
+ * Round five, step 2 (art/morning, "First person"; stranger H: "a teal figure by a bench (a body? a guard sitting?)"):
+ * a member who died taking a hit for you is drawn as the prone release cut (person.detail variant 12 + his roster
+ * index) from his death's first sample, and once his fall has settled (the scene's fall played out, or his death clip,
+ * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night.
+ */
+export function fallen(entities: readonly EntityView[], intercept: FirstPersonView['intercept']): EntityView[] {
+  const out: EntityView[] = []
+  for (const e of entities) {
+    if (e.asset !== 'person.detail' || e.clip !== 'death' || !e.key.startsWith('member:')) {
+      out.push(e)
+      continue
+    }
+    const body = { ...e, variant: FALLEN.releaseVariant + ((((e.variant ?? 0) % 6) + 6) % 6) }
+    out.push(body)
+    const settled = intercept?.member === e.key ? fallShare(intercept.seconds) >= 1 : e.clipTime >= FALLEN.settleSeconds
+    if (settled) out.push(...fallenPieces(body))
+  }
+  return out
 }
 
 /** STANCE: 0 as drawn, 1 low, 2 tall: the place's own turn of the three, then one on per id, so neighbours in a pack differ. */
@@ -462,7 +483,9 @@ export function spoorStills(stills: readonly EntityView[], pens: SceneryView['an
       const radius = spoor!.variant === 0 ? 3 : 3.6
       taken.push({ x: spoor!.at.x, z: spoor!.at.z, r: radius })
       if (spoor!.variant === 2) replaced.add(bay.key)
-      out.push(...placed)
+      // Round five, step 6 (art/morning, "Level and lighting"): the keeper's lamp lies lit on its side at the tracks, inside
+      // the spoor's own room; its light is gathered with the stills' (createNightLight).
+      out.push(...placed, spoorLamp(spoor!))
       break
     }
   }

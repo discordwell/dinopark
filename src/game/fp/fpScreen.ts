@@ -25,7 +25,7 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, spoorStills } from './actors.ts'
+import { createActors, fallen, spoorStills } from './actors.ts'
 import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
@@ -224,7 +224,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const entities = heldRelays(view.entities, view.holds)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view, time)
-      moving.sync(inWorld, frameSeconds)
+      // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
+      moving.sync(breach ? fallen(inWorld, view.intercept) : inWorld, frameSeconds)
       held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]

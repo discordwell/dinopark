@@ -845,6 +845,13 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
 export const BODY_ROOM = { marginMetres: 0.45 } as const
 
 /**
+ * Lane/actors round five, step 2 (src/game/fp/actors.ts `fallen`; docs/art/looks/brochure.md "The morning after"): a
+ * member dead for you is the prone release cut, person.detail variant `releaseVariant` + his roster index, and his
+ * fall has settled `settleSeconds` into his death clip (the kit's person.detail death length; a test holds them equal).
+ */
+export const FALLEN = { releaseVariant: 12, settleSeconds: 1.14 } as const
+
+/**
  * Lane/actors round five, step 4 (stranger H: "the same trio of raptors standing in a row under the waypoint ... the
  * same in both parks"): at night a raptor or dilophosaur standing or warning holds one of `kinds` stances of its own,
  * chosen where it is first drawn (its place and its id, so a pack's members differ and the same pack differs by park
