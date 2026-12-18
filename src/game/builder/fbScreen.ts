@@ -669,6 +669,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let lineShown = ''
   let phaseShown = ''
   let lastHeld: string | null = null
+  /** The parcel's east edge at the last frame, and the columns that became ours since the last day ran. */
+  let lastParcel: number | null = null
+  let freshColumns: { from: number; to: number } | null = null
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark } | null = null
@@ -786,6 +789,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
       for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      // Columns that just became ours (a near miss's day, a new round) are washed gold until the next day runs:
+      // stranger I (298) never found the "2 more columns" the advisor named.
+      if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX }
+      if (m.phase.kind === 'day') freshColumns = null
+      lastParcel = f.parcelMaxX
+      if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
       for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.

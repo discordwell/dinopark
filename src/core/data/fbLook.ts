@@ -55,6 +55,8 @@ export const FB_VIEW = {
    */
   brokenSignScale: 1.8,
   brokenWash: '#ed4034',
+  /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
+  freshLandOpacity: 0.28,
   brokenWashOpacity: 0.3,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
