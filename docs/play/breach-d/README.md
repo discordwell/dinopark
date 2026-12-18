@@ -1,10 +1,41 @@
 # Breach D: a stranger's two nights, 2026-12-18
 
+1. **Not yet a good survival horror shooter.** It is a handsome night walk between switches, with a real fright at the door and a death I never saw.
+2. **Survival:** I was never short of anything. Rounds went unused and the flare was never thrown. I was in danger only once all six of the detail were gone, and that danger killed me without showing itself.
+3. **Horror:** 2 A marks on exposed, 5 on compact. The fear that worked was seen: the T. rex over the map at my feet, eyes low in the dark. The rest was hearing my lives die off screen.
+4. **Shooter:** the rifle came 12:14 (exposed) and 11:12 (compact) after the door, after the packs had already done their work. I fired once, at nothing. The rifle was for nothing.
+5. **Bored and lost:** B 28% of exposed and 11% of compact; L 43% of exposed and 32% of compact. My controls lag about ten game seconds a move, which inflates L.
+6. **The goal** (switch on four relays, then reach the H building) was told nowhere I looked. I pieced it from icons and blue ink, and understood it at 17:50 of night 2 from a four-lamp board I passed by chance.
+7. **The detail** is the night's biggest event, and it happens off screen. All six lives went on compact by 11:10, two on exposed, each known only by a shout.
+8. **Neither night ended** in twenty minutes. Exposed: two relays, never fired, never died. Compact: two or three relays, one death, no death screen.
+9. **The two parks played as the same night.** Compact had a shorter walk, a plain route and quick relays, and was deadlier. Exposed was longer, darker and emptier, with ten minutes of no animal at all.
+10. **What would make it one:** see the detail save you, be told the four relays at the door, have the rifle before the first pack, and see what kills you.
+
+### Three best moments
+
+- Night 2, 0:50: I look down to take the map and a T. rex stands over me, jaws open (`compact-119.jpg`).
+- Night 1, 2:35: the door wheel turns and the raptor is in the porthole (`exposed-017.jpg`). The claw through the dome before it is the owner's scene as written (`exposed-003.jpg`).
+- Night 1, 5:48: two pairs of orange eyes low in a black field, a hiss, and my bare fists come up (`exposed-032.jpg`).
+
+### Three worst moments
+
+- Night 2, 11:10: "YOUR DETAIL 0/6 ALIVE" with nothing on screen. All six lives spent while I walked, unarmed, and saw no one (`compact-171.jpg`).
+- Night 1, 2:50-5:34 and 9:20-20:00: a black meadow and a floating icon, with no animal seen or heard for ten minutes (`exposed-027.jpg`).
+- Night 2, 16:12-19:20: the goal's door is barred with no word why. Then I die to a pack I only hear, and stand somewhere else with no word that I died (`compact-196.jpg`, `compact-206.jpg`).
+
+### Five changes that would do most, in order
+
+1. When a guard takes a hit for you, you see it happen in front of you: the guard steps in, fights and falls.
+2. At the door the night says what it wants: four relays, then the strongpoint. You see the count grow (1 of 4) each time a box lights.
+3. The rifle is in your hands before the first pack finds you, so a pack is something you shoot and not something you hear eat your lives.
+4. A death shows what killed you, holds for a beat, and says where you woke. A barred door says what it is waiting for.
+5. The walk between relays always has something on it: an animal crossing the light, a sound to steer by, a pack drawn to the box while you hold E, so that no minute is black and empty.
+
 Stranger D played the second half cold from the unlinked test page `/test/`, as the owner will, on
 build `0168bd22` (trunk `a44c42a8` merged). Browser: headless Chromium on worker `dinopark-w4`,
 1280x800, driven one command at a time from screenshots and the list of sounds started.
 Read before playing: `docs/owner-notes.md`, the first twelve lines of `STATUS.md`, the headers of
-`tools/proof/hand.ts` and `remote-hand.sh`. Nothing else. Forbidden reads before the verdict: 0.
+`tools/proof/hand.ts` and `remote-hand.sh`. Nothing else. Forbidden reads before the verdict: 0. (Appending to `asks/ready.md` after step 1, I saw the last line of the sound lane's entry there; it is not on the forbidden list.)
 
 Frames are in this folder, named `<park>-<frame>.jpg`. Times are game time from the click that
 starts the cut (`op=clock`, minus 2 s on exposed and 34 s on compact).
@@ -194,10 +225,23 @@ a station that hands you a rifle, the detail dying off screen. Compact was short
 quicker to hold (eight seconds a relay against forty), and its map drew a plain route, so I knew
 where to go at 0:53 instead of guessing for ten minutes. It was also harder: the raptor packs found
 me there four times, took all six lives by 11:10 and killed me at 19:15, while on exposed, the
-park the page calls badly defended, I met two eyes and lost two lives in twenty minutes. That is
+park the page calls badly defended, I met one pack, by its eyes, and lost two lives in twenty minutes. That is
 the wrong way round for "a good park a little bit harder" only if compact is the good one; I cannot
 tell which park the game thinks is good. The layout mattered to my feet (pens, kiosks and decks
 block the walk, and on compact the route bends round the pens), but not to my choices: I never
 chose a way, I followed the ink. The animals I met were the same: a T. rex at the door, raptor
 packs I heard and did not see, a stegosaurus-like shape. I never met the dilophosaurus the page
 promises on exposed, or knowingly any animal of the park I looked at in the builder.
+
+## The instrument
+
+- Each command to the browser cost about ten game seconds (an ssh round trip; the game does not
+  pause while I look at a frame). A person turns and steps continuously. This made the tunnel loop
+  on exposed (I reached the door and was caught before my E arrived) and added to every **L** spent
+  walking past a relay box.
+- `op=turn` turned by very different amounts for the same mouse travel: -1000 px turned half a
+  circle at 37 frames a second, -400 px barely moved at 5, -500 px swung past the target at 3. Frames
+  on the worker went 60 (test page), 19 (the cut), 10, 5 (late night 1), 3.3 (the builder), 13, 29
+  and 37 (night 2). I aimed by trial.
+- What I heard came from `op=heard` (the name of each sound started, its loudness and side), not
+  from a speaker. A word like "member.die" tells me more than a sound would.
