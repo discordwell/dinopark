@@ -255,7 +255,7 @@ export interface SceneryView {
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
-  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView; readonly pens?: readonly ExhibitRecord[] }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
   /**
@@ -324,6 +324,8 @@ export interface GhostView {
    * Null when refused or in the seed round.
    */
   readonly risk?: { readonly weekCostM: number; readonly pen: PenId | null; readonly chance: number | null } | null
+  /** R39: a command center placed or moved into here: how far it would watch and the pens it would watch. Absent for other parts. */
+  readonly seat?: SeatReach | null
 }
 
 export interface PaletteEntry {
@@ -392,6 +394,13 @@ export interface PenPlan {
   readonly breakoutCostM: number
 }
 
+/**
+ * A pen as its exhibit is laid (brochure.md "Inside the fence"): its number, its animal, its square in
+ * world metres and the deck where guests feed it by hand. The builder, the console, the paper map and the
+ * breach lay the same exhibit from it, even after a loss.
+ */
+export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding'>
+
 export interface WalkMarker {
   readonly view: ViewId
   readonly cell: SiteCell
@@ -437,7 +446,7 @@ export interface BuilderView {
   readonly opening: GroundBox | GroundOutline
   /** Where the island's meadow flowers grow. */
   readonly meadow: MeadowView
-  /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
+  /** The lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
   readonly commandCenters: readonly CommandCenterView[]
@@ -459,8 +468,11 @@ export interface BuilderView {
   readonly gauge: ValueGauge
   /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
-  /** Why the main button (present the demo, open the park) is refused, if it is. */
-  readonly advance: { readonly label: string; readonly refusals: readonly string[] }
+  /**
+   * Why the main button (present the demo, open the park) is refused, if it is, and R98: the part that its
+   * first refusal waits for (a command center, a viewing point), drawn on the button and lit in the palette; null when nothing in hand would answer it.
+   */
+  readonly advance: { readonly label: string; readonly refusals: readonly string[]; readonly lacks: BuilderTool | null }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
   /** What stands under the pointer, in a word or two, when no part is in hand. */
@@ -509,6 +521,15 @@ export interface CommandCenterView {
   readonly corner: SiteCell
   readonly occupied: boolean
   readonly watchMetres: number
+}
+
+/**
+ * R39: a command center's reach as the plan draws it while it is placed or inspected: its middle, side and
+ * how far it watches (world metres, as CommandCenterView's), and the squares of the pens it watches.
+ */
+export interface SeatReach {
+  readonly center: Pick<CommandCenterView, 'x' | 'z' | 'span' | 'watchMetres'>
+  readonly watched: readonly Pick<PenPlan, 'x' | 'z' | 'span'>[]
 }
 
 /** A box of ground in world metres. */

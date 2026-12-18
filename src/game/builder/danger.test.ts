@@ -16,6 +16,7 @@ describe('the danger on screen', () => {
   it('says what the part in hand risks in one word, risk taken off as a gain', () => {
     expect(words(riskNote({ weekCostM: 3.2, pen: null, chance: 0.86 }))).toEqual(['Risk', '-$3.2M', '86%'])
     expect(riskNote({ weekCostM: -35.8, pen: null, chance: null })).toMatch(/class="[^"]*\bup\b/)
+    expect(words(riskNote({ weekCostM: -35.8, pen: null, chance: null }))).toEqual(['Safer', '+$35.8M'])
     expect(riskNote(null)).toBe('')
   })
 

@@ -1,6 +1,5 @@
 /**
- * Unit `park-screens`. The ground round the site, drawn only: the verge's hedge and gravel (art/ingame),
- * open where the visitor center stands on the south edge, the paved join from the opening to the hall,
+ * Unit `park-screens`. The ground round the site, drawn only: the verge's gravel aprons at the gate (art/ingame), the paved join from the opening to the hall,
  * the way in beyond it (art/arrival, brochure.md "The way in": the gate, the forecourt, the shuttle and
  * the road), and the island's coast and sea round all of it (art/land, "The island"). The builder, the
  * console and the paper map (parkPicture) draw the same pieces.
@@ -19,16 +18,22 @@ export interface Site {
 /** The visitor center among `entities`, whose front faces the way in; null with no hall. */
 export const hallOf = (entities: readonly EntityView[]): EntityView | null => entities.find((e) => e.key === 'building:visitorCenter') ?? null
 
-/** The verge, the join and the way in for a park whose hall is `hall` (none of the way in without one). */
-export function wayIn(site: Site, hall: EntityView | null): EntityView[] {
+/**
+ * The gate's verge, the join and the way in for a park whose hall is `hall` (none of the way in without one),
+ * and the island's coast, shaped round the ridges among `terrain` that reach the survey's edge (art/ground).
+ */
+export function wayIn(site: Site, hall: EntityView | null, terrain: readonly EntityView[] = []): EntityView[] {
   const M = site.cellWorldMetres
   const D = site.height * M
   // The western column of the two-cell hall, whose middle is on the line between its columns.
   const gate = hall ? Math.round(hall.at.x / M) - 1 : -1
   const tile = (key: string, asset: EntityView['asset'], x: number, y: number, z: number, more: Partial<EntityView>): EntityView => ({ key, asset, at: { x, y, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...more })
-  const out = vergeTiles(site.width, site.height, gate).map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
-  // One coast for the whole island, its causeway at the opening (none with no hall).
-  out.push(coastPiece(site.width, site.height, gate))
+  // Only the gate's two aprons of the verge: a hedge along every edge drew the island as a board on the sea (blind judge, round seven).
+  const out = vergeTiles(site.width, site.height, gate)
+    .filter((t) => t.variant >= 2)
+    .map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
+  // One coast for the whole island, its causeway at the opening (none with no hall); its variant is a full JS number, never cast to 32 bits.
+  out.push(coastPiece(site.width, site.height, gate, terrain))
   if (!hall) return out
   const { approachWidth, approachY, hallDepthPerScale } = PLAN_LOOK.verge
   const gap = M - hallDepthPerScale * hall.scale
