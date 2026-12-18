@@ -316,6 +316,24 @@ export const BRASS = {
  * the world door's dead-lamp red, a filled one is lit white with its job's shape.
  */
 export const JOB_PLACE = { nearCells: 1.5 } as const
+
+/**
+ * Round fifteen (05 sections 3 and 7.6): before a job is pulled its box shows a red lamp for each pack in earshot
+ * (`earshotMetres`, 05's 48 m), counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot)
+ * until gameplay's rule gives its own count. The lamps stand in a column over the box's top, the first `above` metres
+ * over it and each next `pitch` higher (a pair side by side read as red eyes), drawn as marks over the print (src/game/scene/marks.ts): `pixels` square within `nearMetres`, one
+ * pixel out to `reach`, faded in from `full`.
+ */
+export const JOB_LAMPS = { earshotMetres: 48, above: 0.15, pitch: 0.35, pixels: 2, nearMetres: 24, full: 50, reach: 70, value: 0.95 } as const
+
+/**
+ * Round fifteen (05 sections 3 and 7.10): a lit station's rack seen through its window from the path, its rounds as
+ * brass ticks behind the pane (`at`, station-local metres, the window WAKE_TURN.litPane looks into), drawn as marks over
+ * the print: each tick `tick` frame pixels (wide, tall), `gap` apart, in threes set `groupGap` apart, `perRow` to a row,
+ * rows `rowGap` apart; full to `full` metres, gone by `reach`, and not drawn within `nearMetres` (you are at the rack).
+ * Stand-in until the art lane's rack: src/game/scene/marks.ts rackPrint.
+ */
+export const RACK_MARKS = { at: { x: 0.85, y: 1.2, z: 2.05 }, tick: [1, 2], gap: 1, groupGap: 2, perRow: 9, group: 3, rowGap: 1, full: 30, reach: 42, nearMetres: 1.2, value: 0.95, colour: [0.9, 0.68, 0.22] } as const
 export const SOCKETS = {
   socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
   door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',

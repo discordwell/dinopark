@@ -6,7 +6,8 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
-import { jobsOf } from './jobs.ts'
+import { jobLampsOf, jobsOf, packsInEarshot, racksOf } from './jobs.ts'
+import { JOB_LAMPS } from '../data/look.ts'
 
 // Round fifteen (05 section 2): the door counts today's jobs (the relays the way out needs), each with its place's shape.
 describe('the jobs the shelter door counts', () => {
@@ -35,4 +36,27 @@ describe('the jobs the shelter door counts', () => {
       expect(marks.map((m) => m.shape)).toEqual(expect.arrayContaining(jobs.jobs.map((j) => j.shape)))
     })
   }
+})
+
+// Round fifteen (05 sections 3 and 7.6): a job's box shows a red lamp a pack in earshot; a station's rack shows its rounds.
+describe('red lamps on a job and a rack through the glass', () => {
+  const act = atTheDoor(cutAt(buildReferencePark('compact')).act)
+  it('counts each pack with a living animal within earshot once, and none dead or far', () => {
+    const job = act.level.relays.find((r) => r.id === doorRelaysOf(act.level)[0])!
+    const near = act.breach.actors.filter((a) => a.pack !== null && Math.hypot(a.at.x - job.box.x, a.at.z - job.box.z) <= JOB_LAMPS.earshotMetres)
+    expect(packsInEarshot(act.breach, job.box)).toBe(new Set(near.map((a) => a.pack)).size)
+    const dead = { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) }
+    expect(packsInEarshot(dead, job.box)).toBe(0)
+    const lamps = jobLampsOf(act)
+    const total = doorRelaysOf(act.level).reduce((n, id) => n + packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box), 0)
+    expect(lamps).toHaveLength(total)
+    // A column, never two at one height over one box (a red pair reads as eyes).
+    const keys = lamps.map((l) => `${l.x},${l.z},${l.y}`)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+  it('a lit station with rounds on its rack shows them; a rack taken shows none', () => {
+    for (const r of racksOf(act)) expect(r.rounds).toBeGreaterThan(0)
+    const taken = { ...act, breach: { ...act.breach, racksTaken: act.level.stations.map((s) => s.cell) } }
+    expect(racksOf(taken)).toEqual([])
+  })
 })

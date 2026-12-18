@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
+import { JOB_LAMPS, LEAD_POINTER, MARK_REACH, ONE_LEAD, RACK_MARKS } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, compassPointer, edgePointer, markShows, markShowsAtNight, oneWindow } from './marks.ts'
+import { arrowPixels, chevronCells, compassPointer, edgePointer, markShows, markShowsAtNight, oneWindow, rackPrint, jobLampPrint } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -123,5 +123,26 @@ describe('what a mark is', () => {
       expect(width(LEAD_POINTER.headPixels - 1)).toBeGreaterThan(2 * width(LEAD_POINTER.headPixels + 2))
       expect([...on].some((k) => { const [x, y] = k.split(',').map(Number) as [number, number]; return (x + 0.5 - 100) * ux + (y + 0.5 - 100) * uy > 0.5 })).toBe(false)
     }
+  })
+})
+
+// Round fifteen (05): a rack's rounds through a station's window, a tick a round; a job's red lamp from far in.
+describe('a rack through the glass and a job\'s red lamps', () => {
+  it('strikes one brass tick a round, nine to a row, and none at the rack or past its reach', () => {
+    const ticks: [number, number][] = []
+    rackPrint(15, 19, (dx, dy) => ticks.push([dx, dy]))
+    expect(ticks).toHaveLength(19)
+    expect(new Set(ticks.map(([, dy]) => dy)).size).toBe(3)
+    let none = 0
+    rackPrint(RACK_MARKS.reach + 1, 19, () => none++)
+    rackPrint(RACK_MARKS.nearMetres / 2, 19, () => none++)
+    expect(none).toBe(0)
+  })
+  it('a job lamp is red, larger near, gone past its reach', () => {
+    const sizes: number[] = []
+    jobLampPrint(5, (_x, _y, w, _h, _v, red) => sizes.push(red ? w : -1))
+    jobLampPrint(JOB_LAMPS.nearMetres + 10, (_x, _y, w) => sizes.push(w))
+    jobLampPrint(JOB_LAMPS.reach, () => sizes.push(0))
+    expect(sizes).toEqual([JOB_LAMPS.pixels, 1])
   })
 })

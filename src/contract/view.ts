@@ -308,6 +308,13 @@ export interface FirstPersonView {
    * or the strongpoint. Absent in the opening.
    */
   readonly wakeAt?: Vec3
+  /**
+   * Round fifteen (05 sections 3 and 7.6): a red lamp over a job's box for each pack in earshot, before it is pulled
+   * (src/core/view/jobs.ts), each where it hangs in the world.
+   */
+  readonly jobLamps?: readonly Vec3[]
+  /** Round fifteen (05 sections 3 and 7.10): a lit station's rack seen through its window, its rounds and where they stand. */
+  readonly racks?: readonly { readonly at: Vec3; readonly rounds: number }[]
   /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
   readonly again?: true
   /**

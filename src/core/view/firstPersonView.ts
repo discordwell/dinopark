@@ -20,7 +20,7 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { jobShapeOf, jobsOf } from './jobs.ts'
+import { jobLampsOf, jobShapeOf, jobsOf, racksOf } from './jobs.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
@@ -1456,6 +1456,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
+    // Round fifteen (05): red lamps over a job for the packs in its earshot; a lit station's rack through its glass.
+    jobLamps: jobLampsOf(act),
+    racks: racksOf(act),
     ...(killedBy === undefined ? {} : { killedBy }),
     ...(intercept === null ? {} : { intercept }),
     ...refusedOf(act, happened),
