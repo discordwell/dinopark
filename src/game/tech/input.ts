@@ -113,7 +113,8 @@ export function createInput(): Input {
         pitchDelta: pitch,
         sprint: held.sprint || anyKey(SPRINT_KEYS),
         crouch: held.crouch || anyKey(CROUCH_KEYS),
-        use: held.use || anyKey(USE_KEYS),
+        // A tap of E that goes down and up between two ticks (a slow frame) still gives one tick of use.
+        use: held.use || anyKey(USE_KEYS) || interact,
         // Absent is down (the contract's IDLE_INPUT has no map).
         ...(held.map || anyKey(MAP_KEYS) ? { map: true } : {}),
         fire,
