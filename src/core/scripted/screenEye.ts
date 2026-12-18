@@ -15,7 +15,7 @@ import { MOVING_REACH } from '../data/look.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld, cellOfWorld } from '../ids.ts'
+import { cellOfWorld } from '../ids.ts'
 import { breachView } from '../view/firstPersonView.ts'
 
 /** What it walks at, and why: the beacon of a dead relay, a lit station, a lit lamp, a bearing off the map, the strongpoint the map marks. */
@@ -88,43 +88,25 @@ function inView(act: BreachAct, view: FirstPersonView, cone: number, visited: re
     const at = flat(l.at)
     const station = /^lamp:station:(\d+)$/.exec(l.key)
     if (station) {
-      // Seen by its lamp; walked into (its cell's middle), since a station gives only to one who goes in.
-      const cell = Number(station[1]) as SiteCell
-      if (sees(at, MOVING_REACH['prop.lamp'].on)) out.push({ at: cellCentreWorld(cell, level.cellWorldMetres), kind: 'station', key: l.key, cell })
+      if (sees(at, MOVING_REACH['prop.lamp'].on)) out.push({ at, kind: 'station', key: l.key, cell: Number(station[1]) as SiteCell })
     } else if (l.key.startsWith('lamp:') && sees(at, SCREEN_PLAYER.lampMetres)) out.push({ at, kind: 'lamp', key: l.key, cell: cellAt(act, at) })
   }
   return out
 }
 
-/**
- * Beacons first, then lit stations, then lamps; nearest first within each. (Round eight tried a lit
- * station and its lamps first while unarmed: on compact the player then stood in a dark refuge's
- * doorway for the rest of the hour with a raptor outside, so a beacon in sight still wins.)
- */
+/** Beacons first, then lit stations, then lamps; nearest first within each. */
 function best(seen: readonly Seen[], me: Vec2): Seen | null {
   const rank: Record<SeenKind, number> = { beacon: 0, station: 1, lamp: 2, map: 3, strongpoint: 3 }
   return [...seen].sort((x, y) => rank[x.kind] - rank[y.kind] || distance(me, x.at) - distance(me, y.at))[0] ?? null
 }
 
-/**
- * A leg off the map: toward the nearest relay the map still marks dark, misread by up to
- * SCREEN_PLAYER.mapErrorDegrees; with none, the strongpoint it marks. Unarmed, toward the nearest
- * station the map marks that it has not yet walked into first (R117: the rifle before the second
- * errand; R116 left a station nothing but the rifle, the refills and the save to go in for).
- */
-function offTheMap(act: BreachAct, view: FirstPersonView, tick: number, visited: readonly string[]): Seen | null {
+/** A leg off the map: toward the nearest relay the map still marks dark, misread by up to SCREEN_PLAYER.mapErrorDegrees; with none, the strongpoint it marks. */
+function offTheMap(act: BreachAct, view: FirstPersonView, tick: number): Seen | null {
   const map = view.hud.map
   if (map === null) return null
   const m = act.level.cellWorldMetres
   const me = act.breach.player.at
   const world = (mk: { readonly x: number; readonly y: number }): Vec2 => ({ x: mk.x * m, z: mk.y * m })
-  const stations = act.breach.armed ? [] : map.markers.filter((mk) => mk.kind === 'station' && !visited.includes(`map:station:${cellAt(act, world(mk))}`)).map(world)
-  const near = stations.sort((x, y) => distance(me, x) - distance(me, y))[0]
-  if (near !== undefined) {
-    const station = cellAt(act, near)
-    if (distance(me, near) <= SCREEN_PLAYER.mapLegMetres) return { at: near, kind: 'station', key: `map:station:${station}`, cell: station }
-    return legToward(act, me, near, tick, 'map')
-  }
   const dark = map.markers.filter((mk) => mk.kind === 'relay').map(world)
   const sp = map.markers.find((mk) => mk.kind === 'strongpoint')
   const goal = dark.sort((x, y) => distance(me, x) - distance(me, y))[0] ?? (sp ? world(sp) : null)
@@ -132,12 +114,6 @@ function offTheMap(act: BreachAct, view: FirstPersonView, tick: number, visited:
   const kind: SeenKind = dark.length > 0 ? 'map' : 'strongpoint'
   const far = distance(me, goal)
   if (kind === 'strongpoint' || far <= SCREEN_PLAYER.mapLegMetres) return { at: goal, kind, key: `map:${tick}`, cell: cellAt(act, goal) }
-  return legToward(act, me, goal, tick, kind)
-}
-
-/** One `mapLegMetres` leg from `me` toward `goal` on a bearing misread by up to `mapErrorDegrees`. */
-function legToward(act: BreachAct, me: Vec2, goal: Vec2, tick: number, kind: SeenKind): Seen {
-  const m = act.level.cellWorldMetres
   const bearing = Math.atan2(goal.z - me.z, goal.x - me.x) + (spread(tick) * SCREEN_PLAYER.mapErrorDegrees * Math.PI) / 180
   const [w, h] = [SITE.width * m, (act.level.grid.length / SITE.width) * m]
   const clamp = (v: number, most: number): number => Math.max(m / 2, Math.min(most - m / 2, v))
@@ -176,7 +152,7 @@ export function look(act: BreachAct, eye: ScreenEye): { readonly eye: ScreenEye;
   const view = breachView(act, [])
   const seen = best(inView(act, view, Math.PI, e.visited), me)
   if (seen) return { eye: { ...e, target: seen, since: tick, glancedAt: tick }, goal: { walk: seen } }
-  const leg = offTheMap(act, view, tick, e.visited)
+  const leg = offTheMap(act, view, tick)
   if (leg === null) return { eye: { ...e, scanUntil: tick + ticks(SCREEN_PLAYER.scanSeconds) }, goal: { stand: 'scan' } }
   return { eye: { ...e, target: leg, since: tick, glancedAt: tick, mapUntil: tick + ticks(SCREEN_PLAYER.mapSeconds) }, goal: { stand: 'map' } }
 }
