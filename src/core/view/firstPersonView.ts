@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -25,7 +25,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { parkEntities, penNumber } from './builderView.ts'
+import { meadowOf, parkEntities, penNumber } from './builderView.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
@@ -449,10 +449,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
+  // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, ...(plan ? { plan } : {}) }
 }
 
 /**
@@ -584,6 +585,19 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
+/**
+ * R89, a night never empty: an animal eating near you is heard eating (the sound lane's `animal.feed`,
+ * in its own size), every FEEDING.everySeconds while you are within FEEDING.metres, so a feeding pack
+ * by the route is heard before it is seen, and its chewing stopping is its look up.
+ */
+function feeding(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  const k = Math.floor(seconds / FEEDING.everySeconds)
+  if (seconds - k * FEEDING.everySeconds >= WARNING.momentWindow) return []
+  return entities
+    .filter((e) => e.clip === 'eat' && e.key.startsWith('actor:') && Math.hypot(e.at.x - player.x, e.at.z - player.z) <= FEEDING.metres)
+    .map((e) => ({ key: `feed:${e.key}:${k}`, cue: { sound: 'animal.feed', at: e.at, volume: FEEDING.volume } }))
+}
+
 function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
   for (const e of entities) {
@@ -1269,7 +1283,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: true,
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds), ...feeding(entities, b.player.at, seconds)],
     glints,
     opening: null,
     holds: level.relays.flatMap((r, i) => {

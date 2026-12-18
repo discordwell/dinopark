@@ -518,6 +518,9 @@ export const FOOTFALLS = {
   'animal.dilophosaurus': { everySeconds: 0.36, metres: 12, volume: 0.7 },
 } as const
 
+/** R89: an animal eating is heard eating (`animal.feed`, three seconds long) every this many seconds, within this many metres. */
+export const FEEDING = { everySeconds: 3, metres: 25, volume: 1 } as const
+
 /**
  * R50: the diplodocus' `attack` (art/truce) is its stamp, this many seconds from rest to the foot
  * landing; the rules' swing, however long, is played across it, landing as the swing ends.

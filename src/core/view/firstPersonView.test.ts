@@ -11,7 +11,7 @@ import type { CellKind } from '../../contract/level.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -421,6 +421,22 @@ describe('the truce on screen', () => {
     }
     expect(steps(20)).toBeGreaterThanOrEqual(4)
     expect(steps(FOOTFALLS['animal.diplodocus'].metres + 10)).toBe(0)
+  })
+
+  test('R89: an animal eating near you is heard eating, every few seconds, and not from far off', () => {
+    const b = act.breach
+    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
+    const eater = (metres: number) => ({ id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + metres, z: b.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: null, pen: null, cause: null })
+    const heard = (metres: number) => {
+      const keys = new Set<string>()
+      for (let tick = 0; tick < 300; tick++) {
+        const v = breachView(withBreach({ tick: tickOf(3000 + tick), actors: [eater(metres)], attention: [ignoring] }), [])
+        for (const m of v.moments) if (m.cue.sound === 'animal.feed') keys.add(m.key)
+      }
+      return keys.size
+    }
+    expect(heard(10)).toBeGreaterThanOrEqual(3)
+    expect(heard(FEEDING.metres + 10)).toBe(0)
   })
 
   test('R77: the member who stepped in lies where they fell, the animals on them, their eyes off you; the body stays', () => {

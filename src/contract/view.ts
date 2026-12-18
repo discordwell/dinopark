@@ -233,8 +233,6 @@ export interface SceneryView {
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
-  /** art/left: the public walk's cells in walk order, where the day's belongings lie (src/game/scene/left.ts). */
-  readonly walk?: readonly SiteCell[]
 }
 
 // ---------------------------------------------------------------- the builder
