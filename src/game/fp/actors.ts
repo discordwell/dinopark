@@ -51,8 +51,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const charted = new WeakSet<AssetInstance>()
   let dome: AssetInstance | null = null
   let claw: { instance: AssetInstance; sweep: number } | null = null
+  // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are; play never sets it.
+  let bare: 'eyes' | 'animals' | undefined
   return {
     begin(view) {
+      bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
       pairs = []
@@ -91,6 +94,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         stageHit(instance, e.at, e.facing, e.clipTime, by?.clips.includes('leap') ? by : undefined)
       }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
+      if (bare === 'animals') return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
@@ -100,7 +104,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
-    pairs: () => pairs,
+    pairs: () => (bare ? [] : pairs),
     lights: () => (posted && post ? post.lights : []),
   }
 }
