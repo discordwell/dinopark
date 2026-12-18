@@ -135,8 +135,11 @@ export type MapGround = 'meadow' | 'walk' | 'road' | 'forest' | 'water' | 'pen' 
 export interface MapView {
   /** One per site cell, row-major, `SITE.width` across. */
   readonly ground: readonly MapGround[]
-  /** Pens outlined and named, in site cells. */
-  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly name: string; readonly loose: boolean }[]
+  /**
+   * Pens outlined and named, in site cells; `name` is what its gate says at night (round fourteen: its number, "06"),
+   * written at `gate`, the middle of the pen's cell just inside its gate.
+   */
+  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly name: string; readonly gate: { readonly x: number; readonly y: number }; readonly loose: boolean }[]
   readonly markers: readonly MapMarker[]
   /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
   readonly facing: number

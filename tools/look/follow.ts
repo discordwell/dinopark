@@ -9,6 +9,13 @@
 //   stuck   times its walk stopped (under 0.3 m in 2 s) while following the edge arrow
 //   flips   ticks on which the edge arrow jumped across the frame's middle with the same place named
 //   far     the largest distance from the V's place to where something happened there, metres
+//   near    round fourteen (stranger J at compact's relay 2: "it went left, right, left as I worked round the
+//           barriers"): while the walker is within NEAR_METRES of the place, the times the lead (the V or the edge
+//           arrow) changed sides of the frame's middle, counting a side only past NEAR_DEAD_DEGREES off it; `near10`
+//           is the most of those inside any ten seconds; `swings` the ticks on which, there, the point the lead aims at
+//           (the place, or the way's next point) jumped more than SWING_DEGREES round you, whatever the walker did. With --round the walker, inside NEAR_METRES, walks the rules'
+//           own path round whatever stands between (core/geom/nav findPath over levelNav), facing where it walks, as
+//           a person who has seen the place works round the barriers; the lead is only watched there, not followed
 // and prints each place it reached with the clock. Animals are taken off the night unless --animals: this is
 // about place, not pace.
 import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
@@ -26,6 +33,8 @@ import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { outside } from './outside.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
+import { findPath } from '../../src/core/geom/nav.ts'
+import { levelNav } from '../../src/level/geometry.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -37,6 +46,7 @@ const flag = (name: string): string | null => {
 const names = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
 const minutes = Number(flag('--minutes') ?? 25)
 const animals = args.includes('--animals')
+const round = args.includes('--round')
 // --states dir: the night as it stands the first time each place shows its V and its edge arrow, for tools/look/walk.ts.
 const statesDir = flag('--states')
 
@@ -58,6 +68,9 @@ export interface Followed {
   readonly under: number
   readonly stuck: number
   readonly flips: number
+  readonly near: number
+  readonly near10: number
+  readonly swings: number
   readonly far: number
   readonly ended: boolean
   readonly seconds: number
@@ -78,6 +91,12 @@ export async function follow(name: string): Promise<Followed> {
   let lastX: number | null = null
   let side: -1 | 1 = 1
   let lastPlace = ''
+  let path: { x: number; z: number }[] | null = null
+  // Round fourteen: the lead's side while within NEAR_METRES of its place, and the ticks it changed sides.
+  let nearSide = 0
+  let swings = 0
+  let lastAim: number | null = null
+  const nearFlips: number[] = []
   let history: { x: number; z: number }[] = []
   let blockedSince = 0
   const saved = new Set<string>()
@@ -99,6 +118,8 @@ export async function follow(name: string): Promise<Followed> {
         lastPlace = place
         lastX = null
         history = []
+        nearSide = 0
+        lastAim = null
       }
       const eye = b.player.at
       if (l.here) {
@@ -112,6 +133,22 @@ export async function follow(name: string): Promise<Followed> {
         const fov = (view.camera.fovDegrees * Math.PI) / 180
         const half = Math.atan(Math.tan(fov / 2) * (16 / 9))
         const v = l.clear && Math.abs(bearing) < half
+        const world = Math.atan2(aim.x - eye.x, aim.z - eye.z)
+        if (Math.hypot(eye.x - l.x, eye.z - l.z) < NEAR_METRES) {
+          if (lastAim !== null && Math.abs(Math.atan2(Math.sin(world - lastAim), Math.cos(world - lastAim))) > (SWING_DEGREES * Math.PI) / 180) {
+            swings++
+            if (process.env.FLIPS) console.log(`  swing t=${clock()} ${((lastAim * 180) / Math.PI).toFixed(0)} -> ${((world * 180) / Math.PI).toFixed(0)} toward ${aim.x.toFixed(0)},${aim.z.toFixed(0)} ${place}`)
+          }
+          lastAim = world
+        } else lastAim = null
+        if (Math.hypot(eye.x - l.x, eye.z - l.z) < NEAR_METRES && Math.abs(bearing) > (NEAR_DEAD_DEGREES * Math.PI) / 180) {
+          const now = Math.sign(bearing)
+          if (nearSide !== 0 && now !== nearSide) {
+            nearFlips.push(t)
+            if (process.env.FLIPS) console.log(`  near flip t=${clock()} bearing ${((bearing * 180) / Math.PI).toFixed(0)} ${v ? 'V' : 'arrow'} toward ${aim.x.toFixed(0)},${aim.z.toFixed(0)} at ${eye.x.toFixed(0)},${eye.z.toFixed(0)} ${place} ${Math.hypot(eye.x - l.x, eye.z - l.z).toFixed(1)} m`)
+          }
+          nearSide = now
+        }
         const shown = `${place}:${v ? 'v' : 'arrow'}`
         if (statesDir && !saved.has(shown) && t > TICK_HZ) {
           saved.add(shown)
@@ -128,6 +165,13 @@ export async function follow(name: string): Promise<Followed> {
           lastX = x
         } else lastX = null
         input = { ...input, yawDelta: Math.max(-0.12, Math.min(0.12, -bearing * 0.5)), moveZ: Math.abs(bearing) < 0.6 ? 1 : 0.2 }
+        if (round && Math.hypot(eye.x - l.x, eye.z - l.z) < NEAR_METRES) {
+          if (path === null || t % TICK_HZ === 0) path = findPath(levelNav(act.level), eye, { x: l.x, z: l.z })
+          while (path && path.length > 1 && Math.hypot(path[0]!.x - eye.x, path[0]!.z - eye.z) < 0.6) path.shift()
+          const next = path?.[0] ?? l
+          const go = bearingOf(b.player.yaw, eye, next)
+          input = { ...input, yawDelta: Math.max(-0.2, Math.min(0.2, -go)), moveZ: Math.abs(go) < 0.5 ? 1 : 0.3 }
+        } else path = null
         history.push({ x: eye.x, z: eye.z })
         if (history.length > 2 * TICK_HZ) history.shift()
         const moved = history.length === 2 * TICK_HZ ? Math.hypot(eye.x - history[0]!.x, eye.z - history[0]!.z) : Infinity
@@ -163,7 +207,8 @@ export async function follow(name: string): Promise<Followed> {
     if (after.save.at !== before.save.at) wakes.push(wakeOf(s))
   }
   const ended = s.act !== 'breach' || s.breach.phase === 'ended'
-  return { name, reached, under, stuck, flips, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ, wakes }
+  const near10 = nearFlips.reduce((most, t0, i) => Math.max(most, nearFlips.slice(i).filter((t1) => t1 - t0 < 10 * TICK_HZ).length), 0)
+  return { name, reached, under, stuck, flips, near: nearFlips.length, near10, swings, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ, wakes }
 }
 
 /**
@@ -185,6 +230,11 @@ function wakeOf(act: BreachAct): string {
   return `${b.save.at === level.strongpoint ? 'strongpoint' : `station ${b.save.at}`}: window ${deg({ x: c.x + 0.85, z: c.z + l / 2 })}°, sign ${deg({ x: c.x + w, z: c.z + w / 2 })}°, ${eye.z > c.z ? 'front' : 'back'} side, ${Math.hypot(eye.x - c.x, eye.z - c.z).toFixed(1)} m out`
 }
 
+/** Round fourteen: the last metres to a place, and how far off the frame's middle the lead must stand to be on a side. */
+const NEAR_METRES = 20
+const NEAR_DEAD_DEGREES = 10
+const SWING_DEGREES = 20
+
 const bearingOf = (yaw: number, eye: { x: number; z: number }, to: { x: number; z: number }): number => {
   // forward(yaw) = (-sin yaw, -cos yaw); right = (cos yaw, -sin yaw).
   const [dx, dz] = [to.x - eye.x, to.z - eye.z]
@@ -198,7 +248,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (statesDir) mkdirSync(statesDir, { recursive: true })
   for (const name of names.length ? names : ['compact', 'exposed', 'sprawling', 'cut']) {
     const f = await follow(name)
-    console.log(`${f.name}: under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
+    console.log(`${f.name}: under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, near flips ${f.near} (most in 10 s ${f.near10}), swings ${f.swings}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
     console.log(`  wakes: ${f.wakes.join('; ')}`)
   }
 }

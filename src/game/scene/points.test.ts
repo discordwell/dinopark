@@ -26,9 +26,10 @@ describe('the marks are given every light by its kind', () => {
     expect(entityLights(thing('beacon:0', 'marker.relay', 'dead'))[0]![1]).toBeGreaterThan(9)
   })
 
-  test('a staffed station shows its pair of panes; an empty one only its door bar', () => {
+  // Round fourteen (stranger J walked into a dead station taking its lit door bar for a live one): a station without power is dark.
+  test('a staffed station shows its pair of panes; an empty one no light at all', () => {
     expect(kinds(thing('station:1', 'station.security', 'staffed'))).toContain('staffed')
-    expect(kinds(thing('station:1', 'station.security', 'empty'))).toEqual(['shelter'])
+    expect(kinds(thing('station:1', 'station.security', 'empty'))).toEqual([])
   })
 
   test('the strongpoint carries the rescue sweep and the torn dome its split arch', () => {

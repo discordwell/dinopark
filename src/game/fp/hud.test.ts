@@ -113,7 +113,10 @@ describe('the HUD says where and only what was lost', () => {
     const marks = createMarks()
     const one = [row(0, 'dead'), row(1, 'withYou')]
     marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1)
-    const lost = marks.frame(view(one, {}, { reloads: 1 }), 0.1)
+    // Round fourteen: his body lay in view where the player woke (at the station he waited at), and the row drew him
+    // living for WITNESS.holdUntilSeconds, "1/6 ALIVE" over a waking that had cost him (tools/look/wake.ts at 4 fps).
+    const body = { ...headline(2, -3), key: 'member:0', asset: 'person.guard' } as unknown as EntityView
+    const lost = marks.frame(view(one, { entities: [body] }, { reloads: 1 }), 0.1)
     expect([...lost.changed]).toEqual([0])
     expect(lost.untold.size).toBe(0)
     marks.frame(view([row(0, 'dead'), row(1, 'dead')], {}, { reloads: 2 }), BREACH_HUD.detailSeconds)
@@ -121,6 +124,18 @@ describe('the HUD says where and only what was lost', () => {
     expect(again).toMatchObject({ members: true, again: true })
     expect(again.changed.size).toBe(0)
     expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), BREACH_HUD.detailSeconds)).toMatchObject({ members: false, again: false })
+  })
+
+  // Round fourteen (stranger J: "every one of my six deaths came with the row already at 0/6 ... no face was left to cross
+  // out"; the cost showed for BREACH_HUD.detailSeconds whatever the line said). The row stands, the lost man marked, as
+  // long as the waking's line does (WAKE_READ, death.ts), and fades when it goes.
+  it('the man a waking cost stays marked as long as the waking line stands', () => {
+    const marks = createMarks()
+    marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1)
+    marks.frame(view([row(0, 'dead'), row(1, 'withYou')], {}, { reloads: 1 }), 0.1, true)
+    const one = [row(0, 'dead'), row(1, 'withYou')]
+    for (let t = 0; t < 3 * BREACH_HUD.detailSeconds; t += 0.25) expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, true)).toMatchObject({ members: true, changed: new Set([0]) })
+    expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, false)).toMatchObject({ members: false })
   })
 
   // R114, round ten: "a count on screen goes up each time one is done" (stranger A). Round twelve, stranger H (finding

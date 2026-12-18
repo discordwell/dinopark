@@ -12,7 +12,7 @@
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES, WAKE_TURN } from '../../core/data/look.ts'
+import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES, WAKE_READ, WAKE_TURN } from '../../core/data/look.ts'
 
 export interface DeathFrame {
   /** The view to draw this frame: the kept last sight during the beat, the live view after it. */
@@ -21,8 +21,13 @@ export interface DeathFrame {
   readonly red: number
   /** True while the kept last sight is drawn in place of the live view. */
   readonly beat: boolean
-  /** R119: where you wake, in one line, while the red beat runs; null otherwise. */
+  /**
+   * R119: where you wake, in one line, from the red beat until it has been read (WAKE_READ, round fourteen); for the
+   * tunnel's catch through the red beat alone; null otherwise.
+   */
   readonly line: string | null
+  /** True while a plain waking's line stands (not a night begun again, not the catch): the row of faces stays up with it. */
+  readonly woke: boolean
 }
 
 /**
@@ -129,29 +134,69 @@ export function wakeTurn(view: FirstPersonView, seconds: number, again: boolean)
   return { ...view, camera, entities: view.entities.map((e) => (e.key === 'opening:door' ? { ...e, clip: 'closed', clipTime: shut } : e)) }
 }
 
-/** Presentation state kept from the frames: the last view, and the beat while it runs. */
+/**
+ * Round fourteen (WAKE_READ): how long a waking's line stands, from the first frame of the red beat. It goes once
+ * WAKE_READ.seconds have passed and the player has moved for WAKE_READ.movedSeconds, whichever comes later.
+ */
+interface Reading {
+  readonly line: string
+  readonly again: boolean
+  seconds: number
+  moved: number
+  at: { x: number; z: number }
+}
+
+function reading(r: Reading, view: FirstPersonView, frameSeconds: number): boolean {
+  r.seconds += frameSeconds
+  const at = view.camera.at
+  if (Math.hypot(at.x - r.at.x, at.z - r.at.z) > WAKE_READ.stillMetres) r.moved += frameSeconds
+  r.at = { x: at.x, z: at.z }
+  return r.seconds < WAKE_READ.seconds || r.moved < WAKE_READ.movedSeconds
+}
+
+/** Presentation state kept from the frames: the last view, the beat while it runs, and the waking's line while it is read. */
 export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: number): DeathFrame } {
   let last: FirstPersonView | null = null
-  let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number; line: string; again: boolean } | null = null
+  let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number; line: string; again: boolean; caught: boolean } | null = null
+  let read: Reading | null = null
   return {
     frame(view, frameSeconds) {
       // A reload is a death in the breach (the opening's catch keeps reloads at 0). R129 (2): the view says when it
       // was the night lost, begun again at the door.
-      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption), again: view.again === true }
+      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) {
+        const again = view.again === true
+        beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: again ? WAKE_LINES.again : wakeLine(view.hud.caption), again, caught: false }
+        read = null
+      }
       // Round ten (gameplay's 07:50Z ask, R119): the tunnel's catch is a death too, the raptor's lunge kept as the last sight.
-      else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) beat = { from: last, killer: killerOf(last, 'opening:raptor'), seconds: 0, line: WAKE_LINES.caught, again: false }
-      else if (beat) beat.seconds += frameSeconds
+      else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) {
+        beat = { from: last, killer: killerOf(last, 'opening:raptor'), seconds: 0, line: WAKE_LINES.caught, again: false, caught: true }
+        read = null
+      } else if (beat) beat.seconds += frameSeconds
       last = view
-      if (!beat) return { view, red: 0, beat: false, line: null }
-      if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true, line: null }
+      const quiet = { view, red: 0, beat: false, line: null, woke: false }
+      if (!beat) {
+        if (read === null) return quiet
+        if (!reading(read, view, frameSeconds)) {
+          read = null
+          return quiet
+        }
+        return { view, red: 0, beat: false, line: read.line, woke: !read.again }
+      }
+      if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true, line: null, woke: false }
       const woke = beat.seconds - WAKE.holdSeconds
+      // The waking's line is read from the red beat's first frame (the tunnel's catch keeps the red beat alone).
+      if (!beat.caught && read === null) read = { line: beat.line, again: beat.again, seconds: 0, moved: 0, at: { x: view.camera.at.x, z: view.camera.at.z } }
+      const standing = read !== null && reading(read, view, woke === 0 ? 0 : frameSeconds)
       const turned = view.opening === null ? (beat.again ? WAKE_TURN.againSeconds : WAKE_TURN.holdSeconds) + WAKE_TURN.turnSeconds : 0
+      const red = Math.max(0, 1 - woke / WAKE.redSeconds)
+      const line = beat.caught ? (red > 0 ? beat.line : null) : standing ? beat.line : null
+      if (!standing) read = null
       if (woke >= Math.max(WAKE.redSeconds, turned)) {
         beat = null
-        return { view, red: 0, beat: false, line: null }
+        return { view, red: 0, beat: false, line, woke: line !== null && read !== null && !read.again }
       }
-      const red = Math.max(0, 1 - woke / WAKE.redSeconds)
-      return { view: view.opening === null ? wakeTurn(view, woke, beat.again) : view, red, beat: false, line: red > 0 ? beat.line : null }
+      return { view: view.opening === null ? wakeTurn(view, woke, beat.again) : view, red, beat: false, line, woke: line !== null && read !== null && !read.again }
     },
   }
 }

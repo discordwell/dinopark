@@ -5,12 +5,13 @@
 // is opened at it, the trigger held for the first tick, and the night run on at `fps` frames a second for
 // `seconds`, as a slow browser draws it: each step of 1/fps s is one frame. Each frame is drawn twice more, with
 // the hit animal drawn at no size (window.__fpBareOnly, src/game/fp/actors.ts), and the print pixels that differ
-// are the hit animal's; of those, the ones the round's flash paints (red over green and blue) are counted apart.
+// are the hit animal's; of those, the ones the round's flash paints (near HIT_READ.colour) are counted apart.
 // A frame before the shot is drawn too. Prints per shot the animal's print pixels frame by frame, and writes
 // <out dir>/shots.json. A 960x540 shot is the 320x180 print at 3x, so nine shot pixels are one print pixel.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { GameState } from '../../src/contract/game.ts'
+import { HIT_READ } from '../../src/core/data/look.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const args = process.argv.slice(2)
@@ -42,7 +43,7 @@ await driveBuild(8 * 3600, async (page, url) => {
   await mkdir(served, { recursive: true })
   /** Print pixels that differ between two shots, and of those the ones that are flash red in the first. */
   const differ = (a: string, b: string) =>
-    page.evaluate(async ([a, b]) => {
+    page.evaluate(async ([a, b, flash]) => {
       const pixels = async (data: string) => {
         const image = new Image()
         image.src = data
@@ -58,10 +59,11 @@ await driveBuild(8 * 3600, async (page, url) => {
       for (let i = 0; i < pa.length; i += 4) {
         if (Math.abs(pa[i]! - pb[i]!) + Math.abs(pa[i + 1]! - pb[i + 1]!) + Math.abs(pa[i + 2]! - pb[i + 2]!) <= 24) continue
         n++
-        if (pa[i]! > 110 && pa[i]! > 2 * pa[i + 1]! && pa[i]! > 2 * pa[i + 2]!) red++
+        // Round six: the flash's own colour (HIT_READ.colour, white since then), not red, which the flare in hand lights everything.
+        if (Math.abs(pa[i]! - flash[0]) + Math.abs(pa[i + 1]! - flash[1]) + Math.abs(pa[i + 2]! - flash[2]) <= 150) red++
       }
       return { body: Math.round(n / 9), red: Math.round(red / 9) }
-    }, [a, b])
+    }, [a, b, [(HIT_READ.colour >> 16) & 255, (HIT_READ.colour >> 8) & 255, HIT_READ.colour & 255]] as const)
   for (const file of files) {
     const name = basename(file, '.json')
     const text = await readFile(file, 'utf8')

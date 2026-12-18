@@ -207,7 +207,8 @@ it('certifies the existing station without changing the footprint, doorway, rost
           a.root.traverseVisible((o) => {
             if (o instanceof Mesh) hits += ray.intersectObject(o, false).length
           })
-          expect(hits > 0).toBe(clip === 'unpowered')
+          // Look, round fourteen: a station without power ('empty') has its door shut, as 'unpowered' has its grille.
+          expect(hits > 0).toBe(clip === 'unpowered' || clip === 'empty')
         }
         const c = cost(a.root)
         expect(c.calls).toBe(1)

@@ -53,12 +53,17 @@ function lampAt(t: number): V {
 }
 
 export default define('station.security', (press, member) => {
+  // Look, round fourteen (stranger J walked into a dead station through its open door and found nothing): at night a
+  // station without power is dark with its door shut; variants from 48 (STATION_ROOM.open) swing that door open, as
+  // the view asks while you stand at it, so you are never drawn walking through it.
+  const open = member >= 48
+  if (open) member -= 48
   const certified = member >= 24 && member < 48
   if (certified) member -= 24
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed, false, member, certified)
+      nightShift(m, staffed, false, member, certified, open)
       return m.finish(false)
     }
     const m = new Cut(press)
@@ -180,7 +185,7 @@ export default define('station.security', (press, member) => {
   [-1.87, 2.47, 2.63, 3.6],
   [0.85, 2.04, 2.19, 1.12, 'staffed'],
   [-1.36, 2.41, -.99, 2.18],
-] : [[-1.87, 2.47, 2.43, .47, 'shelter']])
+] : [])
 
 // Recessed rack under the lamp, square to the open door. Broadside profiles
 // keep the stock, magazine and long sight line apart in a few dozen pixels.
@@ -338,7 +343,7 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) 
   m.surface = tile.enamel
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false) {
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
@@ -390,7 +395,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   m.surface = tile.leaflet
   m.at([.85, .87-sill/2, 2.05], 0, () => shield(m, staffed ? .3 : .41))
   if (waiting) grille(m)
-  else m.at([-2.64, 0, 1.86], 1.52, () => {
+  else m.at([-2.64, 0, 1.86], staffed || open ? 1.52 : 0, () => {
     m.box(ink, .74, 1.5, 0, 1.48, 2.48, .14)
     m.panel(sea, .74, 1.47, .09, 1.35, 2.25)
     m.panel(black, .74, 1.95, .11, 1.17, .85)
@@ -443,7 +448,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
     m.surface = tile.lit
     m.panel(paper, -1.87, 2.55, 2.45, 1.18, .081)
     m.surface = tile.enamel
-  } else if (!waiting) light(m, [-1.87, 2.55, 2.41], .32, .081)
+  }
   if (certified) return armoury(m)
   m.at([0, 3.78, 0], 0, () => m.box(glass, 0, 0, 0, 6.26, .18, 4.42), 1, 0, .16)
   m.panel(ink, 0, 3.74, -2.165, 6.2, .66)
