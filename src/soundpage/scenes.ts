@@ -205,3 +205,15 @@ export const PARTS: Readonly<Record<string, () => Timeline>> = {
   night: () => still(40, nightScene({ x: 0, z: 0 }, 'grass', FAR)),
   ...Object.fromEntries((['floor', 'wind', 'insects', 'calls'] as const).map((part) => [`night:${part}`, () => still(part === 'calls' ? 90 : 40, nightScene({ x: 0, z: 0 }, 'grass', FAR, null, part))])),
 }
+
+/**
+ * The five things a person with ears should hear first (docs/proof/sound/README.md leads with them),
+ * each one click: the label on its button, and the part or sample it plays.
+ */
+export const LISTEN_FIRST: readonly { readonly label: string; readonly part?: string; readonly sample?: string }[] = [
+  { label: '1 · ten minutes of an open park', part: 'day:ten' },
+  { label: '2 · the park between the tune', part: 'day:events' },
+  { label: '3 · the night on a laptop', part: 'night' },
+  { label: '4 · the diplodocus walking', sample: 'animal.step:diplodocus' },
+  { label: '5 · a stegosaurus dying', sample: 'animal.die:stegosaurus' },
+]

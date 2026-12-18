@@ -104,8 +104,13 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
     case 'orderStops':
       return change('order')
     // R39: a command center that watches the headline is a seat beside it (and the drill shorter): closer.
-    case 'placeBuilding':
+    case 'placeBuilding': {
+      // The last building the park needs to open brings the bell's drill and seat into the value (R76):
+      // a fourth stranger's strongpoint showed -$40M as its $6M "price".
+      const share = ipoShare(after, afterRisk) - ipoShare(park, risk)
+      if (share < -1e-9 && deltaM < 0) return change('drill')
       return change(deltaM > 0 ? 'closer' : 'price')
+    }
     // R39: a seat by the headline is worth the seat's share at the bell; leaving it costs that.
     case 'occupy':
       return change(deltaM >= 0 ? 'closer' : 'fartherOff')

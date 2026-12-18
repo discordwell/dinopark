@@ -33,7 +33,7 @@ export function rollDay(seed: Seed, park: OpenPark, risk: RiskRecord, ops: Opera
     if (breaches) out.push({ tick, pen: pen.id })
     else candidates.push({ pen: pen.id, points, tick })
   }
-  // r48: day 6 makes up the minimum two, likeliest pens first (on a tie, the pen placed first).
+  // r48 (R94): the last opening day makes up the minimum, likeliest pens first (on a tie, the pen placed first).
   if (day === OPERATIONS.days) {
     candidates.sort((a, b) => b.points - a.points || a.pen - b.pen)
     for (const c of candidates) {

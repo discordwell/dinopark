@@ -34,14 +34,24 @@ const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
 const opening: OpenPark = { ...thrill, operations: null, ipo: null }
 
 describe('small breaches (r47, table 3.4)', () => {
-  test('the stegosaurus: wire fence, strength 2, a deck, inspected: 13 points', () => {
-    // 3 x (2 - 1 + 2) = 9, +4 for its feeding deck; the inspection found any defect.
-    expect(breachPoints(thrill, thrillRisk, penId(0)).points).toBe(13)
+  test('the stegosaurus: wire fence, menace 2, a deck, inspected: 8 points', () => {
+    // R94: 2 x 2 x 1 = 4 behind wire, +4 for its feeding deck; the inspection found any defect.
+    expect(breachPoints(thrill, thrillRisk, penId(0)).points).toBe(8)
   })
 
-  test('the dilophosaurus: electric, strength 1, hungry, inspected: 7 points', () => {
-    // 3 x (1 - 2 + 2) = 3, +4 hungry (section 9 has it hungry).
-    expect(breachPoints(thrill, thrillRisk, penId(1)).points).toBe(7)
+  test('the dilophosaurus: electric, menace 5, hungry, inspected: 9 points', () => {
+    // R94: 2 x 5 x 0.5 = 5 behind electric, +4 hungry (section 9 has it hungry).
+    expect(breachPoints(thrill, thrillRisk, penId(1)).points).toBe(9)
+  })
+
+  test('R94: the red bar is what an animal does to a fence: more menace, more breaches, behind the same fence', () => {
+    const pen = thrill.pens[0]
+    if (!pen) throw new Error('no pen')
+    const bare = { ...thrill, views: [], pens: [{ ...pen, tier: 1 as const }] }
+    const at = (species: (typeof pen)['species']): number => breachPoints({ ...bare, pens: [{ ...pen, species, tier: 1 as const }] }, thrillRisk, pen.id).points
+    const order = (['gallimimus', 'stegosaurus', 'triceratops', 'dilophosaurus', 'velociraptor', 'tyrannosaurus'] as const).map(at)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(order[0]).toBeLessThan(order[order.length - 1] as number / 4)
   })
 
   test('the factors sum to the points, and no pen falls below the floor', () => {
@@ -149,16 +159,16 @@ function dayWith(schedule: readonly { tick: number; pen: number }[], consoleBrea
 }
 
 describe('a day on the console (r46, r48, r49)', () => {
-  test('r46: six days of 30 seconds at 30 Hz, waiting between days, then the bell', () => {
+  test('r46 (R93): four days of 10 seconds at 30 Hz, then the bell', () => {
     const { act, events, ticks } = playToBell(5)
     expect(act.ops.day).toBe(OPERATIONS.days)
     expect(act.ops.phase.phase).toBe('betweenDays')
-    expect(events.filter((e) => e.kind === 'dayStarted').map((e) => (e.kind === 'dayStarted' ? e.day : 0))).toEqual([1, 2, 3, 4, 5, 6])
+    expect(events.filter((e) => e.kind === 'dayStarted').map((e) => (e.kind === 'dayStarted' ? e.day : 0))).toEqual(Array.from({ length: OPERATIONS.days }, (_, i) => i + 1))
     expect(ticks).toBeGreaterThanOrEqual(OPERATIONS.days * TICKS_PER_DAY)
     expect(legalOperationsInputs(act)).toEqual([{ act: 'operations', input: tickInput({ kind: 'ringBell' }) }])
   })
 
-  test('r48: every seed reaches at least two console breaches and at most four', () => {
+  test('r48 (R94): every seed reaches at least one console breach and at most four', () => {
     for (let seed = 0; seed < 25; seed++) {
       const events = playToBell(seed).act.park.operations?.events ?? []
       expect(events.length).toBeGreaterThanOrEqual(OPERATIONS.minBreaches)
@@ -166,7 +176,7 @@ describe('a day on the console (r46, r48, r49)', () => {
     }
   })
 
-  test('r47, r48: the same seed rolls the same days; day 6 forces the likeliest pens', () => {
+  test('r47, r48: the same seed rolls the same days; the last day forces the likeliest pen', () => {
     const before = startOperations(seedOf(9), opening, thrillRisk, 1).ops
     expect(rollDay(seedOf(9), opening, thrillRisk, before, 3)).toEqual(rollDay(seedOf(9), opening, thrillRisk, before, 3))
     for (let seed = 0; seed < 40; seed++) {
@@ -345,7 +355,7 @@ describe('guests hurt and members (r50, r51, r55)', () => {
 describe('between days', () => {
   test('the bell waits for the last day; startDay stops there', () => {
     const act = startOperations(seedOf(1), opening, thrillRisk, 1)
-    expect(advanceOperations(act, tickInput({ kind: 'ringBell' }))).toMatchObject({ ok: false, refusal: { code: 'daysLeft', days: 6 } })
+    expect(advanceOperations(act, tickInput({ kind: 'ringBell' }))).toMatchObject({ ok: false, refusal: { code: 'daysLeft', days: OPERATIONS.days } })
     const last = { ...act, ops: { ...act.ops, day: act.ops.lastDay } }
     expect(advanceOperations(last, tickInput({ kind: 'startDay' }))).toMatchObject({ ok: false, refusal: { code: 'noDaysLeft' } })
   })

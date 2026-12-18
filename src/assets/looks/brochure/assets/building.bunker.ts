@@ -24,7 +24,7 @@ import {
 
 // The two long splits run all the way to the rear sill. Omit the skin itself so the
 // view from the hatch is sky through peeled ribs, not a black patch painted on glass.
-function dome(m: Cut, torn: boolean) {
+function dome(m: Cut, torn: boolean, occupied: boolean) {
   const n = 32
   const skin = [
     [7.14, 3.03],
@@ -35,7 +35,7 @@ function dome(m: Cut, torn: boolean) {
     [2.35, 5.75],
     [0.96, 5.84],
   ] as const
-  const shade = [sea, glass, '#0ea3b5', blue, '#60dada', mint]
+  const shade = occupied ? ['#563e89','#7853b4','#956eda','#b790f0','#d6aeff','#f5e0ff'] : [sea, glass, '#0ea3b5', blue, '#60dada', mint]
   function point(i: number, j: number, lift = 0): V {
     const [s, c] = arc(i, n),
       [r, y] = skin[j]!
@@ -47,7 +47,9 @@ function dome(m: Cut, torn: boolean) {
     const rows = torn ? [3, 5, 4, 5, 5, 4, 6, 5, 4, 5, 5, 4, 3, 2, 0, 0][a]! : 6
     for (let j = 0; j < rows; j++) {
       const glint = !m.night && ((i + j === 31 && j >= 2) || (i === 1 && j === 2))
-      m.quad(glint ? paper : shade[j]!, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
+      if (occupied && !glint)
+        m.wash(shade[j]!, shade[j+1] ?? paper, point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1))
+      else m.quad(glint ? paper : shade[j]!, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
       if (!(i % 4) || (torn && (a === 10 || a === 13))) {
         m.quad(
           paper,
@@ -202,11 +204,11 @@ function portal(m: Cut, broken: boolean, door?: 'closed' | 'open' | 'rear') {
   }
 }
 
-export default define('building.bunker', (press) => {
+export default define('building.bunker', (press, variant) => {
   const build = (torn: boolean, open = false) => {
     const m = new Cut(press)
     const refuge = m.night && !torn
-    // The map supplies the seat glow. Keep the pale perimeter uninterrupted.
+    // The occupied glass and the map ring share the same pale rim.
     course(m, sea, 0, 0.11, 16, 16, 2.05)
     course(m, paper, 0.11, 0.09, 15.86, 15.86, 2.04)
     for (const s of [-1, 1]) {
@@ -260,7 +262,7 @@ export default define('building.bunker', (press) => {
       m.quad(gold, edge(i, 3.06), edge(i + 1, 3.06), edge(i + 1, 3.18), edge(i, 3.18))
       m.quad(paper, edge(i, 3.18), edge(i + 1, 3.18), rim(i + 1), rim(i))
     }
-    dome(m, torn)
+    dome(m, torn, !m.night && !torn && variant === 1)
     if (m.night && torn) {
       // Broken red arch in the remaining ribs, repeated on all four faces.
       m.surface = tile.stop

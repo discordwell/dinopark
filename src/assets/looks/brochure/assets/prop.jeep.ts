@@ -103,7 +103,7 @@ export default define('prop.jeep', (press) =>
         m.panel(wreck ? '#24363b' : glass, 0, 0, 0.041, 1.63, 0.533)
         m.panel(mint, 0, 0.231, 0.046, 1.641, 0.062)
         if (wreck) {
-          m.label(cracks, 0, 0, 0.054, 1.62, 0.541)
+          if (m.night) m.label(cracks, 0, 0, 0.054, 1.62, 0.541)
           m.beam(ink, [-0.78, -0.187, 0.052], [0.04, 0.2, 0.052], 0.042)
           for (const [x, y] of [
             [-0.11, 0.288],

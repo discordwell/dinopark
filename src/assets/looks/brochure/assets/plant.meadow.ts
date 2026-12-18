@@ -1,3 +1,4 @@
+import { almond, fern, hibiscus, limeTree, sandstone, shale } from '../foliage.ts'
 import { Cut, define, instance, random, tile, type V } from '../kit.ts'
 
 // Broad leaves and flat, cupped flowers read at both plan and shoe height.
@@ -7,13 +8,50 @@ export default define('plant.meadow', (press, variant) => {
     v = Math.abs(variant % 4)
   const r = random(5993 + v * 1783)
   const colours = ['#ff6340', '#fffbea', '#ffcf1c', '#fff1a0']
+  if (!m.night && (variant === 4 || variant === 5)) {
+    const dune = variant === 5
+    const r = random(dune ? 4138 : 1243)
+    for (let i = 0; i < 18; i++) {
+      const x = (r() - 0.5) * 13,
+        z = 1.89 * Math.sin(x * 0.51 + variant) + 2.8 * (r() - 0.5)
+      const w = 1.25 + r() * 2.68
+      const sprig =
+        i % 4 === 0
+          ? dune
+            ? shale
+            : hibiscus
+          : i % 4 === 1
+            ? dune
+              ? fern
+              : limeTree
+            : i % 4 === 2
+              ? fern
+              : almond
+      m.card(sprig, x, 0.012, z, w, Math.min(1.37, w * (0.29 + 0.2 * r())))
+      if (i % 3 === 0) m.disc('#7aad56', x, 0.009, z, w * 0.46, w * 0.29, 7, 0.16)
+      for (let j = 0; j < 3; j++) {
+        const a = x + r() - 0.5,
+          b = z + r() - 0.5
+        const h = 0.49 + 0.76 * r()
+        const c = dune ? '#fff9c9' : j % 2 ? '#ffae2a' : '#ff6e4b'
+        m.tri(c, [a - 0.27, h, b], [a + 0.3, h, b], [a, h - 0.14, b + 0.41])
+        m.tri(c, [a - 0.27, h, b], [a, h + 0.11, b - 0.24], [a + 0.3, h, b])
+      }
+    }
+    return instance(m.finish(false))
+  }
   if (v === 3) {
-    m.disc('#debd64', 0, 0.017, 0, 7.3, 3.7, 15, 0.17)
-    m.disc('#ffe195', -1.6, 0.023, 0.59, 5.21, 2.64, 11, 0.19)
+    if (m.night) m.disc('#debd64', 0, 0.017, 0, 7.3, 3.7, 15, 0.17)
+    if (m.night) m.disc('#ffe195', -1.6, 0.023, 0.59, 5.21, 2.64, 11, 0.19)
     for (let i = 0; i < 3; i++) {
       const x = i * 2.8 - 3.7,
         z = i === 1 ? -0.81 : 0.51,
         s = i === 1 ? 1.26 : 0.72
+      if (!m.night) {
+        m.card(i === 1 ? sandstone : shale, x, 0, z, 3.61 * s, 1.11 * s)
+        m.card(fern, x + 0.9, 0.02, z + 0.5, 2.1 * s, 0.76 * s)
+        continue
+      }
       m.lathe(
         (_, j) => ['#a47756', '#d59765', '#ffcb85'][j]!,
         [

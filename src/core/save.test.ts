@@ -144,7 +144,7 @@ describe('whereSaved', () => {
     }
     expect(lines.get('seed')).toMatch(/^The seed round/)
     expect(lines.get('build')).toMatch(/^Series A, building the park\. Valued at \$\d+M\.$/)
-    expect(lines.get('day3')).toMatch(/^Operations, day 3 of 6 (under way|done)\. Valued at \$\d+M\.$/)
+    expect(lines.get('day3')).toMatch(/^Operations, day 3 of 4 (under way|done)\. Valued at \$[\d.]+[MB]\.$/)
     expect(lines.get('ipo')).toMatch(/^The IPO: valued at \$[\d.]+[MB]\.$/)
     expect(lines.get('breach')).toMatch(/^The breach: 0 of \d+ relays on\.$/)
   }, 240_000)

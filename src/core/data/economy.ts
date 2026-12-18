@@ -96,11 +96,19 @@ export const GUESTS = {
    * (more guests, each paying more) and the value grew with the square of the park: one Series B
    * rebuild multiplied a first-timer's park 2.75 times (docs/design/economy-account.md). Set where
    * the careful park, which keeps its Series B in the bank, rings the bell at about the gate: $80
-   * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it.
+   * with R83's rules, $88 once R85's walk back and R86's injured keepers took 11% off it, and $80
+   * again (R92) once R93's four days and R94's gentler plant-eaters brought fewer sirens, the base
+   * running cost fell to $1M and the demo was seen from Series A's first frame: careful at 1.00 and
+   * the first-timer at 2.52 gates at $82 (seeds 1 to 20), so $80 keeps the first-timer under 2.5.
    */
-  ticketDollars: 88,
+  ticketDollars: 80,
   daysPerYear: 365,
-  operatingBaseM: 4,
+  /**
+   * The park's own running cost a year, before stations, pens and animals. It was 4: a lone
+   * gallimimus demo did not cover it, so making the park's first animal seen showed -$10.4M in the
+   * hand, the most basic good move read as a loss (firstView.test.ts).
+   */
+  operatingBaseM: 1,
   /** Stations and pens carry their upkeep in PARTS; this is the share of the animals' prices. */
   animalPriceShare: 0.1,
   multipleBase: 6,
@@ -124,12 +132,12 @@ export const FUNDING = {
   bridgeRoundM: 20,
   bridgeDays: 3,
   /**
-   * R75: Series B, the first half's third round. After day `afterDay` of the first six the board pays
+   * R75: Series B, the first half's third round. After day `afterDay` of the opening days (R93: two of four) the board pays
    * `profitYears` times what the park earns a year as it stands (r33), so a better park gets more
    * ("If your build is great you get more so it's a virtuous cycle"), and the player builds once
-   * more before days `afterDay + 1` to six and the bell.
+   * more before the remaining days and the bell.
    */
-  seriesB: { afterDay: 3, profitYears: 1 },
+  seriesB: { afterDay: 2, profitYears: 1 },
   incidentValuationShare: 0.1,
   killValuationShare: 0.02,
   killAnimalPriceShare: 0.5,
@@ -225,4 +233,9 @@ export const VALUE_CAUSES: Readonly<Record<ValueCause, string>> = {
   turnedAway: 'turned away',
   order: 'order',
   loop: 'no walking back',
+  seriesB: 'Series B',
+  drill: 'drill',
+  guestsHurt: 'guests hurt',
+  keeperHurt: 'keeper hurt',
+  animalShot: 'animal shot',
 }

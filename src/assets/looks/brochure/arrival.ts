@@ -48,7 +48,7 @@ export function arrivalPieces(x: number, z: number, look: Look, runs = 4): Entit
     [-17.4, 50.8, 0], [-11.8, 54.6, 1], [-16.6, 57.9, 0],
     [12, 58, 0], [15.9, 62, 1], [11.4, 66.5, 0],
     [-14.2, 75.4, 1], [-17, 81, 0], [-11, 82, 0],
-  ] as const) put('plant.sea-almond', dx, dz, dx / 2, variant, 0)
+  ] as const) put('plant.sea-almond', dx, dz, dx / 2, variant + (night ? 0 : 3), 0)
   for (let i = 0; i < runs; i++)
     put('ground.drive', 0, 168 + 240 * i, 0, Math.min(i, 1), 0.04 + driveTop(night && i === 0))
   return result

@@ -1,3 +1,4 @@
+import { almond, limeTree, flame } from '../foliage.ts'
 import { define, arc, Cut, instance } from '../kit.ts'
 
 export default define('plant.sea-almond', (press, variant) => {
@@ -10,7 +11,25 @@ export default define('plant.sea-almond', (press, variant) => {
   ][form]!
   // A tiered canopy, a tall spire and the low, copper flush of new leaves.
   const h = [4.78, 4.25, 4.16][form]!
-  m.post('#8a4530', 0, h / 2, 0, 0.39, h, 0.18, 6)
+  const drawn = !m.night && variant >= 3 && variant <= 5
+  const fork = drawn ? 3.2 : h
+  m.post('#8a4530', 0, fork / 2, 0, 0.39, fork, 0.18, 6)
+  if (drawn) {
+    // Keep the trunk and forks three-dimensional so they sit among the
+    // guests and cast in the same direction as the rest of the park.
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = arc(i, 4)
+      m.beam('#9c5634', [0, 1.6 + i * 0.2, 0], [0.91 * x, 3.03, 0.91 * z], 0.21)
+    }
+    const y = form === 1 ? 2.24 : 2.05
+    const w = [7.96, 7.3, 8.26][form]!
+    m.card([almond, limeTree, flame][form]!, 0, y, 0, w, [5.37, 5.26, 4.74][form]!)
+    m.shadowShape((c) => {
+      c.post(colors[0]!, 0, h / 2, 0, 0.33, h, 0.16, 4)
+      c.disc(colors[0]!, 0, h + 0.5, 0, w * 0.41, 3, 14, 0.12)
+    })
+    return instance(m.finish())
+  }
   for (let i = 0; i < 6; i++) {
     const [a, b] = arc(i, 5)
     const top = i === 5

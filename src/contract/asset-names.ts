@@ -70,6 +70,7 @@ export const ASSETS = [
   { name: 'ground.verge', size: [CELL, 0.96, CELL], pivot: 'tile', clips: [], what: 'Outside the surveyed site, a clipped hedge and gravel verge. Local +Z faces the meadow.' },
   { name: 'ground.forecourt', size: [48, 0.03, 48], pivot: 'tile', clips: [], what: 'The 22 m entrance paving flaring into a shuttle loop, island and parking bays outside the verge.' },
   { name: 'ground.drive', size: [48, 0.02, 240], pivot: 'tile', clips: [], what: 'Two-lane road from the shuttle loop, repeating south along Z.' },
+  { name: 'ground.exhibit', size: [CELL, 10, CELL], pivot: 'base', clips: [], what: 'A complete pen floor and its habitat, scaled by the side in cells with exhibitPieces.' },
   { name: 'ground.pen', size: [40, 0.01, 32], pivot: 'tile', clips: [], what: 'Paddock ground inside a pen.' },
   { name: 'ground.forest', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'Forest floor tile for a forest cell; plant.* stand on it.' },
   { name: 'ground.ridge', size: [CELL, 6, CELL], pivot: 'tile', clips: [], what: 'A raised ridge cell; a viewing point on it sees one cell farther.' },

@@ -128,7 +128,10 @@ describe('demo day (r7)', () => {
     if (next.act !== 'build') throw new Error(`went to ${next.act}`)
     expect(next.round).toBe('seriesA')
     expect(next.park.rounds.at(-1)).toEqual({ kind: 'seriesA', amountM: 102.5, demoThrill: 7.5 })
-    expect(cashOf(next.park)).toBeCloseTo(cashOf(act.park) + 102.5)
+    // R78: Series A opens with the demo platform's path laid, paid by the cell from it.
+    const pathM = next.park.spentM - act.park.spentM
+    expect(pathM).toBeCloseTo(new Set(next.park.walk).size * (PARTS.path.cost.per === 'cell' ? PARTS.path.cost.costM : 0))
+    expect(cashOf(next.park)).toBeCloseTo(cashOf(act.park) + 102.5 - pathM)
   })
 
   it('r7: a failed demo goes back to the seed act to rebuild, paying nothing', () => {

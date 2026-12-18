@@ -35,7 +35,7 @@ export interface Alarm {
 
 export type OpsPhase =
   | { readonly phase: 'day'; readonly tickInDay: Tick }
-  /** The day ended. Rebuild, then start the next day or ring the bell. */
+  /** The day ended. R93: the next begins by itself unless Series B waits, the bell waits or the clock is paused; rebuild here. */
   | { readonly phase: 'betweenDays' }
 
 export type OpsSpeed = 0 | 1 | 2
@@ -53,7 +53,7 @@ export interface OperationsState {
   readonly consoleBreaches: number
   /** Pens killed by a lethal response wait for a replacement the next day (r52). */
   readonly replacing: readonly PenId[]
-  /** R68: what the last day came to, from its end until the next day starts; null before the first. */
+  /** R68: what the last day came to, from its end until the next day's end replaces it (R93); null before the first. */
   readonly report?: DayReport | null
 }
 
