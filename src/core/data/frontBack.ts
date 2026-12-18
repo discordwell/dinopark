@@ -180,11 +180,7 @@ export const ROUNDS: readonly FbRound[] = [
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
-export const BRIDGE = {
-  days: 2, loanM: 10, nextGrantShare: 0.8, secondMissGrantShare: 0.5,
-  /** Rule added to 04: a bridge also opens this many columns of the next parcel early, since a missed demand is most often short of land. [guess] */
-  columns: 2,
-} as const
+export const BRIDGE = { days: 2, loanM: 10, nextGrantShare: 0.8, secondMissGrantShare: 0.5 } as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
 export const START = {

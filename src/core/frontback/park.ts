@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -141,10 +141,8 @@ export function ringOf(corner: number, side: number): number[] {
   return out
 }
 
-/** The last open column: the round's parcel, and during a bridge the bridge's strip beyond it (BRIDGE.columns). */
-export const maxXOf = (park: Pick<FbPark, 'round' | 'bridged'>): number =>
-  Math.min(W - 1, (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX + (park.bridged ? BRIDGE.columns : 0))
-export const inParcel = (park: Pick<FbPark, 'round' | 'bridged'>, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
+export const maxXOf = (park: Pick<FbPark, 'round'>): number => (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX
+export const inParcel = (park: Pick<FbPark, 'round'>, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
 
 export const isPath = (k: number): boolean => k === KIND.path || k === KIND.under
 export const isLane = (k: number): boolean => k === KIND.lane || k === KIND.under
