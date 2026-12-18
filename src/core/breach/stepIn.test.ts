@@ -28,7 +28,7 @@ const corridor = corridorLevel()
 const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
 const start = (): BreachAct => playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
-const window = Math.round((COMPANION.sceneSeconds + COMPANION.busySeconds) * TICK_HZ)
+const span = Math.round((COMPANION.sceneSeconds + COMPANION.busySeconds) * TICK_HZ)
 
 /** Each tick's state and events, `input` given each tick, until `seconds` pass or you die. */
 function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, seconds: number): { states: BreachAct[]; events: GameEvent[][] } {
@@ -52,7 +52,7 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     const { states } = play(start(), east, 120)
     const hits = (states.at(-1)?.breach.hits ?? []).filter((h): h is Hit & { takenBy: number } => h.takenBy !== 'player')
     expect(hits.length).toBeGreaterThan(1)
-    for (let i = 1; i < hits.length; i++) expect((hits[i]?.tick ?? 0) - (hits[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(window)
+    for (let i = 1; i < hits.length; i++) expect((hits[i]?.tick ?? 0) - (hits[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(span)
   }, 60_000)
 
   it('the animal that struck is alive and busy with him, on his far side from you, until the busy seconds end', () => {
@@ -68,9 +68,9 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     expect(distance(striker?.at ?? { x: 0, z: 0 }, hit.fell.at)).toBeLessThanOrEqual(1.5)
     expect(distance(striker?.at ?? { x: 0, z: 0 }, s.player.at)).toBeGreaterThan(distance(hit.fell.at, s.player.at))
     // It stays on him through the scene and the busy seconds, then comes on.
-    const later = states[i + window - 2]?.breach.actors[by]
+    const later = states[i + span - 2]?.breach.actors[by]
     if (later !== undefined) expect(later.busy).toBeDefined()
-    const after = states[i + window + 1]?.breach.actors[by]
+    const after = states[i + span + 1]?.breach.actors[by]
     if (after !== undefined) expect(after.busy).toBeUndefined()
   }, 60_000)
 
