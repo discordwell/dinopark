@@ -8,6 +8,7 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
+import { AMMO } from '../../src/core/data/breach.ts'
 import { driveBuild, root } from '../drive.ts'
 import { armedNight } from './night.ts'
 
@@ -71,6 +72,8 @@ await driveBuild(30 * 60, async (page, url) => {
     const fps = ((during.frames - before.frames) * 1000) / (during.now - before.now)
     const spent = before.rounds - after.rounds
     const dry = heard.filter((s) => s === 'rifle.dry').length
-    console.log(`rate ${rate}/s: ${n} presses, ${spent} shots, ${dry} dry, ${(n - spent - dry)} with no answer; ${fps.toFixed(1)} frames a second`)
+    // The most the rifle's rate gives for these presses: the first at once, then one each fireSeconds until the last press's.
+    const allowed = Math.min(n, Math.ceil(((n - 1) * period) / 1000 / AMMO.fireSeconds - 1e-9) + 1)
+    console.log(`rate ${rate}/s: ${n} presses, ${spent} shots (the rate allows ${allowed}), ${dry} dry; ${fps.toFixed(1)} frames a second`)
   }
 })
