@@ -741,11 +741,11 @@ export const EYES = {
   lookLit: [0.84, 1, 0.92] as const,
   dressing: ['animal.compy', 'animal.gallimimus'] as const,
   /**
-   * Lane/actors round seven: past `smallFromMetres` an eye is one print pixel and the pair two apart, so two raptors
-   * a pack's 3.5 m apart at 48 m (7 to 13 print pixels side by side) are two pairs and not a smear; nearer, the
-   * drawn eye of three pixels or more.
+   * Lane/actors round seven: a pair whose eyes stand truly under this many print pixels from its middle (a raptor's past
+   * about 18 m) is drawn an eye a pixel at each eye's own place, so two raptors of a pack at 24 to 48 m are two pairs
+   * as far apart as their heads, not a smear of drawn eyes; nearer, the drawn eye of three pixels or more.
    */
-  smallFromMetres: 26,
+  smallBelowPixels: 2.5,
   assets: {
     'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05, warn: [0, 0.63, 0.06, 0.05] },
     'animal.gallimimus': { warn: [0, 3.38, 0.74, 0.22] },

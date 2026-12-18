@@ -5,7 +5,8 @@
 // the eyes; on the 320x180 print (a 960x540 shot is it at 3x) they are grouped into blobs (8-connected), and two blobs
 // are a pair when each is the other's nearest, level within two pixels. Each blob's tone: amber (coming), teal (risen,
 // watching) or still (the dim pair of one asleep or feeding, EYES.stillTone). Prints pairs counted against the raptors
-// present (the file name's n), blobs, the narrowest gap between two pairs and the widest inside one, in print pixels.
+// present (the file name's n) and against those of them in view (each drawn at no size once: four print pixels or more
+// of its body change), blobs, the narrowest gap between two pairs and the widest inside one, in print pixels.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { driveBuild, root } from '../drive.ts'
@@ -30,7 +31,7 @@ for (const g of given) {
 }
 
 interface Blob { x: number; y: number; n: number; tone: string }
-interface Frame { s: number; blobList: Blob[]; pairs: number; blobs: number; tones: Record<string, number>; betweenMin: number | null; withinMax: number | null }
+interface Frame { s: number; seen: number; blobList: Blob[]; pairs: number; blobs: number; tones: Record<string, number>; betweenMin: number | null; withinMax: number | null }
 const results: { name: string; raptors: number; frames: Frame[] }[] = []
 
 /** Pairs as each blob's mutual nearest, level within two print pixels and at most 24 apart. */
@@ -40,7 +41,7 @@ function pairUp(blobs: readonly Blob[]): [Blob, Blob][] {
     let gap = Infinity
     blobs.forEach((o, j) => {
       if (j === i || Math.abs(o.y - b.y) > 2) return
-      const d = Math.abs(o.x - b.x)
+      const d = Math.hypot(o.x - b.x, o.y - b.y)
       if (d < gap) [best, gap] = [j, d]
     })
     return gap <= 24 ? best : -1
@@ -119,7 +120,13 @@ await driveBuild(8 * 3600, async (page, url) => {
   for (const file of files) {
     const name = basename(file, '.json')
     const raptors = Number(/-n(\d+)$/.exec(name)?.[1] ?? NaN)
-    await writeFile(join(served, `${name}.json`), await readFile(file))
+    const text = await readFile(file, 'utf8')
+    await writeFile(join(served, `${name}.json`), text)
+    // The staged pack's living members (eyes-stage.ts names the pack): each is drawn at no size once, so the print shows
+    // how much of it is in view at all (a packmate, a post or the hands may stand in front of it).
+    const pack = Number(/-p(\d+)-/.exec(name)?.[1] ?? NaN)
+    const staged = JSON.parse(text) as { breach: { actors: { id: number; pack: number | null; mode: string }[] } }
+    const members = staged.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => `actor:${a.id}`)
     await page.goto(url(`index.html?headless=1&seed=1&state=eyes-states/${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.evaluate(() => [0, 1, 2].forEach(() => window.__dino!.step(0)))
@@ -142,6 +149,21 @@ await driveBuild(8 * 3600, async (page, url) => {
       await page.evaluate(() => void ((globalThis as { __fpBare?: string }).__fpBare = undefined))
       // Rain falls between the two draws: a blob with no eye's tone in it is not an eye.
       const blobs = (await blobsOf(png[0]!, png[1]!, png[2]!)).filter((b) => b.tone !== 'grey')
+      let seen = 0
+      for (const key of members) {
+        await page.evaluate((k) => {
+          ;(globalThis as { __fpBare?: string }).__fpBare = 'animals'
+          ;(globalThis as { __fpBareOnly?: string }).__fpBareOnly = k
+          window.__dino!.step(0)
+        }, key)
+        const shot = await page.screenshot({ timeout: 300_000 })
+        const body = (await blobsOf(png[0]!, `data:image/png;base64,${shot.toString('base64')}`, png[2]!)).reduce((n, b) => n + b.n, 0)
+        if (body >= 4) seen++
+      }
+      await page.evaluate(() => {
+        ;(globalThis as { __fpBare?: string }).__fpBare = undefined
+        ;(globalThis as { __fpBareOnly?: string }).__fpBareOnly = undefined
+      })
       const pairs = pairUp(blobs).map(([p, q]) => (p.x < q.x ? [p, q] : [q, p]) as [Blob, Blob]).sort((p, q) => p[0].x - q[0].x)
       const tones: Record<string, number> = {}
       for (const [p] of pairs) tones[p.tone] = (tones[p.tone] ?? 0) + 1
@@ -151,11 +173,11 @@ await driveBuild(8 * 3600, async (page, url) => {
         betweenMin = betweenMin === null ? gap : Math.min(betweenMin, gap)
       }
       const withinMax = pairs.length ? Math.max(...pairs.map(([p, q]) => Math.abs(q.x - p.x))) : null
-      frames.push({ s: i / fps, blobList: blobs.map((b) => ({ ...b, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10 })), pairs: pairs.length, blobs: blobs.length, tones, betweenMin, withinMax })
+      frames.push({ s: i / fps, seen, blobList: blobs.map((b) => ({ ...b, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10 })), pairs: pairs.length, blobs: blobs.length, tones, betweenMin, withinMax })
     }
     results.push({ name, raptors, frames })
     const t = (r: Record<string, number>) => Object.entries(r).map(([k, v]) => `${k} ${v}`).join(' ') || 'none'
-    console.log(`${name}: ${frames.map((f) => `${f.s.toFixed(2)} ${f.pairs}/${raptors} pairs (${t(f.tones)}), ${f.blobs} blobs, within ${f.withinMax?.toFixed(1) ?? '-'} between ${f.betweenMin?.toFixed(1) ?? '-'}`).join(' | ')}`)
+    console.log(`${name}: ${frames.map((f) => `${f.s.toFixed(2)} ${f.pairs}/${raptors} pairs, ${f.seen} in view (${t(f.tones)}), ${f.blobs} blobs, within ${f.withinMax?.toFixed(1) ?? '-'} between ${f.betweenMin?.toFixed(1) ?? '-'}`).join(' | ')}`)
   }
 })
 

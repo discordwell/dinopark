@@ -121,9 +121,10 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         }
         vec2 px=viewport*(.5+.5*c.xy/c.w);
         float gap=abs(delta.x)*projectionMatrix[0][0]*viewport.x*.5/c.w;
-        // lane/actors round seven (EYES.smallFromMetres): far off an eye is one pixel and its pair two apart, so a
-        // pack's pairs at 48 m stay apart; nearer, the drawn eye of three pixels or more.
-        small=c.w>${EYES.smallFromMetres.toFixed(2)}?1.:0.;
+        // lane/actors round seven (EYES.smallBelowPixels): a pair whose eyes are truly under that many pixels from its
+        // middle is drawn as it is, an eye a pixel where each eye is, so a pack's pairs stay as far apart as its heads;
+        // nearer, the drawn eye of three pixels or more.
+        small=gap<${EYES.smallBelowPixels.toFixed(2)}?1.:0.;
         float width=small>.5?1.:clamp(floor(gap*.46),3.,11.);
         px.x+=side*(small>.5?max(gap,1.):max(gap,width*.5+1.));
         px=floor(px)+.5;
