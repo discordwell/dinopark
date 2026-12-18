@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FAR_LIGHTS, LEAD_POINTER, MARK_REACH } from '../../core/data/look.ts'
-import { edgePointer, markShows } from './marks.ts'
+import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
+import { edgePointer, glyphs, markShows } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -26,5 +27,29 @@ describe('the lead off the frame', () => {
     const far = edgePointer(0.2, 0.1, false, FAR_LIGHTS.reach + 10)!
     expect(far.x).toBeCloseTo(0.2)
     expect(far.uy).toBe(-1)
+  })
+})
+
+describe('what a mark is', () => {
+  const strokesOf = (kind: Signal, metres: number) => {
+    const out: [number, number, number, number, number, boolean][] = []
+    signalPrint(kind, metres, 0, (...s) => out.push(s))
+    return out
+  }
+  // Found by stranger A through the test door (round nine): the red diamond read as a goal, an animal and
+  // a person before it read as a relay, and a staffed station's two lit panes read as a pair of white eyes.
+  it('puts a white bolt beside a relay\'s diamond and a lintel over a station\'s panes', () => {
+    for (const metres of [20, 60, 110]) {
+      const fault = strokesOf('fault', metres)
+      const bolt = glyphs('fault', fault)
+      expect(bolt.length).toBe(17)
+      const right = Math.max(...fault.map(([x, , w]) => x + w / 2))
+      expect(bolt.every(([x, , , , , red]) => x > right && !red)).toBe(true)
+      const panes = strokesOf('staffed', metres).filter((s) => s[4] > 0)
+      const [lintel] = glyphs('staffed', panes)
+      expect(lintel![1]).toBeGreaterThan(Math.max(...panes.map(([, y, , h]) => y + h / 2)))
+      expect(lintel![2]).toBeGreaterThanOrEqual(Math.max(...panes.map(([x, , w]) => x + w / 2)) - Math.min(...panes.map(([x, , w]) => x - w / 2)))
+    }
+    expect(glyphs('walk', strokesOf('walk', 40))).toEqual([])
   })
 })

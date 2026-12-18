@@ -505,6 +505,13 @@ export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
+ * Round nine, stranger A (marks.ts glyphs): the white bolt beside a relay's diamond, `boltGap` frame pixels
+ * off it, each of its squares the diamond's height over `boltPerDiamond`, at `bolt` of the mark's value;
+ * the lintel over a staffed station's panes at `lintel` of theirs.
+ */
+export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, bolt: 0.9, lintel: 0.8 } as const
+
+/**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
  * A lead (lead.ts) its own mark cannot show (off the frame, behind you, past FAR_LIGHTS.reach) is a
