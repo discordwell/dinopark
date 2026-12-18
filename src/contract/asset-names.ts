@@ -155,6 +155,7 @@ export const ASSETS = [
   // Relays and lights in the breach.
   // Breach 10 + packs (0–4). dead up, hold by share, on down.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
+  { name: 'prop.keycap', size: [.76,.208,.026], pivot: 'base', clips: [], what: 'Lit key on an object within reach in the breach. 0 E, 1 M, 2 Shift, 3 W.' },
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.

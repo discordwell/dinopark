@@ -1,16 +1,6 @@
-import { BufferGeometry, Float32BufferAttribute, Mesh, MathUtils, type Object3D, type Vector3 } from 'three'
+import { MathUtils, type Object3D, type Vector3 } from 'three'
 import { fpLengths } from '../../firstperson/pose.ts'
-import { instance, type Press } from './ink.ts'
 import { carry } from './equipment.ts'
-
-/** No model or draw in the builder. Retain the catalogue pivot and clip contract. */
-export function nightOnly(press: Press, lengths: Record<string,number> = {}) {
-  const point = new BufferGeometry()
-  point.setAttribute('position',new Float32BufferAttribute([0,0,0],3))
-  const root = new Mesh(point,press.stock)
-  root.visible = false
-  return instance(root,lengths)
-}
 
 // Roll the loading port towards the supporting hand. The rifle's
 // opposite roll would hide the single shell behind the player's cuff.

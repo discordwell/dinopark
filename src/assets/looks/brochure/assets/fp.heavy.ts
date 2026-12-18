@@ -1,7 +1,7 @@
 import { Group } from 'three'
 import { fpLengths } from '../../../firstperson/pose.ts'
-import { Cut, define, equipment, gold, ink, loft, muzzleLight, paper, red, tile } from '../kit.ts'
-import { carryHeavy, loadShell, nightOnly } from '../heavy.ts'
+import { Cut, define, equipment, gold, ink, loft, muzzleLight, nightOnly, paper, red, tile } from '../kit.ts'
+import { carryHeavy, loadShell } from '../heavy.ts'
 
 const iron = '#18232b', nickel = '#b3b8aa', steel = '#5b7277', walnut = '#84482e'
 const { idle, walk, run, aim, fire, reload } = fpLengths
