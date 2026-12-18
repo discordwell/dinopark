@@ -23,7 +23,7 @@ import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
-import { H, TURNS, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { H, TURNS, W, cellOf, sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
 import { STAR_ROUND } from '../src/core/frontback/rules.ts'
 import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
@@ -37,7 +37,7 @@ import { advice } from '../src/core/frontback/players.ts'
 import { flowMorning } from '../src/core/view/fbFlow.ts'
 import { endNight } from '../src/game/app/testDoor.ts'
 import { READ_THEN_MORNING, TO_THE_MORNING } from '../src/game/app/cards.ts'
-import { encodeFbRun } from '../src/game/app/fbSaving.ts'
+import { decodeFbRun, encodeFbRun } from '../src/game/app/fbSaving.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
@@ -427,10 +427,18 @@ await driveBuild(3600, async (page, url) => {
 
   log('4. Past the cut by the test door: the morning after, to the bell')
   pastTheCut = true
-  // The morning the page should open on: this run's night as the door's N ends it, in Node.
-  const night = nightOf(run.park, SEED as Seed).act
-  const ended = endNight(night, run.park)
-  const morning = flowMorning(run, nightReportOf(run.park, night.level, ended.card))
+  // The morning the page should open on: the run the page saved at its cut (with its pen renamed by a click,
+  // when parts 1 to 3 played), its night as the door's N ends it, in Node.
+  const savedText = await page.evaluate(() => window.localStorage.getItem('dinopark.builder'))
+  const saved = savedText === null ? null : decodeFbRun(savedText)
+  if (!saved?.ok) throw new Error('the page kept no builder run at its cut')
+  const atCut = flowReplay(saved.run)
+  const unnamed = (p: FbPark): FbPark => ({ ...p, pens: p.pens.map((pen) => ({ ...pen, name: '' })) })
+  const typed = (_k: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
+  check(atCut.beat.kind === 'end' && JSON.stringify(unnamed(atCut.park), typed) === JSON.stringify(unnamed(run.park), typed), 'the run the page kept at its cut is the run played in Node, names aside')
+  const night = nightOf(atCut.park, SEED as Seed).act
+  const ended = endNight(night, atCut.park)
+  const morning = flowMorning(atCut, nightReportOf(atCut.park, night.level, ended.card))
   if (!morning) throw new Error('no morning after the cut in Node')
   // The page keeps the builder's run at the cut; the door's address opens it with N armed in the night.
   await page.goto(url(`index.html?attack=key&seed=${SEED}`))
