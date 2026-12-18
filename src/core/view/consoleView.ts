@@ -1,5 +1,5 @@
 /** Unit `park-screens`. The console's view model (R9): a small live map, alarms with their options, teams. */
-import { opsDaysAhead, weekRisk } from '../ops/weekRisk.ts'
+import { opsDaysAhead, type DaysAhead } from '../ops/weekRisk.ts'
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Alarm } from '../../contract/operations.ts'
@@ -69,11 +69,12 @@ interface ParkParts {
   readonly drill: ConsoleView['drill']
   readonly log: readonly ConsoleLogLine[]
 }
-const PARTS_OF = new WeakMap<OpenPark, { readonly risk: RiskRecord; readonly parts: ParkParts }>()
+const PARTS_OF = new WeakMap<OpenPark, { readonly risk: RiskRecord; readonly ahead: DaysAhead; readonly parts: ParkParts }>()
 
-function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
+/** `ahead`: the days left this week, for each pen's chance of getting out (R94). */
+function parkParts(park: OpenPark, risk: RiskRecord, ahead: DaysAhead): ParkParts {
   const hit = PARTS_OF.get(park)
-  if (hit && hit.risk === risk) return hit.parts
+  if (hit && hit.risk === risk && hit.ahead.days === ahead.days && hit.ahead.forced === ahead.forced) return hit.parts
   const speciesOf = (pen: number) => {
     const p = park.pens.find((q) => q.id === pen)
     return p ? SPECIES[p.species].name : `pen ${pen}`
@@ -90,20 +91,20 @@ function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
   const drilled = drill(park, risk)
   const parts: ParkParts = {
     entities: parkEntities(park, risk, 'dim'),
-    pens: penPlans(park, risk),
+    pens: penPlans(park, risk, ahead),
     opening: openingGround(park),
     commandCenters: commandCenters(park),
     gate: gateReport(park, risk, 'ipo'),
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
     log,
   }
-  PARTS_OF.set(park, { risk, parts })
+  PARTS_OF.set(park, { risk, ahead, parts })
   return parts
 }
 
 export function consoleView(act: OperationsAct, events: readonly GameEvent[]): ConsoleView {
   const { park, risk, ops } = act
-  const made = parkParts(park, risk)
+  const made = parkParts(park, risk, opsDaysAhead(act))
   const tickInDay = ops.phase.phase === 'day' ? ops.phase.tickInDay : null
   const betweenDays = ops.phase.phase === 'betweenDays'
   const busy = new Set(ops.alarms.flatMap((a) => (a.state.phase === 'responding' ? [a.state.team.station] : [])))
@@ -179,10 +180,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
   return {
     site: { width: SITE.width, height: SITE.height, terrain: park.terrain },
     entities,
-    pens: made.pens.map((p) => {
-      const week = weekRisk(park, act.risk, opsDaysAhead(act)).find((r) => r.pen === p.pen)
-      return { ...p, weekChance: week?.chance ?? 0, breakoutCostM: week?.breakoutCostM ?? 0 }
-    }),
+    pens: made.pens,
     opening: made.opening,
     commandCenters: made.commandCenters,
     day: ops.day,

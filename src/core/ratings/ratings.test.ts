@@ -46,7 +46,7 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
     expect(r.moments.filter((m) => m.finale)).toHaveLength(1)
   })
 
-  test('one lull, 21 cells walked again, thrill 64.1, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at one $88 ticket (R83, R86), multiple 10.5', () => {
+  test('one lull, 21 cells walked again, thrill 64.1, fear 5.6 in the band (R84: the three scariest animals), 2,300 guests at one $80 ticket (R83, R92), multiple 10.5', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.lulls).toHaveLength(1)
     // R85 (r27b): 67.3 before the 21 cells guests walk again, at 0.15 each.
@@ -57,7 +57,7 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
     expect(r.capacity).toBe(2300)
     expect(r.guestsPerDay).toBe(2300)
     expect(r.ticketDollars).toBe(GUESTS.ticketDollars)
-    expect(GUESTS.ticketDollars).toBe(88)
+    expect(GUESTS.ticketDollars).toBe(80)
     expect(r.headline?.species).toBe('tyrannosaurus')
     expect(r.multiple).toBeCloseTo(10.5, 5)
   })
@@ -65,9 +65,9 @@ describe("the thrill-seeker's ratings (seat-a's table)", () => {
   test('valuation is profit times the multiple plus unspent cash (r35)', () => {
     const r = ratePark(thrill, thrillRisk)
     expect(r.valuationM).toBeCloseTo(r.profitM * r.multiple + cashOf(thrill), 5)
-    // R83, R86: one $88 ticket and a second look at a quarter: 2,300 guests clear $62M a year at 10.5 times.
-    expect(r.valuationM).toBeGreaterThan(630)
-    expect(r.valuationM).toBeLessThan(690)
+    // R83, R92: one $80 ticket and a second look at a quarter: 2,300 guests put this park at about $619M.
+    expect(r.valuationM).toBeGreaterThan(590)
+    expect(r.valuationM).toBeLessThan(650)
   })
 
   test('every number comes with the factors that made it, each naming a rule', () => {
@@ -147,8 +147,8 @@ describe('funding', () => {
     expect(v.totalM).toBeCloseTo(v.afterOperationsM - v.drillLossM + v.seatM, 5)
     // Section 8: "the test ride makes the IPO $900M", before incidents; ours has two. R39: the seat beside the headline stands in for the ride.
     const quiet = ipoValuation({ ...thrill, operations: { ...thrill.operations, events: [] } }, thrillRisk)
-    // R83: one ticket price ($88 since R86) and a quarter for a second look put this park at about $724M, quiet.
-    expect(quiet.totalM).toBeGreaterThan(690)
-    expect(quiet.totalM).toBeLessThan(760)
+    // R83: one ticket price ($80 since R92) and a quarter for a second look put this park at about $681M, quiet.
+    expect(quiet.totalM).toBeGreaterThan(650)
+    expect(quiet.totalM).toBeLessThan(720)
   })
 })
