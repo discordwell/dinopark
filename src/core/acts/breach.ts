@@ -396,7 +396,7 @@ function holdRelay(level: BreachLevel, b: BreachState, relay: LevelRelay | null,
     events.push({ kind: 'doorOpen' })
   }
   const horn = packs > 0 ? { horn: { at: relay.box, left: packs, next: tickOf(b.tick + 1) } } : {}
-  return { ...b, relaysOn, relayProgress, holding: null, ...horn }
+  return { ...b, relaysOn, relayProgress, holding: null, ...horn, pulls: [...(b.pulls ?? []), { job: relay.id, packs }] }
 }
 
 /** r93: hold use at the headline's gate for 10 seconds while a flare burns in its pen. */

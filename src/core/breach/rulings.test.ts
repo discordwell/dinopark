@@ -292,6 +292,10 @@ describe('05 rules 6 and 7: jobs and the sockets', () => {
     expect(pulled.find((e) => e.kind === 'jobPulled')).toMatchObject({ job: 0, done: 2, needed: 2 })
     expect(pulled).toContainEqual({ kind: 'lastSocket', at: cellCentreWorld(four.strongpoint, m) })
     expect(pulled).toContainEqual({ kind: 'doorOpen' })
+    // Look's ask (21:54Z): the order pulled and what each horn called, kept through a night begun again (R131).
+    const state = hold(one, true, JOB.pullSeconds + 0.2).act.breach
+    expect(state.pulls).toEqual([{ job: 0, packs: 0 }])
+    expect(nightLost({ ...state, hits: [{ tick: state.tick, cause: { kind: 'scatter' }, takenBy: 'player', died: true }] }, four).pulls).toEqual([{ job: 0, packs: 0 }])
   })
 })
 

@@ -361,6 +361,12 @@ export interface BreachState extends BreachSnapshot {
    * blasts still to sound, the next at tick `next`. Absent: no horn sounding.
    */
   readonly horn?: { readonly at: Vec2; readonly left: number; readonly next: Tick }
+  /**
+   * 05 rules 6 and 7 (asked by look, 21:54Z): the jobs pulled, in the order pulled, each with the packs its horn
+   * called (its red lamps at the pull): the shelter's sockets fill in this order. Kept through a night begun again
+   * (R131). Absent: none pulled.
+   */
+  readonly pulls?: readonly { readonly job: RelayId; readonly packs: number }[]
 }
 
 /**
