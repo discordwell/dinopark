@@ -26,7 +26,7 @@ import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './builderView.ts'
-import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
+import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
 import { nightFacts } from '../breach/ending.ts'
@@ -422,6 +422,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     out.push(entity(`hatch:pen:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.hatch, m)), { clip }))
     out.push(entity(`hatch:lab:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.labDoor, m)), { clip }))
   }
+
+  // R102: battery-lit banners where the walk would run dark at the night's start (every relay off): a
+  // gate's beacons or a station that is not dark count as a pool.
+  const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m))]
+  out.push(...bannerPosts(level, park, pools).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]

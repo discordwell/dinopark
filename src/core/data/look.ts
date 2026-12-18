@@ -314,6 +314,30 @@ export const DRESSING = {
   bankPlants: 2,
   /** Chance a meadow cell inside a loose animal's territory (r70) has wreckage lying on it. */
   wreckageChance: 0.35,
+  /**
+   * R102 (docs/art/looks/brochure.md "Night light R102", level and dressing): a battery-lit banner on a
+   * dead post (`prop.lamp` in `dead`) wherever the walk would otherwise run more than `gap` metres
+   * between visible pools at the night's start (every relay off), with one within `turn` metres of every
+   * turn, junction and tunnel mouth. A pool counts within `lateral` metres of the walk's line; a gate
+   * or a station that is not dark is one. Posts stand `offset` metres off the centreline, alternating
+   * sides, never on paving, within `clearOfLamp` of the cell's own walk lamp, nor within `clearOfPool` of a
+   * gate or station (where it would stand before the gate); the walk is surveyed
+   * every `sample` metres. `light` is the post's warm torch under the banner, in the post's frame (+Z
+   * to the walk): x, y, z, power. It dips for `dipSeconds` every `everySeconds`, post i `staggerSeconds` × i later.
+   */
+  banner: {
+    gap: 16,
+    turn: 8,
+    lateral: 6,
+    offset: 5.4,
+    clearOfLamp: 2,
+    clearOfPool: 9,
+    sample: 2,
+    light: [0, 3.0, 0.46, 1.45],
+    dipSeconds: 0.12,
+    everySeconds: 5,
+    staggerSeconds: 0.7,
+  },
 } as const
 
 /** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */

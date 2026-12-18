@@ -21,7 +21,7 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, type Light } fro
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { CLOSED_CENTER, HAND_LAMP, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, DRESSING, HAND_LAMP, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
@@ -60,6 +60,13 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   // The view already submits the stage lamps. brief.ts times the nearest broken bay.
   const carried = scenery.flatMap(e =>
     e.asset.startsWith('opening.') || e.asset === 'fence.broken' ? [] : entityLights(e))
+  // R102: each banner's torch under its banner, in the world (dressing.ts bannerPosts), lit but for its dip.
+  const banners = scenery.filter((e) => e.key.startsWith('banner:')).map((e) => {
+    posed.position.set(e.at.x, e.at.y, e.at.z)
+    posed.rotation.set(0, e.facing, 0)
+    posed.scale.setScalar(e.scale)
+    return { light: worldLights(posed, [[...DRESSING.banner.light, undefined, 'torch']])[0]!, index: Number(e.key.slice('banner:'.length)) }
+  })
   const patina = shop.maps.patina
   if (!patina) throw new Error("the look's breach stock has no wall wear")
   const uniforms: Uniforms = {
@@ -140,7 +147,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const near = lamps
         .filter((l) => l.on)
         .map((l): Light => [l.at.x, P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : P.power.walkLamp])
-        .concat(carried, moving)
+        .concat(carried, moving, lit(banners, time))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
@@ -157,6 +164,13 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
 }
 
 const posed = new T.Object3D()
+
+/** The banners' torches not in their dip this moment: each dips for a moment every few seconds, out of step with the next. */
+function lit(banners: readonly { light: Light; index: number }[], time: number): Light[] {
+  const B = DRESSING.banner
+  const dipping = (i: number) => (((time - i * B.staggerSeconds) % B.everySeconds) + B.everySeconds) % B.everySeconds < B.dipSeconds
+  return banners.flatMap((b) => (dipping(b.index) ? [] : [b.light]))
+}
 /** Effect shaders already given the look's ink (inkCopy), for the life of the page. */
 const inked = new WeakSet<T.Material>()
 
