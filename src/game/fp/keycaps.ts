@@ -5,7 +5,7 @@
  * is out of the frame stands at the frame's edge on the side it lies; one with no place stands over the brass row.
  */
 import type { CameraView, Keycap } from '../../contract/view.ts'
-import { KEYCAP } from '../../core/data/look.ts'
+import { KEYCAP, SIGHT } from '../../core/data/look.ts'
 
 const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
@@ -15,7 +15,11 @@ const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   Shift: ['...#...', '..#.#..', '.#...#.', '###.###', '..#.#..', '..#.#..', '..###..'],
 }
 
-/** One keycap's picture in print pixels: its keys side by side. */
+/**
+ * One keycap's picture in print pixels: its keys side by side. Round sixteen (the four strangers: the E keycap was lost
+ * on bright ground, its light rim on the lit station's front and the flare's red): each key sits in a dark rim
+ * (SIGHT.rimInk) `KEYCAP.rim` pixel wide outside its light one, as the sight does, so it holds on any ground.
+ */
 export function keycapSvg(cap: Keycap): { svg: string; width: number; height: number } {
   const h = KEYCAP.key
   const widths = cap.keys.map((k) => (k === 'Shift' ? KEYCAP.shift : KEYCAP.key))
@@ -24,7 +28,7 @@ export function keycapSvg(cap: Keycap): { svg: string; width: number; height: nu
   let x = 0
   cap.keys.forEach((k, i) => {
     const w = widths[i]!
-    parts.push(`<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
+    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
     const glyph = GLYPHS[k]
     const gx = x + Math.floor((w - glyph[0]!.length) / 2)
     const gy = Math.floor((h - 1 - glyph.length) / 2)
@@ -33,7 +37,8 @@ export function keycapSvg(cap: Keycap): { svg: string; width: number; height: nu
     })
     x += w + KEYCAP.gap
   })
-  return { svg: `<svg viewBox="0 0 ${width} ${h}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height: h }
+  const r = KEYCAP.rim
+  return { svg: `<svg viewBox="${-r} ${-r} ${width + 2 * r} ${h + 2 * r}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width: width + 2 * r, height: h + 2 * r }
 }
 
 /**

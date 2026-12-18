@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CameraView } from '../../contract/view.ts'
-import { KEYCAP } from '../../core/data/look.ts'
+import { KEYCAP, SIGHT } from '../../core/data/look.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 
 const camera = (yaw = 0, pitch = 0): CameraView => ({ at: { x: 0, y: 1.6, z: 0 }, yaw, pitch, fovDegrees: 52, walked: 0, hitSecondsAgo: null })
@@ -19,8 +19,15 @@ describe('a keycap on what it works (05 section 6)', () => {
   it('draws keys pressed together side by side, Shift wider, and no word', () => {
     const one = keycapSvg({ keys: ['E'], at: null })
     const two = keycapSvg({ keys: ['Shift', 'W'], at: null })
-    expect(one.width).toBe(KEYCAP.key)
-    expect(two.width).toBe(KEYCAP.shift + KEYCAP.gap + KEYCAP.key)
+    expect(one.width).toBe(KEYCAP.key + 2 * KEYCAP.rim)
+    expect(two.width).toBe(KEYCAP.shift + KEYCAP.gap + KEYCAP.key + 2 * KEYCAP.rim)
     expect(two.svg).not.toMatch(/<text/)
+  })
+  // Round sixteen: the E keycap was lost on bright ground (its rim light, its plate let the ground through).
+  it('rims each key dark outside its light edge, so it holds on bright ground', () => {
+    const fills = [...keycapSvg({ keys: ['E'], at: null }).svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="([^"]+)"/g)]
+    expect(fills[0]![5]).toBe(SIGHT.rimInk)
+    expect(Number(fills[0]![3])).toBe(KEYCAP.key + 2 * KEYCAP.rim)
+    expect(Number(fills[0]![1])).toBe(-KEYCAP.rim)
   })
 })
