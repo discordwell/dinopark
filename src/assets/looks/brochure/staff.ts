@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type { AssetInstance } from '../../../contract/assets.ts'
+import type { Vec3 } from '../../../contract/view.ts'
 import { Cut, cream, gold, ink, instance, PI, tau, type Press, type V } from './ink.ts'
 import { clamp, ease, sides, step, twins, knee, solveJoint, restOnFloor } from './motion.ts'
 
@@ -172,7 +174,7 @@ export function staff(press: Press, kit: Staff) {
     walk: 1.04,
     run: 0.645,
     death: 1.14,
-    ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69 }),
+    ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2 }),
   }
   let floorAtRest: number | undefined
   const model = instance(root, lengths, (clip, t) => {
@@ -185,10 +187,19 @@ export function staff(press: Press, kit: Staff) {
     const drop = ease((p - 0.16) / 0.77),
       brace = Math.sin(PI * p) ** 2
     const a = tau * (fell ? p : u)
+    // The guard faces back towards the witness before stepping across
+    // their view. Keep the last transform stable, including on a seek.
+    const intercept = !keeper && press.night && fell
+    const panic = clip === 'panic'
+    const stepIn = intercept ? ease(p / 0.265) : 0
+    const blow = intercept ? ease((p - 0.25) / 0.09) * (1 - ease((p - 0.35) / 0.2)) : 0
+    const struggle = panic ? ease((t - 1.38) / 0.26) : 0
+    figure.position.x = intercept ? -1.05 * (1 - stepIn) - 0.22 * drop : 0
+    figure.rotation.y = intercept ? 1.12 + 1.45 * stepIn - 1.04 * drop : 0
     const lean = clip === 'tackle' ? Math.sin(PI * clamp(u)) ** 2 : 0
     const wave = clip === 'wave' ? Math.sin(a / 2) ** 2 : 0
     const reach = clip === 'interact' ? Math.sin(a / 2) ** 2 : 0
-    const aim = clip === 'aim' || clip === 'fire' ? 1 : 0
+    const aim = clip === 'aim' || clip === 'fire' ? 1 : intercept ? stepIn * (1 - drop) : 0
     const kick = clip === 'fire' ? Math.sin(PI * clamp(u)) ** 2 * Math.exp(-6 * u) * 10 : 0
     const feet = moving ? Math.sin(a) : 0
     const bob = moving ? -(running ? 0.042 : 0.023) * (1 + Math.cos(a * 2 - 1.7)) : 0.009 * Math.sin(a)
@@ -215,6 +226,15 @@ export function staff(press: Press, kit: Staff) {
         0.16 * lean,
       0.043 * Math.sin(2 * a) + 0.18 * lean,
     )
+    if (intercept) {
+      body.rotation.z += 0.34 * Math.sin(stepIn * PI) + 0.56 * blow
+      body.rotation.x -= 0.66 * blow
+      head.rotation.y -= 0.98 * (1 - stepIn)
+    } else if (panic) {
+      body.rotation.z = 0.13 * Math.cos(a * 3) - 0.29 * struggle
+      head.rotation.x = -0.56 * ease(t / 1.29) + struggle * (0.69 + 0.29 * Math.sin(8 * a))
+      head.rotation.y = 0.48 * Math.sin(a * 1.5)
+    }
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       hip.position.set(s * 0.108, 0, 0)
@@ -240,6 +260,15 @@ export function staff(press: Press, kit: Staff) {
       hip.rotation.x *= 1 - drop
       knot.rotation.x *= 1 - drop
       hip.rotation.z = s * (0.058 + lunge * 0.14 + 0.068 * drop)
+      if (panic) {
+        const flail = struggle * (0.5 + s * 0.5 * Math.sin(7 * a))
+        hip.rotation.x -= flail * 1.29
+        knot.rotation.x += flail * 0.76
+        hip.rotation.z += s * 0.27 * struggle
+      } else if (intercept) {
+        hip.rotation.x += s * 0.48 * Math.sin(stepIn * PI)
+        hip.rotation.z += s * (0.19 * stepIn + 0.22 * blow)
+      }
     })
     if (rifle) {
       rifle.position.set(
@@ -258,6 +287,13 @@ export function staff(press: Press, kit: Staff) {
         rifle.position.lerp(target.set(0.633, 0.154, 0.093), drop)
         rifle.rotation.set(0.44 - 2.011 * drop, -1.021 * (1 - drop), 0.16 * (1 - drop), 'YXZ')
       }
+      if (panic) {
+        rifle.position.set(0.32, 0.11, 0.17)
+        rifle.rotation.set(1.27 + 0.17 * Math.sin(5 * a), 0.81, 0)
+      } else if (intercept) {
+        rifle.position.x += 0.23 * blow
+        rifle.rotation.x -= 0.95 * blow
+      }
       rifle.updateMatrix()
     }
     arms((s, chain) => {
@@ -265,11 +301,17 @@ export function staff(press: Press, kit: Staff) {
         lower = chain[1]!
       upper.position.set(s * (keeper ? 0.19 : 0.211), 0.392, 0)
       if (rifle) wrist.set(0, -0.061, s > 0 ? 0 : 0.241 - aim * 0.074).applyMatrix4(rifle.matrix)
-      else
-        wrist.set(s * 0.211, 0.392 - Math.sqrt(0.576 ** 2 - (feet * 0.298) ** 2), -s * feet * 0.298 + 0.058)
+      else wrist.set(s * 0.211, 0.392 - Math.sqrt(0.576 ** 2 - (feet * 0.298) ** 2), -s * feet * 0.298 + 0.058)
       if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
       if (s > 0 && reach) wrist.lerp(target.set(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
       if (s < 0 && lean) wrist.lerp(target.set(-0.253, 0.438, 0.572), lean)
+      if (panic && s < 0)
+        wrist.set(
+          -0.55 - 0.14 * Math.sin(a * 5),
+          0.77 - struggle * (0.62 + 0.24 * Math.cos(a * 9)),
+          0.19 + 0.23 * struggle,
+        )
+      if (intercept && s < 0) wrist.lerp(target.set(-0.68, 0.49, 0.36), Math.max(1 - stepIn, blow))
       if (fell) wrist.lerp(target.set(s > 0 ? 0.416 : -0.56, s > 0 ? 0.864 : 0.106, 0.092), drop)
       pole.set(s * (keeper ? 0.16 : 0.47), -1, -0.54 + 0.47 * drop)
       solveJoint(elbow, upper.position, wrist, 0.3, 0.3, pole, line, 0.2998)
@@ -278,7 +320,7 @@ export function staff(press: Press, kit: Staff) {
       lower.quaternion.setFromUnitVectors(down, line.subVectors(wrist, elbow).normalize())
       lower.quaternion.premultiply(inverse.copy(upper.quaternion).invert())
     })
-    if (fell) {
+    if (fell || panic) {
       if (p === 1 && floorAtRest !== undefined) pelvis.position.y = floorAtRest
       else {
         restOnFloor(pelvis)
@@ -288,4 +330,27 @@ export function staff(press: Press, kit: Staff) {
   })
   model.setPose('idle', 0)
   return model
+}
+
+/** Preserve the first intercept transform. With a raptor, keep its muzzle
+ * over the shoulder through the blow. Release it to the game after 0.81 s. */
+export function stageHit(
+  member: AssetInstance,
+  at: Vec3,
+  facing: number,
+  seconds: number,
+  raptor?: AssetInstance,
+) {
+  const t = Math.max(0, seconds)
+  member.root.position.copy(at)
+  member.root.rotation.set(0, facing, 0)
+  member.setPose('death', t)
+  if (raptor && t <= 0.81) {
+    raptor.root.position
+      .set(1.64 - 0.54 * Math.sin((PI * t) / 0.81), 0, -Math.max(0.31, 3.4 - t * 9.5))
+      .applyAxisAngle(new T.Vector3(0, 1, 0), facing)
+      .add(member.root.position)
+    raptor.root.rotation.set(0, facing - 0.93, 0)
+    raptor.setPose('leap', Math.max(0, 0.5 - t))
+  }
 }

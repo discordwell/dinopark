@@ -179,17 +179,26 @@ const aid = dot(signal, 81, 81, 17, 2, '#000') +
   path('#fff', 'M68 86 86 68Q88 66 94 74L94 76 76 94Q74 96 68 88Z') +
   path('#888', 'M75 81 81 75 87 81 81 87Z') +
   line('#333', 2, 'M72 86h.1M76 90h.1M86 72h.1M90 76h.1')
-const strike = path(signal, 'M9 49 15 40 88 89 83 97ZM14 88 84 37 90 45 21 96Z')
+const strike = line('#210e12', 22, 'M17 17 83 83M17 83 83 17') + line(signal, 13, 'M17 17 83 83M17 83 83 17')
+const shield = path(gold, 'M0 65 18 62 36 65V80Q36 91 18 99Q0 91 0 80Z', 4, pen) +
+  path(navy,'M18 64 22 74H32L24 80 27 90 18 84 9 90 12 80 4 74H14Z')
+function dim(hex: string) {
+  const c = parseInt(hex.slice(1), 16)
+  const channel = (n: number) => Math.round(n*.79).toString(16).padStart(2,'0')
+  return '#' + channel(c>>16) + channel((c>>8)&255) + channel(c&255)
+}
 
 function portrait(bust: string, left = false, cool = false) {
   const image = left ? reverse(bust) : bust
   const day = dot(cool ? teal : gold, 50, 50, 49) + path(cool ? mint : lemon, rays) + image
   const night = dot('#333', 50, 50, 49) + path('#555', rays) + image.replace(/#[a-f0-9]{6}/g, grey)
+  const active = dot('#13454d',50,50,49) + image.replace(/#[a-f0-9]{6}/g,dim)
   return {
     day: svg(100, 100, day + rim(navy, 2.4)),
-    night: svg(100, 100, night + rim('#bbb', 2.4)),
-    hit: svg(100, 100, night + rim(signal, 5) + aid),
-    lost: svg(100, 100, night + rim('#bbb', 2.4) + '<circle cx="50" cy="50" r="50" fill="#000" opacity=".4"/>' + strike),
+    station: svg(100, 100, night + rim('#bbb', 2.4)),
+    night: svg(100, 100, active + rim(mint, 5) + shield),
+    hit: svg(100, 100, active + rim(signal, 6) + shield + aid),
+    lost: svg(100, 100, night + rim('#888', 4) + '<circle cx="50" cy="50" r="50" fill="#000" opacity=".4"/>' + strike),
   }
 }
 
@@ -222,3 +231,13 @@ export const stationFrame =
   path(navy, 'M50 4 64 8V17Q64 29 50 36Z') +
   path(gold, 'M50 8 53 16H62L55 21 57 29 50 24 43 29 45 21 38 16H47Z') +
   '</svg></svg>'
+
+// Keep each host <i> for the game's changed outline and fade.
+type Entry = import('../../../../contract/view.ts').HudView['detail'][number]
+export function detailStatus(rows: readonly { member: number, state: Entry['state'] }[]) {
+  const gone = (s: Entry['state']) => s === 'dead' || s === 'culled'
+  return {
+    label: `YOUR DETAIL   ${rows.filter(d => !gone(d.state)).length}/${rows.length} ALIVE`,
+    faces: rows.map(({member,state}) => detail[member]![gone(state) ? 'lost' : state === 'injured' ? 'hit' : 'night']),
+  }
+}

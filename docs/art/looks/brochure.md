@@ -13,7 +13,7 @@ Give the map a clear hierarchy. The largest signs belong to attractions, the nex
 The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Meadow and shell bands cross the survey and fade into the beach. Inside the fence, cut the turquoise water, stone shelves and worn earth as shapes so their edges stay sharp close in.
 
 
-Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night use grey scales and teeth. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
+Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
 
@@ -75,9 +75,43 @@ At radius r use q = max(0, 1 − r²/R²). Multiply min(2.2, P × pulse × q² /
 * **Truce rules.** [Eye-height review and photographs](brochure/truce/review.md) · [Frame comparison](brochure/truce/frames.md). At `63c3686`, `COMPANION.watchers` omits stegosaurus, triceratops and diplodocus. Let those three **respond** to a companion warning they see. Keep the clock starters a separate decision under R62. In `step.ts`, route the warned flock and gentle giant through shadow movement before fleeing or wandering. Keep the giant's 6 m stamp and its immunity to hunting. Keep noise and scatter separate from companion attention under R72–73. Separate packs sharing a feed around the ring in `spawn.ts`. Lab actors 2/5, 3/6 and 4/7 occupy identical coordinates even after the approach.
 * **First-person view.** In `src/core/view/firstPersonView.ts` face +Z at the player and select `warn` for all eight species throughout warning, including moving stalk and wander, feeding, alert and rest. Leave actual attacks, charge, leap, stagger and death alone. A hunter merely looking up still uses idle. Use continuous elapsed seconds since warning began, including for the companion. Its attention timer reads zero and the companion clock can run backwards. Keep the display up through the stop. Give an unalerted feed a steady broadside heading chosen at the start of feeding, including compys.
 * **Feet.** In the renderer use `poseShadow(instance, seconds, metres, lift)` from the brochure kit for moving warnings. Accumulate signed travel along local +Z in metres per actor from actual displacement. For a stop, freeze metres, ease lift from 1 to 0 over 0.12 s and stay on that sample while seconds continue. This leaves the supporting foot planted even if a collision stops the actor early. Resume from the same metres. For an animal standing throughout, `setPose('warn', seconds)` suffices. Pose before updating the pack. Only the legs differ between these calls.
-* **Eyes.** The old `EYES.watch` anchors miss the raised skull. Use [the warning positions below](#warning-eyes) for the marked glints. Keep the existing idle and walking anchors for other states. The stock does not add extra point sprites or lights.
-* **Stamp.** The breach diplodocus takes **elapsed** `attack` seconds, 0–0.6 inclusive. At this checkout `actorEntity` passes `abs(a.timer)` and swing counts down. Supply `0.6 * (1 - remaining / duration)` for this animal alone. Show 0.6 on the contact tick even when the rules change mode. Keep stegosaurus on its countdown. I recommend 1.2 s for the diplodocus alone (36 ticks). A roughly 1.8 m fall from rest needs about 0.6 s under gravity. [Current](brochure/truce/stamp.png) and [longer](brochure/truce/slow.png) use the same asset.
-* **Opening.** Keep the existing R71 collision, restart facing and stage lamps. The sill is solid through 2.05 m and the opening is overhead. White ribs and the shared pool across the threshold are part of the two meshes and stock shader. They cost no additional light slot.
+
+### Night life
+
+[Photographs and review](brochure/night-life/review.md) · [Proof page](../../../look-night-life.html) · [Example placements](../../../src/lookspage/night-life/photo.ts) · [Tests](../../../src/assets/looks/brochure/night-life.test.ts)
+
+These calls are for the game lanes. The proof makes them on the renderer side using the [brochure index](../../../src/assets/looks/brochure/index.ts). Pass ordinary world-space asset instances, metres, seconds and Three yaw in radians. Core supplies records and clocks only. R102 supersedes the earlier grey treatment of animals and staff. The stock takes their own colours from the day cuts in a pool of light. Tiles 52–56 use the spare U coordinate on unlabelled cuts for hide, cloth, reflective trim, claw and spoor. Keep the living ink inside the common lighting and fog pass. The animals carry no lamps.
+
+**Game view and renderer, animals.** Pair each visible actor key with the result of the existing attention and facing checks in `eyeKind` and `eyesOf`, including a striking headline. Keep the 70° limit. Suppress ignored, feeding and dead eyes. Pass the key and kind through to the renderer so two neighbours cannot trade eyes. Keep the chase through the tunnel, EXIT, distant signals and flare marks as they are.
+
+* In `fpScreen.ts` replace only the animal `createFarPoints` batch and `eyePoints(view.glints)`. Once per printer make `const g = eyePairs(printer.viewport, printer.depth)` and add `g.object` to `printer.over`. After posing and placing each source, before batching or culling, collect `animalGaze(assetName, instance.root, kind === 'marked')`. Call `g.set(pairs)` every frame, including `[]`. Remove the object and call `g.dispose()` on teardown.
+* Use the head pins through the whole movement, including the dip of the long neck. For an already culled warning at 34–36 m pass a positioned, oriented and scaled empty Group in place of the root to use [the warning anchors](#warning-eyes). Keep the initial settle delay only for that fallback. Each pin reads depth independently. The print levels the pair and holds the centres at least five pixels apart to separate two reflections on a tiny head. The unmarked look is pale mint, a warning amber, a flare turns it red.
+* Use the existing 18 m dark sight, 9 m crouched and 36 m lit or sprinting **only for hunters**. Keep 10 m shadow, 2 m sight tether and 15° between pack members. Separate the small animals on the ground, in threes where the pack has three. Keep scale 1, +Z at the player, the hiss and continuous `warn` time, including the 6 m ground warning. Continue `poseShadow` with signed travel as above. For warnings and incoming attacks facing the player, call `approachFace(instance, assetName, gapMetres)` once after each fresh placement and before gaze and batching. Measure XZ gap from the original root. The helper eases the drawing back along local −Z inside 10 m so a long muzzle stays in front of the eye at contact. Use the original positions for travel, hits and collision.
+* Show pack `attack` at 8 m counting down 0.8 s, then `leap` counting down 0.625 s to a 1.2 m hit range. Gallimimus runs away. Use `roar` then `charge` for triceratops, `run` with a moving clock for a charging tyrant even when its timer is zero. Both hit at 2.5 m. Stegosaurus `attack` counts down 0.6 s within 24 m. In `firstPersonView.ts` change only the gentle swing denominator from `LARGE.swingSeconds` to `LARGE.stampSeconds`. At 6 m give diplodocus `attack` elapsed `0.6 * (1 - remaining / LARGE.stampSeconds)` over its 1.2 s stamp, holding 0.6 on the contact tick.
+
+**Opening view and renderer.** Keep the R71 sill solid through 2.05 m, the restart, the cameras and controls. Leave the room, tunnel and threshold lights in place. The timings below run from the opening state, independently of frame rate.
+
+1. Call `breachChart(dome, level)` once on the new breach `opening.dome` before submission. It replaces the catalogue diagram with up to fourteen real pens from `level.animals`, nearest the headline in the park's 2:1 projection. The broken ones are red and the arrow cuts out through the headline pen. Keep the normal `idle` to `breached` switch at 1 s.
+2. After placement while `opening:member:${id}` exists call `stageGrab(dome, member, clawOrUndefined, o.sinceCut, o.claw?.sweep)`. Preserve the member variant. The new 2.2 s `person.detail` clip `panic` and the existing `opening.claw` attack share the dome's frame. At half sweep (1.6 s) the hooks close. Keep both subjects through the lift to 2.2 s, even once control returns.
+3. Use the R82 `opening:large` and `opening:small` instances at **scale 1** throughout outside and map. Call `stageBite(level.opening.pair.large, large, small, mark, facing, elapsed)` after ordinary placement each frame. Add its non-null return to the eye batch. Use outside beat seconds and then `OPENING.viewTurnSeconds + o.beatSeconds` on map. The new 3.1 s `animal.apex` clip `seize` starts at 3.1 s outside. Keep contact sound at 3.7 s. Other headliners use their existing clips. This replaces the visual pair offsets and 2.5× prey enlargement.
+4. Fix the ground mark **10 m** along the outward axis from `OPENING_PLAN.outside`, **5.6 m** for compy prey so the little body clears the jaws in the print. Keep this mark fixed when the player moves. Face back toward the door. With XZ vectors `F = (sin facing, cos facing)` and `R = (cos facing, -sin facing)`, put one `prop.lamp` in `on` at `mark - 3.2 R - 1.35 F`, yaw `facing + π/2`. Use `worldLights(post.root)` once in place of `lamp:opening:pair` and `lamp:opening:pair:beyond`. Seed 1 faces π, so the post sits at X +3.2, Z +1.35 relative to the mark. Keep the map position and pickup.
+
+**Breach state, detail and HUD.** For each lethal interception store the member id, hit tick, ground position and yaw through save and restore. Use the matching `b.companion.fallOn.at` or a clear point `COMPANION.stepInMetres` (3.5 m) in front of the player at impact. Aim local +Z back at that player position. Freeze both point and yaw. Keep the ordinary nonlethal response. Keep a single `member:${id}` per fallen member with the same variant, including after the 1.6 s hit window, a later hit or the end of the companion event. Remove on rollback past the hit or breach reset.
+
+Call `stageHit(member, at, facing, secondsSinceIntercept, optionalRaptor)` after placement. The guard crosses from the left and takes the blow at 0.32 s. Supply the attacking velociraptor instance for its first 0.81 s then resume normal placement. Aim other attackers at the same shoulder. The existing `death` settles at 1.14 s. Keep that sample at the saved transform for the return walk. The claw carries its victim away.
+
+In `src/game/fp/hud.ts` use `const { label, faces } = detailStatus(hud.detail)` from [ui/detail.ts](../../../src/assets/looks/brochure/ui/detail.ts). Put the label above the six existing 40 CSS pixel hosts and use `faces[i]` in row order. Keep the R80 window, fade and changed outline. Remove the .45 opacity rule so the crosses stay legible. Both culled and dead get a cross. Waiting and injured count as living, with a patch for the injured. The example reads **YOUR DETAIL   4/6 ALIVE**. The station keeps its original printed portrait.
+
+**Level and scatter.** At a suitable broken side bay of a loose or headline pen, append `...spoorPieces(key, speciesId, breakAt, facing, clear)` once to the breach stills. Use a stable bay key, centre at finished grade and local +Z outward. Reject a disc in `clear(at, radius)` if it overlaps a fixture, door, gate passage, pickup, blocked ground or previous reservation. Reserve accepted discs. The flat drag can cross paving. Leave the working gate and collision alone. Variant 2 occupies an already missing bay, so omit duplicate wreckage there. Unsupported species and rejected locations return an empty array.
+
+| `prop.spoor` variant | Maker and evidence | Metres outward | Clear radius |
+|---|---|---:|---:|
+| 0 | Tyrannosaurus, fallen gallimimus and three-toed print | 2.4 | 3 |
+| 1 | Velociraptor, compy drag, paired toe cuts and quill | 3.3 | 3.6 |
+| 2 | Triceratops, grille pushed outward and heavy tracks | 0 | 3.6 |
+| 3 | Stegosaurus, four curved spike cuts and a plate | 3.3 | 3.6 |
+
+The helper adds .021 m to Y, keeps scale 1 and supplies the `spoor:${key}` still with null length and clip. Batch by variant. No interaction, light slot or collision.
 
 ### Inside the fence
 
@@ -561,7 +595,7 @@ return equipment(gun, durations, pose)
 
 The pack's clamped planar `knee` supports the apex's offset links and keeps foot pitch independent of the hip. Use `step` for a planted stance and smooth swing. The herd's 3D `solveJoint` projects a bend pole for a leg or an arm. It overwrites pole and direction, so reset scratch vectors each tick. `twins` instances paired chains into one draw per link. The staff's `restOnFloor` measures the lowest vertex including nested instances in rig space, independent of world placement. Apply it to a posed child, never to the scene root.
 
-Use the existing species and uniform files as typed examples for `animal` (herd), `runner` (pack) and `staff` (keeper or armed detail). `hide(press, true)` uses the grain of the scenery for herd surfaces at night. The animals now use the default fine scales and grey rim at any elevation. In deep fog the stock reinforces scale and bone contrast before applying the common fog curve, with a stronger key on flushed tissue to survive the last RGB555 steps. `equipment` centres the catalogue object on the floor and removes that display transform on attachment. Use the shared hand and magazine timing from `src/assets/firstperson/pose.ts`.
+Use the existing species and uniform files as typed examples for `animal` (herd), `runner` (pack) and `staff` (keeper or armed detail). `hide(press, true)` uses the grain of the scenery for herd surfaces at night. At night the [living cuts](#night-life) retain the pattern under local light. Use the ordinary stock fog and leave U free on unlabelled surfaces for the second coat. `equipment` centres the catalogue object on the floor and removes that display transform on attachment. Use the shared hand and magazine timing from `src/assets/firstperson/pose.ts`.
 
 ### Effects and camera-dependent faces
 
@@ -634,11 +668,11 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `marker.relay` | 702 | 590 | 2/2 | 18 |
 | `marker.team` | 112 | 115 | 1/1 | 0 |
 | `opening.claw` | 1671 | 1671 | 7/7 | 84 |
-| `opening.dome` | 4063 | 3815 | 1/1 | 124 |
+| `opening.dome` | 4063 | 3751 | 1/1 | 124 |
 | `opening.door` | 1532 | 1472 | 1/1 | 12 |
 | `opening.map` | 80 | 82 | 1/1 | 0 |
 | `opening.tunnel` | 3068 | 2733 | 1/1 | 12 |
-| `person.detail` | 1354 | 1356 | 8/8 | 76 |
+| `person.detail` | 1354 | 1332 | 8/8 | 76 |
 | `person.guest` | 268 | 268 | 5/5 | 32 |
 | `person.keeper` | 1178 | 1180 | 7/7 | 64 |
 | `plant.areca` | 426 | 426 | 1/1 | 426 |
@@ -666,6 +700,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.sign.exhibit` | 218 | 228 | 1/1 | 6 |
 | `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
+| `prop.spoor` | 464 | 464 | 1/1 | 0 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `relay.box` | 336 | 280 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
@@ -686,6 +721,7 @@ The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,20
 ## Photographs
 
 [Night light](brochure/night-light/review.md) uses `look-night-light.html`. Step with left and right. D, B and A expand the day, control and revised photograph. Space restores the row. Run `node src/lookspage/night-light/shots.ts --publish` for the 320 × 180 plates.
+[Night life](brochure/night-life/review.md) uses `look-night-life.html`. Left and right step photographs, up and down change the study and B recalls the control. The two columns pair the warning and strike.
 
 [Fields and headlands](brochure/ground/review.md) uses `look-ground.html`. Pick a park and lens, drag the divider or flip with B. `node src/lookspage/ground/shots.ts --publish` makes one new still per view. See the review for matched controls and measurements.
 [Inside the fence](brochure/exhibits/review.md) uses `look-exhibits.html`. Select a view or step with left and right. B flips the pair and the slider reveals the control. Run `node src/lookspage/exhibits/shots.ts --publish` for new 1440 × 900 photographs. The older plates and their counts below are historical.

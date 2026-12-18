@@ -1,3 +1,4 @@
+import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
 import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
 import * as T from 'three'
@@ -487,6 +488,7 @@ function printShop(night: boolean) {
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.
           float mist=exp(-abs(world.y-dp.mist.height)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
+          ${coatGLSL}
           vec3 low=vec3(.59,.88,.79)*dp.mist.strength*mist;
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
           float edge=vignette(spot);

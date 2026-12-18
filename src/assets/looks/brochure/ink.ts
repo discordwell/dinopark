@@ -78,6 +78,11 @@ export const tile = {
   awning: 49,
   conduit: 50,
   hatch: 51,
+  pelt: 52,
+  uniform: 53,
+  scotchlite: 54,
+  talon: 55,
+  spoor: 56,
 }
 export interface Press {
   night: boolean
