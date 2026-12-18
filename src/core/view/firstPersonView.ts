@@ -34,8 +34,11 @@ import { containStakes } from '../ratings/stakes.ts'
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
   fovDegrees: 70,
-  /** Seconds a hit shakes the camera and the member who took it stays in view. */
-  hitShowSeconds: 1.6,
+  /**
+   * Seconds a hit shakes the camera and the member who took it stays in view. R123 ("the moment holds
+   * long enough to see who he was and what took him, about two seconds"): 2, the eye on him (WITNESS) throughout.
+   */
+  hitShowSeconds: 2,
   /** Metres ahead of the eye where a member appears to take a hit. */
   memberAhead: 1.4,
   /** Metres ahead of the eye of the muzzle flash. */

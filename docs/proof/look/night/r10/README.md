@@ -61,3 +61,7 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
 - `parks/careful-r5-route.jpg`: route frames 0, 8, 16, 24 and 32 (`tools/look/route-frames.ts --every 20`): 35 frames, none with under 200 lit pixels.
 - `parks/careful-r1-route-through-buildings.jpg`: on careful, optimiser round 1 and follower round 5 the walk out of the door runs into a drawn building and stops, and the route passes under a station's stairs. Told to core (nightOf stands a 2 by 2 building on one cell).
 - Not done: blue ink for what the night supplied (`level.supplied`) waits on gameplay round nine reaching main.
+
+## R123 (ruled 09:13Z): the turn of the view
+
+- `10-r123-a-life-seen-for-two-seconds.jpg`, compact, a raptor staged on you outside the door, frames 0, 0.5, 1, 1.5 and 2 s after the member's hit. The eye turns to him in 0.3 s and stays on him and what took him to 1.55 s (WITNESS.holdUntilSeconds, was 1.1), giving the aim back by 2 s, inside the hit's window (LOOK.hitShowSeconds 2, was 1.6). His face stays living in the row while the eye is on him (REYES under the row), and is crossed as it turns back (4/6). The seconds of grace after it, and never two lives inside them, are gameplay's; the member stepping in, actors'.

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { WITNESS } from '../../core/data/look.ts'
+import { LOOK } from '../../core/view/firstPersonView.ts'
 import { witnessed } from './witness.ts'
 
 const member: EntityView = { key: 'member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 3.5 }, facing: Math.PI, clip: 'death', clipTime: 0.5, scale: 1, length: null, tint: 'none' }
@@ -26,5 +27,12 @@ describe('the eye turns to the member falling for you', () => {
     // A hit you took yourself, or one he lived, turns nothing.
     expect(witnessed(view(0.6, false)).camera.yaw).toBe(0)
     expect(witnessed(view(null)).camera.yaw).toBe(0)
+  })
+
+  // R123 (round ten): "the moment holds long enough to see who he was and what took him, about two seconds".
+  it('holds on him for most of two seconds and gives the eye back inside the hit\'s window', () => {
+    expect(Math.abs(Math.cos(witnessed(view(1.5)).camera.yaw) + 1)).toBeLessThan(1e-9)
+    expect(WITNESS.holdUntilSeconds + WITNESS.outSeconds).toBeLessThanOrEqual(LOOK.hitShowSeconds)
+    expect(LOOK.hitShowSeconds).toBeGreaterThanOrEqual(2)
   })
 })
