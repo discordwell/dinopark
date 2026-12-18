@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { BREACH_HUD } from '../../core/data/look.ts'
-import { ammoOf, bearingOf, createMarks, tellBearing } from './hud.ts'
+import { ammoOf, bearingOf, createMarks, facesRow, tellBearing } from './hud.ts'
+import { youFace } from './you.ts'
+import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 
 type Row = HudView['detail'][number]
 const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
@@ -113,6 +115,29 @@ describe('the HUD says where and only what was lost', () => {
     const one = [row(0, 'dead'), row(1, 'withYou')]
     for (let t = 0; t < 3 * BREACH_HUD.detailSeconds; t += 0.25) expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, true)).toMatchObject({ changed: new Set([0]) })
     expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, false).changed.size).toBe(0)
+  })
+})
+
+// Look round seventeen (05 rule 3; night-local-1: "0/6 ALIVE" and still playing; round sixteen's own frame: six red
+// crosses fill the corner while play goes on, which may read as game over). The row ends in your face, the life left.
+describe('the row and the last life agree', () => {
+  const faces = (html: string) => [...html.matchAll(/<i class="([^"]*)">/g)].map((m) => m[1])
+  it('the row ends in your face, plain while a man can step in and ringed red once none can', () => {
+    expect(faces(facesRow([row(0, 'withYou'), row(1, 'dead')], new Set()))).toEqual(['withYou', 'dead', 'you'])
+    expect(faces(facesRow([row(0, 'dead'), row(1, 'culled')], new Set()))).toEqual(['dead', 'culled', 'you last'])
+    expect(facesRow([row(0, 'dead')], new Set())).toContain(youFace(true))
+    expect(youFace(true)).not.toBe(youFace(false))
+    // A man who waits at a station cannot step in for you: with only him left, the next hit is yours.
+    expect(faces(facesRow([row(0, 'dead'), row(1, 'waiting')], new Set())).at(-1)).toBe('you last')
+  })
+
+  // 05 rule 3 (gameplay twelve): "a face that appears in the row from nowhere" as a cut-off man joined.
+  it('a man who waits at a station waits in the row whole and grey, and is outlined as he joins you', () => {
+    expect(facesRow([row(0, 'waiting')], new Set())).toContain(detail[0]!.station)
+    const marks = createMarks()
+    marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1)
+    expect(marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1).changed.size).toBe(0)
+    expect([...marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1).changed]).toEqual([1])
   })
 })
 

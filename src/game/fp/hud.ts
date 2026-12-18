@@ -27,7 +27,8 @@ import { brassRow } from './brass.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
-import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
+import { youFace } from './you.ts'
+import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
@@ -47,6 +48,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .faces .dead,.fp-hud .faces .culled{filter:brightness(${BREACH_HUD.faceDark})}
 /* Round sixteen (R132 (2)): a spent man's ring is paper; red is your own death's beat and the tell's alone. */
 .fp-hud .faces .changed{outline:2px solid var(--copy);outline-offset:2px}
+/* Round seventeen (05 rule 3): your own face ends the row, set apart from the men's. */
+.fp-hud .faces .you{margin-left:calc(var(--face) * ${BREACH_HUD.youGap})}
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
@@ -156,9 +159,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
-      const { faces } = detailStatus(hud.detail)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
+      set(el.faces, facesRow(hud.detail, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
@@ -220,6 +222,18 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   }
 }
 
+/**
+ * Round fifteen (05): the faces row, a face a man, dark when he is spent. Round seventeen (05 rule 3): a man who waits
+ * at a station is the kit's face by a station's light, grey and whole, until he joins; the row ends in your own face
+ * (you.ts), ringed red when no man is left to step in, so the last life reads as one.
+ */
+export function facesRow(rows: HudView['detail'], changed: ReadonlySet<number>): string {
+  const { faces } = detailStatus(rows)
+  const men = rows.map((d, i) => `<i class="${d.state}${changed.has(d.member) ? ' changed' : ''}">${d.state === 'waiting' ? (detail[d.member]?.station ?? '') : (faces[i] ?? '')}</i>`)
+  const last = !rows.some((d) => d.state === 'withYou' || d.state === 'injured')
+  return [...men, `<i class="you${last ? ' last' : ''}">${youFace(last)}</i>`].join('')
+}
+
 /** What the marks show this frame. */
 export interface MarksNow {
   /** A dry trigger was pulled within BREACH_HUD.ammoSeconds: the brass row's empty places ring red. */
@@ -258,7 +272,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
       if (lastStates !== null) {
         const before = lastStates
-        const now = new Set([...states].filter(([m, s]) => lost(s) && before.has(m) && !lost(before.get(m))).map(([m]) => m))
+        // Round seventeen (05 rule 3): a face that lights as its man joins you from a station is outlined as one spent is.
+        const joined = (m: number, s: string) => s !== 'waiting' && !lost(s) && before.get(m) === 'waiting'
+        const now = new Set([...states].filter(([m, s]) => (lost(s) && before.has(m) && !lost(before.get(m))) || joined(m, s)).map(([m]) => m))
         const back = [...states].some(([m, s]) => !lost(s) && lost(before.get(m)))
         if (now.size > 0) {
           changed = now

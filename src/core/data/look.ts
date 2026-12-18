@@ -333,11 +333,12 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * each job done. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
  * lever face"; on the build H played the words were up on all four faces, small and white over the box's and its
  * beacon's white leaflets a hand's breadth off): the help line sits on a dark plate of `promptPlate` opacity.
- * R132 (1) (look round seventeen): the hold never waits, so R123's dimmed waiting bar is gone.
+ * R132 (1) (look round seventeen): the hold never waits, so R123's dimmed waiting bar is gone. Round seventeen (05 rule
+ * 3): your own face ends the row, `youGap` of a face further off than the men's are from each other.
  * Round fifteen (05): the faces row is up all night, each face `facePrint` print pixels across (13 of 180: a face reads
  * at 320 x 180), a spent man's face dark at `faceDark` brightness and outlined for `detailSeconds`.
  */
-export const BREACH_HUD = { promptPlate: 0.78, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight

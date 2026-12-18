@@ -93,6 +93,13 @@ const keyed = (v: { entities: readonly EntityView[] }, key: string) => v.entitie
 const at3 = corridorPoint(3, 10)
 
 describe('the breach HUD', () => {
+  test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
+    const station = act.level.stations[0]!.cell
+    const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state
+    expect(state({ waiting: [{ station, members: [memberId(2)] }], dead: [] })).toBe('waiting')
+    expect(state({ waiting: [], dead: [] })).toBe('withYou')
+  })
+
   test('r67, r83: rounds count against what the rifle holds: 24 published, 12 with 05\'s rifle at the door (one row)', () => {
     const hud = breachView(withBreach({ rounds: 7, flares: 0 }), []).hud
     expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.stationRounds, flares: 0 })

@@ -703,6 +703,9 @@ function detailRows(act: BreachAct): HudView['detail'] {
     name: d.name,
     state: b.dead.includes(d.id) ? 'dead'
       : culled(d.id) ? 'culled'
+      // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
+      // and lights as he joins (memberJoined, as you come in).
+      : b.waiting.some((w) => w.members.includes(d.id)) ? 'waiting'
       : level.detail.injured.includes(d.id) ? 'injured'
       : 'withYou',
   }))
