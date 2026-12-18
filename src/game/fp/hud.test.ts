@@ -113,7 +113,10 @@ describe('the HUD says where and only what was lost', () => {
     const marks = createMarks()
     const one = [row(0, 'dead'), row(1, 'withYou')]
     marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1)
-    const lost = marks.frame(view(one, {}, { reloads: 1 }), 0.1)
+    // Round fourteen: his body lay in view where the player woke (at the station he waited at), and the row drew him
+    // living for WITNESS.holdUntilSeconds, "1/6 ALIVE" over a waking that had cost him (tools/look/wake.ts at 4 fps).
+    const body = { ...headline(2, -3), key: 'member:0', asset: 'person.guard' } as unknown as EntityView
+    const lost = marks.frame(view(one, { entities: [body] }, { reloads: 1 }), 0.1)
     expect([...lost.changed]).toEqual([0])
     expect(lost.untold.size).toBe(0)
     marks.frame(view([row(0, 'dead'), row(1, 'dead')], {}, { reloads: 2 }), BREACH_HUD.detailSeconds)

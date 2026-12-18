@@ -72,7 +72,7 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
-.fp-hud .wake{position:absolute;left:0;right:0;top:calc(50% - 60px);text-align:center;font-size:20px}
+.fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
@@ -234,6 +234,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let membersLeft = 0
   let lastAmmo: string | null = null
   let lastStates: Map<number, string> | null = null
+  let lastReloads = 0
   let changed = new Set<number>()
   let again = false
   // The members just spent for you before your eyes, and the seconds since.
@@ -250,6 +251,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
       spentAgo += frameSeconds
+      // R129 (1): a man a death costs is crossed as the view comes back, though his body is in view where you wake.
+      const reloaded = lastStates !== null && hud.reloads > lastReloads
+      lastReloads = hud.reloads
       if (lastStates !== null) {
         const before = lastStates
         const now = new Set([...states].filter(([m, s]) => lost(s) && before.has(m) && !lost(before.get(m))).map(([m]) => m))
@@ -258,7 +262,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
           changed = now
           again = false
           // Only one whose fall is in view now (his scene, src/core/view/firstPersonView.ts) keeps his face while the eye is on him.
-          spent = new Set([...now].filter((m) => view.entities.some((e) => e.key === `member:${m}`)))
+          spent = reloaded ? new Set() : new Set([...now].filter((m) => view.entities.some((e) => e.key === `member:${m}`)))
           spentAgo = 0
           membersLeft = BREACH_HUD.detailSeconds
         } else if (back) {
