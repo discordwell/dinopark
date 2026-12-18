@@ -8,6 +8,7 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CellKind } from '../../contract/level.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
@@ -437,6 +438,23 @@ describe('the truce on screen', () => {
     }
     expect(heard(10)).toBeGreaterThanOrEqual(3)
     expect(heard(FEEDING.metres + 10)).toBe(0)
+  })
+
+  test('R89, found playing seed-2 thrill: a pack eating together is one voice, the nearest, not one chew per animal at once', () => {
+    const b = act.breach
+    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
+    const compy = (i: number) => ({ id: actorId(i), kind: 'compy' as const, at: { x: b.player.at.x + 6 + i * 0.5, z: b.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null })
+    const six = [0, 1, 2, 3, 4, 5].map(compy)
+    let most = 0
+    let from: Vec2 | null = null
+    for (let tick = 0; tick < 300; tick++) {
+      const v = breachView(withBreach({ tick: tickOf(3000 + tick), actors: six, attention: six.map(() => ignoring) }), [])
+      const feeds = v.moments.filter((m) => m.cue.sound === 'animal.feed')
+      most = Math.max(most, feeds.length)
+      if (feeds[0]) from = feeds[0].cue.at ?? null
+    }
+    expect(most).toBe(1)
+    expect(from).toMatchObject({ x: six[0]!.at.x })
   })
 
   test('R77: the member who stepped in lies where they fell, the animals on them, their eyes off you; the body stays', () => {

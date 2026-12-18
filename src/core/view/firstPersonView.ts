@@ -588,14 +588,22 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
 /**
  * R89, a night never empty: an animal eating near you is heard eating (the sound lane's `animal.feed`,
  * in its own size), every FEEDING.everySeconds while you are within FEEDING.metres, so a feeding pack
- * by the route is heard before it is seen, and its chewing stopping is its look up.
+ * by the route is heard before it is seen, and its chewing stopping is its look up. A kind eating
+ * together is one voice, its nearest animal's: six compies on a carcass chewing at once stacked
+ * six cues in one moment (seed-2 thrill, relay 0).
  */
 function feeding(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
   const k = Math.floor(seconds / FEEDING.everySeconds)
   if (seconds - k * FEEDING.everySeconds >= WARNING.momentWindow) return []
-  return entities
-    .filter((e) => e.clip === 'eat' && e.key.startsWith('actor:') && Math.hypot(e.at.x - player.x, e.at.z - player.z) <= FEEDING.metres)
-    .map((e) => ({ key: `feed:${e.key}:${k}`, cue: { sound: 'animal.feed', at: e.at, volume: FEEDING.volume } }))
+  const nearest = new Map<string, { e: EntityView; metres: number }>()
+  for (const e of entities) {
+    if (e.clip !== 'eat' || !e.key.startsWith('actor:')) continue
+    const metres = Math.hypot(e.at.x - player.x, e.at.z - player.z)
+    if (metres > FEEDING.metres) continue
+    const best = nearest.get(e.asset)
+    if (!best || metres < best.metres) nearest.set(e.asset, { e, metres })
+  }
+  return [...nearest.values()].map(({ e }) => ({ key: `feed:${e.asset}:${k}`, cue: { sound: 'animal.feed', at: e.at, volume: FEEDING.volume } }))
 }
 
 function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
