@@ -2198,7 +2198,7 @@
     "armoury": false,
     "dark": false,
     "poweredBy": 0,
-    "rounds": 25,
+    "rounds": 30,
     "waiting": 1,
     "firstRifle": true
    },
@@ -2209,7 +2209,7 @@
     "origin": {"building":11},
     "armoury": false,
     "dark": false,
-    "rounds": 13,
+    "rounds": 15,
     "waiting": 1,
     "firstRifle": false
    },
@@ -2220,7 +2220,7 @@
     "origin": {"building":12},
     "armoury": false,
     "dark": false,
-    "rounds": 25,
+    "rounds": 30,
     "waiting": 1,
     "firstRifle": false
    },

@@ -1,7 +1,7 @@
 # The six parks again, at the IPO's cut
 
 The same six files as [`../parks/`](../parks/README.md), same schema, dumped again by the oracle lane on
-2026-12-18 from main at bac6c226: `node docs/design/round-3/research/parks/dump.ts docs/design/round-3/research/parks-ipo`
+2026-12-18 from main at 58ad9993 (again after bac6c226: the night held more pens, so the graph shut their fences): `node docs/design/round-3/research/parks/dump.ts docs/design/round-3/research/parks-ipo`
 (about 5 s). `../parks/` stays as it was: 05's text cites it.
 
 What moved. At 05238a27 the live game cut after Series A, and the three reference parks were Series-A
