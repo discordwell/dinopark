@@ -1252,7 +1252,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Lane/actors round six (stranger J: "a standing figure with a flat red square for a head beside relay 2's box"):
   // one who lives it steps in toward what struck him and faces it, firing (R123: he killed it), where the rules
   // stood him (`Hit.fell`, where they write it) or toward the striker; on the screen he stays put once drawn and
-  // is not taken away while in view (fp/actors.ts createFigures). Before, he hung `memberAhead` in front of the eye,
+  // is not taken away while in view (fp/figures.ts createFigures). Before, he hung `memberAhead` in front of the eye,
   // facing you, wherever you turned, and was gone at the end of the window while you looked at him.
   if (hit && ago !== null && hit.takenBy !== 'player' && !entities.some((e) => e.key === `member:${hit.takenBy}`)) {
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'

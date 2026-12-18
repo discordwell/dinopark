@@ -25,7 +25,8 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, createFigures, fallen, spoorStills } from './actors.ts'
+import { createActors, fallen, spoorStills } from './actors.ts'
+import { createFigures } from './figures.ts'
 import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
@@ -103,7 +104,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const actors = createActors(scenery.animals)
-  // A member drawn for a hit he lived stays put, and is not taken away while you look at him (actors.ts, round six).
+  // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
   const figures = createFigures()
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.

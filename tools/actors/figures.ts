@@ -6,7 +6,7 @@
 // person.* entity (a member of the detail, a keeper by a carcass) asks:
 //   standing  drawn upright: a clip other than its death, or its death not yet past the knees (the scene's
 //             fall share, fp/witness.ts fallShare, for the member of the scene)
-//   framed    its feet, middle or head on the print, inside the night's far plane (actors.ts onPrint)
+//   framed    its feet, middle or head on the print, inside the night's far plane (figures.ts onPrint)
 // It prints, per night, every stretch a figure stood (who, why the rules drew him, where, how long, how far,
 // how long in frame) and these faults, each a figure the rules did not put there:
 //   gone      a figure framed in one tick and not drawn in the next, with nobody's death to lay him down
@@ -24,7 +24,7 @@ import { cutAt } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
-import { createFigures, fallen, onPrint } from '../../src/game/fp/actors.ts'
+import { createFigures, onPrint } from '../../src/game/fp/figures.ts'
 import { fallShare, witnessed } from '../../src/game/fp/witness.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
 
@@ -36,7 +36,7 @@ const flag = (name: string): string | null => {
 const parks = (flag('--parks')?.split(',') ?? REFERENCE_PARK_NAMES) as ReferenceParkName[]
 const players = (flag('--players')?.split(',') ?? ['screen', 'firstTimer']) as BreachProfile[]
 const lose = args.includes('--lose')
-/** --rules reads the view model's entities as they are; by default they pass through the screen's own figure keeping (actors.ts createFigures). */
+/** --rules reads the view model's entities as they are; by default they pass through the screen's own figure keeping (figures.ts createFigures). */
 const screen = !args.includes('--rules')
 
 // The measure's own thresholds (a tool's, not the game's).
@@ -70,8 +70,8 @@ function play(start: GameState, profile: BreachProfile, name: string): void {
     const t = b.tick / TICK_HZ
     if (b.opening === null) {
       const view = witnessed(breachView(state, events))
-      // As the screen draws them (fpScreen.ts): the dead as the prone cut, and the figures kept in view.
-      const drawn = screen ? figures.sync(fallen(view.entities, view.intercept), view) : view.entities
+      // As the screen keeps them (fpScreen.ts, figures.ts); the prone cut it lays the dead in changes no place or clip.
+      const drawn = screen ? figures.sync(view.entities, view) : view.entities
       const now = new Map<string, boolean>()
       for (const e of drawn) {
         if (!e.asset.startsWith('person.') || e.key.startsWith('opening:')) continue
