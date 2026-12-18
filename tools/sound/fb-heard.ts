@@ -131,15 +131,33 @@ await driveBuild(3600, async (page, url) => {
       if (into && target === this.context.destination && this !== into) return connect.call(this, into, ...rest)
       return connect.call(this, target, ...rest)
     } as typeof AudioNode.prototype.connect
+    // The cut is the night's first frame: the first draw call after window.__dino is set (the night app
+    // set up, its first frame drawn in the same task, its sound given the night just before the draw).
     let dino: unknown
+    let pending = false
     Object.defineProperty(window, '__dino', {
       configurable: true,
       get: () => dino,
       set(v) {
-        if (v && w.__cutAt === undefined) w.__cutAt = { audio: tap.ctx?.currentTime ?? null, perf: performance.now() }
+        if (v && w.__cutAt === undefined && !pending) {
+          pending = true
+          w.__madeAt = { audio: tap.ctx?.currentTime ?? null, perf: performance.now() }
+        }
         dino = v
       },
     })
+    for (const gl of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype] as unknown as Record<string, (...a: unknown[]) => unknown>[]) {
+      for (const name of ['drawElements', 'drawArrays']) {
+        const real = gl[name]!
+        gl[name] = function (this: unknown, ...a: unknown[]) {
+          if (pending) {
+            pending = false
+            w.__cutAt = { audio: tap.ctx?.currentTime ?? null, perf: performance.now() }
+          }
+          return real.apply(this, a)
+        }
+      }
+    }
   })
   await page.goto(url(`index.html?seed=${SEED}`))
   await page.evaluate(() => window.localStorage.clear())
@@ -158,11 +176,12 @@ await driveBuild(3600, async (page, url) => {
     await page.waitForTimeout(last ? 0 : 700)
   }
   await label(page, 'the night')
-  await page.waitForFunction(() => window.__dino !== undefined, undefined, { timeout: 0 })
+  await page.waitForFunction(() => (window as unknown as { __cutAt?: unknown }).__cutAt !== undefined, undefined, { timeout: 0 })
   await page.waitForTimeout(5000)
 
   const heard = (await page.evaluate(() => (window as unknown as { __heard: Heard[] }).__heard)) as Heard[]
   const cutAt = await page.evaluate(() => (window as unknown as { __cutAt: { audio: number | null; perf: number } }).__cutAt)
+  const madeAt = await page.evaluate(() => (window as unknown as { __madeAt: { audio: number | null; perf: number } }).__madeAt)
   const tape = await page.evaluate(() => {
     const t = (window as unknown as { __tap: { ctx: AudioContext; left: Float32Array[]; right: Float32Array[]; at: number[] } }).__tap
     const join = (parts: Float32Array[]): string => {
@@ -185,19 +204,21 @@ await driveBuild(3600, async (page, url) => {
   const floats = ints.map((ch) => Float32Array.from(ch, (x) => x / 32767))
   writeFileSync(join(out, 'cut.wav'), wav(ints, tape.rate))
   const cutSecond = cutAt.audio === null ? null : cutAt.audio - tape.start
-  writeFileSync(join(out, 'heard.json'), JSON.stringify({ seed: SEED, player: PLAYER_NAME, clickAt, cutAt, tapeStart: tape.start, cutSecond, heard }, null, 1))
+  writeFileSync(join(out, 'heard.json'), JSON.stringify({ seed: SEED, player: PLAYER_NAME, clickAt, madeAt, cutAt, tapeStart: tape.start, cutSecond, heard }, null, 1))
 
   // The cut: the last 400 ms of the day against the first 400 ms of the night, by the tape round the moment the night went on.
   const span = (from: number, seconds: number) => floats.map((ch) => ch.subarray(Math.max(0, Math.round(from * tape.rate)), Math.max(0, Math.round((from + seconds) * tape.rate))))
   if (cutSecond !== null) {
     const before = meter(span(cutSecond - 0.4, 0.4), tape.rate, 0.1)
     const after = meter(span(cutSecond, 0.4), tape.rate, 0.1)
-    const minute = meter(span(cutSecond - 60, 60), tape.rate, 1)
+    // The minute of play before the cutting click: what comes after it is the night being made.
+    const clickSecond = clickAt?.audio != null ? clickAt.audio - tape.start : cutSecond
+    const minute = meter(span(clickSecond - 60, 60), tape.rate, 1)
     writeFileSync(join(out, 'cut.meter.json'), JSON.stringify({ before, after, minute }, null, 1))
     const lufs = (m: { lufs: number }) => m.lufs.toFixed(1)
-    console.log(`\nthe cut at ${cutSecond.toFixed(2)} s of the tape; ${clickAt?.audio != null && cutAt.audio != null ? `${((cutAt.audio - clickAt.audio) * 1000).toFixed(0)} ms after the cutting click` : ''}`)
+    console.log(`\nthe cut at ${cutSecond.toFixed(2)} s of the tape; ${clickAt?.audio != null && cutAt.audio != null ? `${((cutAt.audio - clickAt.audio) * 1000).toFixed(0)} ms after the cutting click, ${madeAt.audio != null ? ((cutAt.audio - madeAt.audio) * 1000).toFixed(0) : '?'} ms after the night app was made` : ''}`)
     console.log(`  last 400 ms of day: ${lufs(before)} LUFS (peak ${before.peakDb.toFixed(1)} dB); first 400 ms of night: ${lufs(after)} LUFS (peak ${after.peakDb.toFixed(1)} dB)`)
-    console.log(`  the minute before: ${lufs(minute)} LUFS integrated; 1 s loudness ${JSON.stringify(minute.momentary.map((x) => Math.round(x)))}`)
+    console.log(`  the minute before the click: ${lufs(minute)} LUFS integrated; 1 s loudness ${JSON.stringify(minute.momentary.map((x) => Math.round(x)))}`)
   }
 
   const builder = heard.filter((h) => h.step !== 'the night')

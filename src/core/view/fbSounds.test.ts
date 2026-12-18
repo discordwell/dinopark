@@ -38,6 +38,12 @@ describe('the builder of 04 heard (round five; stranger I: "The builder made no 
     }
   })
 
+  // The follower stakes no part of the Ice Age before its cut; the optimiser and the careful player do.
+  it('sounds the Ice Age staked, an armoury certified and a star lost, as the optimiser and the careful player meet them', () => {
+    const all = [...heard(1, 'careful').sounds, ...heard(1, 'optimiser').sounds]
+    for (const moment of ['build.stake', 'build.armoury', 'park.starLost'] as const) expect(all, moment).toContain(moment)
+  })
+
   it('answers a lethal breakout with its own sound, not the stun', () => {
     const seeds = [1, 2, 3, 4, 5]
     const all = seeds.flatMap((s) => heard(s, 'optimiser', 'lethal').sounds)
