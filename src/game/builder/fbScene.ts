@@ -22,6 +22,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { H, W, KIND, TURNS, cellOf, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
+import { enterCost } from '../../core/frontback/ways.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 
 const M = CELL_WORLD_METRES
@@ -103,6 +104,17 @@ export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'tur
   // Round fifteen: a broken board hangs larger, lifted with it, so it reads at the opening zoom.
   const scale = broken ? FB_VIEW.brokenSignScale : 1
   return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift * scale, gate.at.z), { facing: gate.facing, clip: 'idle', variant, scale })
+}
+
+/**
+ * What laying `cells` as a route of `mode` costs: each cell's enterCost on the park the part is put down on.
+ * A part being moved is lifted first, so a route over its old ground is priced as that ground (stranger I,
+ * 051: "$INFINITYM" while moving a pen, its old cells priced as solid). On a move this is near the core's
+ * charge, not to the cent (the core re-lays and prunes the old routes); asked of core: each route's price in `Laid`.
+ */
+export function routePriceM(park: FbPark, mode: 'path' | 'lane', cells: readonly number[], lifted: number | null = null): number {
+  const base = lifted === null ? park : { ...park, kind: park.kind.map((k, c) => (park.owner[c] === lifted ? KIND.free : k)) }
+  return cells.reduce((n, c) => n + enterCost(base, mode, c), 0)
 }
 
 /** Round fifteen: the cells of every pen broken in the night, washed until it mends, so the morning reads at the opening zoom. */
