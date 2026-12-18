@@ -1,7 +1,7 @@
 /** Unit `breach-core`. Rules 92 to 94: the ending card and the score line. */
 import type { BreachAct, EndingCard } from '../../contract/game.ts'
 import type { NightFacts } from '../ratings/stakes.ts'
-import { founderKeeps, founderShare } from '../ratings/stakes.ts'
+import { founderShare } from '../ratings/stakes.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 
 /** Every death of the breach, the player's included: each lethal hit that killed (r86, r94). */
@@ -23,7 +23,7 @@ export function nightFacts(act: BreachAct): Omit<NightFacts, 'ending'> {
 }
 
 /**
- * r94: the IPO valuation, the share you keep (nothing for a sold park; rule 59a, less the bridge's), each member's fate and
+ * r94: the IPO valuation, the share you keep (nothing for a sold park), each member's fate and
  * every lethal hit with its cause. The breach must have ended; an unended breach reads as escape.
  */
 export function endingCard(act: BreachAct): EndingCard {
@@ -46,8 +46,7 @@ export function endingCard(act: BreachAct): EndingCard {
     ending,
     valuationM: park.ipo.valuationM,
     sold,
-    // Rule 59a: of the stake the founder still holds after a bridge round, to a tenth of a point.
-    sharePercent: sold ? 0 : Math.round(founderShare({ ...nightFacts(act), ending }) * founderKeeps(park) * 10) / 10,
+    sharePercent: sold ? 0 : founderShare({ ...nightFacts(act), ending }),
     fates,
     hits: breach.hits,
     reloads: breach.reloads,

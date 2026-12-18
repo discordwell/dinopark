@@ -132,15 +132,6 @@ export const FUNDING = {
   bridgeRoundM: 20,
   bridgeDays: 3,
   /**
-   * Rule 59a (round six): the share of the founder's stake the bridge round's investors take for its
-   * money. The bridge is a second chance that costs the founder, never a better road: a careful park
-   * that misses, spends its banked Series B in the bridge and rings again ends at up to 2.18 times
-   * the gate it just missed (careful seed 22; `node tools/play-node.ts bridge ... 1 30 2`, every
-   * first bell that went public played through a forced bridge too). It needs at least 54.2%; at 55%
-   * no player of seven on seeds 1 to 30 ends ahead through the bridge.
-   */
-  bridgeStakeShare: 0.55,
-  /**
    * R75: Series B, the first half's third round. After day `afterDay` of the opening days (R93: two of four) the board pays
    * `profitYears` times what the park earns a year as it stands (r33), so a better park gets more
    * ("If your build is great you get more so it's a virtuous cycle"), and the player builds once
