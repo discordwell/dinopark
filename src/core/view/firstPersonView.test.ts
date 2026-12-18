@@ -22,6 +22,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { forward } from '../geom/vec2.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
+import { startOpening } from '../breach/opening.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -96,7 +97,7 @@ describe('the breach HUD', () => {
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
     const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state
-    expect(state({ waiting: [{ station, members: [memberId(2)] }], dead: [] })).toBe('waiting')
+    expect(state({ waiting: [{ station, members: [memberId(2)] }], dead: [], opening: null })).toBe('waiting')
     expect(state({ waiting: [], dead: [] })).toBe('withYou')
   })
 
@@ -117,10 +118,12 @@ describe('the breach HUD', () => {
   test('r62 to r65, R116: the detail lists every member as with you, injured or culled, then dead', () => {
     const rows = (a: BreachAct) => breachView(a, []).hud.detail.map((d) => `${d.name}:${d.state}`)
     expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
-    expect(rows(act).every((r) => !r.endsWith(':waiting'))).toBe(true)
+    // 05 rule 3 over R116 (look round seventeen): a man the cut cut off waits at his station (the corridor's Dana) and
+    // waits in the row; nobody else does.
+    expect(rows(act).filter((r) => r.endsWith(':waiting'))).toEqual(['Dana:waiting'])
     // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
     // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
-    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou', 'Abara:withYou', 'Lindqvist:withYou'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
