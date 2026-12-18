@@ -245,3 +245,58 @@ promises on exposed, or knowingly any animal of the park I looked at in the buil
   and 37 (night 2). I aimed by trial.
 - What I heard came from `op=heard` (the name of each sound started, its loudness and side), not
   from a speaker. A word like "member.die" tells me more than a sound would.
+
+## Against this morning's strangers and R113 to R119
+
+Written after the verdict above, from the ten lines and five changes at the top of
+`docs/play/breach-a/README.md` (stranger A: compact, exposed) and `docs/play/breach-b/README.md`
+(stranger B: sprawling, exposed), and rulings R113 to R119. A and B played `0350143b` and earlier;
+I played `a44c42a8`.
+
+### This morning's findings
+
+| Finding (A or B) | Me |
+|---|---|
+| Not yet a good survival horror shooter; no ending in forty minutes (A1, B1) | Met: the same, no ending in forty minutes |
+| Never learnt what opens the strongpoint door (A1) | Met, nearly: I learnt it at 17:50 of night 2, from the board, by chance, as B did at minute eighteen |
+| Never short of anything (A2, B2) | Met |
+| The detail counter never moved; nothing took a blow (A2, B2) | Opposite: on compact it went 5/6 to 0/6 by 11:10, on exposed 3/6 to 1/6. It moved, but off screen |
+| Five A marks, all from sound or a far mark; a killer seen once (A3); two A marks, none on sprawling (B3) | Met in kind: seven A marks, two from things seen (the T. rex, the eyes); the killer never seen |
+| One or four shots, the rifle for nothing or worse (A4, B4) | Met: one shot, at nothing |
+| The rifle came at minute 15 and 19 (A4) | Met: minute 12 and 11 after the door |
+| B and L shares: A compact B 17% L 46%, exposed B 10% L 29%; B sprawling B 21% L 66%, exposed B 23% L 40% | Met on exposed (B 28%, L 43%); compact better than A's (B 11%, L 32%) |
+| Best: the T. rex biting at the map (A6, B6) | Met: a T. rex over the map at my feet on both nights, best of the night on compact |
+| Best: a raptor leaping out of the dark at my face (A6) | Not met: I never saw a raptor alive outside the porthole |
+| Best: the relay lever and a loud `relay.on` after a long hold (A6) | Met on exposed (forty seconds); on compact the hold was eight seconds |
+| Best: the six-lamp board that finally told the goal (B6) | Met, as four lamps on compact |
+| Worst: door lamps that never changed (A7) | Opposite: the board showed lamp 1 white after my relays |
+| Worst: death with no screen, no word, no detail member (A7) | Met: no screen, no word; this time the detail was already spent |
+| Worst: holding E with nothing moving on screen (A7, B7) | Met on exposed (forty seconds, a lamp row filling); opposite on compact, where packs came while I held |
+| Worst: twenty minutes of dark lawns with no animal (B7) | Met on exposed: ten minutes with no animal |
+| Worst: running into the sea, the map's red mark unreadable (B7) | Not met: the red arrow read fine; I steered by holding the map while walking |
+| The tunnel says AHEAD while it is behind; a silent restart under the EXIT sign (A findings 2, 3) | Met: AHEAD with the tunnel behind on exposed, three silent restarts; compact said BEHIND YOU, which was right |
+| Red diamonds read as goals, animals, people (A finding 5, A change 5) | Not met: they now carry a lightning bolt and I read them as broken power at first sight |
+| "E: COME WITH ME" recruits a guard (A finding 10) | Not met: nobody offered to come |
+| Walking into a SECURITY door hands you a rifle and a flare, no word (A finding 11) | Met, on both nights |
+| A relay's HOLD E vanishes, nothing shows while held (A finding 12) | Opposite: a bar and a lamp row filled while I held; but the hold let go by itself near the end |
+| A change: say the goal once in words when the map comes up; a door lamp per relay (A8) | Not met in words; the lamps were there, on the door, unseen until 17:50 |
+| A and B change: holding E fills a bar, a few seconds (A8, B9, B3) | Met on compact (eight seconds), half met on exposed (a bar, forty seconds) |
+| A change: a detail member appears and takes the hit (A9) | Not met: they died, I never saw one appear |
+| A change: raptors across open ground once you have the rifle (A9) | Not met: no pack came at me in the open with the rifle in hand, until the one that killed me unseen |
+| A change: light the walk (A10) | Not met: exposed's walks were black |
+| B change: an animal in your path within a minute of the door and between every two switches (B8, B change 1) | Met on compact at the door (the T. rex) and at relays 2 and 3; not met on exposed between 6:00 and 20:00 |
+| B change: the map says what opens the way out and a count on screen (B change 2) | Not met; I never saw a count on screen |
+| B change: a "you" arrow readable in one look, a next-switch marker at any distance (B change 4) | Met: the red arrow read in one look; red and white chevrons at the screen edge pointed to the next thing |
+| B change: the rifle out of the tunnel, first shot at an animal (B change 5) | Not met |
+
+### R113 to R119
+
+| Ruling | Me |
+|---|---|
+| R113, the animals are where you have to go | Met in part on compact: an animal inside 30 m at the map (the T. rex), packs came at relays 2 and 3, five of the detail spent and one death, in the ruling's band. Not met on exposed: ten minutes with nothing seen or heard against the 90 s cap, two of the detail spent, no death. On both, the ammunition went unspent, and the packs came before I had the rifle on compact |
+| R114, the map says what the night asks | Misread: I read the blue ink as a route and its rings as places, which got me to the right building, but I saw no ticks, no numbers on the relays and no board shown where the faces are when a relay came on. At minute two I could say where to go from the map, not what to do there |
+| R115, a hold is a stand | Met on compact: the hold was short when nothing came and packs arrived while I held; progress was kept when I let go. Not met on exposed: forty seconds of nothing. Misread: the hold letting go by itself near the end looked to me like a fault, not like the game handing me the stand. I heard no horn when a hold began |
+| R116, the detail is with you from the door | Met as a count: lives went from the first minutes, nobody had to be found, I died only when none was left. Never noticed the moment a member takes the hit: I never saw one. Exposed starting at 3/6 and compact at 5/6 was not explained |
+| R117, the raptor in the tunnel was not alone | Met: raptor packs on both parks (eyes on exposed; packs at the relays on compact). Seen only as eyes and as the dead |
+| R118, six readings of 04 for the screens | Never noticed: I spent a minute in the builder and saw only the advisor's "Changes cost full price now". The notice board by the path was unreadable at the distance I passed it |
+| R119, a waking says where, in one line | Not in my build (it is on trunk after `a44c42a8`). I saw no line after my death; my frames may have missed the red beat between two commands |
