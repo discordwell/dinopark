@@ -42,6 +42,13 @@ export const NIGHT_PRINT = {
   /** The one colour that survives: a pixel whose red leads green and blue by this share of its red (smoothstep from, to) is inked signal red. */
   signal: [1, 0.083, 0.022],
   redShare: [0.5, 0.72],
+  /**
+   * R102 (docs/art/looks/brochure.md "Night light R102"): outside, a lit stand-in keeps its own colour
+   * soured: `keep` of its chroma, then times `cast` (green up, red down), before the light multiplies it.
+   */
+  sour: { keep: 0.74, cast: [0.89, 0.98, 0.84] },
+  /** R102: the air comes in over the fog's last part, from this share of the way from its near to its far edge. */
+  veilFrom: 0.53,
   /** The frame darkens toward its edge: by `strength`, from `from` to `to` (in frame heights from the centre). */
   vignette: { strength: 0.48, from: 0.34, to: 1.1 },
   /**
@@ -149,10 +156,14 @@ export const LEFT_NIGHT = { pavingY: 0.02, clearMetres: 1.5 } as const
 
 export const HAND_LAMP = {
   at: [0.85, 1.95, 1.9],
-  halfWidth: 1.4,
-  sweepSeconds: 9,
-  wander: 0.3,
-  wanderRate: 2.7,
+  /**
+   * R102: the mark sits on the station's own 'torch' light (its 5 s walk behind the shutters), and fades
+   * in from `nearFrom` to `nearFull` metres, so up close the lit cage and slots carry the lamp.
+   */
+  nearFrom: 11,
+  nearFull: 22,
+  /** Radians of flicker phase per metre east, so two stations' lamps never flicker in step. */
+  phasePerMetre: 0.37,
   full: 30,
   reach: 60,
   gapsNear: 3,
@@ -303,6 +314,30 @@ export const DRESSING = {
   bankPlants: 2,
   /** Chance a meadow cell inside a loose animal's territory (r70) has wreckage lying on it. */
   wreckageChance: 0.35,
+  /**
+   * R102 (docs/art/looks/brochure.md "Night light R102", level and dressing): a battery-lit banner on a
+   * dead post (`prop.lamp` in `dead`) wherever the walk would otherwise run more than `gap` metres
+   * between visible pools at the night's start (every relay off), with one within `turn` metres of every
+   * turn, junction and tunnel mouth. A pool counts within `lateral` metres of the walk's line; a gate
+   * or a station that is not dark is one. Posts stand `offset` metres off the centreline, alternating
+   * sides, never on paving, within `clearOfLamp` of the cell's own walk lamp, nor within `clearOfPool` of a
+   * gate or station (where it would stand before the gate); the walk is surveyed
+   * every `sample` metres. `light` is the post's warm torch under the banner, in the post's frame (+Z
+   * to the walk): x, y, z, power. It dips for `dipSeconds` every `everySeconds`, post i `staggerSeconds` × i later.
+   */
+  banner: {
+    gap: 16,
+    turn: 8,
+    lateral: 6,
+    offset: 5.4,
+    clearOfLamp: 2,
+    clearOfPool: 9,
+    sample: 2,
+    light: [0, 3.0, 0.46, 1.45],
+    dipSeconds: 0.12,
+    everySeconds: 5,
+    staggerSeconds: 0.7,
+  },
 } as const
 
 /** The builder and the console from above (src/core/view/builderView.ts, src/game/builder). */
@@ -328,6 +363,12 @@ export const MAP_FACE = {
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
+  /**
+   * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the
+   * texture the held map shows with nearest filtering, so the circle's lens sits on the same grid as
+   * the rest of the paper and is never a smooth blur.
+   */
+  sheet: [192, 122],
   /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
   picture: [976, 602],
   margin: 12,
@@ -563,6 +604,15 @@ export const FEEDING = { everySeconds: 3, metres: 25, volume: 1 } as const
  * landing; the rules' swing, however long, is played across it, landing as the swing ends.
  */
 export const STAMP = { clipSeconds: 0.6 } as const
+
+/**
+ * R82, art/night-life (docs/art/looks/brochure.md, "Opening view and renderer" 4): the bite is staged
+ * on a ground mark fixed `markMetres` out along the door's outward axis from where you stand outside
+ * (`compyMarkMetres` for compy prey, so the little body clears the jaws in the print), facing back at
+ * the door; one walk lamp lights it, `postAcross` to its right of the door's line and `postBack`
+ * toward the door.
+ */
+export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its

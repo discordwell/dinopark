@@ -146,6 +146,8 @@ export const CONSOLE_LINES = {
   seriesB: 'Day {day} done. The board liked the takings: Series B, {amount}. Rebuild with it.',
   lastDay: 'That’s the week. Ring the bell.',
   running: 'Guests in. Watch the pens.',
+  /** A quiet day after the first: the player has read `running`, so the advisor says nothing ("There's way too much text"). */
+  quiet: '',
   // R70: the siren says who is at risk; `{risk}` is one of LOOSE_RISK.
   loose: '{species} is out. {risk} Stun or lethal, then send a team.',
   responding: 'Team’s on the way.',

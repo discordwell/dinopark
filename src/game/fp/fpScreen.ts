@@ -13,16 +13,19 @@ import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
+import { worldLights } from '../../assets/looks/brochure/index.ts'
+import { assetLights } from '../../assets/registry.ts'
+import { fpLengths, releaseTime } from '../../assets/firstperson/pose.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
-import { createMovingLights, createNightAir, createNightLight, entityLights, type NightAir } from '../scene/night.ts'
+import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -66,8 +69,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/left, art/crowd, art/land: the day's walk life and meadow, as the night leaves them (walkNight.ts).
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
   // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
+  // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
   const stillViews = breach
-    ? [...riverForms(exhibitsAtNight(scenery.entities, scenery.pens)), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])]
+    ? spoorStills([...riverForms(exhibitsAtNight(scenery.entities, scenery.pens)), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])], scenery.animals)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -76,7 +80,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
-  const actors = createActors()
+  const actors = createActors(scenery.animals)
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
   const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
@@ -200,11 +204,17 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
-        const carriedNow = movingLights(view.entities)
-        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
-        const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
+        const carriedNow = [...movingLights(view.entities), ...actors.lights()]
+        // R102: the flare in your hand lights what is ahead of you from its tip, in a throw only until it
+        // leaves the hand (then the world flare's own pool is brief.ts's); the opening's room and tunnel
+        // keep their paper print.
+        const flare = inEye.find((e) => e.key === 'held:flare' && (e.clip !== 'throw' || e.clipTime < releaseTime * fpLengths.throw))
+        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
+          held: flare ? worldLights(camera, assetLights('fp.flare', flare.clip, flare.clipTime)) : [],
+          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
+        })
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps: handLamps(view.entities), holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }
