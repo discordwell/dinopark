@@ -73,8 +73,11 @@ export interface PlanFrame {
   readonly meadow?: MeadowView
   /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
   readonly reframe?: string
-  /** The right edge in CSS pixels of the panel down the screen's left (the palette), 0 when none: an opening frames the park in the room beside it (art/morning2). */
-  readonly paletteRight?: () => number
+  /**
+   * The right edge in CSS pixels of the panel down the screen's left (the palette), 0 while it is hidden: an
+   * opening frames the park in the room beside it (art/morning2), from the first frame it shows on.
+   */
+  readonly paletteRight?: number
   /** The opening is the morning after's: the whole park at the fit's own step, not a step nearer (art/morning2's first frame). */
   readonly whole?: boolean
   /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
@@ -369,6 +372,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   let ways: { key: string; batch: ReturnType<typeof batchWays> } | null = null
+  let room = 0
 
   /** The frame's extra object, while it is shown. */
   let extraShown: Object3D | null = null
@@ -389,8 +393,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     const now = pointer.view()
     return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
   }
-  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, paletteRight: () => number, whole: boolean) => {
-    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, whole: boolean) => {
+    const key = hall ? `way in ${hall.at.x}` : `${JSON.stringify(ground)} beside ${room}`
     if (framed?.key === key && framed.again === again) return
     const untouched = framed === null || framed.again !== again || !moved()
     if (!untouched) {
@@ -406,7 +410,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
     } else {
       // art/morning2: the park fitted and centred in the room the palette leaves, not under it.
-      const covered = Math.min(paletteRight(), rect.width / 2)
+      const covered = Math.min(room, rect.width / 2)
       const fit = openingIso(ground, (rect.width - covered) / Math.max(1, rect.height), { x: W / 2, z: D / 2 })
       const step = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fit.step + PLAN_LOOK.openingNearer) : fit.step
       const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
@@ -424,7 +428,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = () => 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -436,7 +440,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       shop.setLights({ time })
       pointer.light(pointing)
       const hall = hallOf(entities)
-      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, paletteRight, whole)
+      // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.
+      room = Math.max(room, paletteRight)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, whole)
       // The player's own pan or zoom takes the view back from a glide.
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null
