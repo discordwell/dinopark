@@ -126,6 +126,7 @@ export const ASSETS = [
   // Certified armoury adds 24 to the same station variant in either look.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
+  // Breach staffed 100 + rifle rounds (0–16) puts the brass rack behind the service glass.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
   { name: 'station.ammo', size: [1.2, 1.0, 0.8], pivot: 'base', clips: ['open', 'closed'], what: 'The ammunition locker inside a station that refills the rifle.' },
   { name: 'tunnel.keeper.hatch', size: [3, 2.5, 3], pivot: 'base', clips: ['open', 'closed'], what: 'Keeper tunnel cage entrance inside a pen; opens only when that pen is loose.' },
@@ -134,6 +135,7 @@ export const ASSETS = [
   { name: 'bunker.interior', size: [14, 4, 14], pivot: 'base', clips: ['idle', 'breached'], what: 'The bunker room with the forward command console, where the breach starts.' },
   { name: 'bunker.console', size: [3, 1.6, 1.2], pivot: 'base', clips: ['idle', 'dead'], what: 'The command console desk inside the bunker.' },
   // Breach variant = 64 × relay count (1–6) + live bits, bit 0 at the left. Open forces all white.
+  // Breach socketVariant([shape, …, null]) replaces the circuit plate for 1–6 jobs.
   { name: 'building.strongpoint', size: [20, 16, 20], pivot: 'base', clips: ['closed', 'open'], what: 'The strongpoint vault and helipad: the goal of the breach and the ending.' },
 
   // The opening scene's set (R41, R51), in the plan of src/core/data/opening.ts: fronts face out through the door.

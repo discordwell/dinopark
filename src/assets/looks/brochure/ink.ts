@@ -85,6 +85,7 @@ export const tile = {
   runwaySign: 58,
   garden: 59,
   lens: 60, // backlit glass, with its own dark mask
+  socket: 61,
   track: 74,
 }
 export interface Press {
