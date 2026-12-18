@@ -81,6 +81,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts).
   const marks = printer ? createMarks(printer) : null
+  // Round eleven (R126): the marks the last frame drew, by kind, for the look tools (tools/look/errand-marks.ts).
+  ;(window as unknown as { __fpMarks?: unknown }).__fpMarks = () => marks?.counted() ?? {}
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
@@ -220,8 +222,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           held: flare ? worldLights(camera, assetLights('fp.flare', flare.clip, flare.clipTime)) : [],
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
         })
-        const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, { handLamps: handLamps(view.entities), holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
+        // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
+        const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }

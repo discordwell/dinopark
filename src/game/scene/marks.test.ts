@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { FAR_LIGHTS, LEAD_POINTER, MARK_GLYPHS, MARK_REACH } from '../../core/data/look.ts'
+import { LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { edgePointer, glyphs, markShows } from './marks.ts'
+import { edgePointer, glyphs, markShows, markShowsAtNight } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -14,24 +14,28 @@ describe('which marks a frame draws', () => {
   })
 })
 
-describe('the lead off the frame', () => {
-  // Found by stranger B through the test door (round nine): the red diamond hid whenever the relay was
-  // off the frame or far, for minutes. The lead now always has a mark: its own, or a chevron.
-  it('is a chevron at the edge towards it, at the side to turn to when behind, and over it when too far', () => {
-    expect(edgePointer(0.2, 0.1, false, 40)).toBeNull()
-    const right = edgePointer(3, 0, false, 40)!
+describe('the one lead', () => {
+  // Found by stranger B through the test door (round nine): the red diamond hid whenever the relay was off the
+  // frame or far, for minutes. R126 (a) (strangers E and F): one chevron, over the place in the frame and at
+  // the edge off it, and the same at every distance, so it is never one mark near and another far.
+  it('is a chevron over its place in the frame at any distance, at the edge towards it off the frame, and at the side to turn to when behind', () => {
+    expect(edgePointer(0.2, 0.1, false)).toMatchObject({ x: 0.2, uy: -1, behind: false })
+    expect(edgePointer(0.2, 0.1, false).y).toBeCloseTo(0.1 + LEAD_POINTER.above)
+    const right = edgePointer(3, 0, false)
     expect(right.x).toBeCloseTo(LEAD_POINTER.edgeX)
     expect(right.ux).toBeCloseTo(1)
-    // Behind and a little to the left on the projection (which flips behind you): turn right.
-    expect(edgePointer(-0.3, 0.2, true, 40)!.ux).toBe(1)
-    // Round ten: behind you it says so (drawn doubled); off to one side in front, it does not.
-    expect(edgePointer(-0.3, 0.2, true, 40)!.behind).toBe(true)
     expect(right.behind).toBe(false)
-    const far = edgePointer(0.2, 0.1, false, FAR_LIGHTS.reach + 10)!
-    // Round ten: a bend of the walk to the stop has no mark, so near and in the frame it still has the chevron over it.
-    expect(edgePointer(0.2, 0.1, false, 12, true)).toMatchObject({ x: 0.2, uy: -1 })
-    expect(far.x).toBeCloseTo(0.2)
-    expect(far.uy).toBe(-1)
+    // Behind and a little to the left on the projection (which flips behind you): turn right.
+    expect(edgePointer(-0.3, 0.2, true).ux).toBe(1)
+    expect(edgePointer(-0.3, 0.2, true).behind).toBe(true)
+  })
+
+  // R126 (a): "red and white ◆⚡, red and white ∨, a red bracket, a lamp with a beam": a place that cannot be
+  // used hangs nothing in the air, and the lead's chevron is one colour, not red.
+  it('draws no mark for a relay already on, the command center, the visitor center or the searchlight, and keeps the rest', () => {
+    for (const kind of ['live', 'command', 'visitor', 'rescue'] as const) expect(markShowsAtNight(kind)).toBe(false)
+    for (const kind of ['walk', 'fence', 'fault', 'holding', 'staffed', 'shelter'] as const) expect(markShowsAtNight(kind)).toBe(true)
+    expect(ONE_LEAD.colour[0]).toBeLessThan(1.5 * ONE_LEAD.colour[1])
   })
 })
 
@@ -41,38 +45,16 @@ describe('what a mark is', () => {
     signalPrint(kind, metres, 0, (...s) => out.push(s))
     return out
   }
-  // Found by stranger A through the test door (round nine): the red diamond read as a goal, an animal and
-  // a person before it read as a relay, and a staffed station's two lit panes read as a pair of white eyes.
-  it('puts a white bolt beside a relay\'s diamond and a lintel over a station\'s panes', () => {
+  // Found by stranger A through the test door (round nine): a staffed station's two lit panes read as a pair
+  // of white eyes. Round eleven (R126 (a)): the bolt beside a relay's diamond is gone, one mark fewer.
+  it('puts a lintel over a station\'s panes and nothing beside a relay\'s diamond', () => {
     for (const metres of [20, 60, 110]) {
-      const fault = strokesOf('fault', metres)
-      const bolt = glyphs('fault', fault)
-      expect(bolt.length).toBe(17)
-      const right = Math.max(...fault.map(([x, , w]) => x + w / 2))
-      expect(bolt.every(([x, , , , , red]) => x > right && !red)).toBe(true)
+      expect(glyphs('fault', strokesOf('fault', metres))).toEqual([])
       const panes = strokesOf('staffed', metres).filter((s) => s[4] > 0)
       const [lintel] = glyphs('staffed', panes)
       expect(lintel![1]).toBeGreaterThan(Math.max(...panes.map(([, y, , h]) => y + h / 2)))
       expect(lintel![2]).toBeGreaterThanOrEqual(Math.max(...panes.map(([x, , w]) => x + w / 2)) - Math.min(...panes.map(([x, , w]) => x - w / 2)))
     }
     expect(glyphs('walk', strokesOf('walk', 40))).toEqual([])
-  })
-})
-
-describe('the bolt beside a relay', () => {
-  // Round nine's own frames: up close the bolt was cut off by the top of the frame; at the lead's larger size it broke into shards.
-  it('keeps whole squares, side by side, no larger than MARK_GLYPHS.boltCellMax however large the diamond', () => {
-    const diamond = (height: number): [number, number, number, number, number, boolean][] => [[0, 0, height, height, 1, true]]
-    for (const height of [4, 13.6, 40, 120]) {
-      const bolt = glyphs('fault', diamond(height))
-      const size = bolt[0]![2]
-      expect(size).toBeLessThanOrEqual(MARK_GLYPHS.boltCellMax)
-      expect(bolt.every(([, , w, h]) => w === size && h === size)).toBe(true)
-      // Every square on the same grid: its distance from the first a whole number of squares.
-      for (const [x, y] of bolt) {
-        expect(((x - bolt[0]![0]) / size) % 1).toBeCloseTo(0)
-        expect(((y - bolt[0]![1]) / size) % 1).toBeCloseTo(0)
-      }
-    }
   })
 })

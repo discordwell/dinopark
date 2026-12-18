@@ -1,0 +1,18 @@
+compact-door.png  seen 28  drawn 44  chevron 1, deck 8, doorLamp 3, fault 1, fence 1, reflector 30
+compact-1-relay-near.png  seen 35  drawn 53  chevron 1, deck 8, doorLamp 3, fault 2, fence 1, reflector 38
+compact-1-relay-done.png  seen 20  drawn 47  chevron 1, deck 5, doorLamp 3, fault 1, fence 1, reflector 36
+compact-2-station-near.png  seen 20  drawn 36  chevron 1, fence 2, reflector 31, staffed 1, walk 1
+compact-2-station-done.png  seen 9  drawn 12  chevron 1, deck 8, fault 1, fence 1, walk 1
+compact-3-goal-near.png  seen 9  drawn 35  chevron 1, deck 4, doorLamp 3, reflector 20, walk 7
+exposed-door.png  seen 36  drawn 44  chevron 1, deck 8, doorLamp 3, fault 1, fence 1, reflector 30
+exposed-1-relay-near.png  seen 35  drawn 53  chevron 1, deck 8, doorLamp 3, fault 2, fence 1, reflector 38
+exposed-1-relay-done.png  seen 15  drawn 48  chevron 1, deck 5, doorLamp 3, fault 1, fence 1, reflector 36, walk 1
+exposed-2-station-near.png  seen 19  drawn 36  chevron 1, fence 2, reflector 31, staffed 1, walk 1
+exposed-2-station-done.png  seen 9  drawn 13  chevron 1, deck 8, fault 1, fence 1, walk 2
+exposed-3-goal-near.png  seen 12  drawn 38  chevron 1, deck 5, doorLamp 3, reflector 22, walk 7
+sprawling-door.png  seen 33  drawn 48  chevron 1, deck 8, doorLamp 1, fault 1, reflector 37
+sprawling-1-relay-near.png  seen 30  drawn 55  chevron 1, deck 8, doorLamp 1, fault 1, reflector 44
+sprawling-1-relay-done.png  seen 30  drawn 40  chevron 1, deck 5, doorLamp 1, fence 1, reflector 29, walk 3
+sprawling-2-station-near.png  seen 27  drawn 38  chevron 1, reflector 35, staffed 1, walk 1
+sprawling-2-station-done.png  seen 11  drawn 15  chevron 1, deck 7, fence 2, walk 5
+sprawling-3-goal-near.png  seen 8  drawn 28  chevron 1, deck 5, doorLamp 1, reflector 17, walk 4

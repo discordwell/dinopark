@@ -75,7 +75,7 @@ describe('round eight: the strongpoint is found from any side', () => {
   // Found by this lane's round-seven play of both seed-2 parks: the strongpoint was a black wall from
   // every side but its door, and a minute went at the double ring in each park.
   const sp = { key: 'strongpoint', asset: 'building.strongpoint', at: { x: 100, y: 0, z: 200 }, facing: 0, clip: 'closed', clipTime: 0, scale: 1, length: null, tint: 'none', variant: 0 } as unknown as EntityView
-  it('has deck lamps round its whole edge, high, red and two pixels from 60 m on every side, gone at its door', () => {
+  it('has deck lamps round its whole edge, high, white (round eleven: red is for what can hurt you) and two pixels from 60 m on every side, gone at its door', () => {
     const lamps = deckLamps([sp])
     expect(lamps).toHaveLength(8)
     for (const side of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
@@ -88,7 +88,7 @@ describe('round eight: the strongpoint is found from any side', () => {
       deckLampPrint(metres, (_x, _y, w, _h, value, red) => strokes.push({ size: w, value, red }))
       return strokes
     }
-    expect(seen(60)).toEqual([{ size: 2, value: DECK_LAMPS.value, red: true }])
+    expect(seen(60)).toEqual([{ size: 2, value: DECK_LAMPS.value, red: false }])
     expect(seen(130)[0]!.size).toBe(1)
     expect(seen(DECK_LAMPS.doorMetres - 1)).toEqual([])
     expect(deckLamps([])).toEqual([])
