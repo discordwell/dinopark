@@ -505,11 +505,21 @@ export const WARNING = {
 /**
  * R50: footfalls heard from an animal walking near you (FirstPersonView.moments): one every this many
  * seconds of its walk, out to this many metres, at this volume before distance. The diplodocus is the
- * one thing in the night not hunting you, and the ground says where it is.
+ * one thing in the night not hunting you, and the ground says where it is; the other walkers are
+ * heard as themselves (the sound lane's `animal.step` takes the animal's kind from where it stands).
  */
 export const FOOTFALLS = {
   'animal.diplodocus': { everySeconds: 0.6, metres: 45, volume: 1 },
+  // R89, a night never empty, with the sound lane's footfalls (23:32Z): the big walkers carry, a raptor only close.
+  'animal.stegosaurus': { everySeconds: 0.7, metres: 30, volume: 0.9 },
+  'animal.triceratops': { everySeconds: 0.65, metres: 30, volume: 0.9 },
+  'animal.apex': { everySeconds: 0.8, metres: 40, volume: 1 },
+  'animal.velociraptor': { everySeconds: 0.32, metres: 12, volume: 0.7 },
+  'animal.dilophosaurus': { everySeconds: 0.36, metres: 12, volume: 0.7 },
 } as const
+
+/** R89: an animal eating is heard eating (`animal.feed`, three seconds long) every this many seconds, within this many metres. */
+export const FEEDING = { everySeconds: 3, metres: 25, volume: 1 } as const
 
 /**
  * R50: the diplodocus' `attack` (art/truce) is its stamp, this many seconds from rest to the foot

@@ -2,6 +2,7 @@
  * Unit `park-screens`. What the builder says about a pen in a line (the hover) and on its card (a click),
  * and where the near seat's wrench stands on its fence: plain HTML from the view, no DOM.
  */
+import { escapeMark } from './danger.ts'
 import type { BuilderView, PenPlan } from '../../contract/view.ts'
 import { PLAN_LOOK, SPECIES_COLOUR } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
@@ -55,7 +56,7 @@ export function barLegend(): string {
 export function penCard(v: BuilderView, pen: PenPlan): string {
   const s = SPECIES[pen.species]
   const pip = (cls: string, of: number, word: string) => `<span class="${cls}"><i><b style="width:${(Math.min(10, of) * 10).toFixed(0)}%"></b></i><small>${word}</small></span>`
-  return `<div class="dp-pen" style="border-color:${SPECIES_COLOUR[pen.species]}">${glyph({ tool: 'pen', species: pen.species })}<div><div><b>${esc(s.name)}</b> ${penLabel(pen.pen)}</div><span class="mt">${pip('aw', s.builder.awe, BAR_WORDS.awe)}${pip('me', s.builder.menace, BAR_WORDS.menace)}</span>${hungerLine(v, pen)}${mendLine(pen)}</div></div>`
+  return `<div class="dp-pen" style="border-color:${SPECIES_COLOUR[pen.species]}">${glyph({ tool: 'pen', species: pen.species })}<div><div><b>${esc(s.name)}</b> ${penLabel(pen.pen)}</div><span class="mt">${pip('aw', s.builder.awe, BAR_WORDS.awe)}${pip('me', s.builder.menace, BAR_WORDS.menace)}</span>${escapeMark(pen)}${hungerLine(v, pen)}${mendLine(pen)}</div></div>`
 }
 
 /**
