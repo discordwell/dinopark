@@ -313,6 +313,33 @@ describe('R129 (2): a lost night', () => {
   })
 })
 
+// R131 (2026-12-18): two strangers each lost their best progress to a restart ("18 minutes undone and
+// every relay red again"). A night that begins again keeps what was pulled.
+describe('R131: a night that begins again keeps what was pulled', () => {
+  it('a relay on stays on, one held part-way is as at the door, and a rifle once held is held with its first load', () => {
+    const base = corridorBreachState(level)
+    const twoRelays = { ...base, relaysOn: [true, false], relayProgress: [HOLDS.relaySeconds, 3] }
+    const died: BreachState = { ...twoRelays, armed: true, rounds: 0, firstLoad: 17, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
+    const back = nightLost(died, level)
+    expect(back.relaysOn).toEqual([true, false])
+    expect(back.relayProgress).toEqual([HOLDS.relaySeconds, base.save.snapshot.relayProgress[1] ?? 0])
+    expect([back.armed, back.rounds]).toEqual([true, 17])
+    // Never armed: as at the door.
+    const unarmed = nightLost({ ...died, armed: false, firstLoad: undefined }, level)
+    expect([unarmed.armed, unarmed.rounds]).toEqual([base.save.snapshot.armed, base.save.snapshot.rounds])
+  })
+
+  it('the first station records the load it first gives the rifle (held decision 8 off)', () => {
+    const at = corridorBreachState(level)
+    const b: BreachState = { ...at, armed: false, rounds: 0, waiting: [], player: { ...at.player, at: { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }, yaw: -Math.PI / 2 } }
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: b }
+    const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+    expect(next.state.breach.armed).toBe(true)
+    expect(next.state.breach.firstLoad).toBe(next.state.breach.rounds)
+  })
+})
+
 describe('R23: one hit, one member', () => {
   const two = { ...corridorBreachState(level), withYou: [memberId(0), memberId(2)] }
   const landing = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'scatter' as const }, large: false }

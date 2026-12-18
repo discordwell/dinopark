@@ -107,9 +107,10 @@ export const playerDied = (before: BreachState, after: BreachState): boolean =>
   after.hits.slice(before.hits.length).some((h) => h.takenBy === 'player')
 
 /**
- * R129 (2): the night lost begins again at the door, whole, as it was when the map was taken (`cut`):
- * the detail, the relays, the racks, the animals. What runs on: the clock, the hit log (the card's), the
- * headline's list of strikes, the map's notes (what you know). R30: the door's grace again.
+ * R129 (2), R131: the night lost begins again at the door as it was when the map was taken (`cut`): the
+ * detail, the racks, the animals. What runs on: the relays pulled (R131), a rifle once held with its first
+ * load (R131 (3)), the clock, the hit log (the card's), the headline's list of strikes, the map's notes
+ * (what you know). R30: the door's grace again.
  */
 export function nightLost(died: BreachState, level: BreachLevel): BreachState {
   return { ...atTheDoorAgain(died, level), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
@@ -125,6 +126,12 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
   return {
     ...rest,
     ...cut,
+    // R131 (2026-12-18): what was pulled stays pulled (a relay on stays on, its lamp, its power, its place
+    // on the map); a hold left part-way is as at the door. A rifle once held is held, with its first load.
+    relaysOn: b.relaysOn,
+    relayProgress: b.relayProgress.map((s, id) => (b.relaysOn[id] ? s : (cut.relayProgress[id] ?? 0))),
+    armed: cut.armed || b.firstLoad !== undefined,
+    rounds: b.firstLoad ?? cut.rounds,
     tick: b.tick,
     save: { at: 'door', snapshot: cut },
     phase: 'crossing',

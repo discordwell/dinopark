@@ -164,7 +164,8 @@ describe('05 rule 3: a man for a raptor', () => {
     expect(back.dead).toEqual([])
     expect(back.waiting).toEqual(a.breach.waiting)
     expect(back.withYou).toEqual(a.breach.withYou)
-    expect(back.relaysOn).toEqual([false])
+    // R131 (2026-12-18): what was pulled stays pulled.
+    expect(back.relaysOn).toEqual([true])
     expect(back.racksTaken).toEqual([])
     expect(back.tick).toBe(breach.tick + 1)
   })
