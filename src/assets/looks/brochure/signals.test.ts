@@ -37,7 +37,8 @@ it('keeps the ten silhouettes distinct at both ranges and through the dim half o
 it('preserves the one bearing through yaw and seeks and never advertises local spill', () => {
   const cases = [
     ['prop.lamp', 'on', 'walk'], ['prop.lamp', 'dead', undefined],
-    ['station.security', 'empty', 'shelter'], ['station.security', 'staffed', 'staffed'],
+    // Look, round fourteen: a station without power is dark (stranger J walked into one taking it for live).
+    ['station.security', 'empty', undefined], ['station.security', 'staffed', 'staffed'],
     ['building.bunker', 'breached', 'command'], ['building.visitor-center', '', 'visitor'],
     ['building.strongpoint', 'closed', 'rescue'], ['building.strongpoint', 'open', 'rescue'],
     ['marker.relay', 'on', 'live'], ['marker.relay', 'hold', 'holding'], ['marker.relay', 'dead', 'fault'],
@@ -57,6 +58,8 @@ it('preserves the one bearing through yaw and seeks and never advertises local s
     a.dispose()
   }
   expect(assetLights('station.security')).toEqual(assetLights('station.security', 'empty'))
+  // Look, round fourteen: a station without power gives no light at all (it was the shelter lamp over its door).
+  expect(assetLights('station.security', 'empty')).toEqual([])
   expect(assetLights('relay.box', 'dead')).toEqual([])
   expect(assetLights('gate.pen', 'open').filter(l => l[4] === 'fence')).toHaveLength(2)
 })

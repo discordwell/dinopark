@@ -143,6 +143,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       line(ctx, inked, at, ink, F.noteLine)
       if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
       open?.('over')
+      if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
         const { r, near, px0, py0, cx, cy, blot } = circleOf(at, c, grow, metres)
@@ -167,6 +168,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         line(ctx, inked, at, ink / near, F.noteLine / near)
         if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
+        pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
@@ -607,6 +609,35 @@ function digit(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, h
   })
 }
 
+/**
+ * Round fourteen: the name of the pen whose gate you stand at (its gate's number at night; MAP_FACE.penNearCells),
+ * written under you on the paper at `x, y` (your arrow `length` long), in the line's ink on a paper halo, over
+ * everything else: the map says which pen you are at.
+ */
+export function pens(ctx: CanvasRenderingContext2D, map: MapView, x: number, y: number, length: number, s: number, line: number): void {
+  const me = map.markers.find((m) => m.kind === 'player')
+  const pen = me && [...map.pens].sort((a, b) => Math.hypot(a.gate.x - me.x, a.gate.y - me.y) - Math.hypot(b.gate.x - me.x, b.gate.y - me.y))[0]
+  if (!me || !pen || Math.hypot(pen.gate.x - me.x, pen.gate.y - me.y) > F.penNearCells) return
+  const h = s * F.penCells
+  const w = h * DIGIT_WIDTH
+  const width = line * F.routeLine * F.penLine
+  const across = (pen.name.length - 1) * w * 1.25 + w
+  const [left, top] = [x - across / 2, y + length * F.penBelow]
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  pen.name.split('').forEach((d, i) => {
+    for (const stroke of DIGITS[Number(d)] ?? []) stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + i * w * 1.25 + u * w, top + v * h) : ctx.lineTo(left + i * w * 1.25 + u * w, top + v * h)))
+  })
+  for (const [style, lineWidth] of [[F.paper, width * (1 + 2 * F.routeHalo)], [F.line, width]] as const) {
+    ctx.strokeStyle = style
+    ctx.lineWidth = lineWidth
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 /** Done: a tick `s` wide with its corner at `x, y` (added to the open path). */
 function tick(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ctx.moveTo(x - s * 0.45, y - s * 0.05)
@@ -822,56 +853,49 @@ export function paperHeading(at: (x: number, y: number) => readonly [number, num
 }
 
 /**
- * You: a red dot where you stand and a red arrow `length` pixels long from it the way you face as the
- * paper draws it (`heading`): a thin shaft from the dot and a head at the far end. Round seven's
- * wedge opened from the dot the way you face, and read as an arrowhead pointing back at the dot; round
- * eight's needle (wide at the dot, pointed at its far end) I read right ten times in ten, but both
- * strangers through the test door read its fat end as the head (round nine). Outlined so it reads at
- * the night's print (F11).
+ * The arrow's corners on the paper, `length` pixels from point to notched back, over (`x`, `y`) and pointing along
+ * the unit `heading`: its point, the back's right corner, the notch, the back's left corner.
  */
-function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
-  const [hx, hy] = heading(yaw)
+export function youArrow(x: number, y: number, [hx, hy]: readonly [number, number], length: number): [number, number][] {
   // A point `a` lengths ahead and `b` lengths to the right on the paper.
   const p = (a: number, b: number): [number, number] => [x + (hx * a - hy * b) * length, y + (hy * a + hx * b) * length]
+  const back = F.arrowTip - 1
+  return [p(F.arrowTip, 0), p(back, F.arrowWidth / 2), p(back + F.arrowNotch, 0), p(back, -F.arrowWidth / 2)]
+}
+
+/**
+ * You: a red arrowhead over where you stand, pointing the way you face as the paper draws it (`heading`), `length`
+ * pixels from its point to its notched back. Round seven's wedge opened from the dot the way you face, and read as
+ * an arrowhead pointing back at the dot; round eight's needle (wide at the dot, pointed at its far end) both
+ * strangers through the test door read with its fat end as the head; round nine's dot, shaft and head stranger J
+ * read backwards for several minutes (breach-j s12: the dot at its tail was a second blot as big as the head).
+ * Round fourteen: one shape, a head with a point at the front and a notch cut in its back (MAP_FACE.arrowNotch),
+ * which reads one way only; where you stand is its middle. Outlined so it reads at the night's print (F11).
+ */
+function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
+  const corners = youArrow(x, y, heading(yaw), length)
   const wedge = () => {
     ctx.beginPath()
-    ctx.moveTo(...p(1, 0))
-    ctx.lineTo(...p(F.headFrom, F.needleWidth / 2))
-    ctx.lineTo(...p(F.headFrom, F.shaftWidth / 2))
-    ctx.lineTo(...p(0, F.shaftWidth / 2))
-    ctx.lineTo(...p(0, -F.shaftWidth / 2))
-    ctx.lineTo(...p(F.headFrom, -F.shaftWidth / 2))
-    ctx.lineTo(...p(F.headFrom, -F.needleWidth / 2))
+    for (const [i, c] of corners.entries()) (i === 0 ? ctx.moveTo : ctx.lineTo).call(ctx, ...c)
     ctx.closePath()
   }
-  const dot = () => {
-    ctx.beginPath()
-    ctx.arc(x, y, dotRadius(length, line), 0, Math.PI * 2)
-  }
   ctx.save()
-  ctx.lineJoin = 'round'
+  // Mitred, so the point stays a point at the print's size.
+  ctx.lineJoin = 'miter'
+  wedge()
   if (part === 'under') {
-    // A paper halo first, round the wedge and the dot as one mark (a halo of the dot's own drew it as a
-    // red ring apart from the wedge), so it stands off a red roof or a dark wood under it.
+    // A paper halo first, so it stands off a red roof or a dark wood under it.
     ctx.strokeStyle = F.paper
     ctx.lineWidth = line * 3
-    dot()
     ctx.stroke()
-    wedge()
-    ctx.stroke()
-    // See-through, so the paper under it still reads.
+    // Nearly opaque: the paper under it shows a little.
     ctx.globalAlpha = F.wedgeAlpha
     ctx.fillStyle = F.red
     ctx.fill()
   } else {
-    // Over the route: the wedge's outline and the dot, so its blot or line inside the wedge shows whole.
-    wedge()
+    // Over the route: the arrow's outline, so it stands out of the route's line through it.
     ctx.strokeStyle = F.line
     ctx.lineWidth = line
-    ctx.stroke()
-    dot()
-    ctx.fillStyle = F.red
-    ctx.fill()
     ctx.stroke()
   }
   ctx.restore()

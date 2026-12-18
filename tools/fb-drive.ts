@@ -20,6 +20,7 @@ export async function feedStep(page: Page, step: Step): Promise<void> {
     const ok = await page.evaluate((a) => window.__fb!.act(a), step.action as never)
     if (!ok) throw new Error(`the page refused ${JSON.stringify(step.action)}`)
   } else if (step.kind === 'read') await page.evaluate(() => window.__fb!.read())
+  else if (step.kind === 'night') throw new Error('a night is played, or ended by the test door, not fed to the builder')
   else {
     await page.evaluate(
       ({ answers, dt }) => {
@@ -111,7 +112,8 @@ export async function stakeByClick(page: Page, action: Extract<Action, { type: '
   const hand = await page.evaluate(() => window.__fb!.hand())
   if (hand.corner !== action.corner) throw new Error(`the stake's hand is at ${hand.corner}, not ${action.corner}`)
   await page.mouse.click(at.x, at.y)
-  await page.evaluate(() => window.__fb!.step(0))
+  // The cut takes the builder off the page (window.__fb with it).
+  await page.evaluate(() => window.__fb?.step(0))
   const after = await page.evaluate(() => (window.__fb ? window.__fb.park().plots.length : -1))
   const cut = await page.evaluate(() => window.__fb?.phase() === 'end' || window.__dino !== undefined)
   if (after !== before + 1 && !cut) throw new Error(`clicking the Ice Age's part at (${xOf(action.corner)}, ${yOf(action.corner)}) staked nothing`)

@@ -15,7 +15,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -25,7 +25,7 @@ import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
+import { meadowOf, parkEntities, penLabel, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { warmWay, wayTo } from './way.ts'
@@ -637,7 +637,17 @@ function truceMoments(b: BreachState): OpeningMoment[] {
   return out
 }
 
-const lastHit = (b: BreachState): Hit | null => b.hits.reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
+/**
+ * R129 (2): the hits of this night. A night lost begins again whole and the hit log runs on for the card, but
+ * whoever fell in the night lost is alive again: neither his body nor his scene is this night's (stranger J: two
+ * members' bodies from before the restart lay by relay 4, and one who died again stood up on his old body).
+ */
+const tonight = (b: BreachState): readonly Hit[] => {
+  const begun = b.lostNights?.at(-1)
+  return begun === undefined ? b.hits : b.hits.filter((h) => h.tick > begun)
+}
+
+const lastHit = (b: BreachState): Hit | null => tonight(b).reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
 
 function hitSecondsAgo(b: BreachState): number | null {
   const hit = lastHit(b)
@@ -655,7 +665,7 @@ function hitSecondsAgo(b: BreachState): number | null {
 function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
   const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
   let scene: Hit | null = null
-  for (const hit of b.hits) {
+  for (const hit of tonight(b)) {
     if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
     // One landing inside the scene before it is that scene's: he lies where he fell, unwatched.
     if (scene === null || (hit.tick - scene.tick) / TICK_HZ > length) scene = hit
@@ -836,7 +846,9 @@ function mapOf(act: BreachAct): MapView | null {
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
     const animal = level.animals.find((a) => a.pen === pen.id)
-    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: SPECIES[pen.species].name, loose: animal !== undefined && animal.state !== 'held' }
+    // Round fourteen: a pen is named on the map as its gate names it at night (PEN_GATE: its number), just inside the gate.
+    const gate = gateInside(park, pen).inside
+    return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: penLabel(pen.id), gate: { x: cellX(gate) + 0.5, y: cellY(gate) + 0.5 }, loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
   return {
@@ -929,7 +941,8 @@ function leadPlaces(act: BreachAct): readonly Place[] {
   const routeRelay = level.relays.find((r) => stops.some((s) => s.kind === 'relay' && s.cell === r.cell))
   if (routeRelay && !(b.relaysOn[routeRelay.id] ?? false)) relay(routeRelay, 'route')
   const station = stops.find((s) => s.kind === 'station')
-  if (station && !b.armed) add('station', 'route', centreOf(station.cell, m), WAY.stationReach, b.player.inside === station.cell, undefined)
+  // Round fourteen (R126): the lead never stands over a dead station; it goes on to the relays.
+  if (station && !b.armed && stationLit(level, b, station.cell)) add('station', 'route', centreOf(station.cell, m), WAY.stationReach, b.player.inside === station.cell, undefined)
   const dead = level.relays.filter((r) => !(b.relaysOn[r.id] ?? false) && r !== routeRelay)
   const errands = new Set(doorRelaysOf(level))
   const nearest = (rs: readonly BreachLevel['relays'][number][]) => [...rs].sort((x, y) => Math.hypot(x.box.x - eye.x, x.box.z - eye.z) - Math.hypot(y.box.x - eye.x, y.box.z - eye.z) || x.id - y.id)
@@ -1133,7 +1146,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  } })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
 }
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
@@ -1154,6 +1167,25 @@ function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number
 }
 
 /** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */
+/**
+ * Look, round fourteen (SHOT_READ): where a shot is drawn to go. The rules' round flies level along your yaw to `shot.to`
+ * (an animal, a wall, or the rifle's `range`); the drawing ends it on your line of sight at that distance, so it goes
+ * where the dot is, or sooner where that line meets the ground. `struck`: the round hit nothing and ended on a wall
+ * or the ground, where a spark shows it landed; a round that flies out to its range in the open strikes nothing seen.
+ */
+export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; readonly to: Vec2; readonly hit: unknown }, range: number): { end: Vec3; struck: boolean } {
+  const dx = shot.to.x - shot.from.x
+  const dz = shot.to.z - shot.from.z
+  const along = Math.hypot(dx, dz)
+  if (along === 0) return { end: eye, struck: false }
+  const slope = Math.tan(pitch)
+  const ground = slope < 0 ? (eye.y - SHOT_READ.groundMetres) / -slope : Infinity
+  const reach = Math.min(along, ground)
+  const end = { x: eye.x + (dx / along) * reach, y: Math.max(SHOT_READ.groundMetres, eye.y + slope * reach), z: eye.z + (dz / along) * reach }
+  const wall = along < range - 1e-6
+  return { end, struck: shot.hit === null && (ground < along || wall) }
+}
+
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
   return openingFrame(act, parkFrame(act, events))
@@ -1183,10 +1215,11 @@ export function strongpointDoor(on: readonly boolean[]): number {
  * R79, art/left: how a station's shell reads. Lit: its room with the rifle on the rack and no one on
  * watch (STATION_ROOM.stocked; R108, R116: nobody of the detail is drawn waiting), or, once its rack is
  * drawn to nothing, the rack's hook empty (STATION_ROOM.taken; R121, round eleven: "a rack once taken is
- * empty for the rest of the night and looks it", from the door). Otherwise shut and dark.
+ * empty for the rest of the night and looks it", from the door). Otherwise shut and dark (round fourteen: no lamp,
+ * its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
  */
-function stationLook(lit: boolean, empty: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty' }
+function stationLook(lit: boolean, empty: boolean, atDoor: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: empty ? STATION_ROOM.taken : STATION_ROOM.stocked } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
 /** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
@@ -1229,7 +1262,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R108 (the coordinator's reading): a member who died taking a hit for you lies where he fell
   // (`Hit.fell`, frozen when written) for the rest of the night, the only time you see who was with you,
   // and then the place you pass again. The fall plays in the hit's window and stays at its last pose.
-  for (const h of b.hits) {
+  for (const h of tonight(b)) {
     if (h.takenBy === 'player' || !h.fell || h.tick > b.tick || entities.some((e) => e.key === `member:${h.takenBy}`)) continue
     entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at), {
       facing: facingOfYaw(h.fell.yaw),
@@ -1239,10 +1272,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }))
   }
   // r84: one who takes a hit and lives appears in front of you and stops it, for the hit's window.
+  // Lane/actors round six (stranger J: "a standing figure with a flat red square for a head beside relay 2's box"):
+  // one who lives it steps in toward what struck him and faces it, firing (R123: he killed it), where the rules
+  // stood him (`Hit.fell`, where they write it) or toward the striker; on the screen he stays put once drawn and
+  // is not taken away while in view (fp/figures.ts createFigures). Before, he hung `memberAhead` in front of the eye,
+  // facing you, wherever you turned, and was gone at the end of the window while you looked at him.
   if (hit && ago !== null && hit.takenBy !== 'player' && !entities.some((e) => e.key === `member:${hit.takenBy}`)) {
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'
-    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', ahead(hit.died ? COMPANION.stepInMetres : LOOK.memberAhead, 0), {
-      facing: facingOfYaw(b.player.yaw + Math.PI),
+    const struck = hit.by === 'headline' ? hl.at : hit.by === undefined ? null : (b.actors[hit.by]?.at ?? null)
+    const gap = struck === null ? 0 : Math.hypot(struck.x - b.player.at.x, struck.z - b.player.at.z)
+    const toward = (metres: number): Vec3 =>
+      struck === null || gap < 1e-6 ? ahead(metres, 0) : v3(b.player.at.x + ((struck.x - b.player.at.x) * metres) / gap, 0, b.player.at.z + ((struck.z - b.player.at.z) * metres) / gap)
+    const stood = hit.died ? ahead(COMPANION.stepInMetres, 0) : hit.fell ? on(hit.fell.at) : toward(Math.min(LOOK.memberAhead, gap / 2))
+    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', stood, {
+      facing: !hit.died && struck !== null && Math.hypot(struck.x - stood.x, struck.z - stood.z) > 1e-6 ? facingToward({ x: struck.x - stood.x, z: struck.z - stood.z }) : facingOfYaw(b.player.yaw + Math.PI),
       clip: hit.died ? 'death' : large ? 'tackle' : 'fire',
       clipTime: ago,
       variant: hit.takenBy,
@@ -1305,18 +1348,25 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
     if (e.kind === 'shot') {
-      const muzzle = ahead(LOOK.muzzleAhead, eye.y - LOOK.muzzleBelow)
-      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', v3(muzzle.x - look.z * LOOK.muzzleRight, muzzle.y, muzzle.z + look.x * LOOK.muzzleRight), { facing: facingOfYaw(b.player.yaw), clip: 'fire' }))
-      const dx = e.to.x - e.from.x
-      const dz = e.to.z - e.from.z
+      // The muzzle as the fire pose holds it, turned with the eye's pitch (round fourteen: it stood level ahead, so a
+      // shot looking down at a compy flashed above the rifle).
+      const cos = Math.cos(b.player.pitch)
+      const sin = Math.sin(b.player.pitch)
+      const out = LOOK.muzzleAhead * cos + LOOK.muzzleBelow * sin
+      const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
+      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
+      const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres)
+      const dx = line.end.x - at.x
+      const dz = line.end.z - at.z
       const along = Math.hypot(dx, dz)
       if (along > 0) {
-        entities.push(entity(`${key}:tracer`, 'fx.tracer', v3((e.from.x + e.to.x) / 2, LOOK.shotHeight, (e.from.z + e.to.z) / 2), {
+        entities.push(entity(`${key}:tracer`, 'fx.tracer', v3((at.x + line.end.x) / 2, line.end.y, (at.z + line.end.z) / 2), {
           facing: facingToward({ x: dx, z: dz }),
           clip: 'fire',
           scale: along / assetSpec('fx.tracer').size[2],
         }))
       }
+      if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit') {
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
@@ -1359,9 +1409,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const lit = stationLit(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0)))
+    const [w, , l] = assetSpec('station.security').size
+    // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
+    const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell) === 0, atDoor)))
     if (!lit) continue
-    const [w] = assetSpec('station.security').size
     const near = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres + w
     entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: near ? 'open' : 'closed', facing: Math.PI / 2 }))
   }
