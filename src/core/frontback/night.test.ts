@@ -3,17 +3,18 @@ import type { Seed } from '../../contract/ids.ts'
 import { walkCheck } from '../park/facts.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { nightOf, parkStateOf } from './night.ts'
+import { nightOf, nightReportOf, parkStateOf } from './night.ts'
+import { morningAfter } from './morning.ts'
 import type { FbPark } from './park.ts'
 import { playNight } from '../testing/night.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { PLAYERS, type PlayerName } from './players.ts'
 
-/** Each scripted player's park when Series B opens, and at the end. */
+/** Each scripted player's park when Series B opens, and at the Ice Age's cut (04 8: a game without a night stops there). */
 function parks(seed: number): { label: string; park: FbPark }[] {
   return PLAYERS.flatMap((player) => [
     { label: `${player} after Series A`, park: parkAtRound(seed, player, 2) },
-    { label: `${player} at the end`, park: playGame(seed, player).park },
+    { label: `${player} at the cut`, park: playGame(seed, player).park },
   ])
 }
 
@@ -87,4 +88,23 @@ describe('the new park at night (the generator as it is today)', () => {
       expect(blocked, label).toEqual([])
     }
   })
+
+  it('cuts at any moment the test door asks: at the Ice Age\'s cut, plots staked, and the morning after', () => {
+    const g = playGame(3, 'optimiser')
+    const at = g.park
+    expect(at.attack).not.toBeNull()
+    expect(at.plots.length).toBeGreaterThan(0)
+    const first = nightOf(at, 3 as Seed)
+    expect(first.act.act).toBe('breach')
+    const report = nightReportOf(at, first.act.level, {
+      ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+      fates: first.act.park.detail.map((m, i) => ({ member: m.id, name: m.name, fate: i === 0 ? 'died' as const : 'survived' as const })),
+    })
+    expect(report.broken.length).toBeGreaterThan(0)
+    expect(report.broken.every((id) => at.pens.some((p) => p.id === id))).toBe(true)
+    expect(report.fallen.map((f) => f.name)).toEqual([first.act.park.detail[0]!.name])
+    const morning = morningAfter(at, report)
+    expect(nightOf(morning, 3 as Seed).act.act).toBe('breach')
+  })
 })
+
