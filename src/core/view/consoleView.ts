@@ -1,20 +1,21 @@
 /** Unit `park-screens`. The console's view model (R9): a small live map, alarms with their options, teams. */
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { Alarm } from '../../contract/operations.ts'
+import type { Alarm, DayReport } from '../../contract/operations.ts'
 import type { ConsoleAlarmView, ConsoleLogLine, ConsoleView, EntityView, PenPlan } from '../../contract/view.ts'
 import type { OpenPark, RiskRecord } from '../../contract/park.ts'
 import { staffOf, stationStaff } from './staff.ts'
+import { DAY_LINES } from '../data/advisor.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
-import { cellX, cellY } from '../ids.ts'
+import { cellAt, cellX, cellY } from '../ids.ts'
 import { atRisk, hurtChance, injuryChance, looseCell, teamRoute } from '../ops/response.ts'
-import { penSide } from '../park/footprint.ts'
+import { buildingCells, cashOf, penCells, penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole, sirenCostsM } from '../ratings/funding.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
-import { commandCenters, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
+import { commandCenters, meadowOf, openingGround, parkEntities, penPlans, soundsOf } from './builderView.ts'
 
 const M = CELL_WORLD_METRES
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
@@ -53,6 +54,7 @@ interface ParkParts {
   readonly entities: readonly EntityView[]
   readonly pens: readonly PenPlan[]
   readonly opening: ConsoleView['opening']
+  readonly meadow: ConsoleView['meadow']
   readonly commandCenters: ConsoleView['commandCenters']
   readonly gate: ConsoleView['gate']
   readonly drill: ConsoleView['drill']
@@ -81,6 +83,7 @@ function parkParts(park: OpenPark, risk: RiskRecord): ParkParts {
     entities: parkEntities(park, risk, 'dim'),
     pens: penPlans(park, risk),
     opening: openingGround(park),
+    meadow: meadowOf(park),
     commandCenters: commandCenters(park),
     gate: gateReport(park, risk, 'ipo'),
     drill: { cells: drilled.cells, lossPercent: drilled.lossShare * 100, boltHole: isBoltHole(park) },
@@ -126,8 +129,8 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
       alarm: alarm.id,
       pen: pen.id,
       species: pen.species,
-      // R70: a loose animal is outside its pen, at the gate where the team meets it.
-      ...(alarm.state.phase === 'resolved' ? { x: cellX(pen.corner) + half, y: cellY(pen.corner) + half } : { x: cellX(looseCell(park, pen.id)) + 0.5, y: cellY(looseCell(park, pen.id)) + 0.5 }),
+      // R70: a loose animal is outside its pen, by its own fence toward the gate where the team meets it.
+      ...(alarm.state.phase === 'resolved' ? { x: cellX(pen.corner) + half, y: cellY(pen.corner) + half } : outside(park, pen, looseCell(park, pen.id))),
       phase: alarm.state.phase,
       secondsLoose: tickInDay === null ? 0 : Math.max(0, tickInDay - alarm.startedTick) / TICK_HZ,
       guestsHurt: alarm.state.phase === 'resolved' && alarm.state.guestsHurt,
@@ -170,6 +173,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     entities,
     pens: made.pens,
     opening: made.opening,
+    meadow: made.meadow,
     commandCenters: made.commandCenters,
     day: ops.day,
     lastDay: ops.lastDay,
@@ -178,6 +182,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     alarms,
     teams,
     valuationM: made.gate.valuationM,
+    cashM: cashOf(park),
     gate: made.gate,
     log: made.log,
     canRebuild: betweenDays,
@@ -185,8 +190,55 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     canRingBell: lastDayDone,
     drill: made.drill,
     advice: consoleAdvice(act),
-    dayReport: betweenDays ? (ops.report ?? null) : null,
+    dayReport: betweenDays && ops.report ? ops.report : null,
+    alsoOut: betweenDays ? alsoOut(ops.report ?? null, park) : [],
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ, park.views.filter((v) => v.kind !== 'glass').flatMap((v) => v.cells.slice(0, 1))),
     sounds: soundsOf(events),
   }
+}
+
+/**
+ * The other animals that got out on the report's day, a few words each: the report is the rules' one line
+ * about the first (R68), and the console says these after it (the fourth stranger: day six's line named
+ * only the first of its two escapes).
+ */
+export function alsoOut(report: DayReport | null, park: OpenPark): string[] {
+  if (!report || (report.kind !== 'hurt' && report.kind !== 'caught')) return []
+  const out = (park.operations?.events ?? []).filter((e) => e.day === report.day)
+  const named = (pen: number) => {
+    const p = park.pens.find((x) => x.id === pen)
+    return p ? SPECIES[p.species].name.toLowerCase() : 'animal'
+  }
+  // The report's own line is about the first, or the one that hurt guests; every other one follows it.
+  const lead = report.kind === 'hurt' ? out.find((e) => e.incident !== null) : out[0]
+  return out.filter((e) => e !== lead).map((e) => DAY_LINES.alsoOut.replace('{species}', named(e.pen)))
+}
+
+/**
+ * Where a loose animal stands, in cells: on the open cell beside its own fence nearest the gate the team
+ * runs to, clear of viewing points and buildings that would hide it, so it is plainly out of its pen and
+ * seen beside it (the fourth stranger: two animals out of neighbouring pens stood on one spot on the walk
+ * between them, and neither was seen outside its fence).
+ */
+function outside(park: OpenPark, pen: OpenPark['pens'][number], gate: SiteCell): { x: number; y: number } {
+  const taken = new Set<number>([...park.views.flatMap((v) => v.cells), ...park.stations, ...park.pens.flatMap(penCells), ...park.otherCenters.flatMap((c) => buildingCells('bunker', c))])
+  for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
+    const corner = park[kind]
+    if (corner !== null) for (const c of buildingCells(kind, corner)) taken.add(c)
+  }
+  const side = penSide(pen)
+  const [px, py] = [cellX(pen.corner), cellY(pen.corner)]
+  const g = { x: cellX(gate) + 0.5, y: cellY(gate) + 0.5 }
+  let best: { x: number; y: number; d: number } | null = null
+  for (let y = py - 1; y <= py + side; y++) {
+    for (let x = px - 1; x <= px + side; x++) {
+      const along = (x >= px && x < px + side) !== (y >= py && y < py + side)
+      const cell = cellAt(x, y)
+      // Along a side, not at a corner, where it is as near another pen as its own.
+      if (!along || cell === null || taken.has(cell)) continue
+      const d = Math.hypot(x + 0.5 - g.x, y + 0.5 - g.y)
+      if (best === null || d < best.d) best = { x: x + 0.5, y: y + 0.5, d }
+    }
+  }
+  return best ?? g
 }

@@ -6,13 +6,13 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
-import { arrivals, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { arrivals, guestOutfits, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { CommandCenterView, EntityView, GroundBox, GuestView, PenPlan } from '../../contract/view.ts'
+import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
-import { createIsoCamera, fitIso, halfHeight, isoScreenAt, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, fitIso, halfHeight, isoScreenAt, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -20,8 +20,11 @@ import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
+import { glideOn, type Glide } from './glide.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
+import { dayGround, islandForms } from './island.ts'
+import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
 export interface CellMark {
@@ -58,8 +61,14 @@ export interface PlanFrame {
   readonly posed?: readonly { readonly key: string; readonly facing: number; readonly clip: 'idle'; readonly clipTime: number }[]
   /** R39: the command centers; the one the player occupies glows purple at its base. */
   readonly commandCenters?: readonly CommandCenterView[]
-  /** The ground to frame: the view opens on it, and widens to it as it grows while the player has not moved the view. */
-  readonly opening?: GroundBox
+  /** The ground to frame: the view opens on it, and glides to it as it grows while the player has not moved the view. */
+  readonly opening?: GroundBox | GroundOutline
+  /** Where the island's meadow flowers grow (art/land). */
+  readonly meadow?: MeadowView
+  /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
+  readonly reframe?: string
+  /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
+  readonly pointing?: boolean
   /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
   readonly wayIn?: boolean
   /** The park is open: guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
@@ -85,7 +94,9 @@ export interface TopDownScene {
 const LIGHT = PLAN_LOOK.light
 
 /** The plan draws its fences and lamps instanced too: a park lays hundreds of the same bay and post. */
-const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+/** The island's meadow flowers, instanced by asset and variant; the coast is one mesh. */
+const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
 
 /** A press that draws (R85: the walk tool in hand) instead of panning: whether one does now, and the cells it crosses. */
@@ -106,11 +117,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const movingRoot = new Group()
   root.add(stillRoot, movingRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
-  // The far woods round the site: one batch for all of them (a patch wider than the world), and no
-  // projected shadow, which would cost as many triangles again for trees at the window's edge.
-  const woodsRoot = new Group()
-  root.add(woodsRoot)
-  const woods = createEntityLayer(woodsRoot, { shareStill: true, patchMetres: PLAN_LOOK.farWoodsPatchMetres })
+  // The island (art/land): the coast round the site and the meadow's flowers, one batch for all of them
+  // (a patch wider than the world) and no projected shadow; the coast is one mesh and casts none.
+  const islandRoot = new Group()
+  root.add(islandRoot)
+  const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
   const movers = createEntityLayer(movingRoot)
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
@@ -123,11 +134,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const sun = new DirectionalLight(LIGHT.sun, LIGHT.sunIntensity)
   sun.position.set(...LIGHT.sunFrom)
   root.add(sky, sun)
-  // No fog and no horizon: beyond the site is the same plain ground to the window's edge.
+  // No fog and no horizon: beyond the island's coast is the sea to the window's edge.
   const fog = stage.scene.fog
   stage.scene.fog = null
   const background = stage.scene.background
-  stage.scene.background = new Color(PLAN_COLOUR.surround)
+  stage.scene.background = new Color(PLAN_COLOUR.sea)
 
   const camera = createIsoCamera()
   stage.useCamera(camera)
@@ -155,18 +166,22 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   // Flat ground is all top: the look prints tops at full ink, unlit.
   const ink = (colour: string) => own(new MeshBasicMaterial({ color: colour }))
 
-  // Beyond the site: plainer ground out past any window's edge. The site's meadow is the look's own lawn (ground.park).
-  const surround = new Mesh(flat(W * 12, D * 12), ink(PLAN_COLOUR.surround))
-  surround.position.set(W / 2, -0.3, D / 2)
-  root.add(surround)
-  // The site's edge and the way in (wayIn.ts), drawn only: made again when the hall moves.
-  let verge: { hall: string; entities: EntityView[] } | null = null
-  const vergeOf = (entities: readonly EntityView[]): readonly EntityView[] => {
+  // The site's edge, the way in and the coast (wayIn.ts), drawn only: made again when the hall moves. The
+  // coast goes in the island's layer, the rest with the park's still scenery.
+  let verge: { hall: string; entities: EntityView[]; coast: EntityView[] } | null = null
+  const vergeOf = (entities: readonly EntityView[]) => {
     const hall = hallOf(entities)
     const key = hall ? `${hall.at.x},${hall.at.z},${hall.scale}` : ''
-    if (verge?.hall !== key) verge = { hall: key, entities: wayIn(site, hall) }
-    return verge.entities
+    if (verge?.hall !== key) {
+      const pieces = wayIn(site, hall)
+      verge = { hall: key, entities: pieces.filter((e) => e.asset !== 'ground.coast'), coast: pieces.filter((e) => e.asset === 'ground.coast') }
+    }
+    return verge
   }
+  // The meadow's flowers and the life beside the walk, laid again only when what is built changes.
+  const groundOf = dayGround(site)
+  // The terrain's shores and forest edges, formed again only when the still scenery changes.
+  let formed: { key: string; entities: EntityView[] } = { key: '', entities: [] }
 
   const markGroup = new Group()
   root.add(markGroup)
@@ -240,8 +255,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
-  const guestCrowd = createCrowd(movingRoot, 'person.guest', 4, MAX_GUESTS)
-  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count)
+  const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, MAX_GUESTS)
+  // The lab's keepers, and before opening the few who walk the walk.
+  const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
   /**
@@ -252,7 +268,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
   const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[]): boolean => {
     const k = grow()
-    const a = guestCrowd.draw(guests, time, k)
+    // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
+    const a = guestCrowd.draw(guests, time, guestScale(halfHeight(pointer.view().step)))
     const b = keeperCrowd.draw(keepers, time, k)
     const c = arrivalCrowd.draw(arriving, time, 1)
     return a || b || c
@@ -380,69 +397,76 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return pass
   }
 
-  let gliding: { from: IsoView; to: IsoView; t: number; seconds: number; shown: IsoView | null } | null = null
+  let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
   let before: IsoView | null = null
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
-  let framed: { key: string; view: IsoView } | null = null
-  const frameOn = (ground: GroundBox, hall: EntityView | null) => {
-    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
-    if (framed?.key === key) return
+  let framed: { key: string; again: string } | null = null
+  /** The view as the scene itself last placed it (a framing or a glide); the player has moved it when it differs. */
+  let placed: IsoView | null = null
+  const place = (view: IsoView) => {
+    pointer.show(view)
+    placed = pointer.view()
+  }
+  const moved = () => {
     const now = pointer.view()
-    const untouched = framed === null || (now.step === framed.view.step && now.target.x === framed.view.target.x && now.target.z === framed.view.target.z)
+    return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
+  }
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string) => {
+    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
+    if (framed?.key === key && framed.again === again) return
+    const untouched = framed === null || framed.again !== again || !moved()
     if (!untouched) {
-      framed = { key, view: framed!.view }
+      framed = { key, again }
       return
     }
     const rect = stage.renderer.domElement.getBoundingClientRect()
     const aspect = rect.width / Math.max(1, rect.height)
+    let to: IsoView
     if (hall) {
       // The first frame: the way in, the hall and the lab together, wider only on a narrow window.
       const { right, step, halfWide } = PLAN_LOOK.firstFrame
-      const wide = PLAN_LOOK.zoomSteps.findIndex((h) => h * aspect >= halfWide)
-      pointer.show({ target: { x: hall.at.x + right, z: D }, step: Math.max(step, wide < 0 ? PLAN_LOOK.zoomSteps.length - 1 : wide) })
-      framed = { key, view: pointer.view() }
-      return
-    }
-    const fit = fitIso(ground, aspect, PLAN_LOOK.openingRoom)
-    // Never closer in than it was: a park that grows widens the view.
-    const step = framed === null ? fit.step : Math.max(fit.step, now.step)
-    pointer.show({ target: fit.target, step })
-    framed = { key, view: pointer.view() }
+      to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
+    } else to = fitIso(ground, aspect, PLAN_LOOK.openingRoom, { x: W / 2, z: D / 2 })
+    // From one framing to the next, a glide: the player sees where the view went.
+    if (framed === null) place(to)
+    else glideTo(to, PLAN_LOOK.reframeSeconds)
+    framed = { key, again }
+  }
+  const glideTo = (to: IsoView, seconds: number) => {
+    // The glide starts from the view as it stands, the player's last move included.
+    placed = pointer.view()
+    gliding = { from: placed, to, t: 0, seconds }
   }
 
   return {
-    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, wayIn: firstFrame = false, arriving = false }) {
+    frame(seconds, { entities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false }) {
       time += seconds
+      // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
+      shop.setLights({ time })
+      pointer.light(pointing)
       const hall = hallOf(entities)
-      if (opening) frameOn(opening, firstFrame ? hall : null)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe)
       // The player's own pan or zoom takes the view back from a glide.
-      const now = pointer.view()
-      if (gliding?.shown && (now.step !== gliding.shown.step || now.target.x !== gliding.shown.target.x || now.target.z !== gliding.shown.target.z)) gliding = null
-      if (gliding) {
-        gliding.t = Math.min(gliding.seconds, gliding.t + seconds)
-        const k = gliding.seconds === 0 ? 1 : gliding.t / gliding.seconds
-        const ease = k * k * (3 - 2 * k)
-        const { from, to } = gliding
-        // Out to the closer of the two steps at once; the ground slides under an eased glide.
-        pointer.show({ target: { x: from.target.x + (to.target.x - from.target.x) * ease, z: from.target.z + (to.target.z - from.target.z) * ease }, step: k < 0.5 ? from.step : to.step })
-        gliding.shown = pointer.view()
-        if (gliding.t >= gliding.seconds) gliding = null
-      }
+      const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
+      gliding = on?.glide ?? null
+      if (on) place(on.view)
       pointer.frame(seconds)
       const ambled = amble(entities, pens, posed, seconds)
       // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
       const { still, moving } = splitStill(shown)
-      const far = still.filter((e) => e.key.startsWith('surround:'))
-      const near = far.length > 0 ? still.filter((e) => !e.key.startsWith('surround:')) : still
-      layer.sync([...near, ...vergeOf(entities)])
-      woods.sync(far)
+      const day = groundOf(meadow)
+      const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life]
+      const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
+      if (stillKey !== formed.key) formed = { key: stillKey, entities: islandForms(near) }
+      const ring = vergeOf(entities)
+      layer.sync([...formed.entities, ...ring.entities])
+      island.sync([...ring.coast, ...day.flowers])
       movers.sync(moving)
       const crowdChanged = drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
-      const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
@@ -471,11 +495,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     glide(x, z, step, seconds) {
       const from = pointer.view()
       before = from
-      gliding = { from, to: { target: { x, z }, step: Math.min(from.step, step) }, t: 0, seconds, shown: null }
+      glideTo({ target: { x, z }, step: Math.min(from.step, step) }, seconds)
     },
     glideBack(seconds) {
       if (!before) return
-      gliding = { from: pointer.view(), to: before, t: 0, seconds, shown: null }
+      glideTo(before, seconds)
       before = null
     },
     dispose() {
@@ -489,7 +513,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         pass?.dispose()
       }
       layer.dispose()
-      woods.dispose()
+      island.dispose()
       movers.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()

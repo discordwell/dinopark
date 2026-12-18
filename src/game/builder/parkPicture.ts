@@ -5,12 +5,14 @@
  */
 import { CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, LinearSRGBColorSpace, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, type Texture, type WebGLRenderer } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, MeadowView } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { splitStill } from './still.ts'
+import { dayGround, islandForms } from './island.ts'
+import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
 export interface ParkPicture {
@@ -33,7 +35,7 @@ const LIGHT = PLAN_LOOK.light
  */
 export function parkPicture(
   renderer: WebGLRenderer,
-  park: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[] },
+  park: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView },
   pixels: { readonly width: number; readonly height: number },
   { northUp = false }: { readonly northUp?: boolean } = {},
 ): ParkPicture {
@@ -43,24 +45,31 @@ export function parkPicture(
 
   const scene = new Scene()
   // The look's shaders write their inks as the screen shows them, and the picture is read back as written:
-  // the ground beyond the site is written the same way, its hex as it stands.
-  scene.background = new Color().setHex(Number.parseInt(PLAN_COLOUR.surround.slice(1), 16), LinearSRGBColorSpace)
+  // the sea beyond the island is written the same way, its hex as it stands.
+  scene.background = new Color().setHex(Number.parseInt(PLAN_COLOUR.sea.slice(1), 16), LinearSRGBColorSpace)
   const sun = new DirectionalLight(LIGHT.sun, LIGHT.sunIntensity)
   sun.position.set(...LIGHT.sunFrom)
   scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
-  lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun] })
+  // The water held still at one moment of its motion (art/land); the builder's next frame sets its own clock again.
+  lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: PLAN_LOOK.pictureWaterSeconds })
   const root = new Group()
   scene.add(root)
-  // Everything still, as the builder lays it; animals stand where the view puts them.
-  const { still, moving } = splitStill(park.entities.filter((e) => !e.key.startsWith('surround:')))
-  // The verge and the way in, the same still pieces the builder draws round the site.
-  still.push(...wayIn(park.site, hallOf(park.entities)))
-  const stillLayer = createEntityLayer(root, { shareStill: true, instanced: INSTANCED })
+  // Everything still, as the builder lays it, its shores and forest edges formed; animals stand where the view puts them.
+  const { still: plan, moving } = splitStill(park.entities)
+  const day = dayGround(park.site)(park.meadow)
+  const still = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life]
+  // The verge and the way in, the same still pieces the builder draws round the site; the coast and the meadow's flowers cast no shadow.
+  const ring = wayIn(park.site, hallOf(park.entities))
+  const stillLayer = createEntityLayer(root, { shareStill: true, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED]) })
   const movers = createEntityLayer(root)
-  stillLayer.sync(still)
+  stillLayer.sync([...islandForms(still), ...ring.filter((e) => e.asset !== 'ground.coast')])
   movers.sync(moving)
   const shadows = shadowPass([root])
   scene.add(shadows.mesh)
+  const islandRoot = new Group()
+  scene.add(islandRoot)
+  const island = createEntityLayer(islandRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
+  island.sync([...ring.filter((e) => e.asset === 'ground.coast'), ...day.flowers])
 
   const { width, height } = pixels
   const target = new WebGLRenderTarget(width, height, { depthBuffer: true, stencilBuffer: true, samples: 4 })
@@ -86,6 +95,7 @@ export function parkPicture(
   shadows.dispose()
   stillLayer.dispose()
   movers.dispose()
+  island.dispose()
 
   return {
     canvas,
