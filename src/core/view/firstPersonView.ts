@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -447,11 +447,33 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   }
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
-  const kept = [...out.filter((e) => !standsOnTheSet(level, e)).map(lowered), ...openingScenery(level)]
+  const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
   const cables = relayRigs(level, park).flatMap((r) => (r.cable ? [r.cable] : []))
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
+}
+
+/**
+ * art/doors' guest rail: where a loose animal got out, the guest rail nearest its pen's gate is torn
+ * through (`fence.light` variant NIGHT_RAIL.torn, its centre clear), one bay, the rest whole; within
+ * NIGHT_RAIL.nearGateCells of the gate, or none.
+ */
+export function tornRails(entities: readonly EntityView[], level: BreachLevel, park: ParkState): EntityView[] {
+  const m = level.cellWorldMetres
+  const torn = new Set<string>()
+  for (const pen of park.pens) {
+    if (penHold(level, pen) !== 'loose') continue
+    const gate = centreOf(gateCell(pen, level.grid, park.walk), m)
+    let best: EntityView | null = null
+    for (const e of entities) {
+      if (e.asset !== 'fence.light' || torn.has(e.key)) continue
+      const d = Math.hypot(e.at.x - gate.x, e.at.z - gate.z)
+      if (d <= NIGHT_RAIL.nearGateCells * m && (!best || d < Math.hypot(best.at.x - gate.x, best.at.z - gate.z))) best = e
+    }
+    if (best) torn.add(best.key)
+  }
+  return entities.map((e) => (torn.has(e.key) ? { ...e, variant: NIGHT_RAIL.torn } : e))
 }
 
 /**

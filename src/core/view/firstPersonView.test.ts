@@ -11,17 +11,17 @@ import type { CellKind } from '../../contract/level.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
-import { actorId, cellAt, cellCentreWorld, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView, manRoute, routeLeg, strongpointDoor } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute, routeLeg, strongpointDoor, tornRails } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -48,6 +48,20 @@ describe('the breach view', () => {
     expect(low.length).toBeGreaterThan(0)
     for (const e of low) expect(e.variant).toBeGreaterThanOrEqual(NIGHT_PLANTS.heliconiaLow)
     for (const e of plants.filter((e) => e.key.startsWith('tree:'))) expect(e.variant ?? 0).toBeLessThan(NIGHT_PLANTS.heliconiaLow)
+  })
+
+  test('art/doors: where a loose animal got out, one guest rail by its gate is torn through', () => {
+    const loose = park.pens.find((p) => level.animals.some((a) => a.pen === p.id && a.state !== 'held'))!
+    const m = level.cellWorldMetres
+    const rail = (key: string, cell: SiteCell, dx = 0): EntityView => ({ key, asset: 'fence.light', at: { x: (cellX(cell) + 0.5) * m + dx, y: 0, z: (cellY(cell) + 0.5) * m }, facing: 0, clip: null, clipTime: 0, scale: 1, length: 6, tint: 'none' }) as EntityView
+    // A rail on every cell of the loose pen, and one far off.
+    const near = penCells(loose).map((c, i) => rail(`rail:${i}`, c))
+    const far = rail('rail:far', penCells(loose)[0]!, 10 * m)
+    const out = tornRails([...near, far], level, park)
+    expect(out.filter((e) => e.variant === NIGHT_RAIL.torn)).toHaveLength(1)
+    expect(out.find((e) => e.key === 'rail:far')?.variant).toBeUndefined()
+    // With no rail near any gate, none is torn.
+    expect(tornRails([far], level, park).some((e) => e.variant === NIGHT_RAIL.torn)).toBe(false)
   })
 
   test('the camera is at the player\'s eye; the HUD counts rounds, flares and relays; it is night', () => {

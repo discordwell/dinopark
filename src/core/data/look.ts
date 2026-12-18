@@ -458,6 +458,9 @@ export const DOOR_LAMPS = {
 /** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
 export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
 
+/** art/doors: the guest rail torn through where a loose animal got out: this variant, on the rail nearest its gate within `nearGateCells` site cells. */
+export const NIGHT_RAIL = { torn: 2, nearGateCells: 1.5 } as const
+
 /**
  * What you hold (the hands, the rifle, the map) is drawn in front of the world: its depth is pressed
  * into this share of the depth range nearest the eye, so a plant you walk into or a wall you face
