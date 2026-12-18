@@ -65,4 +65,32 @@ describe('the night animals', () => {
     const away = place(actors, animal('actor:2', 'animal.dilophosaurus', 0, 3, 0, 'warn'))
     expect(away.root.position.distanceTo(new Vector3(0, 0, 3))).toBeLessThan(1e-9)
   })
+
+  it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {
+    const actors = createActors()
+    const mark = { x: 40, y: 0, z: 60 }
+    const bite = { large: 'tyrannosaurus' as const, mark, facing: Math.PI, seconds: 3.1 + 0.62 }
+    actors.begin({ ...view([]), opening: { beat: 'outside', doorShut: null, caught: 0, mapRaised: false, moments: [], bite } })
+    // The view's own placement (an enlarged prey far off) is replaced by the kit's.
+    const large = place(actors, { ...animal('opening:large', 'animal.apex', 0, 0, 0, 'attack'), clipTime: 0.6 })
+    const small = place(actors, { ...animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'), scale: 2.5 })
+    for (const a of [large, small]) {
+      expect(a.root.scale.x).toBe(1)
+      expect(Math.hypot(a.root.position.x - mark.x, a.root.position.z - mark.z)).toBeLessThan(8)
+    }
+    // In its jaws: within a body's length of the large one's head.
+    const head = large.root.getObjectByName('skull') ?? large.root.getObjectByName('head')!
+    expect(head.getWorldPosition(new Vector3()).distanceTo(small.root.position)).toBeLessThan(4)
+    const post = place(actors, { ...animal('opening:post', 'prop.lamp', mark.x + 3.2, mark.z + 1.35, Math.PI * 1.5, 'on'), asset: 'prop.lamp' })
+    expect(post).toBeDefined()
+    const lights = actors.lights()
+    expect(lights.length).toBeGreaterThan(0)
+    for (const [x, , z] of lights) expect(Math.hypot(x - mark.x, z - mark.z)).toBeLessThan(5)
+    // The large one looks up at you after the bite: its eyes join the batch.
+    actors.begin({ ...view([]), opening: { beat: 'map', doorShut: null, caught: 0, mapRaised: false, moments: [], bite: { ...bite, seconds: 3.1 + 1.6 } } })
+    place(actors, { ...animal('opening:large', 'animal.apex', 0, 0, 0, 'eat'), clipTime: 0 })
+    place(actors, animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'))
+    expect(actors.pairs()).toHaveLength(1)
+  })
 })
+

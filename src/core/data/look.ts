@@ -542,6 +542,15 @@ export const FEEDING = { everySeconds: 3, metres: 25, volume: 1 } as const
 export const STAMP = { clipSeconds: 0.6 } as const
 
 /**
+ * R82, art/night-life (docs/art/looks/brochure.md, "Opening view and renderer" 4): the bite is staged
+ * on a ground mark fixed `markMetres` out along the door's outward axis from where you stand outside
+ * (`compyMarkMetres` for compy prey, so the little body clears the jaws in the print), facing back at
+ * the door; one walk lamp lights it, `postAcross` to its right of the door's line and `postBack`
+ * toward the door.
+ */
+export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35 } as const
+
+/**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
  * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
  * centre, and half the gap between them (`half`). Measured from the look's heads (the head mesh's box

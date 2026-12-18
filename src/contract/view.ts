@@ -201,6 +201,13 @@ export interface OpeningView {
   readonly mapRaised: boolean
   /** Moments of the last second or so: the screen plays each key's cue once. */
   readonly moments: readonly OpeningMoment[]
+  /**
+   * R82, art/night-life: while the bite outside plays (outside and map), what the renderer stages it
+   * from (the kit's `stageBite`): the large one's species, the fixed ground mark, the facing back at
+   * the door (Three yaw) and the seconds into the pair's scene. The pair's entities are
+   * `opening:large` and `opening:small`.
+   */
+  readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
 }
 
 export interface FirstPersonView {

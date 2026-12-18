@@ -186,7 +186,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
-        const carriedNow = movingLights(view.entities)
+        const carriedNow = [...movingLights(view.entities), ...actors.lights()]
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))

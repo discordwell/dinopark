@@ -27,3 +27,31 @@ Where the game falls short of the photograph:
   the eye is inside its head for a frame (`.audit` frame 014). Step 3's `stageHit` fixes this.
 - The member who steps in faces you with his back to the animal (03). The photograph's guard turns
   from you into the leap. That is also step 3.
+
+## Step 2: the bite
+
+Two real openings, each from its park's IPO card. Click "Ring the bell", turn round, sprint the
+tunnel, hold E at the door, then let the game turn the view.
+
+- **Seed 1, thrill park.** Tyrannosaurus takes a gallimimus. Frames:
+  [04, the bite](04-bite-seed1-tyrannosaurus-game.png) ([beside `bite-after-1`](04-bite-beside-packet.png)),
+  [05, the lift](05-bite-seed1-lift-game.png) ([beside `bite-after-2`](05-lift-beside-packet.png)),
+  [06, the look](06-bite-seed1-looks-up-game.png) ([beside `bite-after-4`](06-look-beside-packet.png)).
+- **Seed 2, careful park.** Velociraptor takes a compy, on the nearer 5.6 m mark. Frames:
+  [07, the lunge](07-bite-seed2-velociraptor-lunge-game.png),
+  [08, the bite](08-bite-seed2-velociraptor-game.png),
+  [09, the look](09-bite-seed2-looks-up-game.png).
+
+Both pairs are at scale 1, staged by `stageBite` on the fixed mark under the one lamp post. The view
+turns onto them as the jaws close. The tyrant lifts the runner, drops it, and turns its head to you
+with a level pale pair before it eats.
+
+Where the game falls short of the photograph:
+
+- The game's park is lit around the mark: the path bricks, the green verge, the far fog band. The
+  stranger can read the place. The photograph's ground is a black plate with one pool on it, so its
+  animals stand out harder.
+- On seed 2 the compy is 5 or 6 print pixels long in the raptor's jaws. It reads as "something
+  small" rather than as a compy. The lamp's glass is above the frame, so only its banner shows.
+- "PRESS E TO PICK UP THE MAP" is printed under the look from the start of the map beat. The
+  photograph has no words.
