@@ -13,13 +13,11 @@
 // Each sound gets <out>/<name>.wav and <out>/<name>.meter.json (the meter, with loudness over time).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { chromium } from 'playwright'
-import { createServer } from 'vite'
-import type { Rendered, RenderSpec } from '../../src/soundpage/main.ts'
+import type { RenderSpec } from '../../src/soundpage/main.ts'
 import { PARTS, SAMPLES, SCENES } from '../../src/soundpage/scenes.ts'
 import { meter, meterLine, wav } from './meter.ts'
+import { root, withRenderer } from './renderer.ts'
 
-const root = resolve(import.meta.dirname, '../..')
 const args = process.argv.slice(2)
 const option = (name: string, fallback: string): string => {
   const i = args.indexOf(`--${name}`)
@@ -43,24 +41,9 @@ else if (what === 'parts') jobs = Object.keys(PARTS).filter((name) => !names[0] 
 else if (what === 'timeline') jobs = names.map((file) => ({ name: basename(file, '.json'), spec: { timeline: JSON.parse(readFileSync(file, 'utf8')) } }))
 else throw new Error('usage: node tools/sound/render.ts samples [match] | scene <name>... | parts [match] | timeline <file.json>...')
 
-const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1' } })
-await server.listen()
-const address = server.httpServer?.address()
-if (!address || typeof address === 'string') throw new Error('the server has no port')
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
-try {
-  const page = await browser.newPage()
-  page.setDefaultTimeout(600_000)
-  page.on('pageerror', (e) => console.error('page error:', e.message))
-  await page.goto(`http://127.0.0.1:${address.port}/sounds.html`)
-  await page.waitForFunction(() => window.__soundReady === true)
+await withRenderer(async (render) => {
   for (const job of jobs) {
-    const rendered: Rendered = await page.evaluate((spec) => window.__render!(spec), { ...job.spec, sampleRate: rate, seed })
-    const ints = rendered.channels.map((b64) => {
-      const bytes = Buffer.from(b64, 'base64')
-      return new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2)
-    })
-    const floats = ints.map((ch) => Float32Array.from(ch, (x) => x / 32767))
+    const { ints, floats, rendered } = await render({ ...job.spec, sampleRate: rate, seed })
     const m = { ...meter(floats, rate, step), clipped: rendered.clipped }
     const file = join(out, job.name.replace(/[^a-z0-9.-]+/gi, '_'))
     writeFileSync(`${file}.wav`, wav(ints, rate))
@@ -83,7 +66,4 @@ try {
       }
     }
   }
-} finally {
-  await browser.close()
-  await server.close()
-}
+})

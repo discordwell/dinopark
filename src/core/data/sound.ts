@@ -560,3 +560,30 @@ export const GROWTH = {
   bellGuests: 120,
   voiceMetres: 4,
 } as const
+
+/**
+ * Round four: how the night's sounds are measured (src/soundpage/night.ts, tools/sound/table.ts). Each
+ * row is rendered alone in the night's space for `seconds` (a bed for `bedSeconds`), its cue at
+ * `startSeconds`, a placed one `aheadMetres` ahead (where the law of distance has not yet begun, so it is
+ * heard at its own volume). The bed hears `farAnimals` far off. `bigHearsMetres` is 05's guess at how far
+ * the big one hears a horn (rule 8), for the reach column until gameplay builds it.
+ */
+export const NIGHT_PROOF = {
+  seconds: 4,
+  startSeconds: 0.1,
+  aheadMetres: 10,
+  bedSeconds: 40,
+  bigHearsMetres: 200,
+  /** A pack's warnings are measured as a run of this many, the view's beat apart. */
+  ladder: 5,
+  farAnimals: [[-70, -60, 'velociraptor'], [90, -20, 'stegosaurus'], [-40, 100, 'triceratops'], [120, 80, 'tyrannosaurus']],
+  /**
+   * Two rows a person could take for each other: their third-octave profiles (dB under their loudest
+   * third, floored at `floorDb`) differ by less than `bandDb` on average, and their loudness every 20 ms
+   * from their starts (the first `envelopeSeconds`, dB under their loudest, floored) by less than
+   * `shapeDb`, over the steps where either is within `bodyDb` of its loudest (the sound, not its reverb).
+   */
+  confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },
+  /** The spectrogram pictures: FFT size and hop, the frequency range on a log axis, the height, and the dB range of the colour. */
+  picture: { fft: 2048, hop: 512, lowHz: 40, highHz: 16000, height: 160, pxPerSecond: 80, maxWidth: 640, rangeDb: 80 },
+} as const
