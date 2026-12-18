@@ -13,7 +13,7 @@ Written 2026-12-18T16:12Z by the coordinator on Boat. The top is fifteen lines; 
 **Still not good:**
 - The plain address still stops after the second round (Series A). The later rounds are not on the site until their gate is green.
 - Seven strangers of seven called the night "Not yet a good survival horror shooter". None has played a build newer than 11:40Z; the next one plays tonight's.
-- No agent can hear, and every stranger's browser ran at 1 to 8 frames a second, so sound and the feel of the rifle are unjudged.
+- No agent can hear, and strangers play without a graphics card (the last one's browser ran at 1 to 8 frames a second), so sound and the feel of the rifle are unjudged.
 
 **Only your hands or ears can settle:** (1) whether the night sounds frightening; (2) whether aiming and firing feel right at full speed on a real machine; (3) whether the change still surprises you, playing the plain address without reading further.
 
