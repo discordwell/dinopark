@@ -1,9 +1,10 @@
+import { spray } from '../foliage.ts'
 import { define, Cut, instance, random, tile, flat } from '../kit.ts'
 
 export default define('ground.forest', (press, variant) => {
   const m = new Cut(press),
     r = random(5591 + variant)
-  if (!m.night) m.surface = tile.glade
+  m.surface = tile.glade
   const joins = '#' + (variant & 15).toString(16).padStart(2, '0') + '0000'
   flat(m, m.night ? '#40342d' : joins, 0, 0, 0, 24, 24)
   m.surface = tile.enamel
@@ -15,15 +16,15 @@ export default define('ground.forest', (press, variant) => {
     }
   // Folded leaves in fans by day and windrows of fallen pairs after closing.
   if (m.night) m.surface = tile.leaflet
-  for (let j = 0; j < (m.night ? 49 : 27); j++) {
+  else for(const [x,z,w] of [[-6,3,1.9],[-4,4,1.2],[6,-5,2.2],[4,-6,1.6],[3,-4,1.1]] as const)
+    spray(m,x,0,z,w,.38+w*.23)
+
+  for (let j = 0; j < (m.night ? 49 : 12); j++) {
     const drift = m.night && j < 17
     const x = (r() - 0.5) * (drift ? 5 : 20),
       z = drift ? 6.3 + r() * 3.89 : (r() - 0.5) * 20
     const y = 0.005 + j * 0.0001
     m.at([x, y, z], r() * 6, () => {
-      if (!m.night && j % 2 === 0) {
-        m.disc(j % 4 ? '#92d879' : '#68c270', 0, -0.004, 0, 1.71, 1.55, 5, 0.13)
-      }
       for (let i = -1; i <= (m.night ? 0 : 1); i++) {
         const w = (0.46 + r() * 0.37) * (m.night ? 0.46 : 1)
         const col = m.night ? (j % 3 ? '#926c43' : '#f2d494') : j % 3 ? '#31995b' : '#f6d478'

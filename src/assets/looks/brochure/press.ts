@@ -133,13 +133,6 @@ function printShop(night: boolean) {
             world.xz+=offset*min(1.,height)*.46*yieldToStep;
           }
         #endif
-        #ifndef NIGHT
-          if(paint.w==${tile.card}.) {
-            vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
-            world-=mat3(transform)*vec3(paint.r,0.,paint.g);
-            world+=right*paint.b*length(transform[0].xyz);
-          }
-        #endif
         norm=normalize(mat3(transform)*normal);
         ink=paint;
         #ifdef USE_INSTANCING_COLOR
@@ -262,34 +255,31 @@ function printShop(night: boolean) {
           float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
           float flash=smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x));
           bool channel=kind==${tile.moat};
-          float depth=channel?1.:base.r+.028*wave;
+          // Let the sandbar continue through cell boundaries. A slow change
+          // of width and a cross-current displace the waterline along each
+          // bank. The deepest channel is never uncovered.
+          float bar=.5+.32*sin(.084*world.x+.13*world.z)+.18*cos(.163*world.x-.091*world.z);
+          float mark=.18+.42*bar;
+          float depth=channel?1.:base.r+.017*wave-mark;
           #ifdef NIGHT
             if(!channel) {
-              base=mix(vec3(.95,.77,.42),vec3(.11,.67,.67),smoothstep(.18,.26,depth));
-              base+=.26*(1.-smoothstep(.0,.052,abs(depth-.21)));
-              base*=1.-.63*smoothstep(.25,.93,depth);
+              base=mix(vec3(.95,.77,.42),vec3(.11,.67,.67),smoothstep(-.04,.04,depth));
+              base+=.26*(1.-smoothstep(.0,.052,abs(depth)));
+              base*=1.-.63*smoothstep(0.,.69,depth);
             }
-            base+=.32*flash*smoothstep(.25,.5,depth);
+            base+=.32*flash*smoothstep(0.,.25,depth);
           #else
             if(!channel) {
-              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.24,1.,depth));
-              vec3 sand=mix(vec3(.93,.72,.35),vec3(1.,.89,.57),smoothstep(.0,.19,depth));
-              base=mix(sand,pool,smoothstep(.23,.32,depth));
-              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.035,.10,abs(depth-.29)));
+              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.03,.56,depth));
+              vec3 land=base.r<.08?vec3(.83,.57,.278):depth<-.14?vec3(.99,.85,.51):vec3(.92,.68,.34);
+              base=depth<0.?land:pool;
+              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.022,.071,abs(depth)));
             }
-            base+=smoothstep(.24,.49,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
+            base+=smoothstep(.05,.23,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
-          if(kind==${tile.card}) {
-            // Limit the coarsest mip to the gutter between neighbouring crowns.
-            float lod=clamp(log2(1024.*max(length(dFdx(st)),length(dFdy(st)))),0.,3.4);
-            vec4 leaf=textureLod(sheet,st,lod);
-            if(leaf.a<.43) discard;
-            gl_FragColor=vec4(leaf.rgb/max(.59,leaf.a),1.);
-            return;
-          }
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }

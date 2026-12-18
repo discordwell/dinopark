@@ -122,6 +122,21 @@ export function meadowPieces(
   return out
 }
 
+// Group by the surviving floor. The seeded bearing of the oldest tree
+// gives each stand a different sheltered side. Preserve surveyed trunks,
+// and choose size and species by role in the group. Keep the short forms
+// above three metres and the field layer below one.
+function grove(e:EntityView, index:number, forest:boolean, opening:boolean):EntityView {
+  const form = (e.variant??0)%3
+  const sun = .5+.5*Math.sin(2.31*e.facing)
+  if(e.asset==='plant.heliconia') return {...e, variant:0, scale:.86+.14*sun}
+  const scale = index===0 ? (opening?.76:1) : .58+.41*sun
+  if(e.asset==='plant.areca') return {...e,variant:1,scale}
+  const copper = form===2 && index===0
+  const species = copper?2:forest && index===0 ? 0 : sun<.52?1:0
+  return {...e,scale,variant:3+species}
+}
+
 /** Pass the plan after removing penned floors. The builder names a forest
  * tree with its floor's key plus :tree:n. Preserve the first at every edge,
  * all the trees on interior cells, and anything without a standing floor. */
@@ -170,11 +185,24 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
     }
     return { ...e, variant: mask + 16 * form + (cut ? 64 : 0) }
   })
-  if (!edges.size) return forms
+  const anchors=new Map(forms.filter(e=>e.key.endsWith(':tree:0')).map(e=>[e.key.split(':tree:')[0]!,e]))
+  const clumps = new Map<string,EntityView>()
   return forms.filter((e) => {
     const i = e.key.indexOf(':tree:')
-    if (i < 0 || e.key.endsWith(':tree:0')) return true
-    const floor = edges.get(e.key.slice(0, i))
+    if (i < 0) return true
+    const key=e.key.slice(0,i)
+    const anchor=anchors.get(key)
+    const forest=floors.has(key)
+    const index=Number(e.key.slice(i+6))
+    if(!anchor || !Number.isInteger(index) || (!forest && !key.startsWith('meadow:'))) return true
+    // A hand-authored stand can start with a palm rather than an almond.
+    const natural = !forest || anchor.asset==='plant.sea-almond'
+    const opening=natural && forest && Math.sin(.083*anchor.at.x-.042*anchor.at.z)+.61*Math.cos(.074*anchor.at.z)>.84
+    if(index && opening && e.asset!=='plant.heliconia') return false
+    if(natural && index && e.asset!=='plant.heliconia' && Math.hypot(e.at.x-anchor.at.x,e.at.z-anchor.at.z)<4.5) return false
+    if(natural) clumps.set(e.key,grove(e,index,forest,opening))
+    if(index===0) return true
+    const floor = edges.get(key)
     if (!floor) return true
     const dx = e.at.x - floor.at.x,
       dz = e.at.z - floor.at.z
@@ -186,7 +214,7 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
       mask & 8 ? 24 : 12 + dx,
     )
     return margin >= 7 + 3 * Math.sin(0.53 * e.at.x - 0.49 * e.at.z)
-  })
+  }).map(e=>clumps.get(e.key)??e)
 }
 
 /** Small understorey on empty day cells only. Its taller, salt-tolerant

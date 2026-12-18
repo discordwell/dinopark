@@ -1,3 +1,4 @@
+import { spray } from '../foliage.ts'
 import { define, arc, Cut, gold, green, instance, red, tile, fronds } from '../kit.ts'
 
 export default define('plant.heliconia', (press, variant) => {
@@ -21,12 +22,15 @@ export default define('plant.heliconia', (press, variant) => {
     }
     return instance(m.finish())
   }
-  m.at([0, 1.52, 0], 0, () => fronds(m, 0, 0, 0, seed), [0.68, 1.15, 0.68])
-  for (let i = 0; i < 5; i++) {
-    const [x, z] = arc(i, 5)
-    const h = 2.27 + i * 0.4
-    m.beam(green, [0, 0.05, 0], [x, h, z], 0.16)
-    for (const s of [-1, 1]) m.beam(s > 0 ? red : gold, [x, h - 0.56, z], [x + s * 0.32, h + 0.15, z], 0.31)
+  // A carpet of folded leaves around a cluster of paired bracts.
+  spray(m,0,0,0,2.38,.87,11)
+  for(let i=0;i<7;i++){
+    const [x,z]=arc(i+.14*seed,7)
+    const h=.51+.12*(i%3)
+    m.tri(green,[0,0,0],[x-.16,h,z],[x+.16,h,z])
+    for(const s of [-1,1])
+      m.tri(s>0?red:gold,[x,h-.21,z],[x+s*.36,h+.09,z+.16],[x,h+.11,z])
   }
+  m.shadowShape(c=>c.disc(green,0,.33,0,2.13,1.86,7))
   return instance(m.finish())
 })
