@@ -1,0 +1,101 @@
+/**
+ * R118 (1): the core names a refusal, a need and a lack as values; the screen owns one table of the
+ * picture and the few words for each value, here. fbWords.test.ts fails when a value the core exports
+ * has no entry. "There's way too much text": a refusal is first a picture on the ground (the hand's red
+ * ticket), a lack is the gate sign's pennant, and the words are as few as will do.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import type { PartyId, SectionId } from '../data/frontBack.ts'
+import { FB_SPECIES, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { SPECIES } from '../data/species.ts'
+import type { Refusal } from '../frontback/actions.ts'
+import type { DayReport } from '../frontback/day.ts'
+import type { Need } from '../frontback/players.ts'
+import type { Lack } from '../frontback/rules.ts'
+
+/** The hand's red ticket for a refusal (art/signs: kit capitals, at most about 14 characters). */
+export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => string>> = {
+  'not-yet': () => 'NOT YET',
+  'off-site': () => 'OFF THE SITE',
+  'parcel-closed': () => 'NOT OURS YET',
+  ground: () => 'NEEDS CLEAR LAND',
+  occupied: () => 'TAKEN',
+  'touches-pen': () => 'TOO CLOSE',
+  'front-blocked': () => 'FRONT BLOCKED',
+  'back-blocked': () => 'BACK BLOCKED',
+  'door-blocked': () => 'DOOR BLOCKED',
+  'no-path': () => 'NO WAY THERE',
+  'no-lane': () => 'NO LANE THERE',
+  cash: (r) => (r.code === 'cash' ? `NEED $${r.priceM.toFixed(1)}M` : 'NEED CASH'),
+  fixed: () => 'STAYS PUT',
+  unknown: () => 'GONE',
+  'not-a-station': () => 'NOT A STATION',
+  same: () => 'NO CHANGE',
+  name: () => '8 LETTERS MAX',
+  over: () => 'BUILD IS OVER',
+}
+
+export const ticketOf = (r: Refusal): string => REFUSAL_TICKET[r.code](r)
+
+const speciesName = (s: SpeciesId): string => SPECIES[s].name
+
+/** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
+export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
+  section: (n) => (n.kind === 'section' ? SECTIONS[n.section as SectionId].text : ''),
+  bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard on its lane.` : ''),
+  animal: (n) => (n.kind === 'animal' ? `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.` : ''),
+  'no-room': () => 'No room left here. Move a pen, or wait for more land.',
+  save: () => 'Save up: run a day and the gate pays.',
+  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works.` : ''),
+  open: () => 'That should do. Run the day.',
+}
+
+/** The gate sign's pennant, as its accessible label and the pen card's one line (the picture says it on the plan). */
+export const LACK_LABEL: Readonly<Record<Exclude<Lack, null>, string>> = {
+  path: 'No path to its front',
+  bowl: 'Hungry: no keeper reaches its back',
+  eye: 'Guests can see the works',
+}
+
+/** The party's one sentence in its letter when a round opens; the number and the day are the letter's own marks. */
+export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly says: string }>> = {
+  founders: { from: 'The lab’s founders', says: 'Bring guests to see our animals.' },
+  welfare: { from: 'The Animal Welfare Board', says: 'Keep every animal fed.' },
+  investors: { from: 'The investors', says: 'Give guests an unspoilt view.' },
+  ministry: { from: 'The Ministry', says: 'Operate under the Dinosaur Parks Act.' },
+  tourism: { from: 'The Tourist Board', says: 'Give guests a scene.' },
+  underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
+}
+
+/** The one line at a day's end, by what the day decided. */
+export const DAY_END: Readonly<Record<DayReport['verdict'], (r: DayReport, demand: number) => string>> = {
+  running: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}.`,
+  met: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}. Done.`,
+  bridge: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Two more days, less money.`,
+  missed: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Missed; on to the next.`,
+}
+
+/** The buttons: run the day, open a letter, the two answers to a siren, the hand's turn. */
+export const BUTTON = {
+  runDay: 'Run the day',
+  letter: 'To work',
+  stun: 'Stun',
+  lethal: 'Lethal',
+  turn: 'Turn',
+} as const
+
+/** Names under the palette's pictures. */
+export const PART_NAME = {
+  yard: 'Keeper yard',
+  station: 'Station',
+  control: 'Control room',
+  shelter: 'Shelter',
+} as const
+
+export const animalName = speciesName
+
+/** The cut's name for a round, for the verdict card's title. */
+export const roundName = (round: number): string => ROUNDS[Math.min(round, ROUNDS.length - 1)]!.name
+
+/** Every species the screen names. */
+export const NAMED_SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]

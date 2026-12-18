@@ -110,7 +110,13 @@ function tellNoSave(): void {
   }, 15_000)
 }
 
-try {
+// Round twelve, while it is built: `?frontback` opens the builder of 04 (front and back). Nothing links to it.
+if (params.has('frontback')) {
+  const { startFbGame } = await import('./app/fbGame.ts')
+  const game = startFbGame(stage, seed, { headless })
+  ;(window as unknown as { __fb: unknown }).__fb = game.hooks
+  say(null)
+} else try {
   const own = plain ? openSaving(tellNoSave) : null
   const door = testing ? (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
   const saving = door?.saving ?? own

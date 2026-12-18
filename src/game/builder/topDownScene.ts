@@ -6,7 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { labelsShown } from './groundLabels.ts'
-import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { arrivals, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, stationReach } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -86,6 +86,10 @@ export interface PlanFrame {
   readonly arrivingEvery?: number
   /** R78: an unseen pen's gate hangs the closed-eye pennant (art/day-pens); not on demo day. */
   readonly pennants?: boolean
+  /** The entities come dressed (the front-and-back builder lays its gates and signs itself): no plaque is put on a gate. */
+  readonly dressed?: boolean
+  /** A disposable object in world metres added for this frame, such as art/signs' hand preview; the caller disposes it. */
+  readonly extra?: Object3D | null
 }
 
 export interface TopDownScene {
@@ -101,6 +105,8 @@ export interface TopDownScene {
   glideBack(seconds: number): void
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
+  /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
+  metresPerPixel(): number
   dispose(): void
 }
 
@@ -118,7 +124,7 @@ export interface Drawing {
   readonly onDraw: (cells: readonly SiteCell[], done: boolean) => void
 }
 
-export function createTopDownScene(host: ScreenHost, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void, drawing?: Drawing): TopDownScene {
+export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> & Partial<ScreenHost>, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void, drawing?: Drawing): TopDownScene {
   const { stage } = host
   const M = site.cellWorldMetres
   const W = site.width * M
@@ -367,6 +373,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     return pass
   }
 
+  /** The frame's extra object, while it is shown. */
+  let extraShown: Object3D | null = null
+
   let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
   let before: IsoView | null = null
@@ -411,8 +420,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true }) {
-      const entities = litSeat(dressPens(placedEntities, pens, pennants), commandCenters)
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
+      const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
+      if (extra !== extraShown) {
+        extraShown?.removeFromParent()
+        if (extra) root.add(extra)
+        extraShown = extra
+      }
       time += seconds
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
       shop.setLights({ time })
@@ -469,6 +483,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time - (paused.get(pen.animal) ?? 0))
     },
+    metresPerPixel() {
+      return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
+    },
     glide(x, z, step, seconds) {
       const from = pointer.view()
       before = from
@@ -484,6 +501,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       stage.render()
       keepPicture(stage.renderer.domElement)
       labelLayer.remove()
+      extraShown?.removeFromParent()
       pointer.dispose()
       for (const pass of [passes.still, passes.moving]) {
         pass?.mesh.removeFromParent()

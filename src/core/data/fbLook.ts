@@ -1,0 +1,25 @@
+/**
+ * The front-and-back builder's screen numbers (round twelve): how the plan draws the core's park and
+ * how long its beats last. Drawing only; the rules' numbers are in frontBack.ts.
+ */
+export const FB_VIEW = {
+  /** art/signs: the gate sign stands this many metres over its gate's base. */
+  signLift: 5.15,
+  /** art/signs: on the plan the front gate is `gate.pen` variant 1800 + its number, the bare lintel under the sign. */
+  bareLintel: 1800,
+  /** art/back: a certified armoury is its station's variant plus 24. */
+  armouryVariant: 24,
+  /** Cells of ground the opening view keeps round what is built, once a pen stands. */
+  openingRoomCells: 1,
+  /** Seconds a day runs on screen before its end, while the guests walk in. */
+  daySeconds: 6,
+  /** Guests drawn walking for each guest a day the park draws, and at most this many. */
+  guestsDrawnPer: 0.08,
+  guestsDrawnMax: 60,
+  /** Metres a drawn guest walks a second along the path. */
+  guestSpeed: 7,
+  /** Seconds the line at a day's end stays before the next frame asks for anything. */
+  dayEndSeconds: 3.5,
+  /** Seconds the advisor's reaction to a star earned stays. */
+  reactSeconds: 4,
+} as const
