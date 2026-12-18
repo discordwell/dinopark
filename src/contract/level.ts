@@ -98,6 +98,13 @@ export interface LevelRelay {
    */
   readonly box: Vec2
   /**
+   * Look's ask of 2026-12-18 14:27Z: the yaw of the box's front, radians, as three.js turns local +Z
+   * toward +X (local (x, z) is world (x cos f + z sin f, -x sin f + z cos f) about `box`): toward the
+   * middle of the first lamp's cell it powers, else its own cell's middle. The case collides as drawn in
+   * that frame (LEVEL_WORLD.relayCase) and reach is from the drawn box's faces. Absent: 0.
+   */
+  readonly facing?: number
+  /**
    * R57: the walk and service road cells whose lamps this relay powers, each cell under one relay. R95(c):
    * in the order they light: first the walk from the relay to the station it powers (a station's
    * `poweredBy`), relay end first, then the rest, nearest the relay first. They light when `relaysOn[id]`.
@@ -217,6 +224,13 @@ export interface BreachLevel {
     /** R52: the member in the room with you at the cut, whom the claw takes; null if the whole detail is injured. */
     readonly inRoom: MemberId | null
     readonly scattered: readonly { readonly member: MemberId; readonly station: SiteCell; readonly act: RiskActIndex }[]
+    /**
+     * R129 (6) (2026-12-18), "the row of faces starts whole": when the opening takes each culled member,
+     * for the view to cross him out then and not before. The member in the room at the grab (`grab`,
+     * `seconds` 0); each other one during the `outside` beat, `seconds` into it, one at a time. Every one
+     * of them is gone once the map is taken. Absent on a level from before round eleven.
+     */
+    readonly cuts?: readonly { readonly member: MemberId; readonly beat: 'grab' | 'outside'; readonly seconds: number }[]
   }
   /** r66: the radio's lines at the bunker door, in order. */
   readonly rollCall: readonly string[]

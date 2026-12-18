@@ -8,6 +8,7 @@ import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { HOLDS, PLAYER } from '../data/breach.ts'
 import { distance } from '../geom/vec2.ts'
+import { relayBoxGap } from '../../level/pads.ts'
 
 export function refugeDark(level: BreachLevel, relaysOn: readonly boolean[], cell: SiteCell): boolean {
   const station = level.stations.find((s) => s.cell === cell)
@@ -59,10 +60,10 @@ export function relayOnInReach(level: BreachLevel, b: Pick<BreachState, 'player'
   return boxInReach(level, b.player, (r) => b.relaysOn[r.id] === true)
 }
 
-/** Reach is from the box's point; the case (LEVEL_WORLD.relayCaseRadius) keeps you well inside it. */
+/** Look's ask of 14:27Z: reach is from the drawn box's faces (relayBoxGap), the same from every side. */
 function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at'>, which: (r: LevelRelay) => boolean): LevelRelay | null {
-  const gap = (r: LevelRelay): number => distance(player.at, r.box)
-  return [...level.relays].filter((r) => which(r) && gap(r) <= PLAYER.useRangeMetres + 1e-9).sort((x, y) => gap(x) - gap(y) || x.id - y.id)[0] ?? null
+  const gap = (r: LevelRelay): number => relayBoxGap(r, player.at)
+  return [...level.relays].filter((r) => which(r) && gap(r) <= PLAYER.relayReachMetres + 1e-9).sort((x, y) => gap(x) - gap(y) || x.id - y.id)[0] ?? null
 }
 
 /**

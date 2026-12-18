@@ -1,5 +1,6 @@
 /** Unit `breach-core`. The breach's first tick (r61 to r67). */
-import type { BreachSnapshot, BreachState } from '../../contract/breach.ts'
+import type { BreachSnapshot, BreachState, PlayerState } from '../../contract/breach.ts'
+import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../../contract/park.ts'
 import { tickOf } from '../ids.ts'
@@ -17,7 +18,22 @@ import { QUIET } from './party.ts'
  * and the risk record are read by the ending card, not here.
  */
 export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachLevel): BreachState {
-  const snapshot: BreachSnapshot = {
+  const snapshot = startSnapshot(level)
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET, useHeld: false, map: null }
+}
+
+/**
+ * R51, R116, R129 (2): the night as it is when the map is taken at the door: the park as at the cut (it
+ * waits through the opening), you where you took the map, and every member who waited at a station with
+ * you. Where the door's save stands and where a lost night begins again.
+ */
+export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick): BreachSnapshot {
+  const start = startSnapshot(level)
+  return { ...start, tick, player, withYou: start.waiting.flatMap((w) => w.members), waiting: start.waiting.map((w) => ({ ...w, members: [] })) }
+}
+
+function startSnapshot(level: BreachLevel): BreachSnapshot {
+  return {
     tick: tickOf(0),
     player: openingPlayer(level),
     // r67, R53: unarmed
@@ -40,5 +56,4 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
     attention: spawnActors(level).map(() => IGNORING),
     activeFlares: [],
   }
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'bunker', holding: null, ending: null, nextId: 0, noises: [], opening: startOpening(level), party: [], trail: [], companion: QUIET, useHeld: false, map: null }
 }

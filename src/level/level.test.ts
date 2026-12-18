@@ -20,7 +20,7 @@ import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
 import { biteOf, capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
-import { BITE } from '../core/data/opening.ts'
+import { BITE, OPENING } from '../core/data/opening.ts'
 import { SPECIES_IDS } from '../core/data/species.ts'
 import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
 import { buildingRefusals } from '../core/park/commands.ts'
@@ -255,14 +255,19 @@ describe("section 9's level", () => {
     // R113 (c), R117: a raptor pack from the lab, under the truce, beside each of the four errands no
     // hunter heard (the lab's compies at (21,12) scatter and never come). Round nine: with no relay at
     // (13,11), the second spread compy pack feeds at (11,11), and three errands bring three raptor packs.
+    // Round eleven (R129 (5), 2026-12-18: nobody waits on the way to the first rifle): the dilophosaurus
+    // pack leaves the way from the door to the west station for the leg after it, to the first errand
+    // (15,12); that leg runs back beside the first way, so it feeds beside the errand, at (15,13). Within
+    // earshot of it, (15,12) and (15,14) are no longer deaf: one raptor pack, beside (21,12). The spread
+    // compy packs feed at (13,11) and (9,10).
     expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 3, 5])
-    expect(l.packs.filter((p) => p.cell === cell(15, 11) || p.cell === cell(11, 11)).map((p) => p.species)).toEqual(['compy', 'compy'])
-    expect(l.packs.filter((p) => p.cell === cell(9, 9)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(13, 13), cell(17, 14), cell(19, 11)])
+    expect(l.packs.filter((p) => p.cell === cell(13, 11) || p.cell === cell(9, 10)).map((p) => p.species)).toEqual(['compy', 'compy'])
+    expect(l.packs.filter((p) => p.cell === cell(15, 13)).map((p) => p.species)).toEqual(['dilophosaurus'])
+    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(19, 11)])
     expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
     expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
-    expect(l.packs).toHaveLength(14)
+    expect(l.packs).toHaveLength(12)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
     // R20: 25 of the 34 lie on the tour or beside it (24 when R99 had the tour round every moment, 23 at
@@ -526,16 +531,18 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
 })
 
 describe('R90: the relays the way out needs', () => {
-  test('at most six, every one a relay of the level: the errands (round eight; R99 had the exhibits\'), in the tour\'s order', () => {
+  test('at most six, every one a relay of the level: the lead relay and the errands (R129 (4); round eight had the errands, R99 the exhibits\'), in the tour\'s order', () => {
     for (const { name, park, risk } of parks) {
       for (const seed of [1, 2]) {
         const level = generateBreachLevel(park, risk, seedOf(seed))
         const needed = level.doorRelays ?? []
         const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
         // R99: the exhibits' relays, in the tour's order, as many as the door has lamps.
-        // Round eight (BAND, R114): every errand, the lead's no errand.
-        const errands = toured.filter((id) => level.relays[id]?.kind !== 'lead')
-        expect(needed, name).toEqual(errands.slice(0, STRONGPOINT.doorRelaysMax))
+        // Round eight (BAND, R114): every errand. R129 (4): and the lead relay first: every relay that
+        // takes a hold is a numbered job, so there are no more of them than the board's lamps.
+        expect(toured.length, name).toBeLessThanOrEqual(STRONGPOINT.doorRelaysMax)
+        expect(needed, name).toEqual(toured)
+        expect(level.relays[needed[0] as number]?.kind, name).toBe('lead')
         expect(new Set(needed).size, name).toBe(needed.length)
         for (const id of needed) expect(level.relays.map((r) => r.id), name).toContain(id)
       }
@@ -639,5 +646,25 @@ describe('R39: the command centers you did not sit in (the builder lane\'s ask o
     expect(level.geometry.safeZones).toContainEqual(expect.objectContaining({ kind: 'center', cell: door }))
     expect(level.bunker).toBe(park.bunker)
     expect(level.stations.map((s) => s.cell)).not.toContain(door)
+  })
+})
+
+/**
+ * R129 (6) (2026-12-18): "YOUR DETAIL 4/6 ALIVE" before anything had happened was read by three strangers
+ * as two already lost. The level tells the view who the cut takes and when: the member in the room at
+ * the grab, any other one at a time during the opening's `outside` beat.
+ */
+describe('R129 (6): the row of faces starts whole', () => {
+  it("names each culled member once: the room's at the grab, the rest one at a time in the outside beat", () => {
+    const level = generateWithDraws(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(941131843), { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [12], memberRolls: [0.5] })
+    const cuts = level.detail.cuts ?? []
+    expect(cuts.map((c) => c.member).sort()).toEqual([...level.detail.culled].sort())
+    expect(cuts.filter((c) => c.beat === 'grab')).toEqual(level.detail.inRoom === null ? [] : [{ member: level.detail.inRoom, beat: 'grab', seconds: 0 }])
+    const outside = cuts.filter((c) => c.beat === 'outside').map((c) => c.seconds)
+    expect(outside.length).toBeGreaterThan(0)
+    for (const [i, t] of outside.entries()) {
+      expect(t).toBeGreaterThan(i === 0 ? 0 : (outside[i - 1] as number))
+      expect(t).toBeLessThan(OPENING.viewTurnSeconds)
+    }
   })
 })

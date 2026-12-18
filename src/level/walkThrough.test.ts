@@ -84,12 +84,12 @@ function checkWalk(n: Night): void {
   // Each exhibit once: one exhibit relay a pen, every one of them a stop on the tour.
   expect(new Set(exhibits.map((r) => r.pen)).size, n.name).toBe(exhibits.length)
   for (const r of exhibits) expect(toured.filter((t) => t?.id === r.id), `${n.name}: exhibit relay ${r.id}`).toHaveLength(1)
-  // Round eight (BAND, 04 section 7): every relay is a stop, and the way out needs every one but the
-  // lead, in the tour's order, as many as the door has lamps; a pen's other moments are stops only
-  // where the band added them to take the walk across the park.
+  // Round eight (BAND, 04 section 7): every relay is a stop, and the way out needs every one, in the
+  // tour's order (R129 (4): the lead's too, job 1), no more than the door has lamps; a pen's other
+  // moments are stops only where the band added them to take the walk across the park.
   expect(level.relays.every((r) => toured.filter((t) => t?.id === r.id).length === 1), n.name).toBe(true)
-  const inOrder = toured.filter((t) => t?.kind !== 'lead').map((t) => t?.id)
-  expect(level.doorRelays, n.name).toEqual(inOrder.slice(0, STRONGPOINT.doorRelaysMax))
+  expect(toured.length, n.name).toBeLessThanOrEqual(STRONGPOINT.doorRelaysMax)
+  expect(level.doorRelays, n.name).toEqual(toured.map((t) => t?.id))
   // The route brings the pens into sight.
   const built = builtOf(park)
   const seen = sightsAlong(levelColliders(level), built, pointsAlong(level.tour.cells, level.cellWorldMetres), level.cellWorldMetres).seen

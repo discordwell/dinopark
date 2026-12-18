@@ -121,13 +121,18 @@ export const LEVEL_WORLD = {
   openGate: { hingeAlong: 2.72, hingeOut: 0.19, leafMetres: 2.72, swingRadians: 1.11, leafThickness: 0.3, pierThickness: 0.6 },
   /**
    * Look's ask of 2026-12-18 01:06Z: what stands at a viewing point is solid where it is drawn. A
-   * relay's case (relay.box, 1.4 by 0.9 m) is a circle of `relayCaseRadius` at its box point. A
+   * relay's case (look's ask of 14:27Z, R126 (c)): the drawn box (`relayBox`, 1.4 by 0.9 m about the box
+   * point, half sizes) and the two fork cabinets behind it are one solid rectangle in the relay's own
+   * frame (`relayCase`, local x and z, +Z the box's front, LevelRelay.facing), its edges walls
+   * `relayCaseSkin` thick, so a square walk stops at a flat face instead of sliding round a circle. A
    * platform stands at its view's first cell's middle, its local +Z toward the pen's middle (as the
    * view draws it); its legs are circles of `legRadius` at (+-x, z) for each x and z listed (a deck
    * has no leg at +x, -z), and a viewing platform's two return stairs are walls along local Z at
    * +-`stairs.x`, `stairs.width` thick (src/assets/looks/brochure/assets/platform.*.ts).
    */
-  relayCaseRadius: 0.7,
+  relayBox: { halfX: 0.7, halfZ: 0.45 },
+  relayCase: { minX: -1.2, maxX: 1.2, minZ: -0.79, maxZ: 0.45 },
+  relayCaseSkin: 0.1,
   platforms: {
     viewing: { legXs: [1.57, 5.84], legZs: [-1.64, 1.64], legRadius: 0.32, stairs: { x: 7.04, fromZ: -2.15, toZ: 1.62, width: 1.68 } },
     deck: { legXs: [1.59, 4.83], legZs: [-2.22, 2.22], legRadius: 0.39, stairs: null },
@@ -200,6 +205,14 @@ export const BAND = {
   firstLegClearMetres: 12,
   /** R122: unless the walk left would be shorter than this share of the band's least (then every moment may be an errand). */
   firstLegShortShare: 0.5,
+  /**
+   * R129 (5) (2026-12-18), "nobody waits on the way to the first rifle": no hunter pack feeds within its
+   * warning distance (the farther of its sight in the light, HUNTER_SIGHT.litMetres, and a sprint's
+   * carry, TRUCE.noise.sprint) and this many metres more of the lead's way from the door to the first
+   * rifle's station, measured from the way's cell middles: a person walks anywhere on a cell's 24 m
+   * (half of it), so the way's middle line is no nearer than this to where they are.
+   */
+  firstWaySlackMetres: 12,
   /** Round nine (04 section 7): a walk cell farther than this from a refuge, at a walk, gets a supplied dark refuge beside it; at most `suppliedMax`. */
   refugeSeconds: 80,
   /** Round nine (R113 (b)): a run of the tour this many steps (8 s each at a walk) with no life in sight gets a lab raptor pack under the truce; at most `quietPacksMax`. */
