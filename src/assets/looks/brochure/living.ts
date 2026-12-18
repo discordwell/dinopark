@@ -17,11 +17,11 @@ export function nightCoat(root: Object3D, coat: number) {
   })
 }
 
-// Keep this small and local to the four living inks. Light, bounce, lamp
+// Keep this small and local to the living inks. Light, bounce, lamp
 // glow, vignette, scales and the radial fog come from the common press.
 export const coatGLSL = `
   int coat=int(printUV.x+.5);
-  if(coat>=${tile.pelt} && coat<=${tile.talon}) {
+  if(coat>=${tile.pelt} && coat<=${tile.spoor}) {
     bool cloth=coat==${tile.uniform} || coat==${tile.scotchlite};
     float grain=cloth ? .72+.34*dirt : .89+.16*texture2D(scales,(local.zy+local.x*.43)/1.65).r;
     if(fold) grain*=clamp(dirt*1.36,.44,1.08);
@@ -38,9 +38,18 @@ export const coatGLSL = `
         float f=max(0.,1.-length(lamps[i].xyz-world)/dp.lamp.reach);
         wrap=max(wrap,f*f*min(lamps[i].w,11.));
       }
-      key=max(key,min(.42,wrap*.38));
+      float farSide=smoothstep(11.,24.,distanceToEye);
+      key=max(key,min(.42+.22*farSide,wrap*(.38+.18*farSide)));
+      // The throat and tail flag of a hatchling occupy barely a pixel.
+      // Preserve the pale band across a low, wet surface in a pool.
+      if(kind==${tile.tooth} || flush) mud*=.13;
+      if(kind==${tile.tooth}) key+=.22*smoothstep(0.,.45,wrap);
     }
     float fill=(cloth?.15:.11)*smoothstep(0.,.14,pool);
+    if(coat==${tile.spoor}) {
+      mud=0.;
+      key=min(1.,pool*2.1);
+    }
     if(coat==${tile.scotchlite}) key+=.48*smoothstep(0.,.07,pool);
     if(coat==${tile.talon}) key*=.85;
     vec3 skin=mix(base,vec3(luma(base)),cloth?.17:.22)*vec3(.89,.92,.84);
