@@ -5,15 +5,15 @@ Written 2026-12-18T18:12Z by the coordinator on Boat. The top is fifteen lines; 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone, on three ready parks). Live: `80d13720`, published 2026-12-18T17:41Z.
 
 **New since 15:00Z today:**
-- At night you are armed before anything can kill you; a death costs one of your six men for good, and the last man costs the night (it begins again at the door).
+- At night no hunting pack waits on the way to the first rifle; a death costs one of your six men for good, and the last man costs the night (it begins again at the door).
 - At night the mark stands only where E or a door does something; a hit shows on the animal and the rifle no longer covers it; each man lost is crossed off the row of faces as he goes; the park's edge is drawn.
 - The plain address now plays all six rounds: the founders, the Welfare Board, the investors, the Ministry's licence, the Tourist Board's headline and the underwriters' IPO with the Ice Age project. The attack comes at the click that stakes the part the animals waited for.
 - A design round for the night's core is running, as the builder had: five blind drafts, six judges, one `docs/design/05-night-core.md`.
 
 **Still not good:**
-- After the night nothing follows yet: the game stops on the ending card. The morning after is being built. No stranger has played rounds three to six.
+- After the night nothing follows yet: the game stops on the ending card. The morning after is being built. A stranger is playing all six rounds cold now.
 - The night: an eighth stranger (verdict 17:58Z, `docs/play/breach-j/`) wrote "On compact the night is a survival horror shooter, a rough and punishing one. On sprawling it is a long walk in the dark with a horror ending." No ending in twenty minutes on either; a second death restarts the night without a word; no weapon for sixteen minutes on the larger park.
-- No agent can hear, and strangers play without a graphics card (the last one's browser ran at 1 to 8 frames a second), so sound and the feel of the rifle are unjudged.
+- No agent can hear, and strangers play without a graphics card (their browsers ran at 1 to 30 frames a second), so sound and the feel of the rifle are unjudged.
 
 **Only your hands or ears can settle:** (1) whether the night sounds frightening; (2) whether aiming and firing feel right at full speed on a real machine; (3) whether the change still surprises you, playing the plain address without reading further.
 
