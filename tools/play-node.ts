@@ -21,6 +21,11 @@
 //                                                       contain, who takes it, what each ending paid and
 //                                                       what the other choice would have paid (played on
 //                                                       from the same arrival)
+//   pnpm play:node bridge [personas] [from] [count] [workers] [out.json]
+//                                                       the bridge against the first bell (rule 59): each
+//                                                       park played public at its first bell and through
+//                                                       the bridge round from that same bell (forced when
+//                                                       it went public), and what the founder keeps of each
 //   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
 //                                                       many runs on seeds from..from+count-1, in up
 //                                                       to `workers` processes (default 4), and a report
@@ -455,7 +460,11 @@ function playerInput(state: GameState, who: Player): GameInput | null {
   return personaInput(state, follower)
 }
 
-function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
+/**
+ * `forceBridge`: a first bell that went public is answered as a miss instead (the bridge round, then
+ * the bell again), so the same park is played both ways from that bell (the bridge mode).
+ */
+function playArc(persona: Player, seed: number, withNight: boolean, forceBridge = false): ArcRun {
   let state: GameState = newGame(seedOf(seed))
   const rounds: ArcRound[] = []
   const dayStretches: number[] = []
@@ -485,6 +494,11 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
         sirenCostM: -(state.valuation.incidentsM + state.valuation.killsM),
       })
     inIpo = state.act === 'ipo'
+    if (forceBridge && state.act === 'ipo' && bells.length === 1 && state.outcome === 'public') {
+      const ops = state.park.operations ?? { events: [], bridgeRounds: 0 }
+      state = { ...state, outcome: 'bridge', park: { ...state.park, operations: { ...ops, bridgeRounds: 1 } } }
+      bells[0] = { ...(bells[0] as ArcRun['bells'][number]), outcome: 'forcedBridge' }
+    }
     const input = playerInput(state, persona)
     if (input === null) {
       stuck = `stopped in ${state.act}`
@@ -606,7 +620,9 @@ function reportArc(all: readonly ArcRun[]): void {
     console.log(`  sirens: gaps between one and the next on the day's clock ${gaps.length > 0 ? `${q(gaps)} s, shortest ${f1(Math.min(...gaps))} s, under 3 s ${gaps.filter((g) => g < 3).length} of ${gaps.length}` : 'none'}`)
     console.log(`  R94: sirens in the opening week ${q(first.map((b) => b.sirens))}; what they cost $${q(first.map((b) => b.sirenCostM))}M; weeks with no siren past the forced one ${first.filter((b) => b.sirens <= OPERATIONS.minBreaches).length} of ${first.length}`)
     const lastBells = runs.flatMap((r) => (r.bells.length > 1 ? [(r.bells.at(-1) as ArcRun['bells'][number]).valueM / FUNDING.ipoGateM] : []))
-    if (lastBells.length > 0) console.log(`  the bell after the bridge round: ${lastBells.length} runs, in gates ${f2(median(lastBells))} (p10 ${f2(quantile(lastBells, 0.1))}, p90 ${f2(quantile(lastBells, 0.9))})`)
+    // Rule 59a: what the founder holds of it, the bridge's investors paid.
+    const keep = 1 - FUNDING.bridgeStakeShare
+    if (lastBells.length > 0) console.log(`  the bell after the bridge round: ${lastBells.length} runs, in gates ${f2(median(lastBells))} (p10 ${f2(quantile(lastBells, 0.1))}, p90 ${f2(quantile(lastBells, 0.9))}); the founder's ${Math.round(keep * 100)}% of it ${f2(median(lastBells) * keep)} (p90 ${f2(quantile(lastBells, 0.9) * keep)})`)
     console.log(`  R83: first bell in gates ${f2(median(firstBells))} (p10 ${f2(quantile(firstBells, 0.1))}, p90 ${f2(quantile(firstBells, 0.9))}); contain offered ${contain} of ${runs.length}; largest move in gates ${f2(median(moves))} (max ${f2(Math.max(...moves))}, by ${JSON.stringify(tally(runs, (r) => [r.largestMove.kind]))})`)
     const nights = runs.flatMap((r) => (r.night ? [r.night] : []))
     if (nights.length > 0) {
@@ -647,6 +663,75 @@ const profilesOf = (arg: string | undefined): BreachProfile[] => {
 }
 
 const [mode, ...args] = process.argv.slice(2)
+// ---------------------------------------------------------------- the bridge against the first bell
+
+/** One park both ways from its first bell: public there (when it was), and through the bridge to the bell after it. */
+interface BridgePair {
+  readonly persona: Player
+  readonly seed: number
+  readonly firstM: number
+  readonly firstOutcome: string
+  /** The bell after the bridge round: played (a real miss) or forced (a first bell that went public, answered as a miss). */
+  readonly bridgeM: number | null
+  readonly bridgeOutcome: string | null
+  readonly forced: boolean
+}
+
+function playBridgePair(persona: Player, seed: number): BridgePair {
+  const played = playArc(persona, seed, false)
+  const first = played.bells[0]
+  const forced = first?.outcome === 'public'
+  const run = forced ? playArc(persona, seed, false, true) : played
+  const after = run.bells[1] ?? null
+  return { persona, seed, firstM: first?.valueM ?? 0, firstOutcome: first?.outcome ?? 'none', bridgeM: after?.valueM ?? null, bridgeOutcome: after?.outcome ?? null, forced }
+}
+
+/**
+ * The founder's end at the bell, in gates: public at the first bell pays the valuation (a park that
+ * missed would have paid at least the gate had it just made it); through the bridge, the valuation
+ * after it times the stake the founder keeps, nothing if it sold.
+ */
+function reportBridge(pairs: readonly BridgePair[], keeps: readonly number[]): void {
+  const gate = FUNDING.ipoGateM
+  for (const persona of [...new Set(pairs.map((p) => p.persona))]) {
+    const ps = pairs.filter((p) => p.persona === persona)
+    const firstG = (p: BridgePair): number => Math.max(p.firstM, gate) / gate
+    const viaG = (p: BridgePair, keep: number): number => (p.bridgeOutcome === 'public' ? ((p.bridgeM as number) * keep) / gate : 0)
+    console.log(`\n== ${persona}: ${ps.length} seeds; first bell ${JSON.stringify(tally(ps, (p) => [p.firstOutcome]))}; after the bridge ${JSON.stringify(tally(ps, (p) => [p.bridgeOutcome ?? 'none']))}`)
+    console.log(`  first bell (made, or the gate it just missed) in gates ${f2(median(ps.map(firstG)))} (p10 ${f2(quantile(ps.map(firstG), 0.1))}, p90 ${f2(quantile(ps.map(firstG), 0.9))})`)
+    for (const keep of keeps) {
+      const via = ps.map((p) => viaG(p, keep))
+      const ahead = ps.filter((p) => viaG(p, keep) > firstG(p) + 1e-9)
+      const worst = Math.max(...ps.map((p) => viaG(p, keep) / firstG(p)))
+      console.log(
+        `  founder keeps ${Math.round(keep * 100)}% after the bridge: in gates ${f2(median(via))} (p10 ${f2(quantile(via, 0.1))}, p90 ${f2(quantile(via, 0.9))}); ` +
+          `the bridge ends ahead on ${ahead.length} of ${ps.length}${ahead.length > 0 ? ` (seeds ${ahead.map((p) => p.seed).join(', ')})` : ''}; worst bridge / first ${f2(worst)}`,
+      )
+    }
+  }
+}
+
+async function bridgeBatch(which: string, from: number, count: number, workers: number, out: string | null): Promise<void> {
+  const personas = which.split(',') as Player[]
+  const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i })))
+  const results: BridgePair[] = []
+  const self = fileURLToPath(import.meta.url)
+  const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
+  await Promise.all(
+    lanes.map(
+      (lane) =>
+        new Promise<void>((resolve, reject) => {
+          const child = fork(self, ['bridgeWorker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+          child.on('message', (msg) => results.push(msg as BridgePair))
+          child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
+        }),
+    ),
+  )
+  results.sort((a, b) => a.persona.localeCompare(b.persona) || a.seed - b.seed)
+  if (out !== null) writeFileSync(out, JSON.stringify(results, null, 1))
+  reportBridge(results, [1, 1 - FUNDING.bridgeStakeShare])
+}
+
 // ---------------------------------------------------------------- the strongpoint's choice (R97)
 
 /** Deaths so far: each lethal hit, the player's included (the card's count). */
@@ -939,7 +1024,11 @@ async function sirensBatch(persona: Persona, from: number, count: number, worker
   )
 }
 
-if (mode === 'choiceWorker') {
+if (mode === 'bridgeWorker') {
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) process.send?.(playBridgePair(job.persona, job.seed))
+} else if (mode === 'bridge') {
+  await bridgeBatch(args[0] ?? 'careful,firstTimerLinear,firstTimerDaring', Number(args[1] ?? 1), Number(args[2] ?? 30), Number(args[3] ?? 2), args[4] ?? null)
+} else if (mode === 'choiceWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) for (const run of playChoice(job.persona, job.seed)) process.send?.(run)
 } else if (mode === 'choice') {
   await choiceBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 30), Number(args[3] ?? 4), args[4] ?? null)

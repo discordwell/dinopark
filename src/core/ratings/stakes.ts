@@ -4,7 +4,9 @@
  * three numbers the choice shows before it is made.
  */
 import type { ContainStakes } from '../../contract/view.ts'
+import type { ParkState } from '../../contract/park.ts'
 import { FOUNDER_SHARE } from '../data/breach.ts'
+import { FUNDING } from '../data/economy.ts'
 
 /** What the ending needs to know of the night (the gameplay lane says what each means in the rules). */
 export interface NightFacts {
@@ -29,6 +31,13 @@ export function founderShare(f: NightFacts): number {
   if (f.containTried) return Math.max(0, FOUNDER_SHARE.failedPercent - deaths)
   return Math.max(FOUNDER_SHARE.floorPercent, FOUNDER_SHARE.escapePercent - deaths)
 }
+
+/**
+ * Rule 59a: the share of the company the founder still holds: all of it, less what the bridge
+ * round's investors took for its money. The bridge is a second chance that costs the founder,
+ * never a better road (round six).
+ */
+export const founderKeeps = (park: Pick<ParkState, 'rounds'>): number => (park.rounds.some((r) => r.kind === 'bridge') ? 1 - FUNDING.bridgeStakeShare : 1)
 
 /** R97: what each side pays from here, with no further deaths, for a park valued at `valuationM`. */
 export function containStakes(valuationM: number, soFar: Omit<NightFacts, 'ending'>): ContainStakes {

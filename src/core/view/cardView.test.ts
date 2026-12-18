@@ -110,6 +110,8 @@ describe('the IPO card (r58, r59)', () => {
     expect(v.gaps[0]).toContain('closer to a predator')
     expect(v.gaps[0]).toContain('$90M')
     expect(v.lines.join(' ')).toContain(`$${FUNDING.bridgeRoundM}M`)
+    // Rule 59a: its price, on its card.
+    expect(v.lines.join(' ')).toContain(`for ${Math.round(FUNDING.bridgeStakeShare * 100)}% of your stake`)
   })
 
   test('r58: a park past the gate goes public with no gaps', () => {

@@ -3,11 +3,12 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Hit } from '../../contract/breach.ts'
 import { FOUNDER_SHARE } from '../data/breach.ts'
 import { memberId, seedOf, tickOf } from '../ids.ts'
-import { nightFacts } from '../breach/ending.ts'
+import { endingCard, nightFacts } from '../breach/ending.ts'
+import { FUNDING } from '../data/economy.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { containStakes, founderShare } from './stakes.ts'
+import { containStakes, founderKeeps, founderShare } from './stakes.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const level = corridorLevel()
@@ -71,5 +72,22 @@ describe('R97: contain is a gamble whose stakes are on its card', () => {
     expect(breachView(atStrongpoint([death(50), death(200)], 150), []).hud.prompt?.stakes?.escapeM).toBe((park.ipo.valuationM * founderShare({ ending: 'escape', containTried: true, deathsOnWay: 1, deathsContaining: 1 })) / 100)
     const noLine = { ...arrived, level: { ...level, ending: { ...level.ending, containOffered: false } } }
     expect(breachView(noLine, []).hud.prompt?.stakes).toBeUndefined()
+  })
+})
+
+describe('rule 59a: the bridge is a second chance that costs the founder, never a better road', () => {
+  const bridged: BreachAct = { ...atStrongpoint([]), park: { ...park, rounds: [...park.rounds, { kind: 'bridge', amountM: FUNDING.bridgeRoundM, demoThrill: null }] } }
+  const keep = 1 - FUNDING.bridgeStakeShare
+
+  test('the founder gives up a share of the stake for the bridge money, and something real', () => {
+    expect(founderKeeps(park)).toBe(1)
+    expect(founderKeeps(bridged.park)).toBeCloseTo(keep, 12)
+    expect(FUNDING.bridgeStakeShare).toBeGreaterThan(0)
+  })
+
+  test('the ending card and the strongpoint card count the stake the founder still holds', () => {
+    expect(endingCard(atStrongpoint([])).sharePercent).toBe(FOUNDER_SHARE.escapePercent)
+    expect(endingCard(bridged).sharePercent).toBeCloseTo(FOUNDER_SHARE.escapePercent * keep, 1)
+    expect(breachView(bridged, []).hud.prompt?.stakes).toEqual(containStakes(park.ipo.valuationM * keep, { containTried: false, deathsOnWay: 0, deathsContaining: 0 }))
   })
 })

@@ -42,7 +42,8 @@ function ipoCard({ park, risk, valuation, report, outcome }: IpoAct): CardView {
       return {
         card: 'ipo',
         title: 'The board wants more',
-        lines: [...lines, `A ${money(FUNDING.bridgeRoundM)} bridge round and ${FUNDING.bridgeDays} more days.`],
+        // Rule 59a: the bridge's price is on its card, the share of the founder's stake its investors take.
+        lines: [...lines, `A ${money(FUNDING.bridgeRoundM)} bridge round for ${Math.round(FUNDING.bridgeStakeShare * 100)}% of your stake, and ${FUNDING.bridgeDays} more days.`],
         gaps,
         outcome,
         button: 'Take the bridge round',
