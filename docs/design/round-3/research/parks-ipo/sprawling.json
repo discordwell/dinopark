@@ -32,9 +32,9 @@
   "=oooo-ooooo2oooo-##.-ooo==ppp.",
   "=oooo-ooooo1oooo---.-ooo.=ppp.",
   "=oooo-ooooo=^^^^^s----...=ppp.",
-  "=..f.-ooooo====..####-ooo=ppp.",
-  "=ooof---------=..###X-ooo=ppp.",
-  "=ooo-.-#S#S#S-===5==--ooo=ppp.",
+  "=..f.-ooooo====..####-HHH=ppp.",
+  "=ooof---------=..###X-HHH=ppp.",
+  "=ooo-.-#S#S#S-===5==--HHH=ppp.",
   "=ooo---######-=oooo=-##===ppp.",
   "=3s.-......##-=oooo=-#S=..ppp.",
   "ooof-##....##-=oooo=---=..ppp.",
@@ -276,7 +276,7 @@
    {"id":255,"x":372,"z":204,"ground":"open","speed":0.7},
    {"id":256,"x":396,"z":204,"ground":"open","speed":0.7},
    {"id":261,"x":516,"z":204,"ground":"open","way":"lane","speed":1},
-   {"id":262,"x":540,"z":204,"ground":"forest","speed":0.7,"pen":28},
+   {"id":262,"x":540,"z":204,"ground":"forest","speed":1,"pen":28},
    {"id":263,"x":564,"z":204,"ground":"forest","speed":0.7,"pen":28},
    {"id":264,"x":588,"z":204,"ground":"forest","speed":0.7,"pen":28},
    {"id":265,"x":612,"z":204,"ground":"open","way":"path","speed":1},
@@ -923,11 +923,11 @@
    {"a":231,"b":232,"kind":"ground","s":9.7},
    {"a":231,"b":261,"kind":"lane","s":8},
    {"a":232,"b":233,"kind":"ground","s":11.4},
-   {"a":232,"b":262,"kind":"fence","s":11.4},
+   {"a":232,"b":262,"kind":"fence","s":9.7,"open":false},
    {"a":233,"b":234,"kind":"ground","s":11.4},
-   {"a":233,"b":263,"kind":"fence","s":11.4},
+   {"a":233,"b":263,"kind":"fence","s":11.4,"open":false},
    {"a":234,"b":235,"kind":"ground","s":9.7},
-   {"a":234,"b":264,"kind":"fence","s":11.4},
+   {"a":234,"b":264,"kind":"fence","s":11.4,"open":false},
    {"a":235,"b":236,"kind":"ground","s":9.7},
    {"a":235,"b":265,"kind":"path","s":8},
    {"a":236,"b":237,"kind":"ground","s":11.4},
@@ -970,13 +970,13 @@
    {"a":255,"b":256,"kind":"ground","s":11.4},
    {"a":255,"b":285,"kind":"ground","s":11.4},
    {"a":256,"b":286,"kind":"ground","s":11.4},
-   {"a":261,"b":262,"kind":"gate","s":9.7},
+   {"a":261,"b":262,"kind":"gate","s":8},
    {"a":261,"b":291,"kind":"lane","s":8},
-   {"a":262,"b":263,"kind":"pen","s":11.4},
-   {"a":262,"b":292,"kind":"pen","s":11.4},
+   {"a":262,"b":263,"kind":"pen","s":9.7},
+   {"a":262,"b":292,"kind":"pen","s":9.7},
    {"a":263,"b":264,"kind":"pen","s":11.4},
    {"a":263,"b":293,"kind":"pen","s":11.4},
-   {"a":264,"b":265,"kind":"fence","s":9.7},
+   {"a":264,"b":265,"kind":"fence","s":9.7,"open":false},
    {"a":264,"b":294,"kind":"pen","s":11.4},
    {"a":265,"b":266,"kind":"ground","s":9.7},
    {"a":265,"b":295,"kind":"path","s":8},
@@ -1018,13 +1018,13 @@
    {"a":285,"b":315,"kind":"ground","s":9.7},
    {"a":286,"b":316,"kind":"ground","s":9.7},
    {"a":290,"b":291,"kind":"door","s":8},
-   {"a":291,"b":292,"kind":"fence","s":9.7},
+   {"a":291,"b":292,"kind":"fence","s":9.7,"open":false},
    {"a":291,"b":321,"kind":"lane","s":8},
    {"a":292,"b":293,"kind":"pen","s":11.4},
    {"a":292,"b":322,"kind":"pen","s":11.4},
    {"a":293,"b":294,"kind":"pen","s":11.4},
    {"a":293,"b":323,"kind":"pen","s":11.4},
-   {"a":294,"b":295,"kind":"fence","s":9.7},
+   {"a":294,"b":295,"kind":"fence","s":9.7,"open":false},
    {"a":294,"b":324,"kind":"pen","s":11.4},
    {"a":295,"b":296,"kind":"ground","s":9.7},
    {"a":295,"b":325,"kind":"path","s":8},
@@ -1065,12 +1065,12 @@
    {"a":319,"b":349,"kind":"path","s":8},
    {"a":320,"b":321,"kind":"lane","s":8},
    {"a":320,"b":350,"kind":"lane","s":8},
-   {"a":321,"b":322,"kind":"fence","s":9.7},
+   {"a":321,"b":322,"kind":"fence","s":9.7,"open":false},
    {"a":322,"b":323,"kind":"pen","s":11.4},
    {"a":323,"b":324,"kind":"pen","s":11.4},
-   {"a":323,"b":353,"kind":"fence","s":9.7},
-   {"a":324,"b":325,"kind":"fence","s":9.7},
-   {"a":324,"b":354,"kind":"fence","s":9.7},
+   {"a":323,"b":353,"kind":"fence","s":9.7,"open":false},
+   {"a":324,"b":325,"kind":"fence","s":9.7,"open":false},
+   {"a":324,"b":354,"kind":"fence","s":9.7,"open":false},
    {"a":325,"b":326,"kind":"ground","s":9.7},
    {"a":325,"b":355,"kind":"path","s":8},
    {"a":326,"b":327,"kind":"ground","s":11.4},
@@ -1956,7 +1956,7 @@
     "guests": 48,
     "brokenBefore": false
    },
-   "night": {"state":"loose","cause":"fence","fenceStrength":1}
+   "night": {"state":"held","cause":"fence","fenceStrength":1}
   }
  ],
  "buildings": [
@@ -2148,8 +2148,8 @@
     "origin": {"building":10},
     "armoury": false,
     "dark": false,
-    "poweredBy": 4,
-    "rounds": 18,
+    "poweredBy": 5,
+    "rounds": 4,
     "waiting": 1,
     "firstRifle": false
    },
@@ -2194,7 +2194,7 @@
     "armoury": false,
     "dark": false,
     "poweredBy": 0,
-    "rounds": 72,
+    "rounds": 67,
     "waiting": 1,
     "firstRifle": true
    },
@@ -2210,7 +2210,7 @@
     "armoury": false,
     "dark": false,
     "poweredBy": 4,
-    "rounds": 4,
+    "rounds": 17,
     "waiting": 1,
     "firstRifle": false
    },
@@ -2255,7 +2255,7 @@
     "board": 2,
     "wakes": {
      "stations": [],
-     "lamps": [191,221,251,252,253,98,254,278,279,97,277,36,46,66,96,166,276,306,336,65,95,125,155,185,94,93,50,92],
+     "lamps": [191,221,251,252,253,98,254,97,36,46,66,96,166,65,95,125,155,185,94,93,50,92],
      "packsInHorn": [0,2,3,5,6]
     }
    },
@@ -2281,7 +2281,7 @@
     "board": 4,
     "wakes": {
      "stations": [],
-     "lamps": [361,330,360,300,270,304,334,364,394,424,453,454,240,245,275,335,481,482,483,210,215,513,180,517,150,120,90,91],
+     "lamps": [361,330,360,300,270,304,453,240,245,275,481,482,483,210,215,513,180,517,150,120,90,91],
      "packsInHorn": [4]
     }
    },
@@ -2295,9 +2295,9 @@
     "horn": true,
     "board": 5,
     "wakes": {
-     "stations": [312,455,487],
-     "lamps": [558,528,498,468,467,466,465,464,313,588,589,499,590,469,470,471,591,439,440,592,412,413,443,473,503,533,563,593,383,354,355,325],
-     "packsInHorn": [8]
+     "stations": [455,487],
+     "lamps": [558,528,498,468,467,466,465,464,279,278,277,276,306,336,335,334,364,394,424,454,588,589,499,590,469,470,471,591,439,440,592,412,413,443,473,503,533,563,593,383,354,355,325],
+     "packsInHorn": [7]
     }
    },
    {
@@ -2310,9 +2310,9 @@
     "horn": true,
     "board": 6,
     "wakes": {
-     "stations": [],
-     "lamps": [317,316,318,315,319,349,379,228,229,230,320,350,380,409,410,196,197,198,200,231,261,291,321,411,170,140,353,110,174,80,175,205,235,265,295],
-     "packsInHorn": [7]
+     "stations": [312],
+     "lamps": [317,316,315,313,318,319,349,379,228,229,230,320,350,380,409,410,196,197,198,200,231,261,291,321,411,170,140,353,110,174,80,175,205,235,265,295],
+     "packsInHorn": [8]
     }
    }
   ],
@@ -2338,9 +2338,9 @@
     "behaviour": "feeding",
     "strength": 1,
     "cause": "feeding:lab",
-    "node": 424,
-    "at": {"x":108,"z":348},
-    "members": [{"x":110,"z":348},{"x":107,"z":349.7},{"x":107,"z":346.3}],
+    "node": 278,
+    "at": {"x":204,"z":228},
+    "members": [{"x":206,"z":228},{"x":203,"z":229.7},{"x":203,"z":226.3}],
     "speed": 6
    },
    {
@@ -2413,20 +2413,6 @@
    },
    {
     "id": 7,
-    "species": "dilophosaurus",
-    "hunter": true,
-    "count": 3,
-    "behaviour": "feeding",
-    "strength": 2,
-    "cause": "fence",
-    "pen": 28,
-    "node": 317,
-    "at": {"x":420,"z":252},
-    "members": [{"x":422,"z":252},{"x":419,"z":253.7},{"x":419,"z":250.3}],
-    "speed": 6
-   },
-   {
-    "id": 8,
     "species": "velociraptor",
     "hunter": true,
     "count": 3,
@@ -2440,7 +2426,7 @@
     "speed": 7
    },
    {
-    "id": 9,
+    "id": 8,
     "species": "velociraptor",
     "hunter": true,
     "count": 3,
@@ -2448,23 +2434,9 @@
     "strength": 2,
     "truce": true,
     "cause": "feeding:lab",
-    "node": 278,
-    "at": {"x":204,"z":228},
-    "members": [{"x":206,"z":228},{"x":203,"z":229.7},{"x":203,"z":226.3}],
-    "speed": 7
-   },
-   {
-    "id": 10,
-    "species": "velociraptor",
-    "hunter": true,
-    "count": 3,
-    "behaviour": "feeding",
-    "strength": 2,
-    "truce": true,
-    "cause": "feeding:lab",
-    "node": 92,
-    "at": {"x":60,"z":84},
-    "members": [{"x":62,"z":84},{"x":59,"z":85.7},{"x":59,"z":82.3}],
+    "node": 289,
+    "at": {"x":468,"z":228},
+    "members": [{"x":470,"z":228},{"x":467,"z":229.7},{"x":467,"z":226.3}],
     "speed": 7
    }
   ],
@@ -2477,7 +2449,8 @@
    {"species":"gallimimus","pen":14,"state":"loose","mode":"wander","at":{"x":36,"z":348}},
    {"species":"triceratops","pen":17,"state":"loose","mode":"wander","at":{"x":336,"z":120}},
    {"species":"gallimimus","pen":20,"state":"loose","mode":"wander","at":{"x":540,"z":132}},
-   {"species":"dilophosaurus","pen":23,"state":"held","mode":"home","at":{"x":516,"z":420}}
+   {"species":"dilophosaurus","pen":23,"state":"held","mode":"home","at":{"x":516,"z":420}},
+   {"species":"dilophosaurus","pen":28,"state":"held","mode":"home","at":{"x":564,"z":228}}
   ],
   "headline": {
    "pen": 7,
@@ -2503,7 +2476,7 @@
  "band": {
   "walkMetresBand": [1500,2100],
   "pull": 0.8,
-  "tourMetres": 2760,
+  "tourMetres": 3000,
   "inBand": false,
   "tour": {
    "waypoints": [
@@ -2515,26 +2488,26 @@
     {"relay":4},
     {"station":487},
     {"station":455},
-    {"station":312},
-    {"relay":5}
+    {"relay":5},
+    {"station":312}
    ],
-   "cells": [494,464,434,404,374,344,314,284,283,282,281,280,310,280,281,251,221,191,161,131,101,100,99,98,97,96,95,94,93,92,91,90,120,150,180,210,240,270,300,330,360,361,362,363,364,334,335,336,306,276,277,278,279,280,281,282,283,284,314,344,374,404,434,464,465,466,467,468,498,528,558,528,498,468,467,466,465,464,463,462,461,491,490,489,488,487,457,456,455,454,424,394,364,334,335,336,306,276,277,278,279,280,281,282,312,313,314,315,316,317,318,319,320,321,291,290]
+   "cells": [494,464,434,404,374,344,314,284,283,282,281,280,310,280,281,251,221,191,161,131,101,100,99,98,97,96,95,94,93,92,91,90,120,150,180,210,240,270,300,330,360,361,362,363,364,334,335,336,306,276,277,278,279,280,281,282,283,284,314,344,374,404,434,464,465,466,467,468,498,528,558,528,498,468,467,466,465,464,463,462,461,491,490,489,488,487,457,456,455,454,424,394,364,334,335,336,306,276,277,278,279,280,281,282,283,284,314,315,316,317,316,315,314,313,312,313,314,315,316,317,318,319,320,321,291,290]
   },
   "errands": 6,
   "errandsMax": 6,
   "relays": 6,
-  "estimateMinutes": 69.8,
+  "estimateMinutes": 73.7,
   "coverage": 0.59,
   "danger": null,
   "dangerInputs": {
-   "hunterPacks": 8,
-   "hunterAnimals": 24,
+   "hunterPacks": 6,
+   "hunterAnimals": 18,
    "hunterPacksInSomeHorn": 6,
    "largeLoose": 3,
    "relaysAtHunterPens": 1,
    "worstTourSecondsFromRefuge": 80,
    "startSecondsToArmoury": null,
-   "tourShare": {"path":0.43,"lane":0.45,"ground":0.02,"door":0.1}
+   "tourShare": {"path":0.45,"lane":0.44,"ground":0.02,"door":0.1}
   },
   "directWalk": {"metres":336,"seconds":112}
  },
