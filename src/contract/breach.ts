@@ -268,6 +268,12 @@ export interface PlayerDeath {
 export interface FedAnimals {
   readonly by: readonly (ActorId | 'headline')[]
   readonly untilTick: Tick
+  /**
+   * Where it killed you, while you have not come back within `SECOND_DEATH.sameSpotMetres` of it since
+   * the reload: till then its time does not run (found in round seven: thrill-seeker seed 50's
+   * first-timer took 190 s to walk back, the 180 s ran out on the way, and it died there 60 times).
+   */
+  readonly near?: Vec2
 }
 
 export interface BreachState extends BreachSnapshot {

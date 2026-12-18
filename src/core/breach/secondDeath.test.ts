@@ -72,6 +72,23 @@ describe('R91: no death twice the same way', () => {
     expect(third.events.filter((e) => e.kind === 'attention' && e.state !== 'ignoring')).toEqual([])
   }, 60_000)
 
+  // Found in round seven: thrill-seeker seed 50's first-timer took 190 s to walk back from its save,
+  // the 180 s ran out on the way, and the same raptors killed it there 60 times (a night that never ended).
+  it('their time runs from when you come back: waiting at the save longer than it, the third walk still goes by', () => {
+    const first = walkEast(startAct(), 120)
+    const second = walkEast(first.act, 120)
+    expect(second.died).toBe(true)
+    let state: GameState = second.act
+    for (let i = 0; i < (SECOND_DEATH.fedSeconds + 30) * TICK_HZ; i++) {
+      const next = advanceBreach(state as BreachAct, IDLE_INPUT)
+      if (!next.ok) throw new Error('refused')
+      state = next.state
+    }
+    const third = walkEast(state as BreachAct, 60)
+    expect(third.died).toBe(false)
+    expect(third.events.filter((e) => e.kind === 'attention' && e.state !== 'ignoring')).toEqual([])
+  }, 60_000)
+
   it('a relay that came on before the death is on after it, and a rifle taken is kept', () => {
     const saved = corridorBreachState(level)
     const unarmed: BreachState = { ...saved, armed: false, rounds: 0, flares: 0, save: { ...saved.save, snapshot: { ...saved.save.snapshot, armed: false, rounds: 0, flares: 0, relaysOn: [false], relayProgress: [0] } } }
@@ -93,9 +110,9 @@ describe('R91: no death twice the same way', () => {
     const once = reload(resolveHits(alone, level, strike).state, level)
     expect(once.fed ?? []).toEqual([])
     const twice = reload(resolveHits(once, level, strike).state, level)
-    expect(twice.fed).toEqual([{ by: ['headline'], untilTick: twice.tick + SECOND_DEATH.fedSeconds * TICK_HZ }])
+    expect(twice.fed).toEqual([{ by: ['headline'], untilTick: twice.tick + SECOND_DEATH.fedSeconds * TICK_HZ, near: once.player.at }])
     // Fed, the walk does not bring its strike nearer.
-    const input = { tick: twice.tick, player: twice.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: twice.actors, attention: twice.attention, headline: twice.headline, activeFlares: [], walkedCells: 1, doorGrace: false, lit: false, companion: null }
+    const input = { tick: twice.tick, player: twice.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: twice.actors, attention: twice.attention, headline: twice.headline, activeFlares: [], walkedCells: 1, doorGrace: false, lit: false }
     expect(stepAnimals(level, { ...input, fed: fedAt(twice) }).headline.walkedCells).toBe(twice.headline.walkedCells)
     expect(stepAnimals(level, input).headline.walkedCells).toBe(twice.headline.walkedCells + 1)
     // A death far from the first is not the same way.
