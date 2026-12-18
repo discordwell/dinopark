@@ -189,6 +189,13 @@ export interface Hit {
   readonly cause: Cause
   readonly takenBy: MemberId | 'player'
   readonly died: boolean
+  /**
+   * Asked by actors (2026-12-18 05:20Z, the brochure's "Night life"): where a member who died of this
+   * hit fell and which way the body faces (`yaw` as `PlayerState.yaw`, from `at` back to where you
+   * stood), frozen when written, so the body stays where he fell for the walk back. Only on a member's
+   * fatal hit.
+   */
+  readonly fell?: { readonly at: Vec2; readonly yaw: number }
 }
 
 /**

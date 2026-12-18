@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
+import { AMMO, COMPANION, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellCentreWorld, memberId, penId, relayId, seedOf, tickOf, viewId } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -202,6 +202,25 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     expect(b.player.at).toEqual(alone.breach.save.snapshot.player.at)
     expect(b.hits).toEqual([expect.objectContaining({ takenBy: 'player', died: true, cause: { kind: 'headline' } })])
     expect(b.tick).toBe(walked.breach.tick + 1)
+  })
+
+  // Asked by actors (2026-12-18 05:20Z): a member who dies for you lies where he fell, facing where you
+  // stood, for the walk back (the fifth stranger never knew three of the detail had died).
+  it('a member who dies taking a hit fell 3.5 m toward what struck, facing you; one who lives has no fall', () => {
+    const dies: BreachLevel = { ...level, memberRolls: [0] }
+    const met = startAct(dies, { withYou: [memberId(0)] })
+    const you = met.breach.player.at
+    const from = { x: you.x + 10, z: you.z }
+    animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
+    const hit = breachOf(step(met, IDLE_INPUT).state).breach.hits[0]
+    expect(hit?.died).toBe(true)
+    expect(hit?.fell?.at.x).toBeCloseTo(you.x + COMPANION.stepInMetres, 6)
+    expect(hit?.fell?.at.z).toBeCloseTo(you.z, 6)
+    // Facing back to you: yaw pi/2 looks toward -x.
+    expect(hit?.fell?.yaw).toBeCloseTo(Math.PI / 2, 6)
+    const lives: BreachLevel = { ...level, memberRolls: [0.99] }
+    animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
+    expect(breachOf(step(startAct(lives, { withYou: [memberId(0)] }), IDLE_INPUT).state).breach.hits[0]).not.toHaveProperty('fell')
   })
 
   it('r84, r87: a member with you takes the hit, and the hit keeps its cause', () => {
