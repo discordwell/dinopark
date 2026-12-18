@@ -40,7 +40,6 @@ function play(at: PlayerState, lit: boolean, seconds: number): AnimalTickResult[
     walkedCells: 0,
     doorGrace: false,
     lit,
-    companion: null,
   }
   const out: AnimalTickResult[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
@@ -106,7 +105,6 @@ describe('R87: the relay\'s packs come to the noise, not to you', () => {
       walkedCells: 0,
       doorGrace: false,
       lit: false,
-      companion: null,
     })
     const compies = r.actors.filter((a) => a.pack !== null)
     expect(compies.length).toBeGreaterThan(0)

@@ -36,7 +36,6 @@ function play(lvl: BreachLevel, over: Partial<AnimalTickInput>, seconds: number,
     walkedCells: 0,
     doorGrace: false,
     lit: false,
-    companion: null,
     ...over,
   }
   const out: AnimalTickResult[] = []
@@ -84,12 +83,6 @@ describe('R81: nothing kills you without having warned you', () => {
     const me = near(packAt(lvl), 8)
     const target = spawnActors(lvl)[0]!.id
     expectWarnedFirst(play(lvl, { player: me, shotFrom: me.at, shotHit: target, noises: [{ kind: 'shot', at: me.at, cells: TRUCE.noise.shot.cells }] }, 15))
-  })
-
-  test.each(['compy', 'velociraptor'] as const)('a %s pack turned by the companion\'s break without having seen its warning', (species) => {
-    const lvl = packOf(species)
-    const me = near(packAt(lvl), 4)
-    expectWarnedFirst(play(lvl, { player: me, companion: { stage: 'break', at: me.at } }, 15))
   })
 
   test.each(['stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus'] as const)('a loose %s you come up to on its ground', (species) => {
