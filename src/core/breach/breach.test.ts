@@ -5,18 +5,20 @@
  * animals (unit `breach-animals`). Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
+import { ALL_05 } from '../data/held.ts'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { memberId, penId, seedOf } from '../ids.ts'
+import { memberId, penId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { founderShare } from '../ratings/stakes.ts'
-import { reload, resolveHits } from './hits.ts'
+import { nightLost, resolveHits } from './hits.ts'
 import { movePlayer } from './player.ts'
 import { startBreach } from './start.ts'
 import { playOpening } from '../../testing/opening.ts'
@@ -100,22 +102,38 @@ describe('walking (r80)', () => {
 describe('the detail as lives (r84 to r87)', () => {
   const withOkafor = (): BreachState => corridorBreachState(level)
 
-  test('r84: Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
+  // 05 rule 3 (round twelve, over r84's rolls): every hit a member takes kills him, and a pack animal that struck dies with him.
+  test('r84 (held decision 6 off): Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
     const first = resolveHits(withOkafor(), level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
     expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: false, cause: { kind: 'scatter' } })])
     expect(first.state.withYou).toEqual([memberId(0)])
+    expect(first.state.longerWindow).toBeUndefined()
     const second = resolveHits(first.state, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
     expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(0), died: true })
     expect(second.state.withYou).toEqual([])
     expect(second.state.dead).toEqual([memberId(0)])
   })
 
-  test('r86, R12: alone, a hit kills you and you reload at your save with what you had there', () => {
-    const alone: BreachState = { ...withOkafor(), withYou: [] }
+  test('05 rule 3 (held decision 6 on): Okafor takes a fodder hit and dies; a large hit on Dana kills her too', () => {
+    const on: BreachLevel = { ...level, held05: ALL_05 }
+    const two: BreachState = { ...withOkafor(), withYou: [memberId(0), memberId(2)] }
+    const first = resolveHits(two, on, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
+    expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true, cause: { kind: 'scatter' } })])
+    expect(first.state.withYou).toEqual([memberId(2)])
+    expect(first.state.longerWindow).toBe(true)
+    const second = resolveHits({ ...first.state, tick: tickOf(first.state.tick + 1) }, on, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
+    expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(2), died: true })
+    expect(second.state.withYou).toEqual([])
+    expect(second.state.dead).toEqual([memberId(0), memberId(2)])
+  })
+
+  test('05 rule 3, R129 (2): alone, a hit lands on you and the night begins again at the door, whole', () => {
+    const alone: BreachState = { ...withOkafor(), withYou: [], dead: [memberId(0)], rounds: 1 }
     const hit = resolveHits(alone, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }])
     expect(hit.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
-    const back = reload(hit.state, level)
+    const back = nightLost(hit.state, level)
     expect(back.reloads).toBe(1)
+    expect(back.lostNights).toEqual([hit.state.tick])
     expect(back.player).toEqual(alone.save.snapshot.player)
     expect(back.rounds).toBe(alone.save.snapshot.rounds)
     expect(back.hits).toEqual(hit.state.hits)
@@ -123,10 +141,12 @@ describe('the detail as lives (r84 to r87)', () => {
 })
 
 describe('stations, relays and the ending', () => {
-  withAnimals('entering the station refills to 24 rounds and a flare, saves, and hands over Dana (r83)', () => {
-    const end = play(startAct(), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
+  // 05 rule 3: Dana, cut off by the cut at the station, waits there and joins you as you come in; nothing saves.
+  withAnimals('entering the station tops the rifle up and a man the cut cut off there joins you (r83, 05 rule 3)', () => {
+    const end = play(startAct(), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
     if (end.act !== 'breach') throw new Error(`left the breach for ${end.act}`)
-    expect(end.breach.save.at).toBe(cell(10, 10))
+    expect(end.breach.player.inside).toBe(cell(10, 10))
+    expect(end.breach.save.at).toBe('door')
     expect(end.breach.rounds).toBe(AMMO.stationRounds)
     expect(end.breach.withYou).toContain(memberId(2))
   })

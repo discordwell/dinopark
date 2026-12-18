@@ -17,7 +17,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -60,6 +60,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let camera: FirstPersonView['camera'] | null = null
   /** Where the member of the scene set off from: beside where you stood when his scene began. */
   let setOff: { member: string; at: Vec3 } | null = null
+  /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
+  let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
   /** Where the fallen members lie, this frame's and last frame's (the entity layer may place him after his animal). */
   let men: Vec3[] = []
@@ -89,6 +91,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       intercept = view.intercept
       camera = view.camera
       if (!intercept) setOff = null
+      const man = intercept && view.entities.find((x) => x.key === intercept!.member)
+      way = intercept && man ? { man: man.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       hits.begin(view, seconds)
       animals.clear()
       menBefore = men
@@ -150,6 +154,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
         else giveGround(e, instance, eye)
+        if (way && e.key !== way.by && !e.key.startsWith('opening:')) giveWay(e, instance, eye, way.man, way.share)
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
@@ -439,6 +444,43 @@ export function giveGround(e: EntityView, instance: AssetInstance, eye: Vec3): v
   const wz = -vx * Math.sin(yaw) + vz * Math.cos(yaw)
   root.position.x -= wx * by
   root.position.z -= wz * by
+}
+
+/** GIVE_WAY: how far the others have stepped out of the line to a member `seconds` into his scene, 0 to 1. */
+export function wayShare(seconds: number): number {
+  const end = WITNESS.holdUntilSeconds + WITNESS.outSeconds
+  const k = Math.min(seconds / GIVE_WAY.inSeconds, (end - seconds) / GIVE_WAY.outSeconds, 1)
+  return k <= 0 ? 0 : smooth(k)
+}
+
+/**
+ * Round eight, step 3 (GIVE_WAY; round seven's own frames: a second warning raptor "screams close in your face and hides
+ * the man for most of it"): while a member's scene runs, an animal other than the one on him that stands between your
+ * eye and him (nearer than he is, and within `degrees` of the line to him past its own half width as seen from the eye)
+ * steps aside: it is swung round the eye, at the gap it stands at, to the near side of the line until it clears it,
+ * by `share` of the way. It keeps its pose and its eyes; only where it is drawn changes, and only for the scene.
+ */
+export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number): void {
+  if (share <= 0) return
+  const root = instance.root
+  const ax = root.position.x - eye.x
+  const az = root.position.z - eye.z
+  const mx = man.x - eye.x
+  const mz = man.z - eye.z
+  const gap = Math.hypot(ax, az)
+  const toMan = Math.hypot(mx, mz)
+  if (gap < 1e-6 || toMan < 1e-6 || gap > toMan + GIVE_WAY.beyondMetres) return
+  const off = Math.atan2(mx * az - mz * ax, mx * ax + mz * az)
+  const [w, , l] = assetSpec(e.asset).size
+  const half = Math.atan2((Math.max(w, l) * e.scale) / 2, gap)
+  const clear = (GIVE_WAY.degrees * Math.PI) / 180 + half
+  if (Math.abs(off) >= clear) return
+  const turn = ((off < 0 ? -clear : clear) - off) * share
+  const c = Math.cos(turn)
+  const sn = Math.sin(turn)
+  // A turn by `turn` about the eye, the same sense as `off` (from the line to him toward the animal).
+  root.position.x = eye.x + ax * c - az * sn
+  root.position.z = eye.z + ax * sn + az * c
 }
 
 /**
