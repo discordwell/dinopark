@@ -1,4 +1,5 @@
 /** Unit `breach-core`. The breach's first tick (r61 to r67). */
+import { HELD_05 } from '../data/held.ts'
 import type { BreachSnapshot, BreachState, PlayerState } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -28,8 +29,8 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
  */
 export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick): BreachSnapshot {
   const start = startSnapshot(level)
-  // 05 rule 1: armed from the door.
-  return { ...start, tick, player, armed: true, ...detailAtDoor(level, start.waiting) }
+  // 05 rule 1 (held decision 8): armed from the door.
+  return { ...start, tick, player, armed: (level.held05 ?? HELD_05).rifleAtDoor, ...detailAtDoor(level, start.waiting) }
 }
 
 /**

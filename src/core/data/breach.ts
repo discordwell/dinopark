@@ -14,18 +14,22 @@ export const DETAIL_BREACH = {
   cullAtLeast: 1,
   /** r64, 05 rule 3: the first this many risky acts cut a member off; he waits at a station the player built. */
   scatteredActs: 2,
+  /** r84; held decision 6 off (HELD_05.everyHitKillsTheMan): a member who takes a hit dies this often. */
+  dieTakingHit: { fodder: 0.65, large: 0.85 },
 } as const
 
 /** r67, r83, R17; 05 rules 1 and 2 */
 export const AMMO = {
-  /**
-   * 05 rule 1 (over R53 and R122): the dead man's rifle lies by the map, part loaded; taking the map takes
-   * it. No flare comes with it.
-   */
-  startRounds: 6,
+  /** R53: the breach starts with no weapon and no flare; the first station gives the rifle (r67 said 12 rounds and a flare). */
+  startRounds: 0,
   startFlares: 0,
-  /** 05 rule 1: what the rifle holds (was 24); a rack gives what it has room for. */
-  stationRounds: 12,
+  /** What the rifle holds as published; a rack gives what it has room for. */
+  stationRounds: 24,
+  /**
+   * 05 rule 1 (over R53 and R122), held decision 8 (HELD_05.rifleAtDoor): the dead man's rifle lies by the
+   * map with `rounds`, part loaded, and holds `holds`; taking the map takes it. No flare comes with it.
+   */
+  doorRifle: { rounds: 6, holds: 12 },
   /**
    * 05 rule 2: "a first shot at a raptor that has not seen you never misses": a shot fired within this many
    * degrees of a one-hit animal that has not yet seen you (its sight clock at nothing, ignoring you), in
@@ -97,12 +101,14 @@ export const COMPANION = {
   stepInMetres: 3.5,
   /**
    * R123 (2026-12-18, the owner: "a life is spent in front of you, one at a time"): the member steps in
-   * and the moment holds `sceneSeconds` (about two: who he was and what took him); nothing else lands on
-   * you in it, and the raptor that struck stands over him `busyMetres` beyond where he falls (on his far
-   * side from you) and dies with him as it ends (05 rule 3; R123's four busy seconds after it became the
-   * next window's second, FODDER.pounce.afterManSeconds).
+   * and the moment holds `sceneSeconds` (about two: who he was and what took him); the raptor that struck
+   * stands over him `busyMetres` beyond where he falls (on his far side from you). Held decision 6 off: for
+   * `busySeconds` after the scene nothing else lands on you and the animal is busy with him, time to shoot
+   * it or run. On (05 rule 3): it dies with him as the scene ends, and the four busy seconds become the
+   * next raptor's second, FODDER.pounce.afterManSeconds.
    */
   sceneSeconds: 2,
+  busySeconds: 4,
   busyMetres: 1,
   fallOnSeconds: 4,
   warnSeconds: 6,

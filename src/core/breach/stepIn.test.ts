@@ -6,6 +6,7 @@
  * go. 05 rule 3 (round twelve): he dies, and the raptor dies with him as the scene ends.
  */
 import { describe, expect, it } from 'vitest'
+import { ALL_05 } from '../data/held.ts'
 import { IDLE_INPUT, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -25,10 +26,12 @@ const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const corridor = corridorLevel()
 // The corridor's relay pack made raptors, feeding on the walk two cells short of the strongpoint.
-const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+// Held decision 6 on (05 rule 3) here; `published` below is the night with it off (R123's rolls).
+const published: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+const level: BreachLevel = { ...published, held05: ALL_05 }
 // Two of the detail with you (05 rule 3 leaves Dana at her station until you come in).
-const start = (): BreachAct => {
-  const a = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+const start = (lvl: BreachLevel = level): BreachAct => {
+  const a = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level: lvl, breach: startBreach(park, risk, lvl) }).act
   return { ...a, breach: { ...a.breach, withYou: [memberId(0), memberId(2)], waiting: a.breach.waiting.map((w) => ({ ...w, members: [] })) } }
 }
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
@@ -100,4 +103,37 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     expect(distance(fell.at, b.player.at)).toBeCloseTo(2 - COMPANION.busyMetres, 5)
     expect(distance(fell.at, at)).toBeLessThan(distance(b.player.at, at))
   })
+})
+
+describe('R123 as published (held decision 6 off): the busy seconds and a member who lives', () => {
+  const busy = Math.round((COMPANION.sceneSeconds + COMPANION.busySeconds) * TICK_HZ)
+
+  it('one member at a time, none inside the scene and the busy seconds', () => {
+    const { states } = play(start(published), east, 120)
+    const hits = (states.at(-1)?.breach.hits ?? []).filter((h): h is Hit & { takenBy: number } => h.takenBy !== 'player')
+    expect(hits.length).toBeGreaterThan(1)
+    for (let i = 1; i < hits.length; i++) expect((hits[i]?.tick ?? 0) - (hits[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(busy)
+  }, 60_000)
+
+  it('the animal that struck a member who died is busy with him until the busy seconds end, then comes on', () => {
+    const { states } = play(start(published), east, 120)
+    const i = states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player' && h.died))
+    const by = states[i]?.breach.hits.find((h) => h.takenBy !== 'player' && h.died)?.by
+    if (by === undefined || by === 'headline') throw new Error('no member died in the walk')
+    expect(states[i]?.breach.actors[by]?.busy?.dies).toBe(false)
+    const later = states[i + busy - 2]?.breach.actors[by]
+    if (later !== undefined) expect(later.busy).toBeDefined()
+    const after = states[i + busy + 1]?.breach.actors[by]
+    if (after !== undefined) expect(after.busy).toBeUndefined()
+  }, 60_000)
+
+  it('a member who lives through the hit killed it: it drops as the scene ends, not on the tick of the hit', () => {
+    const { states, events } = play(start(published), east, 120)
+    const i = states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player' && !h.died))
+    const by = states[i]?.breach.hits.find((h) => h.takenBy !== 'player' && !h.died)?.by
+    if (by === undefined || by === 'headline') throw new Error('no member lived through a hit in the walk')
+    expect(states[i]?.breach.actors[by]?.mode).toBe('feeding')
+    const down = events.findIndex((es) => es.some((e) => e.kind === 'actorDown' && e.actor === by))
+    expect(down - i).toBe(Math.round(COMPANION.sceneSeconds * TICK_HZ))
+  }, 60_000)
 })

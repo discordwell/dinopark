@@ -5,8 +5,10 @@
  * animals (unit `breach-animals`). Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
+import { ALL_05 } from '../data/held.ts'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { memberId, penId, seedOf, tickOf } from '../ids.ts'
@@ -101,13 +103,25 @@ describe('the detail as lives (r84 to r87)', () => {
   const withOkafor = (): BreachState => corridorBreachState(level)
 
   // 05 rule 3 (round twelve, over r84's rolls): every hit a member takes kills him, and a pack animal that struck dies with him.
-  test('05 rule 3: Okafor takes a fodder hit and dies; a large hit on Dana kills her too', () => {
+  test('r84 (held decision 6 off): Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
+    const first = resolveHits(withOkafor(), level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
+    expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: false, cause: { kind: 'scatter' } })])
+    expect(first.state.withYou).toEqual([memberId(0)])
+    expect(first.state.longerWindow).toBeUndefined()
+    const second = resolveHits(first.state, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
+    expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(0), died: true })
+    expect(second.state.withYou).toEqual([])
+    expect(second.state.dead).toEqual([memberId(0)])
+  })
+
+  test('05 rule 3 (held decision 6 on): Okafor takes a fodder hit and dies; a large hit on Dana kills her too', () => {
+    const on: BreachLevel = { ...level, held05: ALL_05 }
     const two: BreachState = { ...withOkafor(), withYou: [memberId(0), memberId(2)] }
-    const first = resolveHits(two, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
+    const first = resolveHits(two, on, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
     expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true, cause: { kind: 'scatter' } })])
     expect(first.state.withYou).toEqual([memberId(2)])
     expect(first.state.longerWindow).toBe(true)
-    const second = resolveHits({ ...first.state, tick: tickOf(first.state.tick + 1) }, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
+    const second = resolveHits({ ...first.state, tick: tickOf(first.state.tick + 1) }, on, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
     expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(2), died: true })
     expect(second.state.withYou).toEqual([])
     expect(second.state.dead).toEqual([memberId(0), memberId(2)])

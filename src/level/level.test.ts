@@ -10,11 +10,12 @@ import type { FenceTier, OperationsEvent, PublicPark, RiskRecord } from '../cont
 import { findPath } from '../core/geom/nav.ts'
 import { forward } from '../core/geom/vec2.ts'
 import { BAND, LEVEL, STRONGPOINT } from '../core/data/level.ts'
+import { ALL_05 } from '../core/data/held.ts'
 import { HEADLINE, HUNTER_SIGHT, LARGE } from '../core/data/animals.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { cellX, cellY, memberId, penId, riskActIndex, seedOf } from '../core/ids.ts'
 import { gapBetween } from '../core/park/facts.ts'
-import { DOOR, GROUND } from '../core/data/breach.ts'
+import { AMMO, DOOR, GROUND } from '../core/data/breach.ts'
 import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
@@ -237,6 +238,21 @@ describe("section 9's level", () => {
   // that lengthens the walk most; the other moments hold no relay. Every relay is now on the tour.
   // Round nine (R122, 2026-12-18): the exhibit at (13,11) stands within BAND.firstLegClearMetres of the walk
   // from the lead relay to the west station, the first rifle's, so it holds no relay: three errands.
+  // Held decision 8 on (05 rule 1: the rifle is at the door, so R129 (5)'s clear first way is gone): R60's
+  // dilophosaurus pack feeds three steps out on the leg after the west station, at (10,11); the spread
+  // compy pack at (15,11); four packs at the T. rex deck. Three raptor packs from the lab, under the truce,
+  // beside the errands, and the door's pair (two raptors, 36 m down the walk and 12 m aside, by (15,10)).
+  test('05 rule 1: with the rifle at the door, the packs of section 9 stand where the first way no longer moves them, and the door\'s pair feeds', () => {
+    const l = generateWithDraws(thrillPark, thrillRisk, seed, section9, ALL_05)
+    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 4, 5])
+    expect(l.packs.filter((p) => p.cell === cell(15, 11)).map((p) => p.species)).toEqual(['compy'])
+    expect(l.packs.filter((p) => p.cell === cell(10, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
+    expect(l.packs.filter((p) => p.species === 'velociraptor' && p.truce).map((p) => p.cell)).toEqual([cell(13, 13), cell(17, 14), cell(19, 11)])
+    expect(l.packs.filter((p) => p.at !== undefined).map((p) => [p.species, p.count, p.cell])).toEqual([['velociraptor', 2, cell(15, 10)]])
+    expect(l.packs).toHaveLength(15)
+    expect(l.start.rounds).toBe(AMMO.doorRifle.rounds)
+  })
+
   test('relays in tour order, the west station after its power, packs by r78 and r79 (round nine: three errands, none on the way to the rifle)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
@@ -255,19 +271,19 @@ describe("section 9's level", () => {
     // R113 (c), R117: a raptor pack from the lab, under the truce, beside each of the four errands no
     // hunter heard (the lab's compies at (21,12) scatter and never come). Round nine: with no relay at
     // (13,11), the second spread compy pack feeds at (11,11), and three errands bring three raptor packs.
-    // Round twelve (05 rule 1: the rifle is at the door, so R129 (5)'s clear first way is gone): R60's
-    // dilophosaurus pack feeds three steps out on the leg after the west station, at (10,11); the spread
-    // compy pack at (15,11); four packs at the T. rex deck. Three raptor packs from the lab, under the truce,
-    // beside the errands, and the door's pair (two raptors, 36 m down the walk and 12 m aside, by (15,10)).
-    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 4, 5])
-    expect(l.packs.filter((p) => p.cell === cell(15, 11)).map((p) => p.species)).toEqual(['compy'])
-    expect(l.packs.filter((p) => p.cell === cell(10, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.packs.filter((p) => p.species === 'velociraptor' && p.truce).map((p) => p.cell)).toEqual([cell(13, 13), cell(17, 14), cell(19, 11)])
-    expect(l.packs.filter((p) => p.at !== undefined).map((p) => [p.species, p.count, p.cell])).toEqual([['velociraptor', 2, cell(15, 10)]])
+    // Round eleven (R129 (5), 2026-12-18: nobody waits on the way to the first rifle): the dilophosaurus
+    // pack leaves the way from the door to the west station for the leg after it, to the first errand
+    // (15,12); that leg runs back beside the first way, so it feeds beside the errand, at (15,13). Within
+    // earshot of it, (15,12) and (15,14) are no longer deaf: one raptor pack, beside (21,12). The spread
+    // compy packs feed at (13,11) and (9,10). (Held decision 8 off; 05's level is the test after this.)
+    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 3, 5])
+    expect(l.packs.filter((p) => p.cell === cell(13, 11) || p.cell === cell(9, 10)).map((p) => p.species)).toEqual(['compy', 'compy'])
+    expect(l.packs.filter((p) => p.cell === cell(15, 13)).map((p) => p.species)).toEqual(['dilophosaurus'])
+    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(19, 11)])
     expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
     expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
-    expect(l.packs).toHaveLength(15)
+    expect(l.packs).toHaveLength(12)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
     // R20: 25 of the 34 lie on the tour or beside it (24 when R99 had the tour round every moment, 23 at
@@ -472,7 +488,9 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
   test('05 rule 1: the door\'s pair feeds beside the walk just past the door, seen upright and not crouched', () => {
     each((name, park, risk) => {
       for (const s of seeds) {
-        const level = generateBreachLevel(park, risk, s)
+        // Held decision 8 off: no pair.
+        expect(generateBreachLevel(park, risk, s).packs.filter((p) => p.at !== undefined), name).toEqual([])
+        const level = generateBreachLevel(park, risk, s, ALL_05)
         const pairs = level.packs.filter((p) => p.at !== undefined)
         expect(pairs.map((p) => [p.species, p.count]), name).toEqual([['velociraptor', DOOR.pair.count]])
         const at = pairs[0]?.at as { x: number; z: number }

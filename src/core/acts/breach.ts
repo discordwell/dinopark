@@ -17,6 +17,7 @@ import { doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark,
 import { insideOf, movePlayer, stopAtBodies } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
+import { heldOf, rifleHolds } from '../breach/held.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { AMMO, DOOR, HOLDS, MAP, PLAYER, SHOT_RADIUS, WAKE } from '../data/breach.ts'
@@ -99,7 +100,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R19: the relay you hold use at. R115: the horn sounds the tick the hold begins (R87 had it when it came on)
   // R123: in the moments after a member steps in the hold lets go by itself, keeping what was held.
-  const shield = shielded(b)
+  const shield = shielded(b, level)
   const relay = input.use && !shield ? relayInReach(level, b) : null
   // R101: the lead relay comes on quietly.
   const comesOn = relay !== null && hornsWhenOn(relay) && !(b.relaysOn[relay.id] ?? false) && (b.relayProgress[relay.id] ?? 0) <= HOLD_EPSILON ? relay.box : null
@@ -176,8 +177,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       const back: BreachState = { ...hit.state, player: strongpoint, phase: 'atStrongpoint', holding: null, headline: { ...hit.state.headline, phase: 'away' }, containFailed: hit.state.tick, wokeAt: hit.state.tick }
       return { ok: true, state: { ...act, breach: back }, events }
     }
-    events.push({ kind: 'reloaded', at: 'door', armed: true, nightLost: true })
-    return { ok: true, state: { ...act, breach: nightLost(hit.state, level) }, events }
+    const again = nightLost(hit.state, level)
+    events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
+    return { ok: true, state: { ...act, breach: again }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   b = hit.state
@@ -302,7 +304,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   // 05 rule 1: the dead man's rifle lies by the map, part loaded; the same hand takes both. 05 rule 3: the
   // detail is with you, but for a man the cut cut off, who waits at his station.
   const sneak: BreachState = {
-    ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
+    ...b, player, armed: heldOf(level).rifleAtDoor, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
@@ -364,7 +366,7 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   // the rifle has room for, and once it is drawn to nothing it is empty for the night. Nothing refills
   // it. The strongpoint keeps no rack.
   const rack = rackAt(level, met, station)
-  const taken = Math.min(rack, AMMO.stationRounds - met.rounds)
+  const taken = Math.min(rack, rifleHolds(level) - met.rounds)
   const left = rack - taken
   const next: BreachState = {
     ...met,

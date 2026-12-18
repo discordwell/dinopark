@@ -11,6 +11,7 @@ import type { Collider } from '../geom/shapes.ts'
 import { FLARE, FODDER, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
 import { AMMO, DOOR, GROUND, HOLDS, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { ALL_05 } from '../data/held.ts'
 import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
@@ -325,9 +326,13 @@ describe('R23: one hit, one member', () => {
     const one = { ...two, withYou: [memberId(0)] }
     const r = resolveHits(one, { ...level, memberRolls: [0.9, 0.9] }, [landing, landing])
     expect(r.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), 'player'])
-    // 05 rule 3: the man who stepped in dies.
-    expect(r.state.withYou).toEqual([])
-    expect(r.state.dead).toEqual([memberId(0)])
+    // Held decision 6 off: his roll (0.9) lets him live.
+    expect(r.state.withYou).toEqual([memberId(0)])
+    // On (05 rule 3): the man who stepped in dies whatever his roll.
+    const on = resolveHits(one, { ...level, memberRolls: [0.9, 0.9], held05: ALL_05 }, [landing, landing])
+    expect(on.state.hits.map((h) => h.takenBy)).toEqual([memberId(0), 'player'])
+    expect(on.state.withYou).toEqual([])
+    expect(on.state.dead).toEqual([memberId(0)])
   })
 })
 

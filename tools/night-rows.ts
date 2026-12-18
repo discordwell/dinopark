@@ -1,14 +1,19 @@
-// Usage: node tools/night-rows.ts <spec>... [--players skilled,firstTimer] [--json]
+// Usage: node tools/night-rows.ts <spec>... [--players skilled,firstTimer] [--held 05|published] [--json]
 // Round twelve (the gameplay lane, 05's steps 3 to 6): one row a night for the brief's columns, played by
 // the scripted night players: ended, minutes, men lost (members dead for good, through lost nights), rounds
 // left at the shelter's door, ran dry, nights lost, seconds to the first shot after the map, kills. A spec
 // is a reference park (compact, sprawling, exposed, or `ref` for all three) or `fb:<player>:<rounds>:<seed>`,
 // a park of the builder's scripted player converted by `nightOf` (`six` for 05's three six-round parks:
 // follower 1, optimiser 30, careful 60). The scripted minds decide where they walk; the counts read the rules.
+// --held 05 plays 05's four held decisions their way (ALL_05, through `holding05`); the default, as published (HELD_05).
+// A comma list sets some: --held rifleAtDoor,everyHitKillsTheMan.
 import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { advanceGame } from '../src/core/game.ts'
+import type { Held05 } from '../src/contract/level.ts'
+import { ALL_05, HELD_05 } from '../src/core/data/held.ts'
+import { holding05 } from '../src/core/breach/held.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../src/core/scripted/breachBot.ts'
 import { cutAt } from '../src/core/testing/cut.ts'
@@ -24,7 +29,10 @@ const args = process.argv.slice(2)
 const json = args.includes('--json')
 const playersArg = args.includes('--players') ? (args[args.indexOf('--players') + 1] ?? '') : 'skilled,firstTimer'
 const profiles = playersArg.split(',') as BreachProfile[]
-const specs = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--players')
+const heldArg = args.includes('--held') ? (args[args.indexOf('--held') + 1] ?? '') : 'published'
+const held: Held05 =
+  heldArg === '05' ? ALL_05 : heldArg === 'published' ? HELD_05 : { ...HELD_05, ...Object.fromEntries(heldArg.split(',').map((k) => [k, true])) }
+const specs = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--players' && args[i - 1] !== '--held')
 const NIGHT_TICKS_MAX = 60 * 60 * TICK_HZ
 
 function expand(spec: string): string[] {
@@ -43,9 +51,9 @@ function start(spec: string): BreachAct {
     })
     const cut = nightOf(at ?? game.park, seedOf(Number(seed)))
     if (cut.act.act !== 'breach') throw new Error(`${spec} gave no night`)
-    return cut.act
+    return holding05(cut.act, held)
   }
-  return cutAt(buildReferencePark(spec as ReferenceParkName)).act
+  return holding05(cutAt(buildReferencePark(spec as ReferenceParkName)).act, held)
 }
 
 interface Row {

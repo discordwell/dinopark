@@ -10,6 +10,7 @@ import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, COMPANION, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { ALL_05 } from '../data/held.ts'
 import { actorId, cellCentreWorld, memberId, penId, relayId, seedOf, tickOf, viewId } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
@@ -185,8 +186,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     expect(breachOf(waking).breach.player.yaw).toBe(b.player.yaw)
     const awake = step(breachOf(step(breachOf(waking), held).state), held)
     expect(breachOf(awake.state).breach.player.at).not.toEqual(b.player.at)
-    expect(hit.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: true, nightLost: true })
-    expect(b.armed).toBe(true)
+    expect(hit.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: b.armed, nightLost: true })
     expect(soundsFor(hit.events.filter((e) => e.kind === 'reloaded').map((e) => ({ ...e, armed: false }))).map((c) => c.sound)).not.toContain('rifle.reload')
     expect(soundsFor(hit.events.filter((e) => e.kind === 'reloaded').map((e) => ({ ...e, armed: true }))).map((c) => c.sound)).toContain('rifle.reload')
     expect(b.reloads).toBe(1)
@@ -198,7 +198,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
   // Asked by actors (2026-12-18 05:20Z): a member who dies for you lies where he fell, facing where you
   // stood, for the walk back (the fifth stranger never knew three of the detail had died).
   it('a member who dies taking a hit fell 3.5 m toward what struck (kept as by), facing you; 05 rule 3: every one dies, whatever his roll', () => {
-    const dies: BreachLevel = { ...level, memberRolls: [0] }
+    const dies: BreachLevel = { ...level, memberRolls: [0], held05: ALL_05 }
     const met = startAct(dies, { withYou: [memberId(0)] })
     const you = met.breach.player.at
     const from = { x: you.x + 10, z: you.z }
@@ -211,14 +211,25 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     // Facing back to you: yaw pi/2 looks toward -x.
     expect(hit?.fell?.yaw).toBeCloseTo(Math.PI / 2, 6)
     // R123's rolls are gone: the roll that once let him live changes nothing.
-    const rolled: BreachLevel = { ...level, memberRolls: [0.99] }
+    const rolled: BreachLevel = { ...level, memberRolls: [0.99], held05: ALL_05 }
     animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
     expect(breachOf(step(startAct(rolled, { withYou: [memberId(0)] }), IDLE_INPUT).state).breach.hits[0]).toMatchObject({ died: true, fell: hit?.fell })
   })
 
+  it('r84 (held decision 6 off): a member who lives has no fall, and nothing lands on you for the scene and the busy seconds', () => {
+    const lives: BreachLevel = { ...level, memberRolls: [0.99] }
+    const from = { x: 0, z: 0 }
+    animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
+    const b = breachOf(step(startAct(lives, { withYou: [memberId(0)] }), IDLE_INPUT).state).breach
+    expect(b.hits[0]).toMatchObject({ takenBy: memberId(0), died: false })
+    expect(b.hits[0]).not.toHaveProperty('fell')
+    expect(b.withYou).toEqual([memberId(0)])
+    expect(b.longerWindow).toBeUndefined()
+  })
+
   it('r84, r87, 05 rule 3: a member with you takes the hit and dies, the hit keeps its cause, and the next raptor gives longer to shoot it in', () => {
     animals.queued = [[{ by: actorId(4), at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
-    const met = startAct(level, { withYou: [memberId(0)] })
+    const met = startAct({ ...level, held05: ALL_05 }, { withYou: [memberId(0)] })
     const hit = step(met, IDLE_INPUT)
     const b = breachOf(hit.state).breach
     expect(b.hits).toEqual([expect.objectContaining({ tick: tickOf(met.breach.tick + 1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: true, by: actorId(4) })])

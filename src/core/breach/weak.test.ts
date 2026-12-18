@@ -15,6 +15,9 @@ import { playOpening } from '../../testing/opening.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { startBreach } from './start.ts'
+import { rifleHolds } from './held.ts'
+import { ALL_05 } from '../data/held.ts'
+import { generateBreachLevel } from '../../level/generate.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -28,16 +31,37 @@ function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, done: (
   return state
 }
 
-// 05 rule 1 (round twelve, over R53 and R122): the dead man's rifle lies by the map, part loaded.
-describe('05 rule 1: the rifle at the door', () => {
-  test('the opening is unarmed; the map and the rifle by it are taken together, with AMMO.startRounds and no flare', () => {
+// R53 as published (held decision 8 off, HELD_05): unarmed until the first station.
+describe('R53 (held decision 8 off): unarmed until the first station', () => {
+  test('the breach starts with no weapon, no rounds and no flare', () => {
     const b = startBreach(park, risk, level)
+    expect([b.armed, b.rounds, b.flares]).toEqual([false, 0, 0])
+    expect(opened().breach.armed).toBe(false)
+    expect(opened().breach.save.snapshot.armed).toBe(false)
+  })
+
+  test('the first station gives the rifle, filled to what it holds', () => {
+    const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+    const inside = play(opened(), east, (a) => a.breach.player.inside !== null, 60 * TICK_HZ).breach
+    expect(inside.armed).toBe(true)
+    expect(inside.rounds).toBe(AMMO.stationRounds)
+  })
+})
+
+// 05 rule 1 (round twelve, over R53 and R122), held decision 8 on: the dead man's rifle lies by the map, part loaded.
+describe('05 rule 1: the rifle at the door', () => {
+  test('the opening is unarmed; the map and the rifle by it are taken together, with AMMO.doorRifle.rounds and no flare', () => {
+    const on = generateBreachLevel(park, risk, seedOf(1), ALL_05)
+    const b = startBreach(park, risk, on)
     expect(b.armed).toBe(false)
-    const a = opened().breach
+    const a = playOpening({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level: on, breach: b }).act.breach
     expect(a.armed).toBe(true)
-    expect(a.rounds).toBe(AMMO.startRounds)
+    expect(a.rounds).toBe(AMMO.doorRifle.rounds)
     expect(a.flares).toBe(0)
     expect(a.save.snapshot.armed).toBe(true)
+    // It holds twelve: a station fills it no further.
+    expect(rifleHolds(on)).toBe(AMMO.doorRifle.holds)
+    expect(rifleHolds(level)).toBe(AMMO.stationRounds)
   })
 
   test('in the opening, the fire key does nothing: no shot, no click', () => {

@@ -205,6 +205,14 @@ export const BAND = {
   firstLegClearMetres: 12,
   /** R122: unless the walk left would be shorter than this share of the band's least (then every moment may be an errand). */
   firstLegShortShare: 0.5,
+  /**
+   * R129 (5) (2026-12-18), "nobody waits on the way to the first rifle": no hunter pack feeds within its
+   * warning distance (the farther of its sight in the light, HUNTER_SIGHT.litMetres, and a sprint's
+   * carry, TRUCE.noise.sprint) and this many metres more of the lead's way from the door to the first
+   * rifle's station, measured from the way's cell middles: a person walks anywhere on a cell's 24 m
+   * (half of it), so the way's middle line is no nearer than this to where they are. Held decision 8 off only.
+   */
+  firstWaySlackMetres: 12,
   /** Round nine (04 section 7): a walk cell farther than this from a refuge, at a walk, gets a supplied dark refuge beside it; at most `suppliedMax`. */
   refugeSeconds: 80,
   /** Round nine (R113 (b)): a run of the tour this many steps (8 s each at a walk) with no life in sight gets a lab raptor pack under the truce; at most `quietPacksMax`. */
