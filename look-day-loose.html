@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caldera Reserve · The siren</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#fff5d5;background:#123849}
+canvas,img{display:block} header,nav,figure,section{display:flex;align-items:center;gap:12px}
+header,nav{padding:12px 2%;flex-wrap:wrap}nav{background:#136372}h1{font-size:20px;margin:0 auto 0 0}
+a{color:inherit}button,select{font:inherit;color:#123849;background:#fff5d5;border:0;padding:6px 12px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{background:#ffb928}section{align-items:start;gap:2px}
+figure{margin:0;flex:1;min-width:0;flex-direction:column;gap:4px}figure[hidden]{display:none}
+img{width:100%;max-height:calc(100vh - 170px);object-fit:contain}figcaption{padding:5px 0}
+</style>
+</head>
+<body>
+<main hidden>
+<header><h1>Caldera Reserve · The siren</h1><button id="prev" aria-label="Previous">←</button><select aria-label="Photograph"></select><button id="next" aria-label="Next">→</button><a id="live">Live still</a></header>
+<nav><button id="both">Side by side</button><button id="before">Control</button><button id="after">Revision</button><span>← → step · B flips · click for full size</span></nav>
+<section>
+<figure><figcaption>Console at 923827a</figcaption><a><img id="old" alt=""></a></figure>
+<figure><figcaption>Day response</figcaption><a><img id="new" alt=""></a></figure>
+</section>
+</main>
+<script type="module" src="/src/lookspage/day-loose/main.ts"></script>
+</body>
+</html>
