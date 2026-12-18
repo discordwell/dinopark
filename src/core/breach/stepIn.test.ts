@@ -76,6 +76,8 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     expect(distance(striker?.at ?? { x: 0, z: 0 }, s.player.at)).toBeGreaterThan(distance(hit.fell.at, s.player.at))
     const down = events.findIndex((es) => es.some((e) => e.kind === 'actorDown' && e.actor === by))
     expect(down - i).toBe(span)
+    // Asked by sound (20:31Z): a death no shot of yours made says so.
+    expect(events[down]).toContainEqual({ kind: 'actorDown', actor: by, by: 'member' })
   }, 60_000)
 
   // R132 (1) (2026-12-18), over R123's let-go: two strangers, "Every 'member.hit' broke the hold".

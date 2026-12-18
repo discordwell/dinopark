@@ -442,7 +442,8 @@ export interface CompanionSignal {
 export type BreachEvent =
   | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null }
   | { readonly kind: 'dryFire' }
-  | { readonly kind: 'actorDown'; readonly actor: ActorId }
+  /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
+  | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
   | { readonly kind: 'packAlerted'; readonly pack: PackId }
   | { readonly kind: 'leap'; readonly actor: ActorId }
   /** A large animal starts its run at you (or a held one at you in its pen), from `at`. */

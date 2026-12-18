@@ -178,7 +178,7 @@ describe('rifle and packs (r81)', () => {
     expect(first.rounds).toBe(FODDER.roundsToDrop)
     const once = stepAnimals(lvl, input({ actors: spawnActors(lvl), shotHit: first.id, shotFrom: player.at }))
     expect(once.actors[0]).toMatchObject({ rounds: 0, mode: 'dead' })
-    expect(once.events).toContainEqual({ kind: 'actorDown', actor: first.id })
+    expect(once.events).toContainEqual({ kind: 'actorDown', actor: first.id, by: 'you' })
   })
 
   it('r81: rifle fire does not stop a large animal', () => {

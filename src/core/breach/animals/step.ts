@@ -435,7 +435,7 @@ function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   if (seconds > EPSILON) return { ...a, busy: { ...busy, seconds } }
   const { busy: _done, ...free } = a
   if (!busy.dies) return { ...free, mode: 'stalk', timer: 0, facing: yawTo(a.at, t.player.at) }
-  t.events.push({ kind: 'actorDown', actor: a.id })
+  t.events.push({ kind: 'actorDown', actor: a.id, by: 'member' })
   return { ...free, mode: 'dead', timer: 0 }
 }
 
@@ -763,7 +763,7 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
     if (rounds === 0) {
-      t.events.push({ kind: 'actorDown', actor: a.id })
+      t.events.push({ kind: 'actorDown', actor: a.id, by: 'you' })
       return { ...a, rounds, mode: 'dead', timer: 0 }
     }
     const shot = { ...a, rounds }
