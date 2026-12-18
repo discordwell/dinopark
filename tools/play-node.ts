@@ -15,6 +15,12 @@
 //                                                       builds, and the sirens are answered with the
 //                                                       first button (nearest station, stun) or by
 //                                                       reading what each button costs; to the first bell
+//   pnpm play:node choice [persona|all] [from] [count] [workers] [out.json]
+//                                                       the strongpoint's choice (R97): each player and
+//                                                       both profiles through the night; who is offered
+//                                                       contain, who takes it, what each ending paid and
+//                                                       what the other choice would have paid (played on
+//                                                       from the same arrival)
 //   pnpm play:node batch [persona|all] [from] [count] [workers] [profile|both]
 //                                                       many runs on seeds from..from+count-1, in up
 //                                                       to `workers` processes (default 4), and a report
@@ -43,6 +49,10 @@ import { seriesBToSpend, sirenCostsM } from '../src/core/ratings/funding.ts'
 import { hurtChance, injuryChance, routeSteps, teamRoute } from '../src/core/ops/response.ts'
 import { FOLLOWERS, PERSONAS, type Persona } from '../src/core/scripted/personas.ts'
 import { personaInput, runOnFrom, runToBreach, runToEnd, type RunResult } from '../src/core/scripted/run.ts'
+import { FRESH_MIND, nextBreachStep, type BotMind } from '../src/core/scripted/breachBot.ts'
+import { playStyleOf } from '../src/core/scripted/personas.ts'
+import { writeFileSync } from 'node:fs'
+import { legalInputs } from '../src/core/game.ts'
 
 const MAX_INPUTS = 400_000
 const PROFILES = Object.keys(BREACH_PROFILES) as BreachProfile[]
@@ -624,6 +634,179 @@ const profilesOf = (arg: string | undefined): BreachProfile[] => {
 }
 
 const [mode, ...args] = process.argv.slice(2)
+// ---------------------------------------------------------------- the strongpoint's choice (R97)
+
+/** Deaths so far: each lethal hit, the player's included (the card's count). */
+const deathsIn = (s: GameState): number => (s.act === 'breach' ? s.breach.hits : s.act === 'ending' ? s.card.hits : []).filter((h) => h.died).length
+
+/** How one night ended, from the arrival at the strongpoint on. */
+interface ChoiceEnd {
+  readonly ending: 'contain' | 'escape' | null
+  /** Contain was chosen at some point after the arrival. */
+  readonly tried: boolean
+  /** Lethal hits after the arrival. */
+  readonly deathsAfter: number
+  readonly minutesAfter: number
+  /** Why the branch was cut short: the bot gave up the contain walk with nobody left, or the clock ran out. */
+  readonly cut: 'gaveUp' | 'clock' | null
+}
+
+interface ChoiceRun {
+  readonly persona: Player
+  readonly profile: BreachProfile
+  readonly seed: number
+  readonly outcome: string
+  readonly valuationM: number
+  readonly sold: boolean
+  readonly offered: boolean
+  /** At the first arrival with contain offered: deaths on the way, the detail with you, flares in hand. Null if never arrived offered. */
+  readonly arrival: { readonly deaths: number; readonly withYou: number; readonly flares: number; readonly minutes: number } | null
+  readonly played: ChoiceEnd
+  /** The other choice from the same arrival: escape there if the player contained, contain if it escaped. */
+  readonly other: ChoiceEnd | null
+  readonly minutes: number
+  readonly deaths: number
+}
+
+const NIGHT_CAP_TICKS = 90 * 60 * TICK_HZ
+
+/**
+ * Plays the night on from `start` with the persona's night bot. `force` sends that choice the first
+ * time the strongpoint asks; after that the bot chooses as it always does, with `force` as its plan.
+ * Stops at the first arrival with contain offered when `stopAtArrival`.
+ */
+function nightFrom(start: GameState, mind0: BotMind, who: Persona, profile: BreachProfile, force: 'contain' | 'escape' | null, stopAtArrival: boolean) {
+  const style = playStyleOf(who)
+  const plan = force ?? style.atStrongpoint
+  let state = start
+  let mind = mind0
+  let tried = false
+  let forced = force === null
+  let idleInside = 0
+  let cut: ChoiceEnd['cut'] = null
+  const t0 = state.act === 'breach' ? state.breach.tick : 0
+  while (state.act === 'breach') {
+    const b = state.breach
+    if (stopAtArrival && b.phase === 'atStrongpoint' && state.level.ending.containOffered) break
+    if (b.tick - t0 > NIGHT_CAP_TICKS) {
+      cut = 'clock'
+      break
+    }
+    // The bot walks back to the strongpoint to choose again when its last member is gone (r92); one
+    // forced onto the contain walk from inside it with nobody stands there: it has given up.
+    if (b.phase === 'contain' && b.withYou.length === 0 && b.player.inside === state.level.strongpoint) idleInside++
+    else idleInside = 0
+    if (idleInside > 5 * TICK_HZ) {
+      cut = 'gaveUp'
+      break
+    }
+    const step = nextBreachStep(state, style.skill, plan, profile, mind)
+    mind = step.mind
+    let input = step.input
+    if (!forced && b.phase === 'atStrongpoint') {
+      input = { ...input, choose: force }
+      forced = true
+    }
+    if (b.phase === 'atStrongpoint' && input.choose === 'contain') tried = true
+    let next = advanceGame(state, { act: 'breach', input })
+    if (!next.ok) {
+      const legal = legalInputs(state)
+      if (legal.ended) break
+      next = advanceGame(state, legal.inputs[0] as GameInput)
+      if (!next.ok) throw new Error('a legal input was refused')
+    }
+    state = next.state
+  }
+  return { state, mind, tried, cut }
+}
+
+function playChoice(who: Player, seed: number): ChoiceRun[] {
+  let state: GameState = newGame(seedOf(seed))
+  for (let i = 0; i < MAX_INPUTS && state.act !== 'breach' && state.act !== 'ending'; i++) {
+    const input = playerInput(state, who)
+    if (input === null) break
+    const next = advanceGame(state, input)
+    if (!next.ok) break
+    state = next.state
+  }
+  const nightWho = isFirstTimer(who) ? FIRST_TIMERS[who] : who
+  const bridged = 'park' in state && state.park.rounds.some((r) => r.kind === 'bridge')
+  const outcome = state.act !== 'breach' ? 'none' : !state.park.ipo.reached ? 'sold' : bridged ? 'bridgePublic' : 'public'
+  if (state.act !== 'breach') return []
+  const breach = state
+  return PROFILES.map((profile): ChoiceRun => {
+    const minutesOfTicks = (t: number): number => t / TICK_HZ / 60
+    const startTick = breach.breach.tick
+    const toArrival = nightFrom(breach, FRESH_MIND, nightWho, profile, null, true)
+    const atArrival = toArrival.state
+    const arrived = atArrival.act === 'breach' && atArrival.breach.phase === 'atStrongpoint'
+    const arrival =
+      arrived && atArrival.act === 'breach'
+        ? { deaths: deathsIn(atArrival), withYou: atArrival.breach.withYou.length, flares: atArrival.breach.flares, minutes: minutesOfTicks(atArrival.breach.tick - startTick) }
+        : null
+    const endOf = (r: ReturnType<typeof nightFrom>, from: GameState): ChoiceEnd => {
+      const fromTick = from.act === 'breach' ? from.breach.tick : 0
+      const endTick = r.state.act === 'breach' ? r.state.breach.tick : r.state.act === 'ending' ? Math.round(r.state.card.breachSeconds * TICK_HZ) : fromTick
+      return {
+        ending: r.state.act === 'ending' ? r.state.card.ending : null,
+        tried: r.tried,
+        deathsAfter: deathsIn(r.state) - deathsIn(from),
+        minutesAfter: minutesOfTicks(endTick - fromTick),
+        cut: r.cut,
+      }
+    }
+    if (arrival === null) {
+      const whole = nightFrom(atArrival, toArrival.mind, nightWho, profile, null, false)
+      const end = endOf(whole, breach)
+      return { persona: who, profile, seed, outcome, valuationM: breach.park.ipo.valuationM, sold: !breach.park.ipo.reached, offered: breach.level.ending.containOffered, arrival, played: end, other: null, minutes: end.minutesAfter, deaths: deathsIn(whole.state) }
+    }
+    const played = nightFrom(atArrival, toArrival.mind, nightWho, profile, null, false)
+    const playedEnd = endOf(played, atArrival)
+    const otherChoice = playedEnd.tried ? 'escape' : 'contain'
+    const other = nightFrom(atArrival, toArrival.mind, nightWho, profile, otherChoice, false)
+    return {
+      persona: who,
+      profile,
+      seed,
+      outcome,
+      valuationM: breach.park.ipo.valuationM,
+      sold: !breach.park.ipo.reached,
+      offered: true,
+      arrival,
+      played: playedEnd,
+      other: endOf(other, atArrival),
+      minutes: arrival.minutes + playedEnd.minutesAfter,
+      deaths: arrival.deaths + playedEnd.deathsAfter,
+    }
+  })
+}
+
+async function choiceBatch(which: string, from: number, count: number, workers: number, out: string | null): Promise<void> {
+  const everyone: readonly Player[] = [...PERSONAS, 'firstTimerLinear', 'firstTimerGentle', 'firstTimerDaring']
+  const personas = which === 'all' ? everyone : (which.split(',') as Player[])
+  const jobs = personas.flatMap((persona) => Array.from({ length: count }, (_, i) => ({ persona, seed: from + i })))
+  const results: ChoiceRun[] = []
+  const self = fileURLToPath(import.meta.url)
+  const lanes = Array.from({ length: Math.min(workers, jobs.length) }, (_, w) => jobs.filter((_, i) => i % workers === w))
+  await Promise.all(
+    lanes.map(
+      (lane) =>
+        new Promise<void>((resolve, reject) => {
+          const child = fork(self, ['choiceWorker', JSON.stringify(lane)], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+          child.on('message', (msg) => results.push(msg as ChoiceRun))
+          child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exited ${code}`))))
+        }),
+    ),
+  )
+  results.sort((a, b) => a.persona.localeCompare(b.persona) || a.profile.localeCompare(b.profile) || a.seed - b.seed)
+  if (out !== null) writeFileSync(out, JSON.stringify(results, null, 1))
+  reportChoice(results)
+}
+
+function reportChoice(all: readonly ChoiceRun[]): void {
+  for (const r of all) console.log(JSON.stringify(r))
+}
+
 // ---------------------------------------------------------------- the sirens (R86)
 
 /** What one siren's answer cost: guests hurt, a member injured, an animal killed. */
@@ -740,7 +923,11 @@ async function sirensBatch(persona: Persona, from: number, count: number, worker
   )
 }
 
-if (mode === 'worker') {
+if (mode === 'choiceWorker') {
+  for (const job of JSON.parse(args[0] ?? '[]') as { persona: Player; seed: number }[]) for (const run of playChoice(job.persona, job.seed)) process.send?.(run)
+} else if (mode === 'choice') {
+  await choiceBatch(args[0] ?? 'all', Number(args[1] ?? 1), Number(args[2] ?? 30), Number(args[3] ?? 4), args[4] ?? null)
+} else if (mode === 'worker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number; profiles: BreachProfile[] }[]) process.send?.(playOne(job.persona, job.seed, job.profiles))
 } else if (mode === 'firstWorker') {
   for (const job of JSON.parse(args[0] ?? '[]') as { persona: Persona; seed: number }[]) process.send?.(playFirstHalf(job.persona, job.seed))
