@@ -359,8 +359,6 @@ export const DAY_CUES = {
   card: { level: 0.11, hz: [523.25, 783.99], gapSeconds: 0.12 },
   /** A crowd's oh and murmur swelling: many mouths, not one. */
   crowd: { level: 0.21, seconds: 1.6, mouths: 9, hz: [180, 320], formants: [600, 1000, 2400] },
-  /** The park's alarm in the console: a two-tone wail, a park's, nothing more. */
-  siren: { level: 0.2, seconds: 2.4, hz: [620, 830], everySeconds: 0.6 },
   /** The tannoy's chime (the park opens for the day): the tune's own three notes on a bell. Heard broken once at night. */
   chime: { level: 0.12, notes: [[0, 783.99], [0.32, 659.25], [0.64, 523.25]], seconds: 1.4, partials: [1, 2.01, 3.98], ambient: 0.35 },
 } as const
@@ -510,7 +508,11 @@ export const NIGHT_BED = {
   /** Far calls that place the animals: one every this many seconds from an animal at least `minMetres` away. */
   calls: { everySeconds: [14, 34], minMetres: 35, volume: 0.9 },
   /** The dome and the tunnel after the claw: the room's hum, its dying screens. */
-  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3, sparkHz: 3000 },
+  /**
+   * Round five: the night's first moment is the day cut off and a room's hush: the room comes up slowly
+   * (`riseSeconds`, a time constant) and its first spark only after `quietSeconds`.
+   */
+  room: { humHz: 50, hum: 0.12, airHz: 900, air: 0.08, sparksPerSecond: 0.7, spark: 0.3, sparkHz: 3000, quietSeconds: 1.1, riseSeconds: 0.9 },
 } as const
 
 /**
@@ -657,4 +659,114 @@ export const NIGHT_PROOF = {
   confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },
   /** The spectrogram pictures: FFT size and hop, the frequency range on a log axis, the height, and the dB range of the colour. */
   picture: { fft: 2048, hop: 512, lowHz: 40, highHz: 16000, height: 160, pxPerSecond: 80, maxWidth: 640, rangeDb: 80 },
+} as const
+
+/**
+ * Round five: the builder of 04 in sound, every act answered (src/game/sound/dayVoices.ts). Each voice's
+ * `level` places it among the others by what it deserves (src/soundpage/day.ts): the hand's ticks barely,
+ * a pick or a turn a little, a thing built plainly, a star brightly, a verdict as the round's moment. A
+ * refusal is low, dull and falls; a success is bright and rises: no two of the kinds alike to the ear.
+ * Pitches in Hz; `[at, hz]` notes start `at` seconds in.
+ */
+export const DAY_VOICES = {
+  /** A card from the palette: a paper flick and a soft tap of wood. */
+  pick: { level: 0.16, flickHz: [1800, 5200], flickSeconds: 0.05, tapHz: 880, tapSeconds: 0.04 },
+  /** The hand turned a quarter: a ratchet's three teeth and the catch. */
+  turn: { level: 0.13, teeth: [0, 0.028, 0.056], toothHz: 3400, catchHz: 310, catchAt: 0.085, catchSeconds: 0.06 },
+  /** A letter: the paper slid out of its envelope, then the party's stamp. */
+  letter: { level: 0.2, slideHz: 1700, slideSeconds: 0.34, stampAt: 0.36, stampHz: 118, toHz: 72, stampSeconds: 0.14, knockHz: 900 },
+  /** The hand over ground it would take: a high round tock, barely there. */
+  handOk: { level: 0.05, hz: 1318.5, seconds: 0.05, partial: 2.01 },
+  /** The hand over ground it would not: a low dull thup, barely there. */
+  handNo: { level: 0.06, hz: 165, seconds: 0.07, lowpassHz: 420, noiseHz: 300 },
+  /** The advisor speaks: a soft bubble's bloop, rising. */
+  advisor: { level: 0.05, fromHz: 520, toHz: 860, seconds: 0.07, lowpassHz: 1800, delaySeconds: 0.45 },
+  /** A thing set down: the soft thump every build shares, under its own sound. */
+  setDown: { hz: 120, toHz: 70, seconds: 0.2, gain: 0.8 },
+  /** A pen: its fence posts knocked in, its wire drawn tight; then its animal's voice from inside, softly. */
+  pen: { level: 0.3, posts: [0, 0.11, 0.2], postHz: [430, 390, 460], postSeconds: 0.09, wireAt: 0.28, wireHz: 2600, wireSeconds: 0.26, wireTremHz: 32, callAt: 0.55, call: 0.55 },
+  /** A keeper yard: two feed sacks dropped and a pail's clank. */
+  yard: { level: 0.3, sacks: [0, 0.16], sackHz: 380, sackSeconds: 0.16, pailAt: 0.3, pailHz: 1240, pailPartials: [1, 1.48, 2.31, 3.12], pailSeconds: 0.5 },
+  /** A security station: set down, and its two-tone bleep coming on. */
+  station: { level: 0.24, bleeps: [[0.2, 1046.5], [0.32, 1318.5]], bleepSeconds: 0.08 },
+  /** The control room: a heavier set-down, and its consoles powering up, three rising tones. */
+  control: { level: 0.24, heavy: 1.4, tones: [[0.18, 523.25], [0.26, 659.25], [0.34, 783.99]], toneSeconds: 0.1 },
+  /** The staff shelter: set down, a flag shaken out on its pole. */
+  shelter: { level: 0.26, flagAt: 0.15, flagSeconds: 0.45, flagHz: 900, flagFlapHz: 14 },
+  /** The Ice Age's ground: a mallet on three stakes, the last lower, and the rope pulled taut. */
+  stake: { level: 0.22, knocks: [[0, 760], [0.22, 760], [0.44, 640]], knockSeconds: 0.07, ropeAt: 0.6, ropeHz: 196, ropeSeconds: 0.35 },
+  /** A station certified as the armoury: the certificate's stamp and a padlock's click. */
+  armoury: { level: 0.24, lockAt: 0.22, lockHz: 3100 },
+  /** A pen or building moved: slid along the ground, then set down. */
+  move: { level: 0.24, slideHz: 520, slideSeconds: 0.32, setAt: 0.3 },
+  /** A path or a lane laid: gravel raked, as many grains as `grains` for a short one, up to twice for a long one. */
+  path: { level: 0.16, at: 0.25, grains: 7, cells: 8, seconds: 0.45, grainHz: [2200, 4200], grainSeconds: 0.03 },
+  /** A star gained: a glockenspiel's quick rising arpeggio, a note for each star and one over, and a shimmer. */
+  star: { level: 0.08, notes: [1046.5, 1318.5, 1568, 2093], gapSeconds: 0.075, seconds: 0.9, shimmerHz: 6272 },
+  /** A star lost: one soft bar note bending down, the air let out. */
+  starLost: { level: 0.16, fromHz: 783.99, toHz: 587.33, seconds: 0.55, lowpassHz: 1600 },
+  /** The crowd's gasp at a breakout: many mouths, a sharp intake. */
+  gasp: { level: 0.3, mouths: 10, hz: [220, 380], seconds: 0.75, formants: [700, 1250, 2700] },
+  /** The park's klaxon at a breakout: two honks of a horn, a park's, not a siren. */
+  klaxon: { level: 0.9, honks: [0, 0.42], hz: [233, 349], seconds: 0.3, lowpassHz: 1900 },
+  /** A stun: the dart's puff, its hit, and the crowd's relieved aah. */
+  stun: { level: 0.42, puffHz: 2400, puffSeconds: 0.07, hitAt: 0.32, hitHz: 210, aahAt: 0.6, aah: 0.5 },
+  /** A lethal answer: one report far off over the park, muffled, and the crowd hushed. */
+  lethal: { level: 0.24, lowpassHz: 900, seconds: 0.9, hushAt: 0.35, hush: 0.4 },
+  /**
+   * The verdicts: a short phrase each on a mallet and a soft reed, after the card's stamp. Each has its own
+   * register and rhythm, so that none is taken for another: `notes` as [at, hz], each note `noteSeconds`
+   * (the last held half as long again), the reed under it at `reed`, the whole at `gain`.
+   */
+  verdict: {
+    level: 0.15,
+    stampHz: 96,
+    /** Met: up the major chord quickly and home high, bright, the mallet alone. */
+    met: { notes: [[0.2, 523.25], [0.29, 659.25], [0.38, 783.99], [0.47, 1046.5], [0.47, 1318.5]], noteSeconds: 0.55, reed: 0.1, gain: 0.85 },
+    /** Met a day late: done (a fifth up), then a low reed's shrug. */
+    metLate: { notes: [[0.2, 523.25], [0.42, 783.99], [0.95, 293.66]], noteSeconds: 0.6, reed: 0.6, gain: 1 },
+    /** A day more (a near miss): two knocks on the one note, not yet. */
+    late: { notes: [[0.2, 587.33], [0.42, 587.33]], noteSeconds: 0.3, reed: 0.45, gain: 1.5 },
+    /** More days (the bridge): three knocks lower, and a step up, a question. */
+    bridge: { notes: [[0.2, 392], [0.36, 392], [0.52, 392], [0.85, 440]], noteSeconds: 0.28, reed: 0.7, gain: 1.4 },
+    /** Missed: down the major scale low and slowly, home on the low note: oh well, not doom. */
+    missed: { notes: [[0.2, 392], [0.5, 349.23], [0.8, 329.63], [1.1, 293.66], [1.45, 261.63]], noteSeconds: 0.55, reed: 0.7, gain: 1.1 },
+    /** The last card: a full close, the low chord rolled and a high bell over it. */
+    last: { notes: [[0.2, 174.61], [0.3, 220], [0.4, 261.63], [0.5, 349.23], [0.95, 880], [0.95, 1396.9]], noteSeconds: 1.1, reed: 0.3, gain: 0.8 },
+  },
+} as const
+
+/**
+ * Round five: the builder's park as the day's bed hears it (src/game/sound/dayScene.ts). Guests a day are
+ * heard as `perWalker` a walker on the walk; between days the park is open and murmurs at `buildShare` of a day's full crowd; a
+ * day's guests arrive over its first `arriveShare`. The tune's layers by the round and the pens. The
+ * view is read from the screen every `viewSeconds`, on a lattice of every `viewStride` cell. The river is
+ * heard from its `waterPoints` cells nearest the view. The morning after begins quiet: the bed rises over
+ * `morningRiseSeconds`, no tune and no crowd until the player has done something.
+ */
+export const FB_SOUND = {
+  perWalker: 10,
+  buildShare: 0.6,
+  arriveShare: 0.35,
+  growth: { base: 0.1, perRound: 0.12, perPen: 0.025 },
+  viewSeconds: 0.25,
+  viewStride: 2,
+  waterPoints: 4,
+  morningRiseSeconds: 6,
+  /** The hand's ticks (hand.ok, hand.no) at most this often. */
+  handSeconds: 0.12,
+  /** The advisor's bloop at most this often. */
+  advisorSeconds: 1.5,
+  /** A cue by day in a close view is heard up to this much louder (scene.ts onScreen), never more. */
+  cueMost: 1.2,
+} as const
+
+/** Round five: the day's bed's new parts (beds.ts): the river where it runs, the turnstiles as a day's guests come in, hammers where a pen mends. */
+export const DAY_BED_PARK = {
+  river: { gain: 0.12, lowHz: 600, highHz: 2400, q: 1.2, bubbles: 7, bubbleHz: [700, 1900], bubbleSeconds: 0.04 },
+  turnstile: { gain: 0.07, perSecond: 3.5, clicks: [0, 0.05], hz: 2600, seconds: 0.015, thunkHz: 240 },
+  hammer: { gain: 0.1, everySeconds: [1.2, 3.5], blows: [2, 4], gapSeconds: 0.3, hz: 980, seconds: 0.05 },
+  /** The far calls come this much more often as there are more pens, up to `most` times. */
+  callsPerPen: 0.35,
+  callsMost: 2.5,
 } as const
