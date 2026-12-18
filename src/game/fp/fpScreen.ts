@@ -26,7 +26,9 @@ import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
 import { doorLamps } from '../scene/door.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
-import { leftScenery } from '../scene/left.ts'
+import { walkNight } from '../scene/walkNight.ts'
+import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
+import { INSTANCED } from '../render/instanced.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createHeldOverWorld } from './held.ts'
@@ -57,10 +59,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
   // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
-  // art/left: the day's belongings lie along the walk, clear of what stands there.
+  // art/left, art/crowd, art/land: the day's walk life and meadow, as the night leaves them (walkNight.ts).
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
   const stillViews = breach
-    ? [...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...leftScenery(scenery.walk ?? [], scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES, scenery.entities)]
+    ? [...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])]
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -76,7 +78,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   if (eyes && printer) printer.over.add(eyes.object)
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
-  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look })
+  // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
+  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {

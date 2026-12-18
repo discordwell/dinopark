@@ -22,9 +22,11 @@ import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
+import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayGround, islandForms } from './island.ts'
+import { penExhibits } from './exhibits.ts'
 import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
@@ -181,6 +183,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
   // The meadow's flowers and the life beside the walk, laid again only when what is built changes.
   const groundOf = dayGround(site)
+  const exhibitsOf = penExhibits()
   // The terrain's shores and forest edges, formed again only when the still scenery changes.
   let formed: { key: string; entities: EntityView[] } = { key: '', entities: [] }
 
@@ -456,11 +459,18 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       gliding = on?.glide ?? null
       if (on) place(on.view)
       pointer.frame(seconds)
+      {
+        const rect = stage.renderer.domElement.getBoundingClientRect()
+        const v = pointer.view()
+        // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
+        showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
+      }
       const ambled = amble(entities, pens, posed, seconds)
       // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
-      const { still, moving } = splitStill(shown)
+      const { still: plain, moving } = splitStill(shown)
+      const still = exhibitsOf(plain, pens, entities)
       const day = groundOf(meadow)
       const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
       const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
@@ -523,6 +533,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       keeperCrowd.dispose()
       arrivalCrowd.dispose()
       flutter.dispose()
+      showGround(null)
       for (const light of stageLights) light.visible = true
       stage.useCamera(null)
       stage.scene.background = background

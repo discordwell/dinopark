@@ -1,3 +1,56 @@
+# The second stranger's two parks, played again (round seven)
+
+The same seed-2 parks as round six (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`, map and frame only. Build: lane/look 847d1db (round seven steps 1 to 5, carrying main 9fb1768). The clock is the breach's (tick / 30). Frames are in `r7/`.
+
+## Counts beside round six's
+
+| | careful r6 | careful r7 | thrill r6 | thrill r7 |
+|---|---|---|---|---|
+| catches in the opening | 0 | 0 | 2 | 0 |
+| first relay on, alive | relay 0 at 2:52 | relay 0 at 1:57 | relay 1 at 2:23 | relay 0 at 2:12 (the level moved the first relay since round six) |
+| deaths on the way | 1 | 1, at 3:14: I left the map's line and walked straight at the station's white pair, into a pack 25 m short of it (`r7/careful-death-1.png`) | 0 | 0 |
+| first rifle | none | 4:05 at station 14,10, 4 members | 3:25 | 2:44 at the security station, 3 members |
+| the strongpoint's door | not reached | 5:53, the door's step saves; E there is heard as `door.barred`. Two members died in fights on the line, one came in with me | 6:04 | 7:59, no deaths: the line goes north and east round the packs, about twice the straight way |
+| the rules' positions needed | once | 4 times (below) | none to steer by | 5 times (below) |
+
+## Where I used what a stranger does not have
+
+Thrill:
+1. At the map's pickup I printed the route and the rules' positions (`.audit/route.ts`, `.audit/where.ts`) before turning. I turned by the wedge, but I had seen the bearing.
+2. After 41 s at walking pace the map's dot sat on the relay's blot, while the frame showed only a stacked red pair far ahead. I printed the distance: 42 m. The pair was the relay. The zoomed paper puts 40 m inside the dot's own width.
+3. The dot seemed not to move for 5 s of running. I printed the position: 21 m in 5 s. Same cause as 2.
+4. Near the double ring I printed the strongpoint's bearing by habit: 81 m.
+5. At the ring I walked into a viewing platform's stair block (the view went inside it, `r7/thrill-inside-the-platform-stairs.png`), lost the way, and printed the strongpoint's bearing: 35 m.
+
+Careful:
+1. The station's white pair went out of sight behind a pen's fence at about 80 m. I printed the station's bearing: 75 m straight ahead.
+2. A route print showed me leg two's corners.
+3. At the double ring the night was black but for the strongpoint's far sweep. I printed the strongpoint's bearing: 83 m.
+4. I reached its back wall in the dark (`r7/careful-strongpoint-back-wall-dark.png`), with no lamp or door on that side, and printed the door's side from the level: east.
+
+My own slips, which a stranger could make too: I read the wedge backward once (the red dot is at the apex, and the wedge opens the way you face). I also turned 170 degrees the wrong way from the station. And `walk.ts` lost any turn that carried the mouse past the page's edge (more than about 70 degrees from the centre), so rounds five to seven turned less than I asked on big turns. That is fixed in 6b9f4c5. The counts above include the time those cost.
+
+## What a stranger meets from the map to the strongpoint's door
+
+1. The map lies in the lamp's pool at the door. Raised, it is the isometric park with one blue line: a red-ringed dot and its wedge where you stand, a solid blot (the relay), a ring (the station) and a double ring (the door) (`r7/thrill-map-at-pickup.png`, `r7/careful-map-at-pickup.png`).
+2. The notes are thin and faint under the line. The line and its blot are the strongest things on the paper.
+3. Toward the blot, a stacked red pair stands over the dark from about 120 m. It is the plainest light ahead in both parks (`r7/thrill-relay0-red-pair-far.png`).
+4. The relay stands under a viewing platform with a red beacon on top (`r7/thrill-relay0-under-the-platform.png`). In the careful park a cable runs along the ground from the station to the relay's box (`r7/careful-relay0-cable-and-pair.png`).
+5. Hold E for 45 s. In both parks no hunter answers, though compies feed at the thrill relay and are heard eating.
+6. The relay wakes, and the lamps along the walk to its station come on (`r7/careful-lamps-lit-along-the-walk.png`). The station shows as a white pair, larger than the other marks, until you reach it (`r7/thrill-station-white-pair.png`).
+7. The station's panes and SECURITY sign are lit, and E is "come with me". The rifle, the flare and the members follow (`r7/thrill-station-security.png`, `r7/careful-station-panes.png`).
+8. The line to the double ring bends round the packs. Following it, both parks arrive. Leaving it cost me the careful death.
+9. The strongpoint itself is dark until about 30 m away, and its lamps and bar face only its doorway. Coming at it from another side, you see only a black wall.
+10. At the door, the step saves and E is heard barred.
+
+## Still wrong
+
+- The relay's box and the viewing platform's legs and stairs are not solid, so you walk into them (`r7/thrill-inside-the-relay-box.png`). That is the level's colliders. I asked gameplay (asks/gameplay.md, (6)).
+- The map's zoom makes the last 40 m look as if you are already there.
+- The strongpoint's door cannot be found from behind in the dark. The far sweep gives a direction but not the door.
+- Thrill: the line round the packs is long (7:59 to the door, against 6:04 in round six on the old level). It says why only by the hisses you do not hear.
+- A dead station's lamp blinking on a dead click, and the station's mark pulsing on the map, wait for gameplay's `stationDead` event. A barred door already pulses its relays on the map and is heard.
+
 # The second stranger's two parks, played (round six)
 
 The second stranger's parks (seed 2: `s2-careful-ipo.json` and `s2-thrill-ipo.json`, copied from lane/proof's `dist/careful2.json` and `dist/thrill2.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`. Build: lane/look from b250c44 to 4eba3c0, carrying gameplay dbb678e and then 9b2af24. The clock is the breach's (tick / 30). These are not round five's parks, so the counts sit beside round five's only for their shape.
