@@ -215,11 +215,17 @@ export const HOLDS = {
   containStrikeCells: 3,
 } as const
 
-/** r94 and R1: the founder share, only as the ending card's score line. */
+/** r94 and R1: the founder share, only as the ending card's score line. R97 prices contain as a gamble (src/core/ratings/stakes.ts). */
 export const FOUNDER_SHARE = {
+  /** R97: contain pays the whole value only if it is finished. */
   containPercent: 100,
+  /** R97: escape pays what it pays for certain. */
   escapePercent: 35,
   perDeathPercent: 10,
+  /** R97: each death while containing costs twice what a death costs on the way out. */
+  containDeathTimes: 2,
+  /** R97: a contain that fails pays less than the escape that was refused. */
+  failedPercent: 25,
   floorPercent: 5,
 } as const
 

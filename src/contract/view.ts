@@ -85,6 +85,16 @@ export interface CameraView {
   readonly hitSecondsAgo: number | null
 }
 
+/** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
+export interface ContainStakes {
+  /** Escape now, with the deaths so far. After a contain that went wrong, this is what that failed contain pays. */
+  readonly escapeM: number
+  /** Contain, finished with nobody else lost. */
+  readonly containM: number
+  /** Contain that fails (you turn back to the helicopter) with nobody else lost. */
+  readonly failM: number
+}
+
 export interface Prompt {
   /** What pressing interact does here, e.g. "Throw the breaker", "Refill and save". */
   readonly text: string
@@ -92,6 +102,12 @@ export interface Prompt {
   readonly key: 'interact' | 'press' | 'choose' | 'any'
   /** For the strongpoint choice: the two options, or one when contain is not earned. */
   readonly options: readonly ('contain' | 'escape')[]
+  /**
+   * R97: on the strongpoint's choice when contain is offered, its stakes as the founder's share in $M,
+   * with no further deaths: what escape pays now, what contain pays if finished, what it pays if it
+   * fails. Each death while containing costs twice a death on the way out (FOUNDER_SHARE).
+   */
+  readonly stakes?: ContainStakes
 }
 
 export interface MapMarker {

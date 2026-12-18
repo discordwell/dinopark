@@ -1,16 +1,29 @@
 /** Unit `breach-core`. Rules 92 to 94: the ending card and the score line. */
 import type { BreachAct, EndingCard } from '../../contract/game.ts'
-import { FOUNDER_SHARE } from '../data/breach.ts'
+import type { NightFacts } from '../ratings/stakes.ts'
+import { founderShare } from '../ratings/stakes.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
-
-/** r94: 100% for contain, 35% for escape, less 10 points per death, never below 5%. */
-export function sharePercent(ending: 'contain' | 'escape', deaths: number): number {
-  const base = ending === 'contain' ? FOUNDER_SHARE.containPercent : FOUNDER_SHARE.escapePercent
-  return Math.max(FOUNDER_SHARE.floorPercent, base - FOUNDER_SHARE.perDeathPercent * deaths)
-}
 
 /** Every death of the breach, the player's included: each lethal hit that killed (r86, r94). */
 export const deathsOf = (act: BreachAct): number => act.breach.hits.filter((h) => h.died).length
+
+/**
+ * R97: the night's facts for the founder's share, so far (the live choice's card) or at the end.
+ * Approximate until the rules record the tick contain was chosen (asks/gameplay.md, 2026-12-18
+ * 02:00Z): contain counts as tried when it ended in contain, when the headline is still in its
+ * contain phase (you walked back to the strongpoint with nobody left), or when a death came after the
+ * strongpoint's save (you reloaded there from the contain walk). The deaths while containing are
+ * those after the last save, so a death before a walk-back, or before a station on the contain walk,
+ * counts once, as a death on the way.
+ */
+export function nightFacts(act: BreachAct): Omit<NightFacts, 'ending'> {
+  const { breach: b, level } = act
+  const deaths = deathsOf(act)
+  const afterSave = b.hits.filter((h) => h.died && h.tick > b.save.snapshot.tick).length
+  const containTried = b.ending?.kind === 'contain' || b.headline.phase === 'contain' || (b.save.at === level.strongpoint && afterSave > 0)
+  const deathsContaining = containTried ? afterSave : 0
+  return { containTried, deathsOnWay: deaths - deathsContaining, deathsContaining }
+}
 
 /**
  * r94: the IPO valuation, the share you keep (nothing for a sold park), each member's fate and
@@ -36,7 +49,7 @@ export function endingCard(act: BreachAct): EndingCard {
     ending,
     valuationM: park.ipo.valuationM,
     sold,
-    sharePercent: sold ? 0 : sharePercent(ending, deathsOf(act)),
+    sharePercent: sold ? 0 : founderShare({ ...nightFacts(act), ending }),
     fates,
     hits: breach.hits,
     reloads: breach.reloads,
