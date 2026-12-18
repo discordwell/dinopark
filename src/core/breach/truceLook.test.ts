@@ -31,7 +31,7 @@ function stand(level: BreachLevel, seconds: number): AnimalTickResult[] {
   let i: AnimalTickInput = {
     tick: tickOf(0), player: at, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors,
     attention: actors.map(() => IGNORING), headline: startHeadline(level), activeFlares: [], walkedCells: 0,
-    doorGrace: false, lit: false, companion: null,
+    doorGrace: false, lit: false,
   }
   const out: AnimalTickResult[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
