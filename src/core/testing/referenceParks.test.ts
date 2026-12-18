@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { asOpenPark } from '../park/commands.ts'
@@ -5,6 +7,11 @@ import { walkCheck } from '../park/facts.ts'
 import { atTheDoor, cutAt } from './cut.ts'
 import { nightLine, playNight } from './night.ts'
 import { REFERENCE_PARK_NAMES } from './referenceParks.ts'
+
+// Round ten kept the parks as files and a rules change left them unloadable on the live test page twice.
+it('keeps no copy of a reference park for the site to serve: the page builds each from its own rules', () => {
+  expect(existsSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'parks'))).toBe(false)
+})
 
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   // The test page builds the park the same way at load, from the same rules.
