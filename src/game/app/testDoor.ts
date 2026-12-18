@@ -142,13 +142,13 @@ export function openTestDoor(params: URLSearchParams, own: Saving | null): TestD
 }
 
 /**
- * The test door's own line on the page, at the bottom left: index.html's status line stands over the
- * builder's Build panel (stranger B, round seven: the B reminder covered its title).
+ * The test door's own line on the page, at the left above the advisor's line: index.html's status
+ * line stands over the builder's Build panel (stranger B, round seven: the B reminder covered its title).
  */
 export function noteOnPage(): (text: string | null) => void {
   const line = document.createElement('p')
   line.id = 'test-door-note'
-  line.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:6;max-width:min(420px,calc(100vw - 32px));margin:0;padding:6px 12px;border-radius:6px;background:rgb(20 32 28 / .88);color:#fff;font:14px/1.4 system-ui,sans-serif'
+  line.style.cssText = 'position:fixed;left:16px;bottom:96px;z-index:6;max-width:min(420px,calc(100vw - 32px));margin:0;padding:6px 12px;border-radius:6px;background:rgb(20 32 28 / .88);color:#fff;font:14px/1.4 system-ui,sans-serif'
   line.hidden = true
   document.body.append(line)
   return (text) => {
