@@ -277,6 +277,8 @@ export interface BreachState extends BreachSnapshot {
   readonly deaths?: readonly PlayerDeath[]
   /** R91: animals fed by a second death the same way, uninterested in you until `untilTick`. Absent before any. */
   readonly fed?: readonly FedAnimals[]
+  /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
+  readonly containFrom?: Tick
   /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
   readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
