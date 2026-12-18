@@ -5,6 +5,8 @@
 //   join      3 s before a man the cut cut off joins you at his station (memberJoined);
 //   again     2 s after the night begins again (R131: the row whole, the pulled sockets filled, the rifle held);
 //   pull      3 s before the first job's pull completes (relayOn or jobPulled, whichever the rules send);
+//   after     5 s after the first job's pull completes (the corner's door large, the map's door filled);
+//   home      3 s before the last socket (lastSocket), and `home-after` 4 s after it;
 //   armed     the first tick the rifle is held (the brass row; one row of 12 with --held 05's rifle at the door);
 //   made-last, made-again  made, not played: 20 s after the first tick armed with a job pulled, every man spent, and
 //             that state's night begun again by the rules' own nightLost (src/core/breach/hits.ts), for a player who
@@ -48,6 +50,8 @@ for (const name of parks) {
     const kept = new Set<string>()
     let againAt: number | null = null
     let madeAt: number | null = null
+    let afterAt: number | null = null
+    let homeAt: number | null = null
     const keep = (moment: string, s: BreachAct) => {
       if (kept.has(moment)) return
       kept.add(moment)
@@ -79,7 +83,14 @@ for (const name of parks) {
       for (const e of next.events) {
         const kind = e.kind as string
         if (kind === 'memberJoined') keep('join', ring[0]!)
-        if (kind === 'relayOn' || kind === 'jobPulled') keep('pull', ring[0]!)
+        if (kind === 'relayOn' || kind === 'jobPulled') {
+          keep('pull', ring[0]!)
+          afterAt ??= b.tick + 5 * TICK_HZ
+        }
+        if (kind === 'lastSocket') {
+          keep('home', ring[0]!)
+          homeAt ??= b.tick + 4 * TICK_HZ
+        }
         if (e.kind === 'reloaded' && e.nightLost && againAt === null) againAt = b.tick + 2 * TICK_HZ
       }
       state = next.state
