@@ -4,12 +4,13 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import type { Preview } from '../frontback/hand.ts'
 import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { gateSigns, hand, handMoving, palette, partId, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
+import { gateSigns, hand, handMoving, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
@@ -110,6 +111,23 @@ export function cornerAt(cell: number, side: number): number {
   const x = Math.min(W - side, Math.max(0, xOf(cell) - half))
   const y = Math.min(H - side, Math.max(0, yOf(cell) - half))
   return cellOf(x, y)
+}
+
+/**
+ * Every cell the held part covers at some corner where it fits, turned as the hand is turned: the
+ * ground the screen lights while a part is held, so the player sees where it goes before trying
+ * spots one by one (round twelve, the coordinator's hand play: TAKEN and NOT OURS YET four times running).
+ */
+export function fitsOf(park: FbPark, held: Held, turn: Turn): readonly number[] {
+  const side = sideOfHeld(park, held)
+  const cells = new Set<number>()
+  for (let corner = 0; corner < W * H; corner++) {
+    if (xOf(corner) > W - side || yOf(corner) > H - side) continue
+    const action: Action = held.kind === 'part' ? placing(held.part, corner, turn) : { type: 'move', id: held.id, corner, turn }
+    if (!act(park, action).ok) continue
+    for (const c of squareCells(corner, side) ?? []) cells.add(c)
+  }
+  return [...cells]
 }
 
 /** What the held part would do at the pointer: the core's hand. */
