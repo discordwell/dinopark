@@ -128,13 +128,7 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     mind = step.mind
     const next = advanceGame(state, { act: 'breach', input: step.input })
     if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-    if (next.state.act === 'breach') {
-      const nextAct = next.state
-      for (const a of nextAct.breach.actors) {
-        if (!ATTACKING.has(a.mode)) firstSeen.delete(a.id)
-        else if (!firstSeen.has(a.id) && (a.mode === 'crouch' || inView(nextAct, a.at))) firstSeen.set(a.id, tick)
-      }
-    }
+    // A striker lands and turns back to feeding in one tick: its hits are read against the attack before this tick's modes.
     for (const e of next.events) {
       if (e.kind === 'hit' && typeof e.hit.by === 'number') {
         const seen = firstSeen.get(e.hit.by)
@@ -155,6 +149,13 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
         const path = findPath(levelNav(state.level), cellCentreWorld(state.level.door, state.level.cellWorldMetres), b.player.at)
         const metres = path === null ? 0 : path.reduce((sum, p, i) => sum + (i === 0 ? 0 : distance(path[i - 1] as Vec2, p)), 0)
         walksBack.push(Math.round(paceSeconds(metres)))
+      }
+    }
+    if (next.state.act === 'breach') {
+      const nextAct = next.state
+      for (const a of nextAct.breach.actors) {
+        if (!ATTACKING.has(a.mode)) firstSeen.delete(a.id)
+        else if (!firstSeen.has(a.id) && (a.mode === 'crouch' || inView(nextAct, a.at))) firstSeen.set(a.id, tick)
       }
     }
     if (next.state.act !== 'breach' && roundsLeft === null) roundsLeft = b.rounds
