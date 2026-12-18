@@ -274,10 +274,15 @@ export interface SceneryView {
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
-  /** The level's pens and what is loose (art/night-life: the dome's monitor charts the real breach from them, the kit's `breachChart`). */
-  readonly pens?: BreachLevel['animals']
+  /** The level's pens and what is loose (art/night-life: the dome's monitor charts the real breach from them, the kit's `breachChart`, and the spoor lies at their broken bays). */
+  readonly animals?: BreachLevel['animals']
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /**
+   * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
+   * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.
+   */
+  readonly pens?: readonly Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span'>[]
 }
 
 // ---------------------------------------------------------------- the builder

@@ -38,7 +38,7 @@ export interface Actors {
 }
 
 /** `pens`: the level's, for the dome's monitor. */
-export function createActors(pens: SceneryView['pens'] = []): Actors {
+export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
   let pairs: Gaze[] = []
@@ -115,7 +115,7 @@ const CROSSABLE = (asset: string): boolean => asset.startsWith('ground.') && ass
  * already taken. The pen's own fence and ground do not count: the spoor lies just outside them. A
  * triceratops' pushed-out grille takes the place of its bay, so that bay's wreck goes.
  */
-export function spoorStills(stills: readonly EntityView[], pens: SceneryView['pens'] = []): EntityView[] {
+export function spoorStills(stills: readonly EntityView[], pens: SceneryView['animals'] = []): EntityView[] {
   const taken: { x: number; z: number; r: number }[] = []
   const out: EntityView[] = []
   const replaced = new Set<string>()

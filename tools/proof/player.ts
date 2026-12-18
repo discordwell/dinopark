@@ -18,6 +18,7 @@ import type { StandingOrders } from '../../src/contract/operations.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { findPath, type NavGrid } from '../../src/core/geom/nav.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { PLAYER } from '../../src/core/data/breach.ts'
 import { SPECIES } from '../../src/core/data/species.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
 import { describeRefusal } from '../../src/core/park/commands.ts'
@@ -231,7 +232,10 @@ function breachBot(start: BreachAct): BreachBot {
           .map((st) => ({ cell: st.cell, d: distance(me, centre(st.cell)) }))
           .filter((st) => st.d < 2 * level.cellWorldMetres)
           .sort((x, y) => x.d - y.d)[0]
-        if (refuge && (threats.length > b.rounds || threat.d > ENGAGE_METRES)) return steer(1000 + refuge.cell, centre(refuge.cell), 'run for the station', true)
+        // Only more threats than rounds send the player into a station. Fodder farther off than it
+        // fires is walked past: running in from it lost the pack's sight, the player walked out on its
+        // goal, the pack saw it again, about 18 times in a row on seed 1 (gameplay's note, 01:46Z).
+        if (refuge && threats.length > b.rounds) return steer(1000 + refuge.cell, centre(refuge.cell), 'run for the station', true)
         if (threat.d <= ENGAGE_METRES) {
           const turn = wrapAngle(yawTo(me, threat.a.at) - b.player.yaw)
           const aimed = Math.abs(turn) < 0.05
@@ -265,8 +269,10 @@ function breachBot(start: BreachAct): BreachBot {
         pathFor = -1
         return hold(IDLE_INPUT, TICK, 'station')
       }
-      // R95(b): use reaches what you look roughly at: face the box while holding.
-      if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true, yawDelta: wrapAngle(yawTo(me, goal.at) - yaw) }, 1, 'hold relay')
+      // R95(b): use reaches what you look roughly at: face the box while holding. The hold starts
+      // within the game's own reach: the relay's solid case keeps the body 2 m off the box, so the
+      // 2 m this used before was never met on seed 3's second relay and the player pushed on it.
+      if (goal.kind === 'relay' && distance(me, goal.at) < PLAYER.useRangeMetres) return hold({ ...IDLE_INPUT, use: true, yawDelta: wrapAngle(yawTo(me, goal.at) - yaw) }, 1, 'hold relay')
       return steer(i, goal.at, `to ${goal.kind}`, false)
     },
   }

@@ -7,7 +7,7 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
-import { MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { HANDS, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
@@ -26,7 +26,9 @@ import { createActors, spoorStills } from './actors.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
-import { doorLamps } from '../scene/door.ts'
+import { deckLamps, doorLamps } from '../scene/door.ts'
+import { createRefusalBlink } from '../scene/blink.ts'
+import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -63,9 +65,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
   // art/left, art/crowd, art/land: the day's walk life and meadow, as the night leaves them (walkNight.ts).
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
+  // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
   // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
   const stillViews = breach
-    ? spoorStills([...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])], scenery.pens)
+    ? spoorStills([...riverForms(exhibitsAtNight(scenery.entities, scenery.pens)), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])], scenery.animals)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -74,7 +77,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
-  const actors = createActors(scenery.pens)
+  const actors = createActors(scenery.animals)
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
   const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
@@ -106,9 +109,18 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
-  const plan = scenery.plan
+  // art/exhibits: the paper shows each pen as the exhibit built by day.
+  const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   const overWorld = createHeldOverWorld()
+  // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
+  const heldY = new Map<string, number>()
+  const eased = (e: EntityView, seconds: number): EntityView => {
+    const was = heldY.get(e.key)
+    const y = was === undefined ? e.at.y : was + (e.at.y - was) * (1 - Math.exp((-3 * seconds) / HANDS.seconds))
+    heldY.set(e.key, y)
+    return y === e.at.y ? e : { ...e, at: { ...e.at, y } }
+  }
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
@@ -140,6 +152,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const death = createDeathBeat()
   // R87: the lamps a relay feeds come on one after another away from you (wave.ts).
   const wave = createLampWave()
+  // R95(d): a dead station blinks its dead lamp when E is refused there (blink.ts).
+  const blink = createRefusalBlink()
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
@@ -150,7 +164,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   return {
     draw(live, frameSeconds) {
       time += frameSeconds
-      const dying = death.frame(wave(live, time), frameSeconds)
+      const dying = death.frame(blink(wave(live, time), time), frameSeconds)
       const view = dying.view
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
@@ -178,7 +192,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       actors.begin(view)
       moving.sync(inWorld, frameSeconds)
-      held.sync(inEye)
+      held.sync(inEye.map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
@@ -191,7 +205,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), lead: lead(view) })
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }

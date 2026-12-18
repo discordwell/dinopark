@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -288,53 +288,28 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
     lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0 })
   }
-  const led = withLeads(level, park, lamps)
+  const led = withLeads(level, lamps)
   lampMemo.set(level, led)
   return led
 }
 
 /**
- * R95(c), light leads: each relay's lamps in the order they come on. Where the relay wakes a station
- * (R74 `poweredBy`), the lamps along the man's way from the relay to it (`routeLeg`, within
- * `LAMP_LEAD.besideCells` of the line) come first, in order along it, the station's own lamp last of
- * them; then the relay's other lamps by their distance from it. A relay that wakes no station lights
- * outward from itself.
+ * R95(c), light leads: each relay's lamps in the order they come on, the rules' own (`relay.lamps`, the
+ * walk cells from the relay to the station it wakes first, from the relay end, then the rest nearest
+ * first). The station's own lamp comes on with the walk lamp nearest it; a lamp the rules list under no
+ * relay (a hand-built level's dressing) after the relay's own.
  */
-function withLeads(level: BreachLevel, park: ParkState, lamps: readonly WalkLamp[]): readonly WalkLamp[] {
-  const m = level.cellWorldMetres
+function withLeads(level: BreachLevel, lamps: readonly WalkLamp[]): readonly WalkLamp[] {
   const lead = new Map<string, number>()
   for (const r of level.relays) {
-    const box = centreOf(r.cell, m)
-    const own = lamps.filter((l) => l.relay === r.id)
-    const woken = level.stations
-      .filter((s) => s.poweredBy === r.id && !s.dark)
-      .sort((a, b) => chebyshev(a.cell, r.cell) - chebyshev(b.cell, r.cell))[0]
-    const line = woken ? routeLeg(level, park, r.cell, woken.cell).map((c) => centreOf(c, m)) : []
-    const placed = own.map((l) => {
-      const near = l.station !== undefined && l.station === woken?.cell ? { along: Infinity, off: 0 } : alongLine(line, l.at)
-      const onWay = near !== null && near.off <= LAMP_LEAD.besideCells * m
-      return { key: l.key, onWay, order: onWay ? near.along : Math.hypot(l.at.x - box.x, l.at.z - box.z) }
-    })
-    placed.sort((a, b) => (a.onWay === b.onWay ? a.order - b.order : a.onWay ? -1 : 1)).forEach((p, i) => lead.set(p.key, i))
+    r.lamps.forEach((cell, i) => lead.set(`lamp:${cell}`, i))
+    for (const s of level.stations) {
+      if (s.poweredBy !== r.id || s.dark) continue
+      const nearest = r.lamps.reduce((best, cell, i) => (best < 0 || chebyshev(cell, s.cell) < chebyshev(r.lamps[best]!, s.cell) ? i : best), -1)
+      lead.set(`lamp:station:${s.cell}`, nearest + 0.5)
+    }
   }
-  return lamps.map((l) => ({ ...l, lead: lead.get(l.key) ?? 0 }))
-}
-
-/** How far along the polyline `line` (world metres) the point nearest `at` lies, and how far off it `at` is; null for a line of fewer than two points. */
-function alongLine(line: readonly Vec2[], at: { readonly x: number; readonly z: number }): { along: number; off: number } | null {
-  let best: { along: number; off: number } | null = null
-  let run = 0
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1]!
-    const b = line[i]!
-    const [dx, dz] = [b.x - a.x, b.z - a.z]
-    const length = Math.hypot(dx, dz)
-    const k = length > 0 ? Math.min(1, Math.max(0, ((at.x - a.x) * dx + (at.z - a.z) * dz) / (length * length))) : 0
-    const off = Math.hypot(a.x + dx * k - at.x, a.z + dz * k - at.z)
-    if (!best || off < best.off) best = { along: run + k * length, off }
-    run += length
-  }
-  return best
+  return lamps.map((l) => ({ ...l, lead: lead.get(l.key) ?? level.grid.length }))
 }
 
 /**
@@ -455,7 +430,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, pens: level.animals, ...(plan ? { plan } : {}) }
+  // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
+  const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, pens, animals: level.animals, ...(plan ? { plan } : {}) }
 }
 
 /**
@@ -812,9 +789,11 @@ function mapOf(act: BreachAct): MapView | null {
   for (const t of level.tunnels) markers.push({ kind: 'tunnel', ...at(t.hatch), label: t.open ? 'Hatch' : 'Hatch (shut)' })
   // Packs are dots without names: the names are what crowded the old map.
   for (const p of level.packs) markers.push({ kind: 'pack', ...at(p.cell), label: '' })
+  // R95(a): a relay's mark where its box stands, the thing you walk to (round eight: the dot reaches it at reach).
+  const atBox = (r: BreachLevel['relays'][number]) => ({ x: r.box.x / m, y: r.box.z / m })
   level.relays.forEach((r, i) => {
     const done = b.relaysOn[i] ?? false
-    markers.push({ kind: done ? 'relayOn' : 'relay', ...at(r.cell), label: String(i + 1), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)) })
+    markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: String(i + 1), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)) })
   })
   for (const s of level.stations) {
     const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
@@ -861,7 +840,10 @@ function routeOf(level: BreachLevel, park: ParkState): readonly RouteStop[] {
   const route = stops.map((stop, i) => {
     const before = stops[i - 1]
     const way = before ? routeWay(level, park, before.cell, stop.cell) : null
-    return { kind: stop.kind, cell: stop.cell, ...centre(stop.cell), via: way ? way.cells.slice(1, -1).map(centre) : [], shuns: way ? way.shuns.map(centre) : [] }
+    // A relay's stop is its box (R95 a), off its cell's middle.
+    const box = stop.kind === 'relay' ? level.relays.find((r) => r.cell === stop.cell)?.box : undefined
+    const place = box ? { x: box.x / level.cellWorldMetres, y: box.z / level.cellWorldMetres } : centre(stop.cell)
+    return { kind: stop.kind, cell: stop.cell, ...place, via: way ? way.cells.slice(1, -1).map(centre) : [], shuns: way ? way.shuns.map(centre) : [] }
   })
   routeMemo.set(level, route)
   return route
@@ -902,7 +884,8 @@ export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to
   // Where the packs lie: their own cell and its ring cost the most, the next ring less. A feeding party
   // of compys is fodder, no danger to walk past (PACKS.compy); a hunting party is.
   const near = new Float64Array(level.grid.length)
-  const dangerous = level.packs.filter((p) => p.species !== 'compy' || p.behaviour === 'hunting')
+  // R89: the truce pack on the way to the first rifle looks and lets you pass: the line goes by it, near enough to see it whole (gameplay, 03:02Z).
+  const dangerous = level.packs.filter((p) => p.truce !== true && (p.species !== 'compy' || p.behaviour === 'hunting'))
   for (const p of dangerous) {
     const [px, py] = [cellX(p.cell), cellY(p.cell)]
     for (let dy = -R.packReach; dy <= R.packReach; dy++) {
@@ -1006,6 +989,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set<BreachEvent['kind']>([
   'shot', 'dryFire', 'actorDown', 'packAlerted', 'leap', 'charge', 'hit', 'memberJoined', 'reloaded', 'saved', 'refilled',
   'holdProgress', 'relayOn', 'doorOpen', 'rollCall', 'headlineCall', 'strikeStart', 'strikeEnd', 'flareThrown', 'footstep', 'ended',
+  'doorBarred', 'stationDead', 'relayAlreadyOn', 'rackEmpty',
 ])
 
 const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
@@ -1019,18 +1003,19 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
 }
 
 /** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
-function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }): EntityView[] {
+function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, lowered = false): EntityView[] {
+  const at = v3(0, lowered ? -HANDS.drop : 0, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
   const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
   const throwing = flare.thrownAgo !== null ? { clip: 'throw' as ClipName, clipTime: flare.thrownAgo } : null
   const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (throwing ?? fire ?? gait)
-  const out = [entity('held:hands', 'fp.hands', v3(0, 0, 0), hands)]
-  if (rifle) out.push(entity('held:rifle', 'fp.rifle', v3(0, 0, 0), fire ?? gait))
+  const out = [entity('held:hands', 'fp.hands', at, hands)]
+  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, fire ?? gait))
   // The flare rides in the left hand while one is carried, and leaves it in the throw.
-  if (throwing) out.push(entity('held:flare', 'fp.flare', v3(0, 0, 0), throwing))
-  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', v3(0, 0, 0), { clip: 'idle', clipTime: gait.clipTime }))
+  if (throwing) out.push(entity('held:flare', 'fp.flare', at, throwing))
+  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
   return out
 }
 
@@ -1260,7 +1245,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: 0 }))
-  } else entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }))
+  } else {
+    // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
+    const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
+    const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, !ready))
+  }
 
   // R79: a station is staffed (lit panes, a figure inside, its post and its ammunition locker outside) while
   // someone waits there with a rifle to give, else empty (shutters, a bench, a dim bar over the door).
@@ -1343,8 +1333,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
  */
 function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'refused'> {
   const { breach: b, level } = act
+  const boxOf = (id: RelayId) => level.relays.filter((r) => r.id === id).map((r) => ({ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }))
+  // R95(d): a station without power: its dead lamp blinks and the relay it waits for pulses on the map.
+  const dead = happened.find((e) => e.kind === 'stationDead')
+  if (dead?.kind === 'stationDead') return { refused: { waitingFor: dead.relay === null ? [] : boxOf(dead.relay), lamp: `lamp:station:${dead.station}` } }
   if (!happened.some((e) => e.kind === 'doorBarred')) return {}
-  const dead = doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false))
-  const cells = dead.flatMap((id) => level.relays.filter((r) => r.id === id).map((r) => ({ x: cellX(r.cell) + 0.5, y: cellY(r.cell) + 0.5 })))
-  return { refused: { waitingFor: cells } }
+  return { refused: { waitingFor: doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false)).flatMap(boxOf) } }
 }

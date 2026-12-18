@@ -6,13 +6,14 @@ import { describe, expect } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { ActorId, SiteCell } from '../../contract/ids.ts'
+import type { Actor, ActorAttention } from '../../contract/breach.ts'
 import type { CellKind } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -301,6 +302,32 @@ describe('the truce on screen', () => {
     const armed = breachView(withBreach({ armed: true }), [])
     expect(keyed(armed, 'held:rifle')).toBeDefined()
     expect(armed.hud).toMatchObject({ roundsMax: AMMO.stationRounds, crosshair: true })
+  })
+
+  // Round eight, found playing both seed-2 parks in round seven: the rifle and flare filled the lower
+  // third of the frame on the long walk, and the map was the only guide.
+  test('round eight: the hands hang low while nothing is near, and come up for an animal near, a warning or a shot', () => {
+    const y = (v: ReturnType<typeof breachView>) => keyed(v, 'held:rifle')?.at.y
+    const p = act.breach.player.at
+    const hunter: Actor = { id: 0 as ActorId, kind: 'velociraptor', at: { x: p.x + HANDS.nearMetres * 3, z: p.z }, facing: 0, mode: 'feeding', timer: 0, rounds: 1, pack: null, pen: null, cause: null }
+    const ignoring: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
+    const calm = { armed: true, actors: [hunter], attention: [ignoring] }
+    expect(y(breachView(withBreach(calm), []))).toBeCloseTo(-HANDS.drop)
+    expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
+  })
+
+  // Found reading the view in round eight: the screen's event filter dropped doorBarred, so a barred
+  // door never pulsed its dead relays on the map (only its sound played); stationDead is R95(d)'s other refusal.
+  test('R95(d): a refused use press says what it waits for: the barred door its dead relays, a dead station its relay and its blinking lamp', () => {
+    const barred = breachView(withBreach({ relaysOn: act.breach.relaysOn.map(() => false) }), [{ kind: 'doorBarred' }])
+    expect(barred.refused?.waitingFor.length).toBeGreaterThan(0)
+    const r = level.relays[0]!
+    const station = level.stations[0]!.cell
+    const dead = breachView(act, [{ kind: 'stationDead', station, relay: r.id }])
+    expect(dead.refused).toEqual({ waitingFor: [{ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }], lamp: `lamp:station:${station}` })
+    expect(breachView(act, []).refused).toBeUndefined()
   })
 
   test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {

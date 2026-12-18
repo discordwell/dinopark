@@ -38,11 +38,13 @@ const pic: Picture = {
 const at = onFace(pic, fitted(pic, map, metres, (MAP_FACE.pixels[0] - 2 * MAP_FACE.margin) / (MAP_FACE.pixels[1] - 2 * MAP_FACE.margin)), metres)
 const relay = manRoute(game.level).find((s) => s.kind === 'relay')
 if (!relay) throw new Error('the route has no relay')
-const r = { x: cellX(relay.cell) + 0.5, y: cellY(relay.cell) + 0.5 }
+// The blot stands at the relay's box (R95 a), as the map draws it.
+const box = game.level.relays.find((x) => x.cell === relay.cell)!.box
+const r = { x: box.x / metres, y: box.z / metres }
 const door = { x: cellX(game.level.door) + 0.5, y: cellY(game.level.door) + 0.5 }
 const span = Math.hypot(door.x - r.x, door.y - r.y)
 const dirs: [string, number, number][] = [['from the door', (door.x - r.x) / span, (door.y - r.y) / span], ['north', 0, -1], ['east', 1, 0], ['south', 0, 1], ['west', -1, 0]]
-console.log(`${file}: first relay at cell ${relay.cell}, ${(span * metres).toFixed(0)} m from the door; circle shows ${MAP_FACE.circleCells} cells (${(MAP_FACE.circleCells * metres).toFixed(0)} m) round you`)
+console.log(`${file}: first relay's box at ${box.x.toFixed(0)},${box.z.toFixed(0)}, ${(span * metres).toFixed(0)} m from the door; circle shows ${MAP_FACE.circleCells} cells (${(MAP_FACE.circleCells * metres).toFixed(0)} m) round you`)
 for (const d of given.length ? given.map(Number) : [40, 20, 5]) {
   const row = dirs.map(([name, dx, dy]) => {
     const g = dotToBlot(at, { x: r.x + (dx * d) / metres, y: r.y + (dy * d) / metres }, r, metres)
@@ -50,6 +52,8 @@ for (const d of given.length ? given.map(Number) : [40, 20, 5]) {
   })
   console.log(`${String(d).padStart(3)} m: ${row.join(' | ')}`)
 }
+const me = game.breach.player.at
+console.log(`you stand ${Math.hypot(me.x - box.x, me.z - box.z).toFixed(0)} m from it: apart ${dotToBlot(at, { x: me.x / metres, y: me.z / metres }, r, metres).apart.toFixed(0)} gap ${dotToBlot(at, { x: me.x / metres, y: me.z / metres }, r, metres).gap.toFixed(0)}`)
 // Round seven's blot, for the record: the whole map's note size (MAP_FACE.noteCells of a cell, at least noteMin) times relayMark, whatever the zoom.
 const [ox, oy] = at(0, 0)
 const [ux, uy] = at(1, 0)
