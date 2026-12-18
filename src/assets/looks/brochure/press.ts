@@ -1,13 +1,15 @@
+import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
 import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
+import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
 
-export type Light = [...V, number, Signal?] // negative power selects a red safety lamp
+export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
 
 export interface Lighting extends LightControls {
   /** World-space sun direction, pointing towards the light. */
@@ -57,10 +59,18 @@ function printShop(night: boolean) {
   }
   const viewport = new T.Vector2(320, 180)
   const lamps = Array.from({ length: lampSlots }, () => new T.Vector4(0, 0, 0, 0))
+  const falloff = lamps.map(() => new T.Vector4())
+  const tint = lamps.map(() => new T.Vector4())
   const sun = new T.Vector3(-0.49, 0.55, 0.71).normalize()
   const model = structuredClone(nightDefaults)
   const lightUniforms = {
     dp: { value: model },
+    falloff: { value: falloff },
+    tint: { value: tint },
+    lampCount: { value: 0 },
+    deckCount: { value: 0 },
+    deckY: { value: 0 },
+    arcOn: { value: 0 },
     lamps: { value: lamps },
     time: { value: 0 },
     viewport: { value: viewport },
@@ -89,6 +99,10 @@ function printShop(night: boolean) {
         #endif
         world=(transform*vec4(position,1.)).xyz;
         #ifdef NIGHT
+          // The island is one 640 m quad. Clip its corners to the local
+          // square before projection. Clipping the huge triangles in NDC
+          // can otherwise put the turf on top of raised paving at eye height.
+          if(paint.w==${tile.lawn}.) world.xz=clamp(world.xz,cameraPosition.xz-40.,cameraPosition.xz+40.);
           // Walkable undergrowth folds under the approaching player. Work
           // per vertex in world metres so a leaf can bend while its stem
           // stays put, including on instanced or scaled clumps.
@@ -134,7 +148,7 @@ function printShop(night: boolean) {
         // Walked scenes can lay paths and paddocks at the same grade as the meadow.
         if(paint.w==2.) {
           #ifdef NIGHT
-            gl_Position.z+=.000002*gl_Position.w;
+            gl_Position.z+=.00006*gl_Position.w;
           #else
             // The plan spans kilometres in depth. A centimetre between the
             // lawn and a fan of smaller tiles can vanish at raster precision.
@@ -173,8 +187,8 @@ function printShop(night: boolean) {
       uniform sampler2D patina,scales;
       ${lightGLSL}
       uniform bool printInk;
-      void outputInk(vec3 colour, float edge) {
-        if (printInk) gl_FragColor=vec4(screen(colour*edge),1.);
+      void outputInk(vec3 colour, float edge, float gradient) {
+        if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1.);
         else {
           gl_FragColor=sRGBTransferEOTF(vec4(colour,1.));
           #include <colorspace_fragment>
@@ -200,6 +214,7 @@ function printShop(night: boolean) {
         if(kind==${tile.paddock}) {
           #ifdef NIGHT
             if(ink.r==0.) base=texture2D(pen,printUV).rgb;
+            else base*=.67+.48*texture2D(lawn,world.xz/12.).g;
           #else
             base+=.38*(texture2D(pen,world.xz/24.).r-.502);
           #endif
@@ -221,7 +236,7 @@ function printShop(night: boolean) {
           float depth=channel?1.:base.r+.028*wave;
           #ifdef NIGHT
             if(!channel) {
-              base=mix(vec3(.48,.43,.32),vec3(.085),smoothstep(.18,.26,depth));
+              base=mix(vec3(.95,.77,.42),vec3(.11,.67,.67),smoothstep(.18,.26,depth));
               base+=.26*(1.-smoothstep(.0,.052,abs(depth-.21)));
               base*=1.-.63*smoothstep(.25,.93,depth);
             }
@@ -271,14 +286,58 @@ function printShop(night: boolean) {
           vec3 eye=normalize(ray);
           float fog=fogAmount(distanceToEye);
           // A narrow bank above the ground, with the zenith kept completely black.
-          float bank=mistBank(eye.y);
-          bank*=.84+.16*sin(eye.x*9.+eye.z*8.+time*.15);
+          vec3 haze=dp.fog.colour;
+          if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
           if(kind==16 || distanceToEye>=dp.fog.far) {
-            outputInk(dp.fog.colour+vec3(bank),1.); return;
+            int count=lightCount(world.y);
+            for(int i=0;i<count;i++) {
+              vec3 toLamp=lamps[i].xyz-cameraPosition;
+              haze+=vapour(i,toLamp,dot(toLamp,toLamp),eye,0.,dp.fog.far);
+            }
+            outputInk(haze,1.,1.); return;
           }
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
           float dirt=texture2D(patina,face/${print.wear.every}.).r;
+          // At touching distance even the middle of a flat panel can
+          // cover the view. Pick out a smaller course of seams and rivets.
+          if(!dp.interior && axis.y<.7 && distanceToEye<2.3 && kind!=15) {
+            float cut=texture2D(patina,face/.94).r;
+            dirt*=1.+(cut-.80)*(1.-smoothstep(.9,2.3,distanceToEye));
+          }
+          bool pavingStone=kind==3;
+          bool earth=kind==2||kind==${tile.paddock};
+          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat};
+          if(pavingStone||earth||water||kind==${tile.bank}) dirt=.74;
+          // The sealed service side of the station. Repeat its wayfinding
+          // shield between real seams, on both faces of the wall.
+          if(kind==${tile.security}) {
+            float x=axis.x>axis.z?-sign(n.x)*local.z:sign(n.z)*local.x;
+            // The short gun rack has its own UV, one little badge per bay.
+            vec2 uv=printUV.x>0.?vec2(printUV.x*3.-.115,(local.y-1.65)/.34+.5):
+                                  vec2(x/1.28,(local.y-1.65)/.57+.5);
+            if(printUV.x<0.) {
+              uv=vec2((gl_FrontFacing?1.:-1.)*(printUV.x+.5)*2.25+.5,(printUV.y-.21)*3.+.5);
+              // Wire inside the glass, dark edges where it meets the frame.
+              base*=.87+.27*step(.085,fract(printUV.y*8.));
+            }
+            float band=abs(uv.y-.5);
+            base=band<.54?vec3(.065,.26,.29):base;
+            if(band<.5) {
+              vec2 stamp=vec2((fract(uv.x)-.5)*1.55+.5,uv.y);
+              float stencil=abs(stamp.x-.5)<.5?texture2D(patina,stamp).g:0.;
+              base=mix(base,uv.y<.37?vec3(1.,.94,.72):vec3(.99,.69,.14),stencil);
+              if(abs(fract(uv.x)-.5)>.475) base=vec3(.035);
+            } else if(band<.6) base=vec3(.81,.52,.15);
+          }
+          if(kind==${tile.shutter} || kind==${tile.hatch}) {
+            vec2 palm=vec2((local.x-.14)*2.1+.5,(local.y-1.96)*1.84+.5);
+            if(kind==${tile.hatch}) palm=vec2((local.x-.31)*2.5+.5,(local.y-1.52)*2.+.5);
+            if(all(lessThan(abs(palm-.5),vec2(.5)))) {
+              float hand=texture2D(patina,palm).b;
+              base=mix(base,vec3(.21,.105,.057),hand);
+            }
+          }
           bool flush=kind==${tile.flushed};
           bool fold=kind==${tile.flank}||kind==${tile.joint};
           bool animal=kind==4||kind==${tile.display}||flush||fold;
@@ -303,15 +362,15 @@ function printShop(night: boolean) {
           // Full strips can overlap at junctions. A lighter value leaves no stripe across the exit.
           // Lift only the upward face at a walking angle. Keep close-ups and tunnel walls unchanged.
           float guide=pavingStrip && n.y>.77 ? smoothstep(-.5,-.18,eye.y) : 0.;
-          stock*=1.+.38*guide;
+          stock*=1.+.08*guide;
           float scarlet=smoothstep(.40,.62,base.r-max(base.g,base.b));
           if(animal||kind==10)scarlet=0.;
           if(kind==3||kind==2)scarlet=0.;
-          float wet=kind==3?pow(smoothstep(.34,.81,luma(base)),2.):0.;
+          float wet=pavingStone?(.11+.89*smoothstep(-.12,.01,base.b-base.r)):0.;
           float light;
           vec3 bounce, shine, glow;
           vec2 spot;
-          float reflective=kerb ? 1.65 : .44*guide;
+          float reflective=kerb ? .95 : .16*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
           // Baked pool from the emergency strips, shared across the seam
           // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
@@ -359,21 +418,53 @@ function printShop(night: boolean) {
               if(length(bolt+vec2(0.,.006))<.026) coat=.97;
             }
             float amount=1.-smoothstep(2.6,5.,distanceToEye);
+            if(wall && abs(y)<plate) coat*=.33+.83*dirt;
             stock=mix(stock,coat,amount);
             light+=amount*.13;
           }
           // The same grazing key across foliage, stone and stripped wood.
           if(kind==${tile.outcrop}) {
             scarlet=0.;
-            light+=.19+.28*max(0.,dot(n,normalize(vec3(.4,.87,-.57))));
+            light*=1.+.38*max(0.,n.y);
           }
+          float gradient=light+luma(bounce);
           if(kind==7) light+=.59;
           if(kind==12) light+=1.2;
           if(kind==5) light=2.8;
-          if(kind==15) light+=.41;
+          // Leave the paper treatment on held kit. Only leaflet and red
+          // enamel occur both in the hand and further out in the scene.
+          float colour=dp.interior?0.:(kind==15||kind==11?smoothstep(.59,.91,distanceToEye):1.);
+          if(kind==15) light+=mix(.41,.20,colour);
           if(kind==9) light+=2.06;
           if(kind==11) light+=.81;
+          if(kind==${tile.security}||kind==${tile.shutter}) light+=.22;
+          if(kind==${tile.security} && printUV.x<0. && printUV.y>.41) light+=.7;
+          if(kind==${tile.awning}) light+=.27;
+          if(kind==${tile.conduit}) {
+            float pulse=arcOn;
+            base=mix(base,vec3(.63,.39,1.),pulse);
+            stock=luma(base);
+            light+=.73*pulse;
+          }
           vec3 paint=mix(printInk?copy(stock*light):vec3(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
+          // Weathered local colour in the pools. Even the park's scarlet
+          // roofs print as iron oxide. Reserve pure red for a working light.
+          if(colour>0. && !animal) {
+            vec3 pigment=mix(vec3(luma(base)),base,.74)*vec3(.89,.98,.84);
+            pigment=mix(pigment,vec3(.68,.196,.116),scarlet*.83);
+            float value=stock/max(.015,luma(base));
+            paint=mix(paint,pigment*value*min(1.23,light),colour);
+            if(kind==11 && scarlet>.65) paint=signal*light*.8;
+            if(kind==${tile.awning} && base.b>base.r) paint*=vec3(.95,1.57,1.69);
+            // High water catches the same luminous air as the silhouette.
+            if(water) {
+              float swell=sin(world.x*1.61+world.z*.73-.7*time);
+              float ripple=sin(world.z*8.9+world.x*.96+time+1.64*swell);
+              float white=smoothstep(1.53,1.91,ripple+swell);
+              paint+=vec3(.17,.63,.62)*(.12+.095*ripple)*(1.-smoothstep(.04,.45,-eye.y));
+              paint+=vec3(.61,.84,.75)*white*(.1+.78*light);
+            }
+          }
           if(animal) {
             // The night key picks out sky-facing planes and the edge of the
             // silhouette. Local lamps still model the face. No world-Y cutoff
@@ -397,9 +488,15 @@ function printShop(night: boolean) {
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.
           float mist=exp(-abs(world.y-dp.mist.height)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
-          vec3 outInk=(paint+bounce*stock+shine+glow+vec3(dp.mist.strength)*mist)*(1.-fog)+(dp.fog.colour+vec3(bank))*fog;
+          ${coatGLSL}
+          vec3 low=vec3(.59,.88,.79)*dp.mist.strength*mist;
+          vec3 surface=paint+bounce*max(.121,stock)+shine+low;
           float edge=vignette(spot);
-          outputInk(outInk,edge);
+          // Let silhouettes cut the bank until the very last metres.
+          float veil=fog*smoothstep(dp.fog.near+(.53*(dp.fog.far-dp.fog.near)),dp.fog.far,distanceToEye);
+          vec3 outInk=(surface*(1.-fog)+glow)*edge+haze*veil;
+          float transition=smoothstep(.05,.23,gradient)*(1.-smoothstep(.45,.82,gradient));
+          outputInk(outInk,1.,max(transition,veil));
         #endif
       }`,
   })
@@ -427,18 +524,51 @@ function printShop(night: boolean) {
         fragmentShader: `
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
+  let sources: readonly Light[] = []
   function setLights(state: Lighting) {
     if (state.sun) sun.set(...state.sun).normalize()
     adjust(model, state)
     if (state.print !== undefined) printInk.value = state.print
     if (state.viewport) viewport.set(...state.viewport)
     if (state.time !== undefined) lightUniforms.time.value = state.time
-    if (state.lamps)
-      lamps.forEach((lamp, i) => {
-        const entry = state.lamps![i]
-        if (entry) lamp.set(entry[0], entry[1], entry[2], entry[3])
-        else lamp.set(0, 0, 0, 0)
-      })
+    if (state.lamps) sources = state.lamps
+    if (!night) return
+    const clock = lightUniforms.time.value
+    const arcOn = Number(Math.sin(clock*5.1) + .45*Math.sin(clock*37) > .32)
+    lightUniforms.arcOn.value = arcOn
+    const breath = .78 + .22*Math.cos(4*clock + 1.8)
+    // Preserve priority through the 16-slot cut. Group the lights under the
+    // vault last. No ray entirely above the roof can see their air or spill.
+    let active = sources.length > lampSlots ? sources.slice(0, lampSlots) : sources
+    lightUniforms.lampCount.value = lightUniforms.deckCount.value = active.length
+    const landing = active.find(l => l[5] === 'runway')
+    if (landing && active.some(l => l[5] === 'vault')) {
+      const roof = active.filter(l => l[5] !== 'vault')
+      lightUniforms.deckCount.value = roof.length
+      lightUniforms.deckY.value = landing[1] - .42
+      active = roof.concat(active.filter(l => l[5] === 'vault'))
+    }
+    lamps.forEach((lamp, i) => {
+      const entry = active[i]
+      if (!entry) {
+        lamp.set(0, 0, 0, 0)
+        return
+      }
+      const [x, y, z, power,, pool] = entry
+      lamp.set(x, y, z, power)
+      const [reach, peak, spread, air] = poolShape(entry)
+      const pulse = pool === 'arc' ? arcOn : power < 0 && pool !== 'flare' ? breath : 1
+      const width = power < 0 ? model.glow.red/2.9 : model.glow.white/1.85
+      const inverseReach = 9 / (model.lamp.reach * reach)
+      falloff[i]!.set(inverseReach**2, peak*pulse, spread*model.lamp.spread/.14, width/(air*air))
+      const colour = tint[i]!
+      const glow = model.glow.strength * Math.min(4, Math.abs(power))*pulse
+      if (pool === 'sodium') colour.set(1, .79, .43, glow)
+      else if (pool === 'torch') colour.set(1, .76, .48, glow)
+      else if (pool === 'arc') colour.set(.55, .29, 1, glow)
+      else if (power < 0) colour.set(...print.signal, glow)
+      else colour.set(1, 1, 1, glow)
+    })
   }
   const bytes = Object.values(maps).reduce((sum, t) => {
     const n = t.image.width

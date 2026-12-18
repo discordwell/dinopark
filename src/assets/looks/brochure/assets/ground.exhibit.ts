@@ -282,8 +282,9 @@ export default define('ground.exhibit', (press, variant) => {
       for (let j = 0; j < bands.length; j++) {
         const [outer, color] = bands[j]!,
           inner = bands[j + 1]?.[0] ?? 0.48
+        if (m.night) m.surface = j >= 3 ? tile.pond : tile.enamel
         m.quad(
-          m.night && j >= 3 ? '#31595c' : color,
+          color,
           shore(i, outer),
           shore(i + 1, outer),
           shore(i + 1, inner),
@@ -293,13 +294,14 @@ export default define('ground.exhibit', (press, variant) => {
       // Follow the bend across the centre too, even on narrow channels.
       if (i < count / 4 || i >= (3 * count) / 4)
         m.quad(
-          m.night ? '#122d38' : '#0babc2',
+          '#0babc2',
           shore(i, 0.48),
           shore(i + 1, 0.48),
           shore(count / 2 - i - 1, 0.48),
           shore(count / 2 - i, 0.48),
         )
     }
+    m.surface = tile.enamel
     for (let i = 0; i < w * d * 0.1 + 3; i++) {
       const [x, y, z] = point((r() - 0.5) * 1.23, (r() - 0.5) * 0.68, 0.025)
       m.at([x, y, z], mirror * 0.78, () =>

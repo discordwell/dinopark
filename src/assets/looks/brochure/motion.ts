@@ -137,20 +137,26 @@ export function solveJoint(
 
 // A flash of exposed colour in the open mouth and on raised plumes. Only
 // rewrite these vertices on a change of state. Each animal owns its cuts.
-export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false) {
+export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false, night = false) {
   function patch(mesh: T.Mesh, crown: boolean) {
     const { geometry } = mesh
     const paint = geometry.getAttribute('paint'), pos = geometry.getAttribute('position')
     const marks: { i: number; x: number; y: number; flare: number; rise: number; color: V }[] = []
     for (let i = 0; i < paint.count; i++) {
       if (paint.getW(i) !== tile.display) continue
-      const x = pos.getX(i), y = pos.getY(i)
+      const x = pos.getX(i),
+        y = pos.getY(i)
       // Quills sweep aft from the cheek. The two sails splay above the orbit.
       const sweep = Math.max(0, -pos.getZ(i))
-      const flare = Math.sign(x) * (quills ? sweep * 1.21 : Math.max(0, y - 0.12) * 0.38)
+      const flare =
+        Math.sign(x) * (quills ? sweep * (night ? 1.83 : 1.21) : Math.max(0, y - 0.12) * (night ? 0.15 : 0.38))
       // A horizontal quill overlaps the eye at 18 m. Fan the outer
       // vanes above the brow, turning their pale undersides forward.
-      const rise = quills ? sweep * Math.max(0, y * 4.4 - 0.34) : 0
+      const rise = quills
+        ? sweep * Math.max(0, y * (night ? 2.1 : 4.4) - 0.34)
+        : night
+          ? Math.max(0, y - 0.16) * 0.55
+          : 0
       marks.push({ i, x, y, flare, rise, color: [paint.getX(i), paint.getY(i), paint.getZ(i)] })
     }
     if (!marks.length) return

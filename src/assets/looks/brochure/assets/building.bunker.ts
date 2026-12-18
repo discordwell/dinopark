@@ -41,7 +41,7 @@ function dome(m: Cut, torn: boolean, occupied: boolean) {
       [r, y] = skin[j]!
     return [s * r, y + lift, c * r]
   }
-  m.surface = m.night ? tile.leaflet : tile.enamel
+  m.surface = m.night ? tile.awning : tile.enamel
   for (let i = 0; i < n; i++) {
     const a = Math.min(i, 31 - i)
     const rows = torn ? [3, 5, 4, 5, 5, 4, 6, 5, 4, 5, 5, 4, 3, 2, 0, 0][a]! : 6
@@ -97,7 +97,7 @@ function dome(m: Cut, torn: boolean, occupied: boolean) {
         b: V = [x + 0.63, 3.2, z + 0.08]
       const fold: V = [x + s * 0.21, 4.1 - i * 0.16, z - 0.69]
       m.tri(blue, a, b, fold)
-      m.surface = tile.leaflet
+      m.surface = tile.awning
       m.tri(i === 1 ? mint : glass, b, tip, fold)
       m.tri(sea, fold, tip, a)
       m.beam(paper, a, tip, 0.082)
