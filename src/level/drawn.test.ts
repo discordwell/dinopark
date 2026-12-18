@@ -117,7 +117,8 @@ describe('R126 (c): whatever blocks a walk is drawn where it stands', () => {
     it(`the ${name} night`, () => {
       const { undrawn: found, waiting } = undrawn(cutAt(buildReferencePark(name)).act)
       expect(found).toEqual(waiting)
-    })
+      // The site's edge is checked too (look f524b9da draws it): a 720 m wall a side, 30 s under a loaded gate.
+    }, 120_000)
   }
   it('a night from a new-rules park (follower, seed 1, at the cut)', () => {
     const { undrawn: found, waiting } = undrawn(nightOf(parkAtTheCut(1, 'follower'), seedOf(1)).act)
