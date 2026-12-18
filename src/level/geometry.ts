@@ -31,7 +31,8 @@ export interface Door {
 /**
  * Section 4 step 3: a building is blocked except its door cell. The door faces the walk or service
  * road the building joins (r38); with none beside it, the first dry free cell, then any dry cell
- * (lowest cell index first).
+ * (lowest cell index first). R95(e): the strongpoint's door faces the public walk where the walk passes
+ * it, the walk the route arrives by, before a service road.
  */
 export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCell): Door {
   const cells = buildingCells(kind, corner)
@@ -46,7 +47,8 @@ export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCe
     }
   }
   ring.sort((a, b) => a.outside - b.outside || a.inside - b.inside)
-  const door = ring.find((d) => net.has(d.outside)) ?? ring.find((d) => !taken.has(d.outside)) ?? ring[0]
+  const walk = new Set(kind === 'strongpoint' ? park.walk : [])
+  const door = ring.find((d) => walk.has(d.outside)) ?? ring.find((d) => net.has(d.outside)) ?? ring.find((d) => !taken.has(d.outside)) ?? ring[0]
   if (!door) throw new Error(`level: the ${kind} at cell ${corner} has no dry cell beside it`)
   return door
 }
@@ -180,6 +182,32 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     }
   }
 
+  /** The unit step from a door's inside cell to its outside cell, in world axes. */
+  const outward = (door: Door): Vec2 => ({ x: cellX(door.outside) - cellX(door.inside), z: cellY(door.outside) - cellY(door.inside) })
+  /** A dome of radius `r` at the middle of the door cell, in straight pieces, open |X| < centerDoorHalfWidth toward the door. */
+  const domeWalls = (kind: string, door: Door, r: number): void => {
+    const c = cellCentreWorld(door.inside, m)
+    const out = outward(door)
+    const toDoor = Math.atan2(out.z, out.x)
+    const gap = Math.asin(Math.min(1, W.centerDoorHalfWidth / r))
+    const n = W.domeSegments
+    const span = (2 * Math.PI - 2 * gap) / n
+    const point = (a: number): Vec2 => ({ x: c.x + r * Math.cos(a), z: c.z + r * Math.sin(a) })
+    for (let k = 0; k < n; k++) wall(`${kind}:dome:${k}`, point(toDoor + gap + k * span), point(toDoor + gap + (k + 1) * span), W.wallThickness, true)
+  }
+  /** A square of half side `h` at the middle of the door cell, its doorway toward the door; each side keyed by the cell beyond it. */
+  const squareWalls = (kind: string, door: Door, h: number): void => {
+    const c = cellCentreWorld(door.inside, m)
+    for (const { n } of sides(door.inside)) {
+      const dx = n === null ? 0 : cellX(n) - cellX(door.inside)
+      const dz = n === null ? 0 : cellY(n) - cellY(door.inside)
+      if (n === null) continue
+      const a = dx !== 0 ? { x: c.x + dx * h, z: c.z - h } : { x: c.x - h, z: c.z + dz * h }
+      const b = dx !== 0 ? { x: c.x + dx * h, z: c.z + h } : { x: c.x + h, z: c.z + dz * h }
+      if (n === door.outside) wallWithGap(`${kind}:door`, [a, b], W.doorWidth, W.wallThickness, true)
+      else wall(`${kind}:wall:${n}`, a, b, W.wallThickness, true)
+    }
+  }
   // r74: buildings block, all but the door cell, which is walled with a doorway toward its door. R39:
   // the command centers you did not sit in are buildings as the one you did.
   const doors = buildingDoors(park)
@@ -189,6 +217,15 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   ]
   for (const { kind, door, cells } of buildings) {
     const own = new Set(cells)
+    // Walls where the building is drawn: a spare command center's dome, the strongpoint's square.
+    if (cells.length === 1 && kind.startsWith('center:')) {
+      domeWalls(kind, door, (assetSpec('building.bunker').size[0] as number) / 2)
+      continue
+    }
+    if (cells.length === 1 && kind === 'strongpoint') {
+      squareWalls(kind, door, (assetSpec('building.strongpoint').size[0] as number) / 2)
+      continue
+    }
     for (const c of cells) {
       if (c !== door.inside) {
         const b = cellBounds(c)
@@ -231,7 +268,23 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   }
   for (const pen of park.pens) {
     const cells = penCells(pen)
-    if (!cells.some((c) => grid[c] === 'heldPen' || grid[c] === 'gate')) continue
+    if (!cells.some((c) => grid[c] === 'heldPen' || grid[c] === 'gate')) {
+      // An open gate (a pen whose animal is out): its leaves and hanging arm stand either side of the passage.
+      const gate = gateInside(park, pen)
+      const [a, b] = edge(gate.inside, gate.outside)
+      const out = outward(gate)
+      const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }
+      const half = (assetSpec('gate.pen').size[0] as number) / 2
+      const along = { x: Math.abs(out.z), z: Math.abs(out.x) }
+      const g = W.openGate
+      for (const s of [-1, 1]) {
+        const p = (t: number, d: number): Vec2 => ({ x: mid.x + along.x * t + out.x * d, z: mid.z + along.z * t + out.z * d })
+        const p1 = p(s * g.passageHalfWidth, -g.fromMetres)
+        const p2 = p(s * half, g.toMetres)
+        box(`gate:${pen.id}:${s < 0 ? 'a' : 'b'}`, { x: Math.min(p1.x, p2.x), z: Math.min(p1.z, p2.z) }, { x: Math.max(p1.x, p2.x), z: Math.max(p1.z, p2.z) }, false)
+      }
+      continue
+    }
     const inside = new Set(cells)
     const gate = gateInside(park, pen)
     for (const c of cells) {
@@ -243,6 +296,31 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
         else wall(`fence:${pen.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
       }
     }
+  }
+
+  // Look's ask of 2026-12-18 01:06Z: a viewing platform's legs and stairs, as drawn.
+  for (const view of park.views) {
+    if (view.kind === 'glass') continue
+    const pen = park.pens.find((p) => p.id === view.pen)
+    const cell = view.cells[0]
+    if (!pen || cell === undefined) continue
+    const at = cellCentreWorld(cell, m)
+    const pc = penCells(pen)
+    const xs = pc.map(cellX)
+    const ys = pc.map(cellY)
+    const towards = { x: ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * m - at.x, z: ((Math.min(...ys) + Math.max(...ys) + 1) / 2) * m - at.z }
+    const f = Math.atan2(towards.x, towards.z)
+    // The view's frame: local +Z turned toward +X by the facing.
+    const world = (lx: number, lz: number): Vec2 => ({ x: at.x + lx * Math.cos(f) + lz * Math.sin(f), z: at.z - lx * Math.sin(f) + lz * Math.cos(f) })
+    const p = view.kind === 'deck' ? W.platforms.deck : W.platforms.viewing
+    for (const s of [-1, 1])
+      for (const x of p.legXs)
+        for (const z of p.legZs) {
+          if (view.kind === 'deck' && s > 0 && z < 0) continue
+          colliders.push({ id: `view:${view.id}:leg:${s * x}:${z}`, shape: { kind: 'circle', center: world(s * x, z), radius: p.legRadius }, blocksMove: true, blocksSight: false })
+        }
+    const st = p.stairs
+    if (st) for (const s of [-1, 1]) wall(`view:${view.id}:stairs:${s}`, world(s * st.x, st.fromZ), world(s * st.x, st.toZ), st.width, false)
   }
 
   // r74: trunks in forest cells.
@@ -262,10 +340,15 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
   // r73, r83, r91: where nothing attacks.
   const safeZones: LevelGeometry['safeZones'][number][] = []
   for (const s of park.stations) safeZones.push({ kind: 'station', cell: s, bounds: cellBounds(s) })
-  safeZones.push({ kind: 'strongpoint', cell: doors.strongpoint.inside, bounds: cellBounds(doors.strongpoint.inside) })
+  // Inside a building is inside its walls as drawn: the strongpoint's square, the square within a dome.
+  const around = (c: SiteCell, h: number): Bounds => {
+    const at = cellCentreWorld(c, m)
+    return { min: { x: at.x - h, z: at.z - h }, max: { x: at.x + h, z: at.z + h } }
+  }
+  safeZones.push({ kind: 'strongpoint', cell: doors.strongpoint.inside, bounds: around(doors.strongpoint.inside, (assetSpec('building.strongpoint').size[0] as number) / 2) })
   for (const corner of park.otherCenters) {
     const inside = buildingDoor(park, 'bunker', corner).inside
-    safeZones.push({ kind: 'center', cell: inside, bounds: cellBounds(inside) })
+    safeZones.push({ kind: 'center', cell: inside, bounds: around(inside, (assetSpec('building.bunker').size[0] as number) / 2 / Math.SQRT2) })
   }
   for (const t of park.keeperTunnels) for (const c of t.cells) safeZones.push({ kind: 'underground', cell: c, bounds: cellBounds(c) })
 

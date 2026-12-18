@@ -32,23 +32,39 @@ export function gather(withYou: readonly MemberId[], player: PlayerState, trail:
  * One tick of the party: a trail point a metre you walk, then each member walks the trail toward
  * the one ahead (the first toward you) until within `followMetres` of them, or `stillMetres` while
  * you stand still (R62). A member who has just joined starts where you stand. Inside a station or
- * underground they are with you.
+ * underground they are with you. Round six, step 7 (a reading of R55's "stay too close for too long"):
+ * while you hold a relay's breaker (`working`) the members keep watch `followMetres` off you, stepping
+ * back to it, so the hold the night requires does not itself run the companion clock; standing with
+ * them anywhere else still does. (Before: holding a relay that compies watched, the member closed to
+ * 2 m, the clock warned at 6 s and broke at 12, and a 45 s hold took the skilled player 4.7 minutes of
+ * walking off the clock, thrill seed 20261217.)
  */
-export function stepParty(b: BreachState, player: PlayerState, walking: boolean): { party: PartyMember[]; trail: TrailPoint[] } {
+export function stepParty(b: BreachState, player: PlayerState, walking: boolean, working = false): { party: PartyMember[]; trail: TrailPoint[] } {
   if (player.inside !== null || player.underground !== null) return gather(b.withYou, player, b.trail)
   const last = b.trail.at(-1)
   const trail =
     last === undefined || distance(last.at, player.at) >= COMPANION.trailStepMetres
       ? [...b.trail, { seq: (last?.seq ?? 0) + 1, at: player.at }].slice(-COMPANION.trailPoints)
       : [...b.trail]
-  const gap = walking ? COMPANION.followMetres : COMPANION.stillMetres
+  const gap = walking || working ? COMPANION.followMetres : COMPANION.stillMetres
   const party: PartyMember[] = []
   for (const member of b.withYou) {
     const was = b.party.find((p) => p.member === member) ?? { member, at: player.at, facing: player.yaw, next: (trail.at(-1)?.seq ?? 0) + 1 }
     const leader = party.at(-1)?.at ?? player.at
-    party.push(follow(was, leader, trail, gap))
+    const followed = follow(was, leader, trail, gap)
+    party.push(working ? keepWatch(followed, player.at) : followed)
   }
   return { party, trail }
+}
+
+/** A member closer to you than `followMetres` steps straight back from you to it, at a member's pace. */
+function keepWatch(m: PartyMember, you: Vec2): PartyMember {
+  const d = distance(m.at, you)
+  if (d >= COMPANION.followMetres) return m
+  const step = Math.min(COMPANION.followMetres - d, COMPANION.memberSpeed * TICK_SECONDS)
+  // Straight back from you; standing on you, back along the way you face.
+  const dir = d > 1e-9 ? { x: (m.at.x - you.x) / d, z: (m.at.z - you.z) / d } : { x: Math.sin(m.facing), z: Math.cos(m.facing) }
+  return { ...m, at: { x: m.at.x + dir.x * step, z: m.at.z + dir.z * step } }
 }
 
 function follow(m: PartyMember, leader: Vec2, trail: readonly TrailPoint[], gap: number): PartyMember {

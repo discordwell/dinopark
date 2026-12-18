@@ -32,7 +32,7 @@ describe('R60: dark stations', () => {
     const { breach, events } = enter(dark)
     expect(breach.player.inside).toBe(cell(10, 10))
     expect(breach.save.at).toBe(cell(10, 10))
-    expect(events.map((e) => e.kind)).toEqual(['saved'])
+    expect(events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
   })
 
@@ -45,7 +45,7 @@ describe('R60: dark stations', () => {
 
 describe('R88: a station is empty, waiting for power, or staffed', () => {
   test('the three states, from the level and the relays on', () => {
-    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4) }] }
+    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4), step: cell(4, 5) }] }
     const station = lit.stations[0]!.cell
     expect(stationState(waiting, [false], station)).toBe('waitingForPower')
     expect(stationState(waiting, [true], station)).toBe('staffed')
@@ -61,12 +61,12 @@ describe('R39: a command center you did not sit in', () => {
     const centered: BreachLevel = {
       ...lit,
       stations: [],
-      closedCenters: [{ corner: cell(10, 9), door: cell(10, 10) }],
+      closedCenters: [{ corner: cell(10, 9), door: cell(10, 10), step: cell(9, 10) }],
       geometry: { ...lit.geometry, safeZones: lit.geometry.safeZones.map((z) => (z.cell === cell(10, 10) ? { ...z, kind: 'center' as const } : z)) },
     }
     const { breach, events } = enter(centered)
     expect(breach.player.inside).toBe(cell(10, 10))
-    expect(events.map((e) => e.kind)).toEqual(['saved'])
+    expect(events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
   })
 })
@@ -75,7 +75,7 @@ describe('R74: no park arms you at the door', () => {
   test('a staffed station waiting for its relay is dark until that relay is on, then gives the rifle and its member', () => {
     const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
     const before = enter(waiting)
-    expect(before.events.map((e) => e.kind)).toEqual(['saved'])
+    expect(before.events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
     expect([before.breach.armed, before.breach.withYou.length]).toEqual([false, 0])
     const start = corridorBreachState(waiting)
     const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
@@ -87,18 +87,16 @@ describe('R74: no park arms you at the door', () => {
     expect(after.state.breach.withYou.length).toBe(1)
   })
 
-  test('the careful park, whose one station stands by the door, powers it from a relay at least the first rifle\'s walk round, and the radio says which', () => {
+  // R95(a) (2026-12-17): the lead relay, by the door, wakes the station; with no station farther, the
+  // walk through it is the longest there is, short of the first rifle's 90 s: R95 has the first relay at
+  // the door and a short hold, and this park has nothing farther to send you to.
+  test('the careful park, whose one station stands by the door, powers it from the lead relay, and the radio says which', () => {
     const park = buildPark(PLANS.CAREFUL)
     const level = generateBreachLevel(park, riskOf(PLANS.CAREFUL), seedOf(1))
     const staffed = level.stations.filter((s) => !s.dark)
     expect(staffed).toHaveLength(1)
     const relay = level.relays.find((r) => r.id === staffed[0]?.poweredBy)
-    expect(relay).toBeDefined()
-    const steps = (a: number, b: number) => Math.abs((a % 30) - (b % 30)) + Math.abs(Math.floor(a / 30) - Math.floor(b / 30))
-    // At least the walk with the relay's hold, the cells counted on the grid (the generator measures
-    // them along the ground, where a step off the path costs more).
-    const seconds = (steps(level.door, relay!.cell) + steps(relay!.cell, staffed[0]!.cell)) * FIRST_RIFLE.secondsPerStep + HOLDS.relaySeconds
-    expect(seconds).toBeGreaterThanOrEqual(FIRST_RIFLE.minWalkSeconds - 2 * FIRST_RIFLE.secondsPerStep)
+    expect(relay?.kind).toBe('lead')
     expect(level.rollCall.some((l) => l.startsWith('No power') && l.includes(`(${relay!.cell % 30}, ${Math.floor(relay!.cell / 30)})`))).toBe(true)
   })
 })
