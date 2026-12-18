@@ -275,9 +275,10 @@ export const MOVING_REACH = {
 /**
  * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
  * board is shown where the faces row is for `boardSeconds`, its lamps numbered as on the door, the new one
- * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across.
+ * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across. R121: the rounds stay in view while
+ * armed, at `ammoRest` opacity between changes.
  */
-export const BREACH_HUD = { boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { ammoRest: 0.55, boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
