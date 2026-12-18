@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, STATION_BEAM } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -181,13 +181,6 @@ export function createMarks(print: NightPrint): Marks {
         const strokes: Parameters<Strike>[] = []
         draw((dx, dy, width, height, value, isRed) => strokes.push([dx, dy, width, height, value, isRed]))
         if (kind === 'staffed') strokes.splice(0, strokes.length, ...oneWindow(strokes))
-        // Round seventeen (05 rule 10): a lit station's beam, each pixel tested at its own place against the scene.
-        if (kind === 'staffed')
-          for (const [dy, width, value] of stationBeam(range)) {
-            const left = Math.floor(u * w - (width - 1) / 2)
-            const bottom = Math.floor(v * h + dy)
-            if (inFrame(left, bottom, width, 1)) rect(left, bottom, width, 1, [value * white[0], value * white[1], value * white[2]], [u, v, -view.z - FAR_LIGHTS.pull, 1])
-          }
         let drawn = false
         for (const [dx, dy, width, height, value, isRed] of strokes) {
           if (value <= 0) continue
@@ -259,21 +252,6 @@ export function leadArm(metres: number): number {
   const G = LEAD_GROWS
   const k = Math.min(1, Math.max(0, (G.farMetres - metres) / (G.farMetres - G.nearMetres)))
   return Math.round(G.armFar + k * (G.armNear - G.armFar))
-}
-
-/**
- * Round seventeen (STATION_BEAM): a lit station's beam `metres` away, as rows over its window's lens: [print pixels up,
- * width, value], none nearer than `fromMetres` or past `reach`.
- */
-export function stationBeam(metres: number): [number, number, number][] {
-  const B = STATION_BEAM
-  if (metres < B.fromMetres || metres > B.reach) return []
-  const k = Math.min(1, (metres - B.fromMetres) / (B.fullMetres - B.fromMetres))
-  const rows = Math.round(B.rows * Math.min(1, B.tallMetres / metres))
-  return Array.from({ length: rows }, (_, i) => {
-    const u = i / rows
-    return [i + 1, 1 + 2 * Math.round((u * (B.width - 1)) / 2), k * B.value * (1 - u * (1 - B.top))] as [number, number, number]
-  })
 }
 
 /**

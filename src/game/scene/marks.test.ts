@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROWS, LEAD_POINTER, MARK_REACH, ONE_LEAD, STATION_BEAM } from '../../core/data/look.ts'
+import { LEAD_GROWS, LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, compassPointer, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, stationBeam } from './marks.ts'
+import { arrowPixels, chevronCells, compassPointer, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -130,27 +130,11 @@ describe('what a mark is', () => {
 // Look round seventeen (stranger K, s-273: "The sprawling station sits unlit in a dark field; its chevron hardly grows
 // in 28 s of sprinting"): the V is the same size at 160 m and at 15 m, and a lit station is a white dash past 60 m and
 // nothing past 120 m.
-describe('a place you walk to is seen to near, and a lit station is seen from far', () => {
+describe('a place you walk to is seen to near', () => {
   it('the lead\'s V grows as its place nears', () => {
     expect(leadArm(LEAD_GROWS.farMetres + 100)).toBe(LEAD_GROWS.armFar)
     expect(leadArm(LEAD_GROWS.nearMetres)).toBe(LEAD_GROWS.armNear)
     for (let d = 10; d < 300; d += 5) expect(leadArm(d)).toBeGreaterThanOrEqual(leadArm(d + 5))
     expect(chevronCells(leadArm(20)).length).toBeGreaterThan(chevronCells(leadArm(150)).length)
-  })
-
-  it('a lit station stands a beam into the sky from where its window reads out to as far as the lead sends you', () => {
-    expect(stationBeam(STATION_BEAM.fromMetres - 1)).toEqual([])
-    for (const d of [80, 150, 270]) {
-      const beam = stationBeam(d)
-      // Rising from the window, widening and faint at its head, shorter the farther it stands.
-      expect(beam.map(([up]) => up)).toEqual(beam.map((_, i) => i + 1))
-      expect(beam[0]![1]).toBe(1)
-      expect(beam.at(-1)![1]).toBeGreaterThan(beam[0]![1])
-      expect(beam[0]![2]).toBeGreaterThan(beam.at(-1)![2])
-      expect(beam.at(-1)![2]).toBeGreaterThan(0)
-    }
-    expect(stationBeam(80)).toHaveLength(STATION_BEAM.rows)
-    expect(stationBeam(270).length).toBeLessThan(stationBeam(150).length)
-    expect(stationBeam(STATION_BEAM.reach + 1)).toEqual([])
   })
 })

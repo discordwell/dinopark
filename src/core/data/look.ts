@@ -704,18 +704,6 @@ export const ONE_LEAD = {
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
- * Round seventeen (05 rule 10, "Stations. Lit, and nothing attacks inside"; stranger K, s-273: "The sprawling station
- * sits unlit in a dark field"; its lit window is a white dash past 60 m and nothing past 120 m): a lit station throws a
- * steady beam of light up into the sky over its window, widening from one print pixel at its foot to `width` at its
- * head as a lamp's cone does, at `value` at its foot fading to `top` of it at its head. It is `rows` print pixels tall
- * out to `tallMetres` and shorter beyond as the eye's perspective has it; it shows from `fromMetres` (where the window
- * itself reads), whole from `fullMetres`, out to `reach`, about as far as the lead sends a player to one. Each of its
- * pixels is tested against the scene at its own place, so it stands over trees and roofs and is hidden only by what
- * stands nearer in front of it.
- */
-export const STATION_BEAM = { rows: 34, width: 7, value: 0.45, top: 0.1, fromMetres: 30, fullMetres: 70, tallMetres: 120, reach: 280 } as const
-
-/**
  * Round twelve (R126 (c)): the site's edge at night (firstPersonView.ts siteEdge) is the guest rail `asset`, one bay a
  * cell, its inner face `gap` metres inside the site wall's face.
  */
