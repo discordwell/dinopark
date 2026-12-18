@@ -1,11 +1,12 @@
 import { Mesh, type Object3D } from 'three'
+import { lampSlots } from './illumination.ts'
 import { tile } from './ink.ts'
 
 // These cuts have no labels. Leave the surface id intact (moving jaws, paired
 // limbs, folds and the pin locator all read it) and use the free U channel for
 // a second coat. The same cuts can still be packed without another submission.
 export function nightCoat(root: Object3D, coat: number) {
-  root.traverse(part => {
+  root.traverse((part) => {
     if (!(part instanceof Mesh)) return
     const paint = part.geometry.getAttribute('paint')
     const uv = part.geometry.getAttribute('uv')
@@ -34,7 +35,7 @@ export const coatGLSL = `
     // blocks direct light. Preserve colour on low and distant animals.
     if(coat==${tile.pelt}) {
       float wrap=0.;
-      for(int i=0;i<16;i++) if(lamps[i].w>0.) {
+      for(int i=0;i<${lampSlots};i++) if(lamps[i].w>0.) {
         float f=max(0.,1.-length(lamps[i].xyz-world)/dp.lamp.reach);
         wrap=max(wrap,f*f*min(lamps[i].w,11.));
       }

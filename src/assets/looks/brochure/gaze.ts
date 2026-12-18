@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { fogGLSL } from './illumination.ts'
+import { fogGLSL, lampSlots } from './illumination.ts'
 import { tile } from './ink.ts'
+import { COMPANION } from '../../../core/data/breach.ts'
+import { REACH, TRUCE } from '../../../core/data/animals.ts'
 import { EYES, NIGHT_PRINT } from '../../../core/data/look.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { lookStock } from './press.ts'
@@ -13,9 +15,10 @@ function pins(head: T.Mesh) {
   const g = head.geometry
   let points = localPins.get(g)
   if (!points) {
-    const p = g.getAttribute('position'), ink = g.getAttribute('paint')
+    const p = g.getAttribute('position'),
+      ink = g.getAttribute('paint')
     const v = new T.Vector3()
-    points = [-1, 1].map(side => {
+    points = [-1, 1].map((side) => {
       const centre = new T.Vector3()
       let n = 0
       for (let i = 0; i < p.count; i++) {
@@ -44,22 +47,39 @@ export function animalGaze(name: Species, root: T.Object3D, marked = true): Gaze
   if (head instanceof T.Mesh) {
     const [a, b] = pins(head)
     head.updateWorldMatrix(true, false)
-    return { left: a!.clone().applyMatrix4(head.matrixWorld), right: b!.clone().applyMatrix4(head.matrixWorld), marked }
+    return {
+      left: a!.clone().applyMatrix4(head.matrixWorld),
+      right: b!.clone().applyMatrix4(head.matrixWorld),
+      marked,
+    }
   }
-  const [x,y,z,r] = EYES.assets[name].warn
-  return {left:root.localToWorld(new T.Vector3(x-r,y,z)),right:root.localToWorld(new T.Vector3(x+r,y,z)),marked}
+  const [x, y, z, r] = EYES.assets[name].warn
+  return {
+    left: root.localToWorld(new T.Vector3(x - r, y, z)),
+    right: root.localToWorld(new T.Vector3(x + r, y, z)),
+    marked,
+  }
 }
 
 // At contact the rules measure from the pelvis. Keep the mouth on the near
 // side of the lens. Ease in from the start of the rush so motion stays forward.
 export function approachFace(asset: AssetInstance, name: Species, gap: number) {
   const relief: Partial<Record<Species, number>> = {
-    'animal.velociraptor': 1.26, 'animal.dilophosaurus': 2.95,
-    'animal.triceratops': 3.92, 'animal.apex': 6.3, 'animal.diplodocus': 3.85,
+    'animal.velociraptor': 1.26,
+    'animal.dilophosaurus': 2.95,
+    'animal.triceratops': 3.92,
+    'animal.apex': 6.3,
+    'animal.diplodocus': 3.85,
   }
   const offset = relief[name] ?? 0
-  const contact = name === 'animal.diplodocus' ? 6 : name === 'animal.apex' || name === 'animal.triceratops' ? 2.5 : 1.2
-  asset.root.translateZ(-offset * asset.root.scale.z * T.MathUtils.clamp((10 - gap) / (10 - contact), 0, 1))
+  const contact =
+    name === 'animal.diplodocus'
+      ? TRUCE.blunderMetres
+      : name === 'animal.apex' || name === 'animal.triceratops'
+        ? REACH.largeMetres
+        : REACH.fodderMetres
+  const start = COMPANION.shadowMetres
+  asset.root.translateZ(-offset * asset.root.scale.z * T.MathUtils.clamp((start - gap) / (start - contact), 0, 1))
 }
 
 /** One batch in NightPrint.over, replacing the square glints. Depth is
@@ -68,15 +88,16 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
   const g = new T.BufferGeometry()
   const shop = lookStock('breach')
   const material = new T.ShaderMaterial({
-    depthTest:false, depthWrite:false,
-    uniforms:{ ...shop.lightUniforms,viewport:{value:viewport},depth:{value:depth} },
-    vertexShader:`
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { ...shop.lightUniforms, viewport: { value: viewport }, depth: { value: depth } },
+    vertexShader: `
       attribute vec3 halfGap;
       attribute float lid;
       uniform sampler2D depth;
       ${fogGLSL}
       uniform vec2 viewport;
-      uniform vec4 lamps[16];
+      uniform vec4 lamps[${lampSlots}];
       varying vec3 iris;
       varying float side;
       void main(){
@@ -88,9 +109,10 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         vec4 p=projectionMatrix*view;
         vec2 uv=.5+.5*p.xy/p.w;
         float d=texture2D(depth,uv).x;
-        float seen=${NIGHT_PRINT.near}*${NIGHT_PRINT.far}./(${NIGHT_PRINT.far}.-d*${NIGHT_PRINT.far-NIGHT_PRINT.near});
+        const float nearPlane=${NIGHT_PRINT.near.toFixed(4)},farPlane=${NIGHT_PRINT.far.toFixed(4)};
+        float seen=nearPlane*farPlane/(farPlane-d*(farPlane-nearPlane));
         float r=length(halfGap);
-        if(p.w<.1 || c.w<.1 || (d<1. && seen<p.w-max(.14,r*1.9))){
+        if(p.w<.1 || c.w<.1 || (d<1. && seen<p.w-max(.14,r*2.17))){
           gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;
         }
         vec2 px=viewport*(.5+.5*c.xy/c.w);
@@ -103,14 +125,14 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         vec2 spot=(px-.5*viewport)/viewport.y;
         float light=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(dp.eye.from,dp.eye.by,c.w))*3.;
         float red=0.;
-        for(int i=0;i<16;i++){
+        for(int i=0;i<${lampSlots};i++){
           float a=abs(lamps[i].w)*max(0.,1.-length(lamps[i].xyz-position)/dp.lamp.reach);
           if(lamps[i].w<0.)red+=a;else light+=a;
         }
         vec3 gold=abs(lid)>1.5?vec3(1.,.58,.13):vec3(.66,.94,.82);
         iris=mix(mix(gold,vec3(1.,.94,.62),min(.65,light*.15)),vec3(1.,.13,.035),min(.94,.4*red));
       }`,
-    fragmentShader:`
+    fragmentShader: `
       varying vec3 iris;
       varying float side;
       void main(){
@@ -124,33 +146,46 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
       }`,
   })
   const object = new T.Points(g, material)
-  object.frustumCulled=false
-  let capacity=0
-  const centre=new T.Vector3(), across=new T.Vector3()
+  object.frustumCulled = false
+  let capacity = 0
+  const centre = new T.Vector3(),
+    across = new T.Vector3()
   function set(pairs: readonly Gaze[]) {
-    if (pairs.length>capacity) {
-      capacity=Math.max(32,pairs.length*2)
-      for(const key of ['position','halfGap','lid']){
-        const size=key==='lid'?1:3
-        g.setAttribute(key,new T.BufferAttribute(new Float32Array(capacity*2*size),size).setUsage(T.DynamicDrawUsage))
+    if (pairs.length > capacity) {
+      capacity = Math.max(32, pairs.length * 2)
+      for (const key of ['position', 'halfGap', 'lid']) {
+        const size = key === 'lid' ? 1 : 3
+        g.setAttribute(
+          key,
+          new T.BufferAttribute(new Float32Array(capacity * 2 * size), size).setUsage(T.DynamicDrawUsage),
+        )
       }
     }
-    object.visible=pairs.length>0
-    if(!pairs.length)return
-    const p=g.getAttribute('position'),h=g.getAttribute('halfGap'),l=g.getAttribute('lid')
-    let i=0
-    for(const pair of pairs){
-      centre.addVectors(pair.left,pair.right).multiplyScalar(.5)
-      across.subVectors(pair.right,pair.left).multiplyScalar(.5)
-      for(const side of [-1,1]){
-        p.setXYZ(i,centre.x,centre.y,centre.z)
-        h.setXYZ(i,across.x,across.y,across.z)
-        l.setX(i++,side*(pair.marked?2:1))
+    object.visible = pairs.length > 0
+    if (!pairs.length) return
+    const p = g.getAttribute('position'),
+      h = g.getAttribute('halfGap'),
+      l = g.getAttribute('lid')
+    let i = 0
+    for (const pair of pairs) {
+      centre.addVectors(pair.left, pair.right).multiplyScalar(0.5)
+      across.subVectors(pair.right, pair.left).multiplyScalar(0.5)
+      for (const side of [-1, 1]) {
+        p.setXYZ(i, centre.x, centre.y, centre.z)
+        h.setXYZ(i, across.x, across.y, across.z)
+        l.setX(i++, side * (pair.marked ? 2 : 1))
       }
     }
-    p.needsUpdate=h.needsUpdate=l.needsUpdate=true
-    g.setDrawRange(0,i)
+    p.needsUpdate = h.needsUpdate = l.needsUpdate = true
+    g.setDrawRange(0, i)
   }
   set([])
-  return {object,set,dispose(){material.dispose();g.dispose()}}
+  return {
+    object,
+    set,
+    dispose() {
+      material.dispose()
+      g.dispose()
+    },
+  }
 }

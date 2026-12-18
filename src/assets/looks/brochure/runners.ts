@@ -79,7 +79,7 @@ function face(m: Cut, jaw: Cut, d: Runner) {
         [0, 0.01, 0.14, 0.08],
         [0.391, 0, 0.082, 0.043],
       ],
-      jaw.night ? (_, i) => i === 0 || i === 3 ? mouth : bib : bib,
+      jaw.night ? (_, i) => (i === 0 || i === 3 ? mouth : bib) : bib,
       4,
     )
   } else {
@@ -393,6 +393,7 @@ export function runner(press: Press, d: Runner) {
   trunk.add(head, tail)
   head.add(jaw)
   head.name = 'skull'
+  jaw.name = 'mandible'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const legs = hindLegs(balance, press, d)
@@ -521,27 +522,27 @@ export function runner(press: Press, d: Runner) {
       // Keep the double sails upright, the wrist fans horizontal and
       // the little pack's flag tail clear of its own outline.
       if (warn) {
-        jaw.rotation.x += .21 * Math.sin(2*a)
-        tail.rotation.y = (d.tiny ? -1.23 : rear ? 1.09 : -.94) + .21 * breath
-        if (!d.sickle && !d.tiny) tail.rotation.x = .62
+        jaw.rotation.x += 0.21 * Math.sin(2 * a)
+        tail.rotation.y = (d.tiny ? -1.23 : rear ? 1.09 : -0.94) + 0.21 * breath
+        if (!d.sickle && !d.tiny) tail.rotation.x = 0.62
         if (d.tiny) {
           tail.rotation.x = 1.48
-          jaw.rotation.x -= .15
+          jaw.rotation.x -= 0.15
         }
       } else if (load || jump) {
-        tail.rotation.y -= .84 * load
+        tail.rotation.y -= 0.84 * load
         tail.rotation.x += 1.22 * load
-        jaw.rotation.x += .36 * load
+        jaw.rotation.x += 0.36 * load
         if (!d.tiny && !d.sickle) {
-          balance.position.y -= .28 * jump
-          trunk.rotation.x += .52 * jump
-          head.rotation.x -= .24 * jump
+          balance.position.y -= 0.28 * jump
+          trunk.rotation.x += 0.52 * jump
+          head.rotation.x -= 0.24 * jump
         }
         if (d.tiny) {
-          tail.rotation.y -= .95 * jump
-          trunk.rotation.x -= .35 * jump
-          head.rotation.x -= .158 * jump
-          jaw.rotation.x += .28 * jump
+          tail.rotation.y -= 0.95 * jump
+          trunk.rotation.x -= 0.35 * jump
+          head.rotation.x -= 0.158 * jump
+          jaw.rotation.x += 0.28 * jump
           balance.position.y += 1.75 * jump
         }
       }

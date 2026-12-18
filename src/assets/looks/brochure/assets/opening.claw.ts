@@ -152,7 +152,20 @@ function hook(press: Press, side: number) {
     [-0.056, 0.126, 0.122, 0, 0.17],
   ]
   m.lathe(
-    (i, j) => press.night ? (i===0||i===8 ? paper : i===1||i>5 ? "#d5baa0" : "#554247") : (i === 4 ? edge : i === 0 || i === 6 ? (j === 5 ? '#958375' : '#464045') : horn),
+    (i, j) =>
+      press.night
+        ? i === 0 || i === 8
+          ? paper
+          : i === 1 || i > 5
+            ? '#d5baa0'
+            : '#554247'
+        : i === 4
+          ? edge
+          : i === 0 || i === 6
+            ? j === 5
+              ? '#958375'
+              : '#464045'
+            : horn,
     blade,
     9,
     false,
@@ -211,7 +224,8 @@ export default define('opening.claw', (press) => {
     arm = new Cut(press)
   wrist(arm)
   arm.shadowShape((c) => c.beam(bar, [0, 0.54, -0.28], [0, 1.91, -4.49], 0.71))
-  const forearm = arm.finish(), wristJoint = new Vector3(0, .69, -.29)
+  const forearm = arm.finish(),
+    wristJoint = new Vector3(0, 0.69, -0.29)
   root.add(forearm)
   const fingers = [-1, 0, 1].map((s) => {
     const m = new Cut(press)
@@ -230,7 +244,7 @@ export default define('opening.claw', (press) => {
   const model = instance(root, { attack: 1 }, (clip, t) => {
     const attack = clip === 'attack'
     if (press.night) {
-      forearm.rotation.set(attack ? .6 : 0, attack ? .65 : 0, 0, 'YXZ')
+      forearm.rotation.set(attack ? 0.6 : 0, attack ? 0.65 : 0, 0, 'YXZ')
       forearm.position.copy(wristJoint).applyQuaternion(forearm.quaternion).negate().add(wristJoint)
     }
     const close = attack ? MathUtils.smoothstep(t, 0.3, 0.5) : 0
@@ -244,8 +258,8 @@ export default define('opening.claw', (press) => {
       nail.mesh.rotation.set(attack ? -0.541 + 0.025 * s + 0.71 * close : 0, 0, -s * (0.16 + 0.098 * close))
       if (press.night && attack) {
         // Leave a window between the thumb and the two opposing hooks.
-        finger.rotation.y = s === 0 ? -.64 : s*(.73-.46*close)
-        nail.mesh.rotation.z = s === 0 ? .19 : -s*(.25+.52*close)
+        finger.rotation.y = s === 0 ? -0.64 : s * (0.73 - 0.46 * close)
+        nail.mesh.rotation.z = s === 0 ? 0.19 : -s * (0.25 + 0.52 * close)
       }
       nail.stain(press.night && attack && t > 0.5)
     }

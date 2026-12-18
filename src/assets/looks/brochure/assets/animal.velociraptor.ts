@@ -110,7 +110,7 @@ export default define('animal.velociraptor', (press) => {
           loft(
             m,
             [
-              [m.night && s > 0 && i === 1 ? z + .115 : z, y, 0.01, 0.012, x * 1.23],
+              [m.night && s > 0 && i === 1 ? z + 0.115 : z, y, 0.01, 0.012, x * 1.23],
               [z + 0.14, y - 0.026, 0.054, 0.041, x],
               [0.083, y - 0.092, 0.049, 0.051, x * 0.76],
             ],

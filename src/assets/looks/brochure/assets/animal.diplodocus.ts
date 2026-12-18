@@ -186,24 +186,59 @@ export default define('animal.diplodocus', (press) => {
         const load = Math.sin(Math.PI * Math.min(1, cycle / 0.24)) ** 2
         const pitch = 0.405 * hit
         trunk.rotation.set(-pitch, 0, 0)
-        trunk.position.set(0, 3.67 - 0.16 * load - rearHip * Math.sin(pitch),
-          rearHip * (1 - Math.cos(pitch)) - 0.47 * hit)
+        trunk.position.set(
+          0,
+          3.67 - 0.16 * load - rearHip * Math.sin(pitch),
+          rearHip * (1 - Math.cos(pitch)) - 0.47 * hit,
+        )
         // Fold the S back beside the raised feet at prey height. Let the
         // skull drop ahead of the feet on the way down.
-        const end = crane(neck, i => stoop[i]! - .26 * hit,
-          i => hook[i]! * 1.77 - (i < 4 ? .56 : .12))
+        const end = crane(
+          neck,
+          (i) => stoop[i]! - 0.26 * hit,
+          (i) => hook[i]! * 1.77 - (i < 4 ? 0.56 : 0.12),
+        )
         head.position.copy(end)
-        head.rotation.set(pitch + .16 * hit, .17, 0)
-        whip(tail, i => 0.26 - 0.046 * i - 0.58 * pitch, i => 0.024 * i * hit)
+        head.rotation.set(pitch + 0.16 * hit, 0.17, 0)
+        whip(
+          tail,
+          (i) => 0.26 - 0.046 * i - 0.58 * pitch,
+          (i) => 0.024 * i * hit,
+        )
+        return
+      }
+      if (press.night && clip === 'eat') {
+        // With the deck behind it, feed from ground level. Preserve
+        // the same arc length as the lowered warning, including the turn.
+        const end = crane(
+          neck,
+          (i) => stoop[i]! + 0.097 + 0.041 * wave,
+          (i) => hook[i]!,
+        )
+        head.position.copy(end)
+        head.rotation.set(0.12 - 0.095 * wave, -0.1 * end.x, -0.03 * wave)
+        whip(
+          tail,
+          (i) => 0.26 - 0.046 * i,
+          (i) => i * 0.04 * Math.sin(phase - i * 0.3),
+        )
         return
       }
       if (clip === 'warn') {
         const down = ease(time / 0.85)
         trunk.rotation.set(0, 0, 0)
-        const end = crane(neck, i => arch[i]! * (1 - down) + stoop[i]! * down, i => hook[i]! + (press.night ? .055 * wave * Math.sin(i) : 0))
+        const end = crane(
+          neck,
+          (i) => arch[i]! * (1 - down) + stoop[i]! * down,
+          (i) => hook[i]! + (press.night ? 0.055 * wave * Math.sin(i) : 0),
+        )
         head.position.copy(end)
         head.rotation.set(0.19 * (1 - down) + 0.035, -0.1 * end.x, -0.03 * wave)
-        whip(tail, i => 0.26 - 0.046 * i, i => i * 0.04 * Math.sin(phase - i * 0.3))
+        whip(
+          tail,
+          (i) => 0.26 - 0.046 * i,
+          (i) => i * 0.04 * Math.sin(phase - i * 0.3),
+        )
         return
       }
       const stretch = clip === 'charge' ? 0.95 : run ? 0.53 : hit

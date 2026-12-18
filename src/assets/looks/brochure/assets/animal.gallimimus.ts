@@ -117,8 +117,8 @@ export default define('animal.gallimimus', (press) => {
         trunk.rotation.set(-0.45, 0, 0)
         trunk.position.set(0, 1.76 + 0.008 * wave, 0)
         neck.rotation.set(0.078, 0, 0)
-        head.rotation.set(0.49 + (press.night ? .22*wave : 0), 0, 0)
-        tail.rotation.set(0.38, -0.98 + (press.night ? .31 : .019) * wave, 0)
+        head.rotation.set(0.49 + (press.night ? 0.22 * wave : 0), 0, 0)
+        tail.rotation.set(0.38, -0.98 + (press.night ? 0.31 : 0.019) * wave, 0)
         return
       }
       const dash = run ? 1 : 0
@@ -134,11 +134,11 @@ export default define('animal.gallimimus', (press) => {
       )
       if (press.night && run) {
         // One look over the shoulder when the flock breaks away.
-        const turn = 1 - Math.min(1, Math.max(0,(time-.45)/.36))
-        neck.rotation.y -= turn * .94
+        const turn = 1 - Math.min(1, Math.max(0, (time - 0.45) / 0.36))
+        neck.rotation.y -= turn * 0.94
         head.rotation.y -= turn * 1.19
-        neck.rotation.x -= turn * .4
-        head.rotation.x += turn * .4
+        neck.rotation.x -= turn * 0.4
+        head.rotation.x += turn * 0.4
       }
       tail.rotation.set(0.111 * wave - 0.131 * dash + 0.143 * alert, -0.205 * Math.sin(phase - 0.34), 0)
     },

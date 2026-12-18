@@ -172,100 +172,124 @@ type Pens = BreachLevel['animals']
 // The repeater shows a crop around the alarm. Keep the nearest pens and
 // their 2:1 projection. A single pen still gets a legible boundary.
 function alarm(m: Cut, pens: Pens) {
-  const focus=pens.find(p=>p.state==='headline')
-  const centre=(pen:Pens[number])=>{
-    let x=0,y=0
-    for (const c of pen.cells) { x+=cellX(c); y+=cellY(c) }
-    return { x:x/pen.cells.length, y:y/pen.cells.length }
+  const focus = pens.find((p) => p.state === 'headline')
+  const centre = (pen: Pens[number]) => {
+    let x = 0,
+      y = 0
+    for (const c of pen.cells) {
+      x += cellX(c)
+      y += cellY(c)
+    }
+    return { x: x / pen.cells.length, y: y / pen.cells.length }
   }
-  const origin=focus ? centre(focus) : {x:0,y:0}
-  const places=focus ? pens.filter(p=>p.cells.length).map(p=>{
-    const x=centre(p).x-origin.x, y=centre(p).y-origin.y
-    return {x:x-y,y:-x-y,r:Math.sqrt(p.cells.length),broken:p.state!=='held'}
-  }).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,14) :
-    [[0,0],[-4,0],[3,2],[-1,-4],[0,4],[4,-3]].map(([x,y],i)=>({x:x!,y:y!,r:1.8,broken:!i}))
-  const unit=.86/Math.max(4,...places.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))+p.r))
-  const diamond=(x:number,y:number,z:number,r:number,c:string)=>{
-    m.quad(c,[x-r,y,z],[x,y-r*.5,z],[x+r,y,z],[x,y+r*.5,z])
+  const origin = focus ? centre(focus) : { x: 0, y: 0 }
+  const places = focus
+    ? pens
+        .filter((p) => p.cells.length)
+        .map((p) => {
+          const x = centre(p).x - origin.x,
+            y = centre(p).y - origin.y
+          return { x: x - y, y: -x - y, r: Math.sqrt(p.cells.length), broken: p.state !== 'held' }
+        })
+        .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+        .slice(0, 14)
+    : [
+        [0, 0],
+        [-4, 0],
+        [3, 2],
+        [-1, -4],
+        [0, 4],
+        [4, -3],
+      ].map(([x, y], i) => ({ x: x!, y: y!, r: 1.8, broken: !i }))
+  const unit = 0.86 / Math.max(4, ...places.map((p) => Math.max(Math.abs(p.x), Math.abs(p.y)) + p.r))
+  const diamond = (x: number, y: number, z: number, r: number, c: string) => {
+    m.quad(c, [x - r, y, z], [x, y - r * 0.5, z], [x + r, y, z], [x, y + r * 0.5, z])
   }
-  for(const [i,p] of places.entries()) {
-    const x=p.x*unit-.08,y=p.y*unit*.5
-    const r=Math.max(i===0?.28:.125,unit*p.r*.96)
-    m.surface=p.broken ? tile.stop : tile.lit
-    diamond(x,y,.151,r,glass)
-    m.surface=tile.leaflet
-    diamond(x,y,.159,r-(p.broken?.077:.038),black)
-    m.surface=p.broken?tile.stop:tile.lit
-    diamond(x,y,.168,.061,mint)
+  for (const [i, p] of places.entries()) {
+    const x = p.x * unit - 0.08,
+      y = p.y * unit * 0.5
+    const r = Math.max(i === 0 ? 0.28 : 0.125, unit * p.r * 0.96)
+    m.surface = p.broken ? tile.stop : tile.lit
+    diamond(x, y, 0.151, r, glass)
+    m.surface = tile.leaflet
+    diamond(x, y, 0.159, r - (p.broken ? 0.077 : 0.038), black)
+    m.surface = p.broken ? tile.stop : tile.lit
+    diamond(x, y, 0.168, 0.061, mint)
   }
   // Tear the edge open under an outward arrow. A matching signal on
   // the right stays clear of even a very dense cluster of lots.
-  m.surface=tile.leaflet
-  m.panel(black,.111,-.086,.176,.219,.136)
-  m.surface=tile.stop
-  m.at([.159,-.107,.182],0,()=>{
-    m.panel(red,-.054,0,0,.38,.072)
-    m.tri(red,[.08,.104,0],[.30,0,0],[.08,-.104,0])
-  },1,-.48)
-  m.tri(red,[.91,-.022,.187],[1.21,.452,.187],[1.51,-.022,.187])
-  m.surface=tile.leaflet
-  m.panel(black,1.21,.207,.195,.059,.171)
-  m.panel(black,1.21,.056,.195,.065,.059)
-  m.surface=tile.stop
-  m.panel(red,1.177,-.212,.19,.839,.233)
-  m.surface=tile.lit
-  lettering(m,'BREACH',1.177,-.212,.199,.776,.152)
-  lightRow(m,1.185,-.432,.185,7,true)
+  m.surface = tile.leaflet
+  m.panel(black, 0.111, -0.086, 0.176, 0.219, 0.136)
+  m.surface = tile.stop
+  m.at(
+    [0.159, -0.107, 0.182],
+    0,
+    () => {
+      m.panel(red, -0.054, 0, 0, 0.38, 0.072)
+      m.tri(red, [0.08, 0.104, 0], [0.3, 0, 0], [0.08, -0.104, 0])
+    },
+    1,
+    -0.48,
+  )
+  m.tri(red, [0.91, -0.022, 0.187], [1.21, 0.452, 0.187], [1.51, -0.022, 0.187])
+  m.surface = tile.leaflet
+  m.panel(black, 1.21, 0.207, 0.195, 0.059, 0.171)
+  m.panel(black, 1.21, 0.056, 0.195, 0.065, 0.059)
+  m.surface = tile.stop
+  m.panel(red, 1.177, -0.212, 0.19, 0.839, 0.233)
+  m.surface = tile.lit
+  lettering(m, 'BREACH', 1.177, -0.212, 0.199, 0.776, 0.152)
+  lightRow(m, 1.185, -0.432, 0.185, 7, true)
   // Three long furrows cut across the edge of the display and its
   // housing. Their bare rims repeat the three approaching talons.
-  for(let i=0;i<3;i++){
-    const x=-1.45+i*.134
-    m.surface=tile.leaflet
-    m.tri(black,[x,.96,.207],[x+.113,.96,.207],[x+.517,.114+i*.052,.207])
-    m.surface=tile.lit
-    m.tri(cream,[x,.96,.213],[x+.031,.96,.213],[x+.517,.114+i*.052,.213])
+  for (let i = 0; i < 3; i++) {
+    const x = -1.45 + i * 0.134
+    m.surface = tile.leaflet
+    m.tri(black, [x, 0.96, 0.207], [x + 0.113, 0.96, 0.207], [x + 0.517, 0.114 + i * 0.052, 0.207])
+    m.surface = tile.lit
+    m.tri(cream, [x, 0.96, 0.213], [x + 0.031, 0.96, 0.213], [x + 0.517, 0.114 + i * 0.052, 0.213])
   }
 }
-function chart(m: Cut,pens:Pens=[]) {
+function chart(m: Cut, pens: Pens = []) {
   m.at([0, 2.29, -7.03], 0, () => {
     m.box(ink, 0, 0, 0, 3.47, 1.33, 0.25)
     m.surface = tile.leaflet
     m.panel(sea, 0, 0, 0.131, 3.34, 1.225)
     m.panel(black, 0, 0, 0.138, 3.25, 1.14)
     m.panel(mint, 0, 0.52, 0.145, 3.25, 0.036)
-    if(m.night) alarm(m,pens)
+    if (m.night) alarm(m, pens)
     else {
-    // A plan in the same 2:1 diamonds as the park above.
-    const map = (x: number, y: number, z: number): V => [(x - y) * 0.141 + 0.033, (x + y) * 0.074 - 0.081, z]
-    function lot(x: number, y: number, w: number, d: number, c: string, z = 0.154) {
-      m.quad(c, map(x, y, z), map(x + w, y, z), map(x + w, y + d, z), map(x, y + d, z))
-    }
-    m.surface = tile.lit
-    for (const [x, y, w, h] of [
-      [-5, -1, 3, 2],
-      [1, -4, 2, 3],
-      [1, 1, 3, 2],
-      [-3, 2, 2, 2],
-      [-1.5, -3, 1, 2],
-    ] as const) {
-      lot(x, y, w, h, '#28605f')
-      lot(x + 0.16, y + 0.16, w - 0.32, h - 0.32, '#18353b', 0.157)
-      lot(x + 0.42, y + 0.4, 0.56, 0.56, mint, 0.16)
-    }
-    for (const [x, y, w, h] of [
-      [-5, 1.27, 5.17, 0.19],
-      [-4, -0.5, 0.18, 2],
-      [0, -4.49, 0.2, 8.71],
-      [0, -0.36, 4.48, 0.21],
-      [0, 3.26, 4.48, 0.19],
-      [4.31, -0.36, 0.18, 3.74],
-      [-2, -3.56, 2, 0.22],
-    ] as const)
-      lot(x, y, w, h, '#446c63', 0.17)
-    lot(-0.5, -4.82, 1.11, 0.78, paper, 0.18)
-    m.surface = tile.leaflet
-    for (let i = 0; i < 5; i++) m.panel(mint, 1.29, -0.082 * i + 0.022, 0.161, 0.33 - i * 0.043, 0.036)
-    lightRow(m, 1.305, 0.365, 0.173, 4, false)
+      // A plan in the same 2:1 diamonds as the park above.
+      const map = (x: number, y: number, z: number): V => [(x - y) * 0.141 + 0.033, (x + y) * 0.074 - 0.081, z]
+      function lot(x: number, y: number, w: number, d: number, c: string, z = 0.154) {
+        m.quad(c, map(x, y, z), map(x + w, y, z), map(x + w, y + d, z), map(x, y + d, z))
+      }
+      m.surface = tile.lit
+      for (const [x, y, w, h] of [
+        [-5, -1, 3, 2],
+        [1, -4, 2, 3],
+        [1, 1, 3, 2],
+        [-3, 2, 2, 2],
+        [-1.5, -3, 1, 2],
+      ] as const) {
+        lot(x, y, w, h, '#28605f')
+        lot(x + 0.16, y + 0.16, w - 0.32, h - 0.32, '#18353b', 0.157)
+        lot(x + 0.42, y + 0.4, 0.56, 0.56, mint, 0.16)
+      }
+      for (const [x, y, w, h] of [
+        [-5, 1.27, 5.17, 0.19],
+        [-4, -0.5, 0.18, 2],
+        [0, -4.49, 0.2, 8.71],
+        [0, -0.36, 4.48, 0.21],
+        [0, 3.26, 4.48, 0.19],
+        [4.31, -0.36, 0.18, 3.74],
+        [-2, -3.56, 2, 0.22],
+      ] as const)
+        lot(x, y, w, h, '#446c63', 0.17)
+      lot(-0.5, -4.82, 1.11, 0.78, paper, 0.18)
+      m.surface = tile.leaflet
+      for (let i = 0; i < 5; i++) m.panel(mint, 1.29, -0.082 * i + 0.022, 0.161, 0.33 - i * 0.043, 0.036)
+      lightRow(m, 1.305, 0.365, 0.173, 4, false)
     }
     m.label(badge, -1.29, 0.171, 0.16, 0.478, 0.455, true)
     m.label(title, -1.29, -0.177, 0.16, 0.56, 0.149, true)
@@ -306,35 +330,46 @@ function wings(m: Cut, broken: boolean) {
 
 // Two courses of shell folded down around the opening. Repeat the red
 // band and edge bolts of the roof. A torn lead hangs from each conduit.
-function roof(m:Cut,s:number){
-  const end:V=[s*1.32,2.57+s*.14,-6.821]
-  m.surface=tile.leaflet
-  m.beam(cream,[s*2.74,3.56,-6.41],end,.135)
-  m.beam(ink,[s*2.87,4.15,-6.14],[s*1.99,3.04,-6.47],.157)
-  m.at(end,s*.27,()=>{
-    m.box(sea,s*.589,.367,0,1.247,.736,.075)
-    m.box(ink,s*.598,.743,0,1.278,.038,.102)
-    for(const i of [0,1,2]) {
-      m.panel(cream,s*(.076+i*.45),.34,.046,.048,.683)
-      m.panel(ink,s*(.14+i*.45),.14,.047,.052,.054)
-      m.panel(ink,s*(.14+i*.45),.62,.047,.052,.054)
-    }
-    m.surface=tile.stop
-    m.panel(red,s*.59,.458,.052,1.24,.081)
-    m.surface=tile.leaflet
-    m.tri(cream,[0,0,.04],[0,.374,.04],[-s*.24,.136,.23])
-    m.tri(ink,[0,.374,.04],[0,.539,.04],[-s*.105,.306,.16])
-  },1,s*.458)
-  const kink:V=[s*1.09,end[1]-.118,-6.73]
-  m.beam(ink,end,kink,.055)
-  m.surface=tile.enamelRed
-  m.beam(red,kink,[s*1.145,1.99,-6.689],.032)
-  m.surface=tile.leaflet
-  m.box(ink,s*1.145,2,-6.68,.087,.104,.085)
-  m.surface=tile.enamel
-  for(let i=0;i<4;i++)
-    m.at([s*(i*.42+.15),.095,-5.81+Math.sin(i*2.38)*.43], i*3.73,
-      ()=>m.box(i%2?glass:cream,0,0,0,.37,.061,.23),1,.27)
+function roof(m: Cut, s: number) {
+  const end: V = [s * 1.32, 2.57 + s * 0.14, -6.821]
+  m.surface = tile.leaflet
+  m.beam(cream, [s * 2.74, 3.56, -6.41], end, 0.135)
+  m.beam(ink, [s * 2.87, 4.15, -6.14], [s * 1.99, 3.04, -6.47], 0.157)
+  m.at(
+    end,
+    s * 0.27,
+    () => {
+      m.box(sea, s * 0.589, 0.367, 0, 1.247, 0.736, 0.075)
+      m.box(ink, s * 0.598, 0.743, 0, 1.278, 0.038, 0.102)
+      for (const i of [0, 1, 2]) {
+        m.panel(cream, s * (0.076 + i * 0.45), 0.34, 0.046, 0.048, 0.683)
+        m.panel(ink, s * (0.14 + i * 0.45), 0.14, 0.047, 0.052, 0.054)
+        m.panel(ink, s * (0.14 + i * 0.45), 0.62, 0.047, 0.052, 0.054)
+      }
+      m.surface = tile.stop
+      m.panel(red, s * 0.59, 0.458, 0.052, 1.24, 0.081)
+      m.surface = tile.leaflet
+      m.tri(cream, [0, 0, 0.04], [0, 0.374, 0.04], [-s * 0.24, 0.136, 0.23])
+      m.tri(ink, [0, 0.374, 0.04], [0, 0.539, 0.04], [-s * 0.105, 0.306, 0.16])
+    },
+    1,
+    s * 0.458,
+  )
+  const kink: V = [s * 1.09, end[1] - 0.118, -6.73]
+  m.beam(ink, end, kink, 0.055)
+  m.surface = tile.enamelRed
+  m.beam(red, kink, [s * 1.145, 1.99, -6.689], 0.032)
+  m.surface = tile.leaflet
+  m.box(ink, s * 1.145, 2, -6.68, 0.087, 0.104, 0.085)
+  m.surface = tile.enamel
+  for (let i = 0; i < 4; i++)
+    m.at(
+      [s * (i * 0.42 + 0.15), 0.095, -5.81 + Math.sin(i * 2.38) * 0.43],
+      i * 3.73,
+      () => m.box(i % 2 ? glass : cream, 0, 0, 0, 0.37, 0.061, 0.23),
+      1,
+      0.27,
+    )
 }
 
 function torn(m: Cut) {
@@ -417,16 +452,16 @@ function torn(m: Cut) {
 
 /** Once per opening, before the first submission. The moving shell and
  * the torn alternate keep their material, fixtures and identity. */
-export function breachChart(dome:AssetInstance, level: Pick<BreachLevel,'animals'>){
+export function breachChart(dome: AssetInstance, level: Pick<BreachLevel, 'animals'>) {
   const wall = dome.root.children[0]
-  if (!(wall instanceof Mesh) || wall.material!==lookStock('breach').stock) return
+  if (!(wall instanceof Mesh) || wall.material !== lookStock('breach').stock) return
   const m = new Cut(lookStock('breach'))
-  shell(m,false)
+  shell(m, false)
   exit(m)
-  wings(m,false)
-  chart(m,level.animals)
+  wings(m, false)
+  chart(m, level.animals)
   wall.geometry.dispose()
-  wall.geometry=m.finish(false).geometry
+  wall.geometry = m.finish(false).geometry
 }
 
 export default define('opening.dome', (press) => {

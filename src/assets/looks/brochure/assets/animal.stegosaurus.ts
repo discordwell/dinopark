@@ -202,16 +202,16 @@ export default define('animal.stegosaurus', (press) => {
         trunk.rotation.set(0.08, 0, 0)
         neck.rotation.set(-0.26, -0.83, 0)
         head.rotation.set(0.16, -0.51, 0.04)
-        tail.rotation.set(0.96 + (press.night ? .19 : .043) * wave, 0.45, -0.31)
+        tail.rotation.set(0.96 + (press.night ? 0.19 : 0.043) * wave, 0.45, -0.31)
         return
       }
-      if (press.night && clip==='attack') {
+      if (press.night && clip === 'attack') {
         // A full windmill of spikes over the near shoulder before the
         // lateral sweep. Face remains turned back to the target.
         stance.rotation.y = hit * 1.56
-        trunk.rotation.y = .38 * Math.sin(hit * Math.PI)
-        neck.rotation.set(-.22, -.84*hit,0)
-        head.rotation.set(.14,-.67*hit,0)
+        trunk.rotation.y = 0.38 * Math.sin(hit * Math.PI)
+        neck.rotation.set(-0.22, -0.84 * hit, 0)
+        head.rotation.set(0.14, -0.67 * hit, 0)
         tail.rotation.set(1.54 * Math.sin(hit * Math.PI), 1.56 * hit * hit, -1.1 * Math.sin(hit * Math.PI))
         return
       }
