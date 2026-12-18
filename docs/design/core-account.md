@@ -554,6 +554,26 @@ Stuck from the cut's day on is a park whose zone has taken its last ground, shor
 pens broken: nothing fits and the player waits for the bell. It is the round's cost of one zone and
 is said to the coordinator; before the cut the target holds.
 
+### The nights at the cut, at the head (step 6)
+
+`node tools/core-nights.ts --seeds 1-60 --cuts 6 --jobs 3` at 9c04c767 (main cfae347a in, gameplay's
+round ten with it): each player's park at the cut at the head, its night played by both night players,
+then the game on to the bell with what the night broke.
+
+| player | night | ended | lead and an errand | pinned a minute | Act met | IPO first deadline / met, after the night |
+|---|---|---|---|---|---|---|
+| follower | skilled | 60/60 | 60/60 | 0 | 59 | 45 / 56 |
+| follower | first-timer | 53/60 | 60/60 | 0 | 59 | 45 / 56 |
+| optimiser | skilled | 60/60 | 60/60 | 0 | 60 | 53 / 58 |
+| optimiser | first-timer | 57/60 | 60/60 | 0 | 60 | 53 / 58 |
+| careful | skilled | 60/60 | 60/60 | 0 | 59 | 27 / 51 |
+| careful | first-timer | 59/60 | 60/60 | 0 | 59 | 27 / 51 |
+
+349 of 360 end, as last round, but every skilled night ends now; the eleven are first-timer nights that
+roam the hour without pinning (follower 11, 12, 17, 33, 37, 47, 54; optimiser 26, 29, 35; careful 48),
+sent to gameplay. After a real night the IPO is met in the end far more often than last round (follower
+46 to 56, careful 24 to 51 of 60): the bell's two days and the advisor's patience on the morning.
+
 ### Rules added or changed in round four
 
 Numbered on from 28.
