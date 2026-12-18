@@ -847,8 +847,9 @@ export const BODY_ROOM = { marginMetres: 0.45 } as const
 /**
  * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next
  * frame"; "I could not tell what the rifle was for"): a round that lands is seen to land. The animal the shot's
- * blood is within `matchMetres` of flashes flat `colour` for `flashSeconds` (and on at least the first frame drawn
- * after, at any frame rate), and staggers in the kit's own stunned clip for `flinchShare` of it, rocked back along
+ * blood is within `matchMetres` of flashes flat `colour` until `flashSeconds` after the rifle's fire pose (AMMO.fireSeconds,
+ * which stands over the line of the shot) and on at least the first frame drawn once that pose is over, at any frame
+ * rate; it staggers in the kit's own stunned clip for `flinchShare` of it, rocked back along
  * the shot by up to `knockMetres`. The rules lay a killed one down at once; drawn, it falls over `fallSeconds`
  * from the frame it was last seen standing (if that was within `aliveWithinSeconds`) and comes to rest `throwMetres`
  * further along the shot, so it goes down where the shot sends it rather than vanishing under the hands.

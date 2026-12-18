@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { WITNESS } from '../../core/data/look.ts'
-import { fallShare, witnessed } from './witness.ts'
+import { createWitness, fallShare, witnessed } from './witness.ts'
 
 const member: EntityView = { key: 'member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 3.5 }, facing: Math.PI, clip: 'death', clipTime: 0.5, scale: 1, length: null, tint: 'none' }
 const view = (seconds: number | null): FirstPersonView =>
@@ -43,6 +43,30 @@ describe('the eye turns to the member spent for you', () => {
     expect(scene(trike, WITNESS.holdUntilSeconds + WITNESS.outSeconds).at.z).toBeCloseTo(0)
     const raptor: EntityView = { ...trike, key: 'actor:7', asset: 'animal.velociraptor', at: { x: 0, y: 0, z: 4.5 } }
     expect(scene(raptor, 1).at).toEqual({ x: 0, y: 1.65, z: 0 })
+  })
+
+  // Round five, step 2 (lane/actors round four, compact, screen player, 612 s): when he fell behind you the eye was
+  // given back where you had looked, and the raptor busy on him (the one thing to shoot) was behind you for its
+  // four seconds.
+  it('turns your aim to him as his scene begins, once, so the eye is given back facing him', () => {
+    const turns: number[] = []
+    const witness = createWitness((d) => turns.push(d))
+    const at = (s: number, yaw: number) => witness({ ...view(s), camera: { ...view(s).camera, yaw } })
+    // He fell behind you (+Z); you looked along -Z.
+    expect(at(0, 0).camera.yaw).toBeCloseTo(0)
+    expect(turns).toHaveLength(1)
+    expect(Math.abs(Math.cos(turns[0]!) + 1)).toBeLessThan(1e-9)
+    // From the next tick the rules' yaw faces him, and the eye still comes round from where you looked.
+    const faced = turns[0]!
+    const half = at(WITNESS.inSeconds / 2, faced).camera.yaw
+    expect(Math.abs(Math.sin(half))).toBeGreaterThan(0.5)
+    for (const s of [1, WITNESS.holdUntilSeconds, WITNESS.holdUntilSeconds + WITNESS.outSeconds]) expect(Math.abs(Math.cos(at(s, faced).camera.yaw) + 1)).toBeLessThan(1e-9)
+    expect(turns).toHaveLength(1)
+    // The next member's scene turns again; no scene, no turn.
+    witness(view(null))
+    expect(turns).toHaveLength(1)
+    at(0.1, 0)
+    expect(turns).toHaveLength(2)
   })
 
   it('plays his fall across the scene: in by the blow, standing under it through the hold, down by its end', () => {

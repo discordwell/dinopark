@@ -26,7 +26,7 @@ import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, spoorStills } from './actors.ts'
-import { witnessed } from './witness.ts'
+import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -186,6 +186,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
+  const witness = createWitness((yawDelta) => host.hold({ yawDelta }))
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
@@ -194,8 +195,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      // A member falling for you is turned to for the moment he falls (witness.ts).
-      const view = witnessed(dying.view)
+      // A member falling for you is turned to for the moment he falls, and your aim with the eye (witness.ts).
+      const view = witness(dying.view)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }

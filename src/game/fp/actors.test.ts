@@ -9,6 +9,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
+import { AMMO } from '../../core/data/breach.ts'
 import { HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
 import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
@@ -113,18 +114,30 @@ describe('the night animals', () => {
     expect(flashed(hit)).toBe(true)
     const staggered = new Box3().setFromObject(hit.root)
     expect(staggered.equals(new Box3().setFromObject(before.root))).toBe(false)
-    // A frame later the flash is spent; the stagger is not. By a second it walks on as the rules have it.
+    // The flash outlasts the rifle's fire pose (it stands over the line of the shot), then is spent; the stagger is
+    // not. By a second it walks on as the rules have it.
     frame(0.3)
+    expect(flashed(place(actors, walking))).toBe(true)
+    frame(0.05 + AMMO.fireSeconds + 0.05)
+    expect(flashed(place(actors, walking))).toBe(true)
+    frame(0.05 + AMMO.fireSeconds + HIT_READ.flashSeconds + 0.01)
     const after = place(actors, walking)
     expect(flashed(after)).toBe(false)
     expect(after.root.position.z).toBeGreaterThan(13)
     frame(1.2)
     expect(place(actors, walking).root.position.z).toBe(13)
-    // At 4 frames a second the flash still shows: on the first frame drawn after the hit, however late.
+    // At 4 frames a second the flash still shows on the first frame drawn once the rifle's fire pose is over.
+    const seven = { ...walking, key: 'actor:7' }
     frame(5)
-    place(actors, { ...walking, key: 'actor:7' })
-    frame(5.25, [{ ...walking, key: 'actor:7' }, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '950') }))])
-    expect(flashed(place(actors, { ...walking, key: 'actor:7' }))).toBe(true)
+    place(actors, seven)
+    frame(5.25, [seven, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '950') }))])
+    expect(flashed(place(actors, seven))).toBe(true)
+    frame(5.5)
+    expect(flashed(place(actors, seven))).toBe(true)
+    frame(5.75)
+    expect(flashed(place(actors, seven))).toBe(true)
+    frame(6)
+    expect(flashed(place(actors, seven))).toBe(false)
 
     // A kill: standing in one frame, the rules' corpse (its death clip held at its end) in the next.
     const lying = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')

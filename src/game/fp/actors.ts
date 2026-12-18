@@ -16,6 +16,7 @@ import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGra
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
+import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
@@ -400,8 +401,11 @@ export function hitRead(): {
     },
     flash(e, instance, now) {
       const hit = struck.get(e.key)
-      if (!hit || (hit.drawn && now - hit.at >= HIT_READ.flashSeconds)) return
-      hit.drawn = true
+      // The rifle's fire pose stands over the line of the shot for AMMO.fireSeconds (found on the print at 4 frames a
+      // second, round five), so the flash runs past it, and shows on the first frame drawn once it is over.
+      const into = hit ? now - hit.at : Infinity
+      if (!hit || (hit.drawn && into >= AMMO.fireSeconds + HIT_READ.flashSeconds)) return
+      if (into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
       instance.root.traverse((o) => {
         const mesh = o as Mesh
