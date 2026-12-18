@@ -1,14 +1,17 @@
-// The night's core (05), played. node sim.mjs [--seeds 100] [--show park:skilled|first:seed]
+// The night's core (05), played. node sim.mjs [--seeds 100] [--show park:skilled|first:seed] [--parks <dir>]
 // Stand-alone: reads the six parks from ../research/parks/ and imports nothing from src/.
 // It makes each night by 05's rule 12 (the band), plays it with a skilled player and a first-timer
 // by rules 1 to 11, prints three short timelines and one table against 05's targets (section 8).
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const PARKS = ['compact', 'sprawling', 'exposed', 'six-follower-1', 'six-optimiser-30', 'six-careful-60']
 const REFERENCE = new Set(['compact', 'sprawling', 'exposed'])
-const DIR = new URL('../research/parks/', import.meta.url)
 const argv = process.argv.slice(2)
 const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
+// --parks: another folder of the six files (the oracle lane's, 2026-12-18: the parks dumped again once the cut moved)
+const DIR = argv.includes('--parks') ? pathToFileURL(`${resolve(opt('--parks'))}/`) : new URL('../research/parks/', import.meta.url)
 const SEEDS = Number(opt('--seeds', 100))
 const SHOW = opt('--show', null)
 const TIMELINES = SHOW ? [SHOW] : ['compact:first:1', 'sprawling:skilled:1', 'six-careful-60:first:1']
