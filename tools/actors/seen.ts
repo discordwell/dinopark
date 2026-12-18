@@ -23,7 +23,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView, LampView } from '../../src/contract/view.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
-import { EYES, FAR_SHAPES, NIGHT_PRINT } from '../../src/core/data/look.ts'
+import { EYES, FAR_SHAPES, HUNTER_EDGE, NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -170,23 +170,42 @@ const every = Number(flag('--every') ?? 0)
 const statesDir = flag('--states')
 if (statesDir) mkdirSync(statesDir, { recursive: true })
 
-interface Strike { t: number; by: string; on: string; seen: number; cone: number; kind: string }
+interface Strike { t: number; by: string; on: string; body: number; seen: number; cone: number; turned: number; kind: string }
 const strikes: Strike[] = []
 const measureStrikes = args.includes('--strikes')
 
 /** How the striker `key` stood in the view of a state before its strike: drawable (seen, a far shape, or its eyes), or only in the frame's cone. */
-function strikerIn(state: BreachAct, key: string): { drawable: boolean; cone: boolean; trace: string } {
+/** --no-edge: judge as the renderer before HUNTER_EDGE (round three's "before"). */
+const edgeOn = !args.includes('--no-edge')
+
+/**
+ * How the striker `key` stood in the view of a state before its strike: its body drawable (seen, a far
+ * shape against the band, or the hunter's pale edge shape), its eyes on the print, in the frame's cone at
+ * all; and its body or eyes drawable had the eye been turned to face it (a stranger turning at the hiss).
+ */
+function strikerIn(state: BreachAct, key: string): { body: boolean; eyes: boolean; cone: boolean; turned: boolean; trace: string } {
   const view = breachView(state, [])
   const e = view.entities.find((x) => x.key === key)
-  if (!e) return { drawable: false, cone: false, trace: '-' }
+  if (!e) return { body: false, eyes: false, cone: false, turned: false, trace: '-' }
+  const lit = poolsOf(view)
+  const marked = view.glints.some((g) => g.key === key && g.kind === 'marked')
+  const lamps = view.lamps.filter((l) => l.on)
+  const edge = (j: Judged) =>
+    edgeOn && marked && j.verdict === 'dark' && j.metres >= HUNTER_EDGE.fromMetres && !lamps.some((l) => Math.hypot(l.at.x - e.at.x, l.at.z - e.at.z) < HUNTER_EDGE.unlitMetres)
+  const bodyIn = (eye: Eye) => {
+    const j = judge(eye, e, lit, new Set())
+    const shape = j.verdict === 'far' && j.metres <= FAR_SHAPES.toMetres && (j.band ?? 0) >= SEEN_PIXELS
+    return { j, body: j.verdict === 'seen' || shape || edge(j) }
+  }
   const eye = eyeOf(view)
-  const j = judge(eye, e, poolsOf(view), new Set())
-  const shape = j.verdict === 'far' && j.metres <= FAR_SHAPES.toMetres && (j.band ?? 0) >= SEEN_PIXELS
+  const { j, body } = bodyIn(eye)
   const cone = framed(eye, e) !== null && j.metres <= FAR_SHAPES.toMetres
+  const facing = { ...eye, yaw: Math.atan2(-(e.at.x - eye.x), -(e.at.z - eye.z)) }
+  const turned = bodyIn(facing).body || eyesShow(facing, view, FAR_SHAPES.toMetres, key)
   // Where it stands from you: metres, degrees off where you look, and the verdict's first letters.
-  const off = Math.atan2(-(e.at.x - eye.x), -(e.at.z - eye.z)) - eye.yaw
+  const off = facing.yaw - eye.yaw
   const deg = Math.round((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI)
-  return { drawable: j.verdict === 'seen' || shape || eyesShow(eye, view, FAR_SHAPES.toMetres, key), cone, trace: `${j.metres.toFixed(0)}m/${deg}/${j.verdict.slice(0, 2)}` }
+  return { body, eyes: eyesShow(eye, view, FAR_SHAPES.toMetres, key), cone, turned, trace: `${j.metres.toFixed(0)}m/${deg}/${j.verdict.slice(0, 2)}${body ? '+' : ''}` }
 }
 
 function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Second[] {
@@ -208,11 +227,12 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
         const kind = h.by === 'headline' ? 'headline' : (b.actors[h.by]?.kind ?? '?')
         const looks = ring.filter((r) => r.breach.tick < b.tick).map((r) => strikerIn(r, key))
         const every = STRIKE_SAMPLE_TICKS / TICK_HZ
-        strikes.push({ t: b.tick / TICK_HZ, by: key, kind, on: h.takenBy === 'player' ? 'you' : `member ${h.takenBy}`, seen: looks.filter((l) => l.drawable).length * every, cone: looks.filter((l) => l.cone).length * every })
+        const secs = (f: (l: (typeof looks)[number]) => boolean) => looks.filter(f).length * every
+        strikes.push({ t: b.tick / TICK_HZ, by: key, kind, on: h.takenBy === 'player' ? 'you' : `member ${h.takenBy}`, body: secs((l) => l.body), seen: secs((l) => l.body || l.eyes), cone: secs((l) => l.cone), turned: secs((l) => l.turned) })
         const last = strikes[strikes.length - 1]!
         // Where it stood 8, 6, 4, 3, 2, 1 and 0.5 s before.
         const at = (sec: number) => looks[looks.length - Math.round((sec * TICK_HZ) / STRIKE_SAMPLE_TICKS)]?.trace ?? '-'
-        console.log(`  strike ${name} ${profile} ${last.t.toFixed(1)} s ${last.kind} (${key}) on ${last.on}: drawable ${last.seen.toFixed(1)} s, in the cone ${last.cone.toFixed(1)} s of the ${STRIKE_LOOKBACK} s before; -8 ${at(8)} -6 ${at(6)} -4 ${at(4)} -3 ${at(3)} -2 ${at(2)} -1 ${at(1)} -0.5 ${at(0.5)}`)
+        console.log(`  strike ${name} ${profile} ${last.t.toFixed(1)} s ${last.kind} (${key}) on ${last.on}: body ${last.body.toFixed(1)} s, body or eyes ${last.seen.toFixed(1)} s, in the cone ${last.cone.toFixed(1)} s, had you turned to it ${last.turned.toFixed(1)} s, of the ${STRIKE_LOOKBACK} s before; -8 ${at(8)} -6 ${at(6)} -4 ${at(4)} -3 ${at(3)} -2 ${at(2)} -1 ${at(1)} -0.5 ${at(0.5)}`)
       }
     }
     if (tick % TICK_HZ === 0 && state.breach.opening === null) {
@@ -286,9 +306,14 @@ for (const name of parks) {
   }
 }
 if (measureStrikes) {
-  const none = strikes.filter((x) => x.seen === 0).length
   const median = (xs: number[]) => (xs.length ? xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)]! : 0)
-  console.log(`strikes ${strikes.length}: striker never drawable in the ${STRIKE_LOOKBACK} s before ${none} (${strikes.length ? Math.round((100 * none) / strikes.length) : 0}%); drawable median ${median(strikes.map((x) => x.seen)).toFixed(1)} s, mean ${(strikes.reduce((a, x) => a + x.seen, 0) / Math.max(1, strikes.length)).toFixed(2)} s; in the cone median ${median(strikes.map((x) => x.cone)).toFixed(1)} s`)
+  const pct = (n: number) => `${strikes.length ? Math.round((100 * n) / strikes.length) : 0}%`
+  const stat = (name: string, f: (x: Strike) => number) => {
+    const none = strikes.filter((x) => f(x) === 0).length
+    const under2 = strikes.filter((x) => f(x) < 2).length
+    return `${name}: none ${none} (${pct(none)}), under 2 s ${under2} (${pct(under2)}), median ${median(strikes.map(f)).toFixed(1)} s`
+  }
+  console.log(`strikes ${strikes.length} (seconds of the ${STRIKE_LOOKBACK} before each) | ${stat('body', (x) => x.body)} | ${stat('body or eyes', (x) => x.seen)} | ${stat('in the cone', (x) => x.cone)} | ${stat('had you turned', (x) => x.turned)}`)
   report.strikes = strikes
 }
 const json = flag('--json')
