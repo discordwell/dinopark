@@ -60,6 +60,15 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
 }
 
 /**
+ * R135 (1), the feel lane's round two (src/core/breach/shot.ts): a round meets an animal's body from its feet to the
+ * top of it as drawn (its asset's height). While it leaps the body is that share of its height higher: the
+ * raptor's leap clip lifts its hips 0.47 m of its 1.52 m.
+ */
+export const SHOT_BODY = {
+  leapLiftShare: 0.31,
+} as const
+
+/**
  * R45, R53: "As yourself, you are slower and your vision is blurrier." The screen draws the breach
  * sharp to `blurMetres` and blurred beyond it. The rules do not read it.
  */
