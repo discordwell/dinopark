@@ -8,7 +8,7 @@ import { createRng } from '../rng.ts'
 import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { attackOn, nightAhead, projectOpens } from './iceAge.ts'
 import { layLanesForStandingPens } from './actions.ts'
-import { STAR_ROUND, readPark, teamSteps } from './rules.ts'
+import { STAR_ROUND, readPark, stillBroken, teamSteps } from './rules.ts'
 
 /** R118 (2): the rounds a team carries to a breakout. */
 export type Rounds = 'stun' | 'lethal'
@@ -148,7 +148,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   draft.day = day
   for (const b of breakouts) draft.breakouts.push({ ...b, day, round: park.round })
   // 04 8.5: a broken pen mends at the end of a day it was seen and kept, by the same needs as its stars.
-  if (park.broken.length) draft.broken = park.broken.filter((id) => !reading.pens.some((r) => r.pen.id === id && r.seen && r.kept))
+  draft.broken = stillBroken(park, reading)
   const target = ROUNDS[park.round]!
   const met = reading.counted >= target.guests
   // R127 (1): short by under NEAR_MISS.share of the demand, with the Act met (off while the share is 0).

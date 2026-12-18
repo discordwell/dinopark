@@ -194,6 +194,12 @@ export function readPark(park: FbPark): ParkReading {
   return { pens, guests: total, breaches, counted: breaches.length ? 0 : total }
 }
 
+/** 04 8.5: the broken pens that do not mend now; a broken pen mends by the same needs as its stars, seen and kept. */
+export function stillBroken(park: FbPark, reading: ParkReading = readPark(park)): readonly number[] {
+  if (!park.broken.length) return park.broken
+  return park.broken.filter((id) => !reading.pens.some((r) => r.pen.id === id && r.seen && r.kept))
+}
+
 /** Steps a team walks from `from` doors to a pen, over path and lane, to its front or its back. */
 export function teamSteps(park: FbPark, from: readonly number[], pen: FbPen): number {
   if (!from.length) return -1

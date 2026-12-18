@@ -190,22 +190,23 @@ went back to a save N times" (`cardView.ts`) and the fates of the living are del
     gives once; what the rifle cannot hold is spent (R121). An armoury gives the heavy gun and a
     shell a visit.
 11. **The siren.** The last socket sounds it. The big one goes to the shelter's door, and the
-    sleeping packs near your way home wake beside it. Take the lit way or the dark. At the door:
+    two sleeping packs nearest your way home wake beside it (section 9 item 15). Take the lit way or the dark. At the door:
     shoot, shell, wait in the dark for it to wander, or run and lose a man.
 12. **The band.** Jobs: the place nearest the door, then each farthest from those chosen, until the
-    walk is long enough. Raptors: the park's own loose hunters moved halfway to a middle set by the
-    walk; a guard at each job but the first; one beside every stretch of a likely walk, spaced wider
-    until the count fits; two to a pack at most; over the count, the park's packs farthest from the
-    walk sleep all night, and then the walk's raptors farthest from it are not placed (section 9,
-    item 11). Rounds follow the raptors, on racks away from the door, an armoury's
-    doubled. The cut supplies stations only to a park that built none.
+    walk is long enough. Raptors: the park's own loose hunters moved three tenths of the way to a
+    middle set by the walk (R134; section 9, item 13); a guard at each job but the first; one beside
+    every stretch of a likely walk, spaced wider until the count fits; two to a pack at most; over
+    the count, the park's packs farthest from the walk sleep all night, and then the walk's raptors
+    farthest from it are not placed (section 9, item 11). Rounds follow the raptors, on racks away
+    from the door, an armoury's doubled, none more than the rifle holds: the rest goes on to the
+    next rack along the walk (item 14). The cut supplies stations only to a park that built none.
 
 Contain stays as built (inventory part 17), with a shell for the flare. It is not simulated, and the
 Series-A night never offers it.
 
 | Value | Number | Label |
 |---|---|---|
-| Rifle at the door; holds | 6; 12 | *guess*, from A |
+| Rifle at the door; holds, and a rack at most | 6; 12 | *guess*, from A; a rack *core* (section 9, item 14) |
 | Window: light, dark; first of a pack; after a man | 3 s, 1.5 s; +1.5 s; +1 s | *guess* |
 | Sight: light or sprinting, dark; crouched | 36 m, 18 m; half | *built* (crouched in the light *mine*) |
 | Hiss; truce breaks | 1.5 s; 5 s in sight | *built* |
@@ -215,7 +216,8 @@ Series-A night never offers it.
 | Large animal: warns; charges; rests | within 6 m; after 3 s; 15 cells walked | *built* |
 | Armoury | 3 shells, 1 carried | *guess* |
 | Detail | 6 less the cull: 4 on the reference parks | *built* |
-| Band: walk; jobs; middle; pull | 1,500 to 2,100 m (R99); 5 to 7; a raptor per 40 m; half | *guess* |
+| Band: walk; jobs; middle; pull | 1,500 to 2,100 m (R99); 5 to 7; a raptor per 40 m; 0.3 | *guess*; pull *core* (R134, section 9, item 13) |
+| Siren: packs it wakes | 2 at most, the nearest the way home | *core* (section 9, item 15) |
 | Band: pacing; packs; rounds | 30 s, widening to 45 s; 2; 1.6 a raptor, 14 at least | *sim*; 1.6 *core* (section 9, item 12) |
 
 ## 8. How it is tuned and proved
@@ -247,7 +249,7 @@ Series-A night never offers it.
 | The gap, six-round parks | the first-timer's cost spans 2.0 or less | met: 1.46 |
 | Two nights | each pair of reference parks differs by 10 points in the skilled player's walk or fights in the dark | met: walk 53, 41, 28%; fights 48, 29, 18% |
 
-`sim.mjs` meets 106 of 127 (*sim*; 94 since section 9 items 11 and 12, which were measured on parks from the real cut). Each miss is a number in rule 12 or a script; step 8 of
+`sim.mjs` meets 106 of 127 (*sim*; 94 since section 9 items 11 and 12, and 93 since items 13 to 15, all measured on parks from the real cut). Each miss is a number in rule 12 or a script; step 8 of
 section 11 closes it, or changes its target here with the reason. R129 (3) stays the test of the
 restart: on the reference parks the first-timer loses 17, 14 and 6 first nights of 100 (*sim*). Its
 fallback, a man every second time, means nothing without saves, so a miss in the core brings the
@@ -338,6 +340,68 @@ rounds at 1.3 brings the parks over 20 down to 21 of 180 and keeps the median or
 one raptor per 50 m with rounds at 1.5 to 13 of 180 but puts the careful park's median over the
 optimiser's (1.78 against 1.74); both lengthen the careful quiet stretch by 30 to 40 s.
 
+(R134 has since let the pull go: item 13.)
+
+### Three mends to rule 12 (core round seven, 2026-12-18)
+
+Measured as in round six, on the same 180 parks and the three reference parks, with 50 night seeds
+a park for each setting (`node tools/core-band.ts cost --ref --from 1 --to 60 --nights 50 --set ...`,
+then `sum`; first nights lost are counted out of 100). Items 14 and 15 were measured first, each
+against the rule before it (the first base is the rule as round six left it), and the pull last,
+with both. First-timer unless marked. The siren's share is of
+first nights lost after the last socket sounded, and of the cost (men lost plus 4 a lost night)
+lost after it.
+
+13. **The pull is 0.3** (R134: any pull from 0.3 to 0.5 is "a little bit", picked by measure,
+    keeping the order of the builders' medians, taking the fewest parks over 20). With items 14 and
+    15, by pull (0.5, 0.45, 0.4, 0.35, 0.3): cost medians careful/optimiser/follower 1.82/2.32/2.20,
+    1.64/2.02/2.02, 1.64/1.78/1.72, 1.32/1.50/1.66, 1.26/1.42/1.50, so the order holds only at 0.35
+    and 0.3; parks over 20 lost 23, 12, 11, 5, 2 of 180; parks under 3 lost 27, 42, 56, 73, 88.
+    At 0.3 the careful park is served 13 raptors at the median (10 to 18; 22 before), the optimiser
+    18, the follower 19, the reference parks 18 to 20 (24 to 27 before); the longest quiet stretch
+    grows to 201, 144 and 144 s at the median of parks (133, 114 and 119 before); the reference
+    first-timer costs compact 1.56, sprawling 1.92, exposed 1.16.
+14. **No rack gives more than the rifle holds** (12, `BAND_05.rifleHolds`). Round six's racks held up
+    to 24, and a player who picked one up saw the rest "spent" (the follower's seed 33 racked 20 and
+    19). The band now spreads its rounds: what is over 12 goes on to the next rack along the walk
+    (after the last, the first), then to the stations by the door; past every station's 12 it is
+    not placed (rounds the rifle could not have held). Over 12 before: 61, 44 and 7 racks on 45, 36
+    and 6 parks of 60 (follower, optimiser, careful; `.audit/c7/racks.ts`); after: none. Cost
+    medians careful 2.00 to 2.00, optimiser 2.46 to 2.48, follower 2.50 to 2.40, so the median order
+    breaks (the optimiser now costs more than the follower); first nights lost over 20 on 4, 16, 20
+    to 4, 15, 15 parks; the worst follower park 84 to 46. The follower's seed 33: skilled first
+    nights lost 66 to 2 of 100, first-timer 28 to 24.
+15. **The siren wakes two packs at most,** the nearest the way home first (`BAND_05.sirenWakes`; it
+    woke every sleeping pack within earshot of the way). Round six read most first-timer losses as
+    coming at the siren; counted, they do not: before this item the siren's share was 0.42 of
+    first nights lost and 0.35 of the cost (the skilled player's 0.77 of a cost of 0.04 to 0.08).
+    So every count meets "under a half" for the first-timer, and none from 1 up does for the
+    skilled player. By count (unlimited, 3, 2, 1): raptors it wakes on a night that reaches it 3.59,
+    2.48, 1.85, 1.01; raptors shot on the way home 2.45, 2.44, 2.47, 2.51 (the ending keeps its
+    fights: the door's pair and packs already awake meet you as before); first-timer share of cost
+    0.35, 0.31, 0.30, 0.28, skilled 0.77, 0.64, 0.60, 0.54; parks over 20 lost 34, 23, 23, 21 of
+    180. Two keeps "packs" in the rule's words and nearly all of the gain. Cost medians 2.00, 2.48,
+    2.40 to 1.82, 2.32, 2.20: the order is still broken between the optimiser and the follower.
+
+With all three, on 100 night seeds a park (`core-band cost` + `sum`; before = round six's final,
+after = core round seven's, `.audit/c7/runs/final.jsonl`), first-timer: (a) cost medians careful
+2.10 to 1.16, optimiser 2.45 to 1.32, follower 2.61 to 1.52, the order kept; paired by seed,
+careful cheaper than the optimiser on 42 to 40 of 60 and the optimiser cheaper than the follower
+on 33 to 34 (target 48: not met); skilled medians 0.04, 0.09, 0.09 to 0.01, 0.02, 0.04. (b) The
+span of the medians 0.51 to 0.36 (target 2.0: met). (c) Parks losing more than 20 first nights of
+100: 39 to 2 of 180 (0, 1, 1); fewer than 3: 13 to 72 (32, 21, 19), so the window's floor now
+fails where its ceiling did. Reference parks' first nights lost compact 12 to 6, sprawling 10 to 5,
+exposed 3 to 1. (d) The least any park is served 17 to 10 (careful; reference 24 to 18). (e) The
+longest quiet stretch, median of parks, 133, 114 and 120 s to 201, 143 and 146 s: fewer raptors
+on the same walks leave longer walks with nothing at stake, further from section 8's 90 s. The
+follower's seed 33, where the skilled player lost 65 of 100 first nights, now loses 0 (first-timer
+28 to 11). The siren's share of first-timer first nights lost is 0.30, of their cost 0.31; the
+skilled player's 0.58 of a cost of 0.01 to 0.04. On the design round's files `sim.mjs` meets 93 of
+127 (94 before). What is left is (c)'s floor and (e): the band at 0.3 is easy for a first-timer on
+two parks in five and quiet for long stretches on the careful park; a pull of 0.35 gives over 20 on
+5 and under 3 on 73 with quiet stretches 176, 125 and 140 s (50 nights), if the owner would rather
+trade.
+
 ## 10. Kept, reworked, deleted
 
 Parts as numbered in `round-3/research/inventory.md` section 1.
@@ -416,7 +480,8 @@ big one's call, the siren, the empty click.
 ## 12. The brief's fixed points
 
 1. **The second challenge.** The night is the builder's park: jobs at its places, its hunters
-   counted, rounds on its stations. Rule 12 pulls halfway (13.4). The detail is seen only taking a
+   counted, rounds on its stations. Rule 12 pulls a little bit: 0.3 to 0.5 of the way, 0.3 by
+   measure (R134; 13.4). The detail is seen only taking a
    hit. It is a shooter on a prebuilt park (*sim*: 7 to 10 kills a night on the reference parks).
 2. **R108.** A man is seen only as he steps in. A cut-off man is not drawn.
 3. **One band and the order.** Rule 12 serves every park; the order and the gap are targets.
@@ -441,11 +506,12 @@ of mechanics, creatures, levels, interface or look is recreated.
    The night still comes unasked twice: the cut's claw, and the siren, which wakes the way home.
 3. **The band is a formula tuned offline** (the engineer, over the conversion judge, B, C and E). It does not keep the
    order by itself (section 9), so the order and the gap are targets.
-4. **The pull is a half,** for "a little bit". On all six parks it only adds: careful from its own 0
+4. **The pull is a half,** for "a little bit" (R134 since lets it be 0.3 to 0.5, and the core
+   measured 0.3: section 9 item 13). On all six parks it only adds: careful from its own 0
    raptors to 22 (26 before section 9 item 11), follower 14 to 27, optimiser 12 to 26, the reference
    parks 0 to 11 to 13 (*sim*); on parks from the real cut, every one of 183 (*core*). No park here is
    made "a little bit easier". A Series-A park owns no hunter, and a shooter needs raptors. The core
-   holds this as a switch (`BAND_05.onlyAdds`, off: the pull both ways); it plays alike either way on
+   holds this as one switch, `HELD_05.bandOnlyAdds` (src/core/data/held.ts; off: the pull both ways), which `bandOf` reads; it plays alike either way on
    every scripted park, whose own raptors are all below the middle.
 5. **Six less the cull, and a cut-off man at a built station** (over R116). He is never drawn, so he
    is not the man behind glass the owner's judge ruled out. In the owner's sentence, finding lives is
