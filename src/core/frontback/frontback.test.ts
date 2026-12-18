@@ -373,3 +373,21 @@ describe('the rules\' stamp (a save from older rules says so)', () => {
     expect(stampOf({ ...tables, FB_PLAYERS: { ...tables.FB_PLAYERS, landM: 9 } })).toBe(FB_RULES_STAMP)
   })
 })
+
+describe('the headline and the advisor agree (core rule 31)', () => {
+  it('names the animal that makes a scene a species short, and the scene with it', () => {
+    let named: { park: FbPark; need: ReturnType<typeof advice> } | null = null
+    // Seed 12's headline round: two grazers seen near a spot a triceratops can take.
+    playGame(12, 'follower', (before) => {
+      if (named || before.round !== 4) return
+      const a = advice(before)
+      if (a.need.kind === 'animal' && a.need.scene) named = { park: before, need: a }
+    })
+    expect(named).not.toBeNull()
+    const { park: p, need } = named!
+    const scene = (need.need as { scene: { tag: string; have: number; need: number } }).scene
+    expect(scene.have).toBeGreaterThanOrEqual(scene.need)
+    const after = preview(p, need.click!)
+    expect(after.ok && after.reading.pens.find((r) => r.pen.id === p.nextId)!.scenes).toContain(scene.tag)
+  })
+})

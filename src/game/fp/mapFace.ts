@@ -35,6 +35,8 @@ export interface MapFace {
   ask(refused: NonNullable<FirstPersonView['refused']>): void
   /** The face as drawn, before the coarser sheet, for the look tools. */
   readonly canvas: HTMLCanvasElement
+  /** Round twelve: what the last draw put within the grown circle's radius of you on the paper (`knotOf`), for the look tools. */
+  knot(): readonly KnotItem[]
   dispose(): void
 }
 
@@ -66,6 +68,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   const grid = { px, x0: (W - px * SITE.width) / 2, y0: (H - px * SITE.height) / 2 }
   let pic: Picture | null | undefined
   let shown = ''
+  let knot: readonly KnotItem[] = []
   // R95(d): what a refused press waits for, and when (on the map's raised clock) its pulse began.
   let asked: { cells: readonly { readonly x: number; readonly y: number }[]; from: number | null } | null = null
   // R126 (b): the dead stations asked at, each with the relay that wakes it.
@@ -121,6 +124,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
       if (key === shown) return
       shown = key
+      if (me) knot = knotOf(map, at, me, circleOf(at, me, 1, metres).r)
       ctx.fillStyle = F.paper
       ctx.fillRect(0, 0, W, H)
       if (pic) paint()
@@ -172,6 +176,26 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
         // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
         for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
+        // Round twelve (stranger H, finding 13: "the map's zoom circle had covered the 3 and 4 marks, so I believed it
+        // had" counted): an errand still to do that the circle covers on the paper, and cannot show inside it, is its
+        // blot and its number on the rim the way it lies, so no numbered mark is ever hidden.
+        for (const m of rimErrands(map.markers, at, { r, near, px0, py0, cx, cy })) {
+          rimMark(ctx, 'relay', m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
+          const h = ink * F.digitCells
+          const out = ink * F.rimShare * F.relayMark + F.noteLine
+          // The number inside the rim beside its blot, on the side away from the rim.
+          const [nx, ny] = [m.x - m.ux * (2 * out + h), m.y - m.uy * (2 * out + h)]
+          const [dx, dy] = [nx - (h * DIGIT_WIDTH) / 2, ny - h / 2]
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          for (const [style, width] of [[F.paper, F.noteLine * F.routeLine * F.digitLine * (1 + 2 * F.routeHalo)], [F.blue, F.noteLine * F.routeLine * F.digitLine]] as const) {
+            ctx.strokeStyle = style
+            ctx.lineWidth = width
+            ctx.beginPath()
+            digit(ctx, m.board, dx, dy, h)
+            ctx.stroke()
+          }
+        }
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -181,11 +205,44 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (station) for (const to of waitingFor) if (!links.some((l) => same(l.from, station) && same(l.to, to))) links.push({ from: station, to })
     },
     canvas,
+    knot: () => knot,
     dispose() {
       texture.dispose()
       material.dispose()
     },
   }
+}
+
+/** Round twelve: one thing the map draws, and how far it lies on the paper from you, in face pixels. */
+export interface KnotItem {
+  readonly what: string
+  readonly pixels: number
+}
+
+/**
+ * Round twelve (round eleven's report: "the map round the player is a knot"; stranger H: the zoom circle covered
+ * marks 3 and 4): everything the map draws whose place on the paper lies within `r` face pixels of you (`me`,
+ * site cells), nearest first: the blue-ink notes, the route's stops and the bends of its legs, the errands by
+ * number, where you will wake, what the night supplied, and the packs a leg bends round.
+ */
+export function knotOf(map: MapView, at: (x: number, y: number) => readonly [number, number], me: { readonly x: number; readonly y: number }, r: number): KnotItem[] {
+  const [mx, my] = at(me.x, me.y)
+  const out: KnotItem[] = []
+  const put = (what: string, p: { readonly x: number; readonly y: number }) => {
+    const [x, y] = at(p.x, p.y)
+    const d = Math.hypot(x - mx, y - my)
+    if (d <= r) out.push({ what, pixels: Math.round(d) })
+  }
+  for (const n of inkedNotes(map)) put(`note:${n.kind}`, n)
+  for (const stop of map.route) {
+    put(`route:${stop.kind}${stop.done ? ':done' : ''}`, stop)
+    for (const v of stop.via) put(`route:bend`, v)
+    for (const p of stop.shuns) put('route:claws', p)
+  }
+  for (const m of map.markers) if (m.board !== undefined) put(`errand:${m.board}${m.kind === 'relayOn' ? ':done' : ''}`, m)
+  if (map.wake) put('wake', map.wake)
+  for (const p of map.supplied) put('supplied', p)
+  return out.sort((a, b) => a.pixels - b.pixels)
 }
 
 /** R95(d): a ring in the route's ink round each place, growing from a relay's blot and fading as `k` goes 0 to 1. */
@@ -593,8 +650,18 @@ function leg(ctx: CanvasRenderingContext2D, points: readonly (readonly [number, 
 function notes(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: number) => readonly [number, number], s: number, line: number): void {
   ctx.save()
   ctx.globalAlpha = F.noteAlpha
-  for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), s, line * F.noteThin)
+  for (const n of inkedNotes(map)) note(ctx, n.kind, ...at(n.x, n.y), s, line * F.noteThin)
   ctx.restore()
+}
+
+/**
+ * Round twelve (round eleven's report: "the map round the player is a knot"): the notes the map draws. A relay's
+ * "still off" note is not drawn where the plan already puts a blot on that relay (an errand by number, or a stop of
+ * the route still to do): the same relay said twice, the second time fainter, at the door where everything is.
+ */
+export function inkedNotes(map: MapView): MapView['notes'] {
+  const blots = [...map.markers.filter((m) => m.board !== undefined), ...map.route.filter((s) => s.kind === 'relay' && !s.done)]
+  return map.notes.filter((n) => n.kind !== 'relayDead' || !blots.some((b) => Math.hypot(b.x - n.x, b.y - n.y) < 1))
 }
 
 /**
@@ -618,6 +685,28 @@ export function rimStops(
     const covered = Math.hypot(sx - c.cx, sy - c.cy) <= c.r
     if (d <= c.r || !covered) continue
     out.push({ kind: stop.kind, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
+  }
+  return out
+}
+
+/**
+ * Round twelve: the errands still to do (a relay the board numbers) that the circle covers on the paper but cannot
+ * show inside it, each with its number, its place on the rim in its direction and that direction, as `rimStops`.
+ */
+export function rimErrands(
+  markers: MapView['markers'],
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { board: number; x: number; y: number; ux: number; uy: number }[] {
+  const out: { board: number; x: number; y: number; ux: number; uy: number }[] = []
+  for (const m of markers) {
+    if (m.board === undefined || m.kind !== 'relay') continue
+    const [sx, sy] = at(m.x, m.y)
+    const dx = (sx - c.px0) * c.near
+    const dy = (sy - c.py0) * c.near
+    const d = Math.hypot(dx, dy)
+    if (d <= c.r || Math.hypot(sx - c.cx, sy - c.cy) > c.r) continue
+    out.push({ board: m.board, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
   }
   return out
 }

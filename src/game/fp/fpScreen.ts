@@ -25,8 +25,8 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors, spoorStills } from './actors.ts'
-import { witnessed } from './witness.ts'
+import { createActors, fallen, spoorStills } from './actors.ts'
+import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -139,6 +139,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
+  ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()
   const overWorld = createHeldOverWorld()
   // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
   const heldY = new Map<string, number>()
@@ -186,6 +187,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
+  const witness = createWitness((yawDelta, pitchDelta) => host.hold({ yawDelta, pitchDelta }))
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
@@ -194,8 +196,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     draw(live, frameSeconds) {
       time += frameSeconds
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
-      // A member falling for you is turned to for the moment he falls (witness.ts).
-      const view = witnessed(dying.view)
+      // A member falling for you is turned to for the moment he falls, and your aim with the eye (witness.ts).
+      const view = witness(dying.view)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
@@ -220,10 +222,15 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
-      const entities = heldRelays(view.entities, view.holds)
+      // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
+      // what of an animal they cover; play never sets it.
+      const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
+      const entities = heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      eyeGroup.visible = !unheld
       actors.begin(view, time)
-      moving.sync(inWorld, frameSeconds)
+      // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
+      moving.sync(breach ? fallen(inWorld, view.intercept) : inWorld, frameSeconds)
       held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
@@ -244,7 +251,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view), hud: hud.corner() })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }

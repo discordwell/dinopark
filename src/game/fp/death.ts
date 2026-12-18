@@ -5,12 +5,14 @@
  * it (the rules' `by`, FirstPersonView.killedBy) fits the frame and turns to it over DEATH_BEAT.turnSeconds, and the animals' clips run on, so
  * the leap lands in view. Then one short
  * red beat, the same every time, over the restart. The tunnel's catch is held and reddened the same way,
- * its own red (o.caught) gone under the held sight by the time the beat's starts.
+ * its own red (o.caught) gone under the held sight by the time the beat's starts. Look, round thirteen: as the
+ * view comes back the eye is on what you woke at, then turns to your own aim (WAKE_TURN); the row of faces
+ * crosses the man the death cost then (R129 (1), hud.ts), and a night begun again holds on the door swinging shut.
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES } from '../../core/data/look.ts'
+import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES, WAKE_TURN } from '../../core/data/look.ts'
 
 export interface DeathFrame {
   /** The view to draw this frame: the kept last sight during the beat, the live view after it. */
@@ -101,26 +103,55 @@ export function lastSight(from: FirstPersonView, killer: EntityView | null, seco
   }
 }
 
+/** The yaw and pitch from `eye` to a point (forward(yaw) is (-sin, -cos)). */
+function aimAtPoint(eye: { x: number; y: number; z: number }, p: { x: number; y: number; z: number }): { yaw: number; pitch: number } {
+  const dx = p.x - eye.x
+  const dz = p.z - eye.z
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(p.y - eye.y, Math.max(0.3, Math.hypot(dx, dz))) }
+}
+
+/**
+ * Look, round thirteen (WAKE_TURN): `seconds` after the view comes back, the eye on what you woke at
+ * (`wakeAt`) for `hold` seconds, then turned the short way to your own aim over WAKE_TURN.turnSeconds. R129 (2):
+ * a night begun again (`again`) holds on the bunker door while it swings shut behind you, as in the opening.
+ */
+export function wakeTurn(view: FirstPersonView, seconds: number, again: boolean): FirstPersonView {
+  if (view.wakeAt === undefined) return view
+  const hold = again ? WAKE_TURN.againSeconds : WAKE_TURN.holdSeconds
+  const t = Math.min(1, Math.max(0, (seconds - hold) / WAKE_TURN.turnSeconds))
+  const ease = t * t * (3 - 2 * t)
+  const aim = aimAtPoint(view.camera.at, view.wakeAt)
+  const dyaw = Math.atan2(Math.sin(view.camera.yaw - aim.yaw), Math.cos(view.camera.yaw - aim.yaw))
+  const camera = { ...view.camera, yaw: aim.yaw + dyaw * ease, pitch: aim.pitch + (view.camera.pitch - aim.pitch) * ease }
+  if (!again) return { ...view, camera }
+  // The door's clip 'closed' runs 0 (open) to 1 (shut), as the opening swings it (src/core/view/opening.ts).
+  const shut = Math.min(1, seconds / hold)
+  return { ...view, camera, entities: view.entities.map((e) => (e.key === 'opening:door' ? { ...e, clip: 'closed', clipTime: shut } : e)) }
+}
+
 /** Presentation state kept from the frames: the last view, and the beat while it runs. */
 export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: number): DeathFrame } {
   let last: FirstPersonView | null = null
-  let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number; line: string } | null = null
+  let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number; line: string; again: boolean } | null = null
   return {
     frame(view, frameSeconds) {
-      // A reload is a death in the breach (the opening's catch keeps reloads at 0).
-      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption) }
+      // A reload is a death in the breach (the opening's catch keeps reloads at 0). R129 (2): the view says when it
+      // was the night lost, begun again at the door.
+      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption), again: view.again === true }
       // Round ten (gameplay's 07:50Z ask, R119): the tunnel's catch is a death too, the raptor's lunge kept as the last sight.
-      else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) beat = { from: last, killer: killerOf(last, 'opening:raptor'), seconds: 0, line: WAKE_LINES.caught }
+      else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) beat = { from: last, killer: killerOf(last, 'opening:raptor'), seconds: 0, line: WAKE_LINES.caught, again: false }
       else if (beat) beat.seconds += frameSeconds
       last = view
       if (!beat) return { view, red: 0, beat: false, line: null }
       if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true, line: null }
-      const after = (beat.seconds - WAKE.holdSeconds) / WAKE.redSeconds
-      if (after >= 1) {
+      const woke = beat.seconds - WAKE.holdSeconds
+      const turned = view.opening === null ? (beat.again ? WAKE_TURN.againSeconds : WAKE_TURN.holdSeconds) + WAKE_TURN.turnSeconds : 0
+      if (woke >= Math.max(WAKE.redSeconds, turned)) {
         beat = null
         return { view, red: 0, beat: false, line: null }
       }
-      return { view, red: 1 - after, beat: false, line: beat.line }
+      const red = Math.max(0, 1 - woke / WAKE.redSeconds)
+      return { view: view.opening === null ? wakeTurn(view, woke, beat.again) : view, red, beat: false, line: red > 0 ? beat.line : null }
     },
   }
 }

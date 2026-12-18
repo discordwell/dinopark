@@ -60,15 +60,17 @@ await driveBuild(3600, async (page, url) => {
     })
     // What the view asked to be heard since the last frame, footsteps aside.
     const heard = await page.evaluate(() => ((window as unknown as { __fpHeard?: () => { sound: string; volume: number }[] }).__fpHeard?.() ?? []).filter((s) => !s.sound.startsWith('step.')).map((s) => `${s.sound}@${s.volume.toFixed(2)}`))
+    // The words on screen: a prompt a person reads (round twelve: does Hold E show where they stand).
+    const said = await page.evaluate(() => document.querySelector('.help')?.textContent ?? '')
     const name = `${String(n++).padStart(3, '0')}-${label}.png`
     await page.screenshot({ path: join(out, name) })
     const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
     const compys = cost?.meshes['animal.compy'] ?? 0
     if (blind) {
-      console.log(`${name}  t ${clock.toFixed(1)} s${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
+      console.log(`${name}  t ${clock.toFixed(1)} s${said ? `  says "${said}"` : ''}${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
       return
     }
-    console.log(`${name}  t ${clock.toFixed(1)} s${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}${where.noticed ? `  ${where.noticed}` : ''}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
+    console.log(`${name}  t ${clock.toFixed(1)} s${said ? `  says "${said}"` : ''}${where ? `  at ${where.x.toFixed(1)}, ${where.z.toFixed(1)}  yaw ${((where.yaw * 180) / Math.PI).toFixed(0)}${where.noticed ? `  ${where.noticed}` : ''}` : ''}${cost ? `  calls ${cost.calls}  compy meshes ${compys}` : ''}${heard.length ? `\n    heard ${heard.join(' ')}` : ''}`)
   }
   const box = await page.locator('body > canvas').boundingBox()
   const cx = (box?.x ?? 0) + (box?.width ?? 960) / 2

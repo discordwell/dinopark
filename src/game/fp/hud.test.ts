@@ -79,7 +79,8 @@ describe('the HUD says where and only what was lost', () => {
     expect(marks.frame(view(all, map), 0.1).members).toBe(true)
     expect(marks.frame(view(all), 0.1).members).toBe(false)
     const spent = [row(0, 'dead'), row(1, 'withYou')]
-    const now = marks.frame(view(spent), 0.1)
+    // His fall is in view (his scene).
+    const now = marks.frame(view(spent, { entities: [{ ...headline(0, -2), key: 'member:0', asset: 'person.detail' } as EntityView] }), 0.1)
     expect(now.members).toBe(true)
     expect([...now.changed]).toEqual([0])
     expect([...now.untold]).toEqual([0])
@@ -89,47 +90,51 @@ describe('the HUD says where and only what was lost', () => {
     expect(marks.frame(view(spent), BREACH_HUD.detailSeconds).members).toBe(false)
   })
 
-  it('in the opening the row shows once, when the claw takes its man, with the culled marked', () => {
+  // The coordinator, round two: at the grab the row read as three men lost at once. R129 (6): the view's rows cross
+  // each one out as the opening takes him (src/core/view/cuts.test.ts); the row shows at each, that one marked.
+  it('the row shows each one the opening takes as it takes him, that one marked, the claw\'s man first', () => {
     const marks = createMarks()
-    const rows = [row(0, 'culled'), row(1, 'withYou')]
-    const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
-    expect(marks.frame(view(rows, { opening }), 0.1).members).toBe(false)
-    const grab = marks.frame(view(rows, { opening, sounds: [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds'] }), 0.1)
+    const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as unknown as FirstPersonView['opening']
+    const at = (crossed: readonly number[]) => view([0, 1, 2, 3].map((m) => row(m, crossed.includes(m) ? 'culled' : 'withYou')), { opening })
+    expect(marks.frame(at([]), 0.1).members).toBe(false)
+    const grab = marks.frame(at([2]), 0.1)
     expect(grab.members).toBe(true)
-    expect([...grab.changed]).toEqual([0])
-  })
-
-  // The coordinator, round two: at the grab the row read as three men lost at once (the whole cull crossed together).
-  it('at the grab the row tells the claw\'s man first, then the rest of the cull one face at a time', () => {
-    const marks = createMarks()
-    const rows = [row(0, 'culled'), row(1, 'withYou'), row(2, 'culled'), row(3, 'culled')]
-    const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
-    const shout = [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds']
-    const claw = [{ key: 'opening:member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'panic', clipTime: 0, scale: 1, length: null, tint: 'none' }] as unknown as FirstPersonView['entities']
-    marks.frame(view(rows, { opening }), 0.1)
-    const grab = marks.frame(view(rows, { opening, sounds: shout, entities: claw }), 0.1)
     expect([...grab.changed]).toEqual([2])
-    expect([...grab.untold].sort()).toEqual([0, 3])
-    const next = marks.frame(view(rows, { opening }), BREACH_HUD.cullTellSeconds)
-    expect([...next.changed]).toEqual([0])
-    expect([...next.untold]).toEqual([3])
-    const last = marks.frame(view(rows, { opening }), BREACH_HUD.cullTellSeconds)
+    expect(grab.untold.size).toBe(0)
+    expect([...marks.frame(at([2, 0]), 1).changed]).toEqual([0])
+    const last = marks.frame(at([2, 0, 3]), 1)
     expect([...last.changed]).toEqual([3])
-    expect(last.untold.size).toBe(0)
     expect(last.members).toBe(true)
   })
 
-  // R114, round ten: "a count on screen goes up each time one is done" (stranger A), and the door's six lamps never changed for him.
-  it('the board shows for a moment at each errand thrown, numbered as the map numbers them, the new lamp turning white', () => {
+  // R129 (1), (2): a death costs a man, crossed as the view comes back; with nobody left the night begins again at
+  // the door, whole, and the row shows whole: again, not a fault.
+  it('a man lost when you go down is crossed at once; a night begun again shows the row whole', () => {
+    const marks = createMarks()
+    const one = [row(0, 'dead'), row(1, 'withYou')]
+    marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1)
+    const lost = marks.frame(view(one, {}, { reloads: 1 }), 0.1)
+    expect([...lost.changed]).toEqual([0])
+    expect(lost.untold.size).toBe(0)
+    marks.frame(view([row(0, 'dead'), row(1, 'dead')], {}, { reloads: 2 }), BREACH_HUD.detailSeconds)
+    const again = marks.frame(view([row(0, 'withYou'), row(1, 'withYou')], {}, { reloads: 3 }), BREACH_HUD.detailSeconds)
+    expect(again).toMatchObject({ members: true, again: true })
+    expect(again.changed.size).toBe(0)
+    expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), BREACH_HUD.detailSeconds)).toMatchObject({ members: false, again: false })
+  })
+
+  // R114, round ten: "a count on screen goes up each time one is done" (stranger A). Round twelve, stranger H (finding
+  // 4): "the numbered dots show only right after the map pickup and after a job is done; in between I could not see
+  // how many jobs were left". The board is up all night, a job crossed out the frame it is done, large for a moment then.
+  it('the board is up all night, numbered as the map numbers them, a job crossed out the moment it is done', () => {
     const board = createBoard()
     const marker = (n: number, on: boolean) => ({ kind: on ? 'relayOn' : 'relay', x: 0, y: 0, label: String(n), board: n }) as const
     const at = (on: readonly number[]) => view([], {}, { map: { markers: [marker(2, on.includes(2)), marker(1, on.includes(1)), { kind: 'relay', x: 0, y: 0, label: '' }] } as unknown as HudView['map'] })
-    // Round ten, stranger D: the first take shows the board as it stands, so the count is told at the door.
-    expect(board.frame(at([]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
-    expect(board.frame(at([]), BREACH_HUD.boardSeconds)).toBeNull()
-    expect(board.frame(at([]), 0.1)).toBeNull()
-    expect(board.frame(at([2]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
-    expect(board.frame(at([2]), BREACH_HUD.boardTurnSeconds)).toEqual([{ board: 1, on: false }, { board: 2, on: true }])
-    expect(board.frame(at([2]), BREACH_HUD.boardSeconds)).toBeNull()
+    expect(board.frame(view([], {}, { map: null }), 0.1)).toBeNull()
+    expect(board.frame(at([]), 0.1)).toEqual({ lamps: [{ board: 1, done: false }, { board: 2, done: false }], big: true })
+    expect(board.frame(at([]), BREACH_HUD.boardSeconds)).toEqual({ lamps: [{ board: 1, done: false }, { board: 2, done: false }], big: false })
+    expect(board.frame(at([]), 600)).toMatchObject({ big: false })
+    expect(board.frame(at([2]), 0.1)).toEqual({ lamps: [{ board: 1, done: false }, { board: 2, done: true }], big: true })
+    expect(board.frame(at([2]), BREACH_HUD.boardSeconds)).toMatchObject({ lamps: [{ done: false }, { done: true }], big: false })
   })
 })

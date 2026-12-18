@@ -172,6 +172,27 @@ export interface MapView {
    * (`BreachLevel.supplied`, a refuge), at its site cell centre, drawn in the man's blue ink.
    */
   readonly supplied: readonly { readonly x: number; readonly y: number }[]
+  /**
+   * Round twelve (R126 (a) and its addition of 12:46Z: "the V stands only over the place where E or the door
+   * works"): the places the night's one lead can name, in the order it takes them: the route's relay while it is
+   * dead, the first rifle's station while you are unarmed, the errands still dead nearest first, any other dead
+   * relay (R126 (b): a dead station's), the strongpoint's doorway. Each in world metres: `at`, where something
+   * happens (a dead relay's box, a station's middle, the doorway); `relay`, a relay's id; `here`, whether it
+   * happens where you stand now; `toward`, the point to head for on the walk there (the rules' nav, src/core/view/way.ts);
+   * `clear`, the place itself is a straight walk away. Absent on a map drawn without a night (the looks pages).
+   */
+  readonly leads?: readonly LeadPlace[]
+}
+
+/** Round twelve: one place the lead can name (MapView.leads). */
+export interface LeadPlace {
+  readonly kind: 'relay' | 'station' | 'goal'
+  readonly why: 'route' | 'errand' | 'other'
+  readonly at: { readonly x: number; readonly z: number }
+  readonly relay?: number
+  readonly here: boolean
+  readonly toward: { readonly x: number; readonly z: number }
+  readonly clear: boolean
 }
 
 export interface HudView {
@@ -185,6 +206,8 @@ export interface HudView {
   readonly prompt: Prompt | null
   /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
   readonly hold: number | null
+  /** R123 (look round thirteen): the hold waits, use still held, while a member stands in front of you; it goes on when it can. Absent: it does not. */
+  readonly holdWaits?: true
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
@@ -256,6 +279,14 @@ export interface FirstPersonView {
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
   /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
   readonly killedBy?: string
+  /**
+   * Look, round thirteen (stranger H never knew where they woke): what a waking turns the eye to before the
+   * player has the view back (src/game/fp/death.ts): the save's place, the bunker door, a station's lit window
+   * or the strongpoint. Absent in the opening.
+   */
+  readonly wakeAt?: Vec3
+  /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
+  readonly again?: true
   /**
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two

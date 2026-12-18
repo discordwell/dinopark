@@ -1,0 +1,204 @@
+// Usage: node tools/look/follow.ts [compact|exposed|sprawling|cut]... [--minutes 25] [--animals]
+// Round twelve, R126 (a): "follow only the chevron with the view level", as stranger H did. From just outside the
+// door with the map taken (tools/look/outside.ts; `cut` is the new-rules night, follower seed 1 at the builder's
+// cut), a walker that sees only what the frame shows of the lead (the V over a place in the frame, or the edge
+// arrow's bearing on the border) turns toward it and walks, and holds E or walks in once something happens where
+// it stands. It counts:
+//   under   times it stood under the V (within 1.5 m of where it hangs, or stopped by something while walking at
+//           it) with no prompt and no door: the place promised and nothing happened. The target is zero.
+//   stuck   times its walk stopped (under 0.3 m in 2 s) while following the edge arrow
+//   flips   ticks on which the edge arrow jumped across the frame's middle with the same place named
+//   far     the largest distance from the V's place to where something happened there, metres
+// and prints each place it reached with the clock. Animals are taken off the night unless --animals: this is
+// about place, not pace.
+import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
+import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
+import type { Seed } from '../../src/contract/ids.ts'
+import { advanceGame } from '../../src/core/game.ts'
+import { breachView } from '../../src/core/view/firstPersonView.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { createLead } from '../../src/game/scene/lead.ts'
+import { compassPointer } from '../../src/game/scene/marks.ts'
+import { nightOf } from '../../src/core/frontback/night.ts'
+import { parkAtRound } from '../../src/core/frontback/play.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
+import { outside } from './outside.ts'
+import { cellX, cellY } from '../../src/core/ids.ts'
+import { assetSpec } from '../../src/contract/asset-names.ts'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? null) : null
+}
+const names = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
+const minutes = Number(flag('--minutes') ?? 25)
+const animals = args.includes('--animals')
+// --states dir: the night as it stands the first time each place shows its V and its edge arrow, for tools/look/walk.ts.
+const statesDir = flag('--states')
+
+/** The night just outside the door with the map taken; `cut` is the new-rules night (follower seed 1 at the builder's cut). */
+export async function start(name: string): Promise<BreachAct> {
+  if (name !== 'cut') return outside(name)
+  let s: GameState = atTheDoor(nightOf(parkAtRound(1, 'follower', 2), 1 as Seed).act)
+  for (let i = 0; s.act === 'breach' && s.breach.opening !== null && i < 600; i++) {
+    const next = advanceGame(s, { act: 'breach', input: nextOpeningInput(s) })
+    if (!next.ok) throw new Error('cut: opening refused')
+    s = next.state
+  }
+  return s as BreachAct
+}
+
+export interface Followed {
+  readonly name: string
+  readonly reached: readonly string[]
+  readonly under: number
+  readonly stuck: number
+  readonly flips: number
+  readonly far: number
+  readonly ended: boolean
+  readonly seconds: number
+  /** Round twelve: each save (the door's, and each station's as you step in), with where in the frame you would wake facing the thing you woke at. */
+  readonly wakes: readonly string[]
+}
+
+export async function follow(name: string): Promise<Followed> {
+  let s: GameState = await start(name)
+  const m = (s as BreachAct).level.cellWorldMetres
+  const lead = createLead(m)
+  let events: readonly GameEvent[] = []
+  const reached: string[] = []
+  let under = 0
+  let stuck = 0
+  let flips = 0
+  let far = 0
+  let lastX: number | null = null
+  let side: -1 | 1 = 1
+  let lastPlace = ''
+  let history: { x: number; z: number }[] = []
+  let blockedSince = 0
+  const saved = new Set<string>()
+  const wakes: string[] = [wakeOf(s as BreachAct)]
+  let tick = 0
+  const clock = () => (tick / TICK_HZ).toFixed(0)
+  for (let t = 0; t < minutes * 60 * TICK_HZ; t++) {
+    if (s.act !== 'breach') break
+    const act = animals ? s : ({ ...s, breach: { ...s.breach, actors: [] } } as BreachAct)
+    const b = act.breach
+    if (b.phase === 'ended') break
+    const view = breachView(act, events)
+    const l = lead(view)
+    let input: FirstPersonInput = { ...IDLE_INPUT, pitchDelta: -b.player.pitch }
+    if (b.phase === 'atStrongpoint') input = { ...input, choose: 'escape' }
+    else if (l) {
+      const place = `${l.kind}@${l.x.toFixed(0)},${l.z.toFixed(0)}`
+      if (place !== lastPlace) {
+        lastPlace = place
+        lastX = null
+        history = []
+      }
+      const eye = b.player.at
+      if (l.here) {
+        far = Math.max(far, Math.hypot(eye.x - l.x, eye.z - l.z) - (l.kind === 'fault' ? 3 : l.kind === 'staffed' ? 5 : 3))
+        // E where it is asked; a station takes you in by walking.
+        input = l.kind === 'staffed' ? { ...input, moveZ: 1, yawDelta: turnTo(b.player.yaw, eye, l) } : { ...input, use: true, moveZ: l.kind === 'rescue' ? 1 : 0, yawDelta: l.kind === 'rescue' ? turnTo(b.player.yaw, eye, l) : 0 }
+      } else {
+        // What the frame shows: the V when the place is a straight walk away and in the frame, else the arrow on the border.
+        const aim = l.clear ? l : l.toward
+        const bearing = bearingOf(b.player.yaw, eye, aim)
+        const fov = (view.camera.fovDegrees * Math.PI) / 180
+        const half = Math.atan(Math.tan(fov / 2) * (16 / 9))
+        const v = l.clear && Math.abs(bearing) < half
+        const shown = `${place}:${v ? 'v' : 'arrow'}`
+        if (statesDir && !saved.has(shown) && t > TICK_HZ) {
+          saved.add(shown)
+          writeFileSync(join(statesDir, `${name}-${String(saved.size).padStart(2, '0')}-${v ? 'v' : 'arrow'}-${l.kind}.json`), JSON.stringify(s))
+        }
+        if (!v) {
+          const at = compassPointer(bearing, side)
+          side = at.side
+          const x = at.x
+          if (lastX !== null && Math.sign(x) !== Math.sign(lastX) && Math.abs(x - lastX) > 0.5 && Math.abs(bearing) < Math.PI - 0.2) {
+            flips++
+            if (process.env.FLIPS) console.log(`  flip t=${clock()} x ${lastX.toFixed(2)} -> ${x.toFixed(2)} bearing ${((bearing * 180) / Math.PI).toFixed(0)} toward ${aim.x.toFixed(0)},${aim.z.toFixed(0)} at ${eye.x.toFixed(0)},${eye.z.toFixed(0)} ${place}`)
+          }
+          lastX = x
+        } else lastX = null
+        input = { ...input, yawDelta: Math.max(-0.12, Math.min(0.12, -bearing * 0.5)), moveZ: Math.abs(bearing) < 0.6 ? 1 : 0.2 }
+        history.push({ x: eye.x, z: eye.z })
+        if (history.length > 2 * TICK_HZ) history.shift()
+        const moved = history.length === 2 * TICK_HZ ? Math.hypot(eye.x - history[0]!.x, eye.z - history[0]!.z) : Infinity
+        const dist = Math.hypot(eye.x - l.x, eye.z - l.z)
+        if ((v && dist < 1.5) || moved < 0.3) {
+          if (t - blockedSince > 3 * TICK_HZ) {
+            if (v || l.clear) under++
+            else stuck++
+            console.log(`  t=${clock()} ${v || l.clear ? 'UNDER the V, nothing' : 'stopped on the way'} at ${eye.x.toFixed(1)},${eye.z.toFixed(1)} lead ${place} ${dist.toFixed(1)} m off`)
+          }
+          blockedSince = t
+          // A person backs off and tries round: a step aside.
+          input = { ...input, moveX: 1, moveZ: -0.5 }
+        }
+      }
+    }
+    const next = advanceGame(act, { act: 'breach', input })
+    if (!next.ok) break
+    const before = act.breach
+    tick = before.tick
+    s = next.state
+    events = next.events
+    if (s.act !== 'breach') {
+      reached.push(`ended t=${clock()}`)
+      break
+    }
+    const after = s.breach
+    after.relaysOn.forEach((on, i) => {
+      if (on && !before.relaysOn[i]) reached.push(`relay ${i} t=${clock()}`)
+    })
+    if (after.player.inside !== null && after.player.inside !== before.player.inside) reached.push(`in ${after.player.inside} t=${clock()}`)
+    if (after.reloads > before.reloads) reached.push(`died t=${clock()}`)
+    if (after.save.at !== before.save.at) wakes.push(wakeOf(s))
+  }
+  const ended = s.act !== 'breach' || s.breach.phase === 'ended'
+  return { name, reached, under, stuck, flips, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ, wakes }
+}
+
+/**
+ * Where a reload of this save puts you, and where in the frame what you woke at stands: a station's lit window (the
+ * kit's staffed light on its front, station.security +z) and the regulation sign beside it, or the bunker's door.
+ * Bearings in degrees from straight ahead, positive to the right; the frame shows about ±53°.
+ */
+function wakeOf(act: BreachAct): string {
+  const { breach: b, level } = act
+  const m = level.cellWorldMetres
+  const eye = b.save.snapshot.player.at
+  const yaw = b.save.snapshot.player.yaw
+  const deg = (to: { x: number; z: number }) => Math.round((bearingOf(yaw, eye, to) * 180) / Math.PI)
+  if (b.save.at === 'door') {
+    return `door: ${deg(level.opening.door)}°`
+  }
+  const c = { x: (cellX(b.save.at) + 0.5) * m, z: (cellY(b.save.at) + 0.5) * m }
+  const [w, , l] = assetSpec('station.security').size
+  return `${b.save.at === level.strongpoint ? 'strongpoint' : `station ${b.save.at}`}: window ${deg({ x: c.x + 0.85, z: c.z + l / 2 })}°, sign ${deg({ x: c.x + w, z: c.z + w / 2 })}°, ${eye.z > c.z ? 'front' : 'back'} side, ${Math.hypot(eye.x - c.x, eye.z - c.z).toFixed(1)} m out`
+}
+
+const bearingOf = (yaw: number, eye: { x: number; z: number }, to: { x: number; z: number }): number => {
+  // forward(yaw) = (-sin yaw, -cos yaw); right = (cos yaw, -sin yaw).
+  const [dx, dz] = [to.x - eye.x, to.z - eye.z]
+  const ahead = -Math.sin(yaw) * dx - Math.cos(yaw) * dz
+  const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz
+  return Math.atan2(right, ahead)
+}
+const turnTo = (yaw: number, eye: { x: number; z: number }, to: { x: number; z: number }): number => Math.max(-0.12, Math.min(0.12, -bearingOf(yaw, eye, to) * 0.5))
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (statesDir) mkdirSync(statesDir, { recursive: true })
+  for (const name of names.length ? names : ['compact', 'exposed', 'sprawling', 'cut']) {
+    const f = await follow(name)
+    console.log(`${f.name}: under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
+    console.log(`  wakes: ${f.wakes.join('; ')}`)
+  }
+}

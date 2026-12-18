@@ -271,18 +271,22 @@ export const MOVING_REACH = {
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
- * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). At the
- * claw's grab the row tells the cull one face every `cullTellSeconds`, the claw's man first (lane/actors).
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). R129 (6): the
+ * row tells each one the opening takes as it takes him (src/core/view/cuts.ts).
  * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
  * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
 /**
  * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
- * board is shown where the faces row is for `boardSeconds`, its lamps numbered as on the door, the new one
- * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across. R121: the rounds stay in view while
- * armed, at `ammoRest` opacity between changes.
+ * board is shown under the faces row, its lamps numbered as on the door; round twelve: all night, each lamp
+ * `boardLampPixels` across, a job done crossed out, and `boardBigPixels` for `boardSeconds` after the first take and
+ * each job done. R121: the rounds stay in view while
+ * armed, at `ammoRest` opacity between changes. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
+ * lever face"; on the build H played the words were up on all four faces, small and white over the box's and its
+ * beacon's white leaflets a hand's breadth off): the help line sits on a dark plate of `promptPlate` opacity.
+ * Round thirteen (R123): a hold waiting while a member stands in front of you keeps its bar at `holdWaits` opacity.
  */
-export const BREACH_HUD = { ammoRest: 0.55, boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, ammoRest: 0.55, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -524,27 +528,19 @@ export const MAN_ROUTE = {
 } as const
 
 /**
- * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
- * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
- * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
- * it woke, the brightest thing in view from the relay, while you are unarmed (R122). A mark counts as the
- * stop's within `withinCells` site cells of its cell's centre. Round ten: the edge chevron aims along the walk,
- * at its next bend, passing on to the one after within `bendCells` site cells of it.
- */
-export const LEAD = { bendCells: 0.75 } as const
-
-/**
  * R126 (a), one lead (2026-12-18, strangers E and F could not read "red and white ◆⚡, red and white ∨, a red
  * bracket, a lamp with a beam, red and white edge chevrons"): the night's one mark in the air is the lead's
  * chevron, in one `colour` (the paper's white: red is for what can hurt you), over the next place to go or at the
- * frame's edge, gone within `atMetres` of the place itself. The kinds of light in `unmarked` draw no mark at
+ * frame's edge, gone once something happens where you stand (round twelve: E's prompt, a door). The kinds of light in `unmarked` draw no mark at
  * night: their places cannot be used (a relay already on, the command center, the shut visitor center, the
- * strongpoint's searchlight, which was read as a station and as the way out).
+ * strongpoint's searchlight, which was read as a station and as the way out); round twelve (stranger H: "red
+ * diamonds over relays", read as animals' marks): nor a dead relay's diamond on its beacon's mast top, 11 m over
+ * the box, red where red is what hurts you. The lead's V stands over the relay to wake; the beacon's own lamps
+ * still light round it.
  */
 export const ONE_LEAD = {
   colour: [0.94, 1, 0.97],
-  atMetres: 6,
-  unmarked: ['live', 'command', 'visitor', 'rescue'],
+  unmarked: ['live', 'fault', 'holding', 'command', 'visitor', 'rescue'],
 } as const
 
 /**
@@ -556,14 +552,10 @@ export const ONE_LEAD = {
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
- * Round ten: a relay's diamond sits on its beacon's mast top (marker.relay, 11 m), far over the box at night;
- * within `reach` metres, `dots` dim red points (`value` of full) run down the mast from it to `baseY`, the
- * box's top, when the drop is more than `minDrop` metres, so the mark and the box read as one thing.
+ * Round twelve (R126 (c)): the site's edge at night (firstPersonView.ts siteEdge) is the guest rail `asset`, one bay a
+ * cell, its inner face `gap` metres inside the site wall's face.
  */
-export const MARK_MAST = { reach: 90, dots: 4, value: 0.5, baseY: 1.3, minDrop: 3 } as const
-
-/** Round nine, stranger A (marks.ts glyphs): the lintel over a staffed station's panes at `lintel` of their value (round eleven: the relay's bolt is gone). */
-export const MARK_GLYPHS = { lintel: 0.8 } as const
+export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
@@ -572,9 +564,11 @@ export const MARK_GLYPHS = { lintel: 0.8 } as const
  * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down;
  * off the frame on the frame's edge inset to `edgeX` and `edgeY` of the half-frame, aimed at that point.
  * Behind you (stranger C: "it did not move when I turned 400 px, so for the next 8 min I took it for
- * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats.
+ * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats. Round twelve: behind
+ * you it runs down its side of the frame, keeping that side within `behindKeep` radians of straight behind, and the
+ * border keeps `hudGap` (device coordinates) clear of the HUD's corner of faces and job dots.
  */
-export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -763,6 +757,17 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
  * stands under it with the animal on him, then goes down by the end of the hold.
  */
+/**
+ * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
+ * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
+ * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to
+ * your own aim over `turnSeconds`: the first second of waking. A station's lit window stands `litPane` metres
+ * off its middle (station.security's front, +z: the kit's staffed light), `lookHeight` up; a door at
+ * `lookHeight`. R129 (2): a night begun again at the door holds on the bunker door for `againSeconds` while it
+ * swings shut behind you, as it did in the opening: again, not a fault.
+ */
+export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
+
 export const WITNESS = {
   inSeconds: 0.35,
   holdUntilSeconds: 2,
@@ -845,6 +850,34 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
 export const BODY_ROOM = { marginMetres: 0.45 } as const
 
 /**
+ * Lane/actors round five, step 2 (src/game/fp/actors.ts `fallen`; docs/art/looks/brochure.md "The morning after"): a
+ * member dead for you is the prone release cut, person.detail variant `releaseVariant` + his roster index, and his
+ * fall has settled `settleSeconds` into his death clip (the kit's person.detail death length; a test holds them equal).
+ */
+export const FALLEN = { releaseVariant: 12, settleSeconds: 1.14 } as const
+
+/**
+ * Lane/actors round five, step 4 (stranger H: "the same trio of raptors standing in a row under the waypoint ... the
+ * same in both parks"): at night a raptor or dilophosaur standing or warning holds one of `kinds` stances of its own,
+ * chosen where it is first drawn (its place and its id, so a pack's members differ and the same pack differs by park
+ * and place): as the kit draws it; `low`, hunched forward over its feet by that many radians with its head kept level
+ * on you; or `tall`, reared back by that many radians, head level. The lit eyes stay where the head is.
+ */
+export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as const
+
+/**
+ * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next
+ * frame"; "I could not tell what the rifle was for"): a round that lands is seen to land. The animal the shot's
+ * blood is within `matchMetres` of flashes flat `colour` until `flashSeconds` after the rifle's fire pose (AMMO.fireSeconds,
+ * which stands over the line of the shot) and on at least the first frame drawn once that pose is over, at any frame
+ * rate; it staggers in the kit's own stunned clip for `flinchShare` of it, rocked back along
+ * the shot by up to `knockMetres`. The rules lay a killed one down at once; drawn, it falls over `fallSeconds`
+ * from the frame it was last seen standing (if that was within `aliveWithinSeconds`) and comes to rest `throwMetres`
+ * further along the shot, so it goes down where the shot sends it rather than vanishing under the hands.
+ */
+export const HIT_READ = { matchMetres: 1.5, colour: 0xe0242c, flashSeconds: 0.16, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
+
+/**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */
@@ -858,6 +891,18 @@ export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
  * at each of `heights` metres a ray toward the collider must meet a drawn front face within `reachMetres` of
  * the collider's face. A ray that meets nothing, or meets it beyond, is a block nothing draws; a ray that
  * starts inside drawn geometry meets only back faces, so a collider inside a drawn wall fails too. Water is
- * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met.
+ * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met. Round twelve: and at 1.3 m,
+ * a guest rail's top bar (fence.light at night, 1.25 to 1.5 m), which the three lower heights pass between its posts.
  */
-export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.5], reachMetres: 0.4 } as const
+export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetres: 0.4 } as const
+
+/**
+ * Round twelve (R126 (a), 12:46Z: "the chevron stands only over the place where E or the door works"; the
+ * coordinator's 09:57Z: the lead goes the way a person can walk): the lead's way (src/core/view/way.ts) is the
+ * rules' nav grid from where you stand, ground off the walk dearer by `offWalkCost` (the careful player's), and
+ * it heads for the farthest point down that way you can walk straight to, at most `lookaheadMetres` on and at
+ * least `nearestMetres` (round a near corner, the way's next metres). The
+ * station's place is its cell, `stationReach` metres round its middle (you are in it once inside the cell). The way
+ * to a relay or the doorway ends `inset` metres inside the hand's reach, so the walk stops where the prompt shows.
+ */
+export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5 } as const

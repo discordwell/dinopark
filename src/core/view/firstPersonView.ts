@@ -10,12 +10,12 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
-import type { BreachLevel } from '../../contract/level.ts'
+import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
-import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -27,9 +27,12 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './builderView.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { warmWay, wayTo } from './way.ts'
 import { soundsFor } from './sounds.ts'
+import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
+import { shielded } from '../breach/hits.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -42,8 +45,13 @@ export const LOOK = {
   hitShowSeconds: 2,
   /** Metres ahead of the eye where a member appears to take a hit. */
   memberAhead: 1.4,
-  /** Metres ahead of the eye of the muzzle flash. */
-  muzzleAhead: 0.9,
+  /**
+   * The muzzle flash at the rifle's muzzle as the fire pose holds it (src/assets/looks/brochure/equipment.ts): metres
+   * ahead of the eye, to its right and below it. Round thirteen: the pose fires low and right, off the line of the shot.
+   */
+  muzzleAhead: 1.23,
+  muzzleRight: 0.19,
+  muzzleBelow: 0.14,
   /** Height of the rifle's line of fire for tracers and blood, metres. */
   shotHeight: 1.4,
   treesPerForestCell: 3,
@@ -306,10 +314,9 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
   const rigs = level.relays.map((r): RelayRig => {
     const box = r.box
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
-    if (!first) return { facing: 0, cable: null }
-    const dx = first.at.x - box.x
-    const dz = first.at.z - box.z
-    const facing = Math.atan2(dx, dz)
+    // Gameplay's round eleven (look's ask of 14:27Z): the level turns the case as it collides (LevelRelay.facing); the box stands so.
+    if (!first) return { facing: r.facing ?? 0, cable: null }
+    const facing = r.facing ?? Math.atan2(first.at.x - box.x, first.at.z - box.z)
     // The box's frame into the world: three.js turns local +Z toward +X by `facing`.
     const [sx, sy, sz] = CABLE.shoe
     const c = Math.cos(facing)
@@ -377,6 +384,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   }
 
   out.push(...viewEntities(park, m, () => true))
+  out.push(...siteEdge(level, park))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
@@ -675,11 +683,14 @@ function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
+  // R129 (6): one the cut takes is alive in the row until the opening takes him (cuts.ts).
+  const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
+  const culled = (id: MemberId) => level.detail.culled.includes(id) && (taken.has(id) || b.opening === null)
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
     state: b.dead.includes(d.id) ? 'dead'
-      : level.detail.culled.includes(d.id) ? 'culled'
+      : culled(d.id) ? 'culled'
       : level.detail.injured.includes(d.id) ? 'injured'
       : 'withYou',
   }))
@@ -732,14 +743,46 @@ export function promptOf(act: BreachAct): Prompt | null {
   }
   // R87 (gameplay): the rules' own reach, the box in front of you.
   const relay = relayInReach(level, b)
+  // R123: a member in front of you stops the hold; the words stay those of the hold, which goes on when it can.
+  const waits = waitingHold(level, b)
+  if (waits) return { text: `Restoring the relay: ${Math.floor(b.relayProgress[waits.id] ?? 0)} of ${holdSecondsOf(waits)} s`, key: 'interact', options: [] }
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
   // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
 }
 
-/** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
+/**
+ * R129 (2): the reload of a night lost (nobody left: it begins again at the door, whole), the rules' `nightLost`.
+ */
+const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && e.nightLost === true
+
+/**
+ * Look, round thirteen: what a waking turns the eye to (WAKE_TURN): the bunker door, the strongpoint, or the
+ * station's lit window (station.security drawn facing +z, its staffed light off its middle).
+ */
+function wakeAtOf(level: BreachLevel, b: BreachState): Vec3 {
+  const at = b.save.at
+  if (at === 'door') return bunkerDoorAt(level, WAKE_TURN.lookHeight)
+  const c = centreOf(at, level.cellWorldMetres)
+  if (at === level.strongpoint) return v3(c.x, WAKE_TURN.lookHeight, c.z)
+  return v3(c.x + WAKE_TURN.litPane.x, WAKE_TURN.lookHeight, c.z + WAKE_TURN.litPane.z)
+}
+
+/**
+ * R123 (look round thirteen; stranger H heard the hold "stop and start with E still down" and took the lever
+ * for broken): while a member stands in front of you (the rules' shield) the hold lets go by itself, keeping
+ * what was held. With use still held at a relay in reach, that relay's hold is waiting, not gone.
+ */
+function waitingHold(level: BreachLevel, b: BreachState): LevelRelay | null {
+  if (b.holding !== null || !b.useHeld || !shielded(b)) return null
+  return relayInReach(level, b)
+}
+
+/** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's; a waiting hold's too. */
 function holdShare(level: BreachLevel, b: BreachState): number | null {
+  const waits = waitingHold(level, b)
+  if (waits) return Math.min(1, (b.relayProgress[waits.id] ?? 0) / holdSecondsOf(waits))
   if (b.holding === null) return null
   const target = b.holding.target
   if (!('relay' in target)) return Math.min(1, b.holding.seconds / HOLDS.containSeconds)
@@ -807,8 +850,101 @@ function mapOf(act: BreachAct): MapView | null {
     route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
     wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
+    leads: leadsOf(act),
   }
 }
+
+/**
+ * Round twelve (R126 (c), "whatever stops a walk is drawn, low and plain, and lit by the torch at arm's length"): the
+ * site's edge (geometry.ts's walls site:n, site:s, site:w and site:e) drawn in the night's guest rail
+ * (`SITE_EDGE.asset`), one bay a cell along each wall where the cell inside it is land, the rail's inner face
+ * `SITE_EDGE.gap` inside the wall's, so the hand meets the rail where the walk stops. Round eleven's blocks
+ * check (tools/look/blocks.ts) found 1544, 1524 and 1564 points along it with nothing drawn on the three parks.
+ */
+function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
+  const m = level.cellWorldMetres
+  const [, , deep] = assetSpec(SITE_EDGE.asset).size
+  const centre = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
+  const out: EntityView[] = []
+  for (const c of level.geometry.colliders) {
+    if (!c.id.startsWith('site:') || c.shape.kind !== 'wall') continue
+    const { a, b, thickness } = c.shape
+    const length = Math.hypot(b.x - a.x, b.z - a.z)
+    const [ux, uz] = [(b.x - a.x) / length, (b.z - a.z) / length]
+    // The normal into the site, and how far in the rail's middle stands.
+    const toward = Math.sign((centre.x - a.x) * -uz + (centre.z - a.z) * ux) || 1
+    const [nx, nz] = [-uz * toward, ux * toward]
+    const inset = thickness / 2 + SITE_EDGE.gap - deep / 2
+    for (let k = 0; k * m < length - 1e-6; k++) {
+      const mid = { x: a.x + ux * (k + 0.5) * m + nx * inset, z: a.z + uz * (k + 0.5) * m + nz * inset }
+      const cell = cellAt(Math.floor(mid.x / m + nx * 0.5), Math.floor(mid.z / m + nz * 0.5))
+      if (cell === null || park.terrain[cell] === 'water') continue
+      out.push(entity(`${c.id}:${k}`, SITE_EDGE.asset, v3(mid.x, 0, mid.z), { facing: Math.abs(ux) > 0.5 ? 0 : Math.PI / 2, length: m, scale: 1 }))
+    }
+  }
+  return out
+}
+
+/**
+ * Round twelve (R126 (a), 12:46Z: "a V over anything is a promise that something happens there"): the places
+ * the lead can name, in its order (MapView.leads), each where the rules make something happen: a dead relay's
+ * box (Hold E within PLAYER.useRangeMetres), a station's cell (its door opens as you step in), the strongpoint's
+ * doorway in its walls (E at the barred door, or in). Round eleven drew the V over the walk's next bend and over
+ * the strongpoint's middle, ten metres inside its walls.
+ */
+function leadsOf(act: BreachAct): readonly LeadPlace[] {
+  const eye = act.breach.player.at
+  return leadPlaces(act).map(({ reach, relay, ...p }) => {
+    const way = wayTo(act.level, eye, p.at, reach)
+    return { ...p, toward: way.toward, clear: way.clear, ...(relay === undefined ? {} : { relay }) }
+  })
+}
+
+/**
+ * Look, round thirteen (step 6): the walk to each place the lead can name is a field over the whole nav grid
+ * (way.ts), and the first view with the map in hand made them all at once, 0.6 to 0.9 s on this machine (a frame
+ * that long at the pickup). While the opening plays out of doors (the game's own turn of the view, then the walk
+ * to the map) each view makes the next one not yet made, so the map comes up on fields already there.
+ */
+function warmLeads(act: BreachAct): void {
+  const beat = act.breach.opening?.beat
+  if (beat !== 'outside' && beat !== 'map') return
+  for (const p of leadPlaces(act)) if (warmWay(act.level, p.at, p.reach)) return
+}
+
+type Place = Omit<LeadPlace, 'toward' | 'clear'> & { readonly reach: number }
+
+/** The places the lead can name, in its order (leadsOf), each with the reach within which it happens. */
+function leadPlaces(act: BreachAct): readonly Place[] {
+  const { breach: b, level } = act
+  const m = level.cellWorldMetres
+  const eye = b.player.at
+  const out: Place[] = []
+  const add = (kind: LeadPlace['kind'], why: LeadPlace['why'], at: Vec2, reach: number, here: boolean, relay?: number) => {
+    out.push({ kind, why, at, here, reach, ...(relay === undefined ? {} : { relay }) })
+  }
+  const inReach = relayInReach(level, b)
+  const relay = (r: BreachLevel['relays'][number], why: LeadPlace['why']) => add('relay', why, r.box, PLAYER.useRangeMetres - WAY.inset, inReach?.id === r.id, r.id)
+  const stops = manRoute(level)
+  const routeRelay = level.relays.find((r) => stops.some((s) => s.kind === 'relay' && s.cell === r.cell))
+  if (routeRelay && !(b.relaysOn[routeRelay.id] ?? false)) relay(routeRelay, 'route')
+  const station = stops.find((s) => s.kind === 'station')
+  if (station && !b.armed) add('station', 'route', centreOf(station.cell, m), WAY.stationReach, b.player.inside === station.cell, undefined)
+  const dead = level.relays.filter((r) => !(b.relaysOn[r.id] ?? false) && r !== routeRelay)
+  const errands = new Set(doorRelaysOf(level))
+  const nearest = (rs: readonly BreachLevel['relays'][number][]) => [...rs].sort((x, y) => Math.hypot(x.box.x - eye.x, x.box.z - eye.z) - Math.hypot(y.box.x - eye.x, y.box.z - eye.z) || x.id - y.id)
+  for (const r of nearest(dead.filter((r) => errands.has(r.id)))) relay(r, 'errand')
+  for (const r of nearest(dead.filter((r) => !errands.has(r.id)))) relay(r, 'other')
+  // The doorway: the middle of the strongpoint's wall toward the step its walls leave open.
+  const sp = centreOf(level.strongpoint, m)
+  const step = centreOf(level.strongpointStep, m)
+  const half = (assetSpec('building.strongpoint').size[0] as number) / 2
+  const dir = { x: Math.sign(step.x - sp.x), z: Math.sign(step.z - sp.z) }
+  const door = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
+  add('goal', 'route', door, PLAYER.useRangeMetres - WAY.inset, b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres, undefined)
+  return out
+}
+
 
 /**
  * Round eight: a relay of the route that is on, noted on the paper as it happens. Round ten: the station
@@ -1019,6 +1155,7 @@ function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number
 
 /** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
+  warmLeads(act)
   return openingFrame(act, parkFrame(act, events))
 }
 
@@ -1168,7 +1305,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
     if (e.kind === 'shot') {
-      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', ahead(LOOK.muzzleAhead, LOOK.shotHeight), { facing: facingOfYaw(b.player.yaw), clip: 'fire' }))
+      const muzzle = ahead(LOOK.muzzleAhead, eye.y - LOOK.muzzleBelow)
+      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', v3(muzzle.x - look.z * LOOK.muzzleRight, muzzle.y, muzzle.z + look.x * LOOK.muzzleRight), { facing: facingOfYaw(b.player.yaw), clip: 'fire' }))
       const dx = e.to.x - e.from.x
       const dz = e.to.z - e.from.z
       const along = Math.hypot(dx, dz)
@@ -1256,6 +1394,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b),
+    ...(waitingHold(level, b) ? { holdWaits: true } : {}),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
@@ -1275,6 +1414,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
+    wakeAt: wakeAtOf(level, b),
+    ...(happened.some(nightLost) ? { again: true as const } : {}),
     holds: level.relays.flatMap((r, i) => {
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]

@@ -11,7 +11,7 @@ import {
   KIND, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
-import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOpens, waitOf } from './iceAge.ts'
+import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOpens, touchesZone, waitOf } from './iceAge.ts'
 import { STAR_ROUND } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
@@ -100,6 +100,33 @@ function footprint(park: FbPark, corner: number, side: number, isPen: boolean, i
     for (const c of ringOf(corner, side)) if (park.kind[c] === KIND.pen && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'touches-pen', cell: c }
   }
   return cells
+}
+
+/**
+ * Why the project's next part (of `side`) cannot be staked at `corner`, or null when it can, money
+ * aside: on the project's ground, open or forest, free, and (R128 (1), one zone) after the first part
+ * sharing an edge with a part already staked. A part apart from the zone is refused as off the site:
+ * the zone is the mammoths' site (the builder words 'off-site' already; no new code).
+ */
+export function stakeFault(park: FbPark, corner: number, side: number): Refusal | null {
+  const cells = corner < 0 ? null : squareCells(corner, side)
+  if (!cells) return { code: 'off-site' }
+  for (const c of cells) {
+    if (!onProjectGround(park, c)) return { code: 'parcel-closed', cell: c }
+    if (!groundTakes(park.terrain[c]!, true)) return { code: 'ground', cell: c }
+    if (park.kind[c] !== KIND.free) return { code: 'occupied', cell: c }
+  }
+  if (ICE_AGE.oneZone && park.plots.length && !touchesZone(park, corner, side)) return { code: 'off-site' }
+  return null
+}
+
+/** The corners where the project's next part may be staked, money aside: what the hand shows before the click (R128 (1)). */
+export function stakeCorners(park: FbPark): number[] {
+  const side = nextPart(park)
+  if (!park.project || side === null) return []
+  const out: number[] = []
+  for (let c = 0; c < park.kind.length; c++) if (stakeFault(park, c, side) === null) out.push(c)
+  return out
 }
 
 /** An end cell may take a route: on the site, in the parcel, not a ridge, a pen or a building. */
@@ -295,15 +322,11 @@ export function act(park: FbPark, action: Action): Outcome {
       if (!park.project) return refuse({ code: 'not-yet', round: ICE_AGE.round })
       const side = nextPart(park)
       if (side === null) return refuse({ code: 'same' })
-      const cells = squareCells(action.corner, side)
-      if (action.corner < 0 || !cells) return refuse({ code: 'off-site' })
-      for (const c of cells) {
-        if (!onProjectGround(park, c)) return refuse({ code: 'parcel-closed', cell: c })
-        if (!groundTakes(park.terrain[c]!, true)) return refuse({ code: 'ground', cell: c })
-        if (park.kind[c] !== KIND.free) return refuse({ code: 'occupied', cell: c })
-      }
+      const fault = stakeFault(park, action.corner, side)
+      if (fault) return refuse(fault)
+      const cells = squareCells(action.corner, side)!
       const draft = draftOf(park)
-      const plot: FbPlot = { id: park.nextId, part: park.plots.length, corner: action.corner, side }
+      const plot: FbPlot = { id: park.nextId, part: park.plots.length, corner: action.corner, side, day: park.day + 1 }
       occupy(draft, cells, KIND.plot, plot.id)
       draft.plots.push(plot)
       draft.nextId++

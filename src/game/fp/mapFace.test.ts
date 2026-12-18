@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, onFace, paperHeading, rimStops, type Picture, numberSpots } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, type Picture, numberSpots } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -71,6 +71,29 @@ describe('the circle says how far (round eight)', () => {
     const route = [stop('relay', true, 14.5), stop('station', false, 6.5)]
     expect(rimStops(route, at, c).map((m) => m.kind)).toEqual(['station'])
     expect(rimStops([{ ...route[0]!, done: false }], at, c).map((m) => m.kind)).toEqual(['relay'])
+  })
+
+  // Found by stranger H (docs/play/breach-h, finding 13, e-103 against e-162): "the map's zoom circle had covered the
+  // 3 and 4 marks, so I believed it had" counted. An errand still to do under the circle and past its zoomed reach
+  // stands on the rim with its number; one done, or one the circle shows inside it, does not.
+  it('puts every numbered errand the circle hides on its rim, with its number', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const you = { x: 10.5, y: 10.5 }
+    const c = { ...circleOf(at, you, 1, CELL_WORLD_METRES), cx: 105, cy: 105 }
+    const errand = (board: number, x: number, done = false) => ({ kind: done ? 'relayOn' : 'relay', x, y: 10.5, label: String(board), board }) as const
+    const markers = [errand(3, 14.5), errand(4, 6.5), errand(2, 7.5, true), errand(1, 10.6), { kind: 'relay', x: 13.5, y: 10.5, label: '' } as const]
+    expect(rimErrands(markers, at, c).map((m) => m.board)).toEqual([3, 4])
+    expect(rimErrands(markers, at, c)[0]).toMatchObject({ ux: 1, uy: 0 })
+  })
+
+  // Round eleven's report: "the map round the player is a knot". At the door each errand's relay was its blot and
+  // number and again its faint "still off" note.
+  it('writes no "still off" note on a relay the plan already marks', () => {
+    const notes = [{ kind: 'relayDead', x: 3.5, y: 3.5 }, { kind: 'relayDead', x: 8.5, y: 3.5 }, { kind: 'relayDead', x: 12.5, y: 3.5 }, { kind: 'fenceDown', x: 3.5, y: 3.5 }] as const
+    const markers = [{ kind: 'relay', x: 3.4, y: 3.8, label: '2', board: 2 }, { kind: 'relay', x: 12.6, y: 3.3, label: '' }] as const
+    const route = [{ kind: 'relay', x: 8.5, y: 3.5, done: true, via: [], shuns: [] }, { kind: 'goal', x: 12.5, y: 3.5, done: false, via: [], shuns: [] }] as const
+    const m = { ...map([]), notes, markers, route } as unknown as MapView
+    expect(inkedNotes(m).map((n) => `${n.kind}@${n.x}`)).toEqual(['relayDead@8.5', 'relayDead@12.5', 'fenceDown@3.5'])
   })
 
   // Found by both strangers through the test door (round nine): the rim marks read as places to walk

@@ -306,3 +306,71 @@ from 15 m in the dark: 62% (55%, 64%, 71%). The rim blends into the band the bla
 16 m the shape lost the lit neck its own colours had, so both are taken back.
 
 - [50](50-large-at-22-and-16m-left-main-right-rim-taken-back.jpg): left main, right the rim (taken back).
+
+## Round five, step 1: a hit shows
+
+`node tools/actors/seen.ts --players screen,firstTimer --shots` (the rules view, the crude HANDS box, no other
+occlusion):
+
+| rules | shots | hits | body on the print as it lands | any reaction drawn | kills | fall on the print | stays 1 s+ | median m |
+|---|---|---|---|---|---|---|---|---|
+| main 5c7a2638 | 188 | 116 | 35 | 33 | 54 | 23 | 7 | 7.8 |
+| after R125 | 200 | 127 | 39 | 21 (39 with a flinch on every hit) | 54 | 21 | 3 | 6.6 |
+
+Before this round a hit that did not kill drew nothing, and a kill snapped flat in one frame (the rules hold a
+dead actor's timer at 0, which the runners' clip reads as "lying"). Now (HIT_READ) every hit animal flashes red,
+a live one staggers back 0.4 m, and a kill falls over 0.9 s, thrown 1.2 m along the shot.
+
+`node tools/actors/shot-frames.ts <out> <states> --fps 4|30 --seconds 2 --shots`, 12 screen-player hits drawn on
+the built page: the flash covers at least 0.9 of the animal's pixels in the first three frames in 8 of 12 (main 2,
+by chance). At 4 fps the frame at 0.25 s shows almost none of the animal in either build: the rifle's fire pose
+(look's pose.ts) stands over the line of the shot for 0.3 s, so the flash runs until the first frame after it.
+At 30 fps (kill 17981): hidden by the rifle 0.03–0.30 s, red 0.33–0.47 s, falling 0.5–1.2 s. Hit 6191: red
+0.03–0.47 s, stagger 0.5–0.8 s, back on its feet at 0.83 s.
+
+- [51](51-kill-at-8m-4fps-top-main-bottom-round-five.jpg): a kill at 8 m at 4 fps, main above, this round below.
+- [52](52-hit-it-lives-30fps-before-0.1-0.33-0.4-0.57-0.67-0.83-1.0s.jpg): a hit it lives through, 30 fps.
+- [53](53-kill-30fps-before-0.17-0.33-0.43-0.53-0.67-0.83-1.0s.jpg): a kill, 30 fps.
+
+## Round five, step 2: the man who takes the hit
+
+`node tools/actors/seen.ts --players screen,firstTimer --members`: his body is on the print during his scene in
+20 of 25 member hits on main (80%) and 19 of 23 after R125 (83%). The view now turns the aim to his face once, on
+the scene's first frame (createWitness, yaw and pitch), and gives it back facing him. A player who does not turn
+after the scene, R125 rules: with the aim given back where it was he is seen 31.6 s and the striker 36.0 s (seen
+at all after 9 hits); with the aim turned to him, 39.7 s and 15.0 s (after 11 hits). The striker loses time
+because it stands low under the HANDS box. That is not checked on the print. A member's death now settles into
+the morning's fallen pieces (variants 12–17, the dropped rifle).
+
+## Round five, step 3: the killer seen coming (R125)
+
+`node tools/actors/seen.ts --players screen,firstTimer --strikes`: the killer's body on the print in the 5 s
+before each death of the screen player and the first-timer.
+
+| rules | deaths | none | under 2 s | 2 s+ | median body | median body or eyes |
+|---|---|---|---|---|---|---|
+| main before R125 | 13 | 4 | 10 | 3 | 0.2 s | 0.3 s |
+| after R125 | 5 | 0 | 2 | 3 | 2.3 s | 3.3 s (all 5 at 2 s+) |
+
+Every strike, not only deaths: main 38 strikes, body under 2 s in 28 (74%), median 0.3 s; R125 28 strikes, under
+2 s in 15 (54%), median 1.5 s. The crouch is clear in the frame in 16 of 19 pack strikes (main 19 of 32), and the
+leap is drawn over a median of 6 draws (main 4). The rules view counts no occlusion: in compact, first-timer,
+413.2 s, the relay box hid the killer on the print.
+
+Ticks are 30 Hz, so "full speed" frames are 30 fps.
+
+- [54](54-killer-coming-30fps-every-0.27s-stand-crouch-leap-death.jpg): compact, first-timer, 411.5–413.5 s, at
+  30 fps, every eighth frame then the last ones: the pack stands with lit eyes, one crouches, leaps, the death.
+- [55](55-killer-coming-4fps-stand-crouch-leap-death.jpg): the same at 4 fps.
+- [56](56-death-beat-raptor-over-fallen-guard.png): the death beat: the raptor over a fallen guard, the blood
+  mark and his dropped rifle.
+
+## Round five, steps 4 to 6
+
+- A waiting pack stands three ways by place (STANCE: as drawn, low, tall), set once per animal from its place's
+  hash and id. The lit eyes are kept.
+- The teal man in the ferns (s-009) is a prop: the unlit walk lamp with its CALDERA RESERVE banner (prop.lamp,
+  clip 'dead'). Its teal post, gold band and board stand among the verge's ferns by the start. The only person
+  near the start is keeper:6, drawn lying by a carcass.
+- A loose pen's tracks now carry the keeper's lamp (spoorLamp). The heap of dead raptors at the player's feet was
+  not remeasured this round (round four: 2 or more within 3 m in 6% of samples).
