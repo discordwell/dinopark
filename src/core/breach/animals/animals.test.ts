@@ -411,7 +411,8 @@ describe('large animals (r70, r71)', () => {
     expect(heldHome(lvl, penId(7))).toEqual({ x: 20.5 * m, z: 13.5 * m })
     const outside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, 11.5 * m) }, 10 * TICK_HZ)
     expect(outside.hits).toEqual([])
-    const inside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x + m, penMiddle.z + m) }, 10 * TICK_HZ)
+    // Inside its pen, a cell from its home (home moved to the exhibit's side with R99).
+    const inside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z) }, 10 * TICK_HZ)
     expect(inside.hits).toHaveLength(1)
     expect(inside.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })

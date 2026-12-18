@@ -122,9 +122,12 @@ describe('the level is playable', () => {
     })
   })
 
-  // R20: the tour is the park. Every moment on the walk holds a relay (one per cell), and the tour
-  // walks or passes beside at least 70% of the public cells on every fixture.
-  test('R20: every moment on the walk holds a relay, and 70% of public cells lie on the tour or beside it', () => {
+  // R20: the tour is the park. Every moment on the walk holds a relay (one per cell). R99 (2026-12-18)
+  // amends the rest: the tour stops once at each exhibit, at its exhibit relay, as a way through the
+  // park and not a loop round every moment, and what it shows is measured by the pens and buildings in
+  // sight (src/level/walkThrough.test.ts); the share of public cells it walks or passes is reported, and
+  // the 70% floor holds only where every moment is an exhibit's.
+  test('R20: every moment on the walk holds a relay; R99: the tour calls at each exhibit relay once', () => {
     each((name, park, risk) => {
       const level = generateBreachLevel(park, risk, seeds[0] ?? seedOf(1))
       // R29: a glass tunnel's moment stands at its mouth, the walk cell after the tunnel's last.
@@ -141,7 +144,9 @@ describe('the level is playable', () => {
       const publicCells = new Set([...park.walk, ...park.views.flatMap((v) => v.cells)])
       const near = new Set(level.tour.cells.flatMap((c) => [c, ...neighbours(c)]).filter((c) => publicCells.has(c)))
       expect(level.coverage).toEqual({ publicCells: publicCells.size, touredPublicCells: near.size, share: near.size / publicCells.size })
-      expect(level.coverage.share, name).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
+      const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+      for (const r of exhibits) expect(toured.filter((id) => id === r.id), `${name}: exhibit relay ${r.id}`).toHaveLength(1)
+      if (moments.every((r) => r.kind === 'exhibit')) expect(level.coverage.share, name).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     })
   })
 
@@ -164,8 +169,9 @@ describe('the level is playable', () => {
     // "a 27-cell tour" is [D, hand]; from the bunker's cell by step 9's rules it was 29. R52 puts every
     // survivor at a station, so the tour now also calls at the stations it used to pass by: 31. R95(a)
     // starts it at the lead relay and the station it wakes, the west one, the first at least the first
-    // rifle's walk from the door (R74), and the tour comes back east from there: 53.
-    expect(level.estimate.tourCells).toBe(53)
+    // rifle's walk from the door (R74), and the tour comes back east from there: 53. R99: its legs
+    // follow the walk and it calls at the exhibits' relays only: 47.
+    expect(level.estimate.tourCells).toBe(47)
     expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
@@ -216,17 +222,22 @@ describe("section 9's level", () => {
 
   // Section 9: six relays (R20: every moment), the west station after relay (12,11), 11 packs ($720M: four crowd
   // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
-  // R95(a): the lead relay first, in the door's own cell (pens either side, the dark station south of
-  // it), and the west station it wakes next.
-  test('relays in tour order, the west station after its power, packs by r78 and r79 (R20: all six moments)', () => {
+  // R95(a): the lead relay first, ahead of the map's spot (the fifth stranger: within 30 degrees of the
+  // way out), at the corner of the dark station south of the door, and the west station it wakes next.
+  // R99: the tour then calls at the three exhibits' relays only, once each.
+  test('relays in tour order, the west station after its power, packs by r78 and r79 (R20: all six moments hold relays)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(9, 10), cell(12, 11), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
-    expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'moment', 'moment', 'exhibit', 'exhibit', 'moment', 'exhibit'])
-    // R30: the moments' relays 2, 3 and 4 stand within 4 cells of the door (14,9), so their packs wait at the relays beyond them, fewest first.
-    // R60, R74, R95: the west station (9,8) waits for the lead relay's power, and the dilophosaurus pack
-    // feeds on the way through it, at (9,11), out of the lead's earshot. No pack feeds at the lead.
-    expect(inOrder.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 2, 0, 0, 0, 4, 4])
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 10), cell(13, 11), cell(15, 12), cell(21, 12)])
+    expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'exhibit', 'exhibit'])
+    expect(l.relays.filter((r) => r.kind !== 'lead')).toHaveLength(6)
+    // R30: the relays within 4 cells of the door, (13,11), (15,12) and (12,11), keep no pack; theirs wait
+    // at the relays beyond them. R89: one crowd pack spreads to (17,12), on the tour's longest stretch
+    // with no life in sight. R60, R74, R95: the west station (9,8) waits for the lead relay's power, and
+    // the dilophosaurus pack feeds on the way through it, at (9,11), out of the lead's earshot. No pack
+    // feeds at the lead. In relay order: the lead, the three exhibits, the three other moments.
+    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 0, 4, 1, 0, 4])
+    expect(l.packs.filter((p) => p.cell === cell(17, 12)).map((p) => p.species)).toEqual(['compy'])
     expect(l.packs.filter((p) => p.cell === cell(9, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
     expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
@@ -234,8 +245,8 @@ describe("section 9's level", () => {
     expect(l.packs).toHaveLength(11)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
-    // R20: 24 of the 34 lie on the tour or beside it.
-    expect(l.coverage.touredPublicCells).toBe(24)
+    // R20: 23 of the 34 lie on the tour or beside it (24 when R99 had the tour round every moment).
+    expect(l.coverage.touredPublicCells).toBe(23)
     expect(l.strikeDistances.slice(0, 4)).toEqual([12, 15, 17, 11])
     expect(l.ending.containOffered).toBe(false)
   })
@@ -486,16 +497,17 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
 })
 
 describe('R90: the relays the way out needs', () => {
-  test('at most six, every one a relay of the level, the tour\'s first relays in its order', () => {
+  test('at most six, every one a relay of the level: R99, the exhibits\' relays in the tour\'s order', () => {
     for (const { name, park, risk } of parks) {
       for (const seed of [1, 2]) {
         const level = generateBreachLevel(park, risk, seedOf(seed))
         const needed = level.doorRelays ?? []
         const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
-        expect(needed.length, name).toBe(Math.min(STRONGPOINT.doorRelaysMax, level.relays.length))
+        // R99: the exhibits' relays, in the tour's order, as many as the door has lamps.
+        const exhibits = toured.filter((id) => level.relays[id]?.kind === 'exhibit')
+        expect(needed, name).toEqual(exhibits.slice(0, STRONGPOINT.doorRelaysMax))
         expect(new Set(needed).size, name).toBe(needed.length)
         for (const id of needed) expect(level.relays.map((r) => r.id), name).toContain(id)
-        expect(needed.slice(0, toured.length), name).toEqual(toured.slice(0, needed.length))
       }
     }
   })
@@ -549,7 +561,8 @@ describe('R60: the first rifle is not at the door', () => {
     expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: true })
     expect(west?.dark).toBe(false)
     expect(west?.waiting.length).toBeGreaterThan(0)
-    expect(l.rollCall.join(' ')).not.toContain('(14, 10)')
+    // Nobody is said to wait there. (The lead relay stands at its corner, ahead of the map: the roll call names that relay by its cell.)
+    expect(l.rollCall.join(' ')).not.toContain('station (14, 10)')
   })
 
   test('with every station near the door, the farthest is staffed', () => {
