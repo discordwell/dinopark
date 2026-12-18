@@ -164,6 +164,12 @@ describe('the breach HUD', () => {
     expect(keyAt(breachView(half, []))!.at.y).toBeCloseTo(box.at.y + LEVER.keyY - LEVER.travel / 2)
     const far = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(2, 2) } })
     expect(keyAt(breachView(far, []))).toBeUndefined()
+    // Look round seventeen (05 rule 6, a pull from any side; stranger K: "HOLD E only from one side"): from behind the
+    // lever, its E is on the back face, toward you.
+    const back = { x: 2 * box.at.x - up.at.x, z: 2 * box.at.z - up.at.z }
+    const behind = keyAt(breachView(withBreach({ phase: 'crossing', player: { ...act.breach.player, at: { x: box.at.x + (back.x - box.at.x) * 3, z: box.at.z + (back.z - box.at.z) * 3 }, walkedMetres: 40 } }), []))!
+    expect(Math.hypot(behind.at.x - back.x, behind.at.z - back.z)).toBeLessThan(1e-6)
+    expect(Math.cos(behind.facing - box.facing)).toBeCloseTo(-1)
   })
 
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.
@@ -383,28 +389,8 @@ describe('the breach world', () => {
     for (const v of [lit, breachView(withBreach({}, dark), [])]) expect(v.entities.some((e) => e.key.startsWith('member:'))).toBe(false)
   })
 
-  // Round fourteen, step 5 (stranger J walked into a dead station taking it for live, and heard station.save by the H
-  // door with nothing there): a dead station is shut and dark until you are at its door; the lead never stands over
-  // one; the strongpoint's barred step saves the night without the sound of a station door.
-  test('a dead station is shut from the path and opens only at its door; the lead and the save sound skip it', () => {
-    const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
-    const relay = level.relays[level.relays.length - 1]!
-    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
-    const c = cellCentreWorld(st.cell, level.cellWorldMetres)
-    const [w, , l] = assetSpec('station.security').size
-    const door = { x: c.x - w / 4, z: c.z + l / 2 }
-    const standing = (at: Vec2, relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, armed: false, relaysOn: act.breach.relaysOn.map(() => relayOn), player: { ...act.breach.player, at, inside: null } }, powered), [])
-    const far = { x: door.x, z: door.z + 20 }
-    expect(keyed(standing(far, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: 0 })
-    expect(keyed(standing({ x: door.x, z: door.z + STATION_ROOM.openMetres - 0.5 }, false), `station:${st.cell}`)).toMatchObject({ clip: 'empty', variant: STATION_ROOM.open })
-    expect(keyed(standing(far, true), `station:${st.cell}`)?.clip).toBe('staffed')
-    const kinds = (v: ReturnType<typeof breachView>) => v.hud.map?.leads?.map((p) => p.kind) ?? []
-    expect(kinds(standing(far, false))).not.toContain('station')
-    expect(kinds(standing(far, true))).toContain('station')
-    const saved = (at: SiteCell, relaysOn: boolean) => breachView(withBreach({ relaysOn: act.breach.relaysOn.map(() => relaysOn) }), [{ kind: 'saved', at }]).sounds.map((s) => s.sound)
-    expect(saved(level.strongpoint, false)).not.toContain('station.save')
-    expect(saved(st.cell, false)).toContain('station.save')
-  })
+  // Look round seventeen (05 rule 10, gameplay's 22:02Z (6)): every station is lit all night; round fourteen's dead
+  // station, shut from the path and skipped by the lead and the save sound, is gone with the power chain.
 
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
   // every lit station stocked whatever was left in its rack. Round sixteen (the kit's night core): the rack's rounds are
@@ -786,14 +772,10 @@ describe('the companion at a station (R62)', () => {
 
 describe('dark stations', () => {
   // Regression (2026-12-17, the first stranger's night, finding 12): a lit SECURITY kiosk with nobody in it and nothing to give.
-  test('R60, R79: a dark station is empty, with no lamp and no locker; a lit one is lit, its post on and its locker open beside you', () => {
+  test('R60, R79, 05 rule 10: a station is lit, its post on and its locker open beside you', () => {
     const st = level.stations.find((s) => act.breach.waiting.some((w) => w.station === s.cell && w.members.length > 0))!
-    const dark = { ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) }
     const beside = { ...act.breach.player, at: { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres } }
-    const v = breachView(withBreach({ player: beside }, dark), [])
-    expect(keyed(v, `station:${st.cell}`)?.clip).toBe('empty')
-    expect(v.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(false)
-    expect(keyed(v, `station:${st.cell}:ammo`)).toBeUndefined()
+    // Look round seventeen (05 rule 10): every station is lit, so no dark one is drawn (the rules never make one).
     const lit = breachView(withBreach({ player: beside }), [])
     expect(keyed(lit, `station:${st.cell}`)?.clip).toBe('staffed')
     expect(lit.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
@@ -826,10 +808,9 @@ describe('dark stations', () => {
     expect(saved?.route.map((s) => s.done)).toEqual([true, true, false])
     expect(saved?.wake).toEqual(centre(st.cell))
     expect(view(true).hud.map?.wake).toBeNull()
-    // R116: nobody waits in it, so before its power it is shut and dark with no hand-lamp; lit, stocked, once the relay is on.
-    expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
+    // 05 rule 10 (look round seventeen): lit before its relay and after, with no hand-lamp behind shutters.
+    for (const on of [false, true]) expect(keyed(view(on), `station:${st.cell}`)?.clip).toBe('staffed')
     expect(view(false).lamps.some((l) => l.key.startsWith('handlamp:'))).toBe(false)
-    expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
     // art/doors: its feed runs on the ground from its slab to that relay.
     const cables = (lvl: typeof level) => breachScenery(lvl, act.park).cables ?? []
     expect(cables(powered).length).toBe(cables({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).length + 1)

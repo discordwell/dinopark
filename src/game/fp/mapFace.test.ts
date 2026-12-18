@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MapView } from '../../contract/view.ts'
-import { MAP_FACE } from '../../core/data/look.ts'
+import { MAP_FACE, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { Vector3 } from 'three'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkLayers, inkedNotes, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -243,7 +243,7 @@ describe('you over the ink', () => {
     const stack: Record<string | symbol, unknown>[] = []
     const ctx = new Proxy(state, {
       get: (t, k) => {
-        if (k === 'fill') return () => fills.push({ style: t.fillStyle, alpha: t.globalAlpha as number })
+        if (k === 'fill' || k === 'fillRect') return () => fills.push({ style: t.fillStyle, alpha: t.globalAlpha as number })
         if (k === 'save') return () => stack.push({ ...t })
         if (k === 'restore') return () => Object.assign(t, stack.pop())
         if (k === 'measureText') return () => ({ width: 10 })
@@ -254,6 +254,15 @@ describe('you over the ink', () => {
     }) as unknown as CanvasRenderingContext2D
     return { ctx, fills }
   }
+  // Look round seventeen (stranger K: the map's H "read as a helipad"; what the six open learned at minute 19).
+  it('draws the shelter as the corner\'s door: K sockets, filled in order, and a grey slot for each job it does not need', () => {
+    const { ctx, fills } = recording()
+    const jobs = { sockets: 4, jobs: [true, true, false, false, false, false].map((done) => ({ shape: 'lab' as const, done })) }
+    shelterDoor(ctx, jobs, 50, 50, 40, 1)
+    const slots = fills.slice(2).map((f) => f.style).filter((c) => c !== SOCKETS.door)
+    expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow, SOCKETS.spare, SOCKETS.spare])
+  })
+
   it('draws your red arrowhead last, over the plan\'s ring and blot where you stand', () => {
     const at = (x: number, y: number) => [x * 10, y * 10] as const
     const here = { x: 5, y: 5 }

@@ -8,11 +8,11 @@
  */
 import * as T from 'three'
 import type { MapNoteKind } from '../../contract/breach.ts'
-import type { FirstPersonView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
+import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
 import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
 import { MAP } from '../../core/data/breach.ts'
-import { MAP_FACE } from '../../core/data/look.ts'
+import { MAP_FACE, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { forward } from '../../core/geom/vec2.ts'
 
@@ -237,8 +237,42 @@ export function inkLayers(
   plan(ctx, map, at, s, note, blot)
   line(ctx, inked, at, s, note)
   if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note)
+  if (map.shelter) shelterDoor(ctx, map.shelter.jobs, ...at(map.shelter.x, map.shelter.y), s * F.shapeCells * F.doorShapes, note)
   you?.('under')
   you?.('over')
+}
+
+/**
+ * Look round seventeen (stranger K: the H "read as a helipad"; the corner's door and the map's must agree): the shelter
+ * on the paper is the corner's door (sockets.ts), `w` wide at `x, y`, on a paper halo: its K sockets red until filled,
+ * paper once filled in the order pulled, then a hollow grey slot for each job it does not need.
+ */
+export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: number, y: number, w: number, line: number): void {
+  const slots = jobs.jobs.length
+  const filled = Math.min(jobs.sockets, jobs.jobs.filter((j) => j.done).length)
+  const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
+  const rows = Math.ceil(slots / cols)
+  const cell = w / (cols + 1)
+  const pad = cell / 2
+  const h = rows * cell + 2 * pad + cell * 0.6
+  const [left, top] = [x - w / 2, y - h / 2]
+  ctx.save()
+  ctx.fillStyle = F.paper
+  ctx.fillRect(left - line * 2, top - line * 2, w + line * 4, h + line * 4)
+  ctx.fillStyle = SOCKETS.door
+  ctx.fillRect(left, top, w, h)
+  for (let i = 0; i < slots; i++) {
+    const cx = left + pad + (i % cols) * cell
+    const cy = top + pad + cell * 0.6 + Math.floor(i / cols) * cell
+    const inset = cell * 0.12
+    ctx.fillStyle = i >= jobs.sockets ? SOCKETS.spare : i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
+    ctx.fillRect(cx + inset, cy + inset, cell - 2 * inset, cell - 2 * inset)
+    if (i >= jobs.sockets) {
+      ctx.fillStyle = SOCKETS.door
+      ctx.fillRect(cx + 2.5 * inset, cy + 2.5 * inset, cell - 5 * inset, cell - 5 * inset)
+    }
+  }
+  ctx.restore()
 }
 
 /** Round twelve: one thing the map draws, and how far it lies on the paper from you, in face pixels. */

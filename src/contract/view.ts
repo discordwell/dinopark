@@ -232,6 +232,12 @@ export interface MapView {
    * `clear`, the place itself is a straight walk away. Absent on a map drawn without a night (the looks pages).
    */
   readonly leads?: readonly LeadPlace[]
+  /**
+   * Look round seventeen (05 section 2; stranger K: the map's H "read as a helipad", and what the six relays open was
+   * learned at minute 19): the shelter's place on the paper (site cells, its cell's middle) and its door's sockets as the
+   * corner draws them. Absent on a map drawn without a night, or with no jobs.
+   */
+  readonly shelter?: { readonly x: number; readonly y: number; readonly jobs: JobsView }
 }
 
 /** Round twelve: one place the lead can name (MapView.leads). */

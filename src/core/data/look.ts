@@ -398,6 +398,13 @@ export const SOCKETS = {
    * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
    */
   beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
+  /**
+   * Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they see
+   * the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for"): a job the
+   * door does not need is a hollow grey slot (`spare`) after its K sockets, and for BREACH_HUD.boardSeconds after a job
+   * fills a socket the door is drawn `bigScale` times its size.
+   */
+  spare: '#5c6663', bigScale: 2.5,
 } as const
 
 /**
@@ -566,6 +573,8 @@ export const MAP_FACE = {
   shapeCells: 2.6,
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
   shapeApart: 1.4,
+  /** Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape wide. */
+  doorShapes: 1.3,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
    * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.

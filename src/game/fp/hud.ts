@@ -22,7 +22,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BRASS, BREACH_HUD, KEYCAP, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
+import { BRASS, BREACH_HUD, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
@@ -155,7 +155,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       const door = sockets.frame(hud.jobs, frameSeconds)
       show(el.door, door !== null)
-      set(el.door, door ? door.svg.replace('<svg ', `<svg width="${Math.round(door.width * px)}" height="${Math.round(door.height * px)}" `) : '')
+      // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
+      const doorPx = px * (door?.big ? SOCKETS.bigScale : 1)
+      set(el.door, door ? door.svg.replace('<svg ', `<svg width="${Math.round(door.width * doorPx)}" height="${Math.round(door.height * doorPx)}" `) : '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)

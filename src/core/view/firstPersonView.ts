@@ -20,7 +20,7 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { calledRefugeOf, jobShapeOf, jobsOf, packsInEarshot, shelterVariant } from './jobs.ts'
+import { calledRefugeOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
@@ -839,6 +839,8 @@ function mapOf(act: BreachAct): MapView | null {
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
     leads: leadsOf(act),
     ...(refuge === null ? {} : { refuge: at(refuge) }),
+    // Look round seventeen (stranger K: the map's H "read as a helipad"): the shelter is its door with its sockets, as in the corner.
+    ...(doorRelaysOf(level).length > 0 ? { shelter: { ...at(level.strongpoint), jobs: jobsOf(act) } } : {}),
   }
 }
 
@@ -1113,7 +1115,11 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, hornCalls: (at) => Math.min(LEVER.lenses, packsInEarshot(b, at)), ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
+  }, hornCalls: (at) => {
+    // Round seventeen: the job whose horn it is, the packs in its earshot by the rules' count, as its lenses show.
+    const r = level.relays.find((x) => x.box.x === at.x && x.box.z === at.z)
+    return r ? leverLenses(b, r) : 0
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
 }
 
 /**
@@ -1212,9 +1218,12 @@ export function strongpointDoor(on: readonly boolean[]): number {
  * handle's face, `LEVER.keyY` up and `LEVER.keyZ` out in the case's frame turned by its facing, sliding down with the
  * hold's `share` as the handle does.
  */
-function leverKey(box: Vec3, facing: number, share: number, relay: RelayId): EntityView {
+function leverKey(box: Vec3, facing: number, share: number, relay: RelayId, eye: Vec2): EntityView {
   const out = LEVER.keyZ
-  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + Math.sin(facing) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + Math.cos(facing) * out), { facing, variant: 0 })
+  // Look round seventeen (05 rule 6, a pull from any side; stranger K: "HOLD E only from one side"): on the face of
+  // the two toward you, so a player behind the lever sees the key on its back.
+  const toward = Math.sin(facing) * (eye.x - box.x) + Math.cos(facing) * (eye.z - box.z) >= 0 ? facing : facing + Math.PI
+  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + Math.sin(toward) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + Math.cos(toward) * out), { facing: toward, variant: 0 })
 }
 
 /**
@@ -1312,11 +1321,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R114: the beacon carries the relay's board number as its variant (0: the lead, on no board).
     const variant = boardNumberOf(level, r.id) ?? 0
     // Round sixteen (the kit's night core, docs/art/looks/brochure.md "Lever"): the box is the lever, its red lenses lit
-    // from the left one for each pack in a job's earshot (packsInEarshot), the horn's call read before you pull; the
-    // lead and every pulled lever show none.
-    const packs = lit || !errands.includes(r.id) || !hornsWhenOn(r) ? 0 : Math.min(LEVER.lenses, packsInEarshot(b, r.box))
+    // from the left one for each pack in a job's earshot, the horn's call read before you pull; the lead shows none.
+    // Round seventeen: the rules' count (leverLenses), and a pulled lever keeps the lenses its horn called.
+    const packs = !errands.includes(r.id) ? 0 : leverLenses(b, r)
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
-    if (keyOn === r.id) entities.push(leverKey(at, facing, Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), r.id))
+    if (keyOn === r.id) entities.push(leverKey(at, facing, Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), r.id, b.player.at))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).
@@ -1381,8 +1390,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', struck ? line.end : on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit') {
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
-    } else if (e.kind === 'relayOn') {
-      const r = level.relays.find((x) => x.id === e.relay)
+    } else if (e.kind === 'relayOn' || e.kind === 'jobPulled') {
+      const id = e.kind === 'relayOn' ? e.relay : e.job
+      const r = level.relays.find((x) => x.id === id)
       if (r) entities.push(entity(`${key}:spark`, 'fx.spark', on(r.box, assetSpec('relay.box').size[1]), { clip: 'on' }))
     } else if (e.kind === 'charge') {
       const a = b.actors.find((x) => x.id === e.actor)
