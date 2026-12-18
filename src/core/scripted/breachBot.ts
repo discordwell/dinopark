@@ -838,12 +838,13 @@ export function nextBreachStep(
 
 /**
  * R59: the site cells a sneaking player keeps out of: the cells round every hunter pack still
- * feeding, one deep in the dark and two deep where its cell is lit (it sees you twice as far there).
+ * feeding but R89's truce pack, one deep in the dark and two deep where its cell is lit (it sees you twice as far there).
  */
 function hunterCells(level: BreachLevel, b: BreachState): SiteCell[] {
   const out = new Set<SiteCell>()
   for (const pack of level.packs) {
-    if (!huntsBySight(pack.species)) continue
+    // R89: the pack on the way that looks and lets you pass is walked past, as the opening's pair taught.
+    if (!huntsBySight(pack.species) || pack.truce === true) continue
     if (!b.actors.some((a) => a.pack === pack.id && a.mode === 'feeding')) continue
     const lit = litAt(level, b.relaysOn, cellCentreWorld(pack.cell, level.cellWorldMetres))
     const x = pack.cell % SITE.width
