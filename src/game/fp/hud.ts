@@ -6,7 +6,7 @@
  *
  * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
  * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
- * - R80: the red beat after a death (death.ts), the same every time;
+ * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
  * - the strongpoint's choice, two buttons;
@@ -52,13 +52,15 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .near{position:absolute;inset:0;animation:fp-pulse 1.1s ease-in-out infinite}
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
+/* R119: where you wake, one line through the red beat (and the tunnel's catch, opening/hud.ts). */
+.fp-hud .wake{position:absolute;left:0;right:0;top:calc(50% - 60px);text-align:center;font-size:20px}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
 export interface Hud {
-  /** `red`: R80's red beat after a death, 0 to 1 (death.ts). */
-  draw(view: FirstPersonView, frameSeconds: number, red?: number): void
+  /** `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, shown with it. */
+  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null): void
   dispose(): void
 }
 
@@ -67,6 +69,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
     <div class="dying" hidden></div>
+    <div class="wake" hidden></div>
     <div class="near" hidden></div>
     <div class="members fade"><b></b><div class="faces"></div></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
@@ -76,7 +79,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -99,10 +102,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let chooseKey = ''
 
   return {
-    draw(view, frameSeconds, red = 0) {
+    draw(view, frameSeconds, red = 0, line = null) {
       const hud = view.hud
       show(el.dying, red > 0)
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
+      show(el.wake, red > 0 && line !== null)
+      if (red > 0 && line !== null && el.wake.textContent !== line) el.wake.textContent = line
       opening.draw(view)
       const now = marks.frame(view, frameSeconds)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
