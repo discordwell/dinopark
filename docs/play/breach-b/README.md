@@ -167,3 +167,28 @@ Before step 4 I read only what the brief allowed. One slip: I listed the folder 
 | end reached | no | no | no | no |
 
 The same three things as the fifth night: the hold at a relay that does not count with "HOLD E" on screen; the map's facing read backwards; the bite lost to an E held from the tunnel (on sprawling). What is new: on a prebuilt park the night can pass twenty minutes without one animal, and the reference "badly defended" park is the only one that frightened me.
+
+## Night 3: the attack early, in a run of my own (`attack=key`)
+
+From the test page's `attack=key` link: a new game at the Seed round ([frame](own-147.jpg)). As a
+person would: picked the dilophosaurus ($7M), hunted for a place its large pen fit ("Touches a
+building" over most of the lawn near the gate), put it down east of the lab ([frame](own-152.jpg)),
+a viewing platform beside it (Thrill 4.8 of 3.0, [frame](own-155.jpg)), Present the demo, the
+Funded card. 136 game seconds of building. Pressed B on the card.
+
+The park the night gave me: my one pen and platform, plus what the test door added, said in a line
+at the top: a command center, a walk, a strongpoint and a station, each with a grid position in
+brackets ([frame](own-157.jpg); the positions are on the frame, not repeated here). The line sat
+over the detail HUD. This time the opening ran without a click, the room tinted red.
+
+| clock | what happened | mark |
+|---|---|---|
+| 150-187 | Tunnel, door (E let go), and outside my own dilophosaurus with a body in teal in its jaws under a lamp ([frame](own-158.jpg)). Map: three blue rings joined by ink, my tiny park in the middle ([frame](own-159.jpg)). | |
+| 190-400 | No red diamond. Read the map's mark backwards twice more (ran east, away from the near ring, then back). Ran at the white lamp-shaped icon. | L 210 s |
+| 400-411 | Passed a station's door (`door.barred`, `door.open`, `station.save`), then four hisses on the left, three calls, `pack.chitter`, and `player.die` eleven seconds after the first hiss. The last frame: three dilophosaurs, frills up, jaws open, filling the screen ([frame](own-171.jpg)). HUD still 5/6: nobody took that one for me. | A (heard, then seen), death 1 |
+| 415 | Woke outside the station, star shield on its wall ([frame](own-172.jpg)), no word of what happened. Stopped here. | |
+
+Did it play? Yes, and it was the most frightening four minutes of the day: my own animal at the
+door, my own animals killing me at the first building. It was also short of a goal again: no
+relay found, no diamond, the rifle never offered. Killed with five of six "alive" read as unfair:
+the HUD promises five people who will take the hit, and none did.
