@@ -154,7 +154,8 @@ const CSS = `
 .fb-letter .date b{position:absolute;left:0;right:0;top:6px;text-align:center;color:#fff5d5;font-size:10px;letter-spacing:.06em}
 .fb-letter .date span{position:absolute;left:0;right:0;top:24px;text-align:center;font:800 28px Georgia,serif}
 .fb-letter button.go{left:auto;right:-6px;bottom:-34px;font-size:14px;padding:4px 14px}
-.fb-letter .stamp{left:200px;top:100px;padding:2px 10px;border:4px solid currentColor;border-radius:6px;font:900 30px Georgia,serif;letter-spacing:.08em;transform:rotate(-12deg);opacity:.86}
+/* Right of the guests line, not over it (stranger I, 126, 298: A DAY LATE covered the ask's number). */
+.fb-letter .stamp{left:236px;top:92px;padding:2px 10px;border:4px solid currentColor;border-radius:6px;font:900 30px Georgia,serif;letter-spacing:.08em;transform:rotate(-12deg);opacity:.86}
 .fb-letter .stamp.met{color:#148363}
 .fb-letter .stamp.missed{color:#ed4034}
 .fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
