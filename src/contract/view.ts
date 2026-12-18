@@ -48,6 +48,11 @@ export interface LampView {
   readonly at: Vec3
   readonly colour: number
   readonly on: boolean
+  /**
+   * R95(c): its place in its relay's wave when the relay comes on, 0 first: along the walk from the
+   * relay toward the station it wakes, that station's own lamp last of those, then the rest outward.
+   */
+  readonly lead?: number
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -203,6 +208,12 @@ export interface FirstPersonView {
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
   /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
   readonly killedBy?: string
+  /**
+   * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
+   * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
+   * of a dead lamp that blinks on the refusal (a station waiting for power), if any.
+   */
+  readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string }
 }
 
 export interface Glint {

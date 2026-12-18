@@ -28,6 +28,8 @@ export interface MapFace {
   attach(root: T.Object3D): void
   /** Draws `map` on the face; cheap when nothing shown has changed. */
   draw(map: MapView): void
+  /** R95(d): these places (site cells) pulse once, the next time the map is up. */
+  ask(waitingFor: readonly { readonly x: number; readonly y: number }[]): void
   dispose(): void
 }
 
@@ -49,6 +51,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   const grid = { px, x0: (W - px * SITE.width) / 2, y0: (H - px * SITE.height) / 2 }
   let pic: Picture | null | undefined
   let shown = ''
+  // R95(d): what a refused press waits for, and when (on the map's raised clock) its pulse began.
+  let asked: { cells: readonly { readonly x: number; readonly y: number }[]; from: number | null } | null = null
 
   // R42: the part of the builder's picture the park stands on, at the face's shape (`fitted`).
   let crop = { x: 0, y: 0, w: 1, h: 1 }
@@ -87,7 +91,12 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       }
       const grow = map.circle ? Math.min(1, Math.max(0, (map.raisedSeconds - MAP.circleAfterSeconds) / F.circleGrowSeconds)) : 0
       const me = map.markers.find((m) => m.kind === 'player')
-      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
+      // The pulse runs once over F.pulseSeconds of the map being up; lowered part way, it starts again next time.
+      if (asked && map.raisedSeconds > 0 && (asked.from === null || map.raisedSeconds < asked.from)) asked.from = map.raisedSeconds
+      const beat = asked?.from != null ? (map.raisedSeconds - asked.from) / F.pulseSeconds : null
+      if (beat !== null && beat >= 1) asked = null
+      const pulsing = asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
+      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
       if (key === shown) return
       shown = key
       ctx.fillStyle = F.paper
@@ -105,6 +114,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       notes(ctx, map, at, ink, F.noteLine)
       open?.('under')
       plan(ctx, map, at, ink, F.noteLine)
+      if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
       open?.('over')
       if (map.circle && grow > 0) {
         const c = map.circle
@@ -131,6 +141,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         notes(ctx, map, at, ink / near, F.noteLine / near)
         held('under')
         plan(ctx, map, at, ink / near, F.noteLine / near)
+        if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
         ctx.restore()
         ctx.lineWidth = 3
@@ -152,11 +163,31 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       }
       texture.needsUpdate = true
     },
+    ask(waitingFor) {
+      if (waitingFor.length > 0) asked = { cells: waitingFor, from: null }
+    },
     dispose() {
       texture.dispose()
       material.dispose()
     },
   }
+}
+
+/** R95(d): a ring in the route's ink round each place, growing from a relay's blot and fading as `k` goes 0 to 1. */
+function pulse(ctx: CanvasRenderingContext2D, cells: readonly { readonly x: number; readonly y: number }[], k: number, at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
+  ctx.save()
+  ctx.strokeStyle = F.blue
+  ctx.lineWidth = note * F.routeLine
+  ctx.globalAlpha = 1 - k
+  ctx.beginPath()
+  for (const c of cells) {
+    const [x, y] = at(c.x, c.y)
+    const r = s * (F.relayMark + k * F.pulseGrow)
+    ctx.moveTo(x + r, y)
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+  }
+  ctx.stroke()
+  ctx.restore()
 }
 
 /**

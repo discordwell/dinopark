@@ -354,6 +354,9 @@ export const MAP_FACE = {
   stationRing: 1.2,
   goalRing: 1.5,
   ringGap: 0.45,
+  /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
+  pulseSeconds: 1.2,
+  pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,
   /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
@@ -418,6 +421,42 @@ export const MAN_ROUTE = {
   /** The way round a pack is drawn only while it is at most this many times as long as the plain way. */
   detourMax: 1.6,
 } as const
+
+/**
+ * R95(c): a relay's lamps light along the man's way to the station it wakes first; a lamp within
+ * `besideCells` site cells of that way counts as on it (firstPersonView.ts `withLeads`).
+ */
+export const LAMP_LEAD = { besideCells: 0.75 } as const
+
+/**
+ * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
+ * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
+ * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
+ * it woke, the brightest thing in view from the relay, until you have stood within `reachedMetres` of
+ * that station. A mark counts as the stop's within `withinCells` site cells of its cell's centre.
+ */
+export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
+
+/**
+ * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
+ * that the door is shut and waiting for lights: each lens a red (dead relay) or white (live) mark of
+ * `pixels` frame pixels to `nearMetres`, one pixel beyond, full to `full` metres and gone by `reach`;
+ * under `meshMetres` the lens itself is the mark.
+ */
+export const DOOR_LAMPS = {
+  reach: 60,
+  full: 40,
+  nearMetres: 24,
+  pixels: 2,
+  meshMetres: 3,
+  value: 0.95,
+  /** Where Astra's first lens sits on `building.strongpoint` (local metres, +Z out of the door), and the step to the next. */
+  lens: [3.02, 2.08, 9.97],
+  pitch: 0.64,
+} as const
+
+/** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
+export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
 
 /**
  * What you hold (the hands, the rifle, the map) is drawn in front of the world: its depth is pressed

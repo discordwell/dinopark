@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, MAN_ROUTE, MAP_FACE, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -252,6 +252,8 @@ interface WalkLamp {
   readonly colour: number
   /** A station's own lamp: its station. */
   readonly station?: SiteCell
+  /** Its place in its relay's wave (LampView.lead). */
+  readonly lead: number
 }
 const lampMemo = new WeakMap<BreachLevel, readonly WalkLamp[]>()
 
@@ -275,17 +277,62 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
       if (d < best) [relay, best] = [r.id, d]
     }
     const at = lampSpot(layout, cell, m)
-    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour })
+    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
   for (const s of level.stations) {
     if (s.dark) continue
     const c = centreOf(s.cell, m)
     // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
-    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell })
+    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0 })
   }
-  lampMemo.set(level, lamps)
-  return lamps
+  const led = withLeads(level, park, lamps)
+  lampMemo.set(level, led)
+  return led
+}
+
+/**
+ * R95(c), light leads: each relay's lamps in the order they come on. Where the relay wakes a station
+ * (R74 `poweredBy`), the lamps along the man's way from the relay to it (`routeLeg`, within
+ * `LAMP_LEAD.besideCells` of the line) come first, in order along it, the station's own lamp last of
+ * them; then the relay's other lamps by their distance from it. A relay that wakes no station lights
+ * outward from itself.
+ */
+function withLeads(level: BreachLevel, park: ParkState, lamps: readonly WalkLamp[]): readonly WalkLamp[] {
+  const m = level.cellWorldMetres
+  const lead = new Map<string, number>()
+  for (const r of level.relays) {
+    const box = centreOf(r.cell, m)
+    const own = lamps.filter((l) => l.relay === r.id)
+    const woken = level.stations
+      .filter((s) => s.poweredBy === r.id && !s.dark)
+      .sort((a, b) => chebyshev(a.cell, r.cell) - chebyshev(b.cell, r.cell))[0]
+    const line = woken ? routeLeg(level, park, r.cell, woken.cell).map((c) => centreOf(c, m)) : []
+    const placed = own.map((l) => {
+      const near = l.station !== undefined && l.station === woken?.cell ? { along: Infinity, off: 0 } : alongLine(line, l.at)
+      const onWay = near !== null && near.off <= LAMP_LEAD.besideCells * m
+      return { key: l.key, onWay, order: onWay ? near.along : Math.hypot(l.at.x - box.x, l.at.z - box.z) }
+    })
+    placed.sort((a, b) => (a.onWay === b.onWay ? a.order - b.order : a.onWay ? -1 : 1)).forEach((p, i) => lead.set(p.key, i))
+  }
+  return lamps.map((l) => ({ ...l, lead: lead.get(l.key) ?? 0 }))
+}
+
+/** How far along the polyline `line` (world metres) the point nearest `at` lies, and how far off it `at` is; null for a line of fewer than two points. */
+function alongLine(line: readonly Vec2[], at: { readonly x: number; readonly z: number }): { along: number; off: number } | null {
+  let best: { along: number; off: number } | null = null
+  let run = 0
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!
+    const b = line[i]!
+    const [dx, dz] = [b.x - a.x, b.z - a.z]
+    const length = Math.hypot(dx, dz)
+    const k = length > 0 ? Math.min(1, Math.max(0, ((at.x - a.x) * dx + (at.z - a.z) * dz) / (length * length))) : 0
+    const off = Math.hypot(a.x + dx * k - at.x, a.z + dz * k - at.z)
+    if (!best || off < best.off) best = { along: run + k * length, off }
+    run += length
+  }
+  return best
 }
 
 /**
@@ -400,11 +447,22 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   }
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
-  const kept = [...out.filter((e) => !standsOnTheSet(level, e)), ...openingScenery(level)]
+  const kept = [...out.filter((e) => !standsOnTheSet(level, e)).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
   const cables = relayRigs(level, park).flatMap((r) => (r.cable ? [r.cable] : []))
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
+}
+
+/**
+ * art/doors' flowers: at night a heliconia on a verge, under palms or in a meadow clump is Astra's
+ * lowered bed (NIGHT_PLANTS.heliconiaLow + its day variant), not the tall red-topped stem that read as
+ * a person beside a kiosk (the fourth night). The forest's own trees (`tree:`) keep their high crowns.
+ */
+function lowered(e: EntityView): EntityView {
+  if (e.asset !== 'plant.heliconia' || e.key.startsWith('tree:')) return e
+  const day = e.variant ?? 0
+  return day >= NIGHT_PLANTS.heliconiaLow ? e : { ...e, variant: NIGHT_PLANTS.heliconiaLow + day }
 }
 
 // ---------------------------------------------------------------- the breach: the frame
@@ -1124,7 +1182,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const lamps: LampView[] = walkLamps(level, park)
     .filter((l) => l.station === undefined || stationStaffed(level, b, l.station))
-    .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) }))
+    .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
   // R88: a station with people in it and no power shows a hand-lamp behind its shutters.
@@ -1177,5 +1235,18 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(centreOf(r.cell, m), assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     ...(killedBy === undefined ? {} : { killedBy }),
+    ...refusedOf(act, happened),
   }
+}
+
+/**
+ * R95(d): a use press the rules refused in these events: at the barred strongpoint door (R90), the
+ * door's relays still dead, for the map to pulse their places the next time it is raised.
+ */
+function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'refused'> {
+  const { breach: b, level } = act
+  if (!happened.some((e) => e.kind === 'doorBarred')) return {}
+  const dead = doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false))
+  const cells = dead.flatMap((id) => level.relays.filter((r) => r.id === id).map((r) => ({ x: cellX(r.cell) + 0.5, y: cellY(r.cell) + 0.5 })))
+  return { refused: { waitingFor: cells } }
 }

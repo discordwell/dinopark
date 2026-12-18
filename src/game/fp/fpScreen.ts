@@ -22,6 +22,8 @@ import { createCables } from '../scene/cable.ts'
 import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
+import { createLead } from '../scene/lead.ts'
+import { doorLamps } from '../scene/door.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { leftScenery } from '../scene/left.ts'
 import { createDeathBeat } from './death.ts'
@@ -128,6 +130,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const death = createDeathBeat()
   // R87: the lamps a relay feeds come on one after another away from you (wave.ts).
   const wave = createLampWave()
+  // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
+  const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
@@ -176,10 +180,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors })
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(eyePoints(view.glints), time)
       }
+      if (view.refused) mapFace.ask(view.refused.waitingFor)
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds, dying.red)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))

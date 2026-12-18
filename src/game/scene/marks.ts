@@ -13,7 +13,8 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { FAR_LIGHTS, HAND_LAMP, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD, NIGHT_PRINT, REFLECTORS, RELAY_LOOK } from '../../core/data/look.ts'
+import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
 /** A light that carries its kind. */
@@ -43,9 +44,26 @@ export interface Hold {
   readonly share: number
 }
 
+/** R90: one of the strongpoint door's lamps (door.ts), red while its relay is dead. */
+export interface DoorLamp {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly on: boolean
+}
+
 export interface Marks {
-  /** Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and the hand-lamps behind shutters. */
-  set(lights: readonly Tagged[], camera: T.Camera, seconds: number, more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[] }): void
+  /**
+   * Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and
+   * the hand-lamps behind shutters, the relays' holds, the cat's eyes and the strongpoint's door lamps;
+   * the marks of `lead`'s kind at its stop draw LEAD.scale times larger.
+   */
+  set(
+    lights: readonly Tagged[],
+    camera: T.Camera,
+    seconds: number,
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly holds?: readonly Hold[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null },
+  ): void
   dispose(): void
 }
 
@@ -116,12 +134,13 @@ export function createMarks(print: NightPrint): Marks {
   const red = P.signal
   const warm = HAND_LAMP.tint
   return {
-    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [] } = {}) {
+    set(lights, camera, seconds, { handLamps = [], holds = [], reflectors = [], doorLamps = [], lead = null } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
-      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | typeof REFLECTOR])[] = [
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | Hold | DoorLamp | typeof REFLECTOR])[] = [
         ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
+        ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
         ...handLamps.map((l) => [l.x + handLampOffset(seconds, l.phase), l.y, l.z, l] as const),
         ...holds.map((h) => [h.x, h.y, h.z, h] as const),
         // Only the cat's eyes within the eye light's return; the rest are not looked at.
@@ -144,9 +163,14 @@ export function createMarks(print: NightPrint): Marks {
               ? (strike: Strike) => reflectorPrint(range, strike)
               : 'share' in kind
                 ? (strike: Strike) => holdPrint(range, seconds, kind.share, strike)
-                : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
-        draw((dx, dy, width, height, value, isRed) => {
+                : 'on' in kind
+                  ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
+                  : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
+        // R95(c): the next stop of the man's route draws larger than its kind.
+        const s = lead && kind === lead.kind && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
+        draw((dx0, dy0, width0, height0, value, isRed) => {
           if (value <= 0) return
+          const [dx, dy, width, height] = [dx0 * s, dy0 * s, Math.round(width0 * s), Math.round(height0 * s)]
           grow(n + 6)
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
@@ -218,6 +242,18 @@ export function holdPrint(metres: number, seconds: number, share: number, strike
     const value = k + 1 <= filled ? 1 : k < filled && blink ? 1 : R.pipUnlit
     strike(0, k * gap, size, size, value, false)
   }
+}
+
+/**
+ * R90, R95: a lens of the strongpoint's door seen from the walk: red while its relay is dead, white once
+ * on; DOOR_LAMPS.pixels across to its `nearMetres`, one beyond, gone by its reach; the lens itself near.
+ */
+export function doorLampPrint(metres: number, on: boolean, strike: Strike): void {
+  const D = DOOR_LAMPS
+  if (metres >= D.reach || metres <= D.meshMetres) return
+  const fade = Math.min(1, (D.reach - metres) / (D.reach - D.full)) * Math.min(1, (metres - D.meshMetres) / D.meshMetres)
+  const size = metres <= D.nearMetres ? D.pixels : 1
+  strike(0, 0, size, size, D.value * fade, !on)
 }
 
 const REFLECTOR = { reflector: true } as const

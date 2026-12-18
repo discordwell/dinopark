@@ -21,4 +21,16 @@ describe('R87: the lamps a relay feeds come on one after another away from you',
     expect(lit(wave(view(true), 1 + step * 2.5))).toEqual(['lamp:1', 'lamp:2', 'lamp:3'])
     expect(lit(createLampWave()(view(true), 5))).toEqual(['lamp:1', 'lamp:2', 'lamp:3'])
   })
+  it('R95(c): in the order the view gives, toward the station the relay wakes, not by distance', () => {
+    const wave = createLampWave()
+    const led = (on: boolean): FirstPersonView => {
+      const v = view(on)
+      // The farthest lamp leads (it lies on the way to the station), then the nearest.
+      return { ...v, lamps: v.lamps.map((l, i) => ({ ...l, lead: [2, 1, 0][i]! })) }
+    }
+    wave(led(false), 0)
+    const step = RELAY_LOOK.lampEverySeconds
+    expect(lit(wave(led(true), 1))).toEqual(['lamp:3'])
+    expect(lit(wave(led(true), 1 + step * 1.5))).toEqual(['lamp:2', 'lamp:3'])
+  })
 })
