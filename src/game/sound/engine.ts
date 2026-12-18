@@ -7,6 +7,7 @@ import type { SoundCue } from '../../contract/view.ts'
 import { MIX, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
+import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
 import { kindAt, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
@@ -66,8 +67,11 @@ export function admitHiss(sounding: readonly Sounding[], metres: number, now: nu
 export const repeatKey = (cue: SoundCue): string => (cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound)
 
 export interface Engine {
-  /** The scene now: starts, stops and feeds the beds and the tune. Call it often (every frame, or every slice offline). */
-  update(scene: SoundScene, listener: Listener | null, now: number): void
+  /**
+   * The scene now: starts, stops and feeds the beds, the tune and the held sounds (an animal eating).
+   * Call it often (every frame, or every slice offline). Returns the held sounds that started or stopped.
+   */
+  update(scene: SoundScene, listener: Listener | null, now: number): readonly HeldStart[]
   /** Starts a cue at `now`; returns how it was heard (null when it was dropped as a repeat). */
   cue(cue: SoundCue, scene: SoundScene, listener: Listener | null, now: number): Heard | null
   setMuted(muted: boolean, now: number): void
@@ -185,6 +189,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let day: Bed | null = null
   let night: Bed | null = null
   let room: Bed | null = null
+  let feeding: Feeding | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
@@ -206,6 +211,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     tune = null
     day = null
   }
+  const stopHeld = (now: number): void => {
+    feeding?.stop(now)
+    feeding = null
+  }
 
   function effort(now: number): number {
     const B = VOICES.breath
@@ -219,6 +228,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     update(scene, heardBy, now) {
       listener = heardBy
       const until = now + MIX.aheadSeconds
+      const started: HeldStart[] = []
       switch (scene.kind) {
         case 'hold':
           // The dome's first second: the day plays on as it was, mid-phrase, until the claw.
@@ -229,6 +239,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'day':
           if (mode !== 'day') {
+            stopHeld(now)
             night?.stop(now, false)
             room?.stop(now, false)
             ;[night, room] = [null, null]
@@ -247,6 +258,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
         case 'room':
           if (mode !== 'room') {
+            stopHeld(now)
             cutDay(now)
             night?.stop(now, false)
             night = null
@@ -267,11 +279,14 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             mode = 'night'
           }
           night?.update(scene, now, until)
+          feeding ??= createFeeding(ctx, cues, reverb, rng)
+          started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           break
         case 'quiet':
           if (scene.space) space(scene.space, now)
           if (scene.surface) surface = scene.surface
           if (mode !== 'quiet') {
+            stopHeld(now)
             cutDay(now)
             night?.stop(now, false)
             room?.stop(now, false)
@@ -292,11 +307,15 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           breathIn = !breathIn
         }
       }
+      return started
     },
     cue(cue, scene, heardBy, now) {
       listener = heardBy ?? listener
       // The same sound from the same place is not started twice at once (your footsteps arrive every
       // tick); four animals hissing at once from four places are four hisses.
+      // R89: at night an animal eating is heard from the scene for as long as it eats (feeding.ts),
+      // so the view's sample of it is that already.
+      if (cue.sound === 'animal.feed' && scene.kind === 'night') return null
       const key = repeatKey(cue)
       if (now - (lastStarted.get(key) ?? -Infinity) < MIX.repeatSeconds) return null
       if (cue.sound === 'animal.hiss') {
@@ -333,6 +352,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       mute.gain.setTargetAtTime(muted ? 0 : 1, now, MIX.declick)
     },
     dispose(now) {
+      stopHeld(now)
       cutDay(now)
       night?.stop(now, true)
       room?.stop(now, true)

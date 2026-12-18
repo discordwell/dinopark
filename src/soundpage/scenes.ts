@@ -189,6 +189,59 @@ export const SCENES: Readonly<Record<string, () => Timeline>> = {
   },
 }
 
+/** Round three, step 1: an animal eating `metres` ahead and a little right of you, heard for `seconds`, alone (`solo`) or in the night. */
+function eatingAt(metres: number, seconds: number, kind: AnimalKind, solo: boolean): Timeline {
+  const at = { x: metres * 0.26, z: -metres * 0.966 }
+  const scene: SoundScene = { ...nightScene({ x: 0, z: 0 }, 'grass', solo ? [beast(at.x, at.z, kind)] : [...FAR, beast(at.x, at.z, kind)], null, solo ? 'feeding' : undefined), feeding: [{ key: 'actor:0', at, kind }] } as SoundScene
+  return still(seconds, scene)
+}
+
+/**
+ * The same as it was until round three: the view's three-second sample of it, every three seconds,
+ * only within 25 m (look's FEEDING), each heard as a cue is (1 / distance past 10 m), in the night's space.
+ */
+function eatingWasAt(metres: number, seconds: number, kind: AnimalKind): Timeline {
+  const at = v3(metres * 0.26, -metres * 0.966)
+  const scene: SoundScene = { kind: 'quiet', space: 'night', animals: [beast(at.x, at.z, kind)] }
+  const cues = metres <= 25 ? Array.from({ length: Math.floor(seconds / 3) }, (_, i) => ({ t: 0.1 + i * 3, cue: cue('animal.feed', at) })) : []
+  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues }
+}
+
+/**
+ * Walking away from a raptor eating 8 m off to 80 m and back, in the night; halfway back it looks up
+ * at you for 4 s (its head up: the eating stops dead) and eats on.
+ */
+function eatingWalk(): Timeline {
+  const at = { x: 6, z: -5 }
+  const slices: Timeline['slices'][number][] = []
+  for (let t = 0; t < 120; t += 0.25) {
+    const away = t < 55 ? t * 1.3 : Math.max(0, 71.5 - (t - 55) * 1.3)
+    const z = away
+    const up = t >= 85 && t < 89
+    const scene = { ...nightScene({ x: 0, z }, 'grass', [...FAR, beast(at.x, at.z, 'velociraptor')]), feeding: up ? [] : [{ key: 'pack:0', at, kind: 'velociraptor' as const }] } as SoundScene
+    slices.push({ t, scene, listener: { x: 0, y: 1.7, z, yaw: Math.PI } })
+  }
+  return { seconds: 120, slices, cues: [] }
+}
+
+/** Scenes made to be measured (round three), rendered by name with `render.ts scene` and not on the page. */
+export const MEASURES: Readonly<Record<string, () => Timeline>> = {
+  ...Object.fromEntries([10, 20, 40, 60, 80].flatMap((m) => [
+    [`eat:${m}m`, () => eatingAt(m, 30, 'tyrannosaurus', true)],
+    [`eat:${m}m:night`, () => eatingAt(m, 30, 'tyrannosaurus', false)],
+    [`eat-was:${m}m`, () => eatingWasAt(m, 30, 'tyrannosaurus')],
+  ])),
+  'eat:3min': () => eatingAt(20, 180, 'tyrannosaurus', true),
+  'eat-was:3min': () => eatingWasAt(20, 180, 'tyrannosaurus'),
+  'eat:walk': eatingWalk,
+  /** 10 m off, alone: eating for 10 s, its head up for 4 s, eating again. */
+  'eat:up': () => {
+    const at = { x: 2.6, z: -9.7 }
+    const scene = (eats: boolean) => ({ ...nightScene({ x: 0, z: 0 }, 'grass', [beast(at.x, at.z, 'velociraptor')], null, 'feeding'), feeding: eats ? [{ key: 'actor:0', at, kind: 'velociraptor' as const }] : [] }) as SoundScene
+    return { seconds: 20, slices: [{ t: 0, scene: scene(true), listener: EAR }, { t: 10, scene: scene(false), listener: EAR }, { t: 14, scene: scene(true), listener: EAR }], cues: [] }
+  },
+}
+
 const FAR = [beast(-70, -60, 'velociraptor'), beast(90, -20, 'stegosaurus'), beast(-40, 100, 'triceratops'), beast(120, 80, 'tyrannosaurus')]
 const still = (seconds: number, scene: SoundScene): Timeline => ({ seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] })
 

@@ -227,7 +227,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       if (view.refused) mapFace.ask(view.refused.waitingFor)
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
-      hud.draw(view, frameSeconds, dying.red)
+      hud.draw(view, frameSeconds, dying.red, dying.line)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))
       for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },
