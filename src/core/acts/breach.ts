@@ -95,10 +95,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, player, rounds, flares, nextId }
 
-  // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
+  // ---- R19: the relay you hold use at. R115: the horn sounds the tick the hold begins (R87 had it when it came on)
   const relay = input.use ? relayInReach(level, b) : null
   // R101: the lead relay comes on quietly.
-  const comesOn = relay !== null && hornsWhenOn(relay) && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
+  const comesOn = relay !== null && hornsWhenOn(relay) && !(b.relaysOn[relay.id] ?? false) && (b.relayProgress[relay.id] ?? 0) <= HOLD_EPSILON ? relay.box : null
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(player, shotFrom, flareThrown, comesOn)

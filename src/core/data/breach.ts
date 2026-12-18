@@ -215,11 +215,15 @@ export const HOLDS = {
   leadSeconds: 10,
   /**
    * R87 (2026-12-17): "Letting go keeps what was held; it runs down slowly, not at once." Seconds of a
-   * relay's progress lost for each second nobody holds it (a 20 s hold is gone in 400 s). (Tried 0.2:
-   * a player walking off the companion clock at a watched relay, hold 2.5 s and step off 4.5, lost
-   * half of each hold, and section 9's relay 0 took 325 s with its detail.)
+   * relay's progress lost for each second nobody holds it. (Tried 0.2: a player walking off the
+   * companion clock at a watched relay, hold 2.5 s and step off 4.5, lost half of each hold, and
+   * section 9's relay 0 took 325 s with its detail.) R115 (2026-12-18): "letting go of E to shoot or to
+   * back away keeps the progress made, and the hold finishes when the player comes back to it": none
+   * is lost (was 0.05).
    */
-  relayFadePerSecond: 0.05,
+  relayFadePerSecond: 0,
+  /** R115: "a hold in which nothing can happen is cut to the few seconds the hand needs" (LevelRelay.quiet). */
+  quietSeconds: 5,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,

@@ -259,9 +259,12 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     return { state: { ...b, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false, events }
   }
 
-  // R64: through the doorway, it has you if it reaches the doorway before the door is shut.
+  // R64: through the doorway, it has you if it reaches the doorway before the door is shut. Round eight
+  // (both strangers of 2026-12-18 let go of W to hold E at the door and woke at the EXIT sign with no
+  // word why): while you hold use at the door it is shutting, and what reaches it meets the door.
   const prey = through(level, at) ? doorway(level) : at
-  if (raptor !== null && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON) {
+  const shutting = beat === 'door' && input.use
+  if (raptor !== null && !shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
     return { state: { ...b, player: restartPlayer(level), opening: again }, done: false, events }

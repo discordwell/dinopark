@@ -156,6 +156,34 @@ export const STRONGPOINT = {
 } as const
 
 /**
+ * Round eight: one band for every park (R110 as 04 section 7 words it, R113's pressure as its
+ * middle). Starting values, guesses as 04's are, measured on the three reference parks and the
+ * scripted parks (docs/design/01-mechanics.md, "The band").
+ * Length: the night's walk, the generator's tour from the door through the lead relay, the first
+ * rifle's station and the errands to the strongpoint, in metres along the cells it crosses
+ * (`walkMetres`). The errands are the relays the way out needs, at most the board's lamps
+ * (STRONGPOINT.doorRelaysMax): the generator adds or drops errands, one at a time, the move that
+ * comes nearest, until the walk is as near as it gets to the park's own walk moved `pull` of the way
+ * to the band's middle (so the order is kept: a park that walked short still walks a little shorter).
+ * Pressure (R113 (c)): every errand after the silent lead is loud, and of the errands with no hunter
+ * pack in its horn's earshot (`earshotCells`, the horn's 3 cells less the half cell a feeding pack
+ * strays from its cell's middle and a box stands off its own) `pull` of them (rounded) get a raptor pack woken
+ * from the lab's hold, feeding beside the leg that comes to it, `raptorCells` from the relay
+ * (straight line, inside the horn's carry, so the horn calls it to the stand) and off the walk, so
+ * passing it quietly is a choice; it keeps the truce (R89, LevelPack.truce) until a loud act, so a
+ * player on the way to the first rifle passes it unarmed (R60: the sneaking part). (a): the truce pack on the way to the first rifle feeds the walk's
+ * `sentrySteps`-th step from the door where the way is that long, so it is met inside two minutes.
+ */
+export const BAND = {
+  walkMetres: [1500, 2100],
+  pull: 0.8,
+  maxMoves: 12,
+  earshotCells: 2.5,
+  raptorCells: [1.5, 2.5],
+  sentrySteps: 3,
+} as const
+
+/**
  * R95(a) (2026-12-17): "The first relay is seen from where the map is picked up: within about 40 m of
  * the door, in the open on its own pad beside a walk, its red light in plain view, never under or among
  * another structure." Every relay's box stands on such a pad (look's asks of 18:20Z and 22:04Z): in a

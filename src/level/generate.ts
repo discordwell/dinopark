@@ -12,7 +12,7 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE, TRUCE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
+import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
@@ -346,6 +346,37 @@ function cheapestOrders(
   return out
 }
 
+/**
+ * Round eight (BAND, 04 section 7): the tour whose errands bring the walk nearest the park's own walk
+ * (its exhibits' errands) moved BAND.pull of the way to the band's middle: from the exhibits, one
+ * errand added or dropped at a time, the move that comes nearest, while one comes nearer. At least one
+ * errand stays; at most the board's lamps.
+ */
+function bandTour<T extends { readonly set: readonly Candidate[]; readonly cells: readonly SiteCell[] }>(candidates: readonly Candidate[], tourOf: (set: readonly Candidate[]) => T, cellMetres: number): T {
+  const metres = (t: T): number => Math.max(0, t.cells.length - 1) * cellMetres
+  const exhibits = candidates.filter((c) => c.kind === 'exhibit')
+  let set = exhibits.length > 0 ? exhibits : candidates.slice(0, 1)
+  let tour = tourOf(set)
+  const [lo, hi] = BAND.walkMetres
+  const own = metres(tour)
+  const target = Math.min(hi, Math.max(lo, own + BAND.pull * ((lo + hi) / 2 - own)))
+  for (let move = 0; move < BAND.maxMoves; move++) {
+    const sets = [
+      ...(set.length < STRONGPOINT.doorRelaysMax ? candidates.filter((c) => !set.includes(c)).map((c) => [...set, c].sort((a, b) => a.order - b.order)) : []),
+      ...(set.length > 1 ? set.map((c) => set.filter((x) => x !== c)) : []),
+    ]
+    let best: { set: Candidate[]; tour: T } | null = null
+    for (const s of sets) {
+      const t = tourOf(s)
+      if (best === null || Math.abs(metres(t) - target) < Math.abs(metres(best.tour) - target)) best = { set: s, tour: t }
+    }
+    if (best === null || Math.abs(metres(best.tour) - target) >= Math.abs(metres(tour) - target)) break
+    set = best.set
+    tour = best.tour
+  }
+  return tour
+}
+
 /** Table 3.7's estimate in minutes. */
 function estimateMinutes(tourCells: number, packs: number, relays: number): number {
   const e = ESTIMATE
@@ -590,11 +621,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
 
   // Step 10 (R99): the tour through every exhibit once, at its exhibit relay (its best moment); a
   // pen's other moments keep their relays (R20) off the tour. No relay is added or dropped to fit a band of minutes.
-  const tour = tourOf(relaySet.filter((c) => c.kind === 'exhibit'))
+  // Round eight (BAND, 04 section 7): the errands are the relays the way out needs, the exhibits'
+  // first; added or dropped one at a time until the walk is pulled most of the way to the band's middle.
+  const tour = bandTour(relaySet.filter((c) => c.kind !== 'lead'), (set) => tourOf(set), CELL_WORLD_METRES)
 
-  // Relays in tour order, then the moments off it in walk order; a relay's id is its place in that order (`relaysOn` is by id).
+  // The lead relay and the errands, in tour order; a relay's id is its place in that order (`relaysOn` is by id).
+  // A moment the band left out holds no relay: every beacon is an errand (look's ask of 07:38Z, R114).
   const toured = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
-  const visited = [...toured, ...relaySet.filter((c) => !toured.includes(c))]
+  const visited = [...toured]
   const m = CELL_WORLD_METRES
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
@@ -609,8 +643,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const thrillOf = new Map(visited.map((c, i) => [i, c.thrill]))
   /** The relays at the walk's moments, where packs feed: every relay but the lead. */
   const momentRelays = relays.filter((r) => r.kind !== 'lead')
-  /** R99: the exhibits' relays, the tour's stops, one an exhibit. */
-  const exhibitRelays = relays.filter((r) => r.kind === 'exhibit')
+  /** R99, round eight: the errands' relays, the tour's stops; a station waits for one of them. */
+  const exhibitRelays = momentRelays
 
   // Step 11: packs (r78, r79).
   const packs: LevelPack[] = []
@@ -710,9 +744,38 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     // way's middle that is clear of the door and out of the relay's earshot, beside the way.
     const middle = out[Math.floor((out.length - 1) / 2)] ?? door
     const beside = grid.flatMap((_, i) => (fits(i as SiteCell) ? [i as SiteCell] : [])).sort((a, b) => cellsApart(a, middle) - cellsApart(b, middle) || a - b)
-    const mid = way[Math.floor((way.length - 1) / 2)] ?? beside[0]
+    // Round eight (BAND.sentrySteps, R113 (a)): early on the way, so it is met inside two minutes of the map.
+    const mid = way[Math.min(way.length - 1, BAND.sentrySteps)] ?? beside[0]
     // R89: it looks, and lets you pass.
     if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid, truce: true }
+  }
+
+  // Round eight (BAND, R113 (c)): raptor packs woken from the lab's hold beside the legs to the errands
+  // no hunter hears, `pull` of them, so most horns call something to the stand. Each keeps the truce
+  // (R89) until a loud act: passing it on the way, unarmed or not, is the sneaking part (R60).
+  {
+    const tourCells = new Set(tour.cells)
+
+    const deaf: { relay: LevelRelay; from: SiteCell }[] = []
+    let prev: SiteCell = door
+    for (const o of tour.order) {
+      const r = o.relay ? relayOf.get(o.relay) : undefined
+      if (r && r.kind !== 'lead' && !packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= BAND.earshotCells)) deaf.push({ relay: r, from: prev })
+      prev = o.cell
+    }
+    const wake = Math.round(BAND.pull * deaf.length)
+    for (const { relay, from } of deaf.slice(0, wake)) {
+      const way = leg(from, relay.cell)
+      const [near, far] = BAND.raptorCells
+      // Off the tour, in range of the relay, nearest the leg that comes to it (beside the way, not on it).
+      const offWay = (c: SiteCell): number => Math.min(...way.map((w) => cellsApart(w, c)))
+      const spot = grid
+        .flatMap((kind, i) => (kind === 'blocked' ? [] : [i as SiteCell]))
+        .filter((c) => !tourCells.has(c) && clear(c) && cellsApart(c, relay.cell) >= near && cellsApart(c, relay.cell) <= far && !packs.some((p) => cellsApart(p.cell, c) < 1.5))
+        .sort((a, b) => offWay(a) - offWay(b) || Math.abs(cellsApart(a, relay.cell) - (near + far) / 2) - Math.abs(cellsApart(b, relay.cell) - (near + far) / 2) || a - b)[0]
+      // Under the truce (R89): it looks at you and eats on until a loud act, its errand's horn the first (R115).
+      if (spot !== undefined) packs.push({ id: packId(packs.length), cell: spot, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: FODDER.packSize, cause: { kind: 'feeding', site: 'lab', view: null }, truce: true })
+    }
   }
 
   // R57, R95(c): the lamps, the walk from each powering relay to its station first.
@@ -720,7 +783,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const station = [...power].find(([, relay]) => relay.id === r.id)?.[0]
     return station === undefined ? [] : leg(r.cell, station)
   }))
-  const litRelays: LevelRelay[] = relays.map((r) => ({ ...r, lamps: lit[r.id] ?? [] }))
+  // R115: a relay whose horn no hunter pack hears holds for the hand's few seconds.
+  const quiet = (r: LevelRelay): boolean => r.kind !== 'lead' && !packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= TRUCE.noise.relay.cells)
+  const litRelays: LevelRelay[] = relays.map((r) => ({ ...r, lamps: lit[r.id] ?? [], ...(quiet(r) ? { quiet: true as const } : {}) }))
 
   // The roll call (r66, R5).
   const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf, [...power].map(([station, relay]) => ({ station, relay: relay.cell })))
@@ -788,12 +853,11 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     packs[packs.indexOf(moving)] = { ...moving, cell: spot.c }
   }
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
-  // R90, R99: the way out needs each exhibit's relay, in the tour's order, at most six (the door's lamps).
-  // The lead relay is not one: it wakes the first rifle's station, which is reason enough to throw it.
-  // A park with no exhibit on the tour needs the relays the tour has.
+  // R90, round eight (BAND, R114): the way out needs every errand, in the tour's order, at most six (the
+  // door's lamps). The lead relay is not one: it wakes the first rifle's station, which is reason enough to throw it.
   const touredIds = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
-  const exhibitIds = touredIds.filter((id) => relays[id]?.kind === 'exhibit')
-  const doorRelays = (exhibitIds.length > 0 ? exhibitIds : touredIds).slice(0, STRONGPOINT.doorRelaysMax)
+  const errandIds = touredIds.filter((id) => relays[id]?.kind !== 'lead')
+  const doorRelays = (errandIds.length > 0 ? errandIds : touredIds).slice(0, STRONGPOINT.doorRelaysMax)
   const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
   return {
     version: 1,

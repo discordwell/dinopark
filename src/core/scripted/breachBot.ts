@@ -24,6 +24,7 @@ import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
+import { promptOf } from '../view/firstPersonView.ts'
 
 // ---------------------------------------------------------------- distance fields on the nav grid
 
@@ -782,7 +783,9 @@ export function nextBreachStep(
   // R87: a relay that has come on calls its packs to it. Every profile leaves on the horn and gets out
   // of their sight: into a refuge near by (and waits there), or away from the relay.
   const search = searchedNear(b)
-  if (search !== null) {
+  // R115: armed, a hold is a stand: the horn it sounded calls the pack to it, and it holds and fights there.
+  const standing = search !== null && b.rounds > 0 && goal !== null && goal.why === 'relay' && distance(search, goal.at) < 1 && (relayInReach(level, b)?.cell === goal.cell || atBox(level, b, goal.cell, goal.at))
+  if (search !== null && !standing) {
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
@@ -810,6 +813,8 @@ export function nextBreachStep(
   // Round eight: the screen-only player holds use wherever the prompt shows, and only there.
   const prompted = seen !== null ? relayInReach(level, b) : null
   if (prompted) return out(holdUse(b, prompted.box))
+  // At a station's door the prompt says "Come with me" (R62, R108): it presses use once.
+  if (seen !== null && !b.useHeld && promptOf(act)?.text === 'Come with me') return out({ ...IDLE_INPUT, use: true })
   if (seen !== null && 'stand' in seen.goal) return out(seen.goal.stand === 'map' ? { ...IDLE_INPUT, map: true } : { ...IDLE_INPUT, yawDelta: (2 * Math.PI) / (SCREEN_PLAYER.scanSeconds * TICK_HZ) })
 
   if (b.phase === 'contain' || goal === null) return out(contain(act, p))

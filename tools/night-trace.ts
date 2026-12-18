@@ -87,6 +87,8 @@ function trace(name: string, profile: BreachProfile): string {
   const lines: string[] = []
   const relayTimes: string[] = []
   let deaths = 0
+  let lastRounds: number | null = null
+  const strikes: string[] = []
   let detailHits = 0
   const seconds = (t: number): number => t / TICK_HZ
   while (state.act === 'breach' && tick < NIGHT_TICKS_MAX) {
@@ -99,16 +101,14 @@ function trace(name: string, profile: BreachProfile): string {
     const events: readonly GameEvent[] = next.events
     if (next.state.act === 'breach') {
       const nb = next.state.breach
+      lastRounds = nb.armed ? nb.rounds : null
       const d = distance(b.player.at, nb.player.at)
       if (d < 2) metres += d
       if (mapAt < 0 && nb.map !== null && nb.opening === null) mapAt = tick
       const outside = nb.player.inside === null && nb.player.underground === null && nb.opening === null
       // 04 section 7: the walk's farthest point from a refuge, in seconds at a walk; and each death's walk back.
       if (outside && mapAt >= 0 && tick % TICK_HZ === 0) refugeGap = Math.max(refugeGap, walkSecondsTo(level, nb.player.at, refuges))
-      if (diedAt !== null && events.some((e) => e.kind === 'reloaded')) {
-        deathWalks.push(walkSecondsTo(level, nb.player.at, [diedAt]))
-        diedAt = null
-      }
+
       // Pressure: an animal seen within NEAR (line of sight) or heard within HEAR, or anything not ignoring you within NEAR.
       const me = nb.player.at
       const alive = nb.actors.filter((a) => a.mode !== 'dead')
@@ -140,6 +140,7 @@ function trace(name: string, profile: BreachProfile): string {
         }
         // One loud act per kind a second (a sprint is loud every tick it lasts).
         if (e.kind === 'noise' && !louds.some((l) => l.what === e.noise.kind && tick - l.t < TICK_HZ)) louds.push({ t: tick, what: e.noise.kind, at: e.noise.at, woke: new Set(), came: false })
+        if (e.kind === 'strikeStart') strikes.push(fmt(seconds(tick)))
         if (e.kind === 'relayOn') relayTimes.push(`r${e.relay}${e.horn ? '' : ' (no horn)'} at ${fmt(seconds(tick))} s`)
         if (e.kind === 'attention' && e.state !== 'ignoring' && e.by !== null && e.by !== 'sight' && e.by !== 'ground' && e.by !== 'companion') {
           const loud = [...louds].reverse().find((l) => l.what === e.by && tick - l.t <= 3 * TICK_HZ)
@@ -153,6 +154,10 @@ function trace(name: string, profile: BreachProfile): string {
             }
           } else detailHits++
         }
+      }
+      if (diedAt !== null && events.some((e) => e.kind === 'reloaded')) {
+        deathWalks.push(walkSecondsTo(level, nb.player.at, [diedAt]))
+        diedAt = null
       }
       for (const l of louds) {
         if (l.came || tick - l.t > 30 * TICK_HZ) continue
@@ -179,10 +184,11 @@ function trace(name: string, profile: BreachProfile): string {
   out.push(`  (b) longest stretch outside with nothing seen within ${NEAR} m or heard within ${HEAR} m: ${fmt(seconds(longestQuiet))} s (over ${STRETCH} s: ${longestQuiet > STRETCH * TICK_HZ ? 'yes' : 'no'})`)
   const after = louds.filter((l) => l.what === 'relay')
   out.push(`  (c) relays: ${relayTimes.join(', ') || 'none'}; horns ${after.length}, each woke [${after.map((l) => l.woke.size).join(', ')}], came within ${NEAR} m in 30 s [${after.map((l) => (l.came ? 'y' : 'n')).join(', ')}]`)
+  out.push(`      the headline's strikes at [${strikes.join(', ')}] s`)
   const shotLouds = louds.filter((l) => l.what !== 'relay')
   out.push(`      other loud acts: ${shotLouds.length} (${[...new Set(shotLouds.map((l) => l.what))].join(', ')}), woke ${shotLouds.reduce((s, l) => s + l.woke.size, 0)}`)
   const card = state.act === 'ending' ? state.card : null
-  out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${state.act === 'breach' ? state.breach.rounds : (card as unknown as { rounds?: number } | null)?.rounds ?? 'n/a'}`)
+  out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${lastRounds ?? 'never armed'}`)
   out.push(`  refuge: farthest point of the walk from a refuge ${fmt(refugeGap)} s at a walk; walks back after deaths [${deathWalks.map((x) => fmt(x)).join(', ')}] s; R115: holds ${holds}, let go ${letGo}, shots ${shots}, at stands ${shotsHolding}`)
   if (!quiet) out.push(...lines)
   for (const l of louds) if (!quiet && l.woke.size > 0) out.push(`  loud ${l.what} at ${fmt(seconds(l.t))} s ${cellName(start, l.at)}: woke ${l.woke.size} (${[...l.woke].map((id) => start.breach.actors[id]?.kind ?? id).join(', ')})${l.came ? ', came within 30 m' : ''}`)
